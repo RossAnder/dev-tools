@@ -411,7 +411,7 @@ downstream flow-command templates can feature-gate at boot without parsing
                "drift_affected_decisions",
                "run_note_sources",
                "review_plan_digest",
-               "plan_decide_new"],
+               "plan_decide_new", "review_schedule_tasks"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
@@ -649,3 +649,4 @@ Feature meanings:
 | `run_note_sources` | a run note records the outside sources a worker verified |
 | `review_plan_digest` | `review` reads a plan digest so edits made after the re-check can be re-reviewed |
 | `plan_decide_new` | `plan decide --new` refuses a row carrying `id`, and `plan decide` prints the ids it `updated` |
+| `review_schedule_tasks` | `review schedule --max-findings <N>` splits an overlap group of more than N findings (default 10) into fix tasks ordered by `needs`, and `--dry-run` lists each task it would mint once under `tasks`, off the per-finding rows |

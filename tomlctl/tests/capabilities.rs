@@ -1898,6 +1898,8 @@ fn capabilities_features_contains_every_plan_feature() {
         "review_plan_digest",
         // `plan decide --new` and its `updated` list.
         "plan_decide_new",
+        // `review schedule --max-findings` and the dry run's `tasks` rows.
+        "review_schedule_tasks",
     ];
     for name in expected {
         assert!(

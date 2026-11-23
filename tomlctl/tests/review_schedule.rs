@@ -485,6 +485,86 @@ fn a_finding_bridging_two_groups_merges_them_in_chosen_order() {
     );
 }
 
+#[test]
+fn an_instance_position_is_dropped_from_the_rows_files() {
+    let sited = format!(
+        "{}instances = [\"src/b.rs:2\", \"src/b.rs\", \"src/a.rs:2-3\"]\n",
+        cleanup("F1", "src/a.rs", "change", "let fast = \"--fast\";")
+    );
+    let repo = Repo::new(&[sited, bug("F2", "src/b.rs", "beta")]);
+    let out = repo.schedule(&["F1", "F2"]);
+    let r#ref = scheduled_ref(&out, "F1");
+    assert_eq!(scheduled_ref(&out, "F2"), r#ref);
+    assert_eq!(
+        strings(&row(&repo.tasks_doc(), &r#ref)["files"]),
+        ["src/a.rs", "src/b.rs"]
+    );
+}
+
+/// Five findings on one file under a cap of two: three tasks in a chain,
+/// since all hold that file.
+#[test]
+fn an_overlap_group_past_the_cap_splits_into_ordered_tasks() {
+    let ids = ["F1", "F2", "F3", "F4", "F5"];
+    let findings: Vec<String> = ids.iter().map(|id| bug(id, "src/a.rs", "alpha")).collect();
+    let repo = Repo::new(&findings);
+
+    let preview = repo.schedule(&["F1,F2,F3,F4,F5", "--max-findings", "2", "--dry-run"]);
+    let tasks = preview["tasks"].as_array().unwrap();
+    assert_eq!(tasks.len(), 3, "{preview}");
+    assert_eq!(tasks[0]["findings"], serde_json::json!(["F1", "F2"]));
+    assert_eq!(tasks[2]["findings"], serde_json::json!(["F5"]));
+    assert_eq!(tasks[1]["needs"], serde_json::json!([2]), "{preview}");
+    assert_eq!(tasks[2]["needs"], serde_json::json!([3]), "{preview}");
+
+    let out = repo.schedule(&["F1,F2,F3,F4,F5", "--max-findings", "2"]);
+    let refs: Vec<String> = ids.iter().map(|id| scheduled_ref(&out, id)).collect();
+    assert_eq!(refs[0], refs[1]);
+    assert_eq!(refs[2], refs[3]);
+    assert_ne!(refs[1], refs[2]);
+    assert_ne!(refs[3], refs[4]);
+    let doc = repo.tasks_doc();
+    let needs = |r#ref: &str| -> Vec<i64> {
+        row(&doc, r#ref)["needs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_integer().unwrap())
+            .collect()
+    };
+    assert!(needs(&refs[0]).is_empty());
+    assert_eq!(needs(&refs[2]), [2]);
+    assert_eq!(needs(&refs[4]), [3]);
+
+    let whole = Repo::new(&findings);
+    let out = whole.schedule(&["F1,F2,F3,F4,F5", "--max-findings", "0"]);
+    let one = scheduled_ref(&out, "F1");
+    assert!(ids.iter().all(|id| scheduled_ref(&out, id) == one));
+}
+
+/// A split takes findings by edit target, so the two on `src/b.rs` share a
+/// task though the ids interleave.
+#[test]
+fn a_split_keeps_a_files_findings_in_one_task() {
+    let bridge = format!(
+        "{}instances = [\"src/b.rs\"]\n",
+        cleanup("F1", "src/a.rs", "change", "let fast = \"--fast\";")
+    );
+    let repo = Repo::new(&[
+        bridge,
+        bug("F2", "src/b.rs", "beta"),
+        bug("F3", "src/a.rs", "alpha"),
+        bug("F4", "src/b.rs", "beta"),
+    ]);
+    let out = repo.schedule(&["F1,F2,F3,F4", "--max-findings", "2", "--dry-run"]);
+    let tasks = out["tasks"].as_array().unwrap();
+    assert_eq!(tasks.len(), 2, "{out}");
+    assert_eq!(tasks[0]["findings"], serde_json::json!(["F1", "F3"]));
+    assert_eq!(tasks[1]["findings"], serde_json::json!(["F2", "F4"]));
+    assert_eq!(tasks[1]["files"], serde_json::json!(["src/b.rs"]), "{out}");
+    assert_eq!(tasks[1]["needs"], serde_json::json!([2]), "{out}");
+}
+
 fn file_notes_of<'a>(doc: &'a Value, r#ref: &str) -> Vec<(&'a str, &'a str)> {
     doc.get("file_notes")
         .and_then(Value::as_array)
@@ -941,10 +1021,18 @@ fn a_dry_run_reports_the_rows_and_writes_nothing() {
     assert_eq!(row["finding"], "F2", "{out}");
     assert_eq!(row["action"], "would-mint", "{out}");
     assert_eq!(row["task"], 2, "{out}");
-    assert_eq!(row["executor"], "lite", "{out}");
-    assert_eq!(row["files"], serde_json::json!(["src/b.rs"]), "{out}");
+    assert!(row.get("files").is_none(), "{out}");
     assert_eq!(out["settle"][0]["finding"], "F1", "{out}");
     assert_eq!(out["settle"][0]["task"], 3, "{out}");
+    let tasks = out["tasks"].as_array().unwrap();
+    assert_eq!(tasks.len(), 2, "{out}");
+    assert_eq!(tasks[0]["task"], 2, "{out}");
+    assert_eq!(tasks[0]["kind"], "fix", "{out}");
+    assert_eq!(tasks[0]["executor"], "lite", "{out}");
+    assert_eq!(tasks[0]["files"], serde_json::json!(["src/b.rs"]), "{out}");
+    assert_eq!(tasks[0]["findings"], serde_json::json!(["F2"]), "{out}");
+    assert_eq!(tasks[1]["kind"], "settle", "{out}");
+    assert_eq!(tasks[1]["findings"], serde_json::json!(["F1"]), "{out}");
     assert_eq!(out["refused"][0]["finding"], "F3", "{out}");
     assert_eq!(fs::read(&repo.tasks).unwrap(), tasks_before);
     assert_eq!(repo.review_bytes(), review_before);

@@ -4,7 +4,8 @@
 //! A cleanup's `old` is matched exactly as `review add` matches it when it
 //! accepts the row, so the verb and the write-time check cannot disagree. A
 //! defect holds while its `file` exists and its symbol's last path segment
-//! occurs in it, whole-word, as `items sweep` and `items orphans` test it.
+//! occurs in it, whole-word, as `items sweep` and `items orphans` test it; a
+//! symbol that could never be found that way is anchored by the file alone.
 //! `--gone` asks the opposite of a `remove` cleanup: that its `old` occurs
 //! nowhere in the edit target file.
 
@@ -172,13 +173,22 @@ fn symbol_occurs(root: &Path, rel: &str, symbol: &str) -> std::result::Result<()
     let bytes = std::fs::read(root.join(rel)).map_err(|e| format!("{rel} cannot be read: {e}"))?;
     match crate::anchor::symbol_regex(segment) {
         Some(re) if re.is_match(&bytes) => Ok(()),
+        _ if names_no_text(symbol, rel) => Ok(()),
         _ => Err(format!("`{segment}` does not occur in {rel}")),
     }
 }
 
+/// Whether `symbol` is a name the file's text need not hold: a label a finder
+/// wrote for a site with no identifier, which holds whitespace, or the file's
+/// own name, which is what a single-file component is called.
+fn names_no_text(symbol: &str, rel: &str) -> bool {
+    let stem = Path::new(rel).file_stem().and_then(|stem| stem.to_str());
+    symbol.contains(char::is_whitespace) || stem.is_some_and(|stem| stem == last_segment(symbol))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::last_segment;
+    use super::{last_segment, names_no_text};
 
     #[test]
     fn the_last_segment_follows_the_last_separator() {
@@ -187,5 +197,15 @@ mod tests {
         assert_eq!(last_segment("src/a::b.c"), "c");
         assert_eq!(last_segment("plain"), "plain");
         assert_eq!(last_segment("trailing::"), "trailing::");
+    }
+
+    #[test]
+    fn a_label_or_the_files_own_name_names_no_text() {
+        assert!(names_no_text("$effect (document)", "src/Page.svelte"));
+        assert!(names_no_text("page-number input", "src/Page.svelte"));
+        assert!(names_no_text("PageNav", "src/lib/PageNav.svelte"));
+        assert!(names_no_text("ui::PageNav", "src/lib/PageNav.svelte"));
+        assert!(!names_no_text("limit", "src/lib.rs"));
+        assert!(!names_no_text("Page", "src/lib/PageNav.svelte"));
     }
 }

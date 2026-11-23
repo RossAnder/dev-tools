@@ -396,6 +396,38 @@ fn a_fetch_for_an_absent_row_is_a_not_found_envelope() {
     assert_eq!(err["message"], json!("no task 99 in the store"), "{err}");
 }
 
+/// A path under a part the call left out names the `--with` value that adds
+/// it; a path under no part, or under a part that was asked for, does not.
+#[test]
+fn a_path_under_a_part_left_out_names_its_with_flag() {
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, READ_FIXTURE);
+
+    let message = |args: &[&str]| -> String {
+        let err = tasks_err(&root, args);
+        assert_eq!(err["kind"], json!("validation"), "{err}");
+        err["message"].as_str().expect("a message").to_string()
+    };
+    let spec = message(&["show", "3", "--get", "spec.constraints"]);
+    assert!(spec.contains("matches no field"), "{spec}");
+    assert!(
+        spec.ends_with("`spec` is printed only with `--with spec`"),
+        "{spec}"
+    );
+    let body = message(&["show", "1", "3", "--select", "detail"]);
+    assert!(
+        body.ends_with("`detail` is printed only with `--with body`"),
+        "{body}"
+    );
+    for args in [
+        &["show", "3", "--get", "nope"][..],
+        &["show", "3", "--with", "spec", "--get", "spec.constraints"],
+    ] {
+        let plain = message(args);
+        assert!(!plain.contains("--with"), "{plain}");
+    }
+}
+
 /// Several ids are a row report in the order asked, so the output options
 /// apply per row: `--get` prints one bare value per id.
 #[test]

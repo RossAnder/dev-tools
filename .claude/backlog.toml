@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-11-20
+last_updated = 2026-11-22
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -15332,3 +15332,219 @@ origin = "backlog-sweep"
 context = "tasks show now takes a ref or task:<ref> (B-2cc7fc67) and review-verifier.md tells the verifier to pass one. A stale installed binary refuses a ref with a clap exit 2, the refused call the original item was filed for. Decide whether to advertise a feature and require it in the review-v2 carriers' pre-flights, as plan_decide_new is for plan decide --new."
 base_sha = "63f968695e1553354cc7f4d56ebe69aa9fb5074e"
 related = ["B-2cc7fc67"]
+
+[[backlog]]
+id = "B-532437df"
+kind = "bug"
+summary = "review schedule copies a finding's instances into a fix task's files verbatim, so file:line instances leave entries such as src/x.ts:44 that name no path"
+area = "tomlctl/src/review/schedule.rs"
+tags = [
+    "apply-v2",
+    "review-schedule",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "532437dfee0319ad"
+origin = "apply-v2"
+context = "Seen on a cleanup whose instances were five file:line anchors and whose fix_files held the same bare paths: the minted row's files carried both forms, and plan emit launch-args passed the suffixed entries to the Workflow. Workaround: before the launch, re-issue the row's files without the suffixed entries through an audited tasks update. Fix direction: strip a trailing :line (and de-duplicate) when instances feed the edited paths."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+evidence = ["tomlctl/src/review/schedule.rs:468"]
+related = ["B-7b9d8057"]
+resolved = 2026-11-22
+resolution = "An instances entry's trailing position (:line, :line-line, :line:col) is dropped wherever its path is read (fields::instance_path, used by edited_paths), so routing, selection and a scheduled task's files see bare paths. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-f56dfdb7"
+kind = "bug"
+summary = "review anchor fails a defect whose symbol is a descriptive label or a component's own name, so the base premise withholds an unstarted fix task though the cited code is in place"
+area = "tomlctl/src/review/anchor.rs"
+tags = [
+    "apply-v2",
+    "review-anchor",
+    "premises",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "f56dfdb76cec4d0c"
+origin = "implement-v2"
+context = "Six of 54 scheduled findings carried symbols such as `$effect (document)`, `page-number input` or a Svelte component's own name, none of which occurs as a whole word in the file, so their anchor premises read fails at the first premise run and withheld a 51-finding task. Workaround: read the cited lines, then replace each such premise with a grep -qF on the cited text through an audited update; premises are re-issued whole, so changing 6 of 51 needs a 51-entry record file. Fix direction: have review add refuse or warn on a defect symbol that does not occur in its file, or let anchor fall back to the cited line when the symbol is not an identifier."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-a58aa1bb"]
+resolved = 2026-11-22
+resolution = "review anchor holds a defect by its file alone when the symbol does not occur and could never be found whole-word: a label containing whitespace, or the file's own name less its extension. review add was left as it is. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-61d98c64"
+kind = "debt"
+summary = "review schedule groups findings by transitive file overlap with no cap, so one --all schedule put 51 findings and 36 files on a single deep task and a single reproduce unit"
+area = "tomlctl/src/review/schedule.rs"
+tags = [
+    "apply-v2",
+    "review-schedule",
+    "reproduce",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "61d98c643a8f290d"
+origin = "apply-v2"
+context = "A few shared files (a transport module, a state module, two route pages) chained 51 of 54 findings into one task. It ran as one deep worker for about 20 minutes and one reproduce verifier that judged all 51 findings in under three minutes, so per-finding verification was shallow and a single failure would have relaunched everything. Workaround: schedule by explicit id groups instead of --all. Fix direction: cap findings or files per minted task and order the pieces with needs, and cap findings per reproduce unit."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-590ba0b1"]
+resolved = 2026-11-22
+resolution = "review schedule takes --max-findings (default 10, 0 lifts it): a larger overlap group is split by edit target into tasks chained by needs wherever they hold the same file. A reproduce unit is one task's findings, so the cap bounds it too. Advertised as review_schedule_tasks. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-3682afb9"
+kind = "annoyance"
+summary = "review schedule --dry-run repeats the merged task's title and whole files list on every finding row, so a 54-finding preview is 92 KB and --rows on one section prints the others as its header"
+area = "tomlctl/src/review/schedule.rs"
+tags = [
+    "apply-v2",
+    "review-schedule",
+    "output",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "3682afb95eabbf8f"
+origin = "apply-v2"
+context = "The apply-v2 preview could not be read in one call: the plain output overflowed, and --rows held --lines printed the full scheduled array as the header line. Workaround: read each section with --rows <section> --template, and a task's files with --rows scheduled --where finding=<id> --get 'files.*'. Fix direction: print one row per would-mint task with its findings listed, or keep title and files off the per-finding rows."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-7b9d8057"]
+resolved = 2026-11-22
+resolution = "review schedule --dry-run lists each task it would mint once under tasks ({task, kind, title, executor, files, needs, findings}); the per-finding rows keep only finding, task and action. apply-v2-engine step 2 reads the new shape. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-0def1803"
+kind = "debt"
+summary = "the drain audit's allow rule has no clause for an apply row's narrow test runs: its only accept check is reproduce-status, so a fix worker's per-spec-file test run is a breach by the letter"
+area = "claude/skills/implement-v2-engine/references/drain.md"
+tags = [
+    "implement-v2",
+    "audit",
+    "apply-rows",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "0def180388179b54"
+origin = "implement-v2"
+context = "agents audit listed eight vitest runs on individual spec files from a fix worker. The allow list admits a narrower form of a row's accept check or a check its detail names; an apply row's accept is the gate-owned reproduce-status command, so nothing matches. The orchestrator judged them allowed as runs of the spec files the findings' fix text names. Fix direction: add a clause allowing a test run narrowed to files the row holds, or to a narrower form of one of the milestone's gate commands."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-39afc937"]
+resolved = 2026-11-22
+resolution = "drain.md step 3's allowed list admits a narrower form of a milestone gate command that names only test files a row of the milestone holds. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-4d0b8fe9"
+kind = "annoyance"
+summary = "a review run against the working tree always stops /apply-v2 at its dirty-files check, and review-v2 triage hands over to /apply-v2 without saying the reviewed work must be committed first"
+area = "claude/skills/apply-v2-engine"
+tags = [
+    "apply-v2",
+    "review-v2",
+    "triage",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "4d0b8fe99baa9cc4"
+origin = "apply-v2"
+context = "A review whose run has a base and no head reviews uncommitted work, so every edited path of its findings is dirty when /apply-v2 runs and the preview stops after its dry run. The user commits and reruns with the same arguments. Fix direction: have review-v2 triage say so when the run has no head, or have the carrier pre-flight name the stop before the schedule preview."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-bd50caa8"]
+resolved = 2026-11-22
+resolution = "review-v2 triage's apply hand-off runs git status over the preview's task files and says which paths must be committed first; apply-v2-engine's dirty-files stop says a review of uncommitted work always stops there and can be rerun after the commit. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-5fe26297"
+kind = "debt"
+summary = "review schedule mints a remove cleanup's worker-owned review anchor --gone accept with no probe, so plan check prints a plan/probe-absent warning for every such apply row"
+area = "tomlctl/src/review/schedule.rs"
+tags = [
+    "apply-v2",
+    "review-schedule",
+    "plan-check",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "5fe262972df2228c"
+origin = "apply-v2"
+context = "The warning is harmless and does not stop approval or the pick, but it prints on every plan check of the apply flow, at approval and at each milestone pick. Fix direction: record a probe for the minted entry, or exempt the schedule-minted anchor --gone accept from the class."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-e2b98a71"]
+resolved = 2026-11-22
+resolution = "plan check no longer reports plan/probe-absent for a review anchor --gone accept whose row holds the same command without --gone as a base premise: that premise is the check's negative control. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-dca615fd"
+kind = "debt"
+summary = "apply-v2 has the orchestrator hand-write the new flow's brief Intent, one line per finding with a count; a 54-finding brief was committed saying 53, and a brief frozen at approval cannot be corrected without an amend"
+area = "claude/skills/apply-v2-engine"
+tags = [
+    "apply-v2",
+    "brief",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "dca615fd3f62b205"
+origin = "apply-v2"
+context = "Step 4 says to fill Intent with one `<id>: <summary>` line per selected finding, transcribed by hand from review show output. The count in the headline and in the milestone goal was miscounted and reached the commit and the approval stamp. Workaround: take the lines and the count from tomlctl (review show <ids> --template '{id}: {summary}' and a count of the schedule's rows) rather than by eye. Fix direction: have the skill name that command, or have plan open accept the Intent from a file a verb emits."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-55a13775"]
+resolved = 2026-11-22
+resolution = "apply-v2-engine step 4 takes the Intent lines from review show --template '{id}: {summary}' and any count from the lines it printed; step 5's goal uses the same count. No verb emits the brief. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-59aefd24"
+kind = "annoyance"
+summary = "tasks show --get spec.constraints without --with spec lists the available fields but gives no hint that --with spec adds the spec"
+area = "tomlctl/src/tasks/show.rs"
+tags = [
+    "tomlctl",
+    "output",
+    "suggestions",
+]
+status = "resolved"
+created = 2026-11-22T21:25:22Z
+last_seen = 2026-11-22T21:25:22Z
+seen_count = 1
+dedup_id = "59aefd2432c2f512"
+origin = "apply-v2"
+context = "The unknown-path error offers did-you-mean hints for paths one level deeper, but a spec.* path on tasks show fails with only the default field list. Workaround: add --with spec (or --with body, files, deps) before selecting under it. Fix direction: when a refused path's first segment is a --with part, name that flag in the error."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+related = ["B-4e42c741"]
+resolved = 2026-11-22
+resolution = "tasks show appends the --with part to a refused output path whose first segment is a key of a part the call left out, e.g. spec.constraints without --with spec. Uncommitted in the working tree as of 2026-11-22."
+
+[[backlog]]
+id = "B-3c6324e2"
+kind = "bug"
+summary = "review_cells::propose_out_lands_in_the_runs_root_and_refuses_one_linked_outside fails on Linux: review plan --propose --out is refused because the run directory under .review-v2-runs does not exist yet"
+area = "tomlctl/tests/review_cells.rs"
+tags = [
+    "linux",
+    "review-plan",
+]
+status = "open"
+created = 2026-11-22T21:41:18Z
+last_seen = 2026-11-22T21:41:18Z
+seen_count = 1
+dedup_id = "3c6324e2a3768e88"
+origin = "backlog"
+context = "Seen 2026-11-22 on Linux in the full run (cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast: 3617 passed, 1 failed) and again alone with -E 'test(/^review_cells::propose_out/)'. The first propose fails with: review output .review-v2-runs/scope-t/U1/proposal.ndjson must resolve under .claude/ or .review-v2-runs/: canonicalising write target: parent directory .review-v2-runs/scope-t/U1 not found. The test uses std::os::unix symlinks, so it never runs on Windows. Not checked against a clean HEAD build, but the working-tree diff at the time touched neither review::store::guard_run_write nor the cells module. Fix direction: create the run directory before the guard canonicalises the target, or have the test create it as a real run would."
+base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
+evidence = ["tomlctl/tests/review_cells.rs:38"]

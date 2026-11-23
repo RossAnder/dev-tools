@@ -73,7 +73,9 @@ with `--with` applied to each, so the global `--get`, `--select` and `--lines` w
 a row named twice, by id or by ref, prints once, at its first position.
 An unknown id or ref errors with `kind=not_found` and fails the whole call, whichever position
 it holds. Only `dependents` builds the graph, so a store with a cycle or a dangling edge still
-shows its rows under every other part.
+shows its rows under every other part. An output path refused as matching no field, whose
+first segment is a key of a part the call left out, ends by naming it: `spec.constraints`
+without `--with spec` reads `` `spec` is printed only with `--with spec` ``.
 
 The ids are positional. A hidden `--id` flag (also spelt `--ids`) is accepted for the
 spelling agents guess, takes the same comma-separated list, and is appended after the

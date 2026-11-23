@@ -73,7 +73,7 @@ tomlctl review schedule <ids | --all> --slug <slug> --flow <slug> --dry-run
 tomlctl review schedule <ids | --all> --scope <scope> --dry-run
 ```
 
-It prints `{scheduled, settle, held, refused, dropped_deps, ordered, ordering_skipped}`. A `scheduled` or `settle` row with `action: "would-mint"` carries the task's `title`, `executor` and `files`; one with `action: "linked"` is already on a live task of the flow. Each `held` and `refused` row carries its reason. Each `ordered` row is a doc task that needs a code task: `task` needs `needs` because `finding`'s text names the path `names`. Each `ordering_skipped` row is a run whose catalogue could not be loaded, with its `reason`; its findings' pairs are left unordered. A `dropped_deps` row may carry `skipped: "cycle"` with `interacts_with`, an ordering edge left out because it would close a cycle. The rule it applies is the `tomlctl` skill's `references/review-apply.md`, section `tomlctl review schedule`; never restate or second-guess it here. An explicit id that is unknown is a `refused` row: stop and name it.
+It prints `{tasks, scheduled, settle, held, refused, dropped_deps, ordered, ordering_skipped}`. A `scheduled` or `settle` row is one finding with its `task` and `action`: `would-mint` for a task a real run would mint, `linked` for a finding already on a live task of the flow. Each task it would mint is one `tasks` row, `{task, kind, title, executor, files, needs, findings}`, `kind` being `fix` or `settle`. A selection with many findings overflows one read, so read a section at a time: `--rows tasks --template '{task} {kind} {executor} {findings}'` for the tasks, `--rows tasks --where task=<n> --get 'files.*'` for one task's files, and `--rows held` or `--rows refused` for those. Overlapping findings past the verb's `--max-findings` are split into several tasks ordered by `needs`; leave the cap at its default. Each `held` and `refused` row carries its reason. Each `ordered` row is a doc task that needs a code task: `task` needs `needs` because `finding`'s text names the path `names`. Each `ordering_skipped` row is a run whose catalogue could not be loaded, with its `reason`; its findings' pairs are left unordered. A `dropped_deps` row may carry `skipped: "cycle"` with `interacts_with`, an ordering edge left out because it would close a cycle. The rule it applies is the `tomlctl` skill's `references/review-apply.md`, section `tomlctl review schedule`; never restate or second-guess it here. An explicit id that is unknown is a `refused` row: stop and name it.
 
 Then read the findings that pass, for the report and the gates:
 
@@ -81,7 +81,7 @@ Then read the findings that pass, for the report and the gates:
 tomlctl review show <passing ids> --slug <slug> --for implementer
 ```
 
-- **A fix's other files.** A `would-mint` row's `files` already include each of its findings' `fix_files`, the files a fix edits or creates beyond its anchor, test files among them. A finding with no `fix_files` whose fix text names a file outside its row leaves the worker unable to make the fix: note the row and the path, and after step 6 schedules it and before step 9 runs it, widen that row's `files` with the path through the audited update of the `implement-v2-engine` skill's [drain.md](../implement-v2-engine/references/drain.md), step 6, its `reason` opening `apply <store>: ` and quoting the fix text. The widened path joins the dirty-files check below.
+- **A fix's other files.** A `tasks` row's `files` already include each of its findings' `fix_files`, the files a fix edits or creates beyond its anchor, test files among them. A finding with no `fix_files` whose fix text names a file outside its row leaves the worker unable to make the fix: note the row and the path, and after step 6 schedules it and before step 9 runs it, widen that row's `files` with the path through the audited update of the `implement-v2-engine` skill's [drain.md](../implement-v2-engine/references/drain.md), step 6, its `reason` opening `apply <store>: ` and quoting the fix text. The widened path joins the dirty-files check below.
 - **Blocked on evidence.** Note each finding under `settle`: those make step 5 add a settle milestone. Such a finding edits nothing yet, so it takes no part in the dirty-files check below or in step 3's gates.
 
 - **Already scheduled.** A finding refused with `status is scheduled, not open` already has `apply_flow` naming a flow and is past this skill: Re-entry, below, says what follows. With `--all` the verb skips non-open findings without a refused row, so find them from the home's links instead: for `<slug>` the home is `<slug>`, and for `--scope` it is the flow Re-entry's "A new flow already opened" finds by its brief (none when no such flow exists).
@@ -92,13 +92,13 @@ tomlctl items list .claude/flows/<flow>/tasks.toml --array finding_links --selec
 
   Keep the rows whose `store` is `<store>`; their findings are the already-scheduled set, and `--all` reports no refused row for them.
 - **Nothing to schedule.** When no selected finding passes the rule and the already-scheduled set is empty too, report each one with the reason it is held or refused and stop. No flow is opened and no milestone added.
-- **Dirty files.** Collect the `files` of every `would-mint` row under `scheduled`. Then:
+- **Dirty files.** Collect the `files` of every `tasks` row whose `kind` is `fix`. Then:
 
 ```bash
 git status --porcelain -- <every edited path>
 ```
 
-  Any path it prints holds edits a fix worker would build on and the milestone commit would sweep in. Stop and name each; the user commits, moves or discards them, never this skill.
+  Any path it prints holds edits a fix worker would build on and the milestone commit would sweep in. Stop and name each; the user commits, moves or discards them, never this skill. A review of uncommitted work always stops here until that work is committed: say that the reviewed changes must be committed first and that the same command can then be rerun.
 
 - **Unfinished plan work.** On the reviewed flow, list the rows the plan has not finished:
 
@@ -141,7 +141,7 @@ tomlctl plan open --slug <flow>
 
 `plan open` writes `docs/flows/<flow>/brief.md` with six empty sections. Fill the four `plan check` requires with the Edit tool, from the review run; read each run the selected findings came from with `tomlctl review run show <run> --scope <scope>`:
 
-- **Intent**: apply the selected findings of `<store>`, one line per finding, `<id>: <summary>`.
+- **Intent**: apply the selected findings of `<store>`, one line per finding, `<id>: <summary>`. Take the lines and any count from the stores, never by eye or from memory: the lines are the output of `tomlctl review show <passing ids> --scope <scope> --template '{id}: {summary}'`, pasted as printed, and a count is the number of lines it printed. A brief is frozen at approval, so a miscount in it is corrected only by a new approval.
 - **Non-goals**: apply only; no change the selected findings do not name, and no finding outside the selection.
 - **Scope budget**: one fix milestone over the edited paths from step 2, and the run's bounds (its base and head, its scope).
 - **Success criteria**: each selected finding is `resolved` by the commit of the task that fixes it, after the milestone's gates pass.
@@ -156,7 +156,7 @@ The milestone's id is `apply-<n>`, with the smallest `n` from 1 up for which no 
 tomlctl items list .claude/flows/<flow>/tasks.toml --array checkpoints --select id --lines
 ```
 
-Add it with one `--gate` per command from step 3, in the order step 3 resolved them. On a new flow, whose plan is a draft:
+Add it with one `--gate` per command from step 3, in the order step 3 resolved them. A `--goal` that states how many findings it fixes takes that number from the count of step 2's passing ids, the same one the brief uses. On a new flow, whose plan is a draft:
 
 ```bash
 tomlctl plan milestone add --slug <flow> --id <id> --goal 'Fix <finding ids> from <store>' --gate '<command>'

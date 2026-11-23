@@ -30,7 +30,7 @@ use crate::tasks::finding::{
 use crate::tasks::markdown::FenceState;
 use crate::tasks::milestones;
 use crate::tasks::schema::{
-    BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BINDING_REQUIRED, EFFECT_EXTERNAL,
+    Accept, BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BINDING_REQUIRED, EFFECT_EXTERNAL,
     MilestoneSpec, Premise, RUN_BY_GATE, RUN_BY_LOOK, Status, Store, TaskRow, TaskSpec,
     VERDICT_HEALTHY, normal_path,
 };
@@ -42,6 +42,7 @@ mod case_collision;
 mod generated_outputs;
 
 const DESIGN_DIR: &str = "design";
+const PREMISE_AT_BASE: &str = "base";
 pub(crate) const REQUIRED_SECTIONS: [&str; 4] =
     ["Intent", "Non-goals", "Scope budget", "Success criteria"];
 
@@ -647,6 +648,24 @@ fn added_after_approval(tasks: &Store, r#ref: &str) -> bool {
             .any(|change| change.r#ref == r#ref && change.field == "*" && change.old.is_empty())
 }
 
+/// Whether `accept` is `review anchor <finding> --gone` on a row whose base
+/// premises hold the same command without `--gone`, as `review schedule`
+/// mints a removal. That premise passes only while the check fails, so it is
+/// the check's negative control and a probe would repeat it.
+fn premise_is_negative_control(spec: &TaskSpec, accept: &Accept) -> bool {
+    accept
+        .check
+        .trim()
+        .strip_suffix(" --gone")
+        .is_some_and(|holds| {
+            holds.starts_with("tomlctl review anchor ")
+                && spec
+                    .premises
+                    .iter()
+                    .any(|premise| premise.at == PREMISE_AT_BASE && premise.check.trim() == holds)
+        })
+}
+
 /// `elaborated` is false for a task in a deferred milestone, whose `check`
 /// arrives when that milestone is elaborated. An unrecognised `elaboration`
 /// counts as elaborated, which is the stricter reading. `plan/probe-absent` needs
@@ -707,7 +726,8 @@ fn row_spec_findings(
         }
         let probeable = super::probes::skip_reason(accept).is_none()
             && row.status == Status::Pending
-            && !added_after_approval;
+            && !added_after_approval
+            && !premise_is_negative_control(spec, accept);
         match &accept.probe {
             Some(probe) if probe.verdict != VERDICT_HEALTHY => findings.push(error(
                 "plan/probe-unhealthy",

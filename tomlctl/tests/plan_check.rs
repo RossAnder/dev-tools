@@ -789,6 +789,37 @@ fn a_probe_is_absent_only_on_a_pending_row() {
     }
 }
 
+/// `review schedule` mints a removal's `--gone` check beside the base premise
+/// that is its negative control.
+#[test]
+fn a_gone_check_beside_its_anchor_premise_is_not_absent_a_probe() {
+    let unprobed = swap(TASKS, PROBE, "");
+    let gone = swap(
+        &unprobed,
+        "check = \"cargo test retry\"",
+        "check = \"tomlctl review anchor F1 --scope t --gone\"",
+    );
+    assert_reports_warning(&Flow::with_tasks(&gone), "plan/probe-absent");
+
+    let premise = |check: &str| {
+        swap(
+            &gone,
+            "means = [",
+            &format!(
+                "premises = [{{ claim = \"F1's anchor holds\", check = \"{check}\", \
+                 at = \"base\" }}]\nmeans = ["
+            ),
+        )
+    };
+    assert_clean(&Flow::with_tasks(&premise(
+        "tomlctl review anchor F1 --scope t",
+    )));
+    assert_reports_warning(
+        &Flow::with_tasks(&premise("tomlctl review anchor F2 --scope t")),
+        "plan/probe-absent",
+    );
+}
+
 /// The `[[changes]]` row an audited `tasks add-many` leaves for the fixture's row.
 const ADDED: &str = "\n[[changes]]\nref = \"add-guard\"\nfield = \"*\"\nold = \"\"\n\
                      new = \"Add guard\"\nactor = \"agent\"\nreason = \"a drain fix\"\n";

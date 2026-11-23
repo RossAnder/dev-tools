@@ -18,7 +18,7 @@ use super::schema::{
 };
 use super::store;
 use crate::cli::{ReadIntegrityArgs, ShowPart, TasksTarget};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, TaggedError, tagged_err};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_one_or_rows;
 
@@ -41,7 +41,45 @@ pub(crate) fn dispatch(
         .filter(|&id| seen.insert(id))
         .map(|id| show(&store, id, &with))
         .collect::<Result<Vec<_>>>()?;
-    print_one_or_rows(rows)
+    print_one_or_rows(rows).map_err(|e| name_missing_part(e, &with))
+}
+
+/// The `--with` part that prints the top-level field `field`, for the fields
+/// the summary shape leaves out.
+fn part_of(field: &str) -> Option<(ShowPart, &'static str)> {
+    Some(match field {
+        "spec" => (ShowPart::Spec, "spec"),
+        "action" | "detail" | "acceptance" => (ShowPart::Body, "body"),
+        "file_notes" | "new_files" | "deleted_files" => (ShowPart::Files, "files"),
+        "deps" => (ShowPart::Deps, "deps"),
+        "dependents" => (ShowPart::Dependents, "dependents"),
+        "absent" => (ShowPart::Absent, "absent"),
+        _ => return None,
+    })
+}
+
+/// An output path refused as matching no field, when its first segment is a
+/// field of a part `with` leaves out, gains the flag that adds it.
+fn name_missing_part(err: anyhow::Error, with: &[ShowPart]) -> anyhow::Error {
+    let Some(tagged) = err.downcast_ref::<TaggedError>() else {
+        return err;
+    };
+    let mut quoted = tagged.message.split('`');
+    let path = match (quoted.next(), quoted.next(), quoted.next()) {
+        (Some(_), Some(path), Some(rest)) if rest.starts_with(" matches no field") => path,
+        _ => return err,
+    };
+    let field = path.split('.').next().unwrap_or(path);
+    match part_of(field) {
+        Some((part, name)) if !with.contains(&part) => anyhow::Error::new(TaggedError {
+            message: format!(
+                "{}; `{field}` is printed only with `--with {name}`",
+                tagged.message
+            ),
+            ..tagged.clone()
+        }),
+        _ => err,
+    }
 }
 
 /// An all-digit key is an id, left for [`show`] to find; any other key is a

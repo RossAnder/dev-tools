@@ -2,7 +2,9 @@
 //! v2 flow's `tasks.toml`, each finding then marked `scheduled` with its task.
 //!
 //! Selection is `export-v1`'s, over both the code and perf families. Findings
-//! whose edited paths overlap share one task. A finding blocked on evidence
+//! whose edited paths overlap share one task, up to `--max-findings` a task;
+//! a larger overlap group is split into tasks that need one another wherever
+//! they hold the same file. A finding blocked on evidence
 //! with no proposal yet gets a settle task instead, whose work is a proposal
 //! note; every other blocked finding is refused. Rows are minted through
 //! `tasks add-many`'s own parse and append, under the task store's lock, and
@@ -71,6 +73,13 @@ pub(crate) struct ReviewScheduleArgs {
     )]
     pub(crate) settle_checkpoint: Option<String>,
     #[arg(
+        long = "max-findings",
+        value_name = "N",
+        default_value_t = DEFAULT_MAX_FINDINGS,
+        help = "The most findings one fix task holds; findings that overlap past it are split into tasks ordered by `needs`. 0 lifts the cap"
+    )]
+    pub(crate) max_findings: usize,
+    #[arg(
         long = "dry-run",
         help = "Report what would be scheduled, held and refused, and write nothing. --flow and --checkpoint may be left out before the flow exists; an evidence-blocked finding is then listed under `settle` without --settle-checkpoint"
     )]
@@ -90,6 +99,7 @@ impl super::Verb for ReviewScheduleArgs {
                 flow: self.flow.as_deref().unwrap_or_default(),
                 checkpoint: self.checkpoint.as_deref().unwrap_or_default(),
                 settle_checkpoint: self.settle_checkpoint.as_deref(),
+                max_findings: self.max_findings,
                 dry_run: self.dry_run,
             },
             &self.integrity,
@@ -99,12 +109,18 @@ impl super::Verb for ReviewScheduleArgs {
 
 const VERB: &str = "review schedule";
 
+/// One reproduce unit is one task's findings, so this is also the most a
+/// single verifier judges at once.
+const DEFAULT_MAX_FINDINGS: usize = 10;
+
 pub(crate) struct Request<'a> {
     pub(crate) ids: &'a [String],
     pub(crate) all: bool,
     pub(crate) flow: &'a str,
     pub(crate) checkpoint: &'a str,
     pub(crate) settle_checkpoint: Option<&'a str>,
+    /// The most findings one fix task holds; 0 for no cap.
+    pub(crate) max_findings: usize,
     /// Report what a run would schedule and write nothing. `flow` may then
     /// be empty, and the rows are composed against an empty task store.
     pub(crate) dry_run: bool,
@@ -196,7 +212,7 @@ pub(crate) fn run(
             lines.join("\n")
         )));
     }
-    let groups = fold(&stored, &chosen);
+    let groups = fold(&stored, &chosen, request.max_findings);
     let (interactions, ordering_skipped) = interactions(&stored, &root, &chosen, &groups);
     let compose = Compose {
         interactions: &interactions,
@@ -307,8 +323,9 @@ pub(crate) fn run(
     }))
 }
 
-/// The report of a dry run: each row a real run would mint, under the task id
-/// it would take from `first`, beside the findings already linked.
+/// The report of a dry run: each row a real run would mint, once under
+/// `tasks` with the id it would take from `first`, and each finding with its
+/// task, beside the findings already linked.
 fn preview(
     flow: &str,
     store_rel: &str,
@@ -328,23 +345,32 @@ fn preview(
             .filter(|(_, row)| row.settle == settle)
             .flat_map(|(at, row)| {
                 row.findings.iter().map(move |finding| {
-                    json!({
-                        "finding": finding,
-                        "task": first + at as u32,
-                        "action": "would-mint",
-                        "title": row.row["title"],
-                        "executor": row.row["spec"]["executor"],
-                        "files": row.row["files"],
-                    })
+                    json!({"finding": finding, "task": first + at as u32, "action": "would-mint"})
                 })
             });
         linked.chain(minted).collect()
     };
+    let tasks: Vec<JsonValue> = rows
+        .iter()
+        .enumerate()
+        .map(|(at, row)| {
+            json!({
+                "task": first + at as u32,
+                "kind": if row.settle { "settle" } else { "fix" },
+                "title": row.row["title"],
+                "executor": row.row["spec"]["executor"],
+                "files": row.row["files"],
+                "needs": row.row["needs"],
+                "findings": row.findings,
+            })
+        })
+        .collect();
     json!({
         "ok": true,
         "dry_run": true,
         "flow": flow,
         "review_store": store_rel,
+        "tasks": tasks,
         "scheduled": placed(false),
         "settle": placed(true),
         "held": held,
@@ -488,8 +514,9 @@ fn fix_files(f: &Finding) -> impl Iterator<Item = &str> {
 }
 
 /// Chosen findings joined into groups wherever their edited paths overlap,
-/// transitively, each group ordered by its first finding's place in `chosen`.
-fn fold(stored: &Store, chosen: &[usize]) -> Vec<Group> {
+/// transitively, each group ordered by its first finding's place in `chosen`,
+/// and a group of more than `cap` findings then split by [`split`].
+fn fold(stored: &Store, chosen: &[usize], cap: usize) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     for &index in chosen {
         let files = edited(&stored.findings[index]);
@@ -516,13 +543,7 @@ fn fold(stored: &Store, chosen: &[usize]) -> Vec<Group> {
                 }
             }
         }
-        let group = &mut groups[into];
-        group.findings.push(index);
-        for path in files {
-            if !group.files.contains(&path) {
-                group.files.push(path);
-            }
-        }
+        groups[into].take(index, files);
     }
     for group in &mut groups {
         group
@@ -530,6 +551,54 @@ fn fold(stored: &Store, chosen: &[usize]) -> Vec<Group> {
             .sort_by_key(|i| chosen.iter().position(|c| c == i));
     }
     groups
+        .into_iter()
+        .flat_map(|group| split(stored, group, cap))
+        .collect()
+}
+
+impl Group {
+    fn take(&mut self, finding: usize, files: Vec<String>) {
+        self.findings.push(finding);
+        for path in files {
+            if !self.files.contains(&path) {
+                self.files.push(path);
+            }
+        }
+    }
+}
+
+/// A group of more than `cap` findings as pieces of at most `cap` each; any
+/// other group, or any group under a `cap` of 0, as it stands. The findings
+/// are taken by edit target, targets in the order the group first names
+/// them, so one file's findings share a piece where they fit. Pieces can
+/// still share a file, and [`Compose::chain`] orders those that do.
+fn split(stored: &Store, group: Group, cap: usize) -> Vec<Group> {
+    if cap == 0 || group.findings.len() <= cap {
+        return vec![group];
+    }
+    let target = |index: usize| edited(&stored.findings[index]).into_iter().next();
+    let mut targets: Vec<Option<String>> = Vec::new();
+    for &index in &group.findings {
+        let target = target(index);
+        if !targets.contains(&target) {
+            targets.push(target);
+        }
+    }
+    let mut findings = group.findings;
+    findings.sort_by_key(|&index| targets.iter().position(|t| *t == target(index)));
+    findings
+        .chunks(cap)
+        .map(|chunk| {
+            let mut piece = Group {
+                findings: Vec::new(),
+                files: Vec::new(),
+            };
+            for &index in chunk {
+                piece.take(index, edited(&stored.findings[index]));
+            }
+            piece
+        })
+        .collect()
 }
 
 /// The fields of a prose fix that say what its edit describes. Evidence,
@@ -764,6 +833,7 @@ impl Compose<'_> {
             })
             .collect();
         let upstream = self.order(&pending, first, &task_of, &mut needs, &mut outcome);
+        self.chain(&pending, first, &mut needs);
         let mut rows = pending
             .iter()
             .zip(needs)
@@ -784,6 +854,38 @@ impl Compose<'_> {
             }
         }
         (rows, outcome)
+    }
+
+    /// Adds to `needs` an edge from the later to the earlier of each two
+    /// pending rows that hold the same file, unless `needs` already orders
+    /// the pair either way. Only the pieces of one split group share a file.
+    fn chain(&self, pending: &[Vec<usize>], first: u32, needs: &mut [Vec<u32>]) {
+        let files: Vec<Vec<String>> = pending
+            .iter()
+            .map(|findings| {
+                let mut files = Vec::new();
+                for &index in findings {
+                    files.extend(edited(&self.stored.findings[index]));
+                }
+                files
+            })
+            .collect();
+        for later in 1..pending.len() {
+            for earlier in (0..later).rev() {
+                if !files[later].iter().any(|p| files[earlier].contains(p)) {
+                    continue;
+                }
+                let (from, to) = (first + later as u32, first + earlier as u32);
+                let graph: HashMap<u32, Vec<u32>> = needs
+                    .iter()
+                    .enumerate()
+                    .map(|(i, n)| (first + i as u32, n.clone()))
+                    .collect();
+                if !reaches(&graph, from, to) && !reaches(&graph, to, from) {
+                    needs[later].push(to);
+                }
+            }
+        }
     }
 
     /// Adds to `needs` each interaction's edge from a pending row's doc fix

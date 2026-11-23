@@ -194,6 +194,19 @@ fn a_drifted_anchor_exits_one() {
 }
 
 #[test]
+fn a_label_or_the_files_own_name_is_anchored_by_the_file() {
+    let repo = Repo::new(&[defect("F1", "$effect (limit guard)"), defect("F2", "lib")]);
+    for id in ["F1", "F2"] {
+        let out = repo.anchor(&[id]).success();
+        assert_eq!(stdout_json(&out)["ok"], true, "{id}");
+    }
+    fs::remove_file(repo.root.join("src/lib.rs")).unwrap();
+    for id in ["F1", "F2"] {
+        repo.anchor(&[id]).code(1);
+    }
+}
+
+#[test]
 fn a_crlf_file_matches_as_review_add_does() {
     let repo = Repo::new(&fixtures());
     repo.source(&source().replace('\n', "\r\n"));

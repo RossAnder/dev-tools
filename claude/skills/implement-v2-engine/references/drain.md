@@ -109,7 +109,8 @@ Pass one `--gate` for each `command` that `tomlctl plan emit gate-list --slug <s
 
 - equals, or is a narrower form of, an `accept` check of any row of the milestone, an amended one step 5a wrote included, or a check any row's `detail` names, such as the same `cargo test` with a test filter or `--test <name>` added;
 - or is the `cli::dispatch::tests` subset, `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, which a worker runs after editing a `claude/**/*.md` file or adding a `tomlctl` verb;
-- or is a compile check the build discipline lets a worker run, `cargo clippy` or `bun run type-check`, reported only because the milestone's gates hold the same command.
+- or is a compile check the build discipline lets a worker run, `cargo clippy` or `bun run type-check`, reported only because the milestone's gates hold the same command;
+- or is a narrower form of one of the milestone's gate commands that names only test files some row of the milestone holds, such as the gate's test runner given one spec file. A fix row minted by `review schedule` needs this clause: its accept check is the gate-owned `review reproduce-status` command, which no test run narrows, so a fix worker's run of the test file it edited matches neither clause above.
 
 Every other row is a breach. List every row under `audit:` in the report to the user ([report.md](report.md)), each with its agent id, its command and `allowed` or `breach`. A breach changes no task's status and no row: the work it checked is judged by its note and the gate like any other.
 

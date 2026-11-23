@@ -1424,13 +1424,31 @@ pub(super) fn compile(key: &str, patterns: &[String]) -> Result<GlobSet> {
 }
 
 /// The paths a cleanup edits: its edit target (`target_file`, else `file`;
-/// an empty `target_file` counts as absent) and each of its `instances`.
+/// an empty `target_file` counts as absent) and the path of each of its
+/// `instances`.
 pub(super) fn edited_paths<'a>(
     file: &'a str,
     target_file: Option<&'a str>,
     instances: impl IntoIterator<Item = &'a str>,
 ) -> impl Iterator<Item = &'a str> {
-    std::iter::once(target_file.filter(|t| !t.is_empty()).unwrap_or(file)).chain(instances)
+    std::iter::once(target_file.filter(|t| !t.is_empty()).unwrap_or(file))
+        .chain(instances.into_iter().map(instance_path))
+}
+
+/// The path of an `instances` entry: a finder may write a site as
+/// `path:line`, `path:line-line` or `path:line:col`, and none of those
+/// suffixes is part of the path a glob or a task's `files` should see.
+pub(super) fn instance_path(entry: &str) -> &str {
+    let mut path = entry.trim();
+    while let Some((head, tail)) = path.rsplit_once(':') {
+        let position = tail.starts_with(|c: char| c.is_ascii_digit())
+            && tail.chars().all(|c| c.is_ascii_digit() || c == '-');
+        if !position || head.is_empty() {
+            break;
+        }
+        path = head;
+    }
+    path
 }
 
 /// Who verifies a finding. A critical defect at `deep` goes to a panel and
@@ -2024,6 +2042,20 @@ mod tests {
             &[],
             &globs(),
         )
+    }
+
+    #[test]
+    fn an_instance_position_is_no_part_of_its_path() {
+        assert_eq!(instance_path("src/x.ts:44"), "src/x.ts");
+        assert_eq!(instance_path("src/x.ts:44-50"), "src/x.ts");
+        assert_eq!(instance_path("src/x.ts:44:7"), "src/x.ts");
+        assert_eq!(instance_path(" src/x.ts "), "src/x.ts");
+        assert_eq!(instance_path("src/x.ts:render"), "src/x.ts:render");
+        assert_eq!(instance_path(":44"), ":44");
+        assert_eq!(
+            route_cleanup(Direction::Change, "docs/a.md", None, &["src/x.ts:44"]),
+            Route::Verifier
+        );
     }
 
     #[test]

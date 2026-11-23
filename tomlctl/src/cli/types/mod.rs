@@ -248,6 +248,8 @@ pub(crate) const FEATURES: &[&str] = &[
     "review_plan_digest",
     // `plan decide --new` and its `updated` list.
     "plan_decide_new",
+    // `review schedule --max-findings` and the dry run's `tasks` rows.
+    "review_schedule_tasks",
 ];
 
 /// User-facing top-level subcommand names, as they appear in
