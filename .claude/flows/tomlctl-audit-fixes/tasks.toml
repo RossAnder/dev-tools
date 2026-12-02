@@ -2038,7 +2038,7 @@ id = 20
 ref = "have-the-verification-agent-write-the-gate-blocks-file"
 title = "Have the verification agent write the gate blocks file"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2050,15 +2050,15 @@ deps_note = ""
 action = "Add a Step-0 helper entry.sh beside extract.sh that appends one block per command to <D>/blocks.txt in today's block format with command: first; make Step 1a also write cN.exit; list command: first in the block field list; and return the contents of blocks.txt followed by any TANGENTIAL: lines."
 detail = '''Per decision D7. Today the field list starts at outcome: and omits command:, and a Haiku agent followed the list. entry.sh N <outcome> [--exit <code|none>] [--duration <s>] [--log <path>] [retried/rerun lines]: by default it takes the command byte for byte from cN.sh, exit and duration from cN.exit, the log from cN.log, and summary, failed count, failed ids and tail from extract.sh; the flags override those for a timeout or launch failure with no cN.exit (exit none, duration = the budget) and for a transient retry (the retry's exit file and log). blocks.txt keeps the tail: field as today, passed through `iconv -c -f UTF-8 -t UTF-8` (or, when iconv is absent, `tr -cd '\11\12\15\40-\176'`) so the file stays valid UTF-8. The not_run: line and the refused-mutation block are appended with a printf the body spells out. TANGENTIAL: lines go in the reply only, not in blocks.txt. The reply is `cat <D>/blocks.txt` then the TANGENTIAL: lines, so the v1 carriers reading the text see today's format. Before returning, write Step 0's helpers into a temp directory, run entry.sh there on a failing fixture (c1.sh holding `false`, c1.exit with EXIT=1) and a passing one, check each block opens with `command:` then `outcome:` and that the pass line has the parser's one-line shape (plan-run.md, --blocks), and paste both blocks into the run note.'''
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 21
 ref = "pass-the-verification-agents-blocks-file-to-plan-run-gate"
 title = "Pass the verification agent's blocks file to plan run gate"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2070,15 +2070,15 @@ deps_note = ""
 action = "Change gate.md so a normal gate round passes --blocks <run_dir>/blocks.txt as written by the verification agent, instead of copying the agent's reply into a scratch file; leave the base-rerun procedure as it is."
 detail = "gate.md tells the orchestrator to write the agent's returned text to a file around its blocks step. For a normal round, replace that with the agent's <run_dir>/blocks.txt. Under --base keep today's procedure unchanged (the skip: lines in failing-command order and the provisioning-failed replacement), since those need the orchestrator's knowledge. Say that a refused blocks file names its line and goes back to the verification agent, never to a hand edit."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 22
 ref = "test-folder-overlap-in-the-milestone-workflows-pool"
 title = "Test folder overlap in the milestone Workflow's pool"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2093,15 +2093,15 @@ deps_note = ""
 action = "Change the rolling pool's disjointness test so two file keys conflict when they are equal or one owns the other on a / boundary, with fileKey's case folding, and add harness tests for it."
 detail = "Today held is a Set of exact fileKeys and canStart tests held.has. Keep held as a list and test each candidate key against each held key with the same rule as claims::owns_folded (canonical: backslashes to /, leading ./ and trailing / dropped). Harness cases: a task holding packages and one holding packages/a.ts never run together; packages and packagesX do."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 23
 ref = "use-lane-check-preflight-and-the-flow-docs-rule-in-the-implement-engine"
 title = "Use lane-check --preflight and the flow-docs rule in the implement engine"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2116,15 +2116,15 @@ deps_note = ""
 action = "Replace run-milestone.md's by-hand comparison of plan drift --uncommitted lines against started rows' files with one plan emit lane-check --slug <slug> --milestone <id> --preflight call, and update drain.md's lane-check section for folder entries, the flow-docs rule and the elaborating key."
 detail = "run-milestone.md's pre-flight clean-tree step and drain.md's lane-check section both promise that paths under docs/flows/<slug>/ are never listed: replace that with the D1 rule (out of lane, or under elaborating during an overlapping elaboration, which informs and does not block). Say what to do with a non-empty out_of_lane from --preflight. Do not restate the flag table; link plan-engine.md."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 24
 ref = "build-the-needs-human-report-with-plan-run-report-include"
 title = "Build the needs-human report with plan run report --include"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2140,15 +2140,15 @@ deps_note = ""
 action = "Change report.md and finish.md so the audit, handover and ignored-path rows come from plan run report --include audit,handovers,ignored --transcripts <dir>, with only judgement overrides staged by hand, say a re-record replaces the report, and add plan handover reopen to the engine's handover rule in SKILL.md."
 detail = "report.md stages audit, handover and ignored-path rows by hand today, and finish.md reads commit-paths' ignored once before recording. Replace those hand steps with one plan run report call carrying --include audit,handovers,ignored and one --transcripts per transcript dir this invocation launched (each line of <scratch>/implement-<id>-<round>-transcripts.txt). Keep the rows the orchestrator still judges (parked, failed, withheld, gate, out-of-lane, store-change, request) in the staged --ndjson file. The printed audit: and handovers: sections are built from the recorded entries the call returns. drain.md's own agents audit call during the drain stays. In finish.md, before staging the work commit, read commit-paths' untracked_by_folder: each path there reached the commit only through a folder entry; stage it only when it is the work's own output, and otherwise leave it out and say so in the report. Pass each commit-paths list to git through --pathspec-from-file=- rather than one argument per path, and pass --new on finish.md's plan handover set for new handovers. Do not otherwise change how the report is printed; that belongs to a later plan."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 25
 ref = "pass-project-rules-to-review-schedule-in-the-apply-engine"
 title = "Pass project rules to review schedule in the apply engine"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2160,15 +2160,15 @@ deps_note = ""
 action = "Replace the Project constraints step's read-merge-tasks-update sequence with --constraint '<glob>=<rule (source)>' flags on the review schedule call, gathered from the dry run's files."
 detail = "The step reads CLAUDE.md or AGENTS.md and the decision records for each minted task's files, then rebuilds constraints with tasks update --ndjson. Instead: run review schedule --dry-run, read each proposed task's files, collect the project rules that apply to them, and pass each as --constraint on the real call. Mention AGENTS.md where the step names CLAUDE.md."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 26
 ref = "include-follow-up-commits-in-a-flow-review-and-fix-the-convert-prose"
 title = "Include follow-up commits in a flow review and fix the convert prose"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2184,15 +2184,15 @@ deps_note = ""
 action = "Change the review engine's flow-bound head rule to D3, make its capability pre-flight one capabilities --require call, change triage-and-close.md's Convert paragraph to D17, and add to review-v2-method's same_as section that an advisory duplicate follows its target (D2)."
 detail = "SKILL.md's stamp rule takes head from the newest task commit stamp and scope from stamped commits. Per D3 (user-confirmed): when commits after the newest stamp touch the stamped files, head is HEAD and those commits join the scope, the flow's own store-record commits (those touching only .claude/flows/<slug>/, docs/flows/<slug>/ and .claude/backlog.toml) excluded, and the scope line names them. The pre-flight's capability check becomes tomlctl capabilities --require with its current feature list plus tasks_show_ref, review_same_as_advisory and capabilities_require. Convert paragraph: leave summary out so it defaults from the advisory, and keep any written field within tomlctl review schema finding --kind <k>."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 27
 ref = "pass-new-for-new-contracts-and-handovers-in-the-plan-engine"
 title = "Pass --new for new contracts and handovers in the plan engine"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2204,15 +2204,15 @@ deps_note = ""
 action = "Add --new to the plan contract and plan handover set calls in write-and-prove.md that write new rows, with one sentence that --new refuses a row carrying an id, as for plan decide."
 detail = "write-and-prove.md's Contracts and Handovers blocks write new rows. elaborate.md's contract call adds task ids to existing contracts by id, so it stays without --new and is not edited."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 28
 ref = "check-the-implement-apply-and-plan-carriers-features-with-capabilities-require"
 title = "Check the implement, apply and plan carriers' features with capabilities --require"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2228,15 +2228,15 @@ deps_note = ""
 action = "Replace each carrier's capabilities --get subcommands / --get features check with one tomlctl capabilities --require <list> call carrying its current names plus capabilities_require, and in implement-v2.md also lane_check_preflight, gate_blocks_strict, run_report_include, handover_reopen and path_folder_entries; apply-v2.md adds review_schedule_constraint; plan-v2.md adds plan_records_new."
 detail = "A binary older than --require exits 2 on the flag; say the carrier reads exit 1 or 2 as a stale binary, prints the error, names cargo install --path tomlctl and stops. Keep each carrier's stop message."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 29
 ref = "check-the-plan-review-carriers-features-with-capabilities-require"
 title = "Check the plan-review carrier's features with capabilities --require"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2251,8 +2251,8 @@ deps_note = ""
 action = "Replace the capabilities --get features checks in review-plan-v2.md and plan-flow.md with one tomlctl capabilities --require call carrying their current names plus capabilities_require and tasks_show_ref."
 detail = "As in the other carriers: exit 1 or 2 means a stale binary; print the error, name cargo install --path tomlctl, stop. Also, in plan-flow.md section 12 (an approved flow), add that the brief and design edits review apply wrote are committed before the turn ends, with the amend's commit or on their own when no amend follows, so the next /implement-v2 pre-flight does not find them out of lane."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6d89be2eee05ad848811fe3fa24536ae7230e0ac"
 
 [[items]]
 id = 30
