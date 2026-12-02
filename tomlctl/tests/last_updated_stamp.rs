@@ -35,7 +35,7 @@ fn last_updated(file: &Path) -> Option<String> {
 
 fn today_iso() -> String {
     jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .strftime("%Y-%m-%d")
         .to_string()
 }

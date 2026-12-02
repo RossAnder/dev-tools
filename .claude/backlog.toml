@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-11-22
+last_updated = 2026-12-02
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -15548,3 +15548,27 @@ origin = "backlog"
 context = "Seen 2026-11-22 on Linux in the full run (cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast: 3617 passed, 1 failed) and again alone with -E 'test(/^review_cells::propose_out/)'. The first propose fails with: review output .review-v2-runs/scope-t/U1/proposal.ndjson must resolve under .claude/ or .review-v2-runs/: canonicalising write target: parent directory .review-v2-runs/scope-t/U1 not found. The test uses std::os::unix symlinks, so it never runs on Windows. Not checked against a clean HEAD build, but the working-tree diff at the time touched neither review::store::guard_run_write nor the cells module. Fix direction: create the run directory before the guard canonicalises the target, or have the test create it as a real run would."
 base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
 evidence = ["tomlctl/tests/review_cells.rs:38"]
+
+[[backlog]]
+id = "B-2e07a310"
+kind = "bug"
+summary = "plan emit lane-check and plan emit commit-paths match a row's files entries exactly, so a directory entry such as packages owns none of the changed files under it"
+area = "tomlctl/src/plan"
+tags = [
+    "implement-v2",
+    "lane-check",
+    "commit-paths",
+]
+status = "open"
+created = 2026-12-02T10:42:10Z
+last_seen = 2026-12-02T10:42:10Z
+seen_count = 1
+dedup_id = "2e07a31035d4e3d9"
+origin = "implement-v2"
+context = "Seen on reportdesignkit's private-release flow, milestone A (2026-12-02). Task 1 (an npm scope rename) held directory entries in files: packages, apps, scripts, docs/adr, docs/design, .changeset. plan approve, plan check and launch-args all accepted them, and the Workflow dispatched them. But lane-check listed all 1,353 changed files under those directories as out_of_lane with empty rows, so clean stayed false on every drain. commit-paths --for work printed only the 20 exact-file paths and put the six directories under unmatched, so a milestone commit staged by the verb would have dropped 1,353 of its 1,373 files. lane.rs filters uncommitted paths by set membership in the lane (around line 453), and commit_paths.rs matches with files.contains(normal_path(path)) (around line 100). commit_paths.rs already has a dirs/starts_with holder for the flow directories (around line 149), so that shape exists to reuse. Workaround: confirm every out_of_lane path sits under a directory entry of a dispatched row, then stage the milestone by a pathspec file holding the uncommitted non-flow paths. Fix options: treat a files entry naming an existing directory as a prefix (path plus /) in both verbs, the pre-flight clean-tree check and plan drift's affected, or have plan check refuse directory entries so plans must enumerate files."
+base_sha = "4f017514fb7f7c03ae4611225874b856c1c317c6"
+evidence = [
+    "tomlctl/src/plan/lane.rs:453",
+    "tomlctl/src/plan/commit_paths.rs:100",
+]
+related = ["B-b86f492c"]

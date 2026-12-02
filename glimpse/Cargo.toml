@@ -20,7 +20,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 toml = "1"
 # Default features kept: macOS's FSEvents backend needs `macos_fsevent`.
-notify = "8.2.0"
+notify = "9"
 # Default features: its `ratatui-crossterm` backend imports through `ratatui::crossterm`.
 tui-input = "0.15.5"
 # In-process snapshot, flow list and hook recording, without tomlctl's allocator.
@@ -28,7 +28,7 @@ tomlctl = { path = "../tomlctl", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 # The light/dark preference and its change notification (`appearance.rs`).
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Registry"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Registry"] }
 
 # Doc-link rot is silent: a renamed item leaves every [`Link`] to it pointing at
 # nothing, and rustdoc only warns. Denied here so it fails the build instead.

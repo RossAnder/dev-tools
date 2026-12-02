@@ -55,7 +55,7 @@ pub(crate) fn now_rfc3339() -> String {
 /// `in_tz("UTC")` would initialise jiff's global zone database, which costs
 /// seconds per process on some Windows machines.
 pub(crate) fn today_utc_date() -> Result<Date> {
-    Ok(now().to_zoned(TimeZone::UTC).date())
+    Ok(now().to_zoned_datetime(TimeZone::UTC).date())
 }
 
 /// Today's UTC date rendered `YYYY-MM-DD`.
@@ -93,7 +93,7 @@ pub(crate) fn parse_iso_to_date(iso: &str) -> Result<Date, ParseDateError> {
         let ts = iso
             .parse::<Timestamp>()
             .map_err(|_| ParseDateError::Invalid)?;
-        Ok(ts.to_zoned(TimeZone::UTC).date())
+        Ok(ts.to_zoned_datetime(TimeZone::UTC).date())
     }
 }
 

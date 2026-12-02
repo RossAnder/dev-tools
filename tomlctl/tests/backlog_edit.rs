@@ -324,7 +324,7 @@ fn a_machine_local_path_raises_an_advisory_but_still_writes() {
 
 fn today_iso() -> String {
     jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .strftime("%Y-%m-%d")
         .to_string()
 }

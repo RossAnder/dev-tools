@@ -33,7 +33,7 @@ fn nested_root() -> (tempfile::TempDir, PathBuf) {
 fn today_iso() -> String {
     use jiff::Timestamp;
     Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .strftime("%Y-%m-%d")
         .to_string()
 }

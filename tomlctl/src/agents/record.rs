@@ -283,7 +283,9 @@ fn reap(
     let Ok(now_at) = now.parse::<jiff::Timestamp>() else {
         return 0;
     };
-    let now_at = SystemTime::from(now_at);
+    let Ok(now_at) = SystemTime::try_from(now_at) else {
+        return 0;
+    };
     let mut reaped = 0;
     for row in &mut store.agents {
         if row.status != AgentStatus::Running
@@ -1112,7 +1114,8 @@ mod tests {
     }
 
     fn at(rfc3339: &str) -> SystemTime {
-        SystemTime::from(rfc3339.parse::<jiff::Timestamp>().expect("timestamp"))
+        SystemTime::try_from(rfc3339.parse::<jiff::Timestamp>().expect("timestamp"))
+            .expect("timestamp within SystemTime range")
     }
 
     /// Three running rows `a1`..`a3` started at 09:00, one transcript each.

@@ -55,7 +55,7 @@ anyhow = "^1"
 # globset: plan-discovery glob matching (`flow find-plans`). jiff: staleness
 # arithmetic (`flow stale`, `flow resolve --with-staleness`).
 globset = "^0.4"
-jiff = "^0.2"
+jiff = "^1"
 tempfile = "^3"
 # Opt-in (`--features mimalloc`). Measured 2026-09-30, release, Windows: median
 # `tasks snapshot` 46.9 ms with vs 43.4 ms without, `sweep -e 'fn '` 1023 vs
@@ -71,7 +71,7 @@ memchr = "^2"
 
 [target.'cfg(windows)'.dependencies]
 # Owner check: the file's owner SID against the process token's user SID
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
 
 [target.'cfg(unix)'.dependencies]
 # Owner check: std exposes no effective uid, so `geteuid` comes from libc
