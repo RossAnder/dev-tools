@@ -1,0 +1,18 @@
+slug = "tomlctl-audit-fixes"
+plan_path = "docs/flows/tomlctl-audit-fixes/brief.md"
+status = "draft"
+created = 2026-12-02
+updated = 2026-12-02
+scope = []
+
+[tasks]
+total = 0
+completed = 0
+in_progress = 0
+
+[artifacts]
+review_ledger = ".claude/flows/tomlctl-audit-fixes/review-ledger.toml"
+optimise_findings = ".claude/flows/tomlctl-audit-fixes/optimise-findings.toml"
+execution_record = ".claude/flows/tomlctl-audit-fixes/execution-record.toml"
+plan_review_findings = ".claude/flows/tomlctl-audit-fixes/plan-review-findings.toml"
+tasks = ".claude/flows/tomlctl-audit-fixes/tasks.toml"
