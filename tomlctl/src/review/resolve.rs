@@ -1,16 +1,17 @@
 //! `review resolve` — identity outcomes for findings that name a `same_as`.
 //!
-//! A row resolves once its own verdicts are complete and its target is
-//! settled and not itself awaiting a `same_as`. Passes repeat until none resolves, so a same-run target always
-//! resolves before the rows naming it, whatever order the verdicts arrived
-//! in. A `merged` target is followed through `merged_into` to the row it
-//! joined, and a `converted` advisory through `converted_to` to its
-//! replacement. The outcome by target status and the row's verdict:
+//! A row resolves once its own verdicts are complete (an advisory takes none)
+//! and its target is settled and not itself awaiting a `same_as`. Passes
+//! repeat until none resolves, so a same-run target always resolves first.
+//! A `merged` target is followed through `merged_into` to the row it joined,
+//! and a `converted` advisory through `converted_to` to its replacement.
+//! The outcome by target status and the row's verdict:
 //!   open, exported, scheduled: confirmed or plausible → repeat; refuted → contested
 //!   refuted:         confirmed → reopened; plausible → contested; refuted → repeat
 //!   resolved:        confirmed → regression; plausible → contested; refuted → repeat
 //!   dismissed, deferred, parked, backlogged → suppressed
-//! A plausible verdict never overturns a settled target; it contests it.
+//! A plausible verdict never overturns a settled target; it contests it, and
+//! an advisory, with no verdict, repeats wherever it is not suppressed.
 //! `--same-as` links two findings of the run first, verified or not, and the
 //! pair resolves by the same table.
 
@@ -19,7 +20,7 @@ use clap::Args;
 use serde_json::json;
 use toml::Value as TomlValue;
 
-use super::fields::FindingStatus;
+use super::fields::{FindingStatus, Kind};
 use super::invalid;
 use super::store::{self, Finding, Store, Target, Verdict};
 use super::verdict::settle;
@@ -61,6 +62,7 @@ enum Call {
     Confirmed,
     Plausible,
     Refuted,
+    Advisory,
 }
 
 impl Call {
@@ -88,6 +90,7 @@ impl Outcome {
         use FindingStatus::{Exported, Open, Refuted, Resolved, Scheduled};
         Some(match (status, call) {
             (s, _) if s.is_suppressing() => Self::Suppressed,
+            (Open | Exported | Scheduled | Refuted | Resolved, Call::Advisory) => Self::Repeat,
             (Open | Exported | Scheduled, Call::Refuted) => Self::Contested,
             (Open | Exported | Scheduled, _) => Self::Repeat,
             (Refuted | Resolved, Call::Plausible) => Self::Contested,
@@ -406,7 +409,16 @@ fn resolve(
 /// The row's settled target and complete verdict, or why it must wait.
 fn classify(store: &Store, i: usize) -> std::result::Result<(usize, Decision), String> {
     let row = &store.findings[i];
-    let decision = decide(store, row).ok_or_else(|| "verdicts incomplete".to_string())?;
+    // `review verdict` refuses advisories, so an advisory follows its target
+    // with no verdict to wait on.
+    let decision = if row.kind == Kind::Advisory {
+        Decision {
+            call: Call::Advisory,
+            deciding: Vec::new(),
+        }
+    } else {
+        decide(store, row).ok_or_else(|| "verdicts incomplete".to_string())?
+    };
     let target = settled_target(store, row)?;
     Ok((target, decision))
 }
@@ -489,8 +501,9 @@ fn apply(
             if !target.seen_in.contains(&row.run) {
                 target.seen_in.push(row.run.clone());
             }
-            // A refuted row's anchor and evidence are the claims that failed.
-            if decision.call != Call::Refuted {
+            // A refuted row's anchor and evidence are the claims that failed,
+            // and an advisory's were never verified.
+            if matches!(decision.call, Call::Confirmed | Call::Plausible) {
                 if row.line.is_some() {
                     target.line = row.line;
                 }

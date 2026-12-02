@@ -877,6 +877,69 @@ fn a_needs_link_over_one_shared_file_is_reported_at_info() {
 }
 
 #[test]
+fn folder_overlap_counts_a_folder_and_a_file_beneath_it_as_one_claim() {
+    let folder = swap(
+        CHAINED,
+        r#"files = ["./src/a.rs", "src/b.rs"]"#,
+        r#"files = ["src/"]"#,
+    );
+    let flow = Flow::with_tasks(&format!("{TASKS}{folder}"));
+    assert_eq!(flow.classes(), only("plan/file-only-chain", "info"));
+    let (_, report) = flow.run();
+    let detail = report["findings"][0]["detail"].as_str().expect("a detail");
+    assert!(detail.contains("1 -> 2 over `src/`"), "{detail}");
+
+    let sibling = swap(
+        CHAINED,
+        r#"files = ["./src/a.rs", "src/b.rs"]"#,
+        r#"files = ["srcx"]"#,
+    );
+    assert_clean(&Flow::with_tasks(&format!("{TASKS}{sibling}")));
+}
+
+/// A second row, needing nothing, whose files are set per case.
+fn wide_row(files: &str) -> String {
+    let row = swap(CHAINED, r#"files = ["./src/a.rs", "src/b.rs"]"#, files);
+    swap(&row, "needs = [1]\n", "")
+}
+
+#[test]
+fn files_entry_too_wide_refuses_the_repo_root() {
+    for files in [r#"files = ["."]"#, r#"files = ["./"]"#, r#"files = [""]"#] {
+        let flow = Flow::with_tasks(&format!("{TASKS}{}", wide_row(files)));
+        assert_reports_error(&flow, "plan/files-entry-too-wide");
+    }
+}
+
+#[test]
+fn files_entry_too_wide_refuses_the_claude_and_flow_directories() {
+    for files in [
+        r#"files = [".claude"]"#,
+        r#"files = ["docs/flows/plan-check"]"#,
+        r#"files = ["docs/flows/plan-check/"]"#,
+        r#"files = ["docs"]"#,
+    ] {
+        let flow = Flow::with_tasks(&format!("{TASKS}{}", wide_row(files)));
+        assert_reports_error(&flow, "plan/files-entry-too-wide");
+        let (_, report) = flow.run();
+        assert_eq!(
+            report["findings"][0]["ids"],
+            serde_json::json!([2]),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn files_entry_too_wide_leaves_a_path_beneath_the_flow_directory_alone() {
+    let flow = Flow::with_tasks(&format!(
+        "{TASKS}{}",
+        wide_row(r#"files = ["docs/flows/plan-check/notes/x.md", ".claude/skills"]"#)
+    ));
+    assert_clean(&flow);
+}
+
+#[test]
 fn a_contract_a_premise_or_an_approval_quiets_a_shared_file_link() {
     let chained = format!("{TASKS}{CHAINED}");
     let contracted = Flow::seeded(

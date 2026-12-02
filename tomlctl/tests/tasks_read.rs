@@ -396,36 +396,86 @@ fn a_fetch_for_an_absent_row_is_a_not_found_envelope() {
     assert_eq!(err["message"], json!("no task 99 in the store"), "{err}");
 }
 
-/// A path under a part the call left out names the `--with` value that adds
-/// it; a path under no part, or under a part that was asked for, does not.
+/// A path under a part the call left out is printed, the part added for it;
+/// a path under no part is still refused, with no `--with` hint.
 #[test]
-fn a_path_under_a_part_left_out_names_its_with_flag() {
+fn a_path_under_a_part_left_out_is_printed() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, READ_FIXTURE);
 
-    let message = |args: &[&str]| -> String {
-        let err = tasks_err(&root, args);
-        assert_eq!(err["kind"], json!("validation"), "{err}");
-        err["message"].as_str().expect("a message").to_string()
-    };
-    let spec = message(&["show", "3", "--get", "spec.constraints"]);
-    assert!(spec.contains("matches no field"), "{spec}");
-    assert!(
-        spec.ends_with("`spec` is printed only with `--with spec`"),
-        "{spec}"
+    let rows = tasks(&root, &["show", "1", "3", "--select", "detail"]);
+    assert_eq!(
+        rows,
+        json!([{"detail": ""}, {"detail": "Each is a pure read."}]),
+        "{rows}"
     );
-    let body = message(&["show", "1", "3", "--select", "detail"]);
-    assert!(
-        body.ends_with("`detail` is printed only with `--with body`"),
-        "{body}"
+    assert_eq!(
+        tasks_stdout(&root, &["show", "3", "--get", "action"]),
+        "Write show, list and edges.\n"
     );
-    for args in [
-        &["show", "3", "--get", "nope"][..],
-        &["show", "3", "--with", "spec", "--get", "spec.constraints"],
-    ] {
-        let plain = message(args);
-        assert!(!plain.contains("--with"), "{plain}");
-    }
+
+    let err = tasks_err(&root, &["show", "3", "--get", "nope"]);
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    let plain = err["message"].as_str().expect("a message");
+    assert!(plain.contains("matches no field"), "{plain}");
+    assert!(!plain.contains("--with"), "{plain}");
+}
+
+#[test]
+fn auto_with_select_id_and_detail_prints_detail() {
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, READ_FIXTURE);
+
+    let out = tasks(&root, &["show", "3", "--select", "id,detail"]);
+    assert_eq!(
+        out,
+        json!({"id": 3, "detail": "Each is a pure read."}),
+        "{out}"
+    );
+}
+
+#[test]
+fn auto_with_a_summary_field_beside_with_body_is_printed() {
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, READ_FIXTURE);
+
+    let out = tasks(
+        &root,
+        &["show", "3", "--with", "body", "--select", "status"],
+    );
+    assert_eq!(out, json!({"status": "pending"}), "{out}");
+}
+
+/// Omitting a section name, or a field of a part not shown, has nothing to
+/// drop and is accepted; a field the row does carry is still dropped.
+#[test]
+fn auto_with_omit_of_a_section_on_the_summary_shape_succeeds() {
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, READ_FIXTURE);
+
+    let plain = tasks(&root, &["show", "3"]);
+    assert_eq!(tasks(&root, &["show", "3", "--omit", "body"]), plain);
+    assert_eq!(
+        tasks(&root, &["show", "1", "3", "--omit", "detail"])[1],
+        plain
+    );
+
+    let out = tasks(&root, &["show", "3", "--omit", "body,title"]);
+    assert!(out.get("title").is_none(), "{out}");
+    assert_eq!(out["status"], json!("pending"), "{out}");
+}
+
+/// `--template` reads its placeholders like `--select`, so a body field in
+/// one is built and rendered.
+#[test]
+fn auto_with_template_paths_add_their_part() {
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, READ_FIXTURE);
+
+    assert_eq!(
+        tasks_stdout(&root, &["show", "3", "--template", "{ref}: {acceptance}"]),
+        "write-the-read-verbs: The read suite passes.\n"
+    );
 }
 
 /// Several ids are a row report in the order asked, so the output options

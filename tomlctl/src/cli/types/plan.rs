@@ -114,6 +114,8 @@ pub(crate) enum PlanHandoverOp {
     Set(PlanHandoverSetArgs),
     /// Mark a handover done.
     Done(PlanHandoverDoneArgs),
+    /// Reopen a handover marked done, recording why in its note.
+    Reopen(PlanHandoverReopenArgs),
 }
 
 /// `plan request` leaves.
@@ -228,6 +230,11 @@ pub(crate) struct PlanContractArgs {
         help = "Contracts, one JSON object per line; a row with `id` updates: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
     )]
     pub(crate) ndjson: String,
+    #[arg(
+        long = "new",
+        help = "Every row creates a contract: a row carrying `id` refuses the batch rather than updating that contract"
+    )]
+    pub(crate) new: bool,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
@@ -242,6 +249,11 @@ pub(crate) struct PlanHandoverSetArgs {
         help = "Handovers, one JSON object per line; a row with `id` updates: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
     )]
     pub(crate) ndjson: String,
+    #[arg(
+        long = "new",
+        help = "Every row creates a handover: a row carrying `id` refuses the batch rather than updating that handover"
+    )]
+    pub(crate) new: bool,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
@@ -252,6 +264,22 @@ pub(crate) struct PlanHandoverDoneArgs {
     pub(crate) id: String,
     #[command(flatten)]
     pub(crate) target: PlanTarget,
+    #[command(flatten)]
+    pub(crate) integrity: WriteIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanHandoverReopenArgs {
+    #[arg(value_name = "ID")]
+    pub(crate) id: String,
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "why",
+        value_name = "TEXT",
+        help = "Why the step is not done after all; the handover's note becomes `reopened: <why>`"
+    )]
+    pub(crate) why: String,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
@@ -517,6 +545,21 @@ pub(crate) struct PlanRunReportArgs {
         help = "One row per entry: kind, task, text, path, needs_person; `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file); absent, the report has no entries"
     )]
     pub(crate) ndjson: Option<String>,
+    #[arg(
+        long = "include",
+        value_name = "KIND,...",
+        value_delimiter = ',',
+        value_parser = ["audit", "handovers", "ignored"],
+        help = "Entries built from the stores: audit (the transcripts' audited commands), handovers (the undone handovers), ignored (the paths the commit lists' ignore rules hide)"
+    )]
+    pub(crate) include: Vec<String>,
+    #[arg(
+        long = "transcripts",
+        value_name = "DIR",
+        requires = "include",
+        help = "A directory of `agent-*.jsonl` transcripts for `--include audit`; repeatable"
+    )]
+    pub(crate) transcripts: Vec<std::path::PathBuf>,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
@@ -896,9 +939,14 @@ pub(crate) struct PlanEmitLaneCheckArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The checkpoint whose latest `implement:<id>` run is checked"
+        help = "The checkpoint whose latest `implement:<id>` run is checked; under --preflight, the milestone the store is loaded for"
     )]
     pub(crate) milestone: String,
+    #[arg(
+        long = "preflight",
+        help = "Check the tree before a run: the lane is every started, uncommitted row and its unapplied grants, and no run is read"
+    )]
+    pub(crate) preflight: bool,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }

@@ -380,7 +380,8 @@ const PLAN_BRIEF: &str = "## Intent\nStop the retry storm.\n\n## Non-goals\nNo n
 
 /// `D1` gives `plan gate` a row, the open `investigate` run is what `plan run
 /// finish` and `plan run abandon` close, the closed `implement:A` run is what
-/// `plan emit lane-check` reads, and `H1` is what `plan handover done` marks.
+/// `plan emit lane-check` reads, `H1` is what `plan handover done` marks, and
+/// `H2` is what `plan handover reopen` reopens.
 const PLAN_STORE: &str = r#"schema_version = 1
 
 [binding]
@@ -418,6 +419,15 @@ when = "after merge"
 done_when = "tomlctl --version prints the new version"
 source_task = 1
 done = false
+
+[[handover]]
+id = "H2"
+reason = "attended"
+action = "Watch the first run."
+when = "after merge"
+done_when = "the run finishes"
+source_task = 1
+done = true
 "#;
 
 /// `writes_build = false` with no probe is a warning, so `plan check` has a row
@@ -1153,6 +1163,19 @@ fn cases() -> Vec<Case> {
             r#"{"reason":"restart","action":"Run cargo install --path tomlctl, then restart the session.","when":"after merge","done_when":"tomlctl --version prints the new version","source_task":1}"#,
         ),
         write(&["plan", "handover", "done", "H1", "--slug", PLAN_SLUG], "id"),
+        write(
+            &[
+                "plan",
+                "handover",
+                "reopen",
+                "H2",
+                "--slug",
+                PLAN_SLUG,
+                "--why",
+                "the restart was skipped",
+            ],
+            "id",
+        ),
         write(
             &[
                 "plan",

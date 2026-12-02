@@ -3,12 +3,11 @@
 //! output that generator writes. A row may leave regeneration to a dependent
 //! that holds the output, so this is a warning.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::generated::{self, CONFIG};
 use crate::tasks::finding::{Finding, WARNING};
-use crate::tasks::schema::{Status, Store, normal_path};
+use crate::tasks::schema::{Status, Store};
 
 pub(super) fn generated_output_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
     let generators = match generated::load(root) {
@@ -38,17 +37,12 @@ pub(super) fn generated_output_findings(tasks: &Store, root: &Path) -> Vec<Findi
         if deferred {
             continue;
         }
-        let held: BTreeSet<String> = row.files.iter().map(|f| normal_path(f)).collect();
         for generator in generated::touched(&generators, &row.files) {
             let missing = generated::missing_outputs(generator, &row.files);
             if missing.is_empty() {
                 continue;
             }
-            let inputs: Vec<&str> = held
-                .iter()
-                .filter(|file| generator.inputs.is_match(file))
-                .map(String::as_str)
-                .collect();
+            let inputs = generated::touching_entries(generator, &row.files);
             findings.push(Finding {
                 class: "plan/generated-output-unheld",
                 severity: WARNING,

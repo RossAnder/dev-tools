@@ -574,7 +574,8 @@ pub(crate) struct GateCommand {
     pub(crate) base_whole_failed: bool,
 }
 
-/// What one orchestrator invocation left for a person; appended, never merged.
+/// What one orchestrator invocation left for a person; each invocation appends one,
+/// and a re-record replaces the newest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Report {
     pub(crate) at: Datetime,

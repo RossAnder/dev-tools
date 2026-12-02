@@ -106,8 +106,10 @@ and on write, and the table is omitted while empty.
 `means`, `design`, `precedent` and `executor`. `accept` entries carry `behaviour`, `check`, `kind`,
 `positive`, `writes_build` (absent reads `true`), the optional `run_by` and `covered_by` below, and a
 `probe` only `plan probes --record` writes; `kind` is absent while `check` is empty. A `premises` entry carries `claim`, `check`, `at` and the same
-optional `probe`, written only by `plan probes --record --premises`; a supplied `probe` is refused,
-and a re-issued premise matching in its other fields keeps its stored probe. A row's `status` is
+optional `probe`, written only by `plan probes --record --premises`. Only those two verbs write a
+probe: `tasks add-many` refuses any supplied `probe`, and `tasks update` accepts one only as an
+unchanged echo, equal to the stored probe of an entry identical in every other field, refusing any
+other. A re-issued entry, accept or premise, matching in its other fields keeps its stored probe. A row's `status` is
 `pending`, `in-progress`, `done`, `failed`, `deferred` or `parked`. An entry with no `ref` is dropped on read and on write.
 `tasks remove` drops the spec keyed on the row, and `tasks add` and `tasks update --ref` drop any
 already keyed on the `ref` they claim, which is never a `ref` holding a `[[changes]]` trail.

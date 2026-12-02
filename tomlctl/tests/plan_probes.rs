@@ -1423,6 +1423,114 @@ fn a_supplied_premise_probe_is_refused() {
     );
 }
 
+/// The `spec` `tasks show --with spec` prints for task `id`.
+fn shown_spec(root: &Path, id: &str) -> Value {
+    let out = cli(root)
+        .args(["tasks", "show", id, "--slug", TASKS_SLUG, "--with", "spec"])
+        .assert()
+        .success();
+    let shown: Value = serde_json::from_slice(&out.get_output().stdout).expect("stdout is JSON");
+    shown["spec"].clone()
+}
+
+fn update_spec(root: &Path, id: u32, spec: &Value) -> assert_cmd::assert::Assert {
+    let row = json!({ "id": id, "spec": spec });
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["tasks", "update", "--slug", TASKS_SLUG, "--ndjson", "-"])
+        .write_stdin(format!("{row}\n"))
+        .assert()
+}
+
+fn stored_specs(store_path: &Path) -> toml::Value {
+    let doc: toml::Value = toml::from_str(&fs::read_to_string(store_path).unwrap()).unwrap();
+    doc["specs"].clone()
+}
+
+#[track_caller]
+fn assert_update_refused(root: &Path, store_path: &Path, id: u32, spec: &Value, needle: &str) {
+    let before = fs::read(store_path).unwrap();
+    let assert = update_spec(root, id, spec).failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    let error = parse_json_error_envelope(&stderr);
+    assert_eq!(error["kind"], "validation", "{stderr}");
+    assert!(
+        error["message"].as_str().unwrap().contains(needle),
+        "`{needle}` not in: {stderr}"
+    );
+    assert_eq!(
+        fs::read(store_path).unwrap(),
+        before,
+        "a refusal writes nothing"
+    );
+}
+
+#[test]
+fn echoed_probe_on_an_accept_entry_round_trips_unchanged() {
+    let (_dir, root) = sandbox();
+    let path = seed_tasks(&root, &two_tasks("pending"));
+    let spec = shown_spec(&root, "1");
+    assert_eq!(spec["accept"][0]["probe"]["verdict"], "healthy", "{spec}");
+    let before = stored_specs(&path);
+
+    update_spec(&root, 1, &spec).success();
+
+    assert_eq!(stored_specs(&path), before);
+    assert_eq!(probes(&path)[0].as_ref().unwrap()["at"].as_str(), Some(SHA));
+}
+
+#[test]
+fn echoed_probe_on_an_edited_accept_entry_is_refused() {
+    let (_dir, root) = sandbox();
+    let path = seed_tasks(&root, &two_tasks("pending"));
+    let spec = shown_spec(&root, "1");
+
+    let mut forged = spec.clone();
+    forged["accept"][0]["probe"]["verdict"] = json!("vacuous");
+    assert_update_refused(
+        &root,
+        &path,
+        1,
+        &forged,
+        "`spec.accept[0].probe` cannot be supplied — only `plan probes --record` writes it",
+    );
+
+    let mut edited = spec;
+    edited["accept"][0]["check"] = json!("now-something-else");
+    assert_update_refused(&root, &path, 1, &edited, "plan probes --record");
+}
+
+#[test]
+fn echoed_probe_on_a_premise_round_trips_unchanged() {
+    let (_dir, root) = sandbox();
+    let path = seed_tasks(&root, &premise_store());
+    record_premises(&root, &premise_capture(0, ""), &[]).success();
+    let spec = shown_spec(&root, "2");
+    assert_eq!(spec["premises"][0]["probe"]["verdict"], "holds", "{spec}");
+    let before = stored_specs(&path);
+
+    update_spec(&root, 2, &spec).success();
+
+    assert_eq!(stored_specs(&path), before);
+}
+
+#[test]
+fn echoed_probe_on_a_premise_that_differs_is_refused() {
+    let (_dir, root) = sandbox();
+    let path = seed_tasks(&root, &premise_store());
+    record_premises(&root, &premise_capture(0, ""), &[]).success();
+    let mut forged = shown_spec(&root, "2");
+    forged["premises"][0]["probe"]["neg_rc"] = json!(1);
+    assert_update_refused(
+        &root,
+        &path,
+        2,
+        &forged,
+        "`spec.premises[0].probe` cannot be supplied — only `plan probes --record --premises` \
+         writes it",
+    );
+}
+
 #[test]
 fn emit_on_a_missing_store_is_not_found() {
     let (_dir, root) = sandbox();

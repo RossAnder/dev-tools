@@ -20,7 +20,7 @@ use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 use sha2::{Digest, Sha256};
 
-use super::emit::load_milestone_store;
+use super::emit::{self, load_milestone_store};
 use super::gate_blocks;
 use super::schema::{
     AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
@@ -112,6 +112,11 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
     let at = crate::time::now_toml_datetime()?;
 
     let (outcome, commands, unread) = store::mutate(&plan_path, &integrity, |plan| {
+        if !rerun {
+            let owed = emit::owed_commands(plan, &tasks, &milestone, round, &root)?;
+            let named: Vec<&str> = staged.iter().map(|s| s.command.command.as_str()).collect();
+            check_complete(&owed, &named)?;
+        }
         let index = target_round(plan, &milestone, round, rerun, at)?;
         let gate = &mut plan.gate_rounds[index];
         let seq = gate.seq;
@@ -168,6 +173,27 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
         }),
         Rows::Field("commands"),
     )
+}
+
+/// A normal round must carry a row for every command the gate list owes it.
+fn check_complete(owed: &[String], named: &[&str]) -> Result<()> {
+    let missing: Vec<&str> = owed
+        .iter()
+        .map(String::as_str)
+        .filter(|command| !named.contains(command))
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(refusal(format!(
+        "the round has no row for {}: record a row for every command of `plan emit gate-list`, \
+         or pass `--rerun` to merge a narrowed rerun into the latest run",
+        missing
+            .iter()
+            .map(|command| format!("`{command}`"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )))
 }
 
 fn refusal(message: impl Into<String>) -> anyhow::Error {
@@ -910,6 +936,29 @@ mod tests {
             base_failed_ids: Vec::new(),
             base_whole_failed: false,
         }
+    }
+
+    fn owed() -> Vec<String> {
+        vec!["cargo a".to_string(), "cargo b".to_string()]
+    }
+
+    #[test]
+    fn incomplete_round_missing_a_command_is_refused_naming_it() {
+        let err = check_complete(&owed(), &["cargo a"])
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("`cargo b`"), "{err}");
+        assert!(!err.contains("`cargo a`"), "{err}");
+    }
+
+    #[test]
+    fn incomplete_round_complete_records() {
+        assert!(check_complete(&owed(), &["cargo b", "cargo a", "extra"]).is_ok());
+    }
+
+    #[test]
+    fn incomplete_round_rerun_is_not_checked() {
+        assert!(check_complete(&[], &["cargo a"]).is_ok());
     }
 
     #[test]

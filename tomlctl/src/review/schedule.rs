@@ -20,6 +20,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use clap::Args;
+use globset::{GlobBuilder, GlobMatcher};
 use serde_json::{Map, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
@@ -84,12 +85,23 @@ pub(crate) struct ReviewScheduleArgs {
         help = "Report what would be scheduled, held and refused, and write nothing. --flow and --checkpoint may be left out before the flow exists; an evidence-blocked finding is then listed under `settle` without --settle-checkpoint"
     )]
     pub(crate) dry_run: bool,
+    #[arg(
+        long = "constraint",
+        value_name = "GLOB=RULE",
+        help = "Append RULE to the constraints of each minted task holding a file GLOB matches; repeatable. Split at the first `=`"
+    )]
+    pub(crate) constraint: Vec<String>,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
 
 impl super::Verb for ReviewScheduleArgs {
     fn run(self) -> Result<()> {
+        let rules = self
+            .constraint
+            .iter()
+            .map(|value| ScopedRule::parse(value))
+            .collect::<Result<Vec<_>>>()?;
         run(
             &super::store_target(&self.store)?,
             &self.store,
@@ -101,6 +113,7 @@ impl super::Verb for ReviewScheduleArgs {
                 settle_checkpoint: self.settle_checkpoint.as_deref(),
                 max_findings: self.max_findings,
                 dry_run: self.dry_run,
+                rules: &rules,
             },
             &self.integrity,
         )
@@ -108,6 +121,57 @@ impl super::Verb for ReviewScheduleArgs {
 }
 
 const VERB: &str = "review schedule";
+
+/// A `--constraint` value: a rule a minted task carries when one of its
+/// files matches the glob, `*` staying within a path segment.
+pub(crate) struct ScopedRule {
+    matcher: GlobMatcher,
+    rule: String,
+}
+
+impl ScopedRule {
+    fn parse(value: &str) -> Result<Self> {
+        let refuse = |why: &str| {
+            invalid(format!(
+                "{VERB}: --constraint {value:?} {why}; pass it as '<glob>=<rule>'"
+            ))
+        };
+        let Some((glob, rule)) = value.split_once('=') else {
+            return Err(refuse("has no `=`"));
+        };
+        let glob = glob.trim().trim_start_matches("./");
+        if glob.is_empty() {
+            return Err(refuse("has an empty glob"));
+        }
+        if rule.trim().is_empty() {
+            return Err(refuse("has an empty rule"));
+        }
+        let matcher = GlobBuilder::new(glob)
+            .literal_separator(true)
+            .build()
+            .map_err(|e| invalid(format!("{VERB}: --constraint {value:?}: {e}")))?
+            .compile_matcher();
+        Ok(Self {
+            matcher,
+            rule: rule.to_string(),
+        })
+    }
+}
+
+/// Appends, after the constraints already built, each rule whose glob
+/// matches one of `files`, once.
+fn append_scoped(rules: &[ScopedRule], files: &[String], constraints: &mut Vec<String>) {
+    for scoped in rules {
+        let matches = files.iter().any(|path| {
+            scoped
+                .matcher
+                .is_match(path.trim().trim_start_matches("./"))
+        });
+        if matches && !constraints.contains(&scoped.rule) {
+            constraints.push(scoped.rule.clone());
+        }
+    }
+}
 
 /// One reproduce unit is one task's findings, so this is also the most a
 /// single verifier judges at once.
@@ -124,6 +188,9 @@ pub(crate) struct Request<'a> {
     /// Report what a run would schedule and write nothing. `flow` may then
     /// be empty, and the rows are composed against an empty task store.
     pub(crate) dry_run: bool,
+    /// `--constraint` rules for the rows this call mints; linked rows keep
+    /// their spec.
+    pub(crate) rules: &'a [ScopedRule],
 }
 
 /// One task's worth of findings, as indexes into the review store's findings.
@@ -224,6 +291,7 @@ pub(crate) fn run(
         flow: if unbound { "<flow>" } else { request.flow },
         checkpoint: request.checkpoint,
         settle_checkpoint: request.settle_checkpoint.unwrap_or_default(),
+        rules: request.rules,
     };
 
     let mut outcome = TaskOutcome::default();
@@ -361,6 +429,7 @@ fn preview(
                 "executor": row.row["spec"]["executor"],
                 "files": row.row["files"],
                 "needs": row.row["needs"],
+                "constraints": row.row["spec"]["constraints"],
                 "findings": row.findings,
             })
         })
@@ -753,6 +822,7 @@ struct Compose<'a> {
     flow: &'a str,
     checkpoint: &'a str,
     settle_checkpoint: &'a str,
+    rules: &'a [ScopedRule],
 }
 
 /// A row to mint and the findings it fixes, or settles when `settle`.
@@ -959,6 +1029,8 @@ impl Compose<'_> {
              with the evidence and the fix it supports, or `Refuted:` with why the finding \
              does not hold."
         ));
+        let mut constraints = vec!["Touch no file outside this task's files.".to_string()];
+        append_scoped(self.rules, std::slice::from_ref(&note), &mut constraints);
         let mut row = Map::new();
         row.insert(
             "title".into(),
@@ -984,7 +1056,7 @@ impl Compose<'_> {
                     "{note} opens `Proposal:` or `Refuted:` and answers what {} is missing: {missing}",
                     f.id
                 ),
-                "constraints": ["Touch no file outside this task's files."],
+                "constraints": constraints,
                 "accept": [{
                     "behaviour": format!("the settle note for {} opens with a proposal or a refutation", f.id),
                     "check": format!("head -n 1 {note} | grep -Eq '^(Proposal|Refuted):'"),
@@ -1077,6 +1149,7 @@ impl Compose<'_> {
                  and return failed if the finding no longer holds."
             ));
         }
+        append_scoped(self.rules, &files, &mut constraints);
         let outcome: Vec<String> = found.iter().map(|f| outcome(f)).collect();
         let premises: Vec<JsonValue> = found
             .iter()

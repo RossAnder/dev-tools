@@ -1300,3 +1300,87 @@ fn an_ordering_edge_that_closes_a_cycle_is_dropped() {
         serde_json::json!([{"finding": "F62", "interacts_with": "F48", "skipped": "cycle"}])
     );
 }
+
+const BASE_CONSTRAINTS: [&str; 2] = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+];
+
+const SRC_RULE: &str = "Keep every public signature (CLAUDE.md, API rule)";
+
+#[test]
+fn a_scoped_constraint_reaches_only_the_matching_minted_row() {
+    let repo = Repo::new(&[bug("F1", "src/a.rs", "alpha"), bug("F2", "lib/d.rs", "add")]);
+    seed(&repo, &["lib/d.rs"]);
+    let flag = format!("src/**={SRC_RULE}");
+    let unmatched = "docs/**=Never matched";
+
+    let preview = repo.schedule(&[
+        "F1,F2",
+        "--dry-run",
+        "--constraint",
+        &flag,
+        "--constraint",
+        unmatched,
+    ]);
+    let tasks = preview["tasks"].as_array().unwrap();
+    let constraints_of = |files: &str| {
+        tasks
+            .iter()
+            .find(|t| t["files"] == serde_json::json!([files]))
+            .unwrap_or_else(|| panic!("no task for {files}: {preview}"))["constraints"]
+            .clone()
+    };
+    let mut expected: Vec<&str> = BASE_CONSTRAINTS.to_vec();
+    expected.push(SRC_RULE);
+    assert_eq!(constraints_of("src/a.rs"), serde_json::json!(expected));
+    assert_eq!(
+        constraints_of("lib/d.rs"),
+        serde_json::json!(BASE_CONSTRAINTS)
+    );
+
+    let out = repo.schedule(&["F1,F2", "--constraint", &flag, "--constraint", unmatched]);
+    let doc = repo.tasks_doc();
+    assert_eq!(
+        strings(&spec(&doc, &scheduled_ref(&out, "F1"))["constraints"]),
+        expected
+    );
+    assert_eq!(
+        strings(&spec(&doc, &scheduled_ref(&out, "F2"))["constraints"]),
+        BASE_CONSTRAINTS
+    );
+}
+
+#[test]
+fn a_constraint_leaves_a_linked_row_spec_untouched() {
+    let repo = Repo::new(&[
+        bug("F1", "src/a.rs", "alpha"),
+        bug("F3", "src/c.rs", "gamma"),
+    ]);
+    let first = repo.schedule(&["F1"]);
+    let linked = scheduled_ref(&first, "F1");
+    let before = spec(&repo.tasks_doc(), &linked).clone();
+    repo.reopen("F1");
+
+    let flag = format!("src/**={SRC_RULE}");
+    let out = repo.schedule(&["F1,F3", "--constraint", &flag]);
+    assert_eq!(scheduled_ref(&out, "F1"), linked);
+    let doc = repo.tasks_doc();
+    assert_eq!(spec(&doc, &linked), &before);
+    let minted = strings(&spec(&doc, &scheduled_ref(&out, "F3"))["constraints"]);
+    assert_eq!(minted.last(), Some(&SRC_RULE));
+}
+
+#[test]
+fn a_malformed_constraint_is_refused_and_nothing_is_written() {
+    let repo = Repo::new(&[bug("F1", "src/a.rs", "alpha")]);
+    let tasks_before = fs::read(&repo.tasks).unwrap();
+    let review_before = repo.review_bytes();
+    for value in ["src/**", "=a rule", "src/**=", "src/**=  ", "src/[=a rule"] {
+        let out = repo.command(&["F1", "--constraint", value]).failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        assert!(stderr.contains("--constraint"), "{value}: {stderr}");
+    }
+    assert_eq!(fs::read(&repo.tasks).unwrap(), tasks_before);
+    assert_eq!(repo.review_bytes(), review_before);
+}

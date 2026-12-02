@@ -14,6 +14,7 @@ use std::collections::BTreeSet;
 use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 
+use super::claims;
 use super::holders::{self, Holder, fold_key};
 use super::schema::PlanStore;
 use super::schema_request::{
@@ -95,7 +96,7 @@ pub(super) fn add(args: PlanRequestAddArgs) -> Result<()> {
             .iter()
             .find(|row| row.id == task)
             .ok_or_else(|| refusal(format!("no task {task} in the task store")))?;
-        let held: BTreeSet<String> = row.files.iter().map(|f| fold_key(f)).collect();
+        let held: Vec<String> = row.files.clone();
         let outputs: BTreeSet<String> = generated::outputs_of(&generators, &row.files)
             .iter()
             .map(|o| fold_key(o))
@@ -176,14 +177,14 @@ fn rule_path(
     plan: &PlanStore,
     task: u32,
     path: &str,
-    held: &BTreeSet<String>,
+    held: &[String],
     outputs: &BTreeSet<String>,
 ) -> Result<(Ruling, RuledBy, String)> {
     let key = fold_key(path);
     if let Some(reason) = holders::forbidden(slug, path) {
         return Ok((Ruling::Denied, RuledBy::Tomlctl, reason));
     }
-    if held.contains(&key) {
+    if already_held(held, path) {
         return Ok((
             Ruling::Denied,
             RuledBy::Tomlctl,
@@ -204,6 +205,11 @@ fn rule_path(
         ));
     }
     Ok((Ruling::Open, RuledBy::Unset, String::new()))
+}
+
+/// Whether one of the task's own `files` entries owns `path`.
+fn already_held(held: &[String], path: &str) -> bool {
+    held.iter().any(|entry| claims::owns_folded(entry, path))
 }
 
 fn held_by(holder: &Holder) -> String {
@@ -658,6 +664,14 @@ mod tests {
             .map(|i| format!(r#"{{"path":"f{i}","why":"w"}}"#))
             .collect();
         assert!(payload(&format!(r#"{{"paths":[{}]}}"#, many.join(","))).is_err());
+    }
+
+    #[test]
+    fn folder_entry_holds_a_file_beneath_it_case_folded() {
+        let held = vec!["Packages".to_string(), "src/a.ts".to_string()];
+        assert!(already_held(&held, "packages/x.ts"));
+        assert!(already_held(&held, "src/a.ts"));
+        assert!(!already_held(&held, "src/b.ts"));
     }
 
     #[test]

@@ -11,6 +11,7 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use sha2::{Digest, Sha256};
 
+use super::claims;
 use super::run_gate::whitespace_digest;
 use super::schema::{CommandOutcome, GateRound, PlanStore, RunState};
 use super::store;
@@ -208,6 +209,8 @@ fn handover_holds(plan: Option<&PlanStore>) -> BTreeMap<u32, String> {
 /// Round `round`'s latest run of the milestone gate, when every path the
 /// milestone's rows name has a digest in its tree and is unchanged since, or
 /// changed only in whitespace in a file whose whitespace carries no meaning.
+/// A directory entry reads as deleted in every round however its files
+/// changed, so a milestone naming one carries nothing.
 fn whitespace_round<'a>(
     plan: &'a PlanStore,
     tasks: &Store,
@@ -230,6 +233,9 @@ fn whitespace_round<'a>(
         .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
         .filter(|file| !file.is_empty())
         .collect();
+    if files.iter().any(|path| root.join(path).is_dir()) {
+        return None;
+    }
     files
         .iter()
         .all(|path| {
@@ -274,7 +280,95 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     } = args;
     let tasks = load_milestone_store(&target.slug, &milestone, integrity.verify_integrity)?;
     let milestone_spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
+    let root = repo_or_cwd_root()?;
+    let GateSets {
+        mut commands,
+        held,
+        skipped,
+        looks,
+    } = gate_sets(&tasks, &milestone, &root)?;
+    let mut carried: Option<Vec<JsonValue>> = None;
+    if let Some(round) = after_round {
+        let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
+        if let Some(run) = plan
+            .as_ref()
+            .and_then(|plan| whitespace_round(plan, &tasks, &milestone, round, &root))
+        {
+            let (pass, owed) = split_carried(commands, run);
+            commands = owed;
+            carried = Some(pass);
+        }
+    }
+    let mut out = json!({ "commands": commands, "skipped": skipped });
+    if after_round.is_some() {
+        if let Some(carried) = &carried {
+            out["carried"] = json!(carried);
+        }
+        out["narrowed"] = json!(carried.is_some());
+    }
+    if !held.is_empty() {
+        out["held"] = json!(held);
+    }
+    if let Some(spec) = milestone_spec.filter(|spec| !spec.ui_states.is_empty()) {
+        out["visual"] = json!({
+            "states": spec.ui_states,
+            "controls": spec.ui_controls,
+            "looks": looks,
+        });
+    }
+    print_json_line(&out)
+}
 
+/// The commands a round's gate list names after the previous round's
+/// whitespace-only carry, for `plan run gate` to hold a normal record to.
+pub(super) fn owed_commands(
+    plan: &PlanStore,
+    tasks: &Store,
+    milestone: &str,
+    round: u32,
+    root: &Path,
+) -> Result<Vec<String>> {
+    let mut commands = gate_sets(tasks, milestone, root)?.commands;
+    if round > 1
+        && let Some(run) = whitespace_round(plan, tasks, milestone, round - 1, root)
+    {
+        commands = split_carried(commands, run).1;
+    }
+    Ok(commands
+        .iter()
+        .filter_map(|entry| entry["command"].as_str().map(str::to_string))
+        .collect())
+}
+
+/// Every command the milestone's gate list names, `commands` then `held`.
+pub(super) fn gate_commands(tasks: &Store, milestone: &str, root: &Path) -> Result<Vec<String>> {
+    let sets = gate_sets(tasks, milestone, root)?;
+    Ok(sets
+        .commands
+        .iter()
+        .chain(&sets.held)
+        .filter_map(|entry| entry["command"].as_str().map(str::to_string))
+        .collect())
+}
+
+fn split_carried(commands: Vec<JsonValue>, run: &GateRound) -> (Vec<JsonValue>, Vec<JsonValue>) {
+    commands.into_iter().partition(|entry| {
+        run.commands.iter().any(|ran| {
+            entry["command"].as_str() == Some(ran.command.as_str())
+                && matches!(ran.outcome, CommandOutcome::Pass | CommandOutcome::Flaky)
+        })
+    })
+}
+
+struct GateSets {
+    commands: Vec<JsonValue>,
+    held: Vec<JsonValue>,
+    skipped: Vec<JsonValue>,
+    looks: Vec<JsonValue>,
+}
+
+fn gate_sets(tasks: &Store, milestone: &str, root: &Path) -> Result<GateSets> {
+    let milestone_spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
     let mut listed: BTreeSet<&str> = BTreeSet::new();
     let mut commands: Vec<JsonValue> = Vec::new();
     let mut held: Vec<JsonValue> = Vec::new();
@@ -285,7 +379,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         .flat_map(|spec| spec.external_gates.iter().map(String::as_str))
         .collect();
     for row in tasks.items.iter().filter(|row| row.checkpoint == milestone) {
-        if let Some(spec) = spec_of(&tasks, row) {
+        if let Some(spec) = spec_of(tasks, row) {
             marked.extend(
                 spec.accept
                     .iter()
@@ -316,7 +410,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         .collect();
     members.sort_unstable_by_key(|row| row.id);
     for row in members {
-        let Some(spec) = spec_of(&tasks, row) else {
+        let Some(spec) = spec_of(tasks, row) else {
             continue;
         };
         for (index, accept) in spec.accept.iter().enumerate() {
@@ -357,8 +451,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         .filter(|row| row.checkpoint == milestone)
         .flat_map(|row| row.files.iter().cloned())
         .collect();
-    let root = repo_or_cwd_root()?;
-    let generators = crate::generated::load(&root)
+    let generators = crate::generated::load(root)
         .map_err(|e| refuse(format!("{}: {e}", crate::generated::CONFIG)))?;
     for generator in crate::generated::touched(&generators, &files) {
         if listed.insert(generator.check.as_str()) {
@@ -368,43 +461,12 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
             }));
         }
     }
-    let mut carried: Option<Vec<JsonValue>> = None;
-    if let Some(round) = after_round {
-        let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
-        if let Some(run) = plan
-            .as_ref()
-            .and_then(|plan| whitespace_round(plan, &tasks, &milestone, round, &root))
-        {
-            let passed = |entry: &JsonValue| {
-                run.commands.iter().any(|ran| {
-                    entry["command"].as_str() == Some(ran.command.as_str())
-                        && matches!(ran.outcome, CommandOutcome::Pass | CommandOutcome::Flaky)
-                })
-            };
-            let (pass, owed): (Vec<JsonValue>, Vec<JsonValue>) =
-                commands.into_iter().partition(passed);
-            commands = owed;
-            carried = Some(pass);
-        }
-    }
-    let mut out = json!({ "commands": commands, "skipped": skipped });
-    if after_round.is_some() {
-        if let Some(carried) = &carried {
-            out["carried"] = json!(carried);
-        }
-        out["narrowed"] = json!(carried.is_some());
-    }
-    if !held.is_empty() {
-        out["held"] = json!(held);
-    }
-    if let Some(spec) = milestone_spec.filter(|spec| !spec.ui_states.is_empty()) {
-        out["visual"] = json!({
-            "states": spec.ui_states,
-            "controls": spec.ui_controls,
-            "looks": looks,
-        });
-    }
-    print_json_line(&out)
+    Ok(GateSets {
+        commands,
+        held,
+        skipped,
+        looks,
+    })
 }
 
 const REVIEW_RUNS_DIR: &str = ".review-v2-runs";
@@ -603,9 +665,12 @@ fn reproduce_units(args: PlanEmitReproduceUnitsArgs) -> Result<()> {
             }
             if since_launch {
                 let open = unit.findings.iter().any(|f| !review.gone.contains(f));
-                let edited = touched
-                    .as_ref()
-                    .is_none_or(|files| unit.row.files.iter().any(|file| files.contains(file)));
+                let edited = touched.as_ref().is_none_or(|files| {
+                    unit.row
+                        .files
+                        .iter()
+                        .any(|file| files.iter().any(|sent| claims::overlaps(sent, file)))
+                });
                 if !open && !edited {
                     continue;
                 }

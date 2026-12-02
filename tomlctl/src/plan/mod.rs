@@ -5,6 +5,7 @@
 mod approve;
 pub(crate) mod authored;
 pub(crate) mod check;
+pub(crate) mod claims;
 mod commit_paths;
 mod drift;
 mod emit;
@@ -26,6 +27,7 @@ mod schedule;
 mod stage;
 pub(crate) mod target;
 mod view;
+mod worktree;
 
 pub(crate) mod dispatch;
 pub(crate) mod schema;

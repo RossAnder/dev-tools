@@ -52,6 +52,12 @@ pub(super) fn parse(
             let (row, next) = block_row(&lines, index, &read_ids, skips)?;
             rows.push((index + 1, row));
             index = next;
+        } else if line.starts_with(OUTCOME_PREFIX) {
+            return Err(line_err(
+                index + 1,
+                "an `outcome:` line must be a pass line or directly follow a `command:` line: \
+                 a block must open with its `command:` line",
+            ));
         } else {
             index += 1;
         }
@@ -304,6 +310,36 @@ mod tests {
         let rows = parse(text, no_ids, false).unwrap();
         assert_eq!(rows[0].1["failed_ids"], json!(["a::b", "c::d"]));
         assert_eq!(rows[0].1["exit"], json!(1));
+    }
+
+    #[test]
+    fn orphan_outcome_before_its_command_is_refused_naming_the_line() {
+        let text = "outcome: pass | command: a | duration: 1 | summary: none | log: l\noutcome: fail\ncommand: t\nexit: 1\n";
+        let err = parse(text, no_ids, false).unwrap_err().to_string();
+        assert!(err.contains("line 2"), "{err}");
+        assert!(err.contains("command:"), "{err}");
+    }
+
+    #[test]
+    fn orphan_outcome_pipe_joined_header_is_refused() {
+        let text = "outcome: fail | command: cargo t | exit: 1\n";
+        let err = parse(text, no_ids, false).unwrap_err().to_string();
+        assert!(err.contains("line 1"), "{err}");
+    }
+
+    #[test]
+    fn orphan_outcome_command_above_a_pass_line_is_refused() {
+        let text =
+            "command: t\noutcome: pass | command: t | duration: 1 | summary: none | log: l\n";
+        assert!(parse(text, no_ids, false).is_err());
+    }
+
+    #[test]
+    fn orphan_outcome_well_formed_fail_block_still_parses() {
+        let text = "note\ncommand: t\noutcome: fail\nexit: 1\ntail:\nx\nTANGENTIAL: y\n";
+        let rows = parse(text, no_ids, false).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].1["outcome"], json!("fail"));
     }
 
     #[test]

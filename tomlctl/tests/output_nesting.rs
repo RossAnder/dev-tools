@@ -201,13 +201,47 @@ fn header_reads_backlog_check_verdict() {
 }
 
 #[test]
-fn a_header_field_read_off_the_rows_points_at_header() {
+fn header_fallback_reads_a_header_field_without_header() {
     let (_dir, root) = tasks_root();
     let r = run(
         &root,
         &["tasks", "check", "--slug", TASKS_SLUG, "--get", "ok"],
     );
-    assert!(!r.ok, "`--get ok` on the findings must fail");
+    assert!(r.ok, "{}", r.stderr);
+    let with_header = stdout(
+        &root,
+        &[
+            "tasks", "check", "--slug", TASKS_SLUG, "--header", "--get", "ok",
+        ],
+    );
+    assert_eq!(r.stdout, with_header);
+    assert!(
+        matches!(r.stdout.as_str(), "true\n" | "false\n"),
+        "{}",
+        r.stdout
+    );
+    let (_dir, backlog_root) = sandbox();
+    let args = [
+        "backlog",
+        "check",
+        "--summary",
+        "probe flakes on slow CI",
+        "--get",
+        "verdict",
+    ];
+    assert_eq!(stdout(&backlog_root, &args), "novel\n");
+}
+
+#[test]
+fn header_fallback_is_refused_under_limit_and_a_typo_names_no_header() {
+    let (_dir, root) = tasks_root();
+    let r = run(
+        &root,
+        &[
+            "tasks", "check", "--slug", TASKS_SLUG, "--limit", "1", "--get", "ok",
+        ],
+    );
+    assert!(!r.ok, "`--get ok` under --limit must fail");
     assert!(
         r.stderr
             .contains("--get path `ok` matches no field; available fields: ")

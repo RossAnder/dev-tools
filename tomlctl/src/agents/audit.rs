@@ -37,6 +37,23 @@ pub(crate) const COMMAND_CAP: usize = 200;
 /// transcript file name and then by position in the transcript. A command
 /// also matches when it contains one of `gates`, whitespace runs collapsed.
 pub(crate) fn rows(dir: &Path, patterns: &[String], gates: &[String]) -> Result<JsonValue> {
+    let out = matching(dir, patterns, gates)?
+        .into_iter()
+        .map(|row| json!({"agent": row.agent, "command": row.shown}))
+        .collect();
+    Ok(JsonValue::Array(out))
+}
+
+/// One matching Bash command from a transcript: the agent, the command whole,
+/// and the row text `rows` prints for it.
+pub(crate) struct Matched {
+    pub(crate) agent: String,
+    pub(crate) command: String,
+    pub(crate) shown: String,
+}
+
+/// The rows `rows` prints, in its order, each keeping its command whole.
+pub(crate) fn matching(dir: &Path, patterns: &[String], gates: &[String]) -> Result<Vec<Matched>> {
     let regexes = compile(patterns)?;
     let gates: Vec<String> = gates
         .iter()
@@ -63,11 +80,15 @@ pub(crate) fn rows(dir: &Path, patterns: &[String], gates: &[String]) -> Result<
         let text = String::from_utf8_lossy(&text);
         for command in bash_commands(&text) {
             if let Some(shown) = matched(&command, &regexes, &gates) {
-                out.push(json!({"agent": agent, "command": shown}));
+                out.push(Matched {
+                    agent: agent.clone(),
+                    command,
+                    shown,
+                });
             }
         }
     }
-    Ok(JsonValue::Array(out))
+    Ok(out)
 }
 
 fn compile(patterns: &[String]) -> Result<Vec<Regex>> {

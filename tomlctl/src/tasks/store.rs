@@ -93,6 +93,25 @@ pub(crate) fn mutate<T>(
     Ok(outcome.expect("mutate_doc reports success only after running the closure"))
 }
 
+/// Run `f` over the parsed store as `mutate` would and write nothing: the
+/// store is read, changed in memory and dropped. A missing store is refused,
+/// where `mutate` would seed one. Under `--verify-integrity` the sidecar
+/// check runs first, as it does for a write.
+pub(crate) fn preview<T>(
+    path: &Path,
+    integrity: &WriteIntegrityArgs,
+    f: impl FnOnce(&mut Store) -> Result<T>,
+) -> Result<T> {
+    let mut store = load(
+        path,
+        &ReadIntegrityArgs {
+            verify_integrity: integrity.verify_integrity,
+            strict_read: true,
+        },
+    )?;
+    f(&mut store)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,6 +204,17 @@ mod tests {
                 store.last_updated.is_some(),
                 "every mutation restamps last_updated"
             );
+        });
+    }
+
+    #[test]
+    fn preview_refuses_a_missing_store_and_creates_none() {
+        with_root(|root| {
+            let path = store_path(root);
+            let err = preview(&path, &write_args(), |_store| Ok(()))
+                .expect_err("a missing store is refused");
+            assert!(err.to_string().contains("does not exist"), "{err}");
+            assert!(!path.exists(), "a preview must create nothing");
         });
     }
 

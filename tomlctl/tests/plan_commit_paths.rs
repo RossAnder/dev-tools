@@ -178,6 +178,79 @@ fn flow_lists_the_stores_notes_and_linked_review_store_less_the_work_list() {
     );
 }
 
+/// A committed tree whose milestone `M` has row 1 holding the folder entry
+/// `packages` and the file entry `src/named.rs`, with two committed files
+/// under the folder. `None` when there is no git.
+fn folder_fixture(root: &Path) -> Option<()> {
+    if !git_available() {
+        eprintln!("skipping: no git found");
+        return None;
+    }
+    let doc = json!({
+        "schema_version": 2,
+        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "items": [
+            { "id": 1, "ref": "row-1", "title": "Row 1", "effort": "S", "status": "done",
+              "checkpoint": MILESTONE, "files": ["packages", "src/named.rs"] },
+        ],
+        "specs": [{ "ref": "row-1", "outcome": "it holds", "executor": "lite" }],
+    });
+    seed_tasks(root, &toml::to_string(&doc).unwrap());
+    write(root, "packages/a/one.ts", "one\n");
+    write(root, "packages/two.ts", "two\n");
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "fixture"]);
+    Some(())
+}
+
+#[test]
+fn folder_entry_owns_every_changed_file_beneath_it() {
+    let (_dir, root) = sandbox();
+    let Some(()) = folder_fixture(&root) else {
+        return;
+    };
+    write(&root, "packages/a/one.ts", "one changed\n");
+    fs::remove_file(root.join("packages/two.ts")).unwrap();
+    write(&root, "packages/b/three.ts", "three\n");
+    write(&root, "packagesX/stray.ts", "not beneath\n");
+
+    let out = emit(&root, "work");
+    assert_eq!(
+        out["paths"],
+        json!([
+            "packages/a/one.ts",
+            "packages/b/three.ts",
+            "packages/two.ts"
+        ]),
+        "{out}"
+    );
+    assert_eq!(out["unmatched"], json!(["src/named.rs"]), "{out}");
+}
+
+#[test]
+fn folder_entry_untracked_files_are_listed_for_a_look() {
+    let (_dir, root) = sandbox();
+    let Some(()) = folder_fixture(&root) else {
+        return;
+    };
+    write(&root, "packages/a/one.ts", "one changed\n");
+    write(&root, "packages/scratch.txt", "scratch\n");
+    write(&root, "src/named.rs", "fn n() {}\n");
+
+    let out = emit(&root, "work");
+    assert_eq!(
+        out["paths"],
+        json!(["packages/a/one.ts", "packages/scratch.txt", "src/named.rs"]),
+        "{out}"
+    );
+    assert_eq!(out["unmatched"], json!([]), "{out}");
+    assert_eq!(
+        out["untracked_by_folder"],
+        json!(["packages/scratch.txt"]),
+        "{out}"
+    );
+}
+
 #[test]
 fn an_unknown_milestone_is_refused() {
     let (_dir, root) = sandbox();

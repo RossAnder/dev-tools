@@ -289,7 +289,28 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
             };
             crate::json::dispatch(op)?
         }
-        Cmd::Capabilities => {
+        Cmd::Capabilities { require } if !require.is_empty() => {
+            let missing: Vec<&str> = require
+                .iter()
+                .map(|name| name.trim())
+                .filter(|name| {
+                    !name.is_empty() && !FEATURES.contains(name) && !SUBCOMMANDS.contains(name)
+                })
+                .collect();
+            if !missing.is_empty() {
+                return Err(crate::errors::tagged_arg_err(
+                    crate::errors::ErrorKind::Validation,
+                    "require",
+                    format!(
+                        "this tomlctl ({}) lacks {}; reinstall it with `cargo install --path tomlctl`",
+                        env!("CARGO_PKG_VERSION"),
+                        missing.join(", ")
+                    ),
+                ));
+            }
+            print_json(&serde_json::json!({ "ok": true }))?;
+        }
+        Cmd::Capabilities { .. } => {
             // Pretty-print matches the rest of the read-path surface
             // (`parse`, `get`, `items list`) — `print_json` is the same
             // helper they use. The `version` string is resolved at compile

@@ -12,7 +12,10 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
 use super::check::{self, REQUIRED_SECTIONS, atx_heading};
-use super::schema::{Bind, Contract, Decision, Door, PlanStore, Provenance, RunOutcome, RunState};
+use super::claims;
+use super::schema::{
+    Bind, Contract, Decision, Door, Handover, PlanStore, Provenance, RunOutcome, RunState,
+};
 use super::store::{self, BRIEF_FILE, brief_digest};
 use crate::cli::{PlanViewArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
@@ -423,6 +426,12 @@ fn counts(plan: &PlanStore, tasks: &Store) -> JsonValue {
     })
 }
 
+/// The handovers the digest lists under `open_items.undone_handovers`, in
+/// store order.
+pub(super) fn undone_handovers(plan: &PlanStore) -> impl Iterator<Item = &Handover> {
+    plan.handovers.iter().filter(|h| !h.done)
+}
+
 fn open_items(plan: &PlanStore, tasks: &Store) -> JsonValue {
     let unanswered: Vec<JsonValue> = plan
         .decisions
@@ -436,10 +445,7 @@ fn open_items(plan: &PlanStore, tasks: &Store) -> JsonValue {
         .filter(|run| run.is_open())
         .map(|run| run.step.as_str())
         .collect();
-    let handovers: Vec<JsonValue> = plan
-        .handovers
-        .iter()
-        .filter(|h| !h.done)
+    let handovers: Vec<JsonValue> = undone_handovers(plan)
         .map(|h| {
             json!({
                 "id": h.id,
@@ -654,16 +660,10 @@ fn bind_names(entry: &str, row: &TaskRow, tasks: &Store) -> bool {
                         .any(|f| row.files.iter().any(|g| normal_path(f) == normal_path(g)))
                 })
         }
-        Some(Bind::Path(bound)) => {
-            let bound = bound.trim_end_matches('/');
-            row.files.iter().any(|file| {
-                let file = normal_path(file);
-                file == bound
-                    || file
-                        .strip_prefix(bound)
-                        .is_some_and(|rest| rest.starts_with('/'))
-            })
-        }
+        Some(Bind::Path(bound)) => row
+            .files
+            .iter()
+            .any(|file| claims::owns(&bound, file) || claims::owns(file, &bound)),
     }
 }
 

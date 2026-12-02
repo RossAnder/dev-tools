@@ -250,6 +250,22 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_decide_new",
     // `review schedule --max-findings` and the dry run's `tasks` rows.
     "review_schedule_tasks",
+    // Folder entries, gate-block refusals, run verbs, query fallbacks, review
+    // verbs and the one-call feature check.
+    "path_folder_entries",
+    "lane_check_preflight",
+    "gate_blocks_strict",
+    "plan_records_new",
+    "handover_reopen",
+    "run_report_include",
+    "tasks_show_auto_with",
+    "header_fallback",
+    "tasks_update_echo",
+    "tasks_update_dry_run",
+    "review_same_as_advisory",
+    "review_schedule_constraint",
+    "tasks_show_ref",
+    "capabilities_require",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

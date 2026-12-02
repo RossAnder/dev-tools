@@ -9,13 +9,16 @@ use std::process::Command;
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
+use super::claims::{self, Claims};
 use super::schema::{Bind, PlanStore};
 use super::store;
+use super::worktree;
 use crate::cli::PlanDriftArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::generated::canonical_path;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
-use crate::tasks::schema::{Status, Store, normal_path};
+use crate::tasks::schema::{Status, Store};
 use crate::tasks::{load_store, resolve_store_path};
 
 /// Marks each commit in `git log --name-only -z` output, ahead of its files.
@@ -156,7 +159,7 @@ fn affected_decisions(
                 .binds
                 .iter()
                 .filter(|entry| matches!(Bind::parse(entry), Some(Bind::Path(_))))
-                .filter(|entry| names(changed, entry))
+                .filter(|entry| changed.iter().any(|path| claims::owns(entry, path)))
                 .collect();
             if hit.is_empty() {
                 return None;
@@ -164,12 +167,8 @@ fn affected_decisions(
             let touching: Vec<&String> = commits
                 .iter()
                 .filter(|(_, files)| {
-                    hit.iter().any(|entry| {
-                        let wanted = normal_path(entry);
-                        files
-                            .iter()
-                            .any(|f| f == *entry || normal_path(f) == wanted)
-                    })
+                    hit.iter()
+                        .any(|entry| files.iter().any(|f| claims::owns(entry, f)))
                 })
                 .map(|(sha, _)| sha)
                 .collect();
@@ -228,69 +227,20 @@ fn parse_commits(log: &str, owned: &[String], flow_dir: &str) -> Vec<Commit> {
     commits
 }
 
-/// `-z` hands over every path verbatim, and `--no-renames` reports a rename as
-/// its deleted source and its new path. Paths under either of the flow's
-/// directories are its stores and its run notes, which are never drift.
+/// Paths under either of the flow's directories are its stores and its run
+/// notes, which are never drift.
 pub(super) fn uncommitted_files(root: &Path, slug: &str) -> Result<BTreeSet<String>> {
     let skip = [
         format!(".claude/flows/{slug}/"),
         format!("docs/flows/{slug}/"),
     ];
-    Ok(parse_status(&git_status(root, &[], &[])?, &skip))
+    worktree::uncommitted(root, &skip)
 }
 
-/// The raw `-z` output of the status read `uncommitted_files` makes, with
-/// `extra` flags added and narrowed to `pathspecs` when any are given.
-pub(super) fn git_status(root: &Path, extra: &[&str], pathspecs: &[String]) -> Result<String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args([
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--no-renames",
-            "--untracked-files=all",
-        ])
-        .args(extra)
-        .arg("--")
-        .args(pathspecs)
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git status: {e}")))?;
-    if !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "git status failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-/// Each NUL-terminated entry is two status bytes, a space, then the path.
-pub(super) fn status_entries(status: &str) -> impl Iterator<Item = (&str, &str)> {
-    status.split('\0').filter_map(|entry| {
-        let code = entry.get(..2)?;
-        let path = entry.get(3..)?;
-        (!path.is_empty()).then_some((code, path))
-    })
-}
-
-fn parse_status(status: &str, skip: &[String]) -> BTreeSet<String> {
-    status_entries(status)
-        .map(|(_, path)| path)
-        .filter(|path| !skip.iter().any(|dir| path.starts_with(dir.as_str())))
-        .map(str::to_string)
-        .collect()
-}
-
-/// Files of rows the run has worked but not yet committed: an uncommitted edit
-/// to one of them is the run's own work, not drift.
-fn own_work(tasks: &Store) -> BTreeSet<String> {
-    tasks
+/// Entries of rows the run has worked but not yet committed: an uncommitted
+/// edit to a path one of them owns is the run's own work, not drift.
+fn own_work(tasks: &Store) -> Claims {
+    let entries = tasks
         .items
         .iter()
         .filter(|row| {
@@ -300,12 +250,33 @@ fn own_work(tasks: &Store) -> BTreeSet<String> {
             ) || !row.agent.trim().is_empty();
             started && row.commit.trim().is_empty()
         })
-        .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
-        .collect()
+        .flat_map(|row| row.files.iter().map(|file| (row.id, file.clone())));
+    Claims::new(entries, std::iter::empty::<&str>())
 }
 
-fn names(paths: &BTreeSet<String>, file: &str) -> bool {
-    paths.contains(file) || paths.contains(&normal_path(file))
+fn owned_by_any(entries: &[String], path: &str) -> bool {
+    entries.iter().any(|entry| claims::owns(entry, path))
+}
+
+/// The matched names of `paths` under `entries`, in entry order: an entry a
+/// path equals is listed as written, and a path beneath a folder entry is
+/// listed itself, never the folder.
+fn matched<'a>(entries: &'a [String], paths: &[&'a String]) -> Vec<&'a String> {
+    let mut out: Vec<&String> = Vec::new();
+    for entry in entries {
+        let wanted = canonical_path(entry);
+        for path in paths.iter().copied().filter(|p| claims::owns(entry, p)) {
+            let name = if canonical_path(path) == wanted {
+                entry
+            } else {
+                path
+            };
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+    }
+    out
 }
 
 /// Committed changes affect pending and in-progress rows; uncommitted paths
@@ -322,29 +293,27 @@ fn affected_tasks(
         .filter_map(|row| {
             let committed: Vec<&String> =
                 if matches!(row.status, Status::Pending | Status::InProgress) {
-                    row.files
+                    changed
                         .iter()
-                        .filter(|file| names(changed, file))
+                        .filter(|path| owned_by_any(&row.files, path))
                         .collect()
                 } else {
                     Vec::new()
                 };
-            let open: Vec<&String> = match uncommitted {
-                Some(paths) if matches!(row.status, Status::Pending) => row
-                    .files
+            let dirty: Vec<&String> = match uncommitted {
+                Some(paths) if matches!(row.status, Status::Pending) => paths
                     .iter()
-                    .filter(|file| names(paths, file) && !names(&own, file))
+                    .filter(|path| owned_by_any(&row.files, path) && !own.holds(path))
                     .collect(),
                 _ => Vec::new(),
             };
-            if committed.is_empty() && open.is_empty() {
+            if committed.is_empty() && dirty.is_empty() {
                 return None;
             }
-            let hit: Vec<&String> = row
-                .files
-                .iter()
-                .filter(|file| committed.contains(file) || open.contains(file))
-                .collect();
+            let open = matched(&row.files, &dirty);
+            let mut either = committed;
+            either.extend(dirty.iter().copied());
+            let hit = matched(&row.files, &either);
             let premises: Vec<JsonValue> = tasks
                 .specs
                 .iter()
@@ -403,18 +372,6 @@ mod tests {
         assert_eq!(
             files.into_iter().collect::<Vec<_>>(),
             ["\u{1}odd name", "\nlead.rs", " edge ", "nl\nname"]
-        );
-    }
-
-    #[test]
-    fn status_entries_drop_their_codes_and_the_flow_directories() {
-        let status = " M src/a.rs\0?? docs/flows/s/notes/run/1.md\0 D .claude/flows/s/tasks.toml\0\
-                      ?? docs/flows/s2/x.md\0A  sp ace.rs\0";
-        let skip = [FLOW_DIR.to_string(), "docs/flows/s/".to_string()];
-        let files = parse_status(status, &skip);
-        assert_eq!(
-            files.into_iter().collect::<Vec<_>>(),
-            ["docs/flows/s2/x.md", "sp ace.rs", "src/a.rs"]
         );
     }
 

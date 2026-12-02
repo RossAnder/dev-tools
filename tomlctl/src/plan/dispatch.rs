@@ -20,6 +20,7 @@ pub(crate) fn dispatch(op: PlanOp) -> Result<()> {
         PlanOp::Handover { op } => match op {
             PlanHandoverOp::Set(args) => records::handover_set(args),
             PlanHandoverOp::Done(args) => records::handover_done(args),
+            PlanHandoverOp::Reopen(args) => records::handover_reopen(args),
         },
         PlanOp::Request { op } => match op {
             PlanRequestOp::Add(args) => request::add(args),

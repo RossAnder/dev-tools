@@ -333,6 +333,10 @@ pub(crate) enum TasksOp {
             conflicts_with_all = ["ids", "id", "status", "agent", "commit", "checkpoint", "task_ref", "set"]
         )]
         ndjson: Option<String>,
+        /// Preview the update without writing: the same checks and the same
+        /// envelope, with `dry_run: true`, and the store left byte-identical.
+        #[arg(long = "dry-run")]
+        dry_run: bool,
         #[command(flatten)]
         integrity: WriteIntegrityArgs,
     },

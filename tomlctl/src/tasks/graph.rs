@@ -17,6 +17,7 @@ use anyhow::{Result, anyhow, bail};
 
 use super::schema::{Status, TaskRow};
 use crate::errors::{ErrorKind, tagged_err};
+use crate::plan::claims::overlaps;
 
 /// Reachability is `[u64; WORDS]` per node; widening the cap costs a word per
 /// 64 tasks and nothing else.
@@ -335,23 +336,21 @@ impl<'a> Graph<'a> {
         })
     }
 
-    /// Pairs sharing a file with no directed path either way — a claim two
-    /// agents could take at once.
+    /// Pairs claiming a common path with no directed path either way — a claim
+    /// two agents could take at once. A folder entry claims every path beneath it.
     pub(crate) fn overlap_pairs(&self) -> Result<Vec<(u32, u32)>> {
         let reach = self.reach()?;
-        let files: Vec<BTreeSet<&str>> = self
-            .nodes
-            .iter()
-            .map(|node| node.files.iter().map(String::as_str).collect())
-            .collect();
-
         let mut pairs = Vec::new();
         for a in 0..self.nodes.len() {
             for b in (a + 1)..self.nodes.len() {
                 if bits_has(&reach.down[a], b) || bits_has(&reach.down[b], a) {
                     continue;
                 }
-                if files[a].intersection(&files[b]).next().is_some() {
+                let shared = self.nodes[a]
+                    .files
+                    .iter()
+                    .any(|x| self.nodes[b].files.iter().any(|y| overlaps(x, y)));
+                if shared {
                     pairs.push((self.nodes[a].id, self.nodes[b].id));
                 }
             }
@@ -417,13 +416,15 @@ impl<'a> Graph<'a> {
         Standing::of(self.nodes[p].status) == Standing::Done
     }
 
-    /// Lowest holder id first, then the lexicographically first shared file, so
-    /// a task blocked on several claims always names the same one.
+    /// Lowest holder id first, then the lexicographically first of this task's
+    /// own entries that overlaps one of the holder's, a folder entry owning
+    /// every path beneath it, so a task blocked on several claims always names
+    /// the same one.
     fn first_claim(&self, p: usize, holders: &[usize]) -> Option<(u32, String)> {
         let mine: BTreeSet<&str> = self.nodes[p].files.iter().map(String::as_str).collect();
         for h in holders {
-            let theirs: BTreeSet<&str> = self.nodes[*h].files.iter().map(String::as_str).collect();
-            if let Some(file) = mine.intersection(&theirs).next() {
+            let theirs = &self.nodes[*h].files;
+            if let Some(file) = mine.iter().find(|x| theirs.iter().any(|y| overlaps(x, y))) {
                 return Some((self.nodes[*h].id, (*file).to_string()));
             }
         }
@@ -918,6 +919,59 @@ mod tests {
         let graph = Graph::build(&nodes).expect("acyclic fixture builds");
 
         assert_eq!(graph.overlap_pairs().unwrap(), vec![(2, 3), (5, 12)]);
+    }
+
+    #[test]
+    fn a_folder_entry_overlaps_a_file_beneath_it() {
+        let nodes = vec![
+            node(1, &[], &["packages"], "A"),
+            node(2, &[], &["packages/a.ts"], "A"),
+            node(3, &[], &["packagesX/a.ts"], "A"),
+        ];
+        let graph = Graph::build(&nodes).expect("acyclic");
+
+        assert_eq!(graph.overlap_pairs().unwrap(), vec![(1, 2)]);
+    }
+
+    #[test]
+    fn first_claim_folder_holder_holds_a_row_with_a_file_beneath_it() {
+        let mut nodes = vec![
+            node(1, &[], &["packages"], "A"),
+            node(2, &[], &["packages/a.ts"], "A"),
+        ];
+        find(&mut nodes, 1).status = Status::InProgress;
+        let graph = Graph::build(&nodes).expect("acyclic");
+
+        let frontier = graph.frontier(&[1]).unwrap();
+        assert!(frontier.ready.is_empty());
+        assert_eq!(
+            frontier.held,
+            vec![Held {
+                id: 2,
+                blocked_on_file: "packages/a.ts".to_string(),
+                holder: 1,
+            }]
+        );
+    }
+
+    #[test]
+    fn first_claim_folder_row_is_held_by_a_file_beneath_it() {
+        let mut nodes = vec![
+            node(1, &[], &["packages/a.ts"], "A"),
+            node(2, &[], &["packages"], "A"),
+        ];
+        find(&mut nodes, 1).status = Status::InProgress;
+        let graph = Graph::build(&nodes).expect("acyclic");
+
+        let frontier = graph.frontier(&[1]).unwrap();
+        assert_eq!(
+            frontier.held,
+            vec![Held {
+                id: 2,
+                blocked_on_file: "packages".to_string(),
+                holder: 1,
+            }]
+        );
     }
 
     #[test]

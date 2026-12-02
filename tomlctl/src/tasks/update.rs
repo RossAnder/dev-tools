@@ -26,8 +26,8 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
 use super::add::{
-    SpecPatch, file_notes_from_row, reject_unclaimed_notes, reject_undeclared_checkpoint,
-    reject_unknown_premise_targets,
+    SpecMode, SpecPatch, file_notes_from_row, reject_unclaimed_notes, reject_undeclared_checkpoint,
+    reject_unknown_premise_targets, supplied_probe_refusal,
 };
 use super::graph::{Node, Tense, build_or_refuse, nodes_of};
 use super::schema::{
@@ -93,7 +93,9 @@ pub(crate) fn update(
     let ids = [id];
     let group = Patch::positional(&ids, &fields);
     let v2 = store::is_v2_flow(path);
-    let mut outcomes = store::mutate(path, integrity, |store| apply(store, &[group], v2))?;
+    let mut outcomes = run(path, integrity, false, |store| {
+        apply(store, std::slice::from_ref(&group), v2)
+    })?;
     Ok(outcomes.remove(0).changed)
 }
 
@@ -138,6 +140,7 @@ pub(crate) fn update_many(
     integrity: &WriteIntegrityArgs,
     ids: &[u32],
     fields: UpdateFields,
+    dry_run: bool,
 ) -> Result<Vec<Outcome>> {
     let unique = dedupe(ids);
     if unique.len() > 1 && fields.task_ref.is_some() {
@@ -148,9 +151,31 @@ pub(crate) fn update_many(
         ));
     }
     let v2 = store::is_v2_flow(path);
-    store::mutate(path, integrity, |store| {
+    run(path, integrity, dry_run, |store| {
         apply(store, &[Patch::positional(&unique, &fields)], v2)
     })
+}
+
+/// A dry run runs `f` through `store::preview`, which writes nothing. A real
+/// update previews first and writes nothing when no row moves, since a write
+/// re-serialises the whole store: a spec echoed back unchanged leaves the
+/// bytes as they were. A refused preview falls through to the write, which
+/// refuses with its own error.
+fn run(
+    path: &Path,
+    integrity: &WriteIntegrityArgs,
+    dry_run: bool,
+    f: impl Fn(&mut Store) -> Result<Vec<Outcome>>,
+) -> Result<Vec<Outcome>> {
+    if dry_run {
+        return store::preview(path, integrity, f);
+    }
+    if let Ok(outcomes) = store::preview(path, integrity, &f)
+        && outcomes.iter().all(|outcome| outcome.changed.is_empty())
+    {
+        return Ok(outcomes);
+    }
+    store::mutate(path, integrity, f)
 }
 
 /// One `--ndjson` row: the ids it patches and the values it sets on each of them.
@@ -202,6 +227,7 @@ pub(crate) fn update_rows(
     path: &Path,
     integrity: &WriteIntegrityArgs,
     rows: &[BatchRow],
+    dry_run: bool,
 ) -> Result<Vec<Outcome>> {
     let patches: Vec<_> = rows
         .iter()
@@ -212,7 +238,7 @@ pub(crate) fn update_rows(
         })
         .collect();
     let v2 = store::is_v2_flow(path);
-    store::mutate(path, integrity, |store| apply(store, &patches, v2))
+    run(path, integrity, dry_run, |store| apply(store, &patches, v2))
 }
 
 /// Reads `update --ndjson` rows into [`BatchRow`]s. `unlock` and `relock`
@@ -369,8 +395,13 @@ fn batch_row(
 
     let spec = object
         .get("spec")
-        .map(|raw| SpecPatch::parse(line, raw))
+        .map(|raw| SpecPatch::parse(line, raw, SpecMode::Echo))
         .transpose()?;
+    if ids.len() > 1 && spec.as_ref().is_some_and(|spec| spec.echoed_ref.is_some()) {
+        return Err(refuse(
+            "`spec.ref` names one row's key, so its row takes a single task id".to_string(),
+        ));
+    }
 
     // Whether a note's path is on the row's `files` waits for `patch_links`,
     // since the same row may move `files` and may name several tasks.
@@ -450,7 +481,7 @@ fn apply(store: &mut Store, patches: &[Patch<'_>], v2: bool) -> Result<Vec<Outco
             let mut side_moves = Vec::new();
             if let Some(row) = group.row {
                 if let Some(spec) = &row.spec {
-                    side_moves.extend(patch_spec(store, id, row.line, spec)?);
+                    side_moves.extend(patch_spec(store, id, row.line, spec, &before.r#ref)?);
                 }
                 side_moves.extend(patch_links(store, id, row.line, &row.links)?);
             }
@@ -484,9 +515,25 @@ fn row_of(store: &Store, id: u32) -> Result<&TaskRow> {
 }
 
 /// Replaces the row's spec fields `spec` supplies. A patch moving nothing leaves
-/// a row with no spec still without one.
-fn patch_spec(store: &mut Store, id: u32, line: usize, spec: &SpecPatch) -> Result<Vec<Move>> {
+/// a row with no spec still without one. An echoed `ref` must name the row,
+/// before or after this row's own `ref` move, and is never written.
+fn patch_spec(
+    store: &mut Store,
+    id: u32,
+    line: usize,
+    spec: &SpecPatch,
+    prior_ref: &str,
+) -> Result<Vec<Move>> {
     let r#ref = row_of(store, id)?.r#ref.clone();
+    if let Some(echoed) = &spec.echoed_ref
+        && echoed != &r#ref
+        && echoed != prior_ref
+    {
+        return Err(row_err(
+            line,
+            "spec.ref is the row's ref and cannot change here; retitle the row instead",
+        ));
+    }
     let position = store.specs.iter().position(|entry| entry.r#ref == r#ref);
     let before = match position {
         Some(position) => store.specs[position].clone(),
@@ -494,6 +541,7 @@ fn patch_spec(store: &mut Store, id: u32, line: usize, spec: &SpecPatch) -> Resu
     };
     let mut after = before.clone();
     spec.clone().apply_to(&mut after);
+    refuse_forged_probes(line, &before, &after)?;
     keep_probes(&before.accept, &mut after.accept);
     keep_premise_probes(&before.premises, &mut after.premises);
     if after.premises != before.premises {
@@ -524,10 +572,29 @@ fn empty_spec(r#ref: String) -> TaskSpec {
     }
 }
 
-/// A supplied `accept` entry cannot carry a probe, so one matching a stored
-/// entry in every other field keeps that entry's: a re-issued list moves
-/// nothing. Any difference leaves it unprobed, since the record no longer
-/// describes what would run.
+/// A supplied probe stands only as an echo: some stored entry must match its
+/// entry in every field, the probe included. Only `plan probes --record`
+/// writes a probe, so any other is refused.
+fn refuse_forged_probes(line: usize, before: &TaskSpec, after: &TaskSpec) -> Result<()> {
+    for (index, entry) in after.accept.iter().enumerate() {
+        if entry.probe.is_some() && !before.accept.contains(entry) {
+            let label = format!("spec.accept[{index}].probe");
+            return Err(supplied_probe_refusal(line, &label, false));
+        }
+    }
+    for (index, entry) in after.premises.iter().enumerate() {
+        if entry.probe.is_some() && !before.premises.contains(entry) {
+            let label = format!("spec.premises[{index}].probe");
+            return Err(supplied_probe_refusal(line, &label, true));
+        }
+    }
+    Ok(())
+}
+
+/// A supplied `accept` entry without a probe that matches a stored entry in
+/// every other field keeps that entry's: a re-issued list moves nothing. Any
+/// difference leaves it unprobed, since the record no longer describes what
+/// would run.
 fn keep_probes(before: &[Accept], after: &mut [Accept]) {
     for entry in after.iter_mut().filter(|entry| entry.probe.is_none()) {
         let probe = before
@@ -1604,7 +1671,7 @@ fn stored_form(target: ReviewTarget, entry: bool, value: &JsonValue) -> Result<J
     };
     let supplied = if entry { json!([value]) } else { value.clone() };
     let mut spec = empty_spec(String::new());
-    SpecPatch::parse(1, &json!({ field: supplied }))?.apply_to(&mut spec);
+    SpecPatch::parse(1, &json!({ field: supplied }), SpecMode::Authored)?.apply_to(&mut spec);
     let stored = spec_value(&spec, field);
     Ok(match (entry, stored) {
         (true, JsonValue::Array(mut entries)) if entries.len() == 1 => entries.remove(0),
@@ -1857,6 +1924,87 @@ mod tests {
 
             assert_eq!(changed, vec!["status"]);
             assert_eq!(reload(&path).items[0].status, Status::Done);
+        });
+    }
+
+    fn report(outcomes: &[Outcome]) -> Vec<(u32, String, Vec<&'static str>)> {
+        outcomes
+            .iter()
+            .map(|outcome| (outcome.id, outcome.r#ref.clone(), outcome.changed.clone()))
+            .collect()
+    }
+
+    fn store_bytes(path: &Path) -> (Vec<u8>, Vec<u8>) {
+        let sidecar = crate::integrity::sidecar_path(path);
+        (
+            std::fs::read(path).expect("the store reads"),
+            std::fs::read(sidecar).expect("the sidecar reads"),
+        )
+    }
+
+    #[test]
+    fn dry_run_reports_what_a_real_run_changes_and_writes_nothing() {
+        with_root(|root| {
+            let path = seeded(root);
+            add_row(&path, "Second row");
+            let patch = || UpdateFields {
+                status: Some("done".to_string()),
+                agent: Some("someone".to_string()),
+                set: vec!["detail=Rewritten.".to_string()],
+                ..fields()
+            };
+            let before = store_bytes(&path);
+            let previewed =
+                update_many(&path, &write_args(), &[1, 2], patch(), true).expect("the preview");
+            assert_eq!(store_bytes(&path), before, "a dry run must write nothing");
+
+            let landed =
+                update_many(&path, &write_args(), &[1, 2], patch(), false).expect("the write");
+            assert_eq!(report(&previewed), report(&landed));
+            assert!(!report(&landed)[0].2.is_empty());
+            assert_eq!(reload(&path).items[0].status, Status::Done);
+        });
+    }
+
+    #[test]
+    fn dry_run_of_ndjson_rows_matches_the_write_and_leaves_the_bytes() {
+        with_root(|root| {
+            let path = seeded(root);
+            let rows = || {
+                rows_from_ndjson(
+                    r#"{"id": 1, "status": "in-progress", "ref": "renamed-seed"}"#,
+                    false,
+                    false,
+                )
+                .expect("the row parses")
+            };
+            let before = store_bytes(&path);
+            let previewed = update_rows(&path, &write_args(), &rows(), true).expect("the preview");
+            assert_eq!(store_bytes(&path), before, "a dry run must write nothing");
+
+            let landed = update_rows(&path, &write_args(), &rows(), false).expect("the write");
+            assert_eq!(report(&previewed), report(&landed));
+            assert_eq!(report(&landed)[0].1, "renamed-seed");
+        });
+    }
+
+    #[test]
+    fn dry_run_refuses_what_a_real_run_refuses() {
+        with_root(|root| {
+            let path = seeded(root);
+            let before = store_bytes(&path);
+            let bad = || UpdateFields {
+                status: Some("finished".to_string()),
+                ..fields()
+            };
+            let Err(previewed) = update_many(&path, &write_args(), &[1], bad(), true) else {
+                panic!("the preview refuses");
+            };
+            let Err(landed) = update_many(&path, &write_args(), &[1], bad(), false) else {
+                panic!("the write refuses");
+            };
+            assert_eq!(format!("{previewed:#}"), format!("{landed:#}"));
+            assert_eq!(store_bytes(&path), before);
         });
     }
 

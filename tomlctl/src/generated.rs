@@ -8,6 +8,7 @@ use std::path::Path;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use toml::{Table, Value};
 
+use crate::plan::claims::owns_folded;
 use crate::tasks::schema::normal_path;
 
 pub(crate) const CONFIG: &str = ".claude/generated.toml";
@@ -17,6 +18,10 @@ const KEYS: [&str; 5] = ["id", "inputs", "outputs", "regenerate", "check"];
 pub(crate) struct Generator {
     pub(crate) id: String,
     pub(crate) inputs: GlobSet,
+    /// The `inputs` globs as written, less a leading `./`, which `touched`
+    /// walks segment by segment to tell whether a folder entry could hold a
+    /// match.
+    input_globs: Vec<String>,
     pub(crate) outputs: Vec<String>,
     pub(crate) regenerate: String,
     pub(crate) check: String,
@@ -81,6 +86,10 @@ fn parse(text: &str) -> Result<Vec<Generator>, String> {
         out.push(Generator {
             id,
             inputs,
+            input_globs: input_globs
+                .iter()
+                .map(|g| g.trim_start_matches("./").to_string())
+                .collect(),
             outputs: outputs.iter().map(|o| normal_path(o)).collect(),
             regenerate,
             check,
@@ -115,13 +124,80 @@ fn list_key(table: &Table, key: &str, id: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-/// The generators with an input glob matching any of `files`.
+/// The generators with an input glob matching any of `files`, or with one that
+/// could match a path a folder entry of `files` owns.
 pub(crate) fn touched<'a>(generators: &'a [Generator], files: &[String]) -> Vec<&'a Generator> {
     let files: Vec<String> = files.iter().map(|f| normal_path(f)).collect();
     generators
         .iter()
-        .filter(|g| files.iter().any(|f| g.inputs.is_match(f)))
+        .filter(|g| {
+            files.iter().any(|f| {
+                g.inputs.is_match(f) || g.input_globs.iter().any(|glob| folder_holds(f, glob))
+            })
+        })
         .collect()
+}
+
+/// The entries of `files`, as `normal_path` writes them, that touch
+/// `generator` by the rule `touched` applies: an input match, or a folder
+/// entry that could hold one.
+pub(crate) fn touching_entries(generator: &Generator, files: &[String]) -> Vec<String> {
+    files
+        .iter()
+        .map(|f| normal_path(f))
+        .filter(|f| {
+            generator.inputs.is_match(f)
+                || generator
+                    .input_globs
+                    .iter()
+                    .any(|glob| folder_holds(f, glob))
+        })
+        .collect()
+}
+
+/// Whether `entry`, read as a folder by the claims ownership rule, owns a path
+/// `glob` could match: `owns_folded` over the glob's literal head, then each
+/// deeper entry segment against the glob's segment at its depth, `**` taking
+/// anything. An entry equal to a whole literal glob is that file, not a folder.
+fn folder_holds(entry: &str, glob: &str) -> bool {
+    let entry = canonical_path(entry);
+    if entry.is_empty() {
+        return false;
+    }
+    let segments: Vec<&str> = glob.split('/').filter(|s| !s.is_empty()).collect();
+    let literal = segments
+        .iter()
+        .take_while(|s| !s.contains(['*', '?', '[', '{']))
+        .count();
+    let head = segments[..literal].join("/");
+    // The entry sits at or above the literal head: it owns the head, and so
+    // every match, unless it is a whole literal glob's own path.
+    if !head.is_empty() && owns_folded(&entry, &head) {
+        return literal < segments.len() || path_key(&entry) != path_key(&head);
+    }
+    // Otherwise the head must own the entry, and the entry's segments below
+    // it must fit the glob's segments at the same depth.
+    if !head.is_empty() && !owns_folded(&head, &entry) {
+        return false;
+    }
+    let below: Vec<&str> = entry.split('/').skip(literal).collect();
+    for (depth, part) in below.iter().enumerate() {
+        let Some(pattern) = segments.get(literal + depth) else {
+            return false;
+        };
+        if *pattern == "**" {
+            return true;
+        }
+        let fits = GlobBuilder::new(pattern)
+            .literal_separator(true)
+            .case_insensitive(true)
+            .build()
+            .is_ok_and(|g| g.compile_matcher().is_match(part));
+        if !fits {
+            return false;
+        }
+    }
+    segments.len() > literal + below.len()
 }
 
 /// The outputs of every generator `files` touches.
@@ -132,14 +208,13 @@ pub(crate) fn outputs_of(generators: &[Generator], files: &[String]) -> BTreeSet
         .collect()
 }
 
-/// The outputs of `generator` that `files` does not hold, compared by
-/// `path_key`, so a letter-case variant of an output counts as held.
+/// The outputs of `generator` that no entry of `files` owns, with letter case
+/// folded, so a case variant of an output or a folder above it counts as held.
 pub(crate) fn missing_outputs<'a>(generator: &'a Generator, files: &[String]) -> Vec<&'a str> {
-    let held: BTreeSet<String> = files.iter().map(|f| path_key(f)).collect();
     generator
         .outputs
         .iter()
-        .filter(|output| !held.contains(&path_key(output)))
+        .filter(|output| !files.iter().any(|f| owns_folded(f, output)))
         .map(String::as_str)
         .collect()
 }
@@ -212,6 +287,85 @@ check = "bun run tokens --check"
             missing_outputs(&gens[0], &files(&["src/tokens.css"])),
             ["src/tokens.gen.ts"]
         );
+    }
+
+    #[test]
+    fn a_folder_entry_holds_the_outputs_beneath_it() {
+        let gens = parse(GOOD).unwrap();
+        for folder in ["src", "src/", "./Src"] {
+            assert!(
+                missing_outputs(&gens[0], &files(&["src/tokens.css", folder])).is_empty(),
+                "{folder}"
+            );
+        }
+        assert_eq!(
+            missing_outputs(&gens[0], &files(&["src/tokens.css", "sr"])),
+            ["src/tokens.gen.ts"]
+        );
+    }
+
+    const GLOBBED: &str = r#"
+[[generators]]
+id = "schema"
+inputs = ["schema/**/*.json", "api/*.yaml"]
+outputs = ["gen/schema.ts"]
+regenerate = "bun run schema"
+check = "bun run schema --check"
+"#;
+
+    #[test]
+    fn folder_entry_above_an_input_touches_its_generator() {
+        let gens = parse(GOOD).unwrap();
+        for folder in ["src", "src/", "./Src"] {
+            let touched = touched(&gens, &files(&[folder]));
+            assert_eq!(touched.len(), 1, "{folder}");
+            assert_eq!(
+                outputs_of(&gens, &files(&[folder]))
+                    .into_iter()
+                    .collect::<Vec<_>>(),
+                ["src/tokens.gen.ts"],
+                "{folder}"
+            );
+        }
+        let globbed = parse(GLOBBED).unwrap();
+        for folder in ["schema", "schema/v1", "schema/v1/deep", "api", "Schema/"] {
+            assert_eq!(touched(&globbed, &files(&[folder])).len(), 1, "{folder}");
+        }
+    }
+
+    #[test]
+    fn folder_entry_beside_an_input_does_not_touch_its_generator() {
+        let gens = parse(GOOD).unwrap();
+        for entry in ["lib", "sr", "src2", "src/tokens", "src/tokens.css/inner"] {
+            assert!(touched(&gens, &files(&[entry])).is_empty(), "{entry}");
+        }
+        let globbed = parse(GLOBBED).unwrap();
+        for entry in ["schemas", "api/v1", "gen", "api/spec.yaml/x"] {
+            assert!(touched(&globbed, &files(&[entry])).is_empty(), "{entry}");
+        }
+    }
+
+    #[test]
+    fn folder_entry_rule_leaves_a_file_entry_as_before() {
+        let gens = parse(GOOD).unwrap();
+        assert_eq!(touched(&gens, &files(&["src/tokens.css"])).len(), 1);
+        assert_eq!(touched(&gens, &files(&["src/Tokens.CSS"])).len(), 1);
+        assert!(touched(&gens, &files(&["src/other.css"])).is_empty());
+        let globbed = parse(GLOBBED).unwrap();
+        assert_eq!(touched(&globbed, &files(&["schema/a/b.json"])).len(), 1);
+        assert_eq!(touched(&globbed, &files(&["api/spec.yaml"])).len(), 1);
+        assert!(touched(&globbed, &files(&["api/spec.json"])).is_empty());
+    }
+
+    #[test]
+    fn touching_entries_names_folder_and_file_entries_only() {
+        let gens = parse(GOOD).unwrap();
+        let got = touching_entries(
+            &gens[0],
+            &files(&["src", "./src/tokens.css", "lib", "src/other.css"]),
+        );
+        assert_eq!(got, ["src", "src/tokens.css"]);
+        assert!(touching_entries(&gens[0], &files(&["lib"])).is_empty());
     }
 
     #[test]

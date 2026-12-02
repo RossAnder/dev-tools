@@ -16,10 +16,12 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::Result;
 use serde_json::json;
 
+use super::claims::{FlowPaths, overlaps, owns_folded};
 use super::schema::{Bind, Contract, Decision, Handover, PlanStore, Provenance};
 use super::store::{self, BRIEF_FILE, brief_digest};
 use crate::cli::{PlanCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
+use crate::generated::canonical_path;
 use crate::io::repo_or_cwd_root;
 use crate::output::{Rows, print_report};
 use crate::tasks::backlog_refs::linked_backlog_findings;
@@ -189,6 +191,13 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
             .filter_map(|row| no_spec_finding(row, &tasks)),
     );
     found.extend(tasks.items.iter().filter_map(no_files_finding));
+    let flow = FlowPaths::new(slug);
+    found.extend(
+        tasks
+            .items
+            .iter()
+            .filter_map(|row| too_wide_finding(row, &flow)),
+    );
     found.extend(spec_findings(&tasks, &authored));
     found.extend(milestone_findings(&tasks));
     found.extend(baseline_findings(&tasks, &plan));
@@ -595,6 +604,41 @@ fn no_files_finding(row: &TaskRow) -> Option<Finding> {
             "task {} (`{}`) has no files: a git or external step is a handover or a gate, \
              not a task",
             row.id, row.r#ref
+        ),
+    ))
+}
+
+/// An entry owns every path beneath it, so one that is empty or owns `.claude/`
+/// or the flow's `docs/flows/<slug>/` would claim the flow's own stores and
+/// notes. Case is folded, since a case-insensitive file system resolves a
+/// variant to the same directory. A committed row is history and is left alone.
+fn too_wide_finding(row: &TaskRow, flow: &FlowPaths) -> Option<Finding> {
+    let committed = row.status == Status::Done && !row.commit.trim().is_empty();
+    if committed {
+        return None;
+    }
+    let wide: Vec<&str> = row
+        .files
+        .iter()
+        .filter(|entry| {
+            canonical_path(entry).is_empty()
+                || owns_folded(entry, ".claude")
+                || owns_folded(entry, &flow.docs_dir)
+        })
+        .map(String::as_str)
+        .collect();
+    if wide.is_empty() {
+        return None;
+    }
+    Some(error(
+        "plan/files-entry-too-wide",
+        vec![row.id],
+        format!(
+            "task {} (`{}`) holds {}, which owns the repo root, `.claude/` or `{}`",
+            row.id,
+            row.r#ref,
+            quoted_list(&wide, "no entry"),
+            flow.docs_dir
         ),
     ))
 }
@@ -1220,12 +1264,10 @@ fn file_chain_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
                 let Some(earlier) = member(need) else {
                     continue;
                 };
-                let theirs: BTreeSet<String> =
-                    earlier.files.iter().map(|file| normal_path(file)).collect();
                 let shared: Vec<&str> = row
                     .files
                     .iter()
-                    .filter(|file| theirs.contains(&normal_path(file)))
+                    .filter(|file| earlier.files.iter().any(|theirs| overlaps(theirs, file)))
                     .map(String::as_str)
                     .collect();
                 if !shared.is_empty() && !link_has_reason(tasks, plan, earlier, row) {

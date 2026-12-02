@@ -535,6 +535,150 @@ fn a_removed_top_handover_id_is_not_reused() {
     assert_eq!(stdout_json(&out)["ids"], serde_json::json!(["H2"]));
 }
 
+const CONTRACT: &str = r#"{"kind":"invariant","claim":"both agree","tasks":[3,5]}"#;
+
+fn ndjson_new(root: &Path, verb: &[&str], rows: &str) -> assert_cmd::assert::Assert {
+    let file = root.join("new-rows.ndjson");
+    fs::write(&file, rows).expect("rows file");
+    let mut args = verb.to_vec();
+    args.extend(["--new", "--ndjson", file.to_str().expect("utf8 path")]);
+    plan(root, &args)
+}
+
+#[test]
+fn contract_new_mints_id_less_rows_and_prints_no_updates() {
+    let (_dir, root) = opened();
+    let out = ndjson_new(&root, &["contract"], &format!("{CONTRACT}\n{CONTRACT}\n")).success();
+    let report = stdout_json(&out);
+    assert_eq!(report["ids"], serde_json::json!(["C1", "C2"]), "{report}");
+    assert_eq!(report["updated"], serde_json::json!([]), "{report}");
+}
+
+#[test]
+fn contract_new_refuses_a_row_carrying_an_id_and_writes_nothing() {
+    let (_dir, root) = opened();
+    ndjson(&root, "contract", &format!("{CONTRACT}\n")).success();
+    let before = store_text(&root);
+
+    let rows = format!("{CONTRACT}\n{{\"id\":\"C1\",\"claim\":\"replaced\"}}\n");
+    let out = ndjson_new(&root, &["contract"], &rows).failure();
+    let err = stderr(&out);
+    assert!(err.contains("line 2"), "{err}");
+    assert!(err.contains("would overwrite contract C1"), "{err}");
+    assert!(err.contains("both agree"), "{err}");
+    assert_eq!(
+        store_text(&root),
+        before,
+        "a refused batch persists nothing"
+    );
+
+    let out = ndjson_new(&root, &["contract"], "{\"id\":\"C9\",\"claim\":\"x\"}\n").failure();
+    assert!(
+        stderr(&out).contains("no contract `C9` exists"),
+        "{}",
+        stderr(&out)
+    );
+    assert_eq!(
+        store_text(&root),
+        before,
+        "a refused batch persists nothing"
+    );
+}
+
+#[test]
+fn contract_without_new_lists_id_carrying_rows_as_updated() {
+    let (_dir, root) = opened();
+    ndjson(&root, "contract", &format!("{CONTRACT}\n")).success();
+    let rows = format!("{CONTRACT}\n{{\"id\":\"C1\",\"check\":\"true\"}}\n");
+    let out = ndjson(&root, "contract", &rows).success();
+    let report = stdout_json(&out);
+    assert_eq!(report["ids"], serde_json::json!(["C2", "C1"]), "{report}");
+    assert_eq!(report["updated"], serde_json::json!(["C1"]), "{report}");
+}
+
+#[test]
+fn handover_set_new_mints_id_less_rows_and_refuses_an_id_carrying_row() {
+    let (_dir, root) = opened();
+    let out = ndjson_new(&root, &["handover", "set"], &format!("{HANDOVER}\n")).success();
+    let report = stdout_json(&out);
+    assert_eq!(report["ids"], serde_json::json!(["H1"]), "{report}");
+    assert_eq!(report["updated"], serde_json::json!([]), "{report}");
+    let before = store_text(&root);
+
+    let rows = format!("{HANDOVER}\n{{\"id\":\"H1\",\"action\":\"Restart both.\"}}\n");
+    let out = ndjson_new(&root, &["handover", "set"], &rows).failure();
+    let err = stderr(&out);
+    assert!(err.contains("line 2"), "{err}");
+    assert!(err.contains("would overwrite handover H1"), "{err}");
+    assert!(err.contains("Restart the session."), "{err}");
+    assert_eq!(
+        store_text(&root),
+        before,
+        "a refused batch persists nothing"
+    );
+}
+
+#[test]
+fn handover_set_new_still_refuses_a_done_key() {
+    let (_dir, root) = opened();
+    let out = ndjson_new(
+        &root,
+        &["handover", "set"],
+        &format!("{}\n", HANDOVER.replace('}', r#","done":true}"#)),
+    )
+    .failure();
+    assert!(
+        stderr(&out).contains("plan handover done"),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
+fn handover_reopen_clears_done_and_records_why() {
+    let (_dir, root) = opened();
+    set_handover(&root, HANDOVER).success();
+    plan(&root, &["handover", "done", "H1"]).success();
+    let out = plan(
+        &root,
+        &[
+            "handover",
+            "reopen",
+            "H1",
+            "--why",
+            "the restart was skipped",
+        ],
+    )
+    .success();
+    let report = stdout_json(&out);
+    assert_eq!(report["ok"], serde_json::json!(true), "{report}");
+    assert_eq!(report["id"], serde_json::json!("H1"), "{report}");
+    let text = store_text(&root);
+    assert!(text.contains("done = false"), "{text}");
+    assert!(
+        text.contains("note = \"reopened: the restart was skipped\""),
+        "{text}"
+    );
+}
+
+#[test]
+fn handover_reopen_refuses_an_undone_or_unknown_handover() {
+    let (_dir, root) = opened();
+    set_handover(&root, HANDOVER).success();
+    let before = store_text(&root);
+    let out = plan(&root, &["handover", "reopen", "H1", "--why", "x"]).failure();
+    assert!(stderr(&out).contains("is not done"), "{}", stderr(&out));
+    assert_eq!(store_text(&root), before);
+
+    let out = plan(&root, &["handover", "reopen", "H7", "--why", "x"]).failure();
+    assert!(
+        stderr(&out).contains("no handover `H7`"),
+        "{}",
+        stderr(&out)
+    );
+    assert_eq!(store_text(&root), before);
+}
+
 #[test]
 fn runs_start_finish_and_skip() {
     let (_dir, root) = opened();

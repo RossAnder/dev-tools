@@ -23,6 +23,7 @@ use super::finding::{ERROR, Finding, INFO, NO_TASK, WARNING, quoted_list, task_l
 use super::graph::{Graph, nodes_of};
 use super::parse_policy::{CHECKPOINTS_VALUES, GRANULARITY_VALUES, ORIGIN_VALUES};
 use super::schema::{Status, Store, TaskRow};
+use crate::plan::claims::overlaps;
 
 const MAX_PARALLEL: RangeInclusive<u32> = 1..=8;
 
@@ -701,15 +702,27 @@ fn cut_findings(store: &Store, graph: &Graph<'_>) -> Vec<Finding> {
     findings
 }
 
+/// The entries of either row that overlap an entry of the other, so a folder
+/// and a file beneath it are both named.
 fn shared_files(store: &Store, a: u32, b: u32) -> Vec<String> {
-    let files = |id: u32| -> BTreeSet<String> {
+    let files = |id: u32| -> Vec<String> {
         store
             .find(id)
-            .map(|row| row.files.iter().cloned().collect())
+            .map(|row| row.files.clone())
             .unwrap_or_default()
     };
     let (mine, theirs) = (files(a), files(b));
-    mine.intersection(&theirs).cloned().collect()
+    let touching = |from: &[String], other: &[String]| -> Vec<String> {
+        from.iter()
+            .filter(|entry| other.iter().any(|o| overlaps(entry, o)))
+            .cloned()
+            .collect()
+    };
+    let shared: BTreeSet<String> = touching(&mine, &theirs)
+        .into_iter()
+        .chain(touching(&theirs, &mine))
+        .collect();
+    shared.into_iter().collect()
 }
 
 fn sorted_ids<'a>(rows: impl Iterator<Item = &'a super::schema::TaskRow>) -> Vec<u32> {
@@ -792,6 +805,25 @@ mod tests {
         assert_eq!(findings[0].ids, vec![4]);
         assert_eq!(findings[1].ids, vec![1, 3]);
         assert!(findings[1].detail.contains("`a.rs`"), "{findings:?}");
+    }
+
+    #[test]
+    fn a_folder_and_a_file_beneath_it_are_one_unreachable_claim() {
+        let store = store(
+            vec![
+                row(1, &[], &["src"], "A"),
+                row(2, &[], &["src/a.rs", "b.rs"], "A"),
+            ],
+            &["A"],
+        );
+        let findings = check(&store, &[]);
+
+        assert_eq!(classes(&findings), vec!["dag/unreachable-claim"]);
+        assert!(
+            findings[0].detail.contains("`src`") && findings[0].detail.contains("`src/a.rs`"),
+            "{findings:?}"
+        );
+        assert!(!findings[0].detail.contains("b.rs"), "{findings:?}");
     }
 
     #[test]

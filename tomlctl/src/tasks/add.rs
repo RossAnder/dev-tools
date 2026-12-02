@@ -25,8 +25,8 @@ use serde_json::{Map as JsonMap, Value as JsonValue};
 use super::graph::{Node, Tense, build_or_refuse};
 use super::schema::{
     ACCEPT_KINDS, Accept, BacklogLink, Change, DEFAULT_ACTOR, DEFAULT_HEADING_DEPTH, EFFECTS,
-    Effort, FileNote, FindingLink, MEANS_BINDINGS, Means, Premise, RUN_BY_OWNERS, Status, Store,
-    TaskRow, TaskSpec, premise_target,
+    Effort, FileNote, FindingLink, MEANS_BINDINGS, Means, Premise, Probe, RUN_BY_OWNERS, Status,
+    Store, TaskRow, TaskSpec, premise_target,
 };
 use super::{slug, store};
 use crate::cli::WriteIntegrityArgs;
@@ -108,6 +108,8 @@ const ACCEPT_FIELDS: [&str; 9] = [
     "effect",
 ];
 const PREMISE_FIELDS: [&str; 3] = ["claim", "check", "at"];
+const ACCEPT_PROBE_FIELDS: [&str; 4] = ["at", "neg_rc", "pos_rc", "verdict"];
+const PREMISE_PROBE_FIELDS: [&str; 3] = ["at", "neg_rc", "verdict"];
 const MEANS_FIELDS: [&str; 3] = ["text", "binding", "detail"];
 
 const EXECUTORS: [&str; 4] = ["tool", "clerk", "lite", "deep"];
@@ -127,9 +129,22 @@ struct RowExtras {
     finding_link: Option<FindingLink>,
 }
 
+/// What a `spec` may carry beyond its authored fields. `Echo` reads a spec as
+/// `tasks show --with spec` prints it, taking its `ref` and each entry's
+/// `probe` so `tasks update` can hold them against the stored row; `Authored`
+/// refuses both.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum SpecMode {
+    Authored,
+    Echo,
+}
+
 /// A row's `spec` key, validated. A field left `None` was not supplied.
 #[derive(Clone)]
 pub(super) struct SpecPatch {
+    /// The `ref` an echoed spec carries, checked against the row and never
+    /// written; always `None` under [`SpecMode::Authored`].
+    pub(super) echoed_ref: Option<String>,
     outcome: Option<String>,
     constraints: Option<Vec<String>>,
     accept: Option<Vec<Accept>>,
@@ -440,24 +455,36 @@ impl RowExtras {
 }
 
 impl SpecPatch {
-    pub(super) fn parse(line: usize, raw: &JsonValue) -> Result<Self> {
+    pub(super) fn parse(line: usize, raw: &JsonValue, mode: SpecMode) -> Result<Self> {
         let spec = SpecObject::of(line, "spec".to_string(), raw)?;
-        spec.refuse_unknown(&SPEC_FIELDS)?;
+        match mode {
+            SpecMode::Authored => spec.refuse_unknown(&SPEC_FIELDS)?,
+            SpecMode::Echo => spec.refuse_unknown(&with_extra(&SPEC_FIELDS, "ref"))?,
+        }
         Ok(Self {
+            echoed_ref: match mode {
+                SpecMode::Authored => None,
+                SpecMode::Echo => spec.text("ref")?,
+            },
             outcome: spec.text("outcome")?,
             constraints: spec.string_list("constraints")?,
-            accept: spec.entries("accept", accept_entry)?,
-            premises: spec.entries("premises", premise_entry)?,
+            accept: spec.entries("accept", |entry| accept_entry(entry, mode))?,
+            premises: spec.entries("premises", |entry| premise_entry(entry, mode))?,
             means: spec.entries("means", means_entry)?,
             design: spec.string_list("design")?,
             precedent: spec.string_list("precedent")?,
-            executor: spec.one_of("executor", &EXECUTORS)?,
+            // An unset executor is shown as `""`, which reads back as absent.
+            executor: match (mode, spec.get("executor")) {
+                (SpecMode::Echo, Some(JsonValue::String(text))) if text.is_empty() => None,
+                _ => spec.one_of("executor", &EXECUTORS)?,
+            },
         })
     }
 
     /// Each supplied field replaces `spec`'s; the rest stay as they are.
     pub(super) fn apply_to(self, spec: &mut TaskSpec) {
         let Self {
+            echoed_ref: _,
             outcome,
             constraints,
             accept,
@@ -482,6 +509,24 @@ fn replace<T>(slot: &mut T, value: Option<T>) {
     if let Some(value) = value {
         *slot = value;
     }
+}
+
+fn with_extra<'a>(fields: &[&'a str], extra: &'a str) -> Vec<&'a str> {
+    fields.iter().copied().chain([extra]).collect()
+}
+
+/// The refusal of a `probe` at `label` that the caller may not supply: any
+/// probe under [`SpecMode::Authored`], and under [`SpecMode::Echo`] one the
+/// stored row does not hold.
+pub(super) fn supplied_probe_refusal(line: usize, label: &str, premise: bool) -> anyhow::Error {
+    let writer = match premise {
+        true => "plan probes --record --premises",
+        false => "plan probes --record",
+    };
+    row_err(
+        line,
+        format!("`{label}` cannot be supplied — only `{writer}` writes it"),
+    )
 }
 
 /// A table inside a row's `spec`, carrying its row and its path for a refusal.
@@ -561,6 +606,41 @@ impl<'a> SpecObject<'a> {
         }
     }
 
+    fn rc(&self, key: &str) -> Result<Option<i64>> {
+        match self.get(key) {
+            None => Ok(None),
+            Some(value) => value.as_i64().map(Some).ok_or_else(|| {
+                self.refuse(format!(
+                    "`{}` must be an integer, got {}",
+                    self.path(key),
+                    json_type_name(value)
+                ))
+            }),
+        }
+    }
+
+    /// An echoed `probe`, in the shape `tasks show` prints. `positive` admits
+    /// the `pos_rc` an accept probe carries and a premise probe never does.
+    fn probe(&self, positive: bool) -> Result<Option<Probe>> {
+        let Some(raw) = self.get("probe") else {
+            return Ok(None);
+        };
+        let probe = SpecObject::of(self.line, self.path("probe"), raw)?;
+        match positive {
+            true => probe.refuse_unknown(&ACCEPT_PROBE_FIELDS)?,
+            false => probe.refuse_unknown(&PREMISE_PROBE_FIELDS)?,
+        }
+        Ok(Some(Probe {
+            at: probe.text("at")?.unwrap_or_default(),
+            neg_rc: probe.rc("neg_rc")?,
+            pos_rc: match positive {
+                true => probe.rc("pos_rc")?,
+                false => None,
+            },
+            verdict: probe.text("verdict")?.unwrap_or_default(),
+        }))
+    }
+
     fn entries<T>(
         &self,
         key: &str,
@@ -590,14 +670,26 @@ impl<'a> SpecObject<'a> {
 
 /// A `kind` may stay off only while `check` is empty: a deferred milestone's
 /// row states its behaviour before anything exists to label.
-fn accept_entry(entry: &SpecObject<'_>) -> Result<Accept> {
-    if entry.map.contains_key("probe") {
-        return Err(entry.refuse(format!(
-            "`{}` cannot be supplied — only `plan probes --record` writes it",
-            entry.path("probe")
-        )));
-    }
-    entry.refuse_unknown(&ACCEPT_FIELDS)?;
+/// An echoed `probe` is only parsed here; `tasks update` refuses one the
+/// stored row does not hold.
+fn accept_entry(entry: &SpecObject<'_>, mode: SpecMode) -> Result<Accept> {
+    let probe = match mode {
+        SpecMode::Authored if entry.map.contains_key("probe") => {
+            return Err(supplied_probe_refusal(
+                entry.line,
+                &entry.path("probe"),
+                false,
+            ));
+        }
+        SpecMode::Authored => {
+            entry.refuse_unknown(&ACCEPT_FIELDS)?;
+            None
+        }
+        SpecMode::Echo => {
+            entry.refuse_unknown(&with_extra(&ACCEPT_FIELDS, "probe"))?;
+            entry.probe(true)?
+        }
+    };
     let check = entry.text("check")?.unwrap_or_default();
     // A check-less entry is stored, and shown, as `kind = ""`; that form reads
     // back as an absent kind so a stored list round-trips through the parser.
@@ -638,7 +730,7 @@ fn accept_entry(entry: &SpecObject<'_>) -> Result<Accept> {
         covered_by: entry.text("covered_by")?.unwrap_or_default(),
         states: entry.strings("states")?.unwrap_or_default(),
         effect: entry.one_of("effect", &EFFECTS)?.unwrap_or_default(),
-        probe: None,
+        probe,
     };
     match accept.owner_problem() {
         Some(problem) => Err(entry.refuse(format!("`{}`: {problem}", entry.label))),
@@ -646,14 +738,24 @@ fn accept_entry(entry: &SpecObject<'_>) -> Result<Accept> {
     }
 }
 
-fn premise_entry(entry: &SpecObject<'_>) -> Result<Premise> {
-    if entry.map.contains_key("probe") {
-        return Err(entry.refuse(format!(
-            "`{}` cannot be supplied — only `plan probes --record --premises` writes it",
-            entry.path("probe")
-        )));
-    }
-    entry.refuse_unknown(&PREMISE_FIELDS)?;
+fn premise_entry(entry: &SpecObject<'_>, mode: SpecMode) -> Result<Premise> {
+    let probe = match mode {
+        SpecMode::Authored if entry.map.contains_key("probe") => {
+            return Err(supplied_probe_refusal(
+                entry.line,
+                &entry.path("probe"),
+                true,
+            ));
+        }
+        SpecMode::Authored => {
+            entry.refuse_unknown(&PREMISE_FIELDS)?;
+            None
+        }
+        SpecMode::Echo => {
+            entry.refuse_unknown(&with_extra(&PREMISE_FIELDS, "probe"))?;
+            entry.probe(false)?
+        }
+    };
     let at = entry.text("at")?.unwrap_or_default();
     if at != "base" && premise_target(&at).is_none() {
         return Err(entry.refuse(format!(
@@ -665,7 +767,7 @@ fn premise_entry(entry: &SpecObject<'_>) -> Result<Premise> {
         claim: entry.text("claim")?.unwrap_or_default(),
         check: entry.text("check")?.unwrap_or_default(),
         at,
-        probe: None,
+        probe,
     })
 }
 
@@ -846,7 +948,7 @@ fn extras_from_row(
     Ok(RowExtras {
         line,
         spec: present("spec")
-            .map(|raw| SpecPatch::parse(line, raw))
+            .map(|raw| SpecPatch::parse(line, raw, SpecMode::Authored))
             .transpose()?,
         reason: text("reason")?,
         actor: text("actor")?,
@@ -991,7 +1093,8 @@ mod tests {
             "design": ["one", "two"],
             "precedent": "see items.rs",
         });
-        let patch = SpecPatch::parse(1, &raw).expect("a string list field parses");
+        let patch =
+            SpecPatch::parse(1, &raw, SpecMode::Authored).expect("a string list field parses");
         assert_eq!(patch.constraints, Some(vec!["no new deps".to_string()]));
         assert_eq!(
             patch.design,
@@ -1003,7 +1106,7 @@ mod tests {
             serde_json::json!({"design": "  "}),
             serde_json::json!({"design": 3}),
         ] {
-            let message = SpecPatch::parse(1, &bad)
+            let message = SpecPatch::parse(1, &bad, SpecMode::Authored)
                 .err()
                 .expect("a blank string or a number is refused")
                 .to_string();

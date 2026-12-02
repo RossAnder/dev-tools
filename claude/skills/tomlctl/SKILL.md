@@ -132,7 +132,7 @@ tomlctl items list ledger.toml --where status=open --get id    # R1\nR3
 tomlctl tasks show 3 --slug auth-overhaul --select ref,status --lines  # {"ref":"…","status":"done"}
 tomlctl tasks show 3 --slug auth-overhaul --with deps --select 'deps.*.ref'  # {"deps.*.ref":["…"]}
 tomlctl tasks show 3 --slug auth-overhaul --with deps --rows deps --where status=done --get id
-tomlctl tasks show 3 --slug auth-overhaul --omit body --max-chars 80 --lines
+tomlctl tasks show 3 --slug auth-overhaul --with body --omit detail --max-chars 80 --lines
 tomlctl tasks show 3 --slug auth-overhaul --with body --text-view
 tomlctl tasks list --slug auth-overhaul --where-contains files=output.rs --template '{id} {title:30}'
 tomlctl backlog check --summary '<summary>' --kind bug --area <area> --header --get verdict  # novel
@@ -140,7 +140,7 @@ tomlctl items orphans ledger.toml --template '{id}: {class}'   # R7: symbol-miss
 tomlctl set .claude/flows/auth-overhaul/context.toml status review -q  # nothing; exit 0
 ```
 
-**Rows versus header.** A report that holds a collection is a row report: either a bare array, or an object whose collection field carries the rows and whose other fields form its header. `--select`, `--omit`, `--get`, `--template`, `--where*` and `--limit` act on the rows; `--omit` and `--max-chars` reach the header too. Read a header field — `backlog check`'s `verdict`, `tasks check`'s `ok` — with `--header`, which shapes the header as a single object: `--header --get verdict`. Every other report is a single object, and the flags act on the object itself; `--rows <PATH>` turns one of its arrays into a row set (`tasks show <id> --with deps --rows deps`). `--rows <PATH>` on a row report whose row field is exactly PATH is a no-op; any other path is a `kind=validation` error naming that report's row field. `--header` on a single object returns the object. `--rows` excludes `--header`.
+**Rows versus header.** A report that holds a collection is a row report: either a bare array, or an object whose collection field carries the rows and whose other fields form its header. `--select`, `--omit`, `--get`, `--template`, `--where*` and `--limit` act on the rows; `--omit` and `--max-chars` reach the header too. A header field — `backlog check`'s `verdict`, `tasks check`'s `ok` — is read without `--header` when no row carries any of the requested paths, the header carries all of them, and no `--where*` or `--limit` is given: `tasks check --get ok` prints the header's `ok`. A path any row carries is always read from the rows, and under `--where*` or `--limit` a header path is refused with a hint naming `--header`, which shapes the header as a single object: `--header --get verdict`. Every other report is a single object, and the flags act on the object itself; `--rows <PATH>` turns one of its arrays into a row set (`tasks show <id> --with deps --rows deps`). `--rows <PATH>` on a row report whose row field is exactly PATH is a no-op; any other path is a `kind=validation` error naming that report's row field. `--header` on a single object returns the object. `--rows` excludes `--header`.
 
 **Filters on any row report.** The `--where*` family is global. On `items list`, `backlog list` and `tasks list` the query engine applies it as before; every other row report, including one re-rooted by `--rows`, filters its rows before `--limit`. On a single object without `--rows` it is a `kind=validation` error that names `--rows`. A field holding an array matches element by element — `--where files=<path>` keeps a row whose `files` holds that path, `--where-not` keeps a row where no element equals it, and the comparison and string predicates match when any element does; `--where-has` / `--where-missing` still test for a non-empty value. A key absent from the row but containing `.` is read as a dotted path (`--where meta.owner=ann`). Give every `--where*` on one side of the subcommand: when values sit on both sides, clap keeps only those after it, so tomlctl refuses the split with `kind=validation` rather than filtering on half the predicates.
 
@@ -235,6 +235,12 @@ tomlctl capabilities
 # {"version":"…","features":["raw","lines","dedupe_by","dry_run","agent_context","output_options",...],"global_flags":{...},"commands":{...}}
 ```
 
+Check every name a carrier needs in one call with `--require`, a comma-delimited list matched against `features` and `subcommands`. All present prints `{"ok":true}` and exits 0; any missing exits 1 with one error naming every missing entry and `cargo install --path tomlctl`. A binary older than `capabilities_require` rejects the flag itself with clap's exit 2, which a carrier reads as stale too:
+
+```bash
+tomlctl capabilities --require plan_emit,plan_records_new,review  # {"ok":true}
+```
+
 Representative entries:
 
 | Feature | What it enables |
@@ -271,6 +277,12 @@ Representative entries:
 | `accept_run_by` / `reproduce_status_milestone` / `gate_probes` / `plan_emit` / `agents_audit` / `plan_emit_lane_check` | `run_by` and `covered_by` on accept entries with the `Run by:` view line; `reproduce-status --flow --milestone` and the gate-owned check `schedule` mints; `--gate-probe` with `plan probes --gates`; `plan emit launch-args\|gate-list\|reproduce-units` and `plan run start --tasks`; `agents audit`; `plan emit lane-check` with `launch-args --max-compile-parallel` ([references/tasks-store.md](references/tasks-store.md), [references/review-apply.md](references/review-apply.md), [references/plan-probes.md](references/plan-probes.md), [references/plan-engine.md](references/plan-engine.md), [references/agents.md](references/agents.md)) |
 | `backlog_next` / `backlog_focus` / `backlog_tier` / `backlog_datetime_stamps` | `backlog next`; `backlog focus`; the `tier` field with `backlog edit --tier`; `Z` datetimes on new captures ([references/backlog-queue.md](references/backlog-queue.md)) |
 | `suggestions` | `did you mean` hints for a mistyped subcommand, flag or path |
+| `path_folder_entries` / `lane_check_preflight` / `gate_blocks_strict` | a folder entry in `files` owns every file beneath it across drift, lane-check, commit-paths, request holders and `plan check`; `plan emit lane-check --preflight` and out-of-lane flow docs; `plan run gate --blocks` refusing a line it cannot place or a missing command |
+| `plan_records_new` / `handover_reopen` / `run_report_include` | `--new` on `plan contract` and `plan handover set`; `plan handover reopen`; `plan run report --include audit,handovers,ignored`, replacing a re-recorded run's report |
+| `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
+| `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |
+| `review_same_as_advisory` / `review_schedule_constraint` | an advisory linked by `same_as` settling with its target; `review schedule --constraint <GLOB>=<RULE>` |
+| `capabilities_require` | `capabilities --require <name>[,<name>...]` |
 | `agent_context` | `tomlctl capabilities` (the `.commands` field of the JSON output) emits a per-subcommand flag schema (type/required/default/values/repeatable + mutex_groups) for runtime introspection without parsing --help prose. |
 
 ### Agent-context schema (`tomlctl capabilities` — `.commands` field)

@@ -439,6 +439,96 @@ converted_to = "F4"
     assert_eq!(fixed.strings("F2", "related"), s(&["F4"]));
 }
 
+/// A current-run advisory naming `same_as`, born `open` as `review add` leaves it.
+fn advisory_row(id: &str, same_as: &str) -> String {
+    format!(
+        r#"
+[[findings]]
+id = "{id}"
+run = "U2"
+cell = "C2"
+seen_in = ["U2"]
+family = "code"
+kind = "advisory"
+lens = "correctness"
+route = "none"
+file = "src/lib.rs"
+line = 41
+symbol = "lib::limit"
+summary = "the limit could be inclusive"
+angle = "alternative"
+rationale = "callers pass a length"
+adoption_cost = "one comparison"
+same_as = "{same_as}"
+status = "open"
+"#
+    )
+}
+
+#[test]
+fn advisory_duplicate_of_open_target_repeats_without_a_verdict() {
+    let repo = Repo::new(&[target("F1", "open", ""), advisory_row("F2", "F1")]);
+
+    let out = repo.resolve(&[]);
+    assert_eq!(out["resolved"][0]["outcome"], "repeat", "{out}");
+    assert_eq!(out["pending"].as_array().unwrap().len(), 0, "{out}");
+    repo.assert_merged("F2", "F1", "repeat");
+    assert_eq!(repo.field("F1", "status").as_deref(), Some("open"));
+    assert_eq!(repo.strings("F1", "seen_in"), s(&["U1", "U2"]));
+    assert_eq!(
+        repo.finding("F1")["line"].as_integer(),
+        Some(30),
+        "an advisory's anchor does not move the target's"
+    );
+    assert!(repo.verdicts_on("F1").is_empty());
+}
+
+#[test]
+fn advisory_duplicate_of_dismissed_target_is_suppressed() {
+    let repo = Repo::new(&[
+        target("F1", "dismissed", "dismiss_reason = \"by design\"\n"),
+        advisory_row("F2", "F1"),
+    ]);
+
+    let out = repo.resolve(&[]);
+    assert_eq!(out["resolved"][0]["outcome"], "suppressed", "{out}");
+    repo.assert_merged("F2", "F1", "suppressed");
+    assert_eq!(repo.field("F1", "status").as_deref(), Some("dismissed"));
+}
+
+#[test]
+fn advisory_duplicate_of_refuted_or_resolved_target_repeats_and_leaves_it() {
+    for (status, extra) in [
+        ("refuted", ""),
+        (
+            "resolved",
+            "resolution = \"fixed\"\nresolved = 2026-10-02\n",
+        ),
+    ] {
+        let repo = Repo::new(&[target("F1", status, extra), advisory_row("F2", "F1")]);
+
+        let out = repo.resolve(&[]);
+        assert_eq!(out["resolved"][0]["outcome"], "repeat", "{status}: {out}");
+        repo.assert_merged("F2", "F1", "repeat");
+        assert_eq!(repo.field("F1", "status").as_deref(), Some(status));
+    }
+}
+
+#[test]
+fn advisory_duplicate_of_unverified_target_waits_on_the_target() {
+    let repo = Repo::new(&[target("F1", "unverified", ""), advisory_row("F2", "F1")]);
+
+    let waiting = repo.resolve(&[]);
+    assert_eq!(
+        waiting["pending"][0]["reason"], "target F1 is unverified",
+        "{waiting}"
+    );
+    repo.verdict("F1", "confirmed");
+    let out = repo.resolve(&[]);
+    repo.assert_merged("F2", "F1", "repeat");
+    assert_eq!(out["resolved"][0]["target"], "F1", "{out}");
+}
+
 /// `F2` names `F3`, a row of the same run that itself names `F1`, so `F2`
 /// can resolve only after `F3` has, whichever verdict landed first.
 #[test]

@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 
+use super::claims;
 use super::schema::PlanStore;
 use super::schema_request::Ruling;
 use crate::errors::{ErrorKind, tagged_err};
@@ -41,24 +42,17 @@ pub(crate) fn forbidden(slug: &str, path: &str) -> Option<String> {
     if key.split('/').any(|segment| segment == "..") {
         return Some(format!("`{path}` has a `..` segment"));
     }
-    if under(&key, ".claude") {
+    if claims::owns_folded(".claude", &key) {
         return Some(format!(
             "`{path}` is under `.claude/`, which only tomlctl writes"
         ));
     }
-    let flow_dir = fold_key(&format!("docs/flows/{slug}"));
-    if under(&key, &flow_dir) {
+    if claims::owns_folded(&claims::FlowPaths::new(slug).docs_dir, &key) {
         return Some(format!(
             "`{path}` is under `docs/flows/{slug}/`, which only the orchestrator writes"
         ));
     }
     None
-}
-
-/// Whether the folded `key` is the folded directory `dir` or lies beneath it.
-fn under(key: &str, dir: &str) -> bool {
-    key.strip_prefix(dir)
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 /// A row that could edit a requested path alongside the requester.
@@ -89,7 +83,6 @@ pub(crate) fn holder(
             format!("no task {requester} in the task store"),
         ));
     };
-    let key = fold_key(path);
     let related = closure(&tasks.items, requester);
 
     let mut candidates: Vec<&TaskRow> = tasks
@@ -107,7 +100,7 @@ pub(crate) fn holder(
     candidates.sort_by_key(|row| row.id);
 
     for row in candidates {
-        if row.files.iter().any(|file| fold_key(file) == key) {
+        if row.files.iter().any(|file| claims::owns_folded(file, path)) {
             return Ok(Some(Holder {
                 task: row.id,
                 status: row.status.as_str().to_string(),
@@ -119,10 +112,9 @@ pub(crate) fn holder(
             .iter()
             .filter(|request| request.task == row.id && !request.applied)
             .find(|request| {
-                request
-                    .paths
-                    .iter()
-                    .any(|item| item.ruling == Ruling::Granted && fold_key(&item.path) == key)
+                request.paths.iter().any(|item| {
+                    item.ruling == Ruling::Granted && claims::owns_folded(&item.path, path)
+                })
             });
         if let Some(request) = granted {
             return Ok(Some(Holder {
@@ -239,6 +231,27 @@ mod tests {
     fn fold_key_normalises_slashes_drops_a_leading_dot_slash_and_folds_case() {
         assert_eq!(fold_key(".\\Src\\Foo.TS"), "src/foo.ts");
         assert_eq!(fold_key("./src/foo.ts"), fold_key("src/FOO.ts"));
+    }
+
+    #[test]
+    fn folder_entry_row_is_the_holder_of_a_file_beneath_it() {
+        let store = tasks(vec![
+            row(1, Status::InProgress, &["src/a.ts"], &[]),
+            row(2, Status::Pending, &["Packages"], &[]),
+        ]);
+        let found = holder(&store, &plan(Vec::new()), 1, "packages/x.ts").expect("resolves");
+        assert_eq!(found.map(|h| h.task), Some(2));
+    }
+
+    #[test]
+    fn folder_entry_in_a_granted_item_holds_a_file_beneath_it() {
+        let store = tasks(vec![
+            row(1, Status::InProgress, &["src/a.ts"], &[]),
+            row(2, Status::Pending, &["src/b.ts"], &[]),
+        ]);
+        let requests = vec![grant("r1", 2, "packages", Ruling::Granted, false)];
+        let found = holder(&store, &plan(requests), 1, "packages/x.ts").expect("resolves");
+        assert_eq!(found.map(|h| h.task), Some(2));
     }
 
     #[test]

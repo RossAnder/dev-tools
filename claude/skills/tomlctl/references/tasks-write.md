@@ -192,6 +192,7 @@ printf '%s\n' '{"ids":[8,9],"status":"done","commit":"<sha>"}' '{"id":14,"status
 | `--relock-import-fields` | — | Drop that stamp: the next import restores whatever the plan states. Values are left as they are. | off |
 | `--set` | `KEY=VAL`, repeatable | Any other settable field. | — |
 | `--ndjson` | `-`, an NDJSON path, or a `.toml` record file | Batch form: each row patches its own ids with its own values, every row in one write. Conflicts with the positional ids and with `--status`, `--agent`, `--commit`, `--checkpoint`, `--ref` and `--set`. `--unlock-import-fields` and `--relock-import-fields` apply to every row. | — |
+| `--dry-run` | — | Preview the call: every check runs as in a real update and the same envelope prints with `dry_run: true` added, but nothing is written and the store and its sidecar stay byte-identical. A missing store is refused, where a real update would create one. A real update's envelope carries no `dry_run` key. | off |
 
 `--ndjson` rows take `ids` (a list, or a string such as `"1,2"`) or `id` (a single task id), plus
 optional `status`, `agent`, `commit`, `ref`, `set` (an object of `--set` fields), `spec`,
@@ -204,6 +205,14 @@ replaces the stored one and the others stay, a row with no spec gains one only i
 and a re-issued `accept` list keeps the probes of entries it leaves unchanged. `changed[]` names
 each moved field as `spec.<field>`. A spec reaches the store only this way: `--set spec=` is refused. `ref` is
 accepted only on a single-id row.
+
+A spec printed by `tasks show --with spec` can be passed back as `spec` unstripped. Only
+`plan probes --record` writes a probe, so an `accept` or `premises` entry's `probe` is accepted only
+as an unchanged echo, equal to the stored probe of an entry identical in every other field; any
+other is refused with `cannot be supplied — only plan probes --record writes it`. A `spec.ref` equal
+to the row's `ref` is dropped, a differing one is refused (`spec.ref is the row's ref and cannot
+change here; retitle the row instead`), and a row naming several ids may not carry one. An
+`executor` of `""`, as `tasks show` prints an unset one, leaves the stored value.
 
 `file_notes`, `closes` and `refs` take the shapes `add-many` takes and **replace** what the row
 holds: `file_notes` replaces all of the row's `[[file_notes]]`, and `closes` and `refs` each replace
@@ -284,6 +293,7 @@ it is not listed in `--help`, so write the ids positionally.
 | `ref` | slug | One id only: the row's `ref` after the patch — the new one when `--ref` rewrote it. The join key the execution record's `task_ref` holds, so a caller recording the outcome needs no second read. |
 | `changed` | field names, ascending | One id only: fields whose value moved. Each assignment is compared against what the row already held, so this is what moved rather than what was passed — a re-issued `--status done` reports `[]`. `import_override` joins the list whenever the call adds the stamp, adds a field to it, or drops it. |
 | `results[]` | objects | Several ids only, in place of `id`, `ref` and `changed`: each row's `id`, `ref` and `changed`, as above. |
+| `dry_run` | `true` | `--dry-run` only: the envelope reports what the call would change, and nothing was written. |
 
 ## `tasks remove`
 

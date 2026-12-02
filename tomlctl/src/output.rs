@@ -669,7 +669,11 @@ pub(crate) fn emit(
         (Some(_), _) => return Err(rows_on_row_report(declared)),
     };
     let opts: &OutputOpts = &opts;
-    if opts.header {
+    let header_only = match declared {
+        Rows::Field(key) => header_only_paths(&report, key, &rows, opts),
+        Rows::Top => false,
+    };
+    if opts.header || header_only {
         let Rows::Field(key) = declared else {
             return Err(invalid(HEADER_ON_TOP));
         };
@@ -681,6 +685,38 @@ pub(crate) fn emit(
         return emit_one(&report, style, &opts);
     }
     emit_rows(report, declared.into(), rows, style, opts, None)
+}
+
+/// Whether a row report without `--header` reads its requested paths from the
+/// header instead: no requested path resolves on any row, the header carries
+/// every one, and no `--where*` or `--limit` asks for rows. A path a row
+/// carries is always read from the rows.
+fn header_only_paths(
+    report: &JsonValue,
+    rows_field: &str,
+    rows: &[JsonValue],
+    opts: &OutputOpts,
+) -> bool {
+    if opts.limit.is_some() || opts.filters.first_set().is_some() {
+        return false;
+    }
+    if opts
+        .template
+        .as_deref()
+        .is_some_and(|t| Template::parse(t).is_err())
+    {
+        return false;
+    }
+    let paths = requested_paths(opts);
+    let resolves =
+        |on: &[JsonValue], p: &str| !on.is_empty() && validate_paths(on, [p], "--get").is_ok();
+    if paths.is_empty() || paths.iter().any(|p| resolves(rows, p)) {
+        return false;
+    }
+    let mut header = report.clone();
+    detach(&mut header, rows_field);
+    let header = std::slice::from_ref(&header);
+    paths.iter().all(|p| resolves(header, p))
 }
 
 /// `emit` once the rows are out of `report`; `at` is where they go back.
@@ -1301,6 +1337,55 @@ pub(crate) fn print_one_or_rows(mut rows: Vec<JsonValue>) -> Result<()> {
     print_report(JsonValue::Array(rows), Rows::Top)
 }
 
+/// `print_one_or_rows`, accepting each `--omit` path in `satisfied` that no
+/// row carries rather than refusing it; one a row carries is still dropped.
+pub(crate) fn print_one_or_rows_satisfied(
+    mut rows: Vec<JsonValue>,
+    satisfied: &[String],
+) -> Result<()> {
+    let o = opts();
+    let Some(omit) = &o.omit else {
+        return print_one_or_rows(rows);
+    };
+    let kept: Vec<String> = omit
+        .iter()
+        .filter(|p| !satisfied.contains(p) || validate_paths(&rows, [p.as_str()], "--omit").is_ok())
+        .cloned()
+        .collect();
+    if kept.len() == omit.len() {
+        return print_one_or_rows(rows);
+    }
+    let o = OutputOpts {
+        omit: (!kept.is_empty()).then_some(kept),
+        ..o.clone()
+    };
+    if rows.len() == 1 {
+        let row = rows.remove(0);
+        if o.is_inert() {
+            return write_json(&row, Style::Pretty);
+        }
+        return write_emitted(emit_one(&row, Style::Pretty, &o)?, &o);
+    }
+    let report = JsonValue::Array(rows);
+    write_emitted(emit(report, Shape::Rows(Rows::Top), Style::Pretty, &o)?, &o)
+}
+
+/// Every path `--select`, `--get`, `--template` and `--rows` name, so a verb
+/// that builds its report in parts can build the parts they read.
+pub(crate) fn requested_paths(opts: &OutputOpts) -> Vec<String> {
+    let mut paths: Vec<String> = opts.select.iter().flatten().cloned().collect();
+    paths.extend(opts.get.iter().cloned());
+    if let Some(t) = opts
+        .template
+        .as_deref()
+        .and_then(|t| Template::parse(t).ok())
+    {
+        paths.extend(t.paths().map(str::to_string));
+    }
+    paths.extend(opts.rows.iter().cloned());
+    paths
+}
+
 /// Emit one bare-scalar value to stdout, followed by exactly one
 /// trailing newline. The trailing `\n` is deliberate — bash `read -r N`
 /// consumes up to a newline, so agents piping tomlctl output into
@@ -1847,11 +1932,15 @@ mod tests {
         );
         let o = with(|o| o.get = Some("added".into()));
         let (e, warning) = compact_lenient(&v, rows, &o).unwrap();
+        assert_eq!(String::from_utf8(e.stdout).unwrap(), "B-1\n");
+        assert!(warning.is_none());
+        let o = with(|o| o.get = Some("missing".into()));
+        let (e, warning) = compact_lenient(&v, rows, &o).unwrap();
         assert_eq!(
             String::from_utf8(e.stdout).unwrap(),
             format!("{}\n", serde_json::to_string(&v).unwrap())
         );
-        assert!(warning.unwrap().contains("--get path `added`"));
+        assert!(warning.unwrap().contains("--get path `missing`"));
     }
 
     #[test]
@@ -2331,7 +2420,7 @@ mod tests {
             o.rows = Some("items".into());
             o.get = Some("total".into());
         });
-        assert!(err(report, FIELD, &o).ends_with("; it is a header field — add --header"));
+        assert_eq!(out(report, FIELD, Style::Pretty, &o), "3\n");
     }
 
     #[test]
@@ -2375,19 +2464,53 @@ mod tests {
     }
 
     #[test]
-    fn a_header_path_on_the_rows_points_at_header() {
+    fn header_fallback_reads_a_header_only_path_without_header() {
+        let report = json!({ "verdict": "novel", "dedup_id": "d1", "items": rows3() });
+        let o = with(|o| o.get = Some("verdict".into()));
+        assert_eq!(out(report.clone(), FIELD, Style::Pretty, &o), "novel\n");
+        let o = with(|o| o.select = Some(vec!["verdict".into(), "dedup_id".into()]));
+        assert_eq!(
+            out(report.clone(), FIELD, Style::Compact, &o),
+            "{\"verdict\":\"novel\",\"dedup_id\":\"d1\"}\n"
+        );
+        let o = with(|o| o.template = Some("{verdict} {dedup_id}".into()));
+        assert_eq!(out(report.clone(), FIELD, Style::Pretty, &o), "novel d1\n");
+        let empty = json!({ "ok": true, "items": [] });
+        let o = with(|o| o.get = Some("ok".into()));
+        assert_eq!(out(empty, FIELD, Style::Pretty, &o), "true\n");
+    }
+
+    #[test]
+    fn header_fallback_leaves_a_path_any_row_carries_on_the_rows() {
+        let report = json!({ "ref": "header", "verdict": "novel", "items": rows3() });
+        let o = with(|o| o.get = Some("ref".into()));
+        assert_eq!(out(report.clone(), FIELD, Style::Pretty, &o), "a\nb\nc\n");
+        let o = with(|o| o.select = Some(vec!["ref".into(), "verdict".into()]));
+        let shown = out(report, FIELD, Style::Compact, &o);
+        assert!(shown.contains("\"items\":[{\"ref\":\"a\"}"), "{shown}");
+    }
+
+    #[test]
+    fn header_fallback_is_refused_under_where_or_limit() {
         let report = json!({ "verdict": "novel", "items": rows3() });
         let hint = "; it is a header field — add --header";
-        let o = with(|o| o.get = Some("verdict".into()));
+        let get = |f: fn(&mut OutputOpts)| {
+            let mut o = with(f);
+            o.get = Some("verdict".into());
+            o
+        };
         assert_eq!(
-            err(report.clone(), FIELD, &o),
+            err(report.clone(), FIELD, &get(|o| o.limit = Some(1))),
             format!(
                 "--get path `verdict` matches no field; available fields: id, ref, deps, policy{hint}"
             )
         );
-        let o = with(|o| o.select = Some(vec!["verdict".into()]));
+        let o = get(|o| o.filters.where_eq = vec!["ref=a".into()]);
         assert!(err(report.clone(), FIELD, &o).ends_with(hint));
-        let o = with(|o| o.template = Some("{verdict}".into()));
+        let o = with(|o| {
+            o.limit = Some(1);
+            o.template = Some("{verdict}".into());
+        });
         assert!(err(report.clone(), FIELD, &o).ends_with(hint));
         for path in ["nope", "items", "items.id"] {
             let o = with(|o| o.get = Some(path.into()));

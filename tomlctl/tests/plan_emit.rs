@@ -377,6 +377,17 @@ fn lane_fixture(root: &Path) -> Option<std::path::PathBuf> {
 
 /// `lane_fixture` with row 2 holding `two`.
 fn lane_fixture_with(root: &Path, two: &[&str]) -> Option<std::path::PathBuf> {
+    lane_fixture_rows(
+        root,
+        vec![
+            row(1, "pending", MILESTONE, &[], &["src/one.rs"]),
+            row(2, "pending", OTHER, &[], two),
+        ],
+    )
+}
+
+/// `lane_fixture` with `items` as the rows, each with its spec.
+fn lane_fixture_rows(root: &Path, items: Vec<Value>) -> Option<std::path::PathBuf> {
     let ignore = root.join(".gitignore");
     let mut ignored = fs::read_to_string(&ignore).unwrap();
     ignored.push_str("\n.claude/.locks/\n");
@@ -388,11 +399,10 @@ fn lane_fixture_with(root: &Path, two: &[&str]) -> Option<std::path::PathBuf> {
             .unwrap();
     }
     committed(root)?;
-    let items = vec![
-        row(1, "pending", MILESTONE, &[], &["src/one.rs"]),
-        row(2, "pending", OTHER, &[], two),
-    ];
-    let specs = vec![spec(1, "lite", json!([])), spec(2, "lite", json!([]))];
+    let specs = items
+        .iter()
+        .map(|item| spec(item["id"].as_u64().unwrap() as u32, "lite", json!([])))
+        .collect();
     seed_tasks(root, &store(items, specs, json!({})));
     let flow = root.join(".claude").join("flows").join(TASKS_SLUG);
     fs::write(flow.join("plan.toml"), "schema_version = 2\n").unwrap();
@@ -431,6 +441,7 @@ fn lane_check_reports_paths_and_store_writes_outside_the_run() {
             "run_id": "wf_9",
             "out_of_lane": [],
             "other_flows": [],
+            "elaborating": [],
             "store_writes": [],
             "digest": "matched",
         })
@@ -506,6 +517,227 @@ fn lane_check_keeps_another_flows_path_a_row_names_out_of_lane() {
         "{out}"
     );
     assert_eq!(out["clean"], false, "{out}");
+}
+
+fn write(root: &Path, rel: &str, text: &str) {
+    let path = root.join(rel);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+#[test]
+fn lane_folder_entry_holds_the_files_beneath_it() {
+    let (_dir, root) = sandbox();
+    let items = vec![
+        row(1, "pending", MILESTONE, &[], &["pkg/"]),
+        row(2, "pending", OTHER, &[], &["src/two.rs"]),
+    ];
+    if lane_fixture_rows(&root, items).is_none() {
+        return;
+    }
+    run_start(&root, &["--step", "implement:M"]).success();
+    write(&root, "pkg/a/b.ts", "x\n");
+    write(&root, "pkgX/a.ts", "x\n");
+
+    let out = stdout_json(&lane_check(&root).success());
+    assert_eq!(
+        out["out_of_lane"],
+        json!([{ "path": "pkgX/a.ts", "rows": [] }]),
+        "{out}"
+    );
+}
+
+#[test]
+fn lane_folder_out_of_lane_path_names_every_row_owning_it() {
+    let (_dir, root) = sandbox();
+    let items = vec![
+        row(1, "pending", MILESTONE, &[], &["src/one.rs"]),
+        row(2, "pending", OTHER, &[], &["lib"]),
+        row(3, "pending", OTHER, &[], &["lib/x.rs"]),
+    ];
+    if lane_fixture_rows(&root, items).is_none() {
+        return;
+    }
+    run_start(&root, &["--step", "implement:M"]).success();
+    write(&root, "lib/x.rs", "x\n");
+
+    let out = stdout_json(&lane_check(&root).success());
+    assert_eq!(
+        out["out_of_lane"],
+        json!([{ "path": "lib/x.rs", "rows": [2, 3] }]),
+        "{out}"
+    );
+    assert_eq!(out["clean"], false, "{out}");
+}
+
+fn brief(root: &Path) -> String {
+    let rel = format!("docs/flows/{TASKS_SLUG}/brief.md");
+    write(root, &rel, "# Brief\n");
+    rel
+}
+
+/// Appends a `[[run]]` row to the flow's plan store.
+fn plan_run(flow: &Path, step: &str, started: &str, finished: &str) {
+    let path = flow.join("plan.toml");
+    let mut text = fs::read_to_string(&path).unwrap();
+    let finished = match finished {
+        "" => "\"\"".to_string(),
+        at => at.to_string(),
+    };
+    text.push_str(&format!(
+        "\n[[run]]\nstep = \"{step}\"\nrun_id = \"{step}-run\"\nstarted = {started}\nfinished = {finished}\n"
+    ));
+    fs::write(path, text).unwrap();
+}
+
+#[test]
+fn lane_flow_doc_edit_is_out_of_lane_and_a_run_note_is_never_listed() {
+    let (_dir, root) = sandbox();
+    if lane_fixture(&root).is_none() {
+        return;
+    }
+    run_start(&root, &["--step", "implement:M"]).success();
+    let brief = brief(&root);
+    write(
+        &root,
+        &format!("docs/flows/{TASKS_SLUG}/notes/run/task-1.md"),
+        "Status: done\n",
+    );
+
+    let out = stdout_json(&lane_check(&root).success());
+    assert_eq!(
+        out["out_of_lane"],
+        json!([{ "path": brief, "rows": [] }]),
+        "{out}"
+    );
+    assert_eq!(out["elaborating"], json!([]), "{out}");
+    assert_eq!(out["clean"], false, "{out}");
+}
+
+#[test]
+fn lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps() {
+    for session in ["elaborate", "review", "review-store"] {
+        let (_dir, root) = sandbox();
+        let Some(flow) = lane_fixture(&root) else {
+            return;
+        };
+        run_start(&root, &["--step", "implement:M"]).success();
+        match session {
+            "elaborate" => plan_run(&flow, "elaborate:N", "2000-01-01T00:00:00Z", ""),
+            "review" => plan_run(&flow, "review", "2000-01-01T00:00:00Z", ""),
+            _ => fs::write(
+                flow.join("review-v2.toml"),
+                "schema_version = 1\n\n[[runs]]\nid = \"R1\"\nfamily = \"plan\"\n\
+                 started = \"2000-01-01T00:00:00Z\"\nfinished = \"\"\n",
+            )
+            .unwrap(),
+        }
+        let brief = brief(&root);
+
+        let out = stdout_json(&lane_check(&root).success());
+        assert_eq!(out["elaborating"], json!([brief]), "{session}: {out}");
+        assert_eq!(out["out_of_lane"], json!([]), "{session}: {out}");
+        assert_eq!(out["clean"], true, "{session}: {out}");
+    }
+}
+
+#[test]
+fn lane_flow_doc_edit_is_out_of_lane_once_the_elaboration_finished_before_the_run() {
+    let (_dir, root) = sandbox();
+    let Some(flow) = lane_fixture(&root) else {
+        return;
+    };
+    run_start(&root, &["--step", "implement:M"]).success();
+    plan_run(
+        &flow,
+        "elaborate:N",
+        "2000-01-01T00:00:00Z",
+        "2000-01-01T01:00:00Z",
+    );
+    let brief = brief(&root);
+
+    let out = stdout_json(&lane_check(&root).success());
+    assert_eq!(
+        out["out_of_lane"],
+        json!([{ "path": brief, "rows": [] }]),
+        "{out}"
+    );
+    assert_eq!(out["elaborating"], json!([]), "{out}");
+}
+
+fn lane_preflight(root: &Path) -> Value {
+    stdout_json(
+        &cli(root)
+            .args(["--error-format", "json"])
+            .args(["plan", "emit", "lane-check", "--slug", TASKS_SLUG])
+            .args(["--milestone", MILESTONE, "--preflight"])
+            .assert()
+            .success(),
+    )
+}
+
+#[test]
+fn lane_preflight_reports_a_clean_and_a_dirty_tree_without_a_run() {
+    let (_dir, root) = sandbox();
+    if lane_fixture(&root).is_none() {
+        return;
+    }
+    tasks_update(
+        &root,
+        &[
+            "1",
+            "--status",
+            "in-progress",
+            "--agent",
+            "plan-worker-lite",
+        ],
+    );
+    write(&root, "src/one.rs", "fn main() {}\n");
+    assert_eq!(
+        lane_preflight(&root),
+        json!({
+            "ok": true,
+            "out_of_lane": [],
+            "other_flows": [],
+            "elaborating": [],
+            "clean": true,
+        })
+    );
+
+    write(&root, "src/two.rs", "fn two() {}\n");
+    let out = lane_preflight(&root);
+    assert_eq!(out["clean"], false, "{out}");
+    assert_eq!(
+        out["out_of_lane"],
+        json!([{ "path": "src/two.rs", "rows": [2] }]),
+        "{out}"
+    );
+}
+
+#[test]
+fn lane_preflight_lists_a_flow_doc_under_elaborating_only_while_a_session_is_open() {
+    let (_dir, root) = sandbox();
+    let Some(flow) = lane_fixture(&root) else {
+        return;
+    };
+    plan_run(
+        &flow,
+        "elaborate:N",
+        "2000-01-01T00:00:00Z",
+        "2000-01-01T01:00:00Z",
+    );
+    let brief = brief(&root);
+    let out = lane_preflight(&root);
+    assert_eq!(
+        out["out_of_lane"],
+        json!([{ "path": brief, "rows": [] }]),
+        "{out}"
+    );
+
+    plan_run(&flow, "review", "2000-01-02T00:00:00Z", "");
+    let out = lane_preflight(&root);
+    assert_eq!(out["elaborating"], json!([brief]), "{out}");
+    assert_eq!(out["clean"], true, "{out}");
 }
 
 #[test]
@@ -1800,6 +2032,27 @@ fn gate_list_after_round_keeps_the_full_list_on_any_other_change() {
         assert_eq!(out["commands"], full_list(), "{case}: {out}");
         assert!(out.get("carried").is_none(), "{case}: {out}");
         assert_eq!(out["narrowed"], false, "{case}: {out}");
+    }
+}
+
+#[test]
+fn carry_folder_entry_keeps_the_full_list_when_a_file_beneath_it_changed() {
+    for entry in ["pkg", "pkg/"] {
+        let (_dir, root) = sandbox();
+        write_files(&root, &[("pkg/a.rs", BEFORE_RS)]);
+        seed_round(&root, &[entry], &[]);
+        let mut plan = fs::read_to_string(plan_path(&root)).unwrap();
+        plan.push_str(&format!(
+            "\n[[gate_round.tree]]\npath = \"{entry}\"\nraw = \"deleted\"\nstripped = \"deleted\"\n"
+        ));
+        fs::write(plan_path(&root), plan).unwrap();
+        write_files(&root, &[("pkg/a.rs", b"fn a() {\n    c();\n}\n")]);
+
+        let out = gate_list_after_round(&root);
+
+        assert_eq!(out["commands"], full_list(), "{entry}: {out}");
+        assert!(out.get("carried").is_none(), "{entry}: {out}");
+        assert_eq!(out["narrowed"], false, "{entry}: {out}");
     }
 }
 

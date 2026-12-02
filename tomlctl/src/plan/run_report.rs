@@ -1,21 +1,50 @@
-//! The `plan run report` leaf: appends one `[[report]]`, what an orchestrator
-//! invocation left for a person, from one row per entry. Reports are only ever
-//! appended, so the latest one describes the latest invocation.
+//! The `plan run report` leaf: records one `[[report]]`, what an orchestrator
+//! invocation left for a person, from one row per entry and, with `--include`,
+//! the audit, handover and ignored-path entries it builds from the stores. The
+//! newest report is replaced rather than appended to when it names the same
+//! milestone and no `implement:<milestone>` run started at or after its `at`,
+//! so a re-record of one invocation leaves one report, and the latest report
+//! describes the latest invocation.
+
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
+use jiff::Timestamp;
 use serde_json::{Map, Value as JsonValue, json};
+use toml::value::Datetime;
 
-use super::emit::load_milestone_store;
-use super::schema::{Report, ReportEntry, ReportKind};
+use super::commit_paths;
+use super::emit::{gate_commands, load_milestone_store};
+use super::schema::{PlanStore, Report, ReportEntry, ReportKind, RunState};
 use super::store;
+use super::view::undone_handovers;
+use crate::agents::audit;
 use crate::cli::PlanRunReportArgs;
-use crate::io::read_ndjson_source;
+use crate::errors::{ErrorKind, tagged_err};
+use crate::io::{read_ndjson_source, repo_or_cwd_root};
 use crate::items::{parse_ndjson_batch, row_err, row_string};
 use crate::output::print_json_compact;
+use crate::tasks::schema::Store;
 
 type Row = Map<String, JsonValue>;
 
 const ROW_KEYS: &[&str] = &["kind", "task", "text", "path", "needs_person"];
+
+const INCLUDE_AUDIT: &str = "audit";
+const INCLUDE_HANDOVERS: &str = "handovers";
+const INCLUDE_IGNORED: &str = "ignored";
+const STEP_PREFIX: &str = "implement:";
+const ALLOWED: &str = "allowed";
+const BREACH: &str = "breach";
+const VERDICT_SEPARATOR: &str = " — ";
+
+/// The commands a worker may run besides its milestone's accept checks: the
+/// dispatch-table tests and the compile checks.
+const WORKER_CHECKS: &[&str] = &[
+    "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests",
+    "cargo clippy",
+    "bun run type-check",
+];
 
 pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
     let PlanRunReportArgs {
@@ -23,33 +52,319 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
         milestone,
         why,
         ndjson,
+        include,
+        transcripts,
         integrity,
     } = args;
     let slug = target.slug.as_str();
-    load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
-    let entries = match ndjson {
+    let tasks = load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
+    let rows = match ndjson {
         Some(source) => parse_rows(&read_ndjson_source(&source)?)?,
         None => Vec::new(),
     };
-    let count = entries.len();
+    let wants = |kind: &str| include.iter().any(|k| k == kind);
+    if !transcripts.is_empty() && !wants(INCLUDE_AUDIT) {
+        return Err(tagged_err(
+            ErrorKind::Validation,
+            None,
+            "`--transcripts` is read only with `--include audit`",
+        ));
+    }
+    let root = repo_or_cwd_root()?;
+    let audited = if wants(INCLUDE_AUDIT) && !transcripts.is_empty() {
+        audit_entries(&tasks, &milestone, &root, &transcripts)?
+    } else {
+        Vec::new()
+    };
+    let ignored = if wants(INCLUDE_IGNORED) {
+        ignored_entries(slug, &tasks, &milestone, &root)?
+    } else {
+        Vec::new()
+    };
+    let unaudited = wants(INCLUDE_AUDIT) && transcripts.is_empty();
+    let with_handovers = wants(INCLUDE_HANDOVERS);
     let plan_path = store::resolve(slug)?;
     let at = crate::time::now_toml_datetime()?;
 
-    store::mutate(&plan_path, &integrity, |plan| {
-        plan.reports.push(Report {
+    let (entries, replaced) = store::mutate(&plan_path, &integrity, |plan| {
+        let mut computed = audited;
+        if unaudited {
+            computed.push(ReportEntry {
+                kind: ReportKind::Audit,
+                task: 0,
+                text: format!(
+                    "run {} not audited: no transcript directory was kept",
+                    latest_run_id(plan, &milestone)
+                ),
+                path: String::new(),
+                needs_person: true,
+            });
+        }
+        if with_handovers {
+            computed.extend(handover_entries(plan));
+        }
+        computed.extend(ignored);
+        let entries = merge(computed, rows);
+        let report = Report {
             at,
             milestone: milestone.clone(),
             why,
-            entries,
-        });
-        Ok(())
+            entries: entries.clone(),
+        };
+        let replaced = rerecords(plan, &milestone);
+        if replaced {
+            *plan.reports.last_mut().expect("a newest report exists") = report;
+        } else {
+            plan.reports.push(report);
+        }
+        Ok((entries, replaced))
     })?;
 
+    let recorded: Vec<JsonValue> = entries.iter().map(entry_json).collect();
     print_json_compact(&json!({
         "ok": true,
         "milestone": milestone,
-        "entries": count,
+        "entries": entries.len(),
+        "recorded": recorded,
+        "replaced": replaced,
     }))
+}
+
+/// True when the newest report names `milestone` and no `implement:` run of
+/// it started at or after that report's `at`. An unreadable time counts as a
+/// later run, so a report is never overwritten on a guess.
+fn rerecords(plan: &PlanStore, milestone: &str) -> bool {
+    let Some(newest) = plan.reports.last() else {
+        return false;
+    };
+    if newest.milestone != milestone {
+        return false;
+    }
+    let step = format!("{STEP_PREFIX}{milestone}");
+    let Some(at) = instant(&newest.at) else {
+        return false;
+    };
+    !plan
+        .runs
+        .iter()
+        .filter(|run| run.step == step)
+        .any(|run| instant(&run.started).is_none_or(|started| started >= at))
+}
+
+fn instant(at: &Datetime) -> Option<Timestamp> {
+    at.to_string().parse().ok()
+}
+
+fn latest_run_id(plan: &PlanStore, milestone: &str) -> String {
+    let step = format!("{STEP_PREFIX}{milestone}");
+    plan.runs
+        .iter()
+        .rfind(|run| run.step == step && run.state() != RunState::Skipped)
+        .map_or(step, |run| run.run_id.clone())
+}
+
+/// The computed entries with each row that overrides one put in its place,
+/// after the rows that override none. An `audit` row overrides the computed
+/// entry whose text matches its own once each drops its trailing verdict;
+/// any other row one of the same kind and text.
+fn merge(mut computed: Vec<ReportEntry>, rows: Vec<ReportEntry>) -> Vec<ReportEntry> {
+    let mut own = Vec::new();
+    for row in rows {
+        let mut used = false;
+        for entry in computed.iter_mut().filter(|entry| overrides(&row, entry)) {
+            *entry = row.clone();
+            used = true;
+        }
+        if !used {
+            own.push(row);
+        }
+    }
+    own.extend(computed);
+    own
+}
+
+fn overrides(row: &ReportEntry, entry: &ReportEntry) -> bool {
+    if row.kind != entry.kind {
+        return false;
+    }
+    if row.kind == ReportKind::Audit {
+        return collapse(without_verdict(&row.text)) == collapse(without_verdict(&entry.text));
+    }
+    row.text == entry.text
+}
+
+fn without_verdict(text: &str) -> &str {
+    [ALLOWED, BREACH]
+        .iter()
+        .find_map(|verdict| {
+            text.trim_end()
+                .strip_suffix(verdict)
+                .and_then(|rest| rest.strip_suffix(VERDICT_SEPARATOR.trim_start()))
+                .map(str::trim_end)
+        })
+        .unwrap_or(text)
+}
+
+fn collapse(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// One entry per audited command in each transcript directory, in directory
+/// then transcript order, judged against the milestone's accept checks and
+/// the worker checks. A milestone gate command is never an allowed check, so
+/// a worker's verbatim gate run is a breach.
+fn audit_entries(
+    tasks: &Store,
+    milestone: &str,
+    root: &Path,
+    transcripts: &[PathBuf],
+) -> Result<Vec<ReportEntry>> {
+    let gates = gate_commands(tasks, milestone, root)?;
+    let allowed = allowed_checks(tasks, milestone, &gates);
+    let mut out = Vec::new();
+    for dir in transcripts {
+        for row in audit::matching(dir, &[], &gates)? {
+            let ok = allowed_command(&row.command, &allowed);
+            out.push(ReportEntry {
+                kind: ReportKind::Audit,
+                task: 0,
+                text: format!(
+                    "{}: {}{VERDICT_SEPARATOR}{}",
+                    row.agent,
+                    row.command,
+                    if ok { ALLOWED } else { BREACH }
+                ),
+                path: String::new(),
+                needs_person: !ok,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Each allowed check split into its normalised segments.
+fn allowed_checks(tasks: &Store, milestone: &str, gates: &[String]) -> Vec<Vec<String>> {
+    let gates: Vec<String> = gates.iter().map(|gate| collapse(gate)).collect();
+    let accept = tasks
+        .items
+        .iter()
+        .filter(|row| row.checkpoint == milestone)
+        .filter_map(|row| tasks.spec_for(&row.r#ref))
+        .flat_map(|spec| spec.accept.iter().map(|accept| accept.check.as_str()))
+        .filter(|check| !gates.contains(&collapse(check)));
+    WORKER_CHECKS
+        .iter()
+        .copied()
+        .chain(accept)
+        .map(segments)
+        .filter(|segs| !segs.is_empty())
+        .collect()
+}
+
+/// True when the command's segments are, in order, a run of allowed checks,
+/// the last segment of each free to add arguments.
+fn allowed_command(command: &str, allowed: &[Vec<String>]) -> bool {
+    covered(&segments(command), allowed)
+}
+
+fn covered(segs: &[String], allowed: &[Vec<String>]) -> bool {
+    if segs.is_empty() {
+        return true;
+    }
+    allowed.iter().any(|check| {
+        let (last, head) = check.split_last().expect("a check has a segment");
+        segs.len() >= check.len()
+            && segs[..head.len()] == *head
+            && extends(&segs[head.len()], last)
+            && covered(&segs[check.len()..], allowed)
+    })
+}
+
+fn extends(segment: &str, check: &str) -> bool {
+    segment == check
+        || segment
+            .strip_prefix(check)
+            .is_some_and(|rest| rest.starts_with(' '))
+}
+
+/// The command split at `&&`, `||`, `;` and line breaks, each segment with
+/// its whitespace collapsed and its leading `VAR=value` assignments dropped;
+/// a segment that is only a `cd <dir>` is dropped whole.
+fn segments(command: &str) -> Vec<String> {
+    command
+        .split(['\n', ';'])
+        .flat_map(|part| part.split("&&"))
+        .flat_map(|part| part.split("||"))
+        .filter_map(|part| {
+            let words: Vec<&str> = part.split_whitespace().collect();
+            let start = words
+                .iter()
+                .position(|word| !is_assignment(word))
+                .unwrap_or(words.len());
+            let words = &words[start..];
+            let is_cd = words.first() == Some(&"cd") && words.len() <= 2;
+            (!words.is_empty() && !is_cd).then(|| words.join(" "))
+        })
+        .collect()
+}
+
+fn is_assignment(word: &str) -> bool {
+    let Some((name, _)) = word.split_once('=') else {
+        return false;
+    };
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn handover_entries(plan: &PlanStore) -> Vec<ReportEntry> {
+    undone_handovers(plan)
+        .map(|h| ReportEntry {
+            kind: ReportKind::Handover,
+            task: h.source_task,
+            text: format!(
+                "{} from task {} ({}): {} — when: {}; done when: {}",
+                h.id,
+                h.source_task,
+                h.reason.map_or("", |reason| reason.as_str()),
+                h.action,
+                h.when,
+                h.done_when
+            ),
+            path: String::new(),
+            needs_person: true,
+        })
+        .collect()
+}
+
+fn ignored_entries(
+    slug: &str,
+    tasks: &Store,
+    milestone: &str,
+    root: &Path,
+) -> Result<Vec<ReportEntry>> {
+    Ok(commit_paths::ignored(slug, tasks, milestone, root)?
+        .into_iter()
+        .map(|(path, rule)| ReportEntry {
+            kind: ReportKind::Reconcile,
+            task: 0,
+            text: format!("{path} is ignored by {rule}"),
+            path,
+            needs_person: true,
+        })
+        .collect())
+}
+
+fn entry_json(entry: &ReportEntry) -> JsonValue {
+    json!({
+        "kind": entry.kind.as_str(),
+        "task": entry.task,
+        "text": entry.text,
+        "path": entry.path,
+        "needs_person": entry.needs_person,
+    })
 }
 
 /// Every row checked before anything is written, so a refused row persists
@@ -141,5 +456,39 @@ mod tests {
         for bad in ["/etc/x", "\\x", "C:/x", "a/../b", "..", "a\\..\\b"] {
             assert!(!is_repo_relative(bad), "{bad}");
         }
+    }
+
+    fn checks(list: &[&str]) -> Vec<Vec<String>> {
+        list.iter().map(|check| segments(check)).collect()
+    }
+
+    #[test]
+    fn a_command_is_allowed_only_when_every_segment_is_a_check() {
+        let allowed = checks(&["cargo clippy", "cargo nextest run -E 'test(/^a::/)'"]);
+        for ok in [
+            "cargo clippy",
+            "cd tomlctl && cargo clippy --all-targets",
+            "CARGO_INCREMENTAL=0 cargo clippy; cargo nextest run -E 'test(/^a::/)'",
+            "cargo clippy 2>&1 | tail -5",
+        ] {
+            assert!(allowed_command(ok, &allowed), "{ok}");
+        }
+        for bad in [
+            "cargo build",
+            "cargo clippy && cargo build",
+            "cargo clippy\ncargo test",
+            "cargo clippy || cargo test",
+            "cargo clippyx",
+            "cd a b && cargo clippy",
+        ] {
+            assert!(!allowed_command(bad, &allowed), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_verdict_is_dropped_before_an_override_matches() {
+        assert_eq!(without_verdict("a: cargo test — breach"), "a: cargo test");
+        assert_eq!(without_verdict("a: cargo test — allowed"), "a: cargo test");
+        assert_eq!(without_verdict("a: cargo test"), "a: cargo test");
     }
 }

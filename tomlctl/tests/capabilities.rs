@@ -167,6 +167,7 @@ fn write_subcommands_expose_all_integrity_flags_in_help() {
         &["plan", "contract", "--help"],
         &["plan", "handover", "set", "--help"],
         &["plan", "handover", "done", "--help"],
+        &["plan", "handover", "reopen", "--help"],
         &["plan", "run", "start", "--help"],
         &["plan", "run", "finish", "--help"],
         &["plan", "run", "abandon", "--help"],
@@ -1900,6 +1901,22 @@ fn capabilities_features_contains_every_plan_feature() {
         "plan_decide_new",
         // `review schedule --max-findings` and the dry run's `tasks` rows.
         "review_schedule_tasks",
+        // Folder entries, gate-block refusals, run verbs, query fallbacks,
+        // review verbs and the one-call feature check.
+        "path_folder_entries",
+        "lane_check_preflight",
+        "gate_blocks_strict",
+        "plan_records_new",
+        "handover_reopen",
+        "run_report_include",
+        "tasks_show_auto_with",
+        "header_fallback",
+        "tasks_update_echo",
+        "tasks_update_dry_run",
+        "review_same_as_advisory",
+        "review_schedule_constraint",
+        "tasks_show_ref",
+        "capabilities_require",
     ];
     for name in expected {
         assert!(
@@ -1934,8 +1951,8 @@ fn capabilities_version_matches_cargo_toml() {
         .and_then(|s| s.as_str())
         .expect("`version` must be a string");
     assert_eq!(
-        version, "0.27.0",
-        "expected version `0.27.0` (the minor bump for the milestone A harness features); got `{version}`"
+        version, "0.28.0",
+        "expected version `0.28.0` (the minor bump for folder entries, run verbs and `capabilities --require`); got `{version}`"
     );
 }
 
@@ -1966,6 +1983,105 @@ fn capabilities_subcommands_contains_capabilities_and_items() {
     assert!(
         subs.contains(&"items"),
         "subcommands must include `items`; got {subs:?}"
+    );
+}
+
+/// The features added with `capabilities --require` are all advertised, and
+/// `--require` itself accepts each of them.
+#[test]
+fn require_lists_every_new_feature() {
+    let names = [
+        "path_folder_entries",
+        "lane_check_preflight",
+        "gate_blocks_strict",
+        "plan_records_new",
+        "handover_reopen",
+        "run_report_include",
+        "tasks_show_auto_with",
+        "header_fallback",
+        "tasks_update_echo",
+        "tasks_update_dry_run",
+        "review_same_as_advisory",
+        "review_schedule_constraint",
+        "tasks_show_ref",
+        "capabilities_require",
+    ];
+    let out = Command::cargo_bin("tomlctl")
+        .unwrap()
+        .arg("capabilities")
+        .write_stdin("")
+        .assert()
+        .success();
+    let v: serde_json::Value =
+        serde_json::from_slice(&out.get_output().stdout).expect("capabilities stdout is JSON");
+    let features: Vec<&str> = v["features"]
+        .as_array()
+        .expect("`features` is an array")
+        .iter()
+        .filter_map(|e| e.as_str())
+        .collect();
+    for name in names {
+        assert!(
+            features.contains(&name),
+            "expected feature `{name}`; got {features:?}"
+        );
+    }
+    Command::cargo_bin("tomlctl")
+        .unwrap()
+        .args(["capabilities", "--require", &names.join(",")])
+        .write_stdin("")
+        .assert()
+        .success();
+}
+
+/// `--require` over present features and subcommands prints `{"ok":true}`
+/// and nothing of the capabilities document.
+#[test]
+fn require_of_present_names_prints_ok() {
+    let out = Command::cargo_bin("tomlctl")
+        .unwrap()
+        .args(["capabilities", "--require", "plan_store,tasks_show,plan"])
+        .write_stdin("")
+        .assert()
+        .success();
+    let v: serde_json::Value =
+        serde_json::from_slice(&out.get_output().stdout).expect("stdout is JSON");
+    assert_eq!(v, serde_json::json!({"ok": true}));
+}
+
+/// A missing name fails with exit 1, naming every missing entry and the
+/// reinstall command, and never naming a present one.
+#[test]
+fn require_of_missing_names_fails_naming_each() {
+    let out = Command::cargo_bin("tomlctl")
+        .unwrap()
+        .args([
+            "capabilities",
+            "--require",
+            "plan_store,no_such_feature,also_missing",
+        ])
+        .write_stdin("")
+        .assert()
+        .code(1);
+    let output = out.get_output();
+    assert!(
+        output.stdout.is_empty(),
+        "a failed --require prints nothing on stdout"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    for expected in [
+        "no_such_feature",
+        "also_missing",
+        "cargo install --path tomlctl",
+    ] {
+        assert!(
+            stderr.contains(expected),
+            "stderr must name `{expected}`; got {stderr}"
+        );
+    }
+    assert!(
+        !stderr.contains("plan_store"),
+        "stderr must not name a present feature; got {stderr}"
     );
 }
 

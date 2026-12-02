@@ -11,6 +11,7 @@
 //! launch-args` takes the digest before the Workflow starts and prints when,
 //! as `digest_at`, which opens the window; a run whose digest `plan run start`
 //! took itself has no `digest_at`, and its window opens at `started`.
+//! `--preflight` reads no run and checks the tree against the started rows.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,25 +22,27 @@ use sha2::{Digest, Sha256};
 use toml::Value as TomlValue;
 use toml::value::Datetime;
 
-use super::drift::uncommitted_files;
+use super::claims::{self, Claims, FlowPaths};
 use super::emit::{WORKER_AGENTS, load_milestone_store};
 use super::schema::{Run, RunState};
 use super::schema_request::{Request, Ruling};
 use super::store;
+use super::worktree;
 use crate::cli::{PlanEmitLaneCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::hex_lower;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::tasks::schema::{
-    Change, ELABORATION_DEFERRED, MILESTONE_REF_PREFIX, Status, Store, TaskRow, normal_path,
-    to_toml,
+    Change, ELABORATION_DEFERRED, MILESTONE_REF_PREFIX, Status, Store, normal_path, to_toml,
 };
 use crate::tasks::{load_store, resolve_store_path};
 
 const STEP_PREFIX: &str = "implement:";
-const BACKLOG_STORE: &str = ".claude/backlog.toml";
-const INPUTS_STORE: &str = ".claude/inputs.toml";
+const ELABORATE_PREFIX: &str = "elaborate:";
+const REVIEW_STEP: &str = "review";
+const REVIEW_STORE: &str = "review-v2.toml";
+const PLAN_FAMILY: &str = "plan";
 const SIDECAR_SUFFIX: &str = ".sha256";
 const DIGEST_HEX_LEN: usize = 16;
 
@@ -352,6 +355,7 @@ pub(super) fn lane_check(args: PlanEmitLaneCheckArgs) -> Result<()> {
     let PlanEmitLaneCheckArgs {
         target,
         milestone,
+        preflight,
         integrity,
     } = args;
     let slug = target.slug.as_str();
@@ -363,6 +367,22 @@ pub(super) fn lane_check(args: PlanEmitLaneCheckArgs) -> Result<()> {
             strict_read: false,
         },
     )?;
+    let root = repo_or_cwd_root()?;
+    let sessions = plan_sessions(&plan.runs, &root, slug);
+
+    if preflight {
+        let lane = lane_paths(&tasks, &[], &plan.requests);
+        let open = sessions.iter().any(Session::is_open);
+        let tree = tree_lane(&root, &tasks, &lane, slug, open)?;
+        return print_json_line(&json!({
+            "ok": true,
+            "out_of_lane": tree.out_of_lane,
+            "other_flows": tree.other_flows,
+            "elaborating": tree.elaborating,
+            "clean": tree.out_of_lane.is_empty(),
+        }));
+    }
+
     let step = format!("{STEP_PREFIX}{milestone}");
     let Some(run) = plan
         .runs
@@ -386,7 +406,19 @@ pub(super) fn lane_check(args: PlanEmitLaneCheckArgs) -> Result<()> {
         ));
     }
 
-    let (out_of_lane, other_flows) = out_of_lane(&tasks, run, &plan.requests, slug)?;
+    let lane = lane_paths(&tasks, &run.tasks, &plan.requests);
+    let overlapping = match instant(&run.started) {
+        Some(start) => {
+            let end = run.finished.as_ref().and_then(instant);
+            sessions.iter().any(|session| session.overlaps(start, end))
+        }
+        None => false,
+    };
+    let TreeLane {
+        out_of_lane,
+        other_flows,
+        elaborating,
+    } = tree_lane(&root, &tasks, &lane, slug, overlapping)?;
     let mut store_writes = trail_writes(&tasks, run);
     let digest = if run.store_digest.is_empty() {
         "unrecorded"
@@ -413,62 +445,149 @@ pub(super) fn lane_check(args: PlanEmitLaneCheckArgs) -> Result<()> {
         "run_id": run.run_id,
         "out_of_lane": out_of_lane,
         "other_flows": other_flows,
+        "elaborating": elaborating,
         "store_writes": store_writes,
         "digest": digest,
     }))
 }
 
-/// Uncommitted paths outside every lane, each with the rows whose `files` hold
-/// it. A lane is the files of a dispatched row or of any started row not yet
-/// committed, whose edits are the flow's own unfinished work; the backlog store,
-/// the inputs store the question loop writes during a run, and every review
-/// store a finding link names are exempt with their sidecars. A path item
-/// ruled granted on an unapplied request of a row in the lane counts as in
-/// lane too, since the drain has not yet written the grant into the row's
-/// `files`.
-///
-/// The second list holds the paths under another flow's directories that no
-/// row's `files` names: that flow's own records, written by its own session.
-fn out_of_lane(
-    tasks: &Store,
-    run: &Run,
-    requests: &[Request],
-    slug: &str,
-) -> Result<(Vec<JsonValue>, Vec<String>)> {
-    let root = repo_or_cwd_root()?;
-    let uncommitted = uncommitted_files(&root, slug)?;
-    let mut lane = lane_paths(tasks, run, requests);
-    let exempt = [BACKLOG_STORE, INPUTS_STORE]
-        .into_iter()
-        .map(str::to_string)
-        .chain(tasks.finding_links.iter().map(|link| link.store.clone()));
-    for path in exempt {
-        lane.insert(format!("{}{SIDECAR_SUFFIX}", normal_path(&path)));
-        lane.insert(normal_path(&path));
+/// A plan session of the flow: an `elaborate:<id>` or `review` run of
+/// `plan.toml`, or a plan-family run of the flow's review store. Each may
+/// write the flow's brief, design and notes beside an implement run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Session {
+    started: Timestamp,
+    finished: Option<Timestamp>,
+}
+
+impl Session {
+    fn is_open(&self) -> bool {
+        self.finished.is_none()
     }
-    let mut outside = Vec::new();
-    let mut other_flows = Vec::new();
-    for path in uncommitted
+
+    /// Whether the session started before a window from `start` to `end`
+    /// (`None` while it is open) closed, and did not finish before it opened.
+    fn overlaps(&self, start: Timestamp, end: Option<Timestamp>) -> bool {
+        end.is_none_or(|end| self.started <= end)
+            && self.finished.is_none_or(|finished| finished >= start)
+    }
+}
+
+/// The flow's plan sessions. A skipped row never ran and is left out, and so
+/// is a row whose times do not read. An unreadable review store holds none,
+/// which leaves a flow-doc edit out of lane rather than excused.
+fn plan_sessions(runs: &[Run], root: &std::path::Path, slug: &str) -> Vec<Session> {
+    let mut sessions: Vec<Session> = runs
         .iter()
-        .filter(|path| !lane.contains(path.as_str()) && !lane.contains(&normal_path(path)))
-    {
-        let holders: Vec<u32> = tasks
+        .filter(|run| run.step.starts_with(ELABORATE_PREFIX) || run.step == REVIEW_STEP)
+        .filter(|run| run.state() != RunState::Skipped)
+        .filter_map(|run| {
+            Some(Session {
+                started: instant(&run.started)?,
+                finished: match &run.finished {
+                    Some(at) => Some(instant(at)?),
+                    None => None,
+                },
+            })
+        })
+        .collect();
+    let review = root.join(FlowPaths::new(slug).store_dir).join(REVIEW_STORE);
+    let doc = std::fs::read_to_string(review)
+        .ok()
+        .and_then(|text| text.parse::<toml::Table>().ok());
+    let rows = doc
+        .as_ref()
+        .and_then(|doc| doc.get("runs"))
+        .and_then(TomlValue::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let text = |row: &TomlValue, key: &str| -> String {
+        row.get(key)
+            .and_then(TomlValue::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_string()
+    };
+    sessions.extend(
+        rows.iter()
+            .filter(|row| text(row, "family") == PLAN_FAMILY)
+            .filter_map(|row| {
+                let finished = text(row, "finished");
+                Some(Session {
+                    started: text(row, "started").parse().ok()?,
+                    finished: match finished.is_empty() {
+                        true => None,
+                        false => Some(finished.parse().ok()?),
+                    },
+                })
+            }),
+    );
+    sessions
+}
+
+/// The working tree measured against a lane.
+struct TreeLane {
+    out_of_lane: Vec<JsonValue>,
+    other_flows: Vec<String>,
+    elaborating: Vec<String>,
+}
+
+/// Uncommitted paths outside `lane`, each with the rows whose `files` own it,
+/// any row of the store counting. The backlog store, the inputs store the
+/// question loop writes during a run, and every review store a finding link
+/// names are exempt with their sidecars. The flow's store directory and run
+/// notes are never read; a path under its docs directory goes to
+/// `elaborating` when `plan_session` is set and no row owns it.
+///
+/// `other_flows` holds the paths under another flow's directories that no
+/// row owns: that flow's own records, written by its own session.
+fn tree_lane(
+    root: &std::path::Path,
+    tasks: &Store,
+    lane: &Claims,
+    slug: &str,
+    plan_session: bool,
+) -> Result<TreeLane> {
+    let flow = FlowPaths::new(slug);
+    let uncommitted =
+        worktree::uncommitted(root, &[flow.store_dir.clone(), flow.run_notes_dir.clone()])?;
+    let exempt = Claims::new(
+        Vec::<(u32, String)>::new(),
+        flow.exempt_stores
+            .iter()
+            .cloned()
+            .chain(tasks.finding_links.iter().flat_map(|link| {
+                let store = normal_path(&link.store);
+                [format!("{store}{SIDECAR_SUFFIX}"), store]
+            })),
+    );
+    let every_row = Claims::new(
+        tasks
             .items
             .iter()
-            .filter(|row| {
-                row.files
-                    .iter()
-                    .any(|file| normal_path(file) == normal_path(path))
-            })
-            .map(|row| row.id)
-            .collect();
+            .flat_map(|row| row.files.iter().map(|file| (row.id, file.clone()))),
+        Vec::<String>::new(),
+    );
+    let mut tree = TreeLane {
+        out_of_lane: Vec::new(),
+        other_flows: Vec::new(),
+        elaborating: Vec::new(),
+    };
+    for path in uncommitted
+        .iter()
+        .filter(|path| !lane.holds(path) && !exempt.holds(path))
+    {
+        let holders = every_row.holders(path);
         if holders.is_empty() && other_flow_path(path, slug) {
-            other_flows.push(path.clone());
+            tree.other_flows.push(path.clone());
+        } else if holders.is_empty() && plan_session && claims::owns(&flow.docs_dir, path) {
+            tree.elaborating.push(path.clone());
         } else {
-            outside.push(json!({ "path": path, "rows": holders }));
+            tree.out_of_lane
+                .push(json!({ "path": path, "rows": holders }));
         }
     }
-    Ok((outside, other_flows))
+    Ok(tree)
 }
 
 /// A path inside `.claude/flows/<x>/` or `docs/flows/<x>/` for a flow `x` other
@@ -485,36 +604,36 @@ fn other_flow_path(path: &str, slug: &str) -> bool {
         .is_some_and(|(flow, inner)| !flow.is_empty() && flow != slug && !inner.is_empty())
 }
 
-/// The files of every row in the lane, plus each path granted on one of those
-/// rows' unapplied requests.
-fn lane_paths(tasks: &Store, run: &Run, requests: &[Request]) -> BTreeSet<String> {
-    let in_lane = |row: &TaskRow| {
-        run.tasks.contains(&row.id)
-            || (WORKER_AGENTS.contains(&row.agent.as_str()) && row.commit.trim().is_empty())
-    };
+/// The lane: the files of every `dispatched` row and of every started row not
+/// yet committed, whose edits are the flow's own unfinished work, plus each
+/// path granted on one of those rows' unapplied requests, since the drain has
+/// not yet written the grant into the row's `files`.
+fn lane_paths(tasks: &Store, dispatched: &[u32], requests: &[Request]) -> Claims {
     let rows: BTreeSet<u32> = tasks
         .items
         .iter()
-        .filter(|row| in_lane(row))
+        .filter(|row| {
+            dispatched.contains(&row.id)
+                || (WORKER_AGENTS.contains(&row.agent.as_str()) && row.commit.trim().is_empty())
+        })
         .map(|row| row.id)
         .collect();
-    let mut lane: BTreeSet<String> = tasks
+    let files = tasks
         .items
         .iter()
         .filter(|row| rows.contains(&row.id))
-        .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
-        .collect();
-    for request in requests
+        .flat_map(|row| row.files.iter().map(|file| (row.id, file.clone())));
+    let grants = requests
         .iter()
         .filter(|request| !request.applied && rows.contains(&request.task))
-    {
-        for item in &request.paths {
-            if item.ruling == Ruling::Granted {
-                lane.insert(normal_path(&item.path));
-            }
-        }
-    }
-    lane
+        .flat_map(|request| {
+            request
+                .paths
+                .iter()
+                .filter(|item| item.ruling == Ruling::Granted)
+                .map(|item| (request.task, item.path.clone()))
+        });
+    Claims::new(files.chain(grants), Vec::<String>::new())
 }
 
 /// Every trail row written while the run was open. The orchestrator writes none
@@ -1034,8 +1153,12 @@ mod tests {
     fn a_granted_unapplied_request_path_is_in_lane() {
         let run = run_from(STARTED);
         let tasks = store();
-        let lane = lane_paths(&tasks, &run, &[granted_request(1, Ruling::Granted, false)]);
-        assert!(lane.contains("docs/extra.md"), "{lane:?}");
+        let lane = lane_paths(
+            &tasks,
+            &run.tasks,
+            &[granted_request(1, Ruling::Granted, false)],
+        );
+        assert!(lane.holds("docs/extra.md"), "{lane:?}");
     }
 
     #[test]
@@ -1047,10 +1170,44 @@ mod tests {
             granted_request(1, Ruling::Granted, true),
             granted_request(2, Ruling::Granted, false),
         ] {
-            let lane = lane_paths(&tasks, &run, &[request]);
-            assert!(!lane.contains("docs/extra.md"), "{lane:?}");
-            assert!(lane.contains("src/1.rs"), "{lane:?}");
+            let lane = lane_paths(&tasks, &run.tasks, &[request]);
+            assert!(!lane.holds("docs/extra.md"), "{lane:?}");
+            assert!(lane.holds("src/1.rs"), "{lane:?}");
         }
+    }
+
+    #[test]
+    fn a_started_uncommitted_row_is_in_the_preflight_lane() {
+        let mut tasks = store();
+        tasks.items[1].agent = "plan-worker-deep".to_string();
+        let lane = lane_paths(&tasks, &[], &[]);
+        assert!(lane.holds("src/2.rs"), "{lane:?}");
+        assert!(!lane.holds("src/1.rs"), "{lane:?}");
+        tasks.items[1].commit = "abc1234".to_string();
+        assert!(!lane_paths(&tasks, &[], &[]).holds("src/2.rs"));
+    }
+
+    fn session(started: &str, finished: Option<&str>) -> Session {
+        Session {
+            started: started.parse().unwrap(),
+            finished: finished.map(|at| at.parse().unwrap()),
+        }
+    }
+
+    #[test]
+    fn a_session_overlaps_only_a_window_it_shares() {
+        let start: Timestamp = "2026-11-11T12:00:00Z".parse().unwrap();
+        let end: Timestamp = "2026-11-11T13:00:00Z".parse().unwrap();
+        let before = session("2026-11-11T10:00:00Z", Some("2026-11-11T11:00:00Z"));
+        let across = session("2026-11-11T11:00:00Z", Some("2026-11-11T12:30:00Z"));
+        let open = session("2026-11-11T11:00:00Z", None);
+        let after = session("2026-11-11T14:00:00Z", None);
+        assert!(!before.overlaps(start, Some(end)));
+        assert!(across.overlaps(start, Some(end)));
+        assert!(open.overlaps(start, Some(end)));
+        assert!(!after.overlaps(start, Some(end)));
+        assert!(after.overlaps(start, None));
+        assert!(open.is_open() && !across.is_open());
     }
 
     #[test]

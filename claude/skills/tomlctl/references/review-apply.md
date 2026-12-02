@@ -29,12 +29,13 @@ Mints fix tasks in the `--flow` flow's task store from open defect and cleanup f
 
 Prints `{ok, flow, review_store, scheduled: [{finding, task, ref, action}], settle, held, refused, dropped_deps, ordered, ordering_skipped, skipped_stale}`, where `action` is `minted` or `linked`, and `settle` lists the settle tasks in the same shape. Settle rows follow the fix rows, and a finding a live settle task already `settles` is `linked` to it.
 
-- **Dry run.** `--dry-run` runs the same selection, grouping and executor rule and writes neither store. It prints the same object with `dry_run: true`, a `tasks` array and no `skipped_stale`. A finding a real run would mint a task for is `{finding, task, action: "would-mint"}` under `scheduled` or `settle`, `task` being the id the task would take, and each such task is listed once under `tasks` as `{task, kind, title, executor, files, needs, findings}`, where `kind` is `fix` or `settle`; read them with `--rows tasks`. `--flow` and `--checkpoint` may be left out before the flow exists: ids then count from 1, and nothing is `linked`. An evidence-blocked finding with no `proposal` is listed under `settle` whether or not `--settle-checkpoint` is given, and a selection refused whole is reported under `refused` with exit 0.
+- **Dry run.** `--dry-run` runs the same selection, grouping and executor rule and writes neither store. It prints the same object with `dry_run: true`, a `tasks` array and no `skipped_stale`. A finding a real run would mint a task for is `{finding, task, action: "would-mint"}` under `scheduled` or `settle`, `task` being the id the task would take, and each such task is listed once under `tasks` as `{task, kind, title, executor, files, needs, constraints, findings}`, `constraints` being the constraints the row would carry, `--constraint` rules included, where `kind` is `fix` or `settle`; read them with `--rows tasks`. `--flow` and `--checkpoint` may be left out before the flow exists: ids then count from 1, and nothing is `linked`. An evidence-blocked finding with no `proposal` is listed under `settle` whether or not `--settle-checkpoint` is given, and a selection refused whole is reported under `refused` with exit 0.
 
 ```bash
 tomlctl review schedule F3,F7 --scope <scope> --flow <apply-slug> --checkpoint A
 tomlctl review schedule --all --slug <slug> --flow <apply-slug> --checkpoint A --settle-checkpoint A
 tomlctl review schedule --all --scope <scope> --dry-run
+tomlctl review schedule --all --scope <scope> --flow <apply-slug> --checkpoint A --constraint 'tomlctl/src/**=Run rustfmt on each edited file (CLAUDE.md)'
 ```
 
 | Flag | Value | Meaning | Default |
@@ -47,6 +48,7 @@ tomlctl review schedule --all --scope <scope> --dry-run
 | `--settle-checkpoint` | id | The checkpoint group a settle task joins; without it an evidence-blocked finding is refused. | none |
 | `--max-findings` | integer | The most findings one fix task holds; a larger overlap group is split into tasks ordered by `needs`. `0` lifts the cap. | `10` |
 | `--dry-run` | bool | Report what would be scheduled, held and refused; write nothing. | off |
+| `--constraint` | `<glob>=<rule>` | Append `<rule>` to the constraints of each task this call mints, fix or settle, that holds a `files` entry `<glob>` matches (`*` stays within a path segment, `**` crosses them). The value is split at its first `=`, and the rule is kept verbatim, so a caller can end it with its source in parentheses. Appended rules follow the constraints the schedule builds, in flag order, each once a row; a `linked` row is not rewritten. A value with no `=`, an empty side or a bad glob fails `kind=validation` and writes nothing. Repeatable. | none |
 
 ### `tomlctl review settle`
 

@@ -13,13 +13,10 @@ use crate::review_harness::{
 use common::{cli, git_available, git_command, sandbox};
 use serde_json::{Value as JsonValue, json};
 
-#[cfg(unix)]
-#[test]
-fn propose_out_lands_in_the_runs_root_and_refuses_one_linked_outside() {
-    const OUT: &str = ".review-v2-runs/scope-t/U1/proposal.ndjson";
-    let Some(repo) = Repo::new(&["src/a.rs"]) else {
-        return;
-    };
+const PROPOSE_OUT: &str = ".review-v2-runs/scope-t/U1/proposal.ndjson";
+
+fn seeded_repo() -> Option<Repo> {
+    let repo = Repo::new(&["src/a.rs"])?;
     repo.seed(&[RunSpec {
         id: "U1",
         family: "code",
@@ -28,17 +25,42 @@ fn propose_out_lands_in_the_runs_root_and_refuses_one_linked_outside() {
         scope: &["src/**"],
         signals: "[]",
     }]);
-    let propose = || {
-        let mut cmd = repo.tomlctl();
-        cmd.args(["review", "plan", "--run", "U1", "--propose", "--out", OUT])
-            .args(STORE);
-        cmd
+    Some(repo)
+}
+
+fn propose_cmd(repo: &Repo) -> common::Command {
+    let mut cmd = repo.tomlctl();
+    cmd.current_dir(&repo.root)
+        .args([
+            "review",
+            "plan",
+            "--run",
+            "U1",
+            "--propose",
+            "--out",
+            PROPOSE_OUT,
+        ])
+        .args(STORE);
+    cmd
+}
+
+#[test]
+fn propose_out_lands_in_the_runs_root() {
+    let Some(repo) = seeded_repo() else {
+        return;
     };
+    propose_cmd(&repo).assert().success();
+    assert!(repo.root.join(PROPOSE_OUT).is_file());
+}
 
-    propose().assert().success();
-    assert!(repo.root.join(OUT).is_file());
+#[cfg(unix)]
+#[test]
+fn propose_out_refuses_one_linked_outside() {
+    let Some(repo) = seeded_repo() else {
+        return;
+    };
+    let propose = || propose_cmd(&repo);
 
-    fs::remove_dir_all(repo.root.join(".review-v2-runs")).unwrap();
     let outside = tempfile::tempdir().unwrap();
     std::os::unix::fs::symlink(outside.path(), repo.root.join(".review-v2-runs")).unwrap();
     propose().assert().failure();

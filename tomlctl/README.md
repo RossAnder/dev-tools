@@ -334,7 +334,7 @@ downstream flow-command templates can feature-gate at boot without parsing
 
 ```json
 {
-  "version": "0.27.0",
+  "version": "0.28.0",
   "features": ["count_distinct", "raw", "lines", "infer_prefix",
                "dedupe_by", "dedup_id_auto", "find_duplicates_across",
                "fingerprint", "capabilities", "error_format_json",
@@ -411,7 +411,14 @@ downstream flow-command templates can feature-gate at boot without parsing
                "drift_affected_decisions",
                "run_note_sources",
                "review_plan_digest",
-               "plan_decide_new", "review_schedule_tasks"],
+               "plan_decide_new", "review_schedule_tasks",
+               "path_folder_entries", "lane_check_preflight",
+               "gate_blocks_strict", "plan_records_new",
+               "handover_reopen", "run_report_include",
+               "tasks_show_auto_with", "header_fallback",
+               "tasks_update_echo", "tasks_update_dry_run",
+               "review_same_as_advisory", "review_schedule_constraint",
+               "tasks_show_ref", "capabilities_require"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
@@ -650,3 +657,17 @@ Feature meanings:
 | `review_plan_digest` | `review` reads a plan digest so edits made after the re-check can be re-reviewed |
 | `plan_decide_new` | `plan decide --new` refuses a row carrying `id`, and `plan decide` prints the ids it `updated` |
 | `review_schedule_tasks` | `review schedule --max-findings <N>` splits an overlap group of more than N findings (default 10) into fix tasks ordered by `needs`, and `--dry-run` lists each task it would mint once under `tasks`, off the per-finding rows |
+| `path_folder_entries` | a folder entry in a task's `files` owns every file beneath it in `plan drift`, `plan emit lane-check`, `plan emit commit-paths`, request holders and `plan check`, and a gate round is never carried forward over a folder the milestone owns |
+| `lane_check_preflight` | `plan emit lane-check --preflight` checks the tree before a run, and lane-check reports an edit under the flow's docs outside `notes/run/` as out of lane |
+| `gate_blocks_strict` | `plan run gate --blocks` refuses an outcome line it cannot place, and a normal round missing any of its commands, naming the line or the command |
+| `plan_records_new` | `plan contract --new` and `plan handover set --new` refuse a row carrying an existing id |
+| `handover_reopen` | `plan handover reopen` reopens a handover marked done, recording why |
+| `run_report_include` | `plan run report --include audit,handovers,ignored` builds those rows from the stores, and a re-record of the same run replaces its report |
+| `tasks_show_auto_with` | `tasks show` adds the `--with` section a requested `--select`, `--get`, template or `--rows` path lives in, and `--omit` of a section name is satisfied |
+| `header_fallback` | a row report reads a requested path from its header without `--header` when no row carries it and no `--where*` or `--limit` is given |
+| `tasks_update_echo` | `tasks update` accepts a spec printed by `tasks show --with spec`, its recorded probes included, and still refuses a forged probe |
+| `tasks_update_dry_run` | `tasks update --dry-run` prints what would change and leaves the store untouched |
+| `review_same_as_advisory` | an advisory linked by `same_as` settles with its target |
+| `review_schedule_constraint` | `review schedule --constraint <GLOB>=<RULE>` appends a rule to each minted task holding a matching file |
+| `tasks_show_ref` | `tasks show` takes a task's `ref` or `task:<ref>` in place of its id |
+| `capabilities_require` | `capabilities --require <name>[,<name>...]` prints `{"ok":true}` when every name is an advertised feature or subcommand, and otherwise exits 1 naming each missing one and `cargo install --path tomlctl` |

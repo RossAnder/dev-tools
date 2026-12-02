@@ -957,3 +957,79 @@ fn a_toml_record_files_refusal_names_the_row() {
     assert!(message.contains("haiku"), "{message}");
     assert_eq!(fs::read(&store).unwrap(), before);
 }
+
+fn update_row(root: &Path, row: &Value) -> assert_cmd::assert::Assert {
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["tasks", "update", "--slug", TASKS_SLUG, "--ndjson", "-"])
+        .write_stdin(format!("{row}\n"))
+        .assert()
+}
+
+#[track_caller]
+fn assert_update_refused(root: &Path, store: &Path, row: &Value, needle: &str) {
+    let before = fs::read(store).unwrap();
+    let out = update_row(root, row).failure().code(1);
+    let err = parse_json_error_envelope(&String::from_utf8_lossy(&out.get_output().stderr));
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    let message = err["message"].as_str().unwrap();
+    assert!(message.starts_with("line 1: "), "{message}");
+    assert!(message.contains(needle), "`{needle}` not in: {message}");
+    assert_eq!(fs::read(store).unwrap(), before, "{row}");
+}
+
+#[test]
+fn echoed_ref_equal_to_the_rows_ref_is_accepted_and_not_written_twice() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, FIXTURE);
+
+    update_row(
+        &root,
+        &json!({"id": 1, "spec": {"ref": "seed-the-store", "outcome": "it is seeded"}}),
+    )
+    .success();
+
+    let doc = read_store(&store);
+    let specs = side_table(&doc, "specs");
+    assert_eq!(specs.len(), 1, "{doc}");
+    assert_eq!(text(&specs[0], "ref"), "seed-the-store");
+    assert_eq!(text(&specs[0], "outcome"), "it is seeded");
+}
+
+#[test]
+fn echoed_ref_that_differs_from_the_rows_ref_is_refused() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, FIXTURE);
+    assert_update_refused(
+        &root,
+        &store,
+        &json!({"id": 1, "spec": {"ref": "chosen-by-hand", "outcome": "x"}}),
+        "spec.ref is the row's ref and cannot change here; retitle the row instead",
+    );
+}
+
+#[test]
+fn echoed_ref_on_a_row_naming_several_ids_is_refused() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, FIXTURE);
+    add_many(&root, &format!("{PLAIN_ROW}\n"));
+    assert_update_refused(
+        &root,
+        &store,
+        &json!({"ids": [1, 2], "spec": {"ref": "seed-the-store"}}),
+        "single task id",
+    );
+}
+
+#[test]
+fn echoed_probe_is_still_refused_by_add_many() {
+    assert_refused(
+        &row_with_spec(&json!({"premises": [{
+            "claim": "c",
+            "check": "true",
+            "at": "base",
+            "probe": {"at": "abc", "neg_rc": 0, "verdict": "holds"}
+        }]})),
+        "plan probes --record --premises",
+    );
+}

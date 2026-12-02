@@ -138,17 +138,17 @@ Prints `{"ok":true,"milestone":"A","round":2,"kind":"accept"}`.
 - **A pass line**, `outcome: pass | command: <command> | duration: <n> | summary: <text> | log: <path>`, with an optional ` | retried: transient` tail that is dropped. `command` runs to the last ` | duration: ` followed by an integer and ` | summary: `, and `summary` to the last ` | log: `, so a command holding a shell pipe and a summary holding ` | ` are both kept whole. The row stores `exit = 0`.
 - **A block**, for `fail`, `timeout` and `flaky`: a `command: <command>` line directly followed by a line starting `outcome: `, then `exit:` (`none` means absent), `duration_s:`, `log:`, `summary:` and an optional `failed_ids:`. `retried:`, `rerun:`, `TANGENTIAL:` and `tail:` produce no key, and the raw log lines after `tail:` are skipped. A tail ends at a `command: ` line directly followed by an `outcome: ` line, a line starting `outcome: pass | command: `, a line starting `not_run:`, under `--base` a line starting `skip: `, or the end of the text. A refused-command block, carrying only `command`, `outcome`, `exit: none` and `tail:`, takes the defaults.
 
-`summary: none` is the empty summary in both shapes. The command is stored byte for byte, quotes and backslashes included, so `--rerun` replaces the same command rather than adding a second. Blank lines, fence lines and any other line between entries are skipped; text that yields no row is refused with `kind=validation`.
+`summary: none` is the empty summary in both shapes. The command is stored byte for byte, quotes and backslashes included, so `--rerun` replaces the same command rather than adding a second. Blank lines, fence lines and any other line between entries are skipped, except a line starting `outcome: ` that is neither a pass line nor directly after a `command: ` line: it is refused with `kind=validation` naming its line, since a block must open with its `command:` line. Text that yields no row is refused too. A normal round (no `--rerun`, no `--base`) is also refused when its rows omit any command `plan emit gate-list` prints for the round, less those the previous round carries; the refusal names each missing command.
 
 **Failed ids.** When `<log>.ids` exists beside a block's `log` and lies under the OS temp directory, the same rule the kept tail follows, `failed_ids` is its lines, one id each, so an id holding a space and every id past the twentieth are kept. Otherwise the block's `failed_ids:` value is split on spaces and a trailing `(+<n> more)` is dropped.
 
 ## `plan run report`
 
-Appends one `[[report]]`, what an orchestrator invocation left for a person, with one entry per row; it writes no other part of `plan.toml` and never replaces or removes an earlier report, so the latest report describes the latest invocation.
+Records one `[[report]]`, what an orchestrator invocation left for a person, with one entry per row and, with `--include`, the entries it builds itself; it writes no other part of `plan.toml`. When the newest report names the same milestone and no `implement:<milestone>` run started at or after its `at`, the call is a re-record of that invocation and replaces that report; otherwise it appends one, and an earlier report is never removed, so the latest report describes the latest invocation.
 `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit).
 
 ```bash
-tomlctl plan run report --slug <slug> --milestone <id> --why <text> [--ndjson <path>]
+tomlctl plan run report --slug <slug> --milestone <id> --why <text> [--ndjson <path>] [--include <kinds>] [--transcripts <dir>]...
 ```
 
 | Flag | Value | Meaning | Default |
@@ -156,8 +156,18 @@ tomlctl plan run report --slug <slug> --milestone <id> --why <text> [--ndjson <p
 | `--milestone` | id | The milestone the invocation ran. | required |
 | `--why` | text | Why the invocation stopped where it did. | required |
 | `--ndjson` | source | One row per entry, `-` for stdin or a file path (a leading `@` is accepted, and a `.toml` path is a [record file](write.md)). `kind` (`parked`, `failed`, `handover`, `no-worker`, `withheld`, `gate`, `audit`, `out-of-lane`, `store-change`, `reconcile`, `request`) and a non-empty `text` are required; a `request` entry reports a worker's request and how it was ruled (see [plan-request.md](plan-request.md)), and is written with `needs_person` `false` when the orchestrator ruled it without the user; `task` defaults to `0`, naming no task; `path` defaults to `""` and must be repo-relative with no `..`; `needs_person` defaults to `true`, and `false` marks a line that only informs. An unknown key or kind, or a bad value, refuses the batch before any write, naming the line. An empty source records no entries. | none: the report has no entries |
+| `--include` | list | Comma-separated, any of `audit`, `handovers`, `ignored`: the entries the verb builds, described below. | none |
+| `--transcripts` | dir | A directory of `agent-*.jsonl` transcripts for `audit`, read as [`agents audit`](agents.md) reads one; repeatable. Refused without `audit` in `--include`. | none |
 
-Prints `{"ok":true,"milestone":"A","entries":2}`, `entries` being how many entries the report holds.
+**Built entries.** Each has `needs_person` `true` unless said otherwise.
+
+- `audit`: one `audit` entry per command `agents audit` reports from each `--transcripts` directory, with the default patterns and the milestone's gate list as its gates, text `<agent>: <command> — allowed` or `— breach`, the command whole, `task` `0`, and `needs_person` `false` when allowed. The command is split at `&&`, `||`, `;` and line breaks; each part drops its leading `VAR=value` assignments, and a part that is only `cd <dir>` is dropped. It is allowed when its parts, whitespace collapsed, run through allowed checks in order, each equal to one or extending its last part with more arguments: an accept check of a row of the milestone that `plan emit gate-list` does not print, `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, `cargo clippy` or `bun run type-check`. Anything else is a breach, a verbatim run of a gate command included. With `audit` and no `--transcripts`, the one entry is `run <run_id> not audited: no transcript directory was kept`, naming the latest `implement:<milestone>` run.
+- `handovers`: one `handover` entry per undone handover, as `plan view --digest` lists them under `open_items.undone_handovers`, `task` its `source_task`, text `<id> from task <n> (<reason>): <action> — when: <when>; done when: <done_when>`.
+- `ignored`: one `reconcile` entry per path `plan emit commit-paths` lists as `ignored`, for `--for work` then `--for flow`, `path` the path, text `<path> is ignored by <source>:<line>:<pattern>`.
+
+An `--ndjson` row overrides a built entry: an `audit` row the one whose text matches its own once each drops its trailing `— allowed` or `— breach`, so a judged narrower gate run can be settled as allowed; any other row the one of the same `kind` and the same `text`. An overriding row takes the built entry's place; the other rows come first, in their order, then the built entries.
+
+Prints `{"ok":true,"milestone":"A","entries":2,"recorded":[…],"replaced":false}`: `entries` is how many entries the report holds, `recorded` each of them as `{kind, task, text, path, needs_person}`, and `replaced` whether the report replaced the newest one.
 
 ## `plan run visual`
 

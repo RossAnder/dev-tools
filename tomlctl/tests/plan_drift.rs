@@ -549,6 +549,110 @@ fn a_hand_commit_on_a_bound_file_lists_its_decision_with_the_commit() {
     assert_eq!(decisions[0]["commits"], json!([hand]));
 }
 
+/// `TASKS` with row 1 holding the `packages` folder instead of `src/a.rs`.
+fn folder_tasks() -> String {
+    TASKS.replacen("files = [\"src/a.rs\"]", "files = [\"packages\"]", 1)
+}
+
+fn write_package(flow: &Flow, text: &str) {
+    let dir = flow.root.join("packages");
+    fs::create_dir_all(&dir).expect("packages dir");
+    fs::write(dir.join("a.ts"), text).expect("writable");
+}
+
+#[test]
+fn folder_entry_is_affected_by_a_committed_change_beneath_it() {
+    let flow = Flow::new();
+    flow.write_flow("tasks.toml", &folder_tasks());
+    write_package(&flow, "export {};\n");
+    let approved = flow.commit("approved");
+    flow.approve_at(&approved);
+    flow.commit("stamp");
+
+    write_package(&flow, "export const a = 1;\n");
+    flow.commit("outside work");
+
+    let report = flow.drift();
+    assert_eq!(affected_ids(&report), [1], "{report}");
+    assert_eq!(report["affected"][0]["files"], json!(["packages/a.ts"]));
+}
+
+#[test]
+fn folder_entry_of_a_started_row_makes_a_dirty_file_beneath_it_own_work() {
+    let tasks = folder_tasks()
+        .replacen("files = [\"packages\"]", "files = [\"packages/a.ts\"]", 1)
+        .replace("files = [\"src/b.rs\"]", "files = [\"packages\"]");
+    let flow = Flow::new();
+    write_package(&flow, "export {};\n");
+    flow.write_flow("tasks.toml", &tasks);
+    let approved = flow.commit("approved");
+    flow.approve_at(&approved);
+    flow.commit("stamp");
+    write_package(&flow, "export const a = 1;\n");
+
+    let report = flow.drift_with(&["--uncommitted"]);
+    assert_eq!(
+        report["uncommitted_files"],
+        json!(["packages/a.ts"]),
+        "{report}"
+    );
+    assert_eq!(affected_ids(&report), Vec::<u64>::new(), "{report}");
+
+    flow.record_commit(2, "abc123");
+    let report = flow.drift_with(&["--uncommitted"]);
+    assert_eq!(affected_ids(&report), [1], "{report}");
+    assert_eq!(
+        report["affected"][0]["uncommitted"],
+        json!(["packages/a.ts"])
+    );
+}
+
+#[test]
+fn folder_entry_of_a_pending_row_lists_the_dirty_path_beneath_it() {
+    let flow = Flow::new();
+    write_package(&flow, "export {};\n");
+    flow.write_flow("tasks.toml", &folder_tasks());
+    let approved = flow.commit("approved");
+    flow.approve_at(&approved);
+    flow.commit("stamp");
+    write_package(&flow, "export const a = 1;\n");
+
+    let report = flow.drift_with(&["--uncommitted"]);
+    assert_eq!(affected_ids(&report), [1], "{report}");
+    assert_eq!(report["affected"][0]["files"], json!(["packages/a.ts"]));
+    assert_eq!(
+        report["affected"][0]["uncommitted"],
+        json!(["packages/a.ts"])
+    );
+}
+
+#[test]
+fn folder_entry_bound_by_a_decision_lists_it_on_a_change_beneath() {
+    let flow = Flow::new();
+    write_package(&flow, "export {};\n");
+    let approved = flow.commit("approved");
+    flow.approve_at(&approved);
+    let plan = fs::read_to_string(flow.flow_path("plan.toml")).expect("readable");
+    flow.write_flow(
+        "plan.toml",
+        &format!(
+            "{plan}\n[[decision]]\nid = \"D1\"\ndecision = \"Keep the packages.\"\n\
+             provenance = \"agent-assumed\"\ndoor = \"two-way\"\nbinds = [\"packages\"]\n"
+        ),
+    );
+    flow.commit("stamp");
+
+    write_package(&flow, "export const a = 1;\n");
+    let hand = flow.commit("hand work");
+
+    let report = flow.drift();
+    let decisions = report["affected_decisions"].as_array().expect("an array");
+    assert_eq!(decisions.len(), 1, "{report}");
+    assert_eq!(decisions[0]["id"], "D1");
+    assert_eq!(decisions[0]["binds_hit"], json!(["packages"]));
+    assert_eq!(decisions[0]["commits"], json!([hand]));
+}
+
 #[test]
 fn an_untouched_bind_lists_no_decision() {
     let flow = Flow::new();

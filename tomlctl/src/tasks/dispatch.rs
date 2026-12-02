@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use serde_json::json;
+use serde_json::{Value as JsonValue, json};
 
 use super::closure::{Direction, Target};
 use super::finding::finding_json;
@@ -159,6 +159,7 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             relock,
             set,
             ndjson,
+            dry_run,
             integrity,
         } => {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
@@ -166,7 +167,7 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                 Some(src) => {
                     let rows =
                         update::rows_from_ndjson(&read_ndjson_source(&src)?, unlock, relock)?;
-                    update::update_rows(&path, &integrity, &rows)?
+                    update::update_rows(&path, &integrity, &rows, dry_run)?
                 }
                 None => {
                     let fields = update::UpdateFields {
@@ -179,16 +180,24 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                         relock,
                         set,
                     };
-                    update::update_many(&path, &integrity, &ids.into_ids(), fields)?
+                    update::update_many(&path, &integrity, &ids.into_ids(), fields, dry_run)?
                 }
             };
+            // A real update's envelope carries no `dry_run` key, so its output
+            // is what it was before the flag existed.
+            let mark = |mut envelope: JsonValue| {
+                if dry_run {
+                    envelope["dry_run"] = json!(true);
+                }
+                envelope
+            };
             if let [outcome] = outcomes.as_slice() {
-                return print_json_compact(&json!({
+                return print_json_compact(&mark(json!({
                     "ok": true,
                     "id": outcome.id,
                     "ref": outcome.r#ref,
                     "changed": outcome.changed,
-                }));
+                })));
             }
             let results: Vec<_> = outcomes
                 .into_iter()
@@ -201,10 +210,10 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                 })
                 .collect();
             print_rows_compact(
-                &json!({
+                &mark(json!({
                     "ok": true,
                     "results": results,
-                }),
+                })),
                 Rows::Field("results"),
             )
         }

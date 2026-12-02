@@ -185,7 +185,15 @@ pub(crate) enum Cmd {
     /// The `version` field is wired to `env!("CARGO_PKG_VERSION")` so the
     /// Cargo.toml version is the single source of truth; bumping the
     /// manifest automatically updates this output on the next rebuild.
-    Capabilities,
+    Capabilities {
+        #[arg(
+            long = "require",
+            value_name = "NAME,...",
+            value_delimiter = ',',
+            help = "Check that every NAME is an advertised feature or subcommand: all present prints {\"ok\":true}; any missing exits 1 naming each one"
+        )]
+        require: Vec<String>,
+    },
 
     /// Sidecar-maintenance operations. Carved out as its own subcommand
     /// group so bootstrap / recovery primitives live next to the read-side

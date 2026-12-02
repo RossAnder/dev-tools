@@ -19,7 +19,7 @@ of planning is owned by the [`plan-v2-engine` skill](../../plan-v2-engine/SKILL.
 - [`plan decide`](#plan-decide)
 - [`plan contract`](#plan-contract)
 - [`plan handover set`](#plan-handover-set)
-- [`plan handover done`](#plan-handover-done)
+- [`plan handover done`](#plan-handover-done) and `reopen`
 - [`plan run start`](#plan-run-start)
 - [`plan run finish`](#plan-run-finish)
 - [`plan run abandon`](#plan-run-abandon)
@@ -44,7 +44,7 @@ rule so that it cannot reach outside `.claude/flows/` or `docs/flows/`. The writ
 `--verify-integrity`), and `plan check`, `view`, `stage`, `gate`, `drift` and `emit` the read bundle
 (`--verify-integrity`, `--strict-read`). Neither is repeated in the tables below. Only `plan open`
 creates a `plan.toml`, because its presence is what makes a flow v2. `plan decide`, `contract`,
-`handover set|done`, `run start|finish|abandon|skip|notes|gate|report`, `milestone add|update` and `approve` refuse a flow without
+`handover set|done|reopen`, `run start|finish|abandon|skip|notes|gate|report`, `milestone add|update` and `approve` refuse a flow without
 one with `kind=not_found`, naming `tomlctl plan open --slug <slug>`, and write nothing, not even a
 directory. `--no-create` is accepted on them but has no effect.
 
@@ -153,14 +153,15 @@ refuses the batch, naming those two. A row takes only `id`, `kind`, `claim`, `ch
 `provides` and `consumes` ([fields](plan-store.md#plantoml-store-shape)).
 
 ```bash
-tomlctl plan contract --slug <slug> --ndjson <path>
+tomlctl plan contract --slug <slug> --ndjson <path> [--new]
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--ndjson` | source | As `plan decide`. | required |
+| `--new` | — | As `plan decide --new`, for contracts. | off |
 
-Prints `{"ok":true,"ids":["C1"]}`.
+Prints `{"ok":true,"ids":["C2","C1"],"updated":["C1"]}`, as `plan decide`.
 
 ## `plan handover set`
 
@@ -188,22 +189,26 @@ A `done` key, an unknown key, an unknown id, an unknown `reason` or a blank `act
 refuses the batch, which persists nothing; mark a step performed with `plan handover done`.
 
 ```bash
-tomlctl plan handover set --slug <slug> --ndjson <path>
+tomlctl plan handover set --slug <slug> --ndjson <path> [--new]
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--ndjson` | source | One JSON object per line: `-` for stdin, otherwise a file path. A leading `@` is accepted, and a `.toml` path is a [record file](write.md). | required |
+| `--ndjson` | source | As `plan decide`. | required |
+| `--new` | — | As `plan decide --new`, for handovers. A `done` key is still refused. | off |
 
-Prints `{"ok":true,"ids":["H1"]}`, one id per row in order.
+Prints `{"ok":true,"ids":["H2","H1"],"updated":["H1"]}`, as `plan decide`.
 
 ## `plan handover done`
 
 ```bash
 tomlctl plan handover done <id> --slug <slug>
+tomlctl plan handover reopen <id> --slug <slug> --why <text>
 ```
 
-Marks the handover done, which is repeatable. An unknown id is refused. Prints `{"ok":true,"id":"H1"}`.
+`done` marks the handover done, which is repeatable. `reopen` undoes it: it sets `done = false` and
+`note` to `reopened: <why>`, and refuses an id that is not done or a blank `--why`. An unknown id is
+refused by both. Each prints `{"ok":true,"id":"H1"}`.
 
 ## `plan run start`
 
@@ -549,6 +554,7 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 | `plan/decision-bind-unknown` | error | A `binds` entry is empty, a task id no row carries, or a path neither on a row's `files` nor under the repo root. |
 | `plan/task-no-spec` | error | A row has no `[[specs]]` entry. |
 | `plan/task-no-files` | error | A row has empty `files`, so `plan emit launch-args` drops it. A git or external step is a handover or a gate, not a task. A done row with a `commit` is not checked. |
+| `plan/files-entry-too-wide` | error | A `files` entry is empty or `./`, or owns `.claude/` or `docs/flows/<slug>/`, case folded. An entry owns every path beneath it on a `/` boundary, slash or not, so the file-sharing classes count a folder and a file beneath it as one claim. A done row with a `commit` is not checked. |
 | `plan/spec-orphan` | error | A spec is keyed on a `ref` no row carries. |
 | `plan/spec-no-outcome` | error | A spec has a blank `outcome`. |
 | `plan/spec-no-accept` | error | A spec has no `accept` entry. |

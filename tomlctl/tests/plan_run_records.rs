@@ -981,7 +981,16 @@ fn a_base_rerun_marks_base_and_partial_base_failures_ignoring_foreign_ids() {
 #[test]
 fn a_whole_gate_failing_at_base_is_a_base_failure() {
     let (_dir, root) = base_flow();
-    gate(&root, 1, false, &[failed("cargo test", &[])]).success();
+    gate(
+        &root,
+        1,
+        false,
+        &[
+            failed("cargo test", &[]),
+            command_row("cargo nextest", "pass", ""),
+        ],
+    )
+    .success();
 
     let out = stdout_json(&base(&root, 1, &[failed("cargo test", &[])]).success());
     assert_eq!(out["commands"][0]["base_failure"], json!(true), "{out}");
@@ -994,7 +1003,16 @@ fn a_whole_gate_failing_at_base_is_a_base_failure() {
 #[test]
 fn a_whole_command_passing_at_base_is_not_a_base_failure() {
     let (_dir, root) = base_flow();
-    gate(&root, 0, false, &[failed("cargo test", &[])]).success();
+    gate(
+        &root,
+        0,
+        false,
+        &[
+            failed("cargo test", &[]),
+            command_row("cargo nextest", "pass", ""),
+        ],
+    )
+    .success();
 
     let out = stdout_json(&base(&root, 0, &[command_row("cargo test", "pass", "")]).success());
     assert_eq!(out["commands"][0]["base_failure"], json!(false), "{out}");
@@ -1011,7 +1029,17 @@ fn a_whole_command_passing_at_base_is_not_a_base_failure() {
 #[test]
 fn an_id_less_command_outside_the_gates_failing_at_base_is_checked_but_not_whole() {
     let (_dir, root) = base_flow();
-    gate(&root, 0, false, &[failed("cargo test --test one", &[])]).success();
+    gate(
+        &root,
+        0,
+        false,
+        &[
+            failed("cargo test --test one", &[]),
+            command_row("cargo test", "pass", ""),
+            command_row("cargo nextest", "pass", ""),
+        ],
+    )
+    .success();
 
     let out = stdout_json(&base(&root, 0, &[failed("cargo test --test one", &[])]).success());
     assert_eq!(out["commands"][0]["base_failure"], json!(false), "{out}");
@@ -1111,7 +1139,16 @@ fn a_failing_run_records_its_tree_and_a_passing_run_none() {
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src").join("row1.rs"), body).unwrap();
 
-    gate(&root, 0, false, &[failed("cargo test", &["a::b"])]).success();
+    gate(
+        &root,
+        0,
+        false,
+        &[
+            failed("cargo test", &["a::b"]),
+            command_row("cargo nextest", "pass", ""),
+        ],
+    )
+    .success();
     let rounds = gate_rounds(&root);
     let tree = rounds[0]["tree"].as_array().expect("a failing run's tree");
     assert_eq!(tree.len(), 2, "{tree:?}");
@@ -1128,7 +1165,16 @@ fn a_failing_run_records_its_tree_and_a_passing_run_none() {
     assert_eq!(tree[1]["raw"].as_str(), Some("deleted"));
     assert_eq!(tree[1]["stripped"].as_str(), Some("deleted"));
 
-    gate(&root, 1, false, &[command_row("cargo test", "pass", "")]).success();
+    gate(
+        &root,
+        1,
+        false,
+        &[
+            command_row("cargo test", "pass", ""),
+            command_row("cargo nextest", "pass", ""),
+        ],
+    )
+    .success();
     let rounds = gate_rounds(&root);
     assert!(rounds[1].get("tree").is_none(), "{:?}", rounds[1]);
 }
@@ -1410,7 +1456,16 @@ fn a_base_record_naming_a_non_base_failure_is_refused() {
 #[test]
 fn a_base_record_may_name_a_command_that_failed_whole_at_base_alone() {
     let (_dir, root) = base_flow();
-    gate(&root, 0, false, &[failed("cargo test", &[])]).success();
+    gate(
+        &root,
+        0,
+        false,
+        &[
+            failed("cargo test", &[]),
+            command_row("cargo nextest", "pass", ""),
+        ],
+    )
+    .success();
     base(&root, 0, &[failed("cargo test", &[])]).success();
     gate_accept(
         &root,
@@ -1457,9 +1512,18 @@ fn a_report_keeps_its_entries_with_their_defaults() {
         )
         .success(),
     );
+    assert_eq!(out["ok"], json!(true));
+    assert_eq!(out["milestone"], json!(MILESTONE));
+    assert_eq!(out["entries"], json!(2));
+    assert_eq!(out["replaced"], json!(false));
     assert_eq!(
-        out,
-        json!({"ok": true, "milestone": MILESTONE, "entries": 2})
+        out["recorded"],
+        json!([
+            {"kind": "parked", "task": 1, "text": "needs a restart", "path": "docs/x.md",
+             "needs_person": true},
+            {"kind": "audit", "task": 0, "text": "the run was not audited", "path": "",
+             "needs_person": false},
+        ])
     );
 
     let recorded = reports(&root);
@@ -1493,6 +1557,14 @@ fn a_report_without_ndjson_has_no_entries() {
     );
 }
 
+/// Appends an `implement:M` run started long after any report this test
+/// records, so the next report belongs to a later invocation.
+fn start_later_run(root: &Path) {
+    let mut text = plan_text(root);
+    text.push_str(&implement_run("wf_8", &[1], "2099-01-01T00:00:00Z"));
+    fs::write(flow_dir(root).join("plan.toml"), text).unwrap();
+}
+
 #[test]
 fn two_reports_are_kept_in_order() {
     let (_dir, root) = flow(&["done"]);
@@ -1502,7 +1574,9 @@ fn two_reports_are_kept_in_order() {
         Some(&[json!({"kind": "gate", "text": "cargo test failed"})]),
     )
     .success();
-    report(&root, "second", None).success();
+    start_later_run(&root);
+    let out = stdout_json(&report(&root, "second", None).success());
+    assert_eq!(out["replaced"], json!(false));
 
     let recorded = reports(&root);
     assert_eq!(recorded.len(), 2);
@@ -1551,6 +1625,287 @@ fn the_report_leaf_writes_only_the_report_array() {
     assert_eq!(keys(&before), keys(&after));
     assert_eq!(before["run"], after["run"]);
     assert!(after.get("report").is_some());
+}
+
+const GATE: &str = "cargo nextest run --no-fail-fast";
+const WORKER_CHECK: &str = "cargo nextest run -E 'test(/^a::/)'";
+
+/// A flow whose milestone gates on [`GATE`], row 1 holding [`WORKER_CHECK`]
+/// as a worker accept check, and whose plan holds one `implement:M` run, an
+/// undone handover from task 1 and a done one.
+fn report_flow() -> (tempfile::TempDir, PathBuf) {
+    let (dir, root) = sandbox();
+    let doc = json!({
+        "schema_version": 3,
+        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "milestones": [{ "id": MILESTONE, "gates": [GATE] }],
+        "items": [row(1, "done")],
+        "specs": [{
+            "ref": "row-1",
+            "outcome": "it holds",
+            "executor": "lite",
+            "accept": [{
+                "behaviour": "the narrow tests pass",
+                "check": WORKER_CHECK,
+                "kind": "forward",
+                "writes_build": false,
+            }],
+        }],
+    });
+    seed_tasks(&root, &toml::to_string(&doc).unwrap());
+    fs::write(
+        flow_dir(&root).join("plan.toml"),
+        format!(
+            "schema_version = 2\n{}\n\
+             [[handover]]\nid = \"H1\"\nreason = \"restart\"\naction = \"Reinstall tomlctl.\"\n\
+             when = \"after merge\"\ndone_when = \"the new verb answers\"\nsource_task = 1\n\
+             done = false\n\n\
+             [[handover]]\nid = \"H2\"\nreason = \"attended\"\naction = \"Watch the run.\"\n\
+             when = \"after merge\"\ndone_when = \"it finishes\"\nsource_task = 1\ndone = true\n",
+            implement_run(RUN_ID, &[1], "2026-11-05T11:00:00Z")
+        ),
+    )
+    .unwrap();
+    (dir, root)
+}
+
+fn bash_line(command: &str) -> String {
+    let line = json!({"message": {"content": [
+        {"type": "tool_use", "name": "Bash", "input": {"command": command}},
+    ]}});
+    format!("{line}\n")
+}
+
+/// A transcript directory holding one agent that ran `commands` in order.
+fn transcripts(root: &Path, commands: &[&str]) -> String {
+    let dir = root.join("transcripts");
+    fs::create_dir_all(&dir).unwrap();
+    let text: String = commands.iter().map(|c| bash_line(c)).collect();
+    fs::write(dir.join("agent-a1.jsonl"), text).unwrap();
+    dir.to_string_lossy().into_owned()
+}
+
+fn report_with(root: &Path, flags: &[&str], rows: Option<&[Value]>) -> assert_cmd::assert::Assert {
+    let mut cmd = cli(root);
+    cmd.args(["--error-format", "json"])
+        .args(["plan", "run", "report", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--why", "closing"])
+        .args(flags);
+    if let Some(rows) = rows {
+        let stdin: String = rows.iter().map(|row| format!("{row}\n")).collect();
+        cmd.args(["--ndjson", "-"]).write_stdin(stdin);
+    }
+    cmd.assert()
+}
+
+fn recorded(out: &Value) -> Vec<Value> {
+    out["recorded"]
+        .as_array()
+        .expect("recorded is an array")
+        .clone()
+}
+
+fn audit_text(command: &str, verdict: &str) -> String {
+    format!("agent-a1: {command} — {verdict}")
+}
+
+#[test]
+fn report_include_audit_classes_a_cd_prefixed_accept_check_as_allowed() {
+    let (_dir, root) = report_flow();
+    let command = format!("cd tomlctl && CARGO_INCREMENTAL=0 {WORKER_CHECK} --no-capture");
+    let dir = transcripts(&root, &[&command, "rg -n foo src"]);
+    let out = stdout_json(
+        &report_with(&root, &["--include", "audit", "--transcripts", &dir], None).success(),
+    );
+    assert_eq!(
+        recorded(&out),
+        vec![
+            json!({"kind": "audit", "task": 0, "text": audit_text(&command, "allowed"),
+                    "path": "", "needs_person": false})
+        ]
+    );
+    let stored = reports(&root);
+    assert_eq!(
+        stored[0]["entries"][0]["text"].as_str(),
+        Some(audit_text(&command, "allowed").as_str())
+    );
+}
+
+#[test]
+fn report_include_audit_classes_a_verbatim_gate_run_as_breach() {
+    let (_dir, root) = report_flow();
+    let dir = transcripts(&root, &[GATE, "cargo build"]);
+    let out = stdout_json(
+        &report_with(&root, &["--include", "audit", "--transcripts", &dir], None).success(),
+    );
+    let entries = recorded(&out);
+    assert_eq!(entries.len(), 2, "{out}");
+    assert_eq!(entries[0]["text"], json!(audit_text(GATE, "breach")));
+    assert_eq!(entries[0]["needs_person"], json!(true));
+    assert_eq!(
+        entries[1]["text"],
+        json!(audit_text("cargo build", "breach"))
+    );
+}
+
+#[test]
+fn report_include_audit_row_override_flips_a_breach_to_allowed() {
+    let (_dir, root) = report_flow();
+    let dir = transcripts(&root, &["cargo build", "cargo test --test x"]);
+    let out = stdout_json(
+        &report_with(
+            &root,
+            &["--include", "audit", "--transcripts", &dir],
+            Some(&[
+                json!({"kind": "audit", "text": audit_text("cargo build", "allowed"),
+                          "needs_person": false}),
+            ]),
+        )
+        .success(),
+    );
+    let entries = recorded(&out);
+    assert_eq!(entries.len(), 2, "{out}");
+    assert_eq!(
+        entries[0]["text"],
+        json!(audit_text("cargo build", "allowed"))
+    );
+    assert_eq!(entries[0]["needs_person"], json!(false));
+    assert_eq!(
+        entries[1]["text"],
+        json!(audit_text("cargo test --test x", "breach"))
+    );
+}
+
+#[test]
+fn report_include_audit_without_transcripts_says_the_run_was_not_audited() {
+    let (_dir, root) = report_flow();
+    let out = stdout_json(&report_with(&root, &["--include", "audit"], None).success());
+    assert_eq!(
+        recorded(&out),
+        vec![json!({"kind": "audit", "task": 0,
+                    "text": format!("run {RUN_ID} not audited: no transcript directory was kept"),
+                    "path": "", "needs_person": true})]
+    );
+}
+
+#[test]
+fn report_include_transcripts_without_audit_is_refused() {
+    let (_dir, root) = report_flow();
+    let dir = transcripts(&root, &["cargo build"]);
+    let before = plan_text(&root);
+    let assert = report_with(
+        &root,
+        &["--include", "handovers", "--transcripts", &dir],
+        None,
+    )
+    .failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    let err = parse_json_error_envelope(&stderr);
+    assert_eq!(err["kind"], json!("validation"));
+    assert_eq!(plan_text(&root), before);
+}
+
+#[test]
+fn report_include_handovers_lists_each_undone_handover() {
+    let (_dir, root) = report_flow();
+    let out = stdout_json(&report_with(&root, &["--include", "handovers"], None).success());
+    assert_eq!(
+        recorded(&out),
+        vec![json!({"kind": "handover", "task": 1,
+                    "text": "H1 from task 1 (restart): Reinstall tomlctl. — when: after merge; \
+                             done when: the new verb answers",
+                    "path": "", "needs_person": true})]
+    );
+}
+
+#[test]
+fn report_include_handovers_row_with_the_same_text_replaces_it() {
+    let (_dir, root) = report_flow();
+    let text = "H1 from task 1 (restart): Reinstall tomlctl. — when: after merge; \
+                done when: the new verb answers";
+    let out = stdout_json(
+        &report_with(
+            &root,
+            &["--include", "handovers"],
+            Some(&[
+                json!({"kind": "handover", "task": 1, "text": text, "needs_person": false}),
+                json!({"kind": "parked", "task": 1, "text": "needs a person"}),
+            ]),
+        )
+        .success(),
+    );
+    let entries = recorded(&out);
+    assert_eq!(entries.len(), 2, "{out}");
+    assert_eq!(entries[0]["kind"], json!("parked"));
+    assert_eq!(entries[1]["text"], json!(text));
+    assert_eq!(entries[1]["needs_person"], json!(false));
+}
+
+#[test]
+fn report_include_ignored_lists_both_commit_scopes() {
+    if !common::git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    let (_dir, root) = report_flow();
+    let ignore = root.join(".gitignore");
+    let mut rules = fs::read_to_string(&ignore).unwrap();
+    rules.push_str("*.log\nsrc/row1.rs\n");
+    fs::write(&ignore, rules).unwrap();
+    fs::write(flow_dir(&root).join("gate.log"), "gate output\n").unwrap();
+    let out = stdout_json(&report_with(&root, &["--include", "ignored"], None).success());
+    let entries = recorded(&out);
+    let flow_log = format!(".claude/flows/{TASKS_SLUG}/gate.log");
+    let paths: Vec<&str> = entries
+        .iter()
+        .map(|e| e["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, vec!["src/row1.rs", flow_log.as_str()], "{out}");
+    for entry in &entries {
+        assert_eq!(entry["kind"], json!("reconcile"));
+        assert_eq!(entry["needs_person"], json!(true));
+        let path = entry["path"].as_str().unwrap();
+        let text = entry["text"].as_str().unwrap();
+        assert!(
+            text.starts_with(&format!("{path} is ignored by .gitignore:")),
+            "{text}"
+        );
+    }
+    assert!(
+        entries[0]["text"]
+            .as_str()
+            .unwrap()
+            .ends_with(":src/row1.rs")
+    );
+    assert!(entries[1]["text"].as_str().unwrap().ends_with(":*.log"));
+}
+
+#[test]
+fn report_rerecord_of_the_same_run_replaces_its_report() {
+    let (_dir, root) = report_flow();
+    report_with(
+        &root,
+        &[],
+        Some(&[json!({"kind": "gate", "text": "first"})]),
+    )
+    .success();
+    let out = stdout_json(&report_with(&root, &["--include", "handovers"], None).success());
+    assert_eq!(out["replaced"], json!(true));
+    let stored = reports(&root);
+    assert_eq!(stored.len(), 1, "{stored:?}");
+    let entries = stored[0]["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["kind"].as_str(), Some("handover"));
+}
+
+#[test]
+fn report_rerecord_after_a_later_run_appends() {
+    let (_dir, root) = report_flow();
+    report_with(&root, &[], None).success();
+    start_later_run(&root);
+    let out = stdout_json(&report_with(&root, &[], None).success());
+    assert_eq!(out["replaced"], json!(false));
+    assert_eq!(reports(&root).len(), 2);
 }
 
 /// A flow whose milestone declares two UI states and a control, task 1

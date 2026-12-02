@@ -96,7 +96,7 @@ prints one JSON object, writes nothing and runs no stored command.
 tomlctl plan emit launch-args --slug <slug> --milestone <id> [--max-parallel <n>] [--max-compile-parallel <n>]
 tomlctl plan emit gate-list --slug <slug> --milestone <id> [--after-round <n>]
 tomlctl plan emit reproduce-units --slug <slug> --milestone <id> [--since-launch] [--relaunch <n> --round <r> --task <refs>]
-tomlctl plan emit lane-check --slug <slug> --milestone <id>
+tomlctl plan emit lane-check --slug <slug> --milestone <id> [--preflight]
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for <commit>
 tomlctl plan emit schedule --slug <slug>
 ```
@@ -233,20 +233,26 @@ a worker may write on its own row. It reads the task ids the run recorded throug
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--milestone` | id | The milestone whose latest run is checked. | required |
+| `--milestone` | id | The milestone whose latest run is checked; under `--preflight`, the milestone the store is loaded for. | required |
+| `--preflight` | flag | Check the tree before a run, reading no run: see below. | off |
 
 Refused `not_found` when the plan store records no such run, and `validation` when the run
 recorded no task ids.
 
-Prints `{clean, run_id, out_of_lane, other_flows, store_writes, digest}`. A clean run prints
-`{"clean":true,"run_id":"<id>","out_of_lane":[],"other_flows":[],"store_writes":[],"digest":"matched"}`.
+Prints `{clean, run_id, out_of_lane, other_flows, elaborating, store_writes, digest}`. A clean run
+prints
+`{"clean":true,"run_id":"<id>","out_of_lane":[],"other_flows":[],"elaborating":[],"store_writes":[],"digest":"matched"}`.
+
+A `files` entry owns the path equal to it and every path beneath it, so a folder entry such as
+`packages` or `packages/` puts `packages/a/b.ts` in its row's lane and leaves `packagesX/a.ts` out.
 
 | Key | Holds |
 |---|---|
 | `clean` | `true` only when `out_of_lane` and `store_writes` are empty and `digest` is `matched`. |
 | `run_id` | The run's id, for the report. |
-| `out_of_lane` | `{path, rows}` per uncommitted path, as `plan drift --uncommitted` lists them, that is in no lane: not in the `files` of a row the run dispatched or of a row a worker started (`agent` `plan-worker-lite` or `plan-worker-deep`, empty `commit`), not `.claude/backlog.toml`, `.claude/inputs.toml` or a review store a `[[finding_links]]` entry names, nor any of their `.sha256`. `rows` are the ids of the rows whose `files` hold it, empty when none does. Paths under `.claude/flows/<slug>/` and `docs/flows/<slug>/` are never listed. A path ruled `granted` on an unapplied request of a row in the lane counts as in lane too, since the drain has not yet written the grant into that row's `files`; once the request is `applied` the row's `files` carry it. |
+| `out_of_lane` | `{path, rows}` per uncommitted path that is in no lane: not owned by the `files` of a row the run dispatched or of a row a worker started (`agent` `plan-worker-lite` or `plan-worker-deep`, empty `commit`), not `.claude/backlog.toml`, `.claude/inputs.toml`, the flow's `review-v2.toml` or a review store a `[[finding_links]]` entry names, nor any of their `.sha256`. `rows` are the ids of every row of the store whose `files` own it, empty when none does. Paths under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/` are never listed; a path under the rest of `docs/flows/<slug>/`, such as the brief, the design or a planning note, is listed here unless it goes to `elaborating`. A path ruled `granted` on an unapplied request of a row in the lane counts as in lane too, since the drain has not yet written the grant into that row's `files`; once the request is `applied` the row's `files` carry it. |
 | `other_flows` | Each uncommitted path under another flow's `.claude/flows/<x>/` or `docs/flows/<x>/` that no row's `files` names: that flow's own records, which `clean` ignores. A path some row's `files` names stays in `out_of_lane`. |
+| `elaborating` | Each uncommitted path under `docs/flows/<slug>/`, outside `notes/run/`, that no row's `files` owns, while a plan session overlaps the run: an `elaborate:<id>` or `review` run of `plan.toml`, skipped rows aside, or a plan-family run of `.claude/flows/<slug>/review-v2.toml`, that started before the implement run finished and did not finish before it started. Such a session may write the brief, design and notes beside the run, so `clean` ignores these. |
 | `store_writes` | `{source: "trail", ref, task, field, old, new, actor, at}` per `[[changes]]` row written in the run's window, where `task` is the id of the row carrying `ref`, `null` for a milestone or a removed row. Then `{source: "digest", section}` per section of the store whose digest moved since it was taken: `rows`, `specs`, `milestones` (with the checkpoints), `changes` (the rows written before the window) or `rest`. |
 | `digest` | `matched`, `changed`, or `unrecorded` for a run whose `plan run start` took no digest, which leaves only the trail to answer. |
 
@@ -265,6 +271,14 @@ new one; a `digest` entry alone means a write no audited verb made, found by com
 section with the store's last commit. Any store write of the drain other than resetting a
 dispatched row's `status` moves the digest, so the check runs before the replan.
 
+`--preflight` checks the tree before a run and reads none, so it is never refused for a missing
+run. The lane is every row of the flow whose `agent` is `plan-worker-lite` or `plan-worker-deep`
+and whose `commit` is empty, whatever its milestone, plus the paths granted on those rows'
+unapplied requests. A path under `docs/flows/<slug>/` outside `notes/run/` that no row owns goes
+to `elaborating` while a plan session is open (started, not finished), and to `out_of_lane`
+otherwise. It prints `{ok, out_of_lane, other_flows, elaborating, clean}`, `clean` being `true`
+when `out_of_lane` is empty; `run_id`, `store_writes` and `digest` are left out.
+
 ## `plan emit commit-paths`
 
 The paths one of the drain's two commits stages, called once before each, since the stamp, the
@@ -278,14 +292,19 @@ their skip.
 | `--milestone` | id | The milestone being committed. | required |
 | `--for` | `work` or `flow` | The milestone's work commit, or the flow-store commit after it. Any other value is refused `validation`. | required |
 
-`--for work` prints `{paths, ignored, unmatched}`; `--for flow` prints `{paths, ignored}`. Every key
-is an array, so `--get paths` prints one unquoted path per line.
+`--for work` prints `{paths, ignored, unmatched, untracked_by_folder}`; `--for flow` prints
+`{paths, ignored}`. Every key is an array, so `--get paths` prints one unquoted path per line.
+
+A folder entry in a row's `files` owns every file beneath it: `packages`, `packages/` and
+`./packages` all own `packages/a/b.ts`, and none owns `packagesX/a.ts`. A file entry owns only
+itself.
 
 | Key | Holds |
 |---|---|
-| `paths` | `work`: every changed path, deletions included and spelled as git prints it, that the `files` of a row of the milestone name, matched with `./` and `\` folded. `flow`: every changed path under `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`, `.claude/backlog.toml`, `.claude/inputs.toml`, and each review store a `[[finding_links]]` entry of a row of the milestone names outside `.claude/flows/<slug>/`, each of those three with its `.sha256`, less any path `--for work` prints. |
+| `paths` | `work`: every changed path, deletions included and spelled as git prints it, that an entry in the `files` of a row of the milestone owns, matched with `./`, `\` and repeated or trailing `/` folded. `flow`: every changed path under `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`, `.claude/backlog.toml`, `.claude/inputs.toml`, and each review store a `[[finding_links]]` entry of a row of the milestone names outside `.claude/flows/<slug>/`, each of those three with its `.sha256`, less any path `--for work` prints. |
 | `ignored` | `{path, rule}` per path the ignore rules hide, which no plain status read shows and so no list above holds; `rule` is `<source>:<line>:<pattern>` as `git check-ignore -v` prints it. `work`: the row files of the milestone an ignore rule hides. `flow`: the paths a second status read with `--ignored=matching` over the same directories and stores reports ignored, such as a gate log under the flow's store directory. A tracked path is never hidden. |
-| `unmatched` | `work` only: the row files, normalised, that match no changed path and no ignore rule. |
+| `unmatched` | `work` only: the row files, normalised, that own no changed path and match no ignore rule. A folder entry is matched when any path beneath it changed. |
+| `untracked_by_folder` | `work` only: the untracked paths in `paths` that no file entry names and only a folder entry owns, such as a stray `.env` or scratch file; look at each before staging. |
 
 ## `plan drift`
 

@@ -14,8 +14,9 @@ use super::schema::{
 };
 use super::{schema, store};
 use crate::cli::{
-    PlanContractArgs, PlanDecideArgs, PlanHandoverDoneArgs, PlanHandoverSetArgs, PlanRunFinishArgs,
-    PlanRunSkipArgs, PlanRunStartArgs, ReadIntegrityArgs, WriteIntegrityArgs,
+    PlanContractArgs, PlanDecideArgs, PlanHandoverDoneArgs, PlanHandoverReopenArgs,
+    PlanHandoverSetArgs, PlanRunFinishArgs, PlanRunSkipArgs, PlanRunStartArgs, ReadIntegrityArgs,
+    WriteIntegrityArgs,
 };
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::read_ndjson_source;
@@ -187,7 +188,12 @@ pub(super) fn decide(args: PlanDecideArgs) -> Result<()> {
     let path = store::resolve(&args.target.slug)?;
     let (ids, updated) = store::mutate(&path, &args.integrity, |plan| {
         if args.new {
-            refuse_ided_rows(plan, &rows)?;
+            refuse_ided_rows(&rows, "decision", |id| {
+                plan.decisions
+                    .iter()
+                    .find(|d| d.id == id)
+                    .map(|d| d.decision.clone())
+            })?;
         }
         let mut ids = Vec::with_capacity(rows.len());
         let mut updated = Vec::new();
@@ -204,22 +210,26 @@ pub(super) fn decide(args: PlanDecideArgs) -> Result<()> {
     Ok(())
 }
 
-/// `--new`: a row carrying `id` would update that decision, so the batch is
+/// `--new`: a row carrying `id` would update that record, so the batch is
 /// refused before any row is applied, naming what the row would overwrite.
-fn refuse_ided_rows(plan: &PlanStore, rows: &[(usize, Row)]) -> Result<()> {
+/// `existing` returns the stored record's headline text for an id.
+fn refuse_ided_rows(
+    rows: &[(usize, Row)],
+    noun: &str,
+    existing: impl Fn(&str) -> Option<String>,
+) -> Result<()> {
     for (line, row) in rows {
         let Some(id) = row_id(*line, row)? else {
             continue;
         };
-        let message = match plan.decisions.iter().find(|d| d.id == id) {
-            Some(existing) => format!(
-                "--new refuses a row carrying `id`: `{id}` would overwrite decision {id} \
-                 (\"{}\"); drop `id` to mint a new decision",
-                existing.decision
+        let message = match existing(&id) {
+            Some(text) => format!(
+                "--new refuses a row carrying `id`: `{id}` would overwrite {noun} {id} \
+                 (\"{text}\"); drop `id` to mint a new {noun}"
             ),
             None => format!(
-                "--new refuses a row carrying `id`: no decision `{id}` exists, and ids are \
-                 minted, so a new decision carries no `id`"
+                "--new refuses a row carrying `id`: no {noun} `{id}` exists, and ids are \
+                 minted, so a new {noun} carries no `id`"
             ),
         };
         return Err(row_err(*line, message));
@@ -326,14 +336,27 @@ fn upsert_decision(plan: &mut PlanStore, line: usize, row: &Row) -> Result<Strin
 pub(super) fn contract(args: PlanContractArgs) -> Result<()> {
     let rows = load_rows(&args.ndjson)?;
     let path = store::resolve(&args.target.slug)?;
-    let ids = store::mutate(&path, &args.integrity, |plan| {
-        let mut ids = Vec::with_capacity(rows.len());
-        for (line, row) in &rows {
-            ids.push(upsert_contract(plan, *line, row)?);
+    let (ids, updated) = store::mutate(&path, &args.integrity, |plan| {
+        if args.new {
+            refuse_ided_rows(&rows, "contract", |id| {
+                plan.contracts
+                    .iter()
+                    .find(|c| c.id == id)
+                    .map(|c| c.claim.clone())
+            })?;
         }
-        Ok(ids)
+        let mut ids = Vec::with_capacity(rows.len());
+        let mut updated = Vec::new();
+        for (line, row) in &rows {
+            let id = upsert_contract(plan, *line, row)?;
+            if row_id(*line, row)?.is_some() {
+                updated.push(id.clone());
+            }
+            ids.push(id);
+        }
+        Ok((ids, updated))
     })?;
-    print_ok(json!({"ok": true, "ids": ids}))?;
+    print_ok(json!({"ok": true, "ids": ids, "updated": updated}))?;
     Ok(())
 }
 
@@ -583,14 +606,27 @@ pub(super) fn handover_set(args: PlanHandoverSetArgs) -> Result<()> {
     } else {
         None
     };
-    let ids = store::mutate(&path, &args.integrity, |plan| {
-        let mut ids = Vec::with_capacity(rows.len());
-        for (line, row) in &rows {
-            ids.push(upsert_handover(plan, *line, row, task_ids.as_deref())?);
+    let (ids, updated) = store::mutate(&path, &args.integrity, |plan| {
+        if args.new {
+            refuse_ided_rows(&rows, "handover", |id| {
+                plan.handovers
+                    .iter()
+                    .find(|h| h.id == id)
+                    .map(|h| h.action.clone())
+            })?;
         }
-        Ok(ids)
+        let mut ids = Vec::with_capacity(rows.len());
+        let mut updated = Vec::new();
+        for (line, row) in &rows {
+            let id = upsert_handover(plan, *line, row, task_ids.as_deref())?;
+            if row_id(*line, row)?.is_some() {
+                updated.push(id.clone());
+            }
+            ids.push(id);
+        }
+        Ok((ids, updated))
     })?;
-    print_ok(json!({"ok": true, "ids": ids}))?;
+    print_ok(json!({"ok": true, "ids": ids, "updated": updated}))?;
     Ok(())
 }
 
@@ -701,6 +737,31 @@ pub(super) fn handover_done(args: PlanHandoverDoneArgs) -> Result<()> {
             .find(|h| h.id == args.id)
             .ok_or_else(|| refusal(format!("no handover `{}`", args.id)))?;
         handover.done = true;
+        Ok(())
+    })?;
+    print_ok(json!({"ok": true, "id": args.id}))?;
+    Ok(())
+}
+
+pub(super) fn handover_reopen(args: PlanHandoverReopenArgs) -> Result<()> {
+    let why = args.why.trim();
+    if why.is_empty() {
+        return Err(refusal("`--why` is empty"));
+    }
+    mutate_plan(&args.target.slug, &args.integrity, |plan| {
+        let handover = plan
+            .handovers
+            .iter_mut()
+            .find(|h| h.id == args.id)
+            .ok_or_else(|| refusal(format!("no handover `{}`", args.id)))?;
+        if !handover.done {
+            return Err(refusal(format!(
+                "handover `{}` is not done, so there is nothing to reopen",
+                args.id
+            )));
+        }
+        handover.done = false;
+        handover.note = format!("reopened: {why}");
         Ok(())
     })?;
     print_ok(json!({"ok": true, "id": args.id}))?;

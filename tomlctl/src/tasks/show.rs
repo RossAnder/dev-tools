@@ -10,6 +10,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Result, anyhow};
+use clap::ValueEnum;
 use serde_json::{Map as JsonMap, Value as JsonValue, json};
 
 use super::graph::{Graph, nodes_of};
@@ -18,9 +19,9 @@ use super::schema::{
 };
 use super::store;
 use crate::cli::{ReadIntegrityArgs, ShowPart, TasksTarget};
-use crate::errors::{ErrorKind, TaggedError, tagged_err};
+use crate::errors::{ErrorKind, tagged_err};
 use crate::io::repo_or_cwd_root;
-use crate::output::print_one_or_rows;
+use crate::output;
 
 /// Several distinct rows print a row report, so the output options apply per
 /// row; a row named twice, by id or by ref, prints once, at its first
@@ -35,51 +36,84 @@ pub(crate) fn dispatch(
     let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
     let store = store::load(&path, &integrity)?;
     let ids = resolve_keys(&store, keys)?;
+    let opts = output::opts();
+    let with = with_requested(with, &output::requested_paths(opts));
     let mut seen = BTreeSet::new();
     let rows = ids
         .into_iter()
         .filter(|&id| seen.insert(id))
         .map(|id| show(&store, id, &with))
         .collect::<Result<Vec<_>>>()?;
-    print_one_or_rows(rows).map_err(|e| name_missing_part(e, &with))
+    let satisfied = omit_satisfied(opts.omit.as_deref().unwrap_or_default(), &with);
+    output::print_one_or_rows_satisfied(rows, &satisfied)
 }
 
-/// The `--with` part that prints the top-level field `field`, for the fields
-/// the summary shape leaves out.
-fn part_of(field: &str) -> Option<(ShowPart, &'static str)> {
+/// The part that prints the top-level field `field`. `id` is on every shape
+/// and the trailing `import_override` / `backlog` keys on every part, so
+/// neither has one.
+fn part_of(field: &str) -> Option<ShowPart> {
     Some(match field {
-        "spec" => (ShowPart::Spec, "spec"),
-        "action" | "detail" | "acceptance" => (ShowPart::Body, "body"),
-        "file_notes" | "new_files" | "deleted_files" => (ShowPart::Files, "files"),
-        "deps" => (ShowPart::Deps, "deps"),
-        "dependents" => (ShowPart::Dependents, "dependents"),
-        "absent" => (ShowPart::Absent, "absent"),
+        "ref" | "title" | "effort" | "status" | "checkpoint" | "files" | "needs" | "coupling" => {
+            ShowPart::Summary
+        }
+        "spec" => ShowPart::Spec,
+        "action" | "detail" | "acceptance" => ShowPart::Body,
+        "file_notes" | "new_files" | "deleted_files" => ShowPart::Files,
+        "deps" => ShowPart::Deps,
+        "dependents" => ShowPart::Dependents,
+        "absent" => ShowPart::Absent,
         _ => return None,
     })
 }
 
-/// An output path refused as matching no field, when its first segment is a
-/// field of a part `with` leaves out, gains the flag that adds it.
-fn name_missing_part(err: anyhow::Error, with: &[ShowPart]) -> anyhow::Error {
-    let Some(tagged) = err.downcast_ref::<TaggedError>() else {
-        return err;
-    };
-    let mut quoted = tagged.message.split('`');
-    let path = match (quoted.next(), quoted.next(), quoted.next()) {
-        (Some(_), Some(path), Some(rest)) if rest.starts_with(" matches no field") => path,
-        _ => return err,
-    };
-    let field = path.split('.').next().unwrap_or(path);
+/// Whether `parts` prints `field`; an empty `parts` is the summary shape, and
+/// `files` is printed by the files part as well as the summary.
+fn prints(parts: &[ShowPart], field: &str) -> bool {
+    let shows = |part| (part == ShowPart::Summary && parts.is_empty()) || parts.contains(&part);
     match part_of(field) {
-        Some((part, name)) if !with.contains(&part) => anyhow::Error::new(TaggedError {
-            message: format!(
-                "{}; `{field}` is printed only with `--with {name}`",
-                tagged.message
-            ),
-            ..tagged.clone()
-        }),
-        _ => err,
+        None => true,
+        Some(_) if field == "files" && parts.contains(&ShowPart::Files) => true,
+        Some(part) => shows(part),
     }
+}
+
+/// `with` plus the part of every requested path it does not print, and the
+/// summary too when `with` was empty, so adding a part keeps the default shape.
+fn with_requested(mut with: Vec<ShowPart>, paths: &[String]) -> Vec<ShowPart> {
+    for path in paths {
+        let field = path.split('.').next().unwrap_or(path);
+        if prints(&with, field) {
+            continue;
+        }
+        if let Some(part) = part_of(field) {
+            if with.is_empty() {
+                with.push(ShowPart::Summary);
+            }
+            if !with.contains(&part) {
+                with.push(part);
+            }
+        }
+    }
+    with
+}
+
+/// The `--omit` paths that name a section, or a field of a part `with` does
+/// not print: dropping either leaves nothing to drop, so neither is refused.
+fn omit_satisfied(omit: &[String], with: &[ShowPart]) -> Vec<String> {
+    omit.iter()
+        .filter(|path| {
+            let field = path.split('.').next().unwrap_or(path);
+            is_part_name(path) || !prints(with, field)
+        })
+        .cloned()
+        .collect()
+}
+
+fn is_part_name(name: &str) -> bool {
+    ShowPart::value_variants()
+        .iter()
+        .filter_map(ValueEnum::to_possible_value)
+        .any(|value| value.matches(name, false))
 }
 
 /// An all-digit key is an id, left for [`show`] to find; any other key is a
@@ -689,6 +723,40 @@ mod tests {
             let plain = show(&store, 12, &[ShowPart::Body]).expect("task 12 shows");
             assert!(plain.get("absent").is_none(), "{plain}");
         });
+    }
+
+    #[test]
+    fn a_requested_path_adds_the_part_that_prints_it() {
+        let paths = |list: &[&str]| -> Vec<String> { list.iter().map(|p| p.to_string()).collect() };
+        assert_eq!(
+            with_requested(Vec::new(), &paths(&["id", "detail"])),
+            vec![ShowPart::Summary, ShowPart::Body]
+        );
+        assert!(with_requested(Vec::new(), &paths(&["status", "files"])).is_empty());
+        assert_eq!(
+            with_requested(vec![ShowPart::Body], &paths(&["status"])),
+            vec![ShowPart::Body, ShowPart::Summary]
+        );
+        assert_eq!(
+            with_requested(vec![ShowPart::Files], &paths(&["files", "spec.outcome"])),
+            vec![ShowPart::Files, ShowPart::Spec]
+        );
+    }
+
+    #[test]
+    fn an_omit_of_a_section_or_an_unprinted_field_is_satisfied() {
+        let omit: Vec<String> = ["body", "detail", "status", "spec.outcome"]
+            .iter()
+            .map(|p| p.to_string())
+            .collect();
+        assert_eq!(
+            omit_satisfied(&omit, &[]),
+            vec!["body", "detail", "spec.outcome"]
+        );
+        assert_eq!(
+            omit_satisfied(&omit, &[ShowPart::Body, ShowPart::Spec]),
+            vec!["body", "status"]
+        );
     }
 
     #[test]
