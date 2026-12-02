@@ -48,8 +48,10 @@ consumes = "fetch"
 ```
 
 ```bash
-tomlctl plan contract --slug <slug> --ndjson <scratch>/contract.toml
+tomlctl plan contract --slug <slug> --ndjson <scratch>/contract.toml --new
 ```
+
+`--new` refuses a row that carries an id, as for `plan decide`, so a contract is never overwritten.
 
 **Milestones.** Every task belongs to a milestone, and Write cannot name one that does not exist yet, so add them here. A gate is a command that must pass at the milestone's drain, such as the touched crate's test suite.
 
@@ -98,8 +100,10 @@ source_task = 3
 ```
 
 ```bash
-tomlctl plan handover set --slug <slug> --ndjson <scratch>/handover.toml
+tomlctl plan handover set --slug <slug> --ndjson <scratch>/handover.toml --new
 ```
+
+`--new` refuses a row that carries an id, so a handover is never overwritten.
 
 Landing work an agent can perform goes to its home, never to a handover: an edit is a task, an install, link or deploy is an external gate on the last milestone, and a success criterion is a task's `accept` check. No handover is the expected case.
 

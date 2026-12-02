@@ -143,6 +143,8 @@ A v2 plan lives in records, not one markdown file, so a row names its record in 
 
 `PRIOR` is the slice's earlier findings (`review list --in <slice entry> --for finder`, once per entry of the slice). When a finding you would raise is the same fault as a prior row — same file and symbol, or same file within 10 lines — set `same_as` to that row's id. `same_as` must name such a candidate or the row is refused. The verifier confirms or strikes the identity; `review resolve` then decides whether it is a repeat, a regression or a reopening. A missed `same_as` costs a duplicate, not a lost finding.
 
+An advisory duplicate takes no verdict, since `review verdict` refuses every advisory: an advisory whose `same_as` names a prior row follows its target, and `review resolve` settles it from the target's status alone, a repeat wherever the target is not dismissed, deferred, parked or backlogged, and suppressed where it is.
+
 A prior row that is dismissed, deferred, parked or refuted is not raised again unless you have new evidence, which you put in `evidence`. A new row whose `same_as` names a dismissed, deferred or parked finding is merged into it and counted as suppressed.
 
 ## Never a finding

@@ -53,10 +53,10 @@ Never run a gate in this conversation, to corroborate a result or for any other 
 | `fail` | Failed; the agent went on to the commands after it |
 | `timeout` | Ran past its budget; says nothing about the code |
 
-**Record the gate run** as soon as the agent returns, before you act on it. Write the agent's returned text, unchanged and whole, with the Write tool to `<scratch>/implement-<id>-<n>-gate.txt`, and pass it as `--blocks`; never retype a block into a record file:
+**Record the gate run** as soon as the agent returns, before you act on it. The verification agent writes its own blocks file, `<run_dir>/blocks.txt`, copying each command and exit from the run directory; pass that file as `--blocks` and never copy the agent's reply text or retype a block into a record file. A blocks file the verb refuses names its line: send it back to the verification agent, never to a hand edit.
 
 ```bash
-tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --blocks <scratch>/implement-<id>-<n>-gate.txt
+tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --blocks <run_dir>/blocks.txt
 ```
 
 The verb parses each pass line and each block into one row: a pass stores exit `0`, and a block's full failed ids come from the `<log>.ids` file beside its log when the agent left one, so an id past the twentieth or one holding a space is kept. Text that yields no row is refused with `kind=validation`; the format it reads is in [plan-run.md](../../tomlctl/references/plan-run.md), section "Reading the verification agent's text".

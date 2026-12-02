@@ -460,6 +460,44 @@ test('implement-v2-milestone: two tasks sharing a file are never in flight toget
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
 })
 
+test('implement-v2-milestone: a folder task and a task holding a file under it are never in flight together', async () => {
+  const rt = runtime(null, { deferred: true })
+  // The folder is spelled with a trailing slash, a leading ./ and another case.
+  const done = rt.run('implement-v2-milestone', milestoneArgs([
+    task(1, ['./Packages/']),
+    task(2, ['packages/a.ts']),
+    task(3, ['packagesX/b.ts']),
+  ]))
+  const overlap = () => assert.ok(!(inFlight(rt).includes(1) && inFlight(rt).includes(2)), 'tasks 1 and 2 overlap')
+  await tick()
+  overlap()
+  assert.deepEqual(started(rt), [1, 3])
+  await finish(rt, 1)
+  overlap()
+  assert.deepEqual(inFlight(rt).sort(), [2, 3])
+  await finish(rt, 2)
+  await finish(rt, 3)
+  const out = await done
+  assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
+})
+
+test('implement-v2-milestone: a file task holds back a later folder task over it', async () => {
+  const rt = runtime(null, { deferred: true })
+  const done = rt.run('implement-v2-milestone', milestoneArgs([
+    task(1, ['packages/a.ts']),
+    task(2, ['packages']),
+    task(3, ['packagesX']),
+  ]))
+  await tick()
+  assert.deepEqual(started(rt), [1, 3])
+  await finish(rt, 1)
+  assert.deepEqual(inFlight(rt).sort(), [2, 3])
+  await finish(rt, 3)
+  await finish(rt, 2)
+  const out = await done
+  assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
+})
+
 test('implement-v2-milestone: needs_files reaches the index', async () => {
   const rt = runtime((prompt, opts) => {
     const id = Number(opts.label.match(/^task (\d+) /)[1])

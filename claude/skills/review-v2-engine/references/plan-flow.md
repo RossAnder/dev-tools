@@ -32,10 +32,10 @@ The engine's role rules hold throughout: read digests and projections, never row
 1. The installed binary must carry the apply verb:
 
    ```bash
-   tomlctl capabilities --get features
+   tomlctl capabilities --require review_apply,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_addressed,review_digest_with,capabilities_require,tasks_show_ref
    ```
 
-   Stop when `review_apply`, `review_run_head`, `review_run_show`, `review_ruled_out`, `review_same_as_link`, `review_blocked_on`, `review_settle`, `review_triage_answer`, `review_addressed` or `review_digest_with` is absent, naming `cargo install --path tomlctl` in the dev-tools checkout and a restart.
+   Exit 1 or 2 means a stale binary: print the error, name `cargo install --path tomlctl` in the dev-tools checkout and a restart, and stop.
 2. Bind `<slug>`. `/plan-v2` has it already. `/review-plan-v2` takes it from the envelope its engine stage 0 built.
 3. Skip the engine's stage 0 steps 4 and 6. Step 4's `review sync-v1` reads v1 ledgers, and the plan family never exports to one. Step 6's task import is refused on a v2 flow. Step 5's listing of parked advisory and open blocked findings still runs.
 4. Read where the plan stands:
@@ -410,6 +410,7 @@ When `plan.toml` holds an `[[approval]]` (stage `approved`, `running` or `done`)
 - Section 7's mechanical and cited rows are asked like user-tier rows, in the same `AskUserQuestion` batches. The question names the tier, so the user sees which edits the tool would have made alone. Accepted ids are applied with `--user-accepted`; vetoed ones are dismissed. `review stats --plan-outcomes` counts every dismissed tiered row other than `advisory` as a veto once its run started after the first approval; before it, only a dismissed user-tier row is one.
 - Task rows, specs and milestones are written through the audited path on an approved plan, so each edit also leaves a `[[changes]]` row.
 - An applied edit to `brief.md` changes the brief the approval recorded. `plan stage` then reports `plan/brief-changed`, and its `next` names `plan approve --amend --review ran`. Tell the user the amend is theirs to run.
+- The brief and design edits `review apply` wrote are committed before the turn ends: with the amend's commit, or on their own when no amend follows, so the next `/implement-v2` pre-flight does not find them out of lane.
 - An edit to a `spec.accept` entry is re-probed by section 8 as before.
 
 `/plan-v2` does not reach this section, since its Review step runs before approval. `/review-plan-v2` reaches it on any flow it reviews after approval.

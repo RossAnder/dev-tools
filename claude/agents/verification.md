@@ -75,9 +75,54 @@ EXTRACT_EOF
 cat > "$D/ids_regex.sh" <<'IDS_REGEX_EOF'
 awk 'BEGIN{b=sprintf("%c",92)} {gsub(/ > /, " "); o=""; for(i=1;i<=length($0);i++){c=substr($0,i,1); if(index("[].*^$+?(){}|",c) || c==b) c=b c; o=o c} printf "%s%s", (NR>1?"|":""), o} END{print ""}' "$1"
 IDS_REGEX_EOF
+cat > "$D/entry.sh" <<'ENTRY_EOF'
+D=$(dirname "$0"); N=$1; O=$2; shift 2
+E=; U=; L="$D/c$N.log"; R=; X=
+while [ $# -gt 0 ]; do case $1 in
+  --exit) E=$2; shift 2;;
+  --duration) U=$2; shift 2;;
+  --log) L=$2; shift 2;;
+  --retried) R=1; shift;;
+  --rerun) X=1; shift;;
+  *) echo "entry.sh: unknown argument: $1" >&2; exit 2;;
+esac; done
+F="${L%.log}.exit"
+[ -n "$E" ] || E=$(sed -n 's/.*EXIT=\([0-9]*\).*/\1/p' "$F" 2>/dev/null)
+[ -n "$U" ] || U=$(sed -n 's/.*DUR=\([0-9]*\).*/\1/p' "$F" 2>/dev/null)
+E=${E:-none}; U=${U:-0}
+clean() { if command -v iconv >/dev/null 2>&1; then iconv -c -f UTF-8 -t UTF-8; else tr -cd '\11\12\15\40-\176'; fi; }
+C=$(cat "$D/c$N.sh")
+XO=$(bash "$D/extract.sh" "$L")
+xf() { printf '%s\n' "$XO" | sed -n "s/^$1: //p" | head -n 1; }
+S=$(xf SUMMARY | clean); FC=$(xf FAILED_COUNT); FI=$(xf FAILED_IDS); FI=${FI% }
+{
+[ -s "$D/blocks.txt" ] && echo
+if [ "$O" = pass ]; then
+  printf 'outcome: pass | command: %s | duration: %s | summary: %s | log: %s%s\n' "$C" "$U" "$S" "$L" "${R:+ | retried: transient}"
+else
+  printf 'command: %s\noutcome: %s\nexit: %s\nduration_s: %s\nlog: %s\nsummary: %s\n' "$C" "$O" "$E" "$U" "$L" "$S"
+  if [ "${FC:-0}" -gt 0 ]; then M=; [ "$FC" -gt 20 ] && M=" (+$((FC - 20)) more)"; printf 'failed_ids: %s%s\n' "$FI" "$M"; fi
+  [ -n "$R" ] && echo 'retried: transient'
+  if [ -n "$X" ]; then
+    RE=$(sed -n 's/.*EXIT=\([0-9]*\).*/\1/p' "$D/c${N}r.exit" 2>/dev/null)
+    RS=$(bash "$D/extract.sh" "$D/c${N}r.log" | sed -n 's/^SUMMARY: //p' | head -n 1 | clean)
+    printf 'rerun: %s → exit %s; %s\n' "$(cat "$D/c${N}r.sh")" "${RE:-none}" "$RS"
+  fi
+  case $O in fail|timeout) echo 'tail:'; printf '%s\n' "$XO" | awk 'f; /^--- tail ---$/{f=1}' | clean;; esac
+fi
+} >> "$D/blocks.txt"
+ENTRY_EOF
+: > "$D/blocks.txt"
 ```
 
 The first line it prints is the scratch directory, `<D>` below. Shell state does not survive between Bash calls, so write `<D>` out literally in every later call. A `TIMEOUT_BIN=` line names the timeout binary, `<T>` below; when no such line prints there is none. `<D>` is the only place you write.
+
+`entry.sh` appends one command's entry to `<D>/blocks.txt` in the Output format below, building it from the command's own files: the command byte for byte from `cN.sh`, `exit:` and the duration from `cN.exit`, the log path `cN.log`, and the summary, failed ids and tail from `extract.sh` run on that log. Never write an entry into `blocks.txt` any other way, except the two the Procedure spells out. Its flags override those sources:
+
+- `--exit <code|none>` and `--duration <s>` — for a timeout or a launch failure, which leave no `cN.exit`: `--exit none --duration <B>`.
+- `--log <path>` — after a Step 3.4.1 retry, `<D>/cNt.log`; the exit and duration then come from `cNt.exit` beside it, and the summary, ids and tail from that log.
+- `--retried` — adds `retried: transient`.
+- `--rerun` — after a Step 3.4.2 rerun, adds the `rerun:` line from `cNr.sh`, `cNr.exit` and `cNr.log`.
 
 **Step 1 — run command N** (N = 1, 2, 3 … in list order; `<B>` = its budget). Copy the code below flush-left: the closing `VERIFY_CMD_EOF` must start its line, or the heredoc never ends.
 
@@ -87,7 +132,7 @@ The first line it prints is the scratch directory, `<D>` below. Shell state does
 cat > '<D>/cN.sh' <<'VERIFY_CMD_EOF'
 <the command, byte-for-byte>
 VERIFY_CMD_EOF
-SECONDS=0; <T> <B> bash '<D>/cN.sh' </dev/null >'<D>/cN.log' 2>&1; echo "EXIT=$? DUR=$SECONDS"
+SECONDS=0; <T> <B> bash '<D>/cN.sh' </dev/null >'<D>/cN.log' 2>&1; echo "EXIT=$? DUR=$SECONDS" >'<D>/cN.exit'; cat '<D>/cN.exit'
 ```
 
 *Step 1b — otherwise.* Launch detached; with no `<T>`, drop `<T> <B> ` from the launch, and the poll count below is the budget:
@@ -137,15 +182,23 @@ for i in $(seq 80); do [ -f '<D>/cN.exit' ] && break; sleep 2; done; cat '<D>/cN
    1. **Transient.** If `transient:` was supplied and `grep -Eq '<pattern>' '<D>/cN.log'` matches any pattern, rerun this command once through Steps 1–3 as `cNt` (files `cNt.sh`, `cNt.log`) and take its outcome instead. Report `retried: transient`. Never a second time.
    2. **Narrow rerun.** If the command has a `rerun:` and `FAILED_COUNT` is 1 to 10, replace `{ids}` with every line of the classified log's `.ids` file (`<D>/cN.log.ids`, or `<D>/cNt.log.ids` after a transient retry), each in single quotes, space-separated. Replace `{ids_regex}` with the one line `bash '<D>/ids_regex.sh' '<that .ids file>'` prints, in single quotes: each id with its ` > ` separators turned to single spaces and every regex metacharacter backslash-escaped, the ids joined with `|`. Skip this step if an id contains `'`. Run the result through Steps 1–2 as `cNr`, same budget. Its `EXIT=0` with `PASSED_ANY: yes` → `flaky`; anything else stays `fail`.
 
-**Step 4 — report** the command's pass line or block (see Output). For a `flaky` outcome, also emit one line per flaked id, at most five:
+**Step 4 — record** the command's entry: `bash '<D>/entry.sh' N <outcome>`, adding the flags Step 0 lists for what Steps 1–3 did (`--exit none --duration <B>` after no `EXIT=` line, `--log '<D>/cNt.log' --retried` after a transient retry, `--rerun` after a narrow rerun). For a `flaky` outcome, also note one line per flaked id, at most five, for the reply only, never `blocks.txt`:
 
 ```
 TANGENTIAL: flaky-test | <id> | failed under <the command>, passed on <narrow rerun | runner retry> | intermittent failure in a verification gate
 ```
 
-**Step 5 — continue or stop.** `pass` or `flaky` → the next command. `fail` or `timeout` → stop, and end with a `not_run:` line listing the remaining commands in list order. Under `keep_going: true` every outcome goes on to the next command, and there is no `not_run:` line.
+**Step 5 — continue or stop.** `pass` or `flaky` → the next command. `fail` or `timeout` → stop, and append a `not_run:` line listing the remaining commands in list order, each as supplied, separated by `; `, copied flush-left:
 
-After the last command, end. Do not summarise across commands.
+```bash
+cat >> '<D>/blocks.txt' <<'NOT_RUN_EOF'
+not_run: <the remaining commands>
+NOT_RUN_EOF
+```
+
+Under `keep_going: true` every outcome goes on to the next command, and there is no `not_run:` line.
+
+**Step 6 — reply.** Run `cat '<D>/blocks.txt'` and reply with its output exactly, then the `TANGENTIAL:` lines Step 4 noted. Do not summarise across commands.
 
 ## Hard rules
 
@@ -158,19 +211,22 @@ After the last command, end. Do not summarise across commands.
 - ALWAYS report every command you actually ran, in list order: one pass line for each `pass`, including passes that preceded a failure, and one block for each other outcome. Eliding a successful command's line from the output is a contract violation. The orchestrator depends on the per-command record to know which commands ran clean vs short-circuited.
 - Do NOT mutate the working tree — no stashing, resetting, cleaning, discarding uncommitted work, deleting refs or branches, or rewriting history — even when a failure "would obviously be fixed by stashing." Your contract is run-and-report; whether a failure needs working-tree intervention is the orchestrator's call, not yours. Surface it via the normal `outcome: fail` + `tail:` block and stop. (The same rule binds the implement agents — see the `forbidden-working-tree-ops` block in `claude/agents/implement-{deep,lite}.md`.)
 
-  If a command supplied in `commands:` is itself such a mutation, refuse it as that command's outcome rather than running it:
+  If a command supplied in `commands:` is itself such a mutation, refuse it as that command's outcome rather than running it, appending its block to `blocks.txt` with the command written as supplied, copied flush-left, then go on as Step 5 says for a `fail`:
 
-  ```
-  command: git reset --hard HEAD~1
+  ```bash
+  { [ -s '<D>/blocks.txt' ] && echo; cat <<'REFUSED_EOF'
+  command: <the command, byte-for-byte>
   outcome: fail
   exit: none
   tail:
   refused — verification agent cannot mutate the working tree. Returning to orchestrator.
+  REFUSED_EOF
+  } >> '<D>/blocks.txt'
   ```
 
 ## Output
 
-One entry per attempted command, in list order. `command:` is the command as supplied, not the wrapper.
+`<D>/blocks.txt` holds one entry per attempted command, in list order, as `entry.sh` writes it; your reply is that file's text followed by any `TANGENTIAL:` lines. `command:` is the command as supplied, not the wrapper.
 
 A `pass` is one line:
 
@@ -182,6 +238,7 @@ Every pass line ends with its `log:`, so a caller that records each command's lo
 
 A `fail`, `timeout` or `flaky` is a block, fields in this order:
 
+- `command:` — the command as supplied; always the block's first line.
 - `outcome:` — `pass`, `fail`, `timeout` or `flaky`.
 - `exit:` — the `EXIT=` value, or `none`.
 - `duration_s:` — the `DUR=` value, or the budget when there was no `EXIT=` line.
@@ -207,7 +264,6 @@ log: /tmp/tmp.k3Xq/c2.log
 summary: Summary [ 410.2s] 812 tests run: 811 passed, 1 failed, 3 skipped
 failed_ids: store::tests::lock_contention
 rerun: cargo nextest run --manifest-path app/Cargo.toml --no-fail-fast -j 1 -- --exact 'store::tests::lock_contention' → exit 0; Summary [ 1.1s] 1 test run: 1 passed, 3 skipped
-TANGENTIAL: flaky-test | store::tests::lock_contention | failed under cargo nextest run --manifest-path app/Cargo.toml --no-fail-fast, passed on narrow rerun | intermittent failure in a verification gate
 
 command: cargo clippy --manifest-path app/Cargo.toml --all-targets
 outcome: fail
@@ -220,6 +276,7 @@ error[E0308]: mismatched types
   --> src/foo.rs:42:13
 ... (last 20 lines max)
 not_run: cargo audit --file app/Cargo.lock
+TANGENTIAL: flaky-test | store::tests::lock_contention | failed under cargo nextest run --manifest-path app/Cargo.toml --no-fail-fast, passed on narrow rerun | intermittent failure in a verification gate
 ```
 
 **Every command MUST appear** — the pass line and the flaky block above the fail block. Eliding one is a contract violation.

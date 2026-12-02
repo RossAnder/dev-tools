@@ -36,8 +36,10 @@ source_task = 7
 ```
 
 ```bash
-tomlctl plan handover set --slug <slug> --ndjson <scratch>/implement-<id>-<round>-handover.toml
+tomlctl plan handover set --slug <slug> --new --ndjson <scratch>/implement-<id>-<round>-handover.toml
 ```
+
+`--new` refuses a row carrying an `id`, so a new handover never overwrites one already recorded; to change a recorded handover, stage a row naming its `id` and call without `--new`.
 
 `reason` is one of `restart`, `permissions`, `attended`, `observe`, `credentials` and `external`, whose meanings are in [plan.md](../../tomlctl/references/plan.md), section "`plan handover set`"; a proposal none of them fits is not human-only. `action`, `when` and `done_when` must each stand without the plan beside them, and `source_task` is the proposing task. `plan check` reports an undone handover missing any of them as an error, which the next invocation's pre-flight stops on.
 
@@ -51,18 +53,25 @@ A handover proposed in the note but empty in the index, or the other way round, 
 
 Run this when the gate has passed, when the user accepted its last round (a `[[gate_accept]]` row of kind `accept` for the milestone and that round, by [gate.md](gate.md), step 7's "Past the last round"; a `base` row alone never counts), or when the milestone has no gate, and, for a milestone with `ui_states`, once its visual pass has passed or the user accepted its failed last round, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report prints it under `gate:` ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
 
-**Stage exactly the milestone's work.** One call lists it, one unquoted path per line: every changed path, deletions included, that the `files` of a row of the milestone name, wherever it lives, under the flow's own directories too. Stage exactly those paths and commit with the same pathspec, so nothing else already in the index rides along:
+**Stage exactly the milestone's work.** The list holds every changed path, deletions included, that an entry in the `files` of a row of the milestone owns, wherever it lives, under the flow's own directories too; a folder entry owns every file beneath it. Read the whole result once before staging:
 
 ```bash
-tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths
-git add -- <path> <path>
-git commit -m "<message>" -- <path> <path>
+tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work
 ```
 
-Never `git add -A`, `git add .` or `commit -a`. A deleted file in the list is staged as a deletion by the same `git add`. The same call without `--get` prints two more lists, read once before staging:
-
+- `untracked_by_folder`: untracked paths that reached the list only through a folder entry, such as a stray `.env` or a scratch file. Look at each: one that is the work's own output is staged with the rest; any other stays out of the commit, its line removed from the path file below, and the report says so with one `reconcile` line per path, `needs_person` left out.
 - `unmatched`: row files that match no changed path and no ignore rule. Nothing to stage: the row named a file it left unchanged, or one an earlier commit already holds.
-- `ignored`: `{path, rule}` for each row file the repository's ignore rules hide. Stage none of them and never `git add -f`: the ignore rules are the repository's. Put one `reconcile` entry per path in the report ([report.md](report.md)), quoting the rule, with `needs_person = true`, so the user can add an exception or accept that the file stays local.
+- `ignored`: `{path, rule}` for each row file the repository's ignore rules hide. Stage none of them and never `git add -f`: the ignore rules are the repository's. The report's record call builds one `reconcile` line per path itself ([report.md](report.md)), so the user can add an exception or accept that the file stays local.
+
+Then write the list to a path file, one unquoted path per line, and stage exactly those paths and commit with the same file as pathspec, so nothing else already in the index rides along and a folder's thousand files never meet the command-line limit:
+
+```bash
+tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths > <scratch>/implement-<id>-work-paths.txt
+git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-work-paths.txt
+git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-work-paths.txt
+```
+
+Remove an `untracked_by_folder` path you leave out from that file with the Edit tool before the `git add`. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
 
 **The message** comes from the `commit-conventions` skill, applied to the staged tree. Draft it there; never write one directly.
 
@@ -86,12 +95,12 @@ When the milestone holds an apply row, reconcile its findings here too, by [appl
 **The flow-store commit.** The stores, the run's notes, the gate logs, the backlog and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too. When the Next rule below ends the invocation at this milestone, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then list its paths in a second call, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
 
 ```bash
-tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow --get paths
-git add -- <each path that printed> <each reference file step 8 wrote>
-git commit -m "<message>" -- <each path that printed> <each reference file step 8 wrote>
+tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow --get paths > <scratch>/implement-<id>-flow-paths.txt
+git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
+git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
 ```
 
-The verb never prints `docs/references/`, so stage each reference file step 8 promoted into explicitly, beside the printed paths, as above. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, and each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The same call without `--get` prints `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; put one `reconcile` entry per path in the report, quoting `rule`, with `needs_person = true`, so the user can add an exception or accept that the record stays local. When the report is recorded here, read `ignored` with one call before recording it, so those entries land in it, and take `paths` from a call made after. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
+The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, and each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The same call without `--get` prints `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
 
 ### Stamping on re-entry
 

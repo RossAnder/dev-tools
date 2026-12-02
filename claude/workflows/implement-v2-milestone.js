@@ -160,6 +160,17 @@ const notePath = (id) => `docs/flows/${a.slug}/notes/run/task-${id}.md`
 // one file on a case-insensitive filesystem are one file.
 const fileKey = (f) => f.replace(/\\/g, '/').toLowerCase()
 
+// A `files` entry owns itself and every path beneath it on a `/` boundary, so
+// a folder entry claims what is under it. This is tomlctl's ownership rule,
+// with empty and `.` segments dropped and case folded.
+const ownerKey = (f) => {
+  const key = fileKey(f)
+  const joined = key.split('/').filter((s) => s !== '' && s !== '.').join('/')
+  return key.startsWith('/') ? `/${joined}` : joined
+}
+const owns = (entry, path) => entry !== '' && (path === entry || path.startsWith(`${entry}/`))
+const overlaps = (a, b) => owns(a, b) || owns(b, a)
+
 const workerPrompt = (t, siblings) => `slug: ${a.slug}
 task: ${t.id}
 agent: ${WORKERS[t.executor].agentType}
@@ -262,8 +273,9 @@ const settleBlocked = () => {
 
 // id -> { t, run }, where `run` resolves to { t, ret } and never rejects.
 const inFlight = new Map()
-// File keys of the in-flight tasks; no two in-flight tasks share one.
-const held = new Set()
+// Owner keys of the in-flight tasks, one entry per held file; no two in-flight
+// tasks hold overlapping keys.
+const held = []
 
 const COMPILE_CAP = a.max_compile_parallel === undefined ? a.max_parallel : a.max_compile_parallel
 const compiles = (t) => t.files.some((f) => /(\.rs|(^|\/)cargo\.toml)$/.test(fileKey(f)))
@@ -275,12 +287,12 @@ const buildingInFlight = () => [...inFlight.values()].some((r) => builds(r.t))
 const isDone = (id) => results.has(id) && results.get(id).status === 'done'
 const buildWaiting = () => pending.some((t) => builds(t) && gates(t).every(isDone))
 const canStart = (t) => gates(t).every(isDone)
-  && !t.files.some((f) => held.has(fileKey(f)))
+  && !t.files.some((f) => held.some((h) => overlaps(ownerKey(f), h)))
   && (!compiles(t) || compilingInFlight() < COMPILE_CAP)
   && (builds(t) ? inFlight.size === 0 : !buildingInFlight() && !buildWaiting())
 
 const start = (t) => {
-  t.files.forEach((f) => held.add(fileKey(f)))
+  t.files.forEach((f) => held.push(ownerKey(f)))
   pending = pending.filter((p) => p.id !== t.id)
   const siblings = [...pending, ...[...inFlight.values()].map((r) => r.t)].flatMap((s) => s.files)
   log(`pool: task ${t.id} started`)
@@ -308,7 +320,7 @@ while (pending.length || inFlight.size) {
   }
   const { t, ret } = await Promise.race([...inFlight.values()].map((r) => r.run))
   inFlight.delete(t.id)
-  t.files.forEach((f) => held.delete(fileKey(f)))
+  t.files.forEach((f) => held.splice(held.indexOf(ownerKey(f)), 1))
   results.set(t.id, toEntry(t, ret))
   settleBlocked()
 }
