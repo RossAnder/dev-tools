@@ -13,12 +13,14 @@ use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
+use super::fmt::row_tokens;
 use super::items::Drawn;
 use super::table::{Row, draw_rows};
 use super::{Place, place, text_width, truncate};
 use crate::app::App;
 use crate::model::TaskStatus;
-use crate::plan_state::{PlanRow, PlanState, Section};
+use crate::plan_state::{PlanRow, PlanState, Record, Section};
+use crate::rollup::RowKind;
 use crate::surface::VisibleRow;
 use crate::theme::Theme;
 
@@ -38,7 +40,22 @@ enum Entry<'a> {
     Heading(&'a str, usize),
     /// The line under the heading of a section with no rows.
     Empty,
+    /// A Cost subheading: the rows under it partition the agents one way.
+    Sub(&'static str),
     Item(&'a PlanRow),
+}
+
+/// The Cost subheading a row falls under; none for the total.
+fn cost_group(row: &PlanRow) -> Option<&'static str> {
+    match &row.record {
+        Record::Cost(cost) => match cost.kind {
+            RowKind::Total => None,
+            RowKind::Milestone(_) => Some("by milestone"),
+            RowKind::Executor(_) => Some("by executor"),
+            RowKind::Other(_) => Some("other"),
+        },
+        _ => None,
+    }
 }
 
 /// `now` dates the flashes.
@@ -82,6 +99,10 @@ fn render_at(buf: &mut Buffer, area: Rect, app: &App, now: Instant) -> Drawn {
                 theme.group_header,
             ))),
             Entry::Empty => Row::plain(Line::from(Span::styled("  none", theme.secondary))),
+            Entry::Sub(label) => Row::plain(Line::from(Span::styled(
+                format!("  {label}"),
+                theme.secondary,
+            ))),
             Entry::Item(row) => {
                 let is_cursor = cursor == Some(row.id.as_str());
                 let columns = widths.get(&row.section).map_or(&[][..], Vec::as_slice);
@@ -104,10 +125,12 @@ fn render_at(buf: &mut Buffer, area: Rect, app: &App, now: Instant) -> Drawn {
     }
 }
 
-/// The visible order with an `Empty` line under each heading whose section has no rows.
+/// The visible order with an `Empty` line under each heading whose section has no rows,
+/// and a subheading wherever the Cost rows change group.
 fn entries(state: &PlanState) -> Vec<Entry<'_>> {
     let visible = state.visible();
     let mut out = Vec::with_capacity(visible.len());
+    let mut group = None;
     for entry in &visible {
         match entry {
             VisibleRow::Header { label, count } => {
@@ -123,6 +146,13 @@ fn entries(state: &PlanState) -> Vec<Entry<'_>> {
             }
             VisibleRow::Item(id) => {
                 if let Some(row) = state.row(id) {
+                    let sub = cost_group(row);
+                    if let Some(label) = sub
+                        && sub != group
+                    {
+                        out.push(Entry::Sub(label));
+                    }
+                    group = sub;
                     out.push(Entry::Item(row));
                 }
             }
@@ -179,7 +209,11 @@ fn row_line(
             let pad = w.saturating_sub(text_width(&cut));
             format!("{cut}{}", " ".repeat(pad))
         } else {
-            truncate(cell, width.saturating_sub(used + 1))
+            let room = width.saturating_sub(used + 1);
+            match &row.record {
+                Record::Cost(cost) => truncate(&row_tokens(cost, room), room),
+                _ => truncate(cell, room),
+            }
         };
         used += text_width(&text);
         spans.push(Span::styled(text, cell_style(theme, row, at, is_cursor)));
@@ -263,7 +297,7 @@ mod tests {
                 "implement:B",
                 "bind-the-keys",
                 "Returned warnings",
-                "other: implement-lite",
+                "implement-lite",
                 "gate probe",
             ] {
                 row_of(&rows, needle);
@@ -300,6 +334,29 @@ mod tests {
         assert!(rows[at].starts_with("▸ B"), "{:?}", rows[at]);
         assert!(drawn.scroll > 0, "the list scrolled to the cursor");
         assert_eq!(drawn.page, 8);
+    }
+
+    #[test]
+    fn cost_rows_sit_under_a_total_and_one_subheading_per_partition() {
+        let mut app = plan_app(fixture());
+        app.plan.select_row("cost:total");
+        let (rows, _) = draw(&app, 100, 12);
+        let total = row_of(&rows, "total");
+        let milestone = row_of(&rows, "  by milestone");
+        let other = row_of(&rows, "  other");
+        assert!(total < milestone && milestone < other, "{rows:#?}");
+        assert_eq!(
+            rows.iter().filter(|r| r.contains("by milestone")).count(),
+            1
+        );
+        assert!(rows[total].contains(" tok"), "{:?}", rows[total]);
+        assert!(rows[total].contains("agents"), "{:?}", rows[total]);
+        let (narrow, _) = draw(&app, 44, 12);
+        let line = &narrow[row_of(&narrow, "total")];
+        assert!(
+            !line.contains("cache"),
+            "a narrow cell shows the headline: {line:?}"
+        );
     }
 
     #[test]

@@ -559,9 +559,14 @@ pub(crate) fn rows(
 
     for row in cost {
         let (key, name) = match &row.kind {
+            RowKind::Total => ("total".to_owned(), "total".to_owned()),
             RowKind::Milestone(id) => (format!("milestone:{id}"), or(id, "no milestone")),
             RowKind::Executor(name) => (format!("executor:{name}"), or(name, "no executor")),
-            RowKind::Other(kind) => (format!("other:{kind}"), format!("other: {kind}")),
+            RowKind::Other(kind) => (format!("other:{kind}"), kind.clone()),
+        };
+        let agents = match row.agents.len() {
+            1 => "1 agent".to_owned(),
+            n => format!("{n} agents"),
         };
         let mut time = duration(row.seconds);
         if row.gate_seconds > 0 {
@@ -570,7 +575,7 @@ pub(crate) fn rows(
         push(
             Section::Cost,
             &key,
-            vec![name, row.agents.len().to_string(), time, row_tokens(row)],
+            vec![name, agents, time, row_tokens(row, 0)],
             None,
             Record::Cost(row.clone()),
             "",
@@ -834,6 +839,7 @@ mod tests {
         assert_eq!(
             ids(&rows, Section::Cost),
             [
+                "cost:total",
                 "cost:milestone:A",
                 "cost:milestone:B",
                 "cost:other:implement-deep",
@@ -916,11 +922,15 @@ mod tests {
         assert_eq!(departure.target, Some(Target::Task(3)));
 
         let cost = row("cost:other:implement-lite");
-        assert_eq!(cost.cells[0], "other: implement-lite");
-        assert_eq!(cost.cells[1], "1");
+        assert_eq!(cost.cells[0], "implement-lite");
+        assert_eq!(cost.cells[1], "1 agent");
         assert_eq!(cost.target, None);
         assert!(matches!(cost.record, Record::Cost(_)));
-        assert_eq!(row("cost:other:implement-deep").cells[3], "not recorded");
+        assert_eq!(
+            row("cost:other:implement-deep").cells[3],
+            "tokens not recorded"
+        );
+        assert_eq!(row("cost:total").cells[0], "total");
 
         let accept = row("health:accept:6.1");
         assert_eq!(accept.cells, ["6", "accept", "vacuous"]);
@@ -1099,7 +1109,7 @@ mod tests {
             "the last section has none after it"
         );
         state.prev_section();
-        assert_eq!(state.cursor.as_deref(), Some("cost:milestone:A"));
+        assert_eq!(state.cursor.as_deref(), Some("cost:total"));
     }
 
     #[test]

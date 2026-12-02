@@ -55,6 +55,103 @@ pub(crate) fn links(app: &App) -> Vec<Link> {
     shown(app, SystemTime::now()).1.links
 }
 
+/// The id and plain text of the record the panel shows for the selection, or would show
+/// were it open, ignoring any document opened over it: one line per panel line, with no
+/// styling, wrapping or truncation. `None` when nothing is selected.
+pub(crate) fn plain_record(app: &App) -> Option<(String, String)> {
+    if app.surface == Surface::Inbox {
+        if let Some(need) = app.inbox.cursor_need() {
+            let lines = [
+                ("kind", &need.kind),
+                ("id", &need.key),
+                ("text", &need.text),
+            ];
+            return Some((need.id.clone(), fields(&lines)));
+        }
+        let row = app.inbox.cursor_row()?;
+        return Some((row.id.clone(), input_text(row)));
+    }
+    let (id, doc) = shown(app, SystemTime::now());
+    Some((id?, plain_text(&doc.text, &app.theme)))
+}
+
+/// `text` as plain lines. A span in the label style ending in one space, with a letter in
+/// it and a span after it, is a field label and reads `label: value`; box-drawing
+/// characters are dropped and trailing blanks trimmed.
+fn plain_text(text: &Text<'_>, theme: &Theme) -> String {
+    // A theme whose label style is unstyled cannot tell a label from text.
+    let labelled = theme.secondary != Style::default();
+    let mut out: Vec<String> = Vec::with_capacity(text.lines.len());
+    for line in &text.lines {
+        let mut s = String::new();
+        for (at, span) in line.spans.iter().enumerate() {
+            let content = span.content.as_ref();
+            let label = labelled
+                && span.style == theme.secondary
+                && at + 1 < line.spans.len()
+                && content.ends_with(' ')
+                && !content.ends_with("  ")
+                && !content.contains(':')
+                && content.chars().any(char::is_alphabetic);
+            if label {
+                s.push_str(content.trim_end());
+                s.push_str(": ");
+            } else {
+                s.push_str(content);
+            }
+        }
+        let s: String = s
+            .chars()
+            .filter(|c| !('\u{2500}'..='\u{257f}').contains(c))
+            .collect();
+        out.push(s.trim_end().to_owned());
+    }
+    while out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    out.join("\n")
+}
+
+/// `name: value` for each non-empty value.
+fn fields(lines: &[(&str, &String)]) -> String {
+    lines
+        .iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| format!("{name}: {value}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// An input record's stored fields as `name: value` lines, its text last.
+fn input_text(row: &InputRow) -> String {
+    let items = row.items.join(", ");
+    let options = row.options.join(", ");
+    let picked = row.picked.join(", ");
+    fields(&[
+        ("id", &row.id),
+        ("kind", &row.kind),
+        ("status", &row.status),
+        ("author", &row.author),
+        ("created", &row.created),
+        ("ledger", &row.ledger),
+        ("flow", &row.flow),
+        ("scope", &row.scope),
+        ("items", &items),
+        ("capture kind", &row.capture_kind),
+        ("area", &row.area),
+        ("prompt", &row.prompt),
+        ("options", &options),
+        ("choice", &row.choice),
+        ("answers", &row.answers),
+        ("picked", &picked),
+        ("acknowledged", &row.acknowledged),
+        ("handled", &row.handled),
+        ("handled by", &row.handled_by),
+        ("handled note", &row.handled_note),
+        ("text", &row.text),
+    ])
+}
+
 /// The shown record's id for the border, and its document.
 fn shown(app: &App, now: SystemTime) -> (Option<String>, Doc) {
     match app.surface {
@@ -838,6 +935,41 @@ mod tests {
         let mut app = App::new(fixture(), &Config::default());
         app.selected = Some(id);
         app
+    }
+
+    #[test]
+    fn plain_text_writes_fields_as_name_value_and_drops_box_drawing() {
+        let theme = Theme::default();
+        let label = |s: &str| Span::styled(s.to_owned(), theme.secondary);
+        let text = Text::from(vec![
+            Line::styled("B-1 a long summary that is never cut", theme.slug),
+            Line::from(vec![
+                label("kind "),
+                Span::raw("bug"),
+                Span::raw("  "),
+                label("tags "),
+                Span::raw("a, b"),
+            ]),
+            Line::from(vec![label("  effort "), Span::raw("small")]),
+            Line::from(vec![label("  resolution: "), Span::raw("done")]),
+            Line::from(vec![label("  src/a.rs"), label("  — "), Span::raw("note")]),
+            Line::raw("──────"),
+            Line::default(),
+        ]);
+        assert_eq!(
+            plain_text(&text, &theme),
+            "B-1 a long summary that is never cut\n\
+             kind: bug  tags: a, b\n  effort: small\n  resolution: done\n  src/a.rs  — note"
+        );
+    }
+
+    #[test]
+    fn plain_record_names_the_task_and_keeps_every_line_whole() {
+        let app = app_on(3);
+        let (id, text) = plain_record(&app).expect("a task is selected");
+        assert_eq!(id, "#3");
+        let doc = content(&app, SystemTime::now());
+        assert_eq!(text.lines().count(), doc.text.lines.len());
     }
 
     fn plain(doc: &Doc) -> Vec<String> {

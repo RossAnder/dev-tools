@@ -656,7 +656,11 @@ mod tests {
         let modal = app.regions.modal.expect("a modal");
         assert_eq!((modal.width, modal.height), (43, 51));
         assert_eq!(app.details_page, 49, "the modal's inner height");
-        assert!(open.last().is_some_and(|row| row.contains("J/K scroll")));
+        let footer = open.last().expect("a footer");
+        assert!(footer.contains("y/Y copy · v select text"), "{footer:?}");
+        let wide = draw(&mut app, 60, 55);
+        let footer = wide.last().expect("a footer");
+        assert!(footer.contains("J/K scroll"), "{footer:?}");
 
         app.apply(Action::Details);
         assert!(!app.details_open, "Enter closes the modal");

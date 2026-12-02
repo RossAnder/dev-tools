@@ -27,8 +27,16 @@ tui-input = "0.15.5"
 tomlctl = { path = "../tomlctl", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
-# The light/dark preference and its change notification (`appearance.rs`).
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Registry"] }
+# The light/dark preference and its change notification (`appearance.rs`), and the
+# system clipboard (`clipboard.rs`).
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_Registry",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 # Doc-link rot is silent: a renamed item leaves every [`Link`] to it pointing at
 # nothing, and rustdoc only warns. Denied here so it fails the build instead.

@@ -191,6 +191,9 @@ pub(crate) enum Action {
     /// Copies the cursor row's id on an item surface or the Inbox, else the selected
     /// task's id, by handing back [`Action::Copy`].
     CopyId,
+    /// Copies the record the details panel shows for the selection as plain, unwrapped
+    /// text, by handing back [`Action::Copy`].
+    CopyRecord,
     /// Releases mouse capture, or takes it back, by handing back [`Action::SetCapture`].
     ToggleCapture,
     /// Runtime only: puts the text on the clipboard.
@@ -895,6 +898,17 @@ impl App {
                     None
                 }
             },
+            Action::CopyRecord => match details::plain_record(self) {
+                Some((id, text)) => {
+                    let lines = text.lines().count();
+                    self.notify(format!("copied {id} ({lines} lines)"));
+                    Some(Action::Copy(text))
+                }
+                None => {
+                    self.notify("nothing to copy".to_owned());
+                    None
+                }
+            },
             Action::ToggleCapture => {
                 // A drag or pan whose release goes uncaptured would otherwise never end.
                 self.dragging = false;
@@ -1569,7 +1583,10 @@ impl App {
                 self.set_filter(before);
                 None
             }
-            Overlay::Prompt { .. } if key.code == KeyCode::Enter => None,
+            Overlay::Prompt { input, before } if key.code == KeyCode::Enter => {
+                self.submit_query(input.value(), before);
+                None
+            }
             Overlay::Prompt { mut input, before } => {
                 input.handle_event(&TermEvent::Key(key));
                 self.set_filter(input.value().to_owned());
@@ -1867,6 +1884,29 @@ impl App {
         };
         let notice = self.writes.undo_last(saving, shown);
         self.notify(notice);
+    }
+
+    /// Enter in the `/` prompt. A query that prefixes exactly one row id, closed rows
+    /// included, is a lookup: the filter goes back to `before` and that row opens, pushing
+    /// the back stack. Otherwise the query stays as the filter, and a prefix of several ids
+    /// says how many.
+    fn submit_query(&mut self, query: &str, before: String) {
+        let Some(state) = self.current_items() else {
+            return;
+        };
+        let matched = state.ids_with_prefix(query);
+        match matched.as_slice() {
+            [id] => {
+                let id = id.clone();
+                self.set_filter(before);
+                self.open_item(self.surface, &id);
+            }
+            [] => {}
+            many => {
+                let shown = query.trim();
+                self.notify(format!("{shown} prefixes {} ids", many.len()));
+            }
+        }
     }
 
     /// Sets the current surface's filter, moving a cursor it hides to the first shown row.
@@ -2961,6 +3001,44 @@ mod tests {
     }
 
     #[test]
+    fn shift_y_copies_the_whole_record_as_plain_text() {
+        let mut app = review_app();
+        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SelectItem("R2".to_string()));
+        let Some(Action::Copy(text)) = app.apply(Action::CopyRecord) else {
+            panic!("expected a copy");
+        };
+        assert!(text.starts_with("R2"), "{text:?}");
+        assert!(
+            !text.contains('\u{2500}') && !text.ends_with('\n'),
+            "{text:?}"
+        );
+        let lines = text.lines().count();
+        assert_eq!(
+            app.live_notice(Instant::now()),
+            Some(format!("copied R2 ({lines} lines)").as_str())
+        );
+
+        app.apply(Action::SwitchSurface(Surface::Tasks));
+        app.selected = Some(3);
+        let Some(Action::Copy(text)) = app.apply(Action::CopyRecord) else {
+            panic!("expected a copy");
+        };
+        assert!(text.starts_with("#3 "), "{text:?}");
+        assert!(text.lines().count() > 1, "{text:?}");
+        app.selected = None;
+        assert_eq!(app.apply(Action::CopyRecord), None);
+        assert_eq!(app.live_notice(Instant::now()), Some("nothing to copy"));
+
+        let mut app = inbox_app();
+        app.apply(Action::SelectItem("I2".to_string()));
+        let Some(Action::Copy(text)) = app.apply(Action::CopyRecord) else {
+            panic!("expected a copy");
+        };
+        assert!(text.starts_with("id: I2\n"), "{text:?}");
+    }
+
+    #[test]
     fn a_header_click_cycles_the_sort_and_d_flips_it() {
         let mut app = review_app();
         app.apply(Action::SwitchSurface(Surface::Review));
@@ -3869,6 +3947,58 @@ mod tests {
             "Back closed the prompt, not the marks"
         );
         assert!(!app.overlay_key(KeyEvent::from(KeyCode::Char('x'))));
+    }
+
+    fn lookup_app() -> App {
+        let mut app = app();
+        let rows = [
+            ("B-de0a0d87", "resolved", ""),
+            ("B-de1f0000", "open", ""),
+            ("B-fb853ff8", "open", ""),
+        ];
+        app.apply_ledger(
+            ledger(Kind::Backlog, LedgerRef::Backlog, &rows),
+            Instant::now(),
+        );
+        app.apply(Action::SwitchSurface(Surface::Backlog));
+        app
+    }
+
+    #[test]
+    fn enter_on_a_unique_id_prefix_opens_that_row_closed_or_not() {
+        let mut app = lookup_app();
+        app.apply(Action::SelectItem("B-fb853ff8".to_string()));
+        app.apply(Action::OpenFilter);
+        type_text(&mut app, "b-de0a");
+        key(&mut app, KeyCode::Enter);
+        assert!(app.overlay.is_none());
+        let state = &app.items[&Surface::Backlog];
+        assert_eq!(cursor(&app), Some("B-de0a0d87"));
+        assert_eq!(state.filter, "", "a lookup puts the earlier filter back");
+        assert!(state.show_closed, "the resolved row is revealed");
+        assert_eq!(app.back.len(), 1, "the jump can be undone with Backspace");
+    }
+
+    #[test]
+    fn enter_on_an_ambiguous_prefix_keeps_the_filter_and_says_so() {
+        let mut app = lookup_app();
+        app.apply(Action::OpenFilter);
+        type_text(&mut app, "B-de");
+        key(&mut app, KeyCode::Enter);
+        assert!(app.overlay.is_none());
+        assert_eq!(app.items[&Surface::Backlog].filter, "B-de");
+        assert!(app.back.is_empty());
+        assert_eq!(app.live_notice(Instant::now()), Some("B-de prefixes 2 ids"));
+
+        app.apply(Action::OpenFilter);
+        key(&mut app, KeyCode::Backspace);
+        key(&mut app, KeyCode::Backspace);
+        key(&mut app, KeyCode::Backspace);
+        key(&mut app, KeyCode::Backspace);
+        type_text(&mut app, "nothing");
+        key(&mut app, KeyCode::Enter);
+        assert_eq!(app.items[&Surface::Backlog].filter, "nothing");
+        assert!(app.back.is_empty(), "no id, no jump");
     }
 
     fn record(id: &str, kind: &str, author: &str, status: &str) -> InputRow {

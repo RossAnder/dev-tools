@@ -449,9 +449,13 @@ impl Host for TerminalHost<'_> {
         self.writer.submit(request);
     }
 
-    /// Best-effort: a terminal without OSC 52 ignores the sequence, and a failed write
-    /// has nowhere better to go than the notice `apply` already posted.
+    /// The system clipboard first, else OSC 52. Best-effort: a terminal without OSC 52
+    /// ignores the sequence, and a failed write has nowhere better to go than the notice
+    /// `apply` already posted.
     fn copy(&mut self, text: &str) {
+        if clipboard::set_system(text) {
+            return;
+        }
         let mut out = std::io::stdout();
         let _ = out.write_all(clipboard::osc52(text).as_bytes());
         let _ = out.flush();

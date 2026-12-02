@@ -138,6 +138,23 @@ impl App {
         None
     }
 
+    /// Goes to row `id` of item surface `surface` as [`App::open`] goes to a backlog item,
+    /// revealing a hidden row and pushing the back stack. The finding surfaces have no
+    /// row target, since [`Target::Finding`] opens a v2 store's finding as a document.
+    pub(crate) fn open_item(&mut self, surface: Surface, id: &str) {
+        if surface == Surface::Backlog {
+            self.open(Target::Backlog(id.to_owned()));
+            return;
+        }
+        let here = self.location();
+        let shown = self.doc.take();
+        if !self.open_row(surface, id) {
+            self.doc = shown;
+        } else if self.location() != here {
+            self.back.push(here);
+        }
+    }
+
     /// Pops [`App::back`] and restores that surface, its cursor and the document open over
     /// it; nothing on an empty stack.
     pub(crate) fn go_back(&mut self) {
@@ -370,7 +387,8 @@ impl App {
         if !exists {
             let what = match surface {
                 Surface::Inbox => "input record",
-                _ => "backlog item",
+                Surface::Backlog => "backlog item",
+                _ => "item",
             };
             self.notify(format!("no {what} {id}"));
             return false;

@@ -640,12 +640,12 @@ impl ItemsState {
     /// sort; the rest follow grouped and sorted, with group headers only when grouping
     /// is on.
     pub(crate) fn visible(&self) -> Vec<VisibleRow> {
-        let needle = self.filter.to_lowercase();
+        let query = Query::parse(&self.filter);
         let (mut pinned, mut shown): (Vec<Placed<'_>>, Vec<Placed<'_>>) = self
             .rows
             .iter()
             .enumerate()
-            .filter(|(_, r)| self.shows(r, &needle))
+            .filter(|(_, r)| self.shows(r, &query))
             .partition(|(_, r)| queue_rank(r).is_some());
         let mut out = Vec::new();
         if !pinned.is_empty() {
@@ -780,17 +780,39 @@ impl ItemsState {
         (self.surface.column_sort(column) == Some(self.sort)).then_some(self.sort_dir)
     }
 
-    /// `needle` is the lowercased filter.
-    fn shows(&self, row: &ItemRow, needle: &str) -> bool {
-        if !self.show_closed && matches!(row.class, StatusClass::Done | StatusClass::Declined) {
-            return false;
+    /// A closed row the toggle hides still shows when the query is id-shaped and its id
+    /// holds the query, so a resolved id can be looked up.
+    fn shows(&self, row: &ItemRow, query: &Query) -> bool {
+        let hidden =
+            !self.show_closed && matches!(row.class, StatusClass::Done | StatusClass::Declined);
+        if hidden {
+            return query
+                .id
+                .as_ref()
+                .is_some_and(|id| row.id.to_lowercase().contains(id.as_str()));
         }
-        if self.filter.is_empty() {
-            return true;
+        query.matches(row)
+    }
+
+    /// The ids of every row, closed ones included, that the trimmed `query` is a
+    /// case-insensitive prefix of, or of the part after the id's first `-`.
+    pub(crate) fn ids_with_prefix(&self, query: &str) -> Vec<String> {
+        let prefix = query.trim().to_lowercase();
+        if prefix.is_empty() {
+            return Vec::new();
         }
-        [row.id.as_str(), row.summary.as_str(), place(&row.anchor)]
+        self.rows
             .iter()
-            .any(|field| field.to_lowercase().contains(needle))
+            .filter(|r| !r.read_only)
+            .filter(|r| {
+                let id = r.id.to_lowercase();
+                id.starts_with(&prefix)
+                    || id
+                        .split_once('-')
+                        .is_some_and(|(_, rest)| rest.starts_with(&prefix))
+            })
+            .map(|r| r.id.clone())
+            .collect()
     }
 
     fn visible_ids(&self) -> Vec<String> {
@@ -1428,6 +1450,66 @@ fn compare_text(a: &str, b: &str, dir: SortDir) -> Ordering {
 }
 
 /// The text an item's anchor shows: a file, a section or an area.
+/// An item surface's `/` query: lowercased whitespace-separated terms, every one of which
+/// must match some field of a row.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Query {
+    terms: Vec<String>,
+    /// The lone term, when it reads as an id.
+    id: Option<String>,
+}
+
+impl Query {
+    pub(crate) fn parse(text: &str) -> Query {
+        let terms: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+        let id = match terms.as_slice() {
+            [term] if id_shaped(term) => Some(term.clone()),
+            _ => None,
+        };
+        Query { terms, id }
+    }
+
+    /// Whether every term is a substring of the row's id, summary, place, description,
+    /// a tag, kind, origin or flow.
+    fn matches(&self, row: &ItemRow) -> bool {
+        if self.terms.is_empty() {
+            return true;
+        }
+        let mut fields: Vec<String> = [
+            row.id.as_str(),
+            row.summary.as_str(),
+            place(&row.anchor),
+            row.description.as_str(),
+            row.kind.as_str(),
+            row.origin.as_str(),
+            row.flow.as_str(),
+        ]
+        .iter()
+        .filter(|f| !f.is_empty())
+        .map(|f| f.to_lowercase())
+        .collect();
+        fields.extend(row.tags.iter().map(|t| t.to_lowercase()));
+        self.terms
+            .iter()
+            .all(|term| fields.iter().any(|field| field.contains(term.as_str())))
+    }
+}
+
+/// A backlog id or its start (`b-…`), a finding id (`r12`, `o5`, `p3`), or four or more
+/// hex digits, as a backlog id's tail is.
+pub(crate) fn id_shaped(term: &str) -> bool {
+    let term = term.to_ascii_lowercase();
+    if term.starts_with("b-") {
+        return true;
+    }
+    let bytes = term.as_bytes();
+    let finding = bytes.len() > 1
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1..].iter().all(u8::is_ascii_digit);
+    let hex = bytes.len() >= 4 && bytes.iter().all(u8::is_ascii_hexdigit);
+    finding || hex
+}
+
 fn place(anchor: &Anchor) -> &str {
     match anchor {
         Anchor::Code { file, .. } => file,
@@ -1795,6 +1877,89 @@ mod tests {
         ]);
         state.filter = "risks".into();
         assert_eq!(items(&state), ["P1"]);
+    }
+
+    #[test]
+    fn every_term_must_match_some_field() {
+        let mut state = loaded(vec![
+            ItemRow {
+                summary: "Cache miss on reload".into(),
+                anchor: Anchor::Area("glimpse/src".into()),
+                ..item("R1", "open", "warning")
+            },
+            ItemRow {
+                summary: "Cache warm-up".into(),
+                ..item("R2", "open", "warning")
+            },
+        ]);
+        state.filter = "CACHE  glimpse".into();
+        assert_eq!(items(&state), ["R1"]);
+        state.filter = "cache".into();
+        assert_eq!(items(&state), ["R1", "R2"]);
+        state.filter = "cache nowhere".into();
+        assert!(items(&state).is_empty());
+    }
+
+    #[test]
+    fn the_query_matches_context_tags_kind_origin_and_flow() {
+        let mut state = loaded(vec![
+            ItemRow {
+                description: "Seen while the poller re-stats".into(),
+                tags: vec!["Windows".into()],
+                ..item("R1", "open", "warning")
+            },
+            ItemRow {
+                kind: "flaky-test".into(),
+                origin: "implement".into(),
+                flow: "glimpse-ux".into(),
+                ..item("R2", "open", "warning")
+            },
+        ]);
+        for (query, want) in [
+            ("poller", "R1"),
+            ("windows", "R1"),
+            ("flaky", "R2"),
+            ("implement ux", "R2"),
+        ] {
+            state.filter = query.into();
+            assert_eq!(items(&state), [want], "{query}");
+        }
+    }
+
+    #[test]
+    fn an_id_shaped_query_finds_a_closed_row_and_text_does_not() {
+        let mut state = backlog(vec![
+            ItemRow {
+                summary: "dead code".into(),
+                ..entry("B-de0a0d87", "resolved")
+            },
+            entry("B-fb853ff8", "open"),
+        ]);
+        assert_eq!(items(&state), ["B-fb853ff8"]);
+        for query in ["B-de0a", "b-DE0A0D87", "de0a0d"] {
+            state.filter = query.into();
+            assert_eq!(items(&state), ["B-de0a0d87"], "{query}");
+        }
+        state.filter = "dead code".into();
+        assert!(
+            items(&state).is_empty(),
+            "a closed row's text is not a lookup"
+        );
+        assert!(id_shaped("R12") && id_shaped("cafe") && !id_shaped("cache"));
+        assert!(!id_shaped("r") && !id_shaped("abc"));
+    }
+
+    #[test]
+    fn ids_with_prefix_counts_closed_rows_and_the_tail_after_a_dash() {
+        let state = backlog(vec![
+            entry("B-de0a0d87", "resolved"),
+            entry("B-de1f0000", "open"),
+            entry("B-fb853ff8", "open"),
+        ]);
+        assert_eq!(state.ids_with_prefix(" b-de0 "), ["B-de0a0d87"]);
+        assert_eq!(state.ids_with_prefix("fb85"), ["B-fb853ff8"]);
+        assert_eq!(state.ids_with_prefix("B-de").len(), 2);
+        assert!(state.ids_with_prefix("  ").is_empty());
     }
 
     #[test]

@@ -48,7 +48,10 @@ const KEYS: &[(&str, &str)] = &[
         "H  d",
         "key hints: short, full, hidden / density: auto, compact, comfortable",
     ),
-    ("y", "copy the row's or the task's id (or click an id)"),
+    (
+        "y  Y",
+        "copy the row's or task's id (or click an id) / its whole record as text",
+    ),
     ("v", "release the mouse to select text, or take it back"),
     ("T", "themes: preview with j k, enter keeps, esc reverts"),
     (
@@ -71,7 +74,10 @@ const KEYS: &[(&str, &str)] = &[
     ("m  e", "items: action menu / classify or tier"),
     ("P  < >", "backlog: queue / move in the queue"),
     ("r  n", "request or note on the items / capture one"),
-    ("u  /", "undo glimpse's last write / filter items"),
+    (
+        "u  /",
+        "undo glimpse's last write / search items (enter on an id prefix opens it)",
+    ),
     ("w  enter", "inbox: withdraw your record / answer"),
     (
         "tab enter esc",
@@ -512,8 +518,8 @@ mod tests {
     fn every_bound_letter_key_has_a_legend_row() {
         let keys: String = KEYS.iter().map(|(key, _)| format!(" {key} ")).collect();
         for key in [
-            "m", "e", "r", "n", "u", "/", "w", "c", "enter", "J", "K", "H", "y", "v", "D", "C",
-            "T", "F", "z", "Z", "x", "P", "<", ">", "b",
+            "m", "e", "r", "n", "u", "/", "w", "c", "enter", "J", "K", "H", "y", "Y", "v", "D",
+            "C", "T", "F", "z", "Z", "x", "P", "<", ">", "b",
         ] {
             assert!(keys.contains(&format!(" {key} ")), "{key} is missing");
         }

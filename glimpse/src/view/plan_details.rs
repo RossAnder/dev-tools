@@ -12,11 +12,11 @@ use crate::authored::{AuthoredFile, AuthoredKind, AuthoredSource};
 use crate::model::plan::{Contract, Decision, GateRound, Handover, Health, HealthSite, Probe, Run};
 use crate::nav::Target;
 use crate::plan_state::{PlanRow, Record};
-use crate::rollup::{self, Tokens};
+use crate::rollup::{self, RowKind, Tokens};
 use crate::theme::Theme;
 use crate::view::details::{INDENT, indented, section};
 use crate::view::doc::{Doc, Link};
-use crate::view::fmt::{count, duration, row_tokens};
+use crate::view::fmt::{self, count, duration, row_tokens};
 use crate::view::{self, markdown};
 
 /// The details of `row`, a row of the Plan surface.
@@ -600,28 +600,34 @@ impl<'a> Builder<'a> {
         if cost.gate_seconds > 0 {
             self.fact("gate time", &duration(cost.gate_seconds), theme.badge);
         }
-        let tokens = row_tokens(cost);
+        let tokens = row_tokens(cost, usize::MAX);
         let style = if cost.tokens == Tokens::Recorded {
             theme.badge
         } else {
             theme.warning
         };
         self.fact("tokens", &tokens, style);
+        let u = &cost.usage;
+        if cost.tokens != Tokens::NotRecorded {
+            self.fact("fresh input", &count(u.input), theme.secondary);
+            self.fact("cache write", &count(u.cache_write), theme.secondary);
+            self.fact("cache read", &count(u.cache_read), theme.secondary);
+            self.fact("output", &count(u.output), theme.secondary);
+        }
+        let partition = match cost.kind {
+            RowKind::Total => "each agent counted once, whole",
+            RowKind::Milestone(_) => "the milestone rows partition worker time by task",
+            RowKind::Executor(_) => "the executor rows partition worker time by task",
+            RowKind::Other(_) => "agents and time outside any known task",
+        };
+        self.fact("counts", partition, theme.secondary);
         if cost.agents.is_empty() {
             return;
         }
         section(&mut self.out, "Agents", theme);
         for share in &cost.agents {
-            let u = &share.usage;
             let tokens = if share.recorded {
-                format!(
-                    "{} tokens (in {}, cache write {}, cache read {}, out {})",
-                    count(u.input + u.cache_write + u.cache_read + u.output),
-                    count(u.input),
-                    count(u.cache_write),
-                    count(u.cache_read),
-                    count(u.output)
-                )
+                fmt::tokens(&share.usage, Tokens::Recorded, usize::MAX)
             } else {
                 "tokens not recorded".to_string()
             };

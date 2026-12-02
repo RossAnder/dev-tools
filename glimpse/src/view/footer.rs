@@ -2,7 +2,8 @@
 //!
 //! Each state lists its hints most useful first, and that order is their priority: a
 //! narrow pane drops hints from the end, never cuts one, and marks the drop with `…`.
-//! Outside the modals the row always ends `? keys`. [`HintMode`] picks one row, up to
+//! Outside the modals the row always ends with the pinned search, copy and select-text
+//! hints and `? keys`, which go only after every other hint. [`HintMode`] picks one row, up to
 //! [`FULL_ROWS`] wrapped rows, or none. A live notice takes the last row's place and
 //! never changes the height; with no row, it draws over the body's last row.
 //! Only after a `v` release, not whenever capture is off, `mouse released · v to capture`
@@ -124,6 +125,7 @@ fn lines(app: &App, width: u16, now: Instant) -> Vec<Line<'static>> {
 
 fn hint_lines(app: &App, width: u16) -> Vec<Line<'static>> {
     let (mut hints, tail) = hints(app);
+    let tail = tail.as_slice();
     let released = app.capture_released && !app.mouse_captured;
     if released {
         if hints.is_empty() {
@@ -135,8 +137,8 @@ fn hint_lines(app: &App, width: u16) -> Vec<Line<'static>> {
     let rows = match app.hints {
         HintMode::Hidden if !released => return Vec::new(),
         HintMode::Hidden => vec![vec![Hint::released()]],
-        HintMode::Short => fit(&hints, tail.as_ref(), usize::from(width), 1),
-        HintMode::Full => fit(&hints, tail.as_ref(), usize::from(width), FULL_ROWS),
+        HintMode::Short => fit(&hints, tail, usize::from(width), 1),
+        HintMode::Full => fit(&hints, tail, usize::from(width), FULL_ROWS),
     };
     rows.iter().map(|row| line(app, row)).collect()
 }
@@ -153,33 +155,37 @@ fn line(app: &App, row: &[Hint]) -> Line<'static> {
 }
 
 /// The longest priority prefix of `hints` that wraps into `max_rows` rows of `width`
-/// with `tail` last, and `…` before the tail when any hint was dropped. When not even
-/// the tail fits, it is drawn alone and the pane's edge cuts it.
-fn fit(hints: &[Hint], tail: Option<&Hint>, width: usize, max_rows: usize) -> Vec<Vec<Hint>> {
-    let with = |kept: &[Hint], dropped: bool| -> Vec<Hint> {
+/// with the pinned `tail` last, and `…` before the tail when any hint was dropped. Once
+/// every unpinned hint is gone the tail drops from its front, its last hint going last;
+/// when not even that fits, it is drawn alone and the pane's edge cuts it.
+fn fit(hints: &[Hint], tail: &[Hint], width: usize, max_rows: usize) -> Vec<Vec<Hint>> {
+    let with = |kept: &[Hint], dropped: bool, tail: &[Hint]| -> Vec<Hint> {
         let mut row = kept.to_vec();
         if dropped {
             row.push(Hint::ellipsis());
         }
-        row.extend(tail.cloned());
+        row.extend_from_slice(tail);
         row
     };
-    let all = wrap(&with(hints, false), width);
+    let all = wrap(&with(hints, false, tail), width);
     if all.len() <= max_rows {
         return all;
     }
     for kept in (0..hints.len()).rev() {
-        let candidate = with(&hints[..kept], true);
-        let rows = wrap(&candidate, width);
+        let rows = wrap(&with(&hints[..kept], true, tail), width);
         if rows.len() <= max_rows {
             return rows;
         }
     }
-    let last: Vec<Hint> = tail.cloned().into_iter().collect();
-    if last.is_empty() {
-        vec![vec![Hint::ellipsis()]]
-    } else {
-        vec![last]
+    for from in 1..tail.len() {
+        let rows = wrap(&with(&[], true, &tail[from..]), width);
+        if rows.len() <= max_rows {
+            return rows;
+        }
+    }
+    match tail.last() {
+        Some(last) => vec![vec![last.clone()]],
+        None => vec![vec![Hint::ellipsis()]],
     }
 }
 
@@ -205,15 +211,17 @@ fn wrap(hints: &[Hint], width: usize) -> Vec<Vec<Hint>> {
     rows
 }
 
-/// The current state's hints in priority order, and the hint pinned after them: `? keys`
-/// everywhere but the modals, whose keys go to the modal.
-fn hints(app: &App) -> (Vec<Hint>, Option<Hint>) {
+/// The current state's hints in priority order, and the hints pinned after them, which
+/// truncation drops only once every other hint is gone: `/ search` on an item surface,
+/// `y/Y copy`, `v select text` while capture is on, and `? keys` last, everywhere but the
+/// modals, whose keys go to the modal.
+fn hints(app: &App) -> (Vec<Hint>, Vec<Hint>) {
     let on_off = |flag: bool| if flag { "on" } else { "off" };
     let compact = app.resolved_density == Density::Compact;
     if let Some(overlay) = &app.overlay {
         let hints = match overlay {
             Overlay::Prompt { .. } => vec![
-                Hint::new("enter", "keep filter"),
+                Hint::new("enter", "open id or keep filter"),
                 Hint::new("esc", "cancel"),
             ],
             Overlay::Menu { .. } | Overlay::Form { .. } => vec![
@@ -222,7 +230,7 @@ fn hints(app: &App) -> (Vec<Hint>, Option<Hint>) {
                 Hint::new("esc", "cancel"),
             ],
         };
-        return (hints, None);
+        return (hints, Vec::new());
     }
     if app.links.is_some() {
         let hints = vec![
@@ -230,10 +238,10 @@ fn hints(app: &App) -> (Vec<Hint>, Option<Hint>) {
             Hint::new("enter", "open"),
             Hint::new("esc", "close"),
         ];
-        return (hints, None);
+        return (hints, Vec::new());
     }
     if app.legend_open {
-        return (vec![Hint::new("?", "close legend")], None);
+        return (vec![Hint::new("?", "close legend")], Vec::new());
     }
     if app.theme_picker.is_some() {
         let hints = vec![
@@ -241,7 +249,7 @@ fn hints(app: &App) -> (Vec<Hint>, Option<Hint>) {
             Hint::new("enter", "keep"),
             Hint::new("esc", "revert"),
         ];
-        return (hints, None);
+        return (hints, Vec::new());
     }
     if app.selector_open {
         let hints = vec![
@@ -250,7 +258,7 @@ fn hints(app: &App) -> (Vec<Hint>, Option<Hint>) {
             Hint::new("a", format!("auto-follow {}", on_off(app.auto_flow))),
             Hint::new("esc", "close"),
         ];
-        return (hints, None);
+        return (hints, Vec::new());
     }
     let mut hints = if app.details_open && compact {
         vec![
@@ -272,16 +280,21 @@ fn hints(app: &App) -> (Vec<Hint>, Option<Hint>) {
     } else {
         tasks_hints(app)
     };
+    hints.push(Hint::new("H", "hints"));
+    let mut pinned = Vec::new();
+    if app.current_items().is_some() {
+        pinned.push(Hint::new("/", "search"));
+    }
     let copies = matches!(app.surface, Surface::Tasks | Surface::Inbox | Surface::Plan)
         || app.current_items().is_some();
     if copies {
-        hints.push(Hint::new("y", "copy id"));
+        pinned.push(Hint::new("y/Y", "copy"));
     }
     if app.mouse_captured {
-        hints.push(Hint::new("v", "select text"));
+        pinned.push(Hint::new("v", "select text"));
     }
-    hints.push(Hint::new("H", "hints"));
-    (hints, Some(Hint::new("?", "keys")))
+    pinned.push(Hint::new("?", "keys"));
+    (hints, pinned)
 }
 
 fn tasks_hints(app: &App) -> Vec<Hint> {
@@ -364,7 +377,6 @@ fn surface_hints(app: &App, compact: bool) -> Vec<Hint> {
         Hint::new("r", "request"),
         Hint::new("n", "capture"),
         Hint::new("u", "undo"),
-        Hint::new("/", "filter"),
         Hint::new("V", "mark all"),
         Hint::new("g", "group"),
         Hint::new("S", "sort"),
@@ -441,7 +453,7 @@ mod tests {
         let (hints, tail) = hints(app);
         let mut all: Vec<String> = hints
             .iter()
-            .chain(tail.as_ref())
+            .chain(tail.iter())
             .map(|hint| text(&[line(app, std::slice::from_ref(hint))]).remove(0))
             .collect();
         all.push("…".to_string());
@@ -463,8 +475,31 @@ mod tests {
             }
         }
         let narrow = &text(&lines(&app, 60, Instant::now()))[0];
-        assert!(narrow.ends_with("… · ? keys"), "{narrow:?}");
+        assert!(
+            narrow.ends_with("… · y/Y copy · v select text · ? keys"),
+            "{narrow:?}"
+        );
         assert!(narrow.starts_with("hjkl move · tab view"), "{narrow:?}");
+    }
+
+    #[test]
+    fn search_copy_and_select_hints_outlast_every_other_hint() {
+        let mut app = app();
+        app.apply(Action::SwitchSurface(Surface::Backlog));
+        for width in [52u16, 60, 110] {
+            let row = &text(&lines(&app, width, Instant::now()))[0];
+            assert!(
+                row.ends_with("/ search · y/Y copy · v select text · ? keys"),
+                "{width}: {row:?}"
+            );
+            assert!(text_width(row) <= usize::from(width), "{width}: {row:?}");
+        }
+        let tight = &text(&lines(&app, 20, Instant::now()))[0];
+        assert!(
+            tight.ends_with("? keys"),
+            "the tail drops from its front: {tight:?}"
+        );
+        assert!(text_width(tight) <= 20, "{tight:?}");
     }
 
     #[test]
@@ -489,7 +524,8 @@ mod tests {
             "60 columns wrap"
         );
         let tight = text(&lines(&app, 40, Instant::now()));
-        assert!(tight[FULL_ROWS - 1].ends_with("… · ? keys"), "{tight:?}");
+        assert!(tight.join(" · ").contains('…'), "{tight:?}");
+        assert!(tight[tight.len() - 1].ends_with("? keys"), "{tight:?}");
         let wide = text(&lines(&app, 200, Instant::now())).join(" · ");
         assert!(wide.contains("H hints") && !wide.contains('…'), "{wide}");
     }
@@ -585,11 +621,11 @@ mod tests {
             "b links",
             "bksp back",
             "1-7 surface",
-            "y copy id",
+            "y/Y copy",
         ] {
             assert!(rows.contains(want), "{want}: {rows}");
         }
-        for item_only in ["space", "m actions", "e classify", "u undo", "/ filter"] {
+        for item_only in ["space", "m actions", "e classify", "u undo", "/ search"] {
             assert!(!rows.contains(item_only), "{item_only}: {rows}");
         }
     }

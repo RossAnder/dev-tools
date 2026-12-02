@@ -157,9 +157,15 @@ flips the direction. A click on a column header sorts by that column ascending,
 a second click descending, a third returns to id ascending; the status glyph's
 column has a blank title but sorts by status all the same. `c` shows or
 hides the closed (done and declined) items. `/`
-opens a filter prompt in the facet row that narrows the list as you type, matching
-the id, summary, file or area without regard to case; `Enter` keeps the filter
-and `Esc` restores the one before. The surface, each surface's grouping, sort and
+opens a search prompt in the facet row that narrows the list as you type. The query
+splits on whitespace and every word must appear, without regard to case, in the id,
+summary, file, section or area, description or context, a tag, the kind, origin or
+flow. A query that reads as an id (`B-…`, a finding id such as `R12`, or four or more
+hex digits) also finds closed rows whose id holds it, while `c` hides them. `Enter`
+on a query that starts exactly one row's id, or the part after its `-`, closed rows
+included, puts the earlier filter back and opens that row, which `Backspace` returns
+from; otherwise `Enter` keeps the filter, saying how many ids it starts when more
+than one. `Esc` restores the filter from before. The surface, each surface's grouping, sort and
 direction, and the columns are saved on exit with the other layout choices (see
 [Views and keys](#views-and-keys)).
 
@@ -250,7 +256,13 @@ drawn as `▾ decisions (2)` and then its rows, or `none`:
 - **notes**: the flow's authored files, with each research note's source references.
 - **changes**: the change trail of the plan's records.
 - **departures**: where the run departed from the plan.
-- **cost**: time and tokens by milestone and executor, from the agents' records.
+- **cost**: a total row counting each agent once, then time and tokens by milestone,
+  by executor and for other agents, from the agents' records. The milestone and the
+  executor rows each divide the same worker time, so they are not summed with each
+  other. A worker's tokens divide among its segments by their durations. The token
+  figure is fresh input, cache writes and output; cache reads, which re-read context
+  already paid for at about a tenth of the input price, are shown apart as `cache`
+  where the row has room, beside `in` (fresh input and cache writes) and `out`.
 - **health**: the plan's probe and gate checks.
 
 `Tab` and `Shift+Tab` move the cursor between sections here, not between views.
@@ -394,6 +406,7 @@ The legend's `Keys` section lists the same keys.
 | `d` | cycle density: auto, compact, comfortable |
 | `H` | cycle the key hints: short, full, hidden |
 | `y` | copy the cursor row's id, or the selected task's (or click an id) |
+| `Y` | copy the whole record the details panel shows, as plain text |
 | `v` | release the mouse to select text, or take it back |
 | `T` | theme picker: `j`/`k` preview, `Enter` keeps, `Esc` reverts |
 | `?` | legend: every mark, colour and key, in the current theme |
@@ -408,7 +421,7 @@ The legend's `Keys` section lists the same keys.
 | `D` | item surfaces and Inbox: flip the sort direction |
 | `C` | item surfaces: choose the columns |
 | `c` | item surfaces and Inbox: show or hide closed items |
-| `/` | item surfaces: filter as you type; `Enter` keeps it, `Esc` restores the one before |
+| `/` | item surfaces: search as you type; `Enter` opens the one id the query starts, else keeps it; `Esc` restores the one before |
 | `m` | item surfaces: action menu, the status moves every target shares |
 | `e` | Review and Optimise: classify severity, effort and category; Backlog: set the pickup tier |
 | `P`, `<` / `>` | Backlog: add or remove targets in the focus queue; move the cursor row in it |
@@ -423,8 +436,9 @@ The legend's `Keys` section lists the same keys.
 While a form is open it takes every key; see [Writing](#writing).
 
 **Footer.** The bottom row lists the keys most useful in the current state, as many
-whole hints as fit the width, most useful first, ending `? keys` with a `…` before
-it when any were dropped. Over the legend, the flow selector, the theme picker, a
+whole hints as fit the width, most useful first, with a `…` where any were dropped.
+It ends with `/ search` on item surfaces, `y/Y copy`, `v select text` while capture
+is on, and `? keys`, which are dropped only once every other hint is. Over the legend, the flow selector, the theme picker, a
 form or the filter prompt it lists that overlay's keys instead, without `? keys`. `H`
 cycles the hints between short (one row), full (wrapped to at most three rows) and
 hidden (no row). A notice takes the row for a moment in every mode, hidden
@@ -467,10 +481,16 @@ shown as stale.
 
 `y` copies the cursor row's id on an item surface or the Inbox, or the selected
 task's id on Tasks, and a click on an item's id cell copies that id; either posts
-`copied <id>`. The copy is sent as an OSC 52 escape, so it reaches the clipboard in
-a terminal that accepts OSC 52 writes (ghostty, Windows Terminal, WezTerm, kitty
-and alacritty among them; tmux needs `set-clipboard`), and one that does not
-ignores it.
+`copied <id>`. `Y` copies the whole record the details panel shows for the
+selection (the task, item, Plan row or input record), as plain text with one line
+per panel line, fields as `name: value`, unwrapped and uncut, and posts
+`copied <id> (<n> lines)`.
+
+On Windows the copy is written to the system clipboard directly, so it works inside
+herdr or any terminal. Elsewhere, or if the clipboard stays busy, it is sent as an
+OSC 52 escape, which reaches the clipboard in a terminal that accepts OSC 52 writes
+(ghostty, Windows Terminal, WezTerm, kitty and alacritty among them; tmux needs
+`set-clipboard`), and one that does not ignores it.
 
 Mouse capture stops the terminal's own text selection while glimpse runs. To
 select anything else:
