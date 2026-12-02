@@ -1,0 +1,49 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.87s
+────────────
+ Nextest run ID 3567b59b-e252-47ec-bdc0-8085e1d807b0 with nextest profile: default
+    Starting 8 tests across 4 binaries (3685 tests skipped)
+────────────
+     Summary [   0.227s] 8 tests run: 8 passed, 3685 skipped
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.28s
+────────────
+ Nextest run ID 77507ba8-d6e1-4a6f-8d70-afe4dc3d86bb with nextest profile: default
+    Starting 4 tests across 4 binaries (3689 tests skipped)
+────────────
+     Summary [   5.066s] 4 tests run: 4 passed, 3689 skipped
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.60s
+────────────
+ Nextest run ID 14d4881f-5bf1-4465-ae48-3fdc4542e2ff with nextest profile: default
+    Starting 2 tests across 4 binaries (3691 tests skipped)
+────────────
+     Summary [   1.221s] 2 tests run: 2 passed, 3691 skipped
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.31s
+────────────
+ Nextest run ID de5a04db-47b6-4e43-8d8c-d5d6f04fb0bb with nextest profile: default
+    Starting 7 tests across 4 binaries (3686 tests skipped)
+        FAIL [   6.766s] (7/7) tomlctl::it plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps
+  stdout ───
+
+    running 1 test
+    test plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps ... FAILED
+
+    failures:
+
+    failures:
+        plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1917 filtered out; finished in 6.55s
+
+  stderr ───
+
+    thread 'plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps' (36564) panicked at tomlctl\tests\plan_emit.rs:638:9:
+    assertion `left == right` failed: review-store: {"clean":false,"run_id":"wf_9","out_of_lane":[{"path":"docs/flows/fixture-tasks-flow/brief.md","rows":[]}],"other_flows":[],"elaborating":[],"store_writes":[],"digest":"matched"}
+      left: Array []
+     right: Array [String("docs/flows/fixture-tasks-flow/brief.md")]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  Cancelling due to test failure: 
+────────────
+     Summary [   6.808s] 7 tests run: 6 passed, 1 failed, 3686 skipped
+        FAIL [   6.766s] (7/7) tomlctl::it plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps
+error: test run failed
+named tests missing or failing: /^plan_emit::lane_(folder|flow_doc|preflight)_/

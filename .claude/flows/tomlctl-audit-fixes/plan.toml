@@ -6,7 +6,8 @@ branch = "main"
 scope = []
 
 [id_high_water]
-D = 18
+D = 19
+Q = 1
 
 [[decision]]
 id = "D1"
@@ -425,6 +426,28 @@ check = ""
 surfaced = false
 vetoed = false
 
+[[decision]]
+id = "D19"
+decision = "An advisory duplicate whose same_as target is refuted or resolved merges into the target as a repeat: the target's seen_in gains the run and the target's status is untouched; it leaves no 'contested' mark and never reopens the target."
+why = "the user answered question I4 while task 16 ran"
+provenance = "user-stated"
+door = "two-way"
+binds = ["16"]
+evidence = "inputs I4: how an advisory duplicate resolves against a refuted or resolved target; answered by I5"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Merge it as contested, like a plausible verdict"
+because = "the user picked merge it as a repeat"
+
+[[decision.rejected]]
+option = "Use the confirmed table literally: a refuted target reopens, a resolved target leaves the advisory open as a regression"
+because = "the user picked merge it as a repeat"
+
 [[approval]]
 commit = "00dec43d9ec177a284417629406cb04e0be118c3"
 at = 2026-12-02T14:02:02Z
@@ -483,3 +506,1529 @@ started = 2026-12-02T13:05:49Z
 finished = 2026-12-02T14:00:35Z
 skip_reason = ""
 outcome = "ok"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "9f77a5de9ad4605554d319a6fee8e64e7f59f50437cf2b045133ec0ea5e2566b"
+run_id = "wf_c68b89eb-7bf"
+session = "8cec9f09-200a-40aa-b6c5-c2202f9ba805"
+started = 2026-12-02T14:10:20Z
+finished = 2026-12-02T14:48:36Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+]
+digest_at = 2026-12-02T14:09:44Z
+
+[run.store_digest]
+changes = "4f53cda18c2baa0c"
+milestones = "605d9f5e6e3de115"
+rest = "744ba8bcb2df695c"
+rows = "f7ec267557fd4ca2"
+specs = "a2b15e679cc648bc"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "5360bca0bb82b54b498b680bcfc72ad6d27c0ea956c85c9fe5a1ea8b425ed6ee"
+run_id = "wf_79dff451-f8b"
+session = "8cec9f09-200a-40aa-b6c5-c2202f9ba805"
+started = 2026-12-02T15:11:06Z
+finished = 2026-12-02T15:24:18Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+]
+digest_at = 2026-12-02T15:10:50Z
+
+[run.store_digest]
+changes = "dadacd997139ec37"
+milestones = "605d9f5e6e3de115"
+rest = "744ba8bcb2df695c"
+rows = "12c26e3471d5dd88"
+specs = "df663c30d1960d3b"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "0882fef12153a390b3a341a8313c709608057ceaacc5ad84c280d5d0ba03d140"
+run_id = "wf_a9b0fb0d-f76"
+session = "8cec9f09-200a-40aa-b6c5-c2202f9ba805"
+started = 2026-12-02T15:25:09Z
+finished = 2026-12-02T15:26:49Z
+skip_reason = ""
+outcome = "ok"
+tasks = [37]
+digest_at = 2026-12-02T15:24:57Z
+
+[run.store_digest]
+changes = "332183e3bd8e6a96"
+milestones = "605d9f5e6e3de115"
+rest = "744ba8bcb2df695c"
+rows = "126e2c9c5db86f73"
+specs = "320dd84e8a1fd2b1"
+
+[[attempt]]
+task = 1
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "claims.rs added with owns, owns_folded, overlaps, Claims, FlowPaths and unit tests; registered in plan/mod.rs."
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/plan/mod.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep -q 'pub(crate) fn owns' tomlctl/src/plan/claims.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/plan/claims.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "not-run"
+
+[[attempt]]
+task = 2
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "git status and check-ignore reads moved into tomlctl/src/plan/worktree.rs, behaviour unchanged"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/plan/drift.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/plan/mod.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "lane.rs left unedited: it keeps calling drift::uncommitted_files"
+why = "uncommitted_files stays in drift.rs as the thin wrapper the detail asks for, so lane.rs's import still resolves and its behaviour is unchanged; switching it to worktree::uncommitted would duplicate the flow-directory skip list that a later lane task replaces anyway"
+means = "switch every caller's imports"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check on worktree.rs, drift.rs, commit_paths.rs; stdin check on mod.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'fn ignore_rules' tomlctl/src/plan/worktree.rs && grep -q 'fn git_status' tomlctl/src/plan/worktree.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'fn ignore_rules' tomlctl/src/plan/commit_paths.rs"
+result = "pass"
+
+[[attempt]]
+task = 3
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "plan drift matches folder entries through claims::owns for affected rows, own work and decisions"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/drift.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_drift.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "bind_names tests a path bind in both directions, claims::owns(bind, file) || claims::owns(file, bind), rather than one owns call"
+why = "the old test was bind-owns-row-file; the task adds row-folder-owns-bind, so both directions are needed to keep the old behaviour and gain the new one"
+means = "route bind_names' path-bind test through claims::owns"
+
+[[attempt.deviations]]
+what = "own_work builds a claims::Claims with no exact-only paths and the exemption is own.holds(dirty path)"
+why = "the detail asks for the exemption per dirty path; Claims::holds is exactly that test, and plan drift has no exact-only stores to add since both flow directories are skipped before matching"
+means = ""
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/drift.rs tomlctl/src/plan/view.rs tomlctl/tests/plan_drift.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_drift::folder_entry_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 4
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "commit-paths --for work now stages every changed file under a folder entry, reports it matched, and lists folder-only untracked files"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/tests/plan_commit_paths.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Kept a small private struct (renamed FlowCommit) holding a Claims of the two flow dirs plus the exact store files, and the literal pathspecs, built from claims::FlowPaths"
+why = "The flow commit still needs a holds test and a pathspec list; FlowPaths gives the directories and the backlog/inputs stores, and Claims gives the ownership test, so the struct only bundles the two products"
+means = "replace FlowScope with claims::FlowPaths"
+
+[[attempt.deviations]]
+what = "Linked review stores get their sidecar name from crate::integrity::sidecar_path rather than a SIDECAR_SUFFIX constant"
+why = "FlowPaths exposes the backlog and inputs stores with sidecars but no suffix constant for an arbitrary linked store, and claims.rs is outside this task's files; sidecar_path is the crate's one rule for the name"
+means = "the duplicated constants come from FlowPaths"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/commit_paths.rs tomlctl/tests/plan_commit_paths.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'folder entry' claude/skills/tomlctl/references/plan-engine.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::folder_entry_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 5
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "lane-check owns paths through Claims, reads the tree with the narrow flow skip, lists flow-doc edits under `elaborating` during a plan session, and gains `--preflight`"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A flow-doc path goes to `elaborating` only when no row of the store owns it; a flow-doc path some row's files own stays in `out_of_lane` with its rows, even during a plan session"
+why = "The detail does not say what happens to an owned flow doc; this matches the existing `other_flows` rule (a path a row names stays out of lane) and keeps a worker's stray edit to a file another row owns visible. Alternative: excuse every docs_dir path during a session, which would hide such an edit. Easy to unwind: drop the `holders.is_empty()` guard in tree_lane."
+means = ""
+
+[[attempt.deviations]]
+what = "The review store's plan-family runs are read as raw TOML (`[[runs]]` with `family`, `started`, `finished`) inside lane.rs, not through the review store module"
+why = "review::store is a private module and review/mod.rs is outside this task's files. An unreadable or missing review store yields no sessions, so a flow-doc edit stays out of lane rather than excused."
+means = ""
+
+[[attempt.deviations]]
+what = "The overlap test uses the implement run's `started` and `finished` (now while open); a skipped plan row is never a session, and a review-store run with an unparseable time is ignored"
+why = "Design says the session must start before the implement run finished and not finish before it started; `digest_at` was not used as the start, since the design names the run's start."
+means = ""
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/lane.rs tomlctl/tests/plan_emit.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'uncommitted_files' tomlctl/src/plan/lane.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::lane_(folder|flow_doc|preflight)_/)'"
+result = "not-run"
+
+[[attempt.checks]]
+command = "cargo run -q --manifest-path tomlctl/Cargo.toml -- plan emit lane-check --help | grep -q -- '--preflight'"
+result = "not-run"
+
+[[attempt]]
+task = 6
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "holders and request matching now treat a held folder entry as owning paths beneath it"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/request.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/plan/holders.rs"
+result = "pass"
+
+[[attempt]]
+task = 7
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "plan check reads a folder entry and a file beneath it as one claim and refuses an entry that owns the repo root, `.claude/` or the flow's docs directory"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/tasks/graph.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/src/tasks/check.rs",
+]
+
+[[attempt.deviations]]
+what = "plan/files-entry-too-wide skips a done row with a commit, and compares `.claude` and `docs/flows/<slug>` case folded (claims::owns_folded)"
+why = "the spec does not say; skipping committed rows matches plan/task-no-files (history is left alone, so an old wide row cannot block a later plan check), and folding refuses a case variant a case-insensitive file system resolves to the same directory. Alternatives: check every row (blocks on history), compare case-sensitively (lets `.Claude` through on Windows)"
+means = "detail: refuse an entry that is empty, ./, or owns .claude/ or docs/flows/<slug>/"
+
+[[attempt.deviations]]
+what = "also edited tomlctl/src/tasks/check.rs (shared_files), granted by request Q1"
+why = "dag/unreachable-claim names the claimed files with an exact-string intersection, so a folder overlap that Graph::overlap_pairs now reports would read 'both claim no file'; it now names every entry of either row that overlaps the other"
+means = "files"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/tasks/graph.rs"
+summary = "Graph::first_claim (the frontier's held-on-file test behind tasks ready) still intersects exact file strings, so a ready row holding a folder is not held by an in-flight row holding a file beneath it"
+why = "the same folder-ownership rule as overlap_pairs; left alone because this task's scope was overlap_pairs and the frontier's output is another verb's contract"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'plan/files-entry-too-wide' tomlctl/src/plan/check.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "test $(wc -l < claude/skills/tomlctl/references/plan.md) -le 600"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (each edited .rs file; stdin form for check.rs files with mod children)"
+result = "pass"
+
+[[attempt]]
+task = 8
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "gate-list --after-round carries nothing when a milestone files entry is a directory; reproduce units and generator outputs match through the ownership rule"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/generated.rs",
+    "tomlctl/tests/plan_emit.rs",
+]
+
+[[attempt.deviations]]
+what = "generated::missing_outputs now counts an output as held when any files entry owns it (claims::owns_folded), so a folder entry above a generator output holds it"
+why = "generated.rs is in this task's files but the action names no edit there; the one files-against-path match it holds is missing_outputs, and routing it through the ownership rule follows the folder-owns-what-is-under-it decision. Alternatives: leave generated.rs untouched (a folder entry would still be reported as missing a generator output it owns), or also make generated::touched match a folder entry against input globs (needs glob-prefix reasoning globset does not offer, so left as is)"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/generated.rs"
+summary = "generated::touched matches generator input globs against files entries exactly, so a folder entry that holds a generator input does not pull in that generator's check or outputs"
+why = "a milestone whose only claim on a generator input is a folder entry gets no generator check in gate-list and no output requirement in plan check"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/emit.rs tomlctl/src/generated.rs tomlctl/tests/plan_emit.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::carry_folder_entry_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 9
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "orphan outcome lines and incomplete normal gate rounds are refused"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate_blocks.rs",
+    "tomlctl/src/plan/run_gate.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run (plan_run_records, plan::gate_blocks, plan::run_gate)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 10
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "plan contract and plan handover set take --new, and plan handover reopen <id> --why <text> is a new leaf"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/tests/plan_records.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan.md",
+]
+
+[[attempt.deviations]]
+what = "Added a second handover H2 (done = true) to the shared PLAN_STORE fixture in output_options.rs, and the reopen case reopens H2"
+why = "every write case runs on its own fresh copy of the fixture, whose only handover H1 is undone, so a reopen of H1 would be refused; alternatives were a per-case fixture override (no such hook in Case) or skipping the case (the detail requires one)"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/tests/capabilities.rs"
+summary = "capabilities.rs lists `plan handover done --help` among the leaves it probes; `plan handover reopen` is not listed there yet"
+why = "the capability-registration task in this milestone holds that file and may want the new leaf and the --new flags registered"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'Reopen' tomlctl/src/cli/types/plan.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "test $(wc -l < claude/skills/tomlctl/references/plan.md) -le 600"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (each edited .rs file)"
+result = "pass"
+
+[[attempt]]
+task = 11
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "plan run report builds audit, handover and ignored-path entries with --include and replaces a re-recorded report"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+
+[[attempt.deviations]]
+what = "An accept check counts as allowed only when plan emit gate-list does not print it, so a worker's verbatim run of a gate-owned accept check is a breach like a run of a milestone gate"
+why = "The detail allows 'an accept check of a row of the milestone' but also says a verbatim gate run is a breach; a gate-owned accept check is in the gate list, so the two rules conflict for it. Alternatives: allow every accept check (a worker running a build-writing gate check would read allowed), or only run_by worker ones (would also refuse covered checks such as the dispatch-test subset that workers are told to run). Excluding the gate list keeps both rules true"
+means = "detail: allowed set is every accept check of a row of the milestone"
+
+[[attempt.deviations]]
+what = "Segments are also split at || and at line breaks, and a segment that is only `cd <dir>` is dropped wherever it sits"
+why = '''Splitting only at && and ; let `cargo clippy || cargo test` or a multi-line `cargo clippy\ncargo build` read as `cargo clippy` with extra arguments, so a breach would be classed allowed. A pipe is not split, so `cargo clippy 2>&1 | tail` stays allowed. Reading 'a leading cd' per segment drops a bare cd segment anywhere; it runs nothing'''
+means = "detail: classify each &&- or ;-separated segment after dropping a leading cd"
+
+[[attempt.deviations]]
+what = "The audit's gates are the gate list's commands and its held (external) commands"
+why = "A worker running an external gate is as much a breach as running a normal one; the gate list helper returns both"
+means = "detail: as gates, the milestone's gate commands"
+
+[[attempt.deviations]]
+what = "Entries order: --ndjson rows that override nothing first, in their order, then the built entries (audit, handovers, ignored), an overriding row taking the built entry's place"
+why = "The detail fixes no order; this keeps a plain --ndjson report unchanged and keeps an override where the entry it settles was. Easy to unwind"
+means = ""
+
+[[attempt.deviations]]
+what = "Replace rule compares with started >= at and treats an unreadable time as a later run; audit with no --transcripts and no implement run names the step implement:<milestone> in place of a run id; --transcripts without audit in --include is refused"
+why = "Edge cases the detail leaves open; each picks the side that never overwrites a report on a guess and never writes an empty id"
+means = ""
+
+[[attempt.deviations]]
+what = "Two existing report tests changed and the whole test file reformatted with rustfmt"
+why = "a_report_keeps_its_entries_with_their_defaults asserted the exact old output, which now gains recorded and replaced; two_reports_are_kept_in_order now starts a later implement run between the calls, since without one the second call is a re-record that replaces. The file carried five unformatted gate-test calls from an earlier task's edit, which would fail the milestone's fmt gate"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/schema.rs"
+summary = "The doc comment on Report still says reports are 'appended, never merged'; a re-record now replaces the newest report"
+why = "schema.rs is outside this task's files; the comment misstates the store's behaviour"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check <each edited .rs file>"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::report_(include|rerecord)_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 12
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "tasks show adds the part every requested path needs, and an --omit of a section or an unprinted field is accepted"
+block = "present"
+files_touched = [
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/src/output.rs",
+    "tomlctl/tests/tasks_read.rs",
+    "claude/skills/tomlctl/references/tasks.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "print_one_or_rows_satisfied removes from --omit each satisfied path no row carries, then emits with the trimmed options, rather than threading a skip list into validate_omit_paths"
+why = "validate_omit_paths sits under emit_one and emit_rows, which every emitter in output.rs calls; a satisfied path no row carries is a no-op to omit, so dropping it before emit is equivalent and touches no shared signature. Alternatives weighed: a new OutputOpts field (breaks the struct literal in cli/dispatch.rs, outside this task) or a parameter on emit_one/emit_rows (churns every internal caller)."
+means = "detail: a pub(crate) variant of print_one_or_rows taking the omit paths the caller treats as satisfied, which validate_omit_paths skips"
+
+[[attempt.deviations]]
+what = "A section name counts as satisfied only when the whole --omit path is the name (`body`, `spec`), not when it is the first segment of a dotted path (`spec.outcome`)"
+why = "a dotted path names a field; when its part is shown it should still be validated like any other path"
+means = ""
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/tasks/show.rs tomlctl/tests/tasks_read.rs (and stdin check of tomlctl/src/output.rs)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests tasks::show::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^tasks_read::auto_with_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 13
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "a row report reads a header-only path without --header, and the skill's --omit body example is replaced"
+block = "present"
+files_touched = [
+    "tomlctl/src/output.rs",
+    "tomlctl/tests/output_nesting.rs",
+    "claude/skills/tomlctl/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The header-carries test detaches the row field from a clone of the report and validates each path against it with validate_paths, rather than calling RowHeader::carries"
+why = "RowHeader::carries is private to convert.rs, which this task does not hold; detach plus validate_paths gives the same answer (a path under the row field never counts as a header path) from inside output.rs"
+means = ""
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/output.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/tests/output_nesting.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q -- '--omit body' claude/skills/tomlctl/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- output::tests"
+result = "not-run"
+
+[[attempt]]
+task = 14
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "tasks update accepts an unchanged echoed probe and spec.ref and refuses a changed one; tasks add still refuses both."
+block = "present"
+files_touched = [
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/tests/tasks_spec_add.rs",
+    "tomlctl/tests/plan_probes.rs",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = 'Under the echo mode an executor of "" reads as absent rather than being refused'
+why = 'tasks show --with spec prints an unset executor as "" (show.rs spec JSON), which the executor vocabulary refuses, so a spec with no executor could not round-trip; follows the existing precedent that a stored kind = "" reads back as absent. Authored mode (tasks add, review stored_form) is unchanged'
+means = "detail: SpecPatch::parse mode covers probe and ref only"
+
+[[attempt.deviations]]
+what = "An echoed spec.ref is accepted when it equals the row's ref before or after the same row's own `ref` move"
+why = "patch() applies a row-key `ref` rename before patch_spec runs, so an echo taken before the rename names the old ref; both values name the row, any other is refused"
+means = "detail: check spec.ref in patch_spec against the row's ref"
+
+[[attempt.deviations]]
+what = "The echoed_ref_ tests were appended to tasks_spec_add.rs with a Bash heredoc rather than the Edit tool"
+why = "slip in method; the file is LF throughout (checked with awk BINMODE=3) and rustfmt --check is clean, so no line-ending damage"
+means = "file-edit rule: Edit and Write only"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/tasks/add.rs tomlctl/src/tasks/update.rs tomlctl/tests/plan_probes.rs tomlctl/tests/tasks_spec_add.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/echoed_(probe|ref)_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 15
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "tasks update takes --dry-run, previewing the change through a new store::preview that writes nothing."
+block = "present"
+files_touched = [
+    "tomlctl/src/tasks/store.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/dispatch.rs",
+    "tomlctl/src/cli/types/tasks.rs",
+    "claude/skills/tomlctl/references/tasks-write.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The flag is threaded through update_many and update_rows; the test-only update keeps its signature and always writes."
+why = "tomlctl/src/tasks/import_plan.rs (not this task's file) calls update::update with four arguments in its tests, so adding a parameter would break that file. The CLI reaches only update_many and update_rows."
+means = "threaded through the three update entry points"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (update.rs, store.rs, dispatch.rs, cli/types/tasks.rs)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/tasks::update::tests::.*dry_run/)'"
+result = "not-run"
+
+[[attempt]]
+task = 16
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "`review resolve` settles an advisory duplicate from its target's status alone, with no verdict"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/resolve.rs",
+    "tomlctl/tests/review_resolve.rs",
+    "claude/skills/tomlctl/references/review.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "An advisory against a refuted or resolved target merges as a repeat and leaves the target's status alone, rather than taking the confirmed column (reopened / regression)"
+why = "The detail's 'as resolve does for a confirmed identity' read literally lets an unverified advisory reopen a refuted defect, which no plausible verdict can do; asked the user (question I4), who picked repeat"
+means = "detail: classify by the target as resolve does for a confirmed identity"
+
+[[attempt.deviations]]
+what = "An advisory repeat does not copy its line or evidence onto the target"
+why = "The same rule already keeps a refuted row's anchor off the target: an advisory's anchor was never verified. Easy to unwind, visible only in the target's line"
+means = "detail (unstated)"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/review/resolve.rs tomlctl/tests/review_resolve.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_resolve::advisory_duplicate_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 17
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "review schedule takes a repeatable path-scoped --constraint '<glob>=<rule>'"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "claude/skills/tomlctl/references/review-apply.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Scoped rules also reach a minted settle row whose note path the glob matches, not only fix rows"
+why = "D11 says each minted row; a settle row is minted by the same call, and a rule whose glob matches its note path is as binding there. Alternative weighed: fix rows only, which would drop a rule scoped to docs/flows/** silently"
+means = ""
+
+[[attempt.deviations]]
+what = "Globs compile with literal_separator(true), so `*` stays within one path segment and `**` crosses them"
+why = "Matches review query --in and review cells' glob handling; the alternative (globset default) lets `*.rs` match nested paths, which differs from the git pathspec reading the other review verbs use"
+means = ""
+
+[[attempt.deviations]]
+what = "A rule already present on the row (a second flag with the same rule text) is appended once"
+why = "Two globs naming one rule should not double it in the spec; easy to unwind and invisible otherwise"
+means = ""
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/review/schedule.rs tomlctl/tests/review_schedule.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_schedule::.*constraint/)'"
+result = "not-run"
+
+[[attempt]]
+task = 18
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "propose test now runs from the sandbox root and is split into portable and unix halves"
+block = "present"
+files_touched = ["tomlctl/tests/review_cells.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep -q 'current_dir(&repo.root)' tomlctl/tests/review_cells.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/tests/review_cells.rs"
+result = "pass"
+
+[[attempt]]
+task = 19
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+status = "done"
+summary = "fourteen features registered, `capabilities --require` added, tomlctl bumped to 0.28.0"
+block = "present"
+files_touched = [
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "tomlctl/Cargo.toml",
+    "Cargo.lock",
+    "claude/skills/tomlctl/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A missing --require name is reported as a tagged kind=validation error on arg `require`, and blank names in the list (`a,,b`) are ignored rather than reported missing"
+why = "The spec fixes exit 1 and the message content but not the error kind; validation matches how other refused invocations are tagged, and an empty segment names nothing a carrier could install"
+means = ""
+
+[[attempt.checks]]
+command = """grep -q '^version = "0.28.0"' tomlctl/Cargo.toml"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (cmd.rs, tests/capabilities.rs; stdin form for types/mod.rs and dispatch.rs)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::require_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 30
+run_id = "wf_79dff451-f8b"
+milestone = "A"
+status = "done"
+summary = "first_claim now uses claims::overlaps, so folder claims hold ready rows both ways"
+block = "present"
+files_touched = ["tomlctl/src/tasks/graph.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/tasks::graph::tests::first_claim_folder_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/tasks/graph.rs"
+result = "pass"
+
+[[attempt]]
+task = 31
+run_id = "wf_79dff451-f8b"
+milestone = "A"
+status = "done"
+summary = "generated::touched now counts a folder entry that could hold an input-glob match"
+block = "present"
+files_touched = ["tomlctl/src/generated.rs"]
+
+[[attempt.deviations]]
+what = "Generator keeps its input globs as written (private input_globs field) and a new folder_holds walks them segment by segment: owns_folded over the glob's literal head, then each deeper entry segment against the glob's segment at that depth, with ** admitting anything beneath"
+why = "a GlobSet cannot answer 'could some path under this folder match'; the alternatives were matching a synthetic probe path under the folder (wrong for patterns like *.yaml one level down) or treating any folder above the first literal segment as touching (too wide for api/*.yaml vs api/v1)"
+means = "detail left the edit open"
+
+[[attempt.tangential]]
+kind = "annoyance"
+area = "tomlctl/src/plan/check/generated_outputs.rs"
+summary = "plan/generated-output-unheld lists the row's inputs by generator.inputs.is_match, so a row touched only through a folder entry gets a detail reading 'edits , an input of generator'"
+why = "the finding now fires for folder entries, and its detail should name the folder entry instead of an empty list"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/generated::tests::folder_entry_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/generated.rs"
+result = "pass"
+
+[[attempt]]
+task = 32
+run_id = "wf_79dff451-f8b"
+milestone = "A"
+status = "done"
+summary = "added plan handover reopen --help to the capabilities help-leaf list"
+block = "present"
+files_touched = ["tomlctl/tests/capabilities.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^capabilities::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q '"plan", "handover", "reopen", "--help"' tomlctl/tests/capabilities.rs"""
+result = "pass"
+
+[[attempt]]
+task = 33
+run_id = "wf_79dff451-f8b"
+milestone = "A"
+status = "done"
+summary = "Report doc comment now says each invocation appends and a re-record replaces the newest."
+block = "present"
+files_touched = ["tomlctl/src/plan/schema.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "! grep -q 'appended, never merged' tomlctl/src/plan/schema.rs"
+result = "pass"
+
+[[attempt]]
+task = 34
+run_id = "wf_79dff451-f8b"
+milestone = "A"
+status = "done"
+summary = "compact write-envelope test now asserts the header-field fallback and still asserts the lenient path."
+block = "present"
+files_touched = ["tomlctl/src/output.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(=output::tests::compact_rows_shape_the_row_field_and_stay_lenient)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/output.rs"
+result = "pass"
+
+[[attempt]]
+task = 35
+run_id = "wf_79dff451-f8b"
+milestone = "A"
+status = "done"
+summary = "lane-check now reads the flow's review store as a TOML document, so a plan-family run there counts as a plan session"
+block = "present"
+files_touched = ["tomlctl/src/plan/lane.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_emit::lane_flow_doc_/)' (before the edit)"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_emit::lane_flow_doc_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/lane.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt]]
+task = 36
+run_id = "wf_79dff451-f8b"
+milestone = "A"
+status = "done"
+summary = "a tasks update that moves no row now writes nothing, so an echoed spec leaves the store's bytes as they were"
+block = "present"
+files_touched = ["tomlctl/src/tasks/update.rs"]
+
+[[attempt.deviations]]
+what = "Fixed the round trip by skipping the write when no row moves, not by keeping absent spec fields absent in the spec patch"
+why = "The echoed empties already parse to the same TaskSpec as the stored one (TaskSpec holds no field presence, and an echoed empty executor already reads as absent), so spec_moves is empty. The bytes changed because store::mutate re-serialises the whole store through schema::spec_to_toml, which writes every spec field, for every spec, and stamps last_updated. That serialiser lives in schema.rs, a sibling's file. Weighed: (a) sparse serialisation in schema.rs, outside this task's files and a format change for every store; (b) presence tracking on SpecPatch, which cannot help since the second, untouched spec was rewritten too; (c) preview first and skip the write when every outcome's changed list is empty, inside update.rs, chosen"
+means = "detail: keep an echoed spec's absent fields absent"
+
+[[attempt.deviations]]
+what = "A real tasks update that changes nothing no longer rewrites the store, its sidecar or last_updated"
+why = "Same mechanism as io::mutate_doc_conditional's no-op skip for a dedupe hit; the envelope is unchanged. A changed update now parses the store twice (preview, then mutate under the lock, which recomputes from the locked read, so no stale result is written). A refused preview falls through to mutate, so refusals and the missing-store path keep their exact errors"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/tasks/schema.rs"
+summary = "spec_to_toml writes every spec field, including empty arrays and an empty executor, so any write of a hand-written sparse tasks.toml densifies every [[specs]] entry"
+why = "Harmless for stores tomlctl wrote, but a store authored sparsely by hand or by a fixture changes bytes on its first unrelated write"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/echoed_(probe|ref)_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/tasks/update.rs tomlctl/src/tasks/add.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/tasks::update::|tasks_update|tasks_spec/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^(last_updated_stamp|tasks_write|tasks_audit|tasks_finding_links|tasks_graph|plan_probes)::/)'"
+result = "pass"
+
+[[attempt]]
+task = 37
+run_id = "wf_a9b0fb0d-f76"
+milestone = "A"
+status = "done"
+summary = "unheld detail now names folder entries via generated::touching_entries"
+block = "present"
+files_touched = [
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/plan/check/generated_outputs.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/generated::tests::touching_entries_/)'"
+result = "pass"
+
+[[gate_round]]
+milestone = "A"
+round = 0
+seq = 1
+at = 2026-12-02T15:06:10Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 7
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 12
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 42
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "fail"
+exit = 100
+duration_s = 604
+summary = "Summary [ 413.956s] 3692 tests run: 3689 passed (7 slow), 3 failed, 1 skipped"
+failed_ids = [
+    "output::tests::compact_rows_shape_the_row_field_and_stay_lenient",
+    "plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps",
+    "plan_probes::echoed_probe_on_an_accept_entry_round_trips_unchanged",
+]
+log = ".claude/flows/tomlctl-audit-fixes/gates/A-r0-s1-c4.log"
+base_checked = true
+
+[[gate_round.commands]]
+command = """bash -c 'for f in "/plan::claims::tests::/" "/^plan_drift::folder_entry_/" "/^plan_commit_paths::folder_entry_/" "/^plan_emit::lane_(folder|flow_doc|preflight)_/" "/plan::(holders|request)::tests::folder_entry_/" "/^plan_check::(files_entry_too_wide|folder_overlap)_/" "/^plan_emit::carry_folder_entry_/" "/plan::gate_blocks::tests::orphan_outcome_/" "/plan::run_gate::tests::incomplete_round_/" "/^plan_records::(contract_new|handover_set_new|handover_reopen)_/" "/^plan_run_records::report_(include|rerecord)_/" "/^tasks_read::auto_with_/" "/header_fallback_/" "/echoed_(probe|ref)_/" "/tasks::update::tests::dry_run_/" "/^review_resolve::advisory_duplicate_/" "/^review_schedule::.*constraint/" "/^capabilities::require_/"; do cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E "test($f)" || { echo "named tests missing or failing: $f"; exit 1; }; done'"""
+outcome = "fail"
+exit = 1
+duration_s = 37
+summary = "Summary [ 6.808s] 7 tests run: 6 passed, 1 failed, 3686 skipped"
+failed_ids = ["plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps"]
+log = ".claude/flows/tomlctl-audit-fixes/gates/A-r0-s1-c5.log"
+
+[[gate_round.commands]]
+command = "cargo run -q --manifest-path tomlctl/Cargo.toml -- plan emit lane-check --help | grep -q -- '--preflight'"
+outcome = "pass"
+exit = 0
+duration_s = 78
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo run -q --manifest-path tomlctl/Cargo.toml -- plan handover reopen --help"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.tree]]
+path = "Cargo.lock"
+raw = "830ac14fdbc408cf74262d331eae358034a9d23281b782c83f5254b37bf86c07"
+stripped = "2c7758170cc1b2f85d3fa6c46a7c658fab9019dacdb1939e647daeca2b905b28"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/SKILL.md"
+raw = "849110b14c28a10f4cf7b461d2e96073e9c94f2e007d762c676e5493d576d036"
+stripped = "59e2856a9958ac7f8b775332174652665bcdc5003d50551b0cce0d9dd8484053"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-engine.md"
+raw = "34fb539ac38331e99ad6c2494bfb8044d9c0eab30f23909847e7cc93a83367e7"
+stripped = "ad31dc419a6ab7c7998fe897174cf281e46f42d6d42cb2445e0a9b36ff591c57"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-run.md"
+raw = "0138c349d465bf7508d0949a2cd82dce1af2a33499cb89fc642bc3e3479c700f"
+stripped = "0b6e46331f012b6cc9d0022201fa4de72066761bc94396a050e315a60d985022"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan.md"
+raw = "70d9a67a11125787a14489eec79cd8a25c169062ee9483ae15c76a08f7278a8d"
+stripped = "ee5956b51c509b5efe271a821a46635c57e080e3af7e4714623584b12f4fbf78"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/review-apply.md"
+raw = "7816e119c6d9a5c430ade3e395db04b90f95eb0c8c49241f52a294d8575aa8ce"
+stripped = "cd366b381359d47d1da82e3abb1db25fe229cbed3d2418667477eef24d6950ca"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/review.md"
+raw = "d6cc6cd36b19b40c2bce7e2f2082b2d80b90312914e242a39161bfcbbfa839d5"
+stripped = "ecc66ad428f90da33f2f3cc4fe8dd7784a6258c07adfdd28d6198cfa12271bd9"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/tasks-store.md"
+raw = "07dfed5d250bddcf8e2a76a08b39b520cc2a0b780774cf9df652da86f3ef1a6f"
+stripped = "e6b70a2f33ddd537ddd0e3e7153284a6029d7d5e74957d2092e80b1dbd7358a9"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/tasks-write.md"
+raw = "e347ff72d00ac63834ab0134af1d3b8603b39431ff77498a4a443da139abab7b"
+stripped = "feab584cfb0d0b47e0de9c63fb12df79b9697b3ee5231e40211226ea235ce756"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/tasks.md"
+raw = "734684dc2347ee3d4eca5b1941a9c02b407450299c1b68dbc8862d4fd020539b"
+stripped = "3dd7723d737380f7837fcd7b2e5f83b64cbfccc3ca94ce724ce15400cd8595c0"
+
+[[gate_round.tree]]
+path = "tomlctl/Cargo.toml"
+raw = "1d1d769f715a296c2df264df92cfca4b390a66aa1dd3cfc2d610bbb12723ba1c"
+stripped = "0d67ef0639fa40e65536116721ba15581e090635b75961fdf9352cfb4ed03962"
+
+[[gate_round.tree]]
+path = "tomlctl/README.md"
+raw = "f47ed19463d2e9079584ce29d7b75bdf8ad592ed644a48b95e14287274d15804"
+stripped = "fb24dff5786dc192f6f610b4a3c7571899655ab1bf3aa0c49177a152a2da6064"
+
+[[gate_round.tree]]
+path = "tomlctl/src/agents/audit.rs"
+raw = "c3b13126ccae37f6e4affbf3d6f910a0961dd6e0d3900ac1f71dc736950fe209"
+stripped = "6e33abd291bd3633b094277000b634483852e75a5c2b261e7ee16ec10649772c"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/dispatch.rs"
+raw = "533b0944043c2db946640ad9533590215ddcf27c3a229eb491675e8d830498db"
+stripped = "6b782f6fd06152470619c6e1bd4ad8c2a83868a5f7f31aac6f3544ae536f8fda"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/cmd.rs"
+raw = "c0946a5a8997f2a6bc86c31838262872fc671d28639ac871cbde6e68d160a5dc"
+stripped = "7b40358e378519e4f1ab9fa7251a921ebdbb4633556b7df747ab4205e3d459fd"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/mod.rs"
+raw = "1d2aa4b135a49d6a48ed9a84207ab7dcaff20f9227a6f78d4f985629735afaac"
+stripped = "b56fd401eab6bb249f857cca0ee8c47d91419d6c2a1a6776bd8bb81011e06a89"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/plan.rs"
+raw = "362d582dc63920c4d6270fb44a018f39d912abe175a9d5e6697598e3f45d4216"
+stripped = "51551c462bc6043ec2da988287843d66fced07297cebeb40726dfa046cd9dec4"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/tasks.rs"
+raw = "d6fe323f20243341022381b1f0a0da0754c8fbbd55b204d3d80977b30fd7b476"
+stripped = "001f9079f71939dbf513048a4a3a63fe336f903db932632ac4d3f3219ca83f53"
+
+[[gate_round.tree]]
+path = "tomlctl/src/generated.rs"
+raw = "7ba96aec887faaac1d7f46458c9ca67ff37767751a724a5759ac81738c167e9e"
+stripped = "c52bf7bbdbdca7719aadf45fabb31c064fab261831fa7ddb50cd6dc330163b0f"
+
+[[gate_round.tree]]
+path = "tomlctl/src/output.rs"
+raw = "5769f89980b3813ff2e8fa7e996e19901bde18d24e1ea93468202bf0e638921c"
+stripped = "5b3756dbfee2954d31b476ce48100a32bc9537da502f24b4d219e533b9cfebf4"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/check.rs"
+raw = "0e51b2223c1735a8c4b2b961a22524c1d51a7f1254689921c64bc50947790eac"
+stripped = "19257966050e3df6810ef913d6f03ac376da6ea3261a08313ef852910728251e"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/claims.rs"
+raw = "3877bf184a141f5676200a23cdb48086d23d3c4d7ca75890d0bcf8c9242427c8"
+stripped = "807a7c84ce85bddfe102989a033668b63d4680583779deab56cbc2b01d349dd4"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/commit_paths.rs"
+raw = "a324b26895cf985be8af79a822b1fc6930f8b722946bb462906163bdbd71dcdb"
+stripped = "d283b63613bd798fb4d6fda36881f4679a67782b9d04f2b2a6554fd424893474"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/dispatch.rs"
+raw = "f648108ad19f8fe829f87f88ea0472364e2bff08cf70a85a7fdba5b2d7beb897"
+stripped = "4a208f886ee155e42235c2f07a646deaf85e39992afc2603a110df9e548afa04"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/drift.rs"
+raw = "008cbbe5b62a416eb6fd50eff0893d204d746a0ee7e6163ec16316835918c59e"
+stripped = "4ea41376f3f50487e9bd73e79c902ce0ed88765640c35f94fcb51e3e54b84563"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/emit.rs"
+raw = "5335a7cfebc28f79d99deb0021f1c6b20498f59637c39964fc3453e239b4ff78"
+stripped = "870f8aedcb8b7a37c815b0a5faf13f00d9f4c216f41385466f979409a1a820c0"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/gate_blocks.rs"
+raw = "35f707ad7998bbc1e4a23109cc8c5823a9aa072b41843901ffa72e1b6f060e66"
+stripped = "d1607e76e278efd501411a191cf9eac7172092787c7eb88ff94ea1dec82dcd36"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/holders.rs"
+raw = "37d339e2101ba32ee94a6263e6458b95d88d3edd125e3ec3a82c2a224a72bdbc"
+stripped = "4f9ec359451aa77646e2f7532b4b4c24269a47ca8eb34a2265201ea06a296176"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/lane.rs"
+raw = "5a3b7d14eb5ec85fc438b062b623d9ee723fae6018a54ff29e208904bd88c2b9"
+stripped = "d1e25717beedbe1f44adf9d7cace2417f825b176c1b43ec37c8f8053775aae9e"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/mod.rs"
+raw = "38f2cb877a9718579dbdc9054bd5b2ba0205a741140994cf4662efd03585fc0e"
+stripped = "3b48f2a6cd45cab0941fe560ce58ee859a76d07c40a51855f111d748519646ca"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/records.rs"
+raw = "d41bf94f1f768756d1a77c33d93295aaadd34d4c160e13490af8b21fd97a2860"
+stripped = "b21f635cbc1f6e7aaf62245b84d39afebaf316285198ea69d8cfed8ba55de5bf"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/request.rs"
+raw = "cc58c083a22e7d31070f38d13783bf1b24c665846cc2788cbdba261cdc014aa9"
+stripped = "d5fb6e8015010e718c64d92b3566042b64c9d522627f9fe9e66543b768cfe541"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/run_gate.rs"
+raw = "727c25ef831738d9c9a8dad3e7b740bcc57258c0ea9177a40d4192cfc3cda4c3"
+stripped = "5ed98a4fd4dd3de497c830912d35f4f731ce6e97d24b5b4517a0937c12af0327"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/run_report.rs"
+raw = "65be70dd5d35134cfbdc5b2c79ccec4a0367ae7a4fb4c0e293c4db4b72ff4939"
+stripped = "2abd4b76168ea07486e33661f2c217ab4c950ac004aa2322f6d2852fc55adca4"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/schema.rs"
+raw = "22d85372005532fc8bbe4fcd7b1797a777a829a99b34be4317cdb0cfc1ce3080"
+stripped = "78a0aed7c2e7f0c767655098d29e3f4d6b53be58220d9fd4b4c2097db0d4a1df"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/view.rs"
+raw = "459edd0ebea7fee1cea8d509018e39fae80b5d8608e59415e49ff64426b9000e"
+stripped = "bbbc1dfba5c7d72cda62fac7650835019887fe40b77b396c82dd42664693555a"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/worktree.rs"
+raw = "3144f03a7567a49b8f44c1d47fc18d7e44fdb3e2c2859df0b16ff7400fb500e0"
+stripped = "ae796c6fc3f586ad0c2e77ff8184c8cdf55ebfc3f7ba0e261472f364788e8ac4"
+
+[[gate_round.tree]]
+path = "tomlctl/src/review/resolve.rs"
+raw = "2b59e7ac58c1a201c5a0fbd09790284c2b408813fc2f7be8ab370500ee9ac961"
+stripped = "e227279eaee2e25203cd047028ab42db02ef9cdcc5cfc3c790509fdc2ce21dff"
+
+[[gate_round.tree]]
+path = "tomlctl/src/review/schedule.rs"
+raw = "994239329eb44b3eccb2de619e9041b764611fa9788050ba350e3f2c33c4b203"
+stripped = "ad88920c547a86d2fb051264134cd1808c602f17d7842fa880ab18379502a9bc"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/add.rs"
+raw = "585bda0b3bedc5e74194d9c56f401e70e0053ff6adebfba585c010160d486cd0"
+stripped = "b6d5775dc8252ce600780652449176e961b1b769f1e1ff97b23207abddbcfcb1"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/check.rs"
+raw = "a4680b8714b201ca3f2309c630ac6bbf36f91c5a0b7fc348177bd44fc9c0bf05"
+stripped = "2b6d8fd979537c40f5d28c695e78f55b66cf767d663e368a2ed5b2e1a03491b8"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/dispatch.rs"
+raw = "a99009d83a757066d84f3ddf26ead5dcd71ddc491d4f1a233fccafe91b94f95e"
+stripped = "359b3d12ee59703094ce9ef940f212b76285b1c2bd9db8efea70a6cb954b6f71"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/graph.rs"
+raw = "7ee0ceeb10902385c70929780c77dc099661da21986120b26df544b0c1183ae5"
+stripped = "1bf7af6a08823f7b7573c5a56c7b55f2b81fa375cc71aa0df80eddd957043c07"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/show.rs"
+raw = "ba550aef63fbaa5e3d033ab363d612d296bc7af90023db69ca1641120b34bc6c"
+stripped = "6b0484974b81a8b0e651ee9079f0216d1719a3f9f5d4db18205479c07166c749"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/store.rs"
+raw = "786b90c5255b1d81a614a8d910d90fed4445f9a008c5e9b9b3603fcdf7f285a6"
+stripped = "4d3289d7972200c92905896eca2e46cdf134cc8eff62cb87d68a348bb1e7524f"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/update.rs"
+raw = "a12ab7578ce86d93232a45ac83ff159fa5b759edbcb1b2e4ca7067e5ae615cf9"
+stripped = "d283eb009dbd03da20e0c3cd27b837f7dfe63187e93712280ad2d5912d88afb4"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/capabilities.rs"
+raw = "4161c9179ad72b957fc27bc7082be5215e39421f7826c0e3833c42ddfd2ff40c"
+stripped = "35b353a9c240d5dcf0a0be388527d8684ef35cca86b3e997f7ce8c1f5aee014e"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/output_nesting.rs"
+raw = "4a1944848a4baf481987283d21885d704ab39cb97a5c5e5b063684b4f77788ad"
+stripped = "242394804a5e1439a880fe7c2c6e767e467f0010af3308921ef4c9851661a777"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/output_options.rs"
+raw = "431d6aeada63837914c3ccd9cae752e4570461e5b86021d8628cd797a4d7d69f"
+stripped = "6b43f260eaba00b677665074ebd1202c19144cb330c46ea7f4be674700f3a9ae"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_check.rs"
+raw = "96fd0c17a54801c13317e2500acf264e4414d188327cd97a7ec5117aa42af482"
+stripped = "aac96576108d50c368c29e74b6308cb188b959c6ac4b424cabc200300894df04"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_commit_paths.rs"
+raw = "222ed9d6b1def20ef4bc40746f2d6f5046ddc9e5695cdcd96b064a04fc40d559"
+stripped = "e7e0b4f038bdc68544a3ff0599b7207bd8470b7c1b26300d40a19070c55255b2"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_drift.rs"
+raw = "8bf388c289953cb81a253ede19f6e6ff989421135e812d46f48598987c2c9c5f"
+stripped = "89ebce9493c50e3537046da414d42316b98a0af2228a48793688ec47f9364d50"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_emit.rs"
+raw = "0fa1773e1b565bb11a5654b09fc1c29f701361416328e7da840d85c0e5f1f49e"
+stripped = "0cb087b34d668fe6091c8181dfff0c54dcc7d93886f3c11b09d7c177255b7473"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_probes.rs"
+raw = "392f1e5eb839282ff5e7a98d196d4d26b1fb3d6b3822eb6e7c8c758eefc91a0c"
+stripped = "54f714408f4e9a7be7b7db61e87a9141938eda43de7cfb189f7815641c037247"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_records.rs"
+raw = "7d1af71b8ca7e7e7202e38c3d4162b2fd9eadf44f9a84ba5453689805d4632d7"
+stripped = "076b12ac84811ee521218d3ebe9a06e2721e929d59d2e9f54fa43eeb0194afde"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_run_records.rs"
+raw = "e83fcb275dd54b95a3d0b116c400450725b4fb62afbfa325d1e44cc5b77ddd8e"
+stripped = "2318d5f89e29c724864f57f8769b26da23207134abdb35687702f72566e08d56"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/review_cells.rs"
+raw = "4a8e997ef353f6c59afad9569f7381b7ede5d884ca497804d210d5740e66160f"
+stripped = "2fba203c566d2b83d5277a1da7d85a8f402d6bcc0d35e2f7cd378369f63382c3"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/review_resolve.rs"
+raw = "44bd2e099bc5123d4321c7ed71e991382cdc0dcfb87a49fb04f32f55293c9d6c"
+stripped = "16d954ae6fdb2d63ce61c415cc9284b497b09760f9fb5ec7d41838d886d2f343"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/review_schedule.rs"
+raw = "bb5da0a60bab602dd6b4306abbc5ae3b9bd58e1d9ad7024643f0805fdc0b9b15"
+stripped = "d988d1be81ba1090cb47fe226c50dfa763758dfe1785e656acf8da329ca4d739"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/tasks_read.rs"
+raw = "0eb35e96960ae94fc9012c420a59cd6620048bf8edba95e9cf938b823878efd5"
+stripped = "0a8fe103d08dce382ff651af630e328fbe3d9af1e67ca2290f048eb46719cf36"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/tasks_spec_add.rs"
+raw = "b4f9c04ab4664c8c1a6e7825d461fc53b8ad699f96677e00c1da83fde7f16d57"
+stripped = "23720c41ba74c35794608b82b74df585a06fe556f3bba5b550cc6cfe36fb641f"
+
+[[gate_round]]
+milestone = "A"
+round = 1
+seq = 1
+at = 2026-12-02T15:48:49Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 7
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 32
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 27
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 484
+summary = "Summary [ 450.323s] 3698 tests run: 3698 passed (7 slow), 1 skipped"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = """bash -c 'for f in "/plan::claims::tests::/" "/^plan_drift::folder_entry_/" "/^plan_commit_paths::folder_entry_/" "/^plan_emit::lane_(folder|flow_doc|preflight)_/" "/plan::(holders|request)::tests::folder_entry_/" "/^plan_check::(files_entry_too_wide|folder_overlap)_/" "/^plan_emit::carry_folder_entry_/" "/plan::gate_blocks::tests::orphan_outcome_/" "/plan::run_gate::tests::incomplete_round_/" "/^plan_records::(contract_new|handover_set_new|handover_reopen)_/" "/^plan_run_records::report_(include|rerecord)_/" "/^tasks_read::auto_with_/" "/header_fallback_/" "/echoed_(probe|ref)_/" "/tasks::update::tests::dry_run_/" "/^review_resolve::advisory_duplicate_/" "/^review_schedule::.*constraint/" "/^capabilities::require_/"; do cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E "test($f)" || { echo "named tests missing or failing: $f"; exit 1; }; done'"""
+outcome = "pass"
+exit = 0
+duration_s = 75
+summary = "Summary [   0.112s] 3 tests run: 3 passed, 3696 skipped"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo run -q --manifest-path tomlctl/Cargo.toml -- plan emit lane-check --help | grep -q -- '--preflight'"
+outcome = "pass"
+exit = 0
+duration_s = 44
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo run -q --manifest-path tomlctl/Cargo.toml -- plan handover reopen --help"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo install --path tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 468
+summary = ""
+failed_ids = []
+log = ""
+
+[[request]]
+id = "Q1"
+run_id = "wf_c68b89eb-7bf"
+milestone = "A"
+task = 7
+at = 2026-12-02T14:19:21Z
+status = "ruled"
+ruled_at = 2026-12-02T14:19:46Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/tasks/check.rs"
+why = "shared_files, which names the claim in the dag/unreachable-claim detail, still intersects exact strings, so a folder overlap that Graph::overlap_pairs now reports reads 'both claim no file'; switch it to claims::overlaps so the detail names the overlapping entries"
+ruling = "granted"
+by = "orchestrator"
+reason = "shared_files in tasks/check.rs intersects exact strings, so the dag/unreachable-claim detail for a folder overlap that overlap_pairs now reports would name no file; the outcome needs folder and file beneath it read as one claim, and no other row holds the file"

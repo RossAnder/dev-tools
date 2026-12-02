@@ -104,7 +104,7 @@ check = "grep -q '^mod lane;' tomlctl/src/plan/mod.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -163,7 +163,7 @@ check = "grep -q 'fn ignore_rules' tomlctl/src/plan/commit_paths.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -173,7 +173,7 @@ check = "grep -q 'fn uncommitted_files' tomlctl/src/plan/drift.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -208,7 +208,7 @@ check = "grep -q 'fn names' tomlctl/src/plan/drift.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -254,7 +254,7 @@ check = "grep -q 'files.contains(&normal_path(path))' tomlctl/src/plan/commit_pa
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -308,7 +308,7 @@ check = "grep -q 'uncommitted_files' tomlctl/src/plan/lane.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -342,7 +342,7 @@ check = "grep -q 'fn under' tomlctl/src/plan/holders.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -431,7 +431,7 @@ check = "grep -q 'fn whitespace_round' tomlctl/src/plan/emit.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -471,7 +471,7 @@ check = "grep -q 'opens_block' tomlctl/src/plan/gate_blocks.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -557,7 +557,7 @@ check = "grep -q 'reports.push' tomlctl/src/plan/run_report.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -567,7 +567,7 @@ check = "grep -q 'pub(crate) fn rows' tomlctl/src/agents/audit.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -598,7 +598,7 @@ check = "grep -q 'fn name_missing_part' tomlctl/src/tasks/show.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -663,7 +663,7 @@ check = "grep -q 'cannot be supplied' tomlctl/src/tasks/add.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -694,7 +694,7 @@ check = "! grep -q 'dry_run' tomlctl/src/tasks/update.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -725,7 +725,7 @@ check = "grep -q 'advisory findings are triaged, not verified' tomlctl/src/revie
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -756,7 +756,7 @@ check = "grep -q 'constraints' tomlctl/src/review/schedule.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -790,7 +790,7 @@ check = "grep -q 'propose_out_lands_in_the_runs_root' tomlctl/tests/review_cells
 at = "base"
 
 [specs.premises.probe]
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 neg_rc = 0
 verdict = "holds"
 
@@ -1217,6 +1217,194 @@ writes_build = true
 run_by = "covered"
 covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
 
+[[specs]]
+ref = "hold-a-ready-row-on-a-folder-claim-in-tasks-ready-b-530101ab"
+outcome = "tasks ready holds a ready row back when an in-flight row's files entry overlaps one of its own by folder ownership (a folder and a file beneath it, either way round), naming the holder and the row's own overlapping entry, the same rule overlap_pairs already uses."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Keep first_claim's ordering: lowest holder id first, then the lexicographically first of the row's own entries that overlaps one of the holder's.",
+    "Change nothing in the output shape of tasks ready.",
+]
+premises = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a unit test shows a row holding a folder is held by an in-flight row holding a file beneath it, and the other way round"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/tasks::graph::tests::first_claim_folder_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Test each pair of entries with claims::overlaps, which graph.rs already imports, in place of the BTreeSet intersection"
+binding = "suggested"
+detail = "overlap_pairs in the same file already uses it, so the two answers agree"
+
+[[specs]]
+ref = "touch-a-generator-from-a-folder-entry-holding-its-input-b-59a35fd4"
+outcome = "generated::touched counts a generator as touched when a files entry is a folder that could hold a path its input globs match, so plan emit gate-list adds that generator's check and plan check requires its outputs, as it already does for a file entry."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A file entry is matched exactly as today; only a folder entry gains the wider rule.",
+    "An entry is a folder when it owns a path the glob could match, by the claims ownership rule (claims::owns or owns_folded), never by checking the disk.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "unit tests show a folder entry above a generator input touches it, a sibling folder does not, and a file entry behaves as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/generated::tests::folder_entry_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "pin-plan-handover-reopen-help-in-the-capabilities-test-b-6da63153"
+outcome = "The capabilities test's help-leaf list probes plan handover reopen --help beside plan handover done."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Add the entry to the same list that holds plan handover done; change no other entry.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the capabilities tests pass with the new leaf listed"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^capabilities::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the leaf is listed"
+check = """grep -q '"plan", "handover", "reopen", "--help"' tomlctl/tests/capabilities.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "say-a-re-recorded-report-replaces-the-newest-one-on-the-plan-schema-report"
+outcome = "The doc comment on the plan schema's Report struct states what plan run report now does: each invocation appends a report, and a re-record replaces the newest one."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change the doc comment only; no code.",
+    "Keep it to one or two lines, per the repository's documentation rule.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the stale wording is gone"
+check = "! grep -q 'appended, never merged' tomlctl/src/plan/schema.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "bring-the-compact-write-envelope-test-in-line-with-the-header-field-fallback"
+outcome = "output::tests::compact_rows_shape_the_row_field_and_stay_lenient asserts the header-field fallback tasks 12 and 13 introduced: --get on a header field of a write envelope prints that field's value, and the lenient path (unshaped envelope plus a warning) is still asserted with a path neither the rows nor the header carry."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change the test only, unless the fallback itself is wrong for write envelopes; then say so in the note and return failed rather than change the fallback.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the compact write-envelope test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(=output::tests::compact_rows_shape_the_row_field_and_stay_lenient)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-plan-family-run-of-the-flows-review-store-as-a-plan-session-in-lane-check"
+outcome = "plan emit lane-check treats an open or overlapping plan-family run of the flow's review store as a plan session, so a flow-doc edit made beside it is listed under elaborating and the run stays clean, as it already does for an elaborate or review run of plan.toml."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Keep an unreadable review store holding no sessions.",
+    "Fix the reader to match the review store's real shape; change the test fixture only if it writes a shape the review store never holds, and say which in the note.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every case of the flow-doc elaborating test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_emit::lane_flow_doc_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "keep-an-echoed-specs-absent-fields-absent-in-tasks-update"
+outcome = "A spec printed by tasks show --with spec and passed back to tasks update unchanged leaves the stored spec byte-for-byte as it was: an empty list or empty executor echoed back for a field the stored spec does not hold is not written."
+constraints = [
+    "Touch no file outside this task's files.",
+    "tasks add still refuses any supplied probe, and a forged probe on tasks update is still refused.",
+    "An authored update that sets a list to empty on purpose keeps working as before.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the echoed-probe and echoed-ref tests pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/echoed_(probe|ref)_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "name-the-folder-entry-in-the-generated-output-unheld-detail"
+outcome = "The plan/generated-output-unheld detail names every files entry of the row that touches the generator, a folder entry included, so it never prints an empty input list."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Decide which entries touch a generator with the same rule generated::touched uses, through one helper in generated.rs, rather than a second copy of the folder test.",
+    "A file entry is named exactly as today.",
+]
+premises = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a unit test shows the helper returns a folder entry that holds a generator input, and a matching file entry, and nothing for an unrelated entry"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/generated::tests::touching_entries_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Add pub(crate) fn touching_entries(generator, files) -> Vec<String> to generated.rs beside touched, built on the existing folder_holds and the input glob match, and call it from generated_outputs.rs"
+binding = "suggested"
+detail = "touched and the detail then read one rule"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -1236,7 +1424,7 @@ ui = false
 gate = "cargo install --path tomlctl"
 probe = "cargo --version"
 verdict = "holds"
-at = "c09a0935436e42e0ed84c676ba90ab4d31d8b027"
+at = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
 
 [[milestones]]
 id = "B"
@@ -1249,12 +1437,93 @@ defer_reason = ""
 after = ["A"]
 ui = false
 
+[[changes]]
+at = 2026-12-02T14:48:51Z
+ref = "check-folder-entries-in-plan-check"
+field = "files"
+old = '["tomlctl/src/plan/check.rs","tomlctl/src/tasks/graph.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md"]'
+new = '["tomlctl/src/plan/check.rs","tomlctl/src/tasks/graph.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md","tomlctl/src/tasks/check.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q1: shared_files, which names the claim in the dag/unreachable-claim detail, still intersects exact strings, so a folder overlap that Graph::overlap_pairs now reports reads 'both claim no file'; switch it to claims::overlaps so the detail names the overlapping entries"
+
+[[changes]]
+at = 2026-12-02T14:52:49Z
+ref = "hold-a-ready-row-on-a-folder-claim-in-tasks-ready-b-530101ab"
+field = "*"
+old = ""
+new = "Hold a ready row on a folder claim in tasks ready (B-530101ab)"
+actor = "orchestrator"
+reason = "user asked to fix backlog item B-530101ab in this milestone: Graph::first_claim intersects exact file strings, so a folder entry and a file beneath it do not hold each other in tasks ready"
+
+[[changes]]
+at = 2026-12-02T14:52:49Z
+ref = "touch-a-generator-from-a-folder-entry-holding-its-input-b-59a35fd4"
+field = "*"
+old = ""
+new = "Touch a generator from a folder entry holding its input (B-59a35fd4)"
+actor = "orchestrator"
+reason = "user asked to fix backlog item B-59a35fd4 in this milestone: generated::touched matches input globs against files entries exactly, so a folder entry holding a generator input pulls in neither the generator's check nor its outputs"
+
+[[changes]]
+at = 2026-12-02T14:52:49Z
+ref = "pin-plan-handover-reopen-help-in-the-capabilities-test-b-6da63153"
+field = "*"
+old = ""
+new = "Pin plan handover reopen --help in the capabilities test (B-6da63153)"
+actor = "orchestrator"
+reason = "user asked to fix backlog item B-6da63153 in this milestone: the capabilities test's help-leaf list carries plan handover done but not the new plan handover reopen"
+
+[[changes]]
+at = 2026-12-02T14:52:49Z
+ref = "say-a-re-recorded-report-replaces-the-newest-one-on-the-plan-schema-report"
+field = "*"
+old = ""
+new = "Say a re-recorded report replaces the newest one on the plan schema Report"
+actor = "orchestrator"
+reason = "user asked to fix this milestone's follow-ups now: task 11 made plan run report replace the newest report on a re-record, and the doc comment on Report still says reports are appended, never merged"
+
+[[changes]]
+at = 2026-12-02T15:10:21Z
+ref = "bring-the-compact-write-envelope-test-in-line-with-the-header-field-fallback"
+field = "*"
+old = ""
+new = "Bring the compact write-envelope test in line with the header-field fallback"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast failed output::tests::compact_rows_shape_the_row_field_and_stay_lenient at output.rs: --get added on a write envelope whose rows carry no `added` now prints the header value B-1, where the test still expects the unshaped envelope and a --get warning"
+
+[[changes]]
+at = 2026-12-02T15:10:21Z
+ref = "read-a-plan-family-run-of-the-flows-review-store-as-a-plan-session-in-lane-check"
+field = "*"
+old = ""
+new = "Read a plan-family run of the flow's review store as a plan session in lane-check"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast failed plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps in its review-store case at tests/plan_emit.rs: with an open plan-family run in .claude/flows/<slug>/review-v2.toml, lane-check lists the brief under out_of_lane instead of elaborating (the elaborate and review cases pass)"
+
+[[changes]]
+at = 2026-12-02T15:10:21Z
+ref = "keep-an-echoed-specs-absent-fields-absent-in-tasks-update"
+field = "*"
+old = ""
+new = "Keep an echoed spec's absent fields absent in tasks update"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast failed plan_probes::echoed_probe_on_an_accept_entry_round_trips_unchanged at tests/plan_probes.rs:1478: passing back a spec printed by tasks show writes constraints, premises, means, design and precedent as empty lists and executor as an empty string, which the stored spec did not hold, so the spec does not round-trip unchanged"
+
+[[changes]]
+at = 2026-12-02T15:24:43Z
+ref = "name-the-folder-entry-in-the-generated-output-unheld-detail"
+field = "*"
+old = ""
+new = "Name the folder entry in the generated-output-unheld detail"
+actor = "orchestrator"
+reason = "task-31.md tangential: task 31 made generated::touched count a folder entry, but plan/generated-output-unheld still lists the row's inputs with generator.inputs.is_match, so a row touched only through a folder entry reads 'edits , an input of generator'; breakage this milestone caused in a file no row held"
+
 [[items]]
 id = 1
 ref = "add-the-path-ownership-rule-module"
 title = "Add the path-ownership rule module"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1269,15 +1538,15 @@ deps_note = ""
 action = "Create tomlctl/src/plan/claims.rs with owns, owns_folded, overlaps, Claims and FlowPaths exactly as design/claims.md#ownership-rule specifies, with unit tests, and register the module in plan/mod.rs."
 detail = "Pure functions only: no git and no filesystem access. Register the module as `pub(crate) mod claims;` in plan/mod.rs, because tomlctl/src/tasks/graph.rs calls crate::plan::claims::overlaps. Canonicalise both sides the way generated::canonical_path does (backslashes to /, leading ./ dropped, repeated and trailing / dropped). Unit tests cover: an entry with and without a trailing slash owning a path beneath it; a file entry owning only itself; packagesX not owned by packages; an empty or ./ entry owning nothing; owns_folded matching across case; overlaps in both directions; Claims::holders ascending and deduplicated; exact-only store paths not owning children; FlowPaths fields for a slug. Nothing calls the module yet; later tasks route their sites through it, so mark items #[allow(dead_code)] only if clippy demands it and say so in the run note."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 2
 ref = "move-the-git-status-and-check-ignore-reads-into-a-worktree-module"
 title = "Move the git status and check-ignore reads into a worktree module"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1295,15 +1564,15 @@ deps_note = ""
 action = "Move git_status, status_entries and parse_status from drift.rs, and ignore_rules and parse_check_ignore from commit_paths.rs, into a new tomlctl/src/plan/worktree.rs, add uncommitted(root, skip), and switch every caller's imports. Behaviour does not change."
 detail = "This is a move-only refactor, per design/claims.md#worktree-reads. drift::uncommitted_files becomes a thin call to worktree::uncommitted with both flow directories as the skip, so plan drift is unchanged. In lane.rs and commit_paths.rs change only use lines and call paths; their matching logic is changed by later tasks. Move the functions' unit tests with them. The existing plan drift, commit-paths and lane-check integration tests must pass unchanged."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 3
 ref = "match-folder-entries-in-plan-drift"
 title = "Match folder entries in plan drift"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1322,15 +1591,15 @@ deps_note = ""
 action = "Route plan drift's own_work, names and affected_tasks through claims::Claims so a row whose files entry is a folder is affected by a changed path beneath it, and the own-work exemption is decided per dirty path."
 detail = """Today names(set, file) asks whether the entry is in the changed set (drift.rs own_work/names/affected_tasks). Invert it: a row is affected when some changed path is owned by one of its entries; a dirty path is exempt when some own entry owns it. affected[].files and affected[].uncommitted list the matched paths themselves: for an exact entry that is the entry, as today; for a folder entry it is each changed (or dirty) path beneath it, never the folder. affected_decisions compares a decision's binds with changed files: give it the same ownership rule. In view.rs, route bind_names' path-bind test through claims::owns, so a worker whose row holds a folder sees decisions bound to files under it; change nothing else in view.rs. Keep the flow-directory skip of plan drift exactly as it is (decision D3 of implement-v2-run-hardening). Add integration cases to tomlctl/tests/plan_drift.rs, each named with the prefix folder_entry_: a row holding packages is affected by packages/a.ts and lists packages/a.ts under files; an uncommitted file beneath a started row's folder is exempt as own work; a decision binding packages is listed under affected_decisions, with binds_hit ["packages"] and the touching commit, when a hand commit changes packages/a.ts."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 4
 ref = "stage-folder-entries-in-commit-paths"
 title = "Stage folder entries in commit-paths"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1349,15 +1618,15 @@ deps_note = ""
 action = "Make plan emit commit-paths --for work keep every changed path owned by a row's entry through claims::Claims, count a folder entry as matched when any path beneath it changed, and replace FlowScope with claims::FlowPaths."
 detail = "Work::of filters changed paths with files.contains(normal_path(path)) and lists entries with no exact hit as unmatched. Use Claims::holds for the path filter and Claims::hit_entries for unmatched. The flow scope keeps its meaning (the store dir plus notes/run), read from FlowPaths; the duplicated BACKLOG_STORE / INPUTS_STORE / SIDECAR_SUFFIX constants come from FlowPaths too. plan check refuses an entry that owns a flow directory (another task), so --for flow subtracting work.paths stays safe. --for work also prints a new key untracked_by_folder: the untracked paths in paths that no exact entry names and only a folder entry owns, so the caller can look at them before staging (a stray .env or scratch file under a folder entry). Add integration cases named with the prefix folder_entry_: a row holding `packages` and three changed files under it, all printed under paths and the entry absent from unmatched; an untracked file under the folder listed under untracked_by_folder. Update plan-engine.md's commit-paths section: a folder entry owns the files beneath it, and the untracked_by_folder key."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 5
 ref = "report-folder-entries-and-flow-docs-in-lane-check-and-add-a-pre-flight-mode"
 title = "Report folder entries and flow docs in lane-check and add a pre-flight mode"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1378,15 +1647,15 @@ deps_note = ""
 action = "Route lane-check's lane membership and holders through claims::Claims, read the tree with the skip [store_dir, run_notes_dir], list flow-doc paths written during an overlapping elaborate run under a new elaborating key, and add --preflight, which builds the lane from started uncommitted rows and unapplied grants without a run."
 detail = "Follow design/claims.md#lane-skip and decision D1. lane_paths returns Claims; out_of_lane tests lane membership with that Claims' holds, and takes each out-of-lane path's rows from Claims::holders of a second Claims built over every row of the store, so rows keeps naming every row whose files own the path; the exempt stores come from FlowPaths. Today lane-check calls drift's uncommitted_files, which skips all of docs/flows/<slug>/: call worktree::uncommitted with the narrower skip [store_dir, run_notes_dir] instead. A plan session is one of: an elaborate:<id> or review run row in plan.toml, or a plan-family run in the flow's review store (.claude/flows/<slug>/review-v2.toml, as review run list reads it; /review-plan-v2 records its runs only there). With a run: a path under docs_dir outside run_notes_dir is out_of_lane unless a plan session overlaps the implement run's window, when it goes under a new elaborating key and leaves clean unaffected. --preflight is a bool; --milestone stays required and still selects the milestone the store is loaded for. Under --preflight there is no run: the lane is every row of the flow whose agent is plan-worker-lite or plan-worker-deep (WORKER_AGENTS, as lane_paths' second arm reads it today) and that has no commit, whatever its milestone, plus unapplied request grants; a docs_dir path outside run_notes_dir goes under elaborating while a plan session is open (started, not finished), otherwise out_of_lane; the output is {ok, out_of_lane, other_flows, elaborating, clean} with clean = out_of_lane is empty, and run_id, store_writes and digest are left out. Integration cases in tomlctl/tests/plan_emit.rs, each named with the prefix lane_folder_, lane_flow_doc_ or lane_preflight_: a folder entry's beneath-files in lane; an out-of-lane path still names every row owning it; a brief.md edit out of lane; the same edit under elaborating while an elaborate run overlaps, while a plan.toml review run overlaps, and while an unfinished review-store plan run overlaps; the same edit out of lane once the elaboration finished before the implement run started; a run note under notes/run/ never listed; --preflight clean, and dirty with an unowned file. Update plan-engine.md's lane-check section: the folder rule, the flow-docs rule, the elaborating key and --preflight."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 6
 ref = "match-folder-entries-in-request-holders"
 title = "Match folder entries in request holders"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1401,15 +1670,15 @@ deps_note = ""
 action = "Replace the exact fold_key comparisons in holders::holder and request.rs's held-key matching with claims::owns_folded / claims::overlaps on folded keys, and read the forbidden flow directories from claims::FlowPaths."
 detail = "holders.rs holder (around the fold_key equality) and the comparisons in request.rs that test whether a requested path is already held must treat a held folder entry as holding paths beneath it, case-folded as today. holders::under can become a call to claims::owns_folded. Add unit tests in each module's test block, each named with the prefix folder_entry_: a request for packages/x.ts finds the row holding packages."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 7
 ref = "check-folder-entries-in-plan-check"
 title = "Check folder entries in plan check"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1419,6 +1688,7 @@ files = [
     "tomlctl/src/tasks/graph.rs",
     "tomlctl/tests/plan_check.rs",
     "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/src/tasks/check.rs",
 ]
 needs = [1]
 coupling = []
@@ -1426,15 +1696,15 @@ deps_note = ""
 action = "Make plan check's file-overlap findings (file_chain_findings, Graph::overlap_pairs) use claims::overlaps, and add the error class plan/files-entry-too-wide for an entry that is empty, ./ or owns .claude/ or the flow's docs/flows/<slug>/ directory."
 detail = """Per decision D5. The class is a string literal on the finding's class field (the finding-class gate in cli::dispatch::tests reads literals), with its row in plan.md's check-class table and its severity error. plan.md is at 578 of its 600-line ceiling: keep the added text to the one table row and a sentence; if it would still pass 600, shorten existing prose in plan.md rather than adding a file. tasks/graph.rs calls crate::plan::claims::overlaps (task 1 registers the module pub(crate)). Graph::overlap_pairs also feeds tasks check's overlap findings and tasks edges --kind overlap: those gain folder overlap too, which is intended. Integration cases in tomlctl/tests/plan_check.rs, named with the prefix files_entry_too_wide_ or folder_overlap_: a row with files ["."] refused; a row owning docs/flows/<slug> refused; two needs-linked rows holding packages and packages/a.ts reported by the file-chain finding."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 8
 ref = "refuse-to-carry-a-gate-round-over-folder-entries"
 title = "Refuse to carry a gate round over folder entries"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1453,15 +1723,15 @@ deps_note = ""
 action = "In emit.rs whitespace_round, refuse to carry a passed command forward when any of the milestone's files entries is a directory on disk, and route the reproduce units' edited test and dispatched_files matching through claims::owns."
 detail = "Per decision D6. whitespace_digest reads a directory as DELETED in both rounds, so today a folder entry looks unchanged and gate-list --after-round can carry a command as passed against a tree it never ran on. Check Path::is_dir on each entry under the repo root before comparing digests; when any is a directory, carry nothing. In the reproduce units, a dispatched entry and a row's files entry match when claims::overlaps holds for them. Add an integration case in tomlctl/tests/plan_emit.rs named carry_folder_entry_: a milestone with a folder entry and a changed file beneath it carries no command."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 9
 ref = "refuse-gate-blocks-the-parser-cannot-read"
 title = "Refuse gate blocks the parser cannot read"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1479,15 +1749,15 @@ deps_note = ""
 action = "In gate_blocks::parse, refuse any line starting `outcome: ` that is neither a pass line nor directly after a `command: ` line, naming its line number and saying the block must open with its command: line."
 detail = "Per decision D7, revised by the user at the plan review. (1) In gate_blocks::parse, refuse any line starting `outcome: ` that is neither a pass line nor directly after a `command: ` line, naming its line number and saying the block must open with its command: line. Today the else arm skips every unrecognised line, so a fail block written outcome-first disappeared and two audited gates were recorded as pass. Unit tests in gate_blocks.rs named with the prefix orphan_outcome_, one per audited drift: outcome: fail before command:; a pipe-joined `outcome: fail | command: ...` header; a command: line directly above a full pass line (already refused, keep it refused); plus a well-formed fail block still parsing. Other unrecognised lines (prose, TANGENTIAL:) stay skipped. (2) In run_gate.rs, a record made without --rerun and without --base is refused when its rows omit any command plan emit gate-list prints for that round, less the commands it carries or holds, naming each missing command; this catches any other shape that drops a block (`Outcome: fail`, a block with no outcome line). The gate list is computed inline in emit.rs's printing gate-list function: extract that computation into a pub(super) helper in emit.rs that both the printer and run_gate call, gate-list's output unchanged. Existing tests in tomlctl/tests/plan_run_records.rs that record a partial normal round gain the missing rows or --rerun, asserting what they asserted before. Unit tests in run_gate.rs named with the prefix incomplete_round_: a round missing one gate command is refused naming it; a complete round records; a --rerun round with fewer rows records. Update plan-run.md's --blocks text: an orphan outcome: line is refused, and a normal round must carry a row for every gate command."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 10
 ref = "add-new-to-plan-contract-and-plan-handover-set-and-plan-handover-reopen"
 title = "Add --new to plan contract and plan handover set, and plan handover reopen"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1509,15 +1779,15 @@ deps_note = ""
 action = "Give plan contract and plan handover set a --new flag on the terms plan decide --new has, with the same updated key in the envelope, and add the leaf plan handover reopen <id> --why <text>."
 detail = "Per decision D9 and B-2ec98cd6. --new refuses the batch if any row carries an id. reopen sets done = false and note = 'reopened: <why>', refuses an id that is not done or does not exist, and prints {ok, id}. Register the leaf in PlanHandoverOp (cli/types/plan.rs) and its dispatch arm in plan/dispatch.rs. A new leaf needs its case in tomlctl/tests/output_options.rs. Integration cases in tomlctl/tests/plan_records.rs, named with the prefix contract_new_, handover_set_new_ or handover_reopen_: --new refuses an id-carrying contract and handover row; reopen of a done handover; reopen of an undone one refused. plan.md documents both flags and the leaf; keep it at or under 600 lines by shortening existing prose if needed."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 11
 ref = "build-and-replace-run-report-rows-in-plan-run-report"
 title = "Build and replace run report rows in plan run report"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1545,15 +1815,15 @@ deps_note = ""
 action = "Add --include audit,handovers,ignored (with --transcripts <dir> for audit) to plan run report, building those entries itself, and replace the newest report instead of appending when it names the same milestone and no implement:<milestone> run started after its at."
 detail = """Per decision D8. --include takes a comma list of audit, handovers, ignored. audit: --transcripts <dir> is repeatable; read each dir's rows through agents::audit, using the full command rather than the 200-character window (expose the unwindowed command to the crate in audit.rs), with the default patterns and, as gates, the milestone's gate commands; each row becomes kind = "audit", no task, no path, text `<agent>: <command> — allowed` or `— breach`, needs_person false for allowed and true for breach. Classify each `&&`- or `;`-separated segment after dropping a leading `cd <dir>` and `VAR=value` assignments; a row is allowed when every segment, whitespace collapsed, equals or extends with extra arguments one of: an accept check of a row of the milestone, `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, `cargo clippy`, `bun run type-check`. Every other row is a breach, a worker's verbatim run of a milestone gate command included; a narrower judged gate run is settled by an --ndjson override. With audit included and no --transcripts, write the single entry text `run <run_id> not audited: no transcript directory was kept`, needs_person true. handovers: one kind = "handover" entry per undone handover from the digest's open_items.undone_handovers, task = source_task, needs_person true, text `<id> from task <n> (<reason>): <action> — when: <when>; done when: <done_when>`. ignored: one kind = "reconcile" entry per ignored path of commit-paths' work and flow scopes, path = the path, needs_person true, text `<path> is ignored by <source>:<line>:<pattern>`. In view.rs, commit_paths.rs and emit.rs change only visibility, or extract an existing computation (the undone handovers, the ignored sets, the gate list) into a helper the verb itself then calls, its output unchanged; ignore_rules lives in worktree.rs. Overrides: an --ndjson audit row replaces the computed one whose text matches with the trailing verdict removed (`<agent>: <command>`); handover and reconcile rows replace on exact kind and text. The output keeps entries, the count, and gains recorded, the full list of entries recorded, and replaced, a bool. Replace rule: when the newest report names the same milestone and no implement:<milestone> run started after its at, overwrite it instead of appending. ReportEntry and the kind vocabulary do not change. Integration cases in tomlctl/tests/plan_run_records.rs, named with the prefix report_include_ or report_rerecord_: each include; an override flipping a computed breach to allowed; a verbatim gate run classed as breach; a cd-prefixed accept check classed as allowed; the replace rule. Document in plan-run.md, replacing its 'never replaces' sentence."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 12
 ref = "include-the-section-a-requested-path-lives-in-in-tasks-show"
 title = "Include the section a requested path lives in, in tasks show"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1570,15 +1840,15 @@ deps_note = ""
 action = "Before tasks show builds its rows, add the --with part of every requested --select, --get, template and --rows path (plus summary when --with was empty), map summary fields to the summary part, and treat an --omit naming a section or a field of an unshown section as satisfied."
 detail = "Per decision D12. show::dispatch reads output::opts(); add a pub(crate) helper in output.rs returning the requested paths (the template module is private). For --omit, add a pub(crate) variant of print_one_or_rows in output.rs taking the omit paths the caller treats as satisfied, which validate_omit_paths skips; show::dispatch passes every section name and every part_of field whose part it does not show. Extend part_of so ref, title, status and the other summary fields map to ShowPart::Summary. name_missing_part's hint becomes mostly dead; delete what no longer has a caller. tests/tasks_read.rs pins the hint as an error (a_path_under_a_part_left_out_names_its_with_flag): flip it to assert the field is printed. Add cases named with the prefix auto_with_: --select id,detail prints detail; --with body --select status prints status; --omit body on the summary shape succeeds. Reword tasks.md's --with paragraph."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 13
 ref = "read-a-header-field-without-header-and-fix-the-skills-omit-example"
 title = "Read a header field without --header and fix the skill's omit example"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1594,15 +1864,15 @@ deps_note = ""
 action = "In output::emit, for a row report without --header, take the existing --header branch when no requested path resolves on any row, the header carries every requested path, and no --where* or --limit is given; fix SKILL.md's failing --omit body example."
 detail = "Per decision D12. Row fields keep precedence: reroute only when every path misses every row. Check each header-bearing report in SKILL.md's Rows and header table for a header name that is also a row field; where one is, the row wins as today. Tests pinning today's error (output.rs unit tests around the header hint, tests/output_nesting.rs) flip to assert the value prints; name new tests with the prefix header_fallback_. SKILL.md: the Rows versus header paragraph says a header field is read without --header when no row carries it; the example `tasks show 3 --slug auth-overhaul --omit body --max-chars 80 --lines` becomes `--with body --omit detail --max-chars 80 --lines`."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 14
 ref = "accept-a-spec-echoed-back-from-tasks-show-in-tasks-update"
 title = "Accept a spec echoed back from tasks show in tasks update"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1621,15 +1891,15 @@ deps_note = ""
 action = "Let tasks update accept an accept or premise entry carrying a probe equal to the stored probe of an otherwise identical entry, and a spec.ref equal to the row's ref; keep refusing a differing probe or ref."
 detail = "Per decision D10. Probes: the check happens at patch time, beside keep_probes and keep_premise_probes in update.rs. SpecPatch::parse has three callers: tasks add (add.rs), tasks update row parsing, and the review-edit stored_form in update.rs. Give it a mode so accept_entry and premise_entry pass a supplied probe through only for tasks update; tasks add and stored_form keep refusing any supplied probe, and update.rs's an_expect_carrying_a_probe_is_refused stays unchanged. A supplied probe that differs from the stored probe of an otherwise identical entry is refused at patch time with the existing `cannot be supplied — only plan probes --record ... writes it` text. ref: the spec is parsed before the store is read, so carry a supplied spec.ref through the parse and check it in patch_spec against the row's ref: equal is dropped, differing is refused with `spec.ref is the row's ref and cannot change here; retitle the row instead`, and a row naming several ids with a spec.ref is refused; tasks add keeps refusing spec.ref as an unknown field. Tests that pin a differing probe's refusal (tests/tasks_spec_add.rs, tests/plan_probes.rs) stay; add cases named with the prefix echoed_probe_ or echoed_ref_ for the equal echo. Document in tasks-write.md and tasks-store.md: only plan probes --record writes a probe; an unchanged echo is accepted."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 15
 ref = "add-dry-run-to-tasks-update"
 title = "Add --dry-run to tasks update"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1647,15 +1917,15 @@ deps_note = ""
 action = "Add --dry-run to tasks update: a store::preview that loads the store, runs the same closure in memory and writes nothing, threaded through the three update entry points, printing the usual envelope with dry_run = true."
 detail = "Per decision D10. preview refuses a missing store (mutate auto-creates one). The envelope is tasks update's own ({ok, id, ref, changed}, or its batch form) with dry_run: true added. Unit tests in update.rs, named with the prefix dry_run_: a dry run reports the same changed list a real run would and leaves the file bytes unchanged. Document the flag in tasks-write.md."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 16
 ref = "resolve-an-advisory-duplicate-from-its-target"
 title = "Resolve an advisory duplicate from its target"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1671,15 +1941,15 @@ deps_note = ""
 action = "In review resolve, settle an advisory whose same_as is set from its target's status alone, with no verdict, the way a verified duplicate follows its target."
 detail = "Per decision D2 (user-confirmed). An advisory is born open and review verdict refuses advisories, so decide never completes for it and it sits pending with 'verdicts incomplete'. When the row is an advisory, skip the verdict count and classify by the target as resolve does for a confirmed identity. Integration cases in tomlctl/tests/review_resolve.rs: an advisory duplicate of an open finding and of a dismissed one. Add one sentence to review.md's resolve section."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 17
 ref = "add-a-path-scoped-constraint-to-review-schedule"
 title = "Add a path-scoped --constraint to review schedule"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1695,15 +1965,15 @@ deps_note = ""
 action = "Add a repeatable --constraint '<glob>=<rule>' to review schedule that appends the rule to the constraints of each minted row with a files entry the glob matches, after the constraints schedule builds today; linked rows are untouched."
 detail = "Per decision D11. Split each value at its first '='; refuse one with no '=' or an empty side, naming the flag. Match the glob with globset (already a dependency) against each minted row's files. Keep the rule text verbatim, so the caller can append its source in parentheses. --dry-run shows the constraints each proposed task would carry. Integration cases in tomlctl/tests/review_schedule.rs: a rule scoped to src/** reaches only the matching minted row; a linked row keeps its spec; a malformed value is refused. Document in review-apply.md's schedule flag table."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 18
 ref = "run-the-review-proposal-test-from-the-sandbox-root"
 title = "Run the review proposal test from the sandbox root"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1715,15 +1985,15 @@ deps_note = ""
 action = "In propose_out_lands_in_the_runs_root_and_refuses_one_linked_outside, run the propose command with current_dir set to the sandbox root."
 detail = "Per decision D14. Since review tests run in-process, the relative --out resolves against the test binary's directory. Give the propose closure .current_dir(&repo.root), which sends it to a child process. Split the test: the first propose-and-assert half, which needs no symlink, becomes propose_out_lands_in_the_runs_root without #[cfg(unix)], so the Windows gate runs the fixed call and would fail on the pre-fix one; the symlink half stays #[cfg(unix)] with the same closure. Product code does not change."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 19
 ref = "register-the-new-capabilities-add-capabilities-require-and-bump-the-version"
 title = "Register the new capabilities, add capabilities --require and bump the version"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1760,8 +2030,8 @@ deps_note = ""
 action = "Add these features to FEATURES, tests/capabilities.rs and the README feature table: path_folder_entries, lane_check_preflight, gate_blocks_strict, plan_records_new, handover_reopen, run_report_include, tasks_show_auto_with, header_fallback, tasks_update_echo, tasks_update_dry_run, review_same_as_advisory, review_schedule_constraint, tasks_show_ref, capabilities_require. Add capabilities --require <name>[,<name>...]. Bump tomlctl to 0.28.0 and refresh Cargo.lock."
 detail = "Per decisions D13 and D15. Cmd::Capabilities becomes a struct variant with a comma-delimited --require. Each name is checked against FEATURES and SUBCOMMANDS; with --require, all present prints {ok:true} and exits 0; any missing exits 1 with one error naming every missing entry and `cargo install --path tomlctl`; without --require the document prints as today. tasks_show_ref marks that tasks show takes a ref or task:<ref> (B-b6b634d7), which already works. Cases in tests/capabilities.rs, named with the prefix require_: every new feature listed; --require of present names; --require naming a missing one fails naming it. Update tomlctl/README.md's capabilities sample block (its features list and version, which tests pin) and its feature table. Refresh the lockfile with cargo update -p tomlctl --offline or an equivalent no-network command."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
 
 [[items]]
 id = 20
@@ -1983,3 +2253,175 @@ detail = "As in the other carriers: exit 1 or 2 means a stale binary; print the 
 acceptance = ""
 agent = ""
 commit = ""
+
+[[items]]
+id = 30
+ref = "hold-a-ready-row-on-a-folder-claim-in-tasks-ready-b-530101ab"
+title = "Hold a ready row on a folder claim in tasks ready (B-530101ab)"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/tasks/graph.rs"]
+needs = [7]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
+
+[[items]]
+id = 31
+ref = "touch-a-generator-from-a-folder-entry-holding-its-input-b-59a35fd4"
+title = "Touch a generator from a folder entry holding its input (B-59a35fd4)"
+effort = "M"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/generated.rs"]
+needs = [8]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
+
+[[items]]
+id = 32
+ref = "pin-plan-handover-reopen-help-in-the-capabilities-test-b-6da63153"
+title = "Pin plan handover reopen --help in the capabilities test (B-6da63153)"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/tests/capabilities.rs"]
+needs = [19]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
+
+[[items]]
+id = 33
+ref = "say-a-re-recorded-report-replaces-the-newest-one-on-the-plan-schema-report"
+title = "Say a re-recorded report replaces the newest one on the plan schema Report"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/plan/schema.rs"]
+needs = [11]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
+
+[[items]]
+id = 34
+ref = "bring-the-compact-write-envelope-test-in-line-with-the-header-field-fallback"
+title = "Bring the compact write-envelope test in line with the header-field fallback"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/output.rs"]
+needs = [13]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
+
+[[items]]
+id = 35
+ref = "read-a-plan-family-run-of-the-flows-review-store-as-a-plan-session-in-lane-check"
+title = "Read a plan-family run of the flow's review store as a plan session in lane-check"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/tests/plan_emit.rs",
+]
+needs = [
+    5,
+    8,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
+
+[[items]]
+id = 36
+ref = "keep-an-echoed-specs-absent-fields-absent-in-tasks-update"
+title = "Keep an echoed spec's absent fields absent in tasks update"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/add.rs",
+]
+needs = [15]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"
+
+[[items]]
+id = 37
+ref = "name-the-folder-entry-in-the-generated-output-unheld-detail"
+title = "Name the folder entry in the generated-output-unheld detail"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/check/generated_outputs.rs",
+    "tomlctl/src/generated.rs",
+]
+needs = [31]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "1f8ceec2bb02969bc6fd53027a3fdef34730869b"

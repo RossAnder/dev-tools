@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-10-06
+last_updated = 2026-12-02
 
 [[inputs]]
 id = "I1"
@@ -42,3 +42,36 @@ acknowledged_by = "backlog"
 handled = 2026-10-06T09:58:33Z
 handled_by = "backlog"
 handled_note = "minted B-d83a24fa (annoyance, glimpse/src/view/items.rs)"
+
+[[inputs]]
+id = "I4"
+kind = "question"
+author = "implement-v2"
+status = "handled"
+created = 2026-12-02T14:23:17Z
+ledger = "plan"
+flow = "tomlctl-audit-fixes"
+items = ["16"]
+prompt = "`review resolve` will now settle an advisory linked by `same_as` from its target's status alone, with no verdict (decision D2). For an open/exported/scheduled target it merges as a repeat, and for a dismissed/deferred/parked/backlogged target it merges as suppressed; those are settled. The open choice is a target that is REFUTED or RESOLVED. The spec says 'as resolve does for a confirmed identity', which read literally applies the confirmed-verdict table: a refuted target is reopened to open on the advisory's word alone, and against a resolved target the advisory stays open with outcome 'regression'. But an advisory carries no verdict, and the module's own rule is that an unverified (plausible) call never overturns a settled target. Which should an advisory duplicate do against a refuted or resolved target?"
+choice = "single"
+options = [
+    "Merge it as a repeat: the advisory merges into the target, the target's seen_in gains the run, the target's status is untouched. Cost: the advisory's re-sighting of a refuted or fixed issue leaves no 'contested' mark.",
+    "Merge it as contested, like a plausible verdict: the advisory merges, outcome 'contested', target status untouched, no verdicts copied (it has none). Cost: 'contested' then means 'an advisory repeated it', with nothing on the target to show why.",
+    "Use the confirmed table literally: a refuted target reopens to open, and against a resolved target the advisory stays open as a 'regression'. Cost: an unverified advisory can reopen a refuted defect, which no plausible verdict can do.",
+]
+handled = 2026-12-02T14:25:57Z
+handled_by = "user"
+handled_note = "answered by I5"
+answered_by = "I5"
+
+[[inputs]]
+id = "I5"
+kind = "answer"
+author = "user"
+status = "new"
+created = 2026-12-02T14:25:57Z
+ledger = "plan"
+flow = "tomlctl-audit-fixes"
+items = ["16"]
+answers = "I4"
+picked = ["Merge it as a repeat: the advisory merges into the target, the target's seen_in gains the run, the target's status is untouched. Cost: the advisory's re-sighting of a refuted or fixed issue leaves no 'contested' mark."]

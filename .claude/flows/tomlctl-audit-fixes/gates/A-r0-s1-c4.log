@@ -1,0 +1,85 @@
+   Compiling tomlctl v0.28.0 (C:\Users\rossa\dev\dev-tools\tomlctl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 48s
+────────────
+ Nextest run ID 2180dd45-e2fa-4828-b7b1-119ea3edcc3f with nextest profile: default
+    Starting 3692 tests across 4 binaries (1 test skipped)
+        FAIL [   0.393s] ( 847/3692) tomlctl output::tests::compact_rows_shape_the_row_field_and_stay_lenient
+  stdout ───
+
+    running 1 test
+    test output::tests::compact_rows_shape_the_row_field_and_stay_lenient ... FAILED
+
+    failures:
+
+    failures:
+        output::tests::compact_rows_shape_the_row_field_and_stay_lenient
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1772 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'output::tests::compact_rows_shape_the_row_field_and_stay_lenient' (45204) panicked at tomlctl\src\output.rs:1935:9:
+    assertion `left == right` failed
+      left: "B-1\n"
+     right: "{\"ok\":true,\"added\":[\"B-1\"],\"rows\":[{\"line\":1,\"action\":\"added\",\"id\":\"B-1\"}]}\n"
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::backlog
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::items
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        FAIL [  16.897s] (2727/3692) tomlctl::it plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps
+  stdout ───
+
+    running 1 test
+    test plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps ... FAILED
+
+    failures:
+
+    failures:
+        plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1917 filtered out; finished in 16.49s
+
+  stderr ───
+
+    thread 'plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps' (38416) panicked at tomlctl\tests\plan_emit.rs:638:9:
+    assertion `left == right` failed: review-store: {"clean":false,"run_id":"wf_9","out_of_lane":[{"path":"docs/flows/fixture-tasks-flow/brief.md","rows":[]}],"other_flows":[],"elaborating":[],"store_writes":[],"digest":"matched"}
+      left: Array []
+     right: Array [String("docs/flows/fixture-tasks-flow/brief.md")]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   1.343s] (2794/3692) tomlctl::it plan_probes::echoed_probe_on_an_accept_entry_round_trips_unchanged
+  stdout ───
+
+    running 1 test
+    test plan_probes::echoed_probe_on_an_accept_entry_round_trips_unchanged ... FAILED
+
+    failures:
+
+    failures:
+        plan_probes::echoed_probe_on_an_accept_entry_round_trips_unchanged
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1917 filtered out; finished in 1.05s
+
+  stderr ───
+
+    thread 'plan_probes::echoed_probe_on_an_accept_entry_round_trips_unchanged' (37228) panicked at tomlctl\tests\plan_probes.rs:1478:5:
+    assertion `left == right` failed
+      left: Array([Table({"ref": String("first"), "outcome": String("it holds"), "constraints": Array([]), "premises": Array([]), "means": Array([]), "design": Array([]), "precedent": Array([]), "executor": String(""), "accept": Array([Table({"behaviour": String("it holds"), "check": String("already-true"), "kind": String("forward"), "positive": String(""), "writes_build": Boolean(false), "probe": Table({"at": String("0123456789abcdef0123456789abcdef01234567"), "neg_rc": Integer(1), "verdict": String("healthy")})})])}), Table({"ref": String("second"), "outcome": String("it holds"), "constraints": Array([]), "premises": Array([]), "means": Array([]), "design": Array([]), "precedent": Array([]), "executor": String(""), "accept": Array([Table({"behaviour": String("it holds"), "check": String("later-check"), "kind": String("forward"), "positive": String(""), "writes_build": Boolean(false)})])})])
+     right: Array([Table({"ref": String("first"), "outcome": String("it holds"), "accept": Array([Table({"behaviour": String("it holds"), "check": String("already-true"), "kind": String("forward"), "positive": String(""), "writes_build": Boolean(false), "probe": Table({"at": String("0123456789abcdef0123456789abcdef01234567"), "neg_rc": Integer(1), "verdict": String("healthy")})})])}), Table({"ref": String("second"), "outcome": String("it holds"), "accept": Array([Table({"behaviour": String("it holds"), "check": String("later-check"), "kind": String("forward"), "positive": String(""), "writes_build": Boolean(false)})])})])
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>240.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+────────────
+     Summary [ 413.956s] 3692 tests run: 3689 passed (7 slow), 3 failed, 1 skipped
+        FAIL [   0.393s] ( 847/3692) tomlctl output::tests::compact_rows_shape_the_row_field_and_stay_lenient
+        FAIL [  16.897s] (2727/3692) tomlctl::it plan_emit::lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps
+        FAIL [   1.343s] (2794/3692) tomlctl::it plan_probes::echoed_probe_on_an_accept_entry_round_trips_unchanged
+error: test run failed

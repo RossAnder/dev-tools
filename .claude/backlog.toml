@@ -14145,7 +14145,7 @@ kind = "bug"
 summary = "plan emit lane-check inherits plan drift skip of docs/flows/<slug>/, so an out-of-lane edit under the flow docs directory outside notes/run is never reported"
 area = "tomlctl/src/plan/lane.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-11-20T13:57:36Z
 last_seen = 2026-11-20T13:57:36Z
 seen_count = 1
@@ -14156,6 +14156,11 @@ context = "Found by the commit-paths investigation of implement-v2-run-hardening
 base_sha = "1502e6b420be81caac7bc44ae0e369dc20e461c9"
 promoted = 2026-12-02
 promoted_to = "tomlctl-audit-fixes"
+resolved = 2026-12-02
+resolution = "resolved by flow `tomlctl-audit-fixes` (tasks report-folder-entries-and-flow-docs-in-lane-check-and-add-a-pre-flight-mode)"
+resolved_flow = "tomlctl-audit-fixes"
+resolved_tasks = ["report-folder-entries-and-flow-docs-in-lane-check-and-add-a-pre-flight-mode"]
+resolved_commits = ["1f8ceec2bb02969bc6fd53027a3fdef34730869b"]
 
 [[backlog]]
 id = "B-6024ee29"
@@ -15305,7 +15310,7 @@ tags = [
     "v2",
     "plan-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-11-20T19:14:12Z
 last_seen = 2026-11-20T19:14:12Z
 seen_count = 1
@@ -15316,6 +15321,11 @@ base_sha = "63f968695e1553354cc7f4d56ebe69aa9fb5074e"
 related = ["B-16aaaaae"]
 promoted = 2026-12-02
 promoted_to = "tomlctl-audit-fixes"
+resolved = 2026-12-02
+resolution = "resolved by flow `tomlctl-audit-fixes` (tasks add-new-to-plan-contract-and-plan-handover-set-and-plan-handover-reopen)"
+resolved_flow = "tomlctl-audit-fixes"
+resolved_tasks = ["add-new-to-plan-contract-and-plan-handover-set-and-plan-handover-reopen"]
+resolved_commits = ["1f8ceec2bb02969bc6fd53027a3fdef34730869b"]
 
 [[backlog]]
 id = "B-b6b634d7"
@@ -15327,7 +15337,7 @@ tags = [
     "review-v2",
     "verifier",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-11-20T19:14:12Z
 last_seen = 2026-11-20T19:14:12Z
 seen_count = 1
@@ -15338,6 +15348,11 @@ base_sha = "63f968695e1553354cc7f4d56ebe69aa9fb5074e"
 related = ["B-2cc7fc67"]
 promoted = 2026-12-02
 promoted_to = "tomlctl-audit-fixes"
+resolved = 2026-12-02
+resolution = "resolved by flow `tomlctl-audit-fixes` (tasks register-the-new-capabilities-add-capabilities-require-and-bump-the-version)"
+resolved_flow = "tomlctl-audit-fixes"
+resolved_tasks = ["register-the-new-capabilities-add-capabilities-require-and-bump-the-version"]
+resolved_commits = ["1f8ceec2bb02969bc6fd53027a3fdef34730869b"]
 
 [[backlog]]
 id = "B-532437df"
@@ -15545,7 +15560,7 @@ tags = [
     "linux",
     "review-plan",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-11-22T21:41:18Z
 last_seen = 2026-11-22T21:41:18Z
 seen_count = 1
@@ -15556,6 +15571,11 @@ base_sha = "222a0b2117ce4c30f8882d8b9f0cdba0ef20d52d"
 evidence = ["tomlctl/tests/review_cells.rs:38"]
 promoted = 2026-12-02
 promoted_to = "tomlctl-audit-fixes"
+resolved = 2026-12-02
+resolution = "resolved by flow `tomlctl-audit-fixes` (tasks run-the-review-proposal-test-from-the-sandbox-root)"
+resolved_flow = "tomlctl-audit-fixes"
+resolved_tasks = ["run-the-review-proposal-test-from-the-sandbox-root"]
+resolved_commits = ["1f8ceec2bb02969bc6fd53027a3fdef34730869b"]
 
 [[backlog]]
 id = "B-2e07a310"
@@ -15567,7 +15587,7 @@ tags = [
     "lane-check",
     "commit-paths",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-02T10:42:10Z
 last_seen = 2026-12-02T10:42:10Z
 seen_count = 1
@@ -15582,3 +15602,84 @@ evidence = [
 related = ["B-b86f492c"]
 promoted = 2026-12-02
 promoted_to = "tomlctl-audit-fixes"
+resolved = 2026-12-02
+resolution = "resolved by flow `tomlctl-audit-fixes` (tasks match-folder-entries-in-plan-drift, stage-folder-entries-in-commit-paths)"
+resolved_flow = "tomlctl-audit-fixes"
+resolved_tasks = [
+    "match-folder-entries-in-plan-drift",
+    "stage-folder-entries-in-commit-paths",
+]
+resolved_commits = ["1f8ceec2bb02969bc6fd53027a3fdef34730869b"]
+
+[[backlog]]
+id = "B-530101ab"
+kind = "debt"
+summary = "Graph::first_claim (the frontier's held-on-file test behind tasks ready) still intersects exact file strings, so a ready row holding a folder is not held by an in-flight row holding a file beneath it"
+area = "tomlctl/src/tasks/graph.rs"
+tags = ["folder-entries"]
+status = "resolved"
+created = 2026-12-02T14:49:58Z
+last_seen = 2026-12-02T14:49:58Z
+seen_count = 1
+dedup_id = "530101ab380da930"
+origin = "implement-v2"
+flow = "tomlctl-audit-fixes"
+context = "Milestone A of tomlctl-audit-fixes moved overlap_pairs, drift, commit-paths, lane-check and request holders onto claims::overlaps; first_claim was left on exact matching because the frontier's output is tasks ready's contract. Until it moves, keep folder entries and file entries beneath them on rows joined by a needs edge, or plan check's dag/unreachable-claim warning is the only signal."
+base_sha = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
+related = ["B-2e07a310"]
+resolved = 2026-12-02
+resolution = "1f8ceec2: Graph::first_claim tests entries with claims::overlaps, so tasks ready holds a row on a folder claim either way round (tomlctl-audit-fixes task 30)"
+
+[[backlog]]
+id = "B-59a35fd4"
+kind = "debt"
+summary = "generated::touched matches generator input globs against files entries exactly, so a folder entry that holds a generator input does not pull in that generator's check or outputs"
+area = "tomlctl/src/generated.rs"
+tags = ["folder-entries"]
+status = "resolved"
+created = 2026-12-02T14:49:58Z
+last_seen = 2026-12-02T14:49:58Z
+seen_count = 1
+dedup_id = "59a35fd4adb0d7dc"
+origin = "implement-v2"
+flow = "tomlctl-audit-fixes"
+context = "A milestone whose only claim on a generator input is a folder entry gets no generator check in plan emit gate-list and no output requirement in plan check. Workaround: name the generator input file itself in the row's files. missing_outputs already uses claims::owns_folded; touched needs the same rule."
+base_sha = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
+related = ["B-2e07a310"]
+resolved = 2026-12-02
+resolution = "1f8ceec2: generated::touched counts a folder entry that could hold a generator input, and plan/generated-output-unheld names that entry (tomlctl-audit-fixes tasks 31 and 37)"
+
+[[backlog]]
+id = "B-6da63153"
+kind = "debt"
+summary = "capabilities.rs probes plan handover done --help among the leaves it checks, but not the new plan handover reopen leaf"
+area = "tomlctl/tests/capabilities.rs"
+tags = []
+status = "resolved"
+created = 2026-12-02T14:49:58Z
+last_seen = 2026-12-02T14:49:58Z
+seen_count = 1
+dedup_id = "6da631538436a95c"
+origin = "implement-v2"
+flow = "tomlctl-audit-fixes"
+context = "The handover_reopen feature is registered and the gate ran plan handover reopen --help as an accept check, but the help-leaf list in the capabilities test does not pin it, so a later change could drop the leaf's flags with no test failing. Add it beside the handover done entry."
+base_sha = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
+related = ["B-81c1c53b"]
+resolved = 2026-12-02
+resolution = "1f8ceec2: the capabilities test's help-leaf list probes plan handover reopen --help (tomlctl-audit-fixes task 32)"
+
+[[backlog]]
+id = "B-67c63788"
+kind = "debt"
+summary = "spec_to_toml writes every spec field, including empty arrays and an empty executor, so any write of a hand-written sparse tasks.toml densifies every [[specs]] entry"
+area = "tomlctl/src/tasks/schema.rs"
+tags = []
+status = "open"
+created = 2026-12-02T15:27:14Z
+last_seen = 2026-12-02T15:27:14Z
+seen_count = 1
+dedup_id = "67c6378876590101"
+origin = "implement-v2"
+flow = "tomlctl-audit-fixes"
+context = "Harmless for stores tomlctl wrote, but a store authored sparsely by hand or by a test fixture changes bytes on its first unrelated write. tasks update now skips the write when nothing changes, which hides it for an echoed spec; any real change still densifies. Omitting empty fields in spec_to_toml would make writes byte-stable."
+base_sha = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
