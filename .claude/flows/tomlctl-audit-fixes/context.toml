@@ -1,9 +1,10 @@
 slug = "tomlctl-audit-fixes"
 plan_path = "docs/flows/tomlctl-audit-fixes/brief.md"
-status = "draft"
+status = "in-progress"
 created = 2026-12-02
 updated = 2026-12-02
 scope = []
+branch = "main"
 
 [tasks]
 total = 0

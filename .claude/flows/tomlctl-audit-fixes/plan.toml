@@ -1,4 +1,4 @@
-schema_version = 4
+schema_version = 7
 last_updated = 2026-12-02
 
 [binding]
@@ -424,6 +424,15 @@ revisit_if = ""
 check = ""
 surfaced = false
 vetoed = false
+
+[[approval]]
+commit = "00dec43d9ec177a284417629406cb04e0be118c3"
+at = 2026-12-02T14:02:02Z
+brief_sha256 = "a567afc194cd1f1324ff28b2dd813e7c5d12212b32d4b7fe3cc7214a965413b2"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "one re-check only, by the user's rule"
 
 [[run]]
 step = "investigate"
