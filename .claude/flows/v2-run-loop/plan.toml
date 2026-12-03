@@ -1,0 +1,998 @@
+schema_version = 4
+last_updated = 2026-12-03
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+C = 8
+D = 35
+H = 3
+
+[[decision]]
+id = "D1"
+decision = "Adopt the structure challenge's restructure: gate plumbing (narrow and full run scope, stored rerun templates, owed commands) moves from tomlctl/src/plan/emit.rs into one tomlctl/src/plan/gate/ module with a scope field on each gate run; a new slug-free top-level `tomlctl gate` family owns process reaping (`gate reap`) and the base tree (`gate base add|remove`) for both the verification agent and the orchestrator; implement's gate.md splits into a pass path and a gate-fix.md read only when a block fails."
+why = "narrow fix rounds, the base tree and reaping each need one deterministic owner, and the recorder and emitter must share one narrow-list rule; the verification agent also serves v1 carriers with no slug"
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/run_gate.rs",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/agents/verification.md",
+    "1",
+    "3",
+    "4",
+    "5",
+    "6",
+    "22",
+    "40",
+]
+rejected = []
+evidence = "notes/structure-challenge.md; run_gate.rs:115-119 and :222-237 (narrow round refused, --rerun merges); schema.rs:534 GateRound has no scope; gate.md:44,84-97 rerun templates and base tree by hand; dispatch.rs:52 plan gate is the approval gate"
+if_false = "fixes stay scattered across emit.rs, run_gate.rs and gate.md prose; the narrow rule and the base tree remain orchestrator improvisation, and a passing narrow run can read as a passed gate"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D2"
+decision = "Every gate command runs under tomlctl gate run, inside a named Windows Job Object or a new POSIX session; tomlctl gate reap ends the whole job on Windows (by force, since a console process ignores a non-forced taskkill) and the session on POSIX (SIGTERM, then SIGKILL after the grace period). A gate entry may declare its lock file, and reap removes a declared lock whose recorded holder pid is dead; an undeclared lock, or one holding no pid, is left and reported."
+why = "a job contains every process the command starts whatever its parent chain, which a tree walk from the launch pid cannot promise under MSYS forks; the dead-holder lock rule clears the stale lock without a graceful kill"
+provenance = "user-stated"
+door = "two-way"
+class = "compromise"
+binds = [
+    "claude/agents/verification.md",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "2",
+    "6",
+    "20",
+    "22",
+]
+rejected = []
+evidence = "plan review U1 F12, F16, F20 (taskkill /T without /F cannot end console processes; MSYS forks break the Windows parent chain); user choice at triage 2026-12-03"
+if_false = "either stale locks keep needing hand deletion (locks left alone), or the engine deletes lock files it cannot prove are stale (any lock removed)"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D3"
+decision = "`tomlctl gate base add` provisions the base tree without installing anything: a detached worktree checked out with core.autocrlf=false and core.longpaths=true, dependency directories (node_modules and the like) linked from the main tree as junctions or symlinks, and only the env files the gate list names copied in, with no --ignored walk of the main tree; `gate base remove` unlinks those links before removing the worktree and is idempotent."
+why = "every Windows failure traced to an unnamed step: the --ignored walk through link cycles (10 min), a fresh install leaving node_modules too deep to delete, and the system autocrlf=true checkout"
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "2",
+    "5",
+    "22",
+    "30",
+]
+rejected = []
+evidence = "notes/gate-loop.md R4: rdk 0a82a535 git status --ignored 04:54-05:04 Filename too long; 4ab59a33, 4da939bf worktree remove failed; strapi c898c310 CRLF base failure; git config --show-origin core.autocrlf = system true"
+if_false = "a base test run against the main tree's dependencies could pass or fail differently from a clean install when the milestone changed dependencies; installing in the base tree is truer but slow and hits the long-path teardown"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D4"
+decision = "`review apply` refreshes the applying run's plan_digest entry for each record it writes, so a verified apply no longer counts as review delta; together with a cap of one re-check, only unreviewed hand edits stay in the delta, and approve waives what is left with the Approve option's label as the reason."
+why = "the digest is stamped at run start and never refreshed, so every round's own triage edits, verified applies included, become the next round's delta"
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "claude/skills/plan-v2-engine/references/approve.md",
+    "claude/skills/review-v2-engine/references/plan-flow.md",
+    "7",
+    "28",
+]
+rejected = []
+evidence = "notes/plan-review-loop.md: runs.rs:289 start_digest at run start; target.rs:457 review_delta; no digest reference in review/apply.rs; tests/plan_approve.rs:1608-1672 pin current semantics"
+if_false = "with the cap alone, every plan still reaches approval with a delta of its own verified fixes and the waiver lists records that were in fact reviewed"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D5"
+decision = "A worker that asked a question waits until the orchestrator answers it or releases it (a released status the orchestrator sets when it stops asking), with a 30-minute safety cap, instead of parking after about 11 minutes; the worker holds its pool slot and files while it waits."
+why = "the picker has no timeout, so a user who answers after 11 minutes always costs a park and a relaunch"
+provenance = "user-confirmed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/skills/implement-v2-engine/references/questions.md",
+    "21",
+]
+rejected = []
+evidence = "notes/verification-preflight.md R12: plan-worker-lite.md:59-60 four 170 s waits; questions.md:15 says 600 s; strapi fc6ab3dc task 53 parked before the answer arrived"
+if_false = "a waiting worker blocks sibling tasks that need its files or slot for up to 30 minutes; the current cap trades that for relaunches"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D6"
+decision = """The question-guard mod denies an AskUserQuestion call when a question has fewer than 2 or more than 4 options, or when an option's label or description asks the user to type (a narrow phrase list such as "tell me", "type your", "specify", "describe"), with a one-line fix as the reason; it never denies a call for holding several questions, since closed questions may be batched, and it logs every denial per rule."""
+why = "only option count and typing phrases are mechanical; 'one open question per call' cannot be told from a closed one by the hook, and interview rounds legitimately batch four closed questions"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "docs/ideas/v2-usage-audit-2026-12.md",
+    "17",
+]
+rejected = []
+evidence = "notes/question-mod.md: tool.check input carries questions[]; deny reason is what the model reads; section 3 allows batched confirmations"
+if_false = "a stricter guard (one question per call) would refuse the engines' own interview rounds; a looser one (log only) would not change behaviour"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D7"
+decision = "R11's branch split also covers the tomlctl skill: its Output options and Feature-gate tables (about 24.6K of its 49K characters) move into references/, since that skill loads on every v2 run path."
+why = "it is the one cut that helps every path, larger than any single engine reference split"
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/tomlctl/SKILL.md",
+    "38",
+]
+rejected = []
+evidence = "notes/context-budget.md: tomlctl SKILL.md 49,170 chars on every path; Output options 14,550 and Feature-gate 10,085; pre-flight now uses capabilities --require"
+if_false = "every v2 run keeps loading 24.6K characters of lookup tables; the brief's scope budget names the tomlctl skill's references only for new verbs"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D8"
+decision = "Gate run directories, base-rerun records, transcript-path files and the self-edit snapshot move from the session scratchpad to a durable repo-root run directory, .implement-v2-runs/<slug>/, git-ignored and kept until the flow completes; visual disagreement answers are recorded in the plan store when given."
+why = "/clear or a scratch wipe loses gate logs, the transcript paths the drain audit needs, and pre-last-round visual answers"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+    "22",
+    "23",
+    "25",
+    "27",
+]
+rejected = []
+evidence = "notes/run-handwork.md: gate.md:33,42 scratch run dirs; run-milestone.md:256-270 transcript file and snapshot in scratch; visual.md:159-166 answers reach only the report; .review-v2-runs/ is the repo-root precedent"
+if_false = "if tracked instead, logs and snapshots land in commits; if kept under .claude/, every Write-tool write there prompts"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D9"
+decision = "A fix round gates a narrow list: each command that failed in the round before, its stored rerun template filled with its failed ids (the whole command when it has no template or an id holds a quote), plus the gate-owned accept checks of that round's fix rows; the gate's run records scope = narrow, and the full list runs once, after the last narrow round passes and before the commit. Gate entries carry an optional stored rerun template. The whitespace carry stays and applies only to full runs, with the round-1 off-by-one in owed_commands fixed."
+why = "the user's rule is to rerun only failed tests and move on; the recorder and emitter must share one narrow rule"
+provenance = "user-stated"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/run_gate.rs",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "4",
+    "22",
+    "23",
+]
+rejected = []
+evidence = "audit Decisions line 23 (user, twice in sessions); notes/gate-loop.md: emit.rs:291 and :332 (round > 1 skips round 1), run_gate.rs:116; notes/structure-challenge.md gate/list.rs"
+if_false = "fix rounds keep rerunning the 10-15 min gate"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D10"
+decision = "The verification agent tests keep_going first in Step 5 and in its Hard rule, and extract.sh learns the Microsoft.Testing.Platform and VSTest summary and failed-test lines, with a dotnet rerun form for narrow reruns."
+why = "Haiku follows the stop rule written first; no extract pattern matches either .NET output, so failed ids and narrow reruns are lost"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/verification.md",
+    "20",
+]
+rejected = []
+evidence = "notes/verification-preflight.md R7: extract.sh run on MTP and VSTest fixtures printed SUMMARY none; apf 3ed80b78 stopped under keep_going; verification.md:191,199,209"
+if_false = "dotnet gates keep losing failed test names and stopping early"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D11"
+decision = """The implement-v2 carrier's pre-flight stops when plan-worker-lite, plan-worker-deep or verification (and ui-inspector for a UI milestone) is missing from the session's agent types, naming the link script and a restart; the milestone Workflow stops starting tasks on the first "agent type ... not found" and returns one index-level error."""
+why = "a missing worker type cost a whole milestone launch, reported as one error per task"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/commands/implement-v2.md",
+    "claude/workflows/implement-v2-milestone.js",
+    "19",
+    "25",
+    "35",
+]
+rejected = []
+evidence = "notes/verification-preflight.md R8: mat e34080d3 agent listing lacked the workers; implement-v2-milestone.js:245-250 caught() per task"
+if_false = "a launch without workers keeps failing after the Workflow starts"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D12"
+decision = "Every harness site that reads CLAUDE.md by name reads AGENTS.md when the directory has no CLAUDE.md: the review surveyor and survey reference, the implement-v2 hooksPath pre-flight, gate.md transient patterns, the apply engine's gate resolution and optimise-v2's brief."
+why = "repos with only AGENTS.md get an empty constraints fence and no resolvable test command"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/review-surveyor.md",
+    "claude/skills/review-v2-engine/references/survey.md",
+    "claude/commands/implement-v2.md",
+    "claude/skills/apply-v2-engine/SKILL.md",
+    "claude/commands/optimise-v2.md",
+    "19",
+    "32",
+    "34",
+]
+rejected = []
+evidence = "notes/verification-preflight.md R9: rg AGENTS.md over claude/ gives one hit (apply-v2-engine SKILL.md:190); mat repo has only AGENTS.md"
+if_false = "AGENTS.md repos keep running without their constraints"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D13"
+decision = "The milestone commit body is drafted from the milestone's recorded attempts (summaries and check results), never from the staged diff and memory alone, and a check a project requires that the attempts record as not-run becomes a fix task before the gate; a plan emit view lists the attempts' not-run checks and summaries for the message."
+why = "a commit body claimed rule-removal proofs that its own run notes say were not done"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "12",
+    "24",
+    "25",
+]
+rejected = []
+evidence = "notes/gate-loop.md R10: apf 6f712ea body vs task-19 and task-20 notes; finish.md:76; plan-worker-deep.md:140 not-run checks"
+if_false = "commit bodies keep claiming proofs that were never run"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D14"
+decision = "A worker whose task needs a write under .claude/ stages the content under .implement-v2-runs/<slug>/ and posts a plan request writes item; tomlctl refuses a path with .., an absolute path, a tomlctl-owned store, a settings file or a path its task does not name, and copies a granted item itself, so the orchestrator makes no protected-path write."
+why = "plan-v2 gives a UI task .claude/ui-capture.toml to declare, which the worker contract forbids it to write; an unrestricted item could rewrite hooks or stores"
+provenance = "user-stated"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/skills/implement-v2-engine/references/requests.md",
+    "10",
+    "21",
+]
+rejected = []
+evidence = "plan review U1 F39 (CWE-284, CWE-22) and F43; user choice at triage 2026-12-03"
+if_false = "workers keep parking on protected writes"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D15"
+decision = "A finding converted from an advisory carries a converted_from link the verifier's projection shows, and the verifier judges such a row by whether the fix does what it says, not whether the documented intent is a defect; the flow-mode convert text in plan-flow.md names the summary default and the field caps."
+why = "a converted challenge advisory is by definition documented-deliberate, which the refute-first verifier is told to refute"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/review-verifier.md",
+    "claude/skills/review-v2-engine/references/agent-waves.md",
+    "claude/skills/review-v2-engine/references/plan-flow.md",
+    "8",
+    "28",
+    "33",
+]
+rejected = []
+evidence = "notes/plan-review-loop.md R14: review-verifier.md:30; triage.rs:874-881 only the advisory gets converted_to; triage-and-close.md:142 vs plan-flow.md:228,259"
+if_false = "fixes the user picked keep being refuted"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D16"
+decision = "Design reads the repo's CI definitions (.github/workflows and similar), lists each step whose paths the plan touches that no gate covers, and proposes each as a milestone gate for the user to confirm; elaboration applies the same rule to gates it changes."
+why = "CI failed on a format step after all gates passed"
+provenance = "user-stated"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "claude/skills/plan-v2-engine/references/elaborate.md",
+    "29",
+    "30",
+]
+rejected = []
+evidence = "user answer 2026-12-03 (propose as gates); notes/plan-review-loop.md R6: no harness file reads CI today; write-and-prove.md:70"
+if_false = "gates keep diverging from CI"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D17"
+decision = "Every saved Workflow's index carries escalations, last and capped, as review-v2.js does; the visual index caps each defect's text and points at the inspector note; the implement engine states that a truncated Workflow result is read from its output file, never parsed with a throwaway script."
+why = "orchestrators wrote throwaway parsers for the visual index, whose defects are uncapped"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/workflows/implement-v2-visual.js",
+    "claude/workflows/implement-v2-milestone.js",
+    "claude/workflows/review-v2.js",
+    "25",
+    "35",
+    "36",
+    "37",
+]
+rejected = []
+evidence = "notes/run-handwork.md: mat 18e0c5dc and rdk 0a82a535 parser scripts over the visual index; implement-v2-visual.js:239; review-v2.js:227 precedent"
+if_false = "throwaway parser scripts recur"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D18"
+decision = "Triage records the user's apply picks on the review run through a tomlctl verb, and /apply-v2 with no ids and no --all applies the newest triaged run's picks, naming them before it schedules."
+why = "after every review the user pasted 14-17 ids, and triage-and-close.md already claims apply reads the picks from the store"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/review-v2-engine/references/triage-and-close.md",
+    "claude/skills/apply-v2-engine/SKILL.md",
+    "claude/commands/apply-v2.md",
+    "9",
+    "19",
+    "31",
+    "34",
+]
+rejected = []
+evidence = "notes/run-handwork.md: triage-and-close.md:168; apply-v2-engine/SKILL.md:32; no picks field under tomlctl/src/review"
+if_false = "the user keeps pasting id lists"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D19"
+decision = "Whether a project tracks its flow stores in git is recorded once, in the project's .claude/settings.json under a tomlctl-namespaced key, and plan Open, Approve and the milestone close skip the ignored-path question and the per-close reconcile lines when the answer is on record."
+why = "the tracking question is asked per plan and repeated at every close"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/plan-v2-engine/references/open-and-challenge.md",
+    "claude/skills/plan-v2-engine/references/approve.md",
+    "claude/skills/implement-v2-engine/references/report.md",
+    "11",
+    "24",
+    "28",
+    "29",
+]
+rejected = []
+evidence = "notes/run-handwork.md: open-and-challenge.md:28, approve.md:124-130, finish.md:64,103, report.md:63; tomlctl.plansDirectories precedent for a namespaced settings key"
+if_false = "the user keeps answering the same tracking question"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D20"
+decision = "The self-edit rule lives once, in implement-v2-engine's SKILL.md Rules, and plan-v2 links to it: when a launched row edits an engine, the orchestrator snapshots every engine's references/ directory and the shared dialogue skill's references, and reads all engine references from the snapshot; SKILL.md bodies need no snapshot, because an edited linked SKILL.md does not reach a running session."
+why = "the rule is stated twice, names files a reference split would break, and B-d05d1f05's open questions are now settled"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "CLAUDE.md",
+    "25",
+    "26",
+    "27",
+    "30",
+]
+rejected = []
+evidence = "probe 2026-12-03, Claude Code 2.1.335: a marker appended to the junction-linked flow-contract-flow-context SKILL.md was absent on re-invocation at once and a minute later, and a newly junctioned skill was unknown; a SendMessage sent at 10:25:56 while an AskUserQuestion was open was queued for the next turn and did not cancel the picker; notes/structure-challenge.md item 7"
+if_false = "a split reference or a shared-skill edit changes procedure mid-run"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D21"
+decision = """Section 3's rule lives in one new orchestrator skill, v2-dialogue, which every v2 carrier invokes in pre-flight (gated by carrier_invokes_required_skills) and both link scripts deploy; the picked label is the default reason and a note overrides it, superseding the engines' "user's own words" rules; implement-v2's questions.md keeps only the worker relay, with an explicit relay exception; review triage asks become pickers and its reply grammar becomes the orchestrator's internal mapping, no longer shown to the user."""
+why = "38 question sites and 9 report surfaces each carry a local variant; a cross-reference alone does not load a skill"
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "claude/skills/implement-v2-engine/references/questions.md",
+    "scripts/link-v2-review.ps1",
+    "scripts/link-v2-review.sh",
+    "18",
+    "19",
+    "21",
+    "22",
+    "23",
+    "24",
+    "26",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "34",
+]
+rejected = []
+evidence = "notes/questions-reports.md: site inventory, questions.md:39-52 generic vs relay, link script lists, skills.rs:1509"
+if_false = "engines keep their own question and report variants"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D22"
+decision = "Context is cut by branch: write-and-prove.md splits Design and Write from Prove with the cold read in its own file; implement's drain Replan, gate fix path (gate-fix.md) and Re-entry move to references read only on their branch; investigator and cold-read notes are read verdict and answer first, with a finding record read only when a decision rests on it; before and after character counts per run path are recorded in the flow's design notes."
+why = "every v2 run path loads 158K-266K characters, and a clean milestone still loads about 23K of failure handling"
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "25",
+    "29",
+    "30",
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43",
+]
+rejected = []
+evidence = "notes/context-budget.md: per-path totals, section sizes, drain.md:42 selective-read precedent, SKILL.md:75 branch precedent"
+if_false = "sessions keep compacting under procedure load"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D23"
+decision = "A new tomlctl plan next leaf prints, for an approved or running plan, the settle order (open runs, unstamped, parked, unapplied requests, failed rows) and the step inside the picked milestone with its round; the implement engine's re-entry cites it and maps each step to its reference (D28). Review and apply re-entry are left as they are."
+why = "past approval plan stage's next is only none or plan drift, so re-entry is assembled by hand from several reads"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/stage.rs",
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "13",
+    "26",
+]
+rejected = []
+evidence = "notes/context-budget.md: stage.rs:184-190; implement SKILL.md:93 re-entry by hand; emit schedule already gives the pick"
+if_false = "the orchestrator keeps re-reading procedure to find its place"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D24"
+decision = "The geometry probe intersects each measured box with its clipping ancestors' visible box before the overlap check and drops a box with nothing left, with a scrolled-list fixture state; render.sh runs the geometry pass inside a fixed-size iframe that posts its result to the host page, removing the viewport widening loop; visual.md states its cap as two fix rounds, with pass r = 3 the last pass, and the report and finish wording follow."
+why = "rows scrolled out of a list overlapped their neighbours, the dump-dom window never lays out below 500 px, and 'two rounds' reads two ways"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "15",
+    "16",
+    "23",
+]
+rejected = []
+evidence = "notes/ui-probe.md: overlap reproduced with render.sh at scrollTop 60; iframe 320x360 measured exactly inside a 640x480 window with postMessage to a file:// parent; visual.md:25-31,175,231"
+if_false = "visual rounds keep failing on hidden rows and narrow states stay untestable"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D25"
+decision = "The question guard ships as claude/plugins/question-guard, a second entry in the dev-tools-local folder marketplace, installed once at user scope so it covers every repo v2 runs in; it logs denial counts per rule in its own plugin store, and claude plugin validate and claude plugin test are its checks."
+why = "the folder marketplace already deploys lumina from this repo, and the guard must cover the target repos"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/plugins/.claude-plugin/marketplace.json",
+    "17",
+]
+rejected = []
+evidence = "notes/question-mod.md: marketplace.json:10; tool.check deny reason; $.store; reference.md:134 relative entry read from the folder"
+if_false = "the guard covers only sessions started with --plugin-dir"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D26"
+decision = "Run the plan as three milestones: A lands every tomlctl change, the ui-capture script fixes and the question-guard plugin's files, then reinstalls tomlctl; B, after A, makes every engine, agent, carrier, Workflow and dialogue-skill content change on the new verbs and installs the guard; C, after B, splits the references by branch, moves the tomlctl skill's lookup tables into references and records the before and after character counts."
+why = "harness text may only name verbs the installed binary has, and the splits move text B rewrites, so doing them last avoids editing every reference twice"
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "14",
+    "18",
+    "38",
+]
+evidence = "write-and-prove.md Self-edits rule; notes/context-budget.md and notes/questions-reports.md show the split and question edits touch the same reference files"
+if_false = "more stops, or the same files edited in several milestones"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Two milestones, splits inside B"
+because = "every split would chain behind each content edit of the same file, so B's pool would run mostly serially"
+
+[[decision.rejected]]
+option = "Dialogue-first, four milestones"
+because = "most engine files would be edited in three milestones and the question rewrites would precede the verbs they name"
+
+[[decision]]
+id = "D27"
+decision = "Treat none of milestones A, B and C as a UI milestone: the ui-capture script fixes change capture tooling, not a user-facing surface, so no milestone declares capture states."
+why = "no task adds or reshapes a screen the user meets; render.sh and the probe are tested by their own fixtures and self-test"
+provenance = "agent-assumed"
+door = "two-way"
+class = "look"
+binds = [
+    "claude/skills/ui-capture/scripts/render.sh",
+    "15",
+    "16",
+]
+rejected = []
+evidence = "the task list: the only UI-adjacent rows (15, 16) edit capture scripts with fixture accept checks"
+if_false = "a visual pass would run against capture tooling that has no screen of its own"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D28"
+decision = "plan next prints no reference path; the implement engine's SKILL.md maps each step name to its reference, so milestone C's splits change only that index and never the binary."
+why = "a reference table compiled into tomlctl would need a reinstall for every reference split and name files that do not exist yet during milestone B"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "13",
+    "26",
+]
+evidence = "notes/context-budget.md proposed a printed reference; the milestone order (D26) puts the splits after the install"
+if_false = "the orchestrator looks up the step in the SKILL.md index instead of reading a path from the verb"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "plan next prints the reference path"
+because = "milestone C renames references after the binary is installed, so the printed paths would be stale until a second install"
+
+[[decision]]
+id = "D29"
+decision = "Milestone B edits the saved Workflow scripts that launch its own rows, so those edits keep every existing arg and index key, and only add."
+why = "a saved Workflow is read at each launch, so a fix round in milestone B can launch the edited script while the engine text running B is the old one"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/workflows/implement-v2-milestone.js",
+    "35",
+    "36",
+]
+rejected = []
+evidence = "the self-edit rule snapshots references only; a Workflow script is launched by name from the config dir link"
+if_false = "a relaunch inside milestone B could return an index the running engine cannot read"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D30"
+decision = "A visual disagreement answer is recorded when given as a plan decide row of class look, provenance user-stated, binding the milestone's state."
+why = "the visual pass has no store for pre-last-round answers, and decisions are already where the user's stated choices live"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "23",
+]
+evidence = "notes/run-handwork.md: visual.md:159-166 answers reach only the report; [[visual_accept]] holds last-round acceptances only"
+if_false = "a /clear before the last visual round loses the user's answers"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "a new plan run visual answer record"
+because = "it would add a verb for what plan decide already records"
+
+[[decision]]
+id = "D31"
+decision = "Stamp each store one schema_version higher when it holds a new key (tasks.toml: the milestone gate metadata; plan.toml: a narrow gate run or a request writes item), and reinstall glimpse beside tomlctl at milestone A's end."
+why = "an older binary refuses a newer store rather than dropping keys it does not know, which is the safe failure, and glimpse links tomlctl"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/schema.rs",
+    "2",
+    "4",
+    "10",
+]
+evidence = "notes/cold-read-A.md unactionable 1; tasks/schema.rs holds_v5_keys and the newer-than refusal at :805; plan/schema.rs write_version and :743; tasks-store.md:146 precedent"
+if_false = "an old glimpse shows a newer store as an error until it is reinstalled"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Leave the stamps alone"
+because = "an older tomlctl or glimpse would rewrite the store and silently drop the new keys (unknown_keys_are_dropped)"
+
+[[decision]]
+id = "D32"
+decision = "A round's fix rows are the milestone's rows whose task-store [[changes]] add entry has a reason opening `gate <milestone> round <n>: `, plus base-fix rows (`base <milestone>: `) added after the round's latest run."
+why = "the engine already writes that reason prefix on every fix row it mints, and no other record ties a row to a round"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "4",
+]
+evidence = "notes/cold-read-A.md unactionable 2; gate.md:112 reason prefixes; tasks.toml [[changes]] add entries carry field '*' and the reason"
+if_false = "a fix row whose reason was written by hand without the prefix has its checks left out of the narrow round, and runs at the final full gate instead"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Add a round field to task rows"
+because = "a schema change to the task row for one reader, when the audit trail already carries the link"
+
+[[decision]]
+id = "D33"
+decision = "Rerun templates take {ids}, {ids_regex} and a new {ids_each:<flag>}, in both tomlctl's narrow list and the verification agent; dotnet under Microsoft.Testing.Platform reruns with {ids_each:--filter-method}, and a VSTest dotnet run reruns whole."
+why = "dotnet filters need a flag per id, which neither existing placeholder produces"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/verification.md",
+    "4",
+    "20",
+]
+rejected = []
+evidence = "notes/cold-read-B.md unactionable 1; notes/verification-preflight.md (MTP --filter-method likely, unverified against xUnit v3 theory names)"
+if_false = "a dotnet narrow rerun falls back to the whole command, costing the gate time R3 targets"
+revisit_if = "a target repo's MTP run refuses --filter-method for a theory id"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D34"
+decision = "Record apply picks with a new --picks mode in review triage, the positional ids being the picks, on the run they share or on --run."
+why = "triage already takes positional ids and one mode, so picks fit as a mode that changes no status"
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "tomlctl/src/review/triage.rs",
+    "9",
+]
+evidence = "notes/cold-read-A.md unactionable 4; triage.rs:155 mode group"
+if_false = "the orchestrator records picks through another verb shape"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "review run update --set apply_picks"
+because = "it would bypass the id validation a pick needs"
+
+[[decision]]
+id = "D35"
+decision = "plan next names its step by the first matching rule of the step table in design/verbs.md#where-a-run-stands."
+why = "the implement engine's step index in milestone B is keyed on these steps, so the rules must be fixed before either side is built"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/stage.rs",
+    "13",
+    "26",
+]
+rejected = []
+evidence = "notes/cold-read-A.md unactionable 5; implement-v2-engine SKILL.md step table; the stores each rule reads"
+if_false = "plan next reports a step the engine reaches by a different record, and re-entry starts one step early or late"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "plan emit gate-list --narrow <n> prints the narrow list and plan run gate --narrow records it; the implement gate procedure uses both flags by those names."
+check = "grep -q 'narrow' tomlctl/src/cli/types/plan.rs && cat claude/skills/implement-v2-engine/references/gate.md claude/skills/implement-v2-engine/references/gate-fix.md 2>/dev/null | grep -q -- '--narrow'"
+tasks = [
+    4,
+    22,
+]
+provides = "plan emit gate-list --narrow, plan run gate --narrow"
+consumes = "implement-v2-engine gate.md"
+
+[[contract]]
+id = "C2"
+kind = "interface"
+claim = "tomlctl gate reap --run-dir <D> [--lock <path>] and tomlctl gate base add|remove --at <dir> exist with those flags, and the verification agent and gate.md call them by those names."
+check = "grep -q 'run-dir' claude/skills/tomlctl/references/gate.md && grep -q 'tomlctl gate reap --run-dir' claude/agents/verification.md && cat claude/skills/implement-v2-engine/references/gate.md claude/skills/implement-v2-engine/references/gate-fix.md 2>/dev/null | grep -q 'gate base add'"
+tasks = [
+    5,
+    6,
+    20,
+    22,
+]
+provides = "tomlctl gate reap, tomlctl gate base"
+consumes = "verification agent, implement-v2-engine gate.md"
+
+[[contract]]
+id = "C3"
+kind = "interface"
+claim = "review triage --picks stores apply_picks on the run, and the triage reference and the apply engine read and write it by that flag and field name."
+check = "grep -q 'apply_picks' claude/skills/tomlctl/references/review-runs.md && grep -q -- '--picks' claude/skills/review-v2-engine/references/triage-and-close.md && grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md"
+tasks = [
+    9,
+    31,
+    34,
+]
+provides = "review triage --picks, run field apply_picks"
+consumes = "triage-and-close.md, apply-v2-engine"
+
+[[contract]]
+id = "C4"
+kind = "interface"
+claim = "plan next prints a step from the fixed vocabulary premises, launch, drain, reproduce, settle, gate, gate-fix, visual, commit, reconcile, and the implement engine's step index is keyed by exactly those names."
+check = "grep -q 'gate-fix' claude/skills/tomlctl/references/plan-engine.md && grep -q 'gate-fix' claude/skills/implement-v2-engine/SKILL.md"
+tasks = [
+    13,
+    26,
+    40,
+]
+provides = "plan next step names"
+consumes = "implement-v2-engine SKILL.md step index"
+
+[[contract]]
+id = "C5"
+kind = "interface"
+claim = "plan emit commit-notes prints tasks[].not_run, and finish.md drafts the commit body from it."
+check = "grep -q 'commit-notes' claude/skills/tomlctl/references/plan-engine.md && grep -q 'commit-notes' claude/skills/implement-v2-engine/references/finish.md"
+tasks = [
+    12,
+    24,
+]
+provides = "plan emit commit-notes"
+consumes = "implement-v2-engine finish.md"
+
+[[contract]]
+id = "C6"
+kind = "interface"
+claim = "A plan request writes item is {path, from} numbered w<n>, and the worker procedure and requests.md post and rule it in that shape."
+check = "grep -q 'writes' claude/skills/tomlctl/references/plan-request.md && grep -q 'writes' claude/skills/implement-v2-engine/references/requests.md"
+tasks = [
+    10,
+    21,
+]
+provides = "plan request writes items"
+consumes = "plan-worker procedure, requests.md"
+
+[[contract]]
+id = "C7"
+kind = "interface"
+claim = "The project key tomlctl.flowStoresTracked in .claude/settings.json is read by plan run report and by the plan and implement engines under that exact name."
+check = "grep -q 'flowStoresTracked' claude/skills/tomlctl/references/plan-run.md && grep -q 'flowStoresTracked' claude/skills/plan-v2-engine/references/open-and-challenge.md"
+tasks = [
+    11,
+    24,
+    28,
+    29,
+]
+provides = "tomlctl.flowStoresTracked"
+consumes = "open-and-challenge.md, approve.md, finish.md"
+
+[[contract]]
+id = "C8"
+kind = "invariant"
+claim = "Every feature a v2 carrier requires is advertised by the tomlctl capabilities the milestone A version bump registers."
+check = "tomlctl capabilities --require gate_metadata,gate_narrow,gate_reap,gate_base,review_apply_digest_refresh,review_converted_from,review_apply_picks,plan_request_writes,report_tracked_stores,plan_emit_commit_notes,plan_next"
+tasks = [
+    14,
+    19,
+]
+provides = ""
+consumes = ""
+
+[[run]]
+step = "investigate"
+workflow = "plan-v2-investigate"
+args_hash = "da75a3edb6f87d7b615c6a566e8d4d0212307459264d0dc9329712caae639252"
+run_id = "wf_e61c0f55-55f"
+session = "e8c18315-3f5c-46f6-a0ee-0da5889f58dc"
+started = 2026-12-03T08:08:41Z
+finished = 2026-12-03T08:15:10Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "investigate"
+workflow = "plan-v2-investigate"
+args_hash = "7eb218811d2370b2673e8ec6abf4648676129fd6309f3ce54a706af72593dd64"
+run_id = "wf_0d6aaafc-721"
+session = "e8c18315-3f5c-46f6-a0ee-0da5889f58dc"
+started = 2026-12-03T08:15:30Z
+finished = 2026-12-03T08:18:05Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "e8c18315-3f5c-46f6-a0ee-0da5889f58dc"
+started = 2026-12-03T08:18:16Z
+finished = 2026-12-03T08:24:04Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "e8c18315-3f5c-46f6-a0ee-0da5889f58dc"
+started = 2026-12-03T08:32:50Z
+finished = 2026-12-03T08:32:50Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-v2-prove"
+args_hash = "abfc260c219dc5673ee3c8213d0bb36382566c2023a6a693cc4320a96aa3149e"
+run_id = "wf_1308600d-be8"
+session = "e8c18315-3f5c-46f6-a0ee-0da5889f58dc"
+started = 2026-12-03T08:47:03Z
+finished = 2026-12-03T08:53:05Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-v2-review"
+run_id = "wf_9a77c944-fa5"
+session = "e8c18315-3f5c-46f6-a0ee-0da5889f58dc"
+started = 2026-12-03T08:58:02Z
+finished = 2026-12-03T10:01:41Z
+skip_reason = ""
+outcome = "ok"
+
+[[handover]]
+id = "H1"
+reason = "restart"
+action = "Start a new Claude Code session, so the edited engine SKILL.md and agent bodies, the v2-dialogue skill and the question-guard plugin load; run milestone C and any later v2 command from that session."
+when = "After milestone B's commits, before milestone C."
+done_when = "In the new session, /plugin lists question-guard as enabled and the skill list includes v2-dialogue."
+source_task = 18
+done = false
+
+[[handover]]
+id = "H2"
+reason = "observe"
+action = "Run the next real /plan-v2 and /implement-v2 in reportdesignkit or advantage-portal-feeds and check: a failed gate's fix round reruns only the failed tests, no gate blocks are copied by hand, plan review re-checks at most once, questions are picks or plain chat, and reports open with what happened and what you must do."
+when = "After milestone C, on the next real v2 run in a target repo."
+done_when = "One plan and one milestone run in a target repo show all five; anything that does not is filed with /backlog."
+source_task = 19
+done = false
+
+[[handover]]
+id = "H3"
+reason = "observe"
+action = "Judge the question-guard trial: read the plugin's denial counts per rule after about two weeks of real v2 runs, then keep it or remove it with `claude plugin uninstall question-guard`."
+when = "About two weeks after milestone B installs the plugin."
+done_when = "The plugin is kept or uninstalled, and the choice is recorded in the backlog or a decision."
+source_task = 17
+done = false
