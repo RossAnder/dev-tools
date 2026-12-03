@@ -12,7 +12,7 @@ use jiff::Timestamp;
 use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
-use super::gate::list::gate_sets;
+use super::gate::list::{full_command, gate_sets, stands_for};
 use super::schema::{
     CommandOutcome, GateAcceptKind, GateCommand, GateOutcome, GateRound, GateScope, PlanStore,
     RunOutcome, RunState,
@@ -267,15 +267,24 @@ fn step(
                 && accept.kind == GateAcceptKind::Accept
         })
     });
-    let only_routed = latest.is_some_and(|run| only_routed_base(plan, milestone, run));
+    let only_routed = match latest.filter(|_| failed) {
+        Some(run) => {
+            let stands_for = stands_for(plan, tasks, run, reviews.root)?;
+            only_routed_base(plan, milestone, run, &stands_for)
+        }
+        None => false,
+    };
     if gated {
         let no_full = !plan
             .gate_rounds
             .iter()
             .any(|run| run.milestone == milestone && run.scope == GateScope::Full);
+        // A narrow run left red only by routed base failures goes on to the
+        // full list, as one that passed does.
         let gate = no_full
             || latest.is_some_and(|run| {
-                (run.scope == GateScope::Narrow && run.outcome == GateOutcome::Pass)
+                (run.scope == GateScope::Narrow
+                    && (run.outcome == GateOutcome::Pass || only_routed))
                     || added_after(tasks, &refs, &run.at)
                     || (failed && next_round_rows(tasks, &refs, milestone, run.round))
             });
@@ -381,9 +390,17 @@ fn next_round_rows(tasks: &Store, refs: &BTreeSet<&str>, milestone: &str, round:
     added_rows(tasks, refs).any(|change| change.reason.starts_with(&prefix))
 }
 
-/// Every failing command of `run` is a base failure a `base` acceptance of the
-/// milestone has waived; a timeout is never one.
-fn only_routed_base(plan: &PlanStore, milestone: &str, run: &GateRound) -> bool {
+/// Every failing command of `run` is a base failure the milestone's `base`
+/// acceptances cover; a timeout is never one. Each base-failing id must be
+/// listed by some waiver of the command, and a whole base failure needs a
+/// waiver listing no ids. A waiver names the full command, which `stands_for`
+/// maps a narrow run's text to, or the exact text an older record holds.
+fn only_routed_base(
+    plan: &PlanStore,
+    milestone: &str,
+    run: &GateRound,
+    stands_for: &BTreeMap<String, String>,
+) -> bool {
     let mut failing = run
         .commands
         .iter()
@@ -391,12 +408,30 @@ fn only_routed_base(plan: &PlanStore, milestone: &str, run: &GateRound) -> bool 
         .peekable();
     failing.peek().is_some()
         && failing.all(|command| {
-            is_base_failure(command)
-                && plan.gate_accepts.iter().any(|accept| {
-                    accept.milestone == milestone
-                        && accept.kind == GateAcceptKind::Base
-                        && accept.commands.iter().any(|c| c.command == command.command)
+            if !is_base_failure(command) {
+                return false;
+            }
+            let full = full_command(stands_for, &command.command);
+            let waivers: Vec<&Vec<String>> = plan
+                .gate_accepts
+                .iter()
+                .filter(|accept| {
+                    accept.milestone == milestone && accept.kind == GateAcceptKind::Base
                 })
+                .flat_map(|accept| &accept.commands)
+                .filter(|c| c.command == full || c.command == command.command)
+                .map(|c| &c.failed_ids)
+                .collect();
+            let whole = command.base_whole_failed && waivers.iter().any(|ids| ids.is_empty());
+            let failed: BTreeSet<&String> = command.failed_ids.iter().collect();
+            let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
+            let by_ids = !base.is_empty()
+                && failed == base
+                && command
+                    .base_failed_ids
+                    .iter()
+                    .all(|id| waivers.iter().any(|ids| ids.contains(id)));
+            whole || by_ids
         })
 }
 
@@ -411,8 +446,8 @@ fn is_base_failure(command: &GateCommand) -> bool {
 }
 
 /// A `visual:<milestone>` run that finished `ok` after the latest gate run.
-/// A pass whose inspectors failed a state mints fix rows, which the visual
-/// fix round rule reads first.
+/// A pass whose inspectors failed a state finishes its run `failed`, so it is
+/// never one; the fix rows it mints are read by the visual fix round rule.
 fn visual_passed(plan: &PlanStore, milestone: &str, latest: Option<&GateRound>) -> bool {
     let step = format!("visual:{milestone}");
     let gated_at = latest.and_then(|run| instant(&run.at));

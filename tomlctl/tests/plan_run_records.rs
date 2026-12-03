@@ -2168,6 +2168,11 @@ const NARROW_RERUN: &str = "cargo test 'a::b'";
 /// gate check `cargo test --test two`, after a round 0 that failed `a::b` of
 /// `cargo test` and passed `cargo clippy`.
 fn narrow_flow() -> (tempfile::TempDir, PathBuf) {
+    narrow_flow_minted_at("2099-01-01T00:00:00Z")
+}
+
+/// [`narrow_flow`] with row 2's add entry stamped `minted`.
+fn narrow_flow_minted_at(minted: &str) -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
     let doc = json!({
         "schema_version": 6,
@@ -2190,7 +2195,7 @@ fn narrow_flow() -> (tempfile::TempDir, PathBuf) {
             }],
         }],
         "changes": [{
-            "at": "2099-01-01T00:00:00Z",
+            "at": minted,
             "ref": "row-2",
             "field": "*",
             "old": "",
@@ -2344,4 +2349,216 @@ fn narrow_run_stamps_the_store_one_version_up() {
     narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success();
 
     assert_eq!(plan_doc(&root)["schema_version"].as_integer(), Some(8));
+}
+
+/// Appends an approval, so `plan next` reads the milestone's step.
+fn approve(root: &Path) {
+    let text = plan_text(root);
+    fs::write(
+        flow_dir(root).join("plan.toml"),
+        format!(
+            "{text}\n[[approval]]\ncommit = \"abc\"\nat = 2026-11-05T12:00:00Z\n\
+             by = \"user\"\nreview = \"ran\"\n"
+        ),
+    )
+    .unwrap();
+}
+
+fn next_step(root: &Path) -> Value {
+    let out = stdout_json(
+        &cli(root)
+            .args(["--error-format", "json"])
+            .args(["plan", "next", "--slug", TASKS_SLUG])
+            .assert()
+            .success(),
+    );
+    assert_eq!(out["milestone"].as_str(), Some(MILESTONE), "{out}");
+    out
+}
+
+fn base_waiver(command: &str) -> Value {
+    waiver(
+        "base",
+        "B-1",
+        json!([{ "command": command, "failed_ids": ["a::b"] }]),
+    )
+}
+
+#[test]
+fn a_full_run_base_waiver_routes_the_same_failure_in_the_next_narrow_run() {
+    let (_dir, root) = narrow_flow_minted_at("2000-01-01T00:00:00Z");
+    base(&root, 0, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    gate_accept(&root, 0, &base_waiver(NARROW_SUITE)).success();
+    narrow_gate(
+        &root,
+        1,
+        &[failed(NARROW_RERUN, &["a::b"]), passed(NARROW_CHECK)],
+    )
+    .success();
+    base(&root, 1, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    approve(&root);
+
+    let out = next_step(&root);
+    assert_eq!(
+        out["step"],
+        json!("gate"),
+        "a narrow run red only on a routed base failure goes on to the full list: {out}"
+    );
+}
+
+#[test]
+fn a_narrow_run_base_waiver_routes_the_same_failure_in_the_following_full_run() {
+    let (_dir, root) = narrow_flow_minted_at("2000-01-01T00:00:00Z");
+    narrow_gate(
+        &root,
+        1,
+        &[failed(NARROW_RERUN, &["a::b"]), passed(NARROW_CHECK)],
+    )
+    .success();
+    base(&root, 1, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    gate_accept(&root, 1, &base_waiver(NARROW_RERUN)).success();
+    let records = gate_accepts(&root);
+    assert_eq!(
+        records[0]["commands"][0]["command"].as_str(),
+        Some(NARROW_SUITE),
+        "a base waiver is stored under the full command: {records:?}"
+    );
+
+    gate(
+        &root,
+        1,
+        false,
+        &[
+            failed(NARROW_SUITE, &["a::b"]),
+            passed(NARROW_LINT),
+            passed(NARROW_CHECK),
+        ],
+    )
+    .success();
+    base(&root, 1, &[failed(NARROW_SUITE, &["a::b"])]).success();
+    approve(&root);
+
+    let out = next_step(&root);
+    assert_eq!(
+        out["step"],
+        json!("commit"),
+        "a full run red only on a routed base failure passes the gate: {out}"
+    );
+}
+
+#[test]
+fn a_narrow_run_base_waiver_routes_the_same_failure_in_the_next_narrow_run() {
+    let (_dir, root) = narrow_flow_minted_at("2000-01-01T00:00:00Z");
+    narrow_gate(
+        &root,
+        1,
+        &[failed(NARROW_RERUN, &["a::b"]), passed(NARROW_CHECK)],
+    )
+    .success();
+    base(&root, 1, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    gate_accept(&root, 1, &base_waiver(NARROW_RERUN)).success();
+    narrow_gate(&root, 2, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    base(&root, 2, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    approve(&root);
+
+    assert_eq!(next_step(&root)["step"], json!("gate"));
+}
+
+/// Round 0 fails `a::b` at base and waives it; round 1's full run then fails
+/// `a::b` and `c::d` of the same command, both at base too.
+fn a_waived_then_a_new_base_failure(root: &Path) {
+    base(root, 0, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    gate_accept(root, 0, &base_waiver(NARROW_SUITE)).success();
+    gate(
+        root,
+        1,
+        false,
+        &[
+            failed(NARROW_SUITE, &["a::b", "c::d"]),
+            passed(NARROW_LINT),
+            passed(NARROW_CHECK),
+        ],
+    )
+    .success();
+    base(root, 1, &[failed(NARROW_SUITE, &["a::b", "c::d"])]).success();
+}
+
+#[test]
+fn a_waiver_for_one_id_does_not_route_a_new_base_failure_of_the_command() {
+    let (_dir, root) = narrow_flow_minted_at("2000-01-01T00:00:00Z");
+    a_waived_then_a_new_base_failure(&root);
+    approve(&root);
+
+    let out = next_step(&root);
+    assert_eq!(out["step"], json!("gate-fix"), "{out}");
+    assert_eq!(out["round"], json!(1), "{out}");
+}
+
+#[test]
+fn waivers_for_each_id_together_route_a_run_failing_both() {
+    let (_dir, root) = narrow_flow_minted_at("2000-01-01T00:00:00Z");
+    a_waived_then_a_new_base_failure(&root);
+    let second = waiver(
+        "base",
+        "B-2",
+        json!([{ "command": NARROW_SUITE, "failed_ids": ["c::d"] }]),
+    );
+    gate_accept(&root, 1, &second).success();
+    approve(&root);
+
+    assert_eq!(next_step(&root)["step"], json!("commit"));
+}
+
+#[test]
+fn a_base_waiver_on_a_narrow_run_may_name_the_full_command() {
+    let (_dir, root) = narrow_flow();
+    narrow_gate(
+        &root,
+        1,
+        &[failed(NARROW_RERUN, &["a::b"]), passed(NARROW_CHECK)],
+    )
+    .success();
+    base(&root, 1, &[failed(NARROW_RERUN, &["a::b"])]).success();
+
+    gate_accept(&root, 1, &base_waiver(NARROW_SUITE)).success();
+    assert_eq!(
+        gate_accepts(&root)[0]["commands"][0]["command"].as_str(),
+        Some(NARROW_SUITE)
+    );
+
+    let both = waiver(
+        "base",
+        "B-1",
+        json!([
+            { "command": NARROW_RERUN, "failed_ids": ["a::b"] },
+            { "command": NARROW_SUITE, "failed_ids": ["a::b"] },
+        ]),
+    );
+    let message = validation_message(&gate_accept(&root, 1, &both).failure());
+    assert!(message.contains("again"), "{message}");
+}
+
+#[test]
+fn a_base_skip_on_a_narrow_run_names_the_narrowed_or_the_full_command() {
+    let (_dir, root) = narrow_flow();
+    narrow_gate(
+        &root,
+        1,
+        &[failed(NARROW_RERUN, &["a::b"]), passed(NARROW_CHECK)],
+    )
+    .success();
+
+    for named in [NARROW_RERUN, NARROW_SUITE] {
+        let out =
+            stdout_json(&base(&root, 1, &[json!({ "command": named, "skip": true })]).success());
+        assert_eq!(out["commands"][0]["base_checked"], json!(false), "{out}");
+    }
+    let before = plan_text(&root);
+    let wrong = base(&root, 1, &[json!({ "command": NARROW_LINT, "skip": true })]).failure();
+    let message = validation_message(&wrong);
+    assert!(
+        message.contains(&format!("stands for `{NARROW_SUITE}`")),
+        "{message}"
+    );
+    assert_eq!(plan_text(&root), before, "a refused skip writes nothing");
 }

@@ -13,7 +13,7 @@
 //! `--accept`, a JSON payload records the user's settling of the round's
 //! latest run as a `[[gate_accept]]`, checked against that run's commands.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -369,6 +369,7 @@ fn record_base(call: BaseCall<'_>) -> Result<()> {
         .filter(|m| m.id == milestone)
         .flat_map(|m| m.gates.iter().map(String::as_str))
         .collect();
+    let root = repo_or_cwd_root()?;
 
     let commands = store::mutate(plan_path, integrity, |plan| {
         let (index, seq) = latest_run(plan, milestone, round).ok_or_else(|| {
@@ -378,6 +379,7 @@ fn record_base(call: BaseCall<'_>) -> Result<()> {
                  --milestone {milestone} --round {round} --blocks <src>`"
             ))
         })?;
+        let stands_for = list::stands_for(plan, tasks, &plan.gate_rounds[index], &root)?;
         let gate = &mut plan.gate_rounds[index];
         let failing: Vec<usize> = gate
             .commands
@@ -396,22 +398,29 @@ fn record_base(call: BaseCall<'_>) -> Result<()> {
             )));
         }
         for (&position, (line, base_row)) in failing.iter().zip(&base_rows) {
+            let held = gate.commands[position].command.as_str();
+            let full = list::full_command(&stands_for, held);
             if let BaseRow::Skip(named) = base_row
-                && *named != gate.commands[position].command
+                && named != held
+                && named != full
             {
+                let either = if full == held {
+                    String::new()
+                } else {
+                    format!(", which stands for `{full}`")
+                };
                 return Err(row_err(
                     *line,
                     format!(
-                        "`skip: {named}` stands in the place of `{}`, the run's failing \
-                         command at that position",
-                        gate.commands[position].command
+                        "`skip: {named}` stands in the place of `{held}`{either}, the run's \
+                         failing command at that position"
                     ),
                 ));
             }
         }
         for (&position, (_, base_row)) in failing.iter().zip(&base_rows) {
             let command = &mut gate.commands[position];
-            let is_gate = gates.contains(command.command.as_str());
+            let is_gate = gates.contains(list::full_command(&stands_for, command.command.as_str()));
             apply_base(command, base_row, is_gate);
         }
         Ok(failing
@@ -516,7 +525,9 @@ struct AcceptPayload {
 
 /// Upserts a `[[gate_accept]]` after checking every entry against the round's
 /// latest run. An `accept` and an `extra-round` share the `(milestone, round)`
-/// key; a `base` record is keyed beside them on `kind` too.
+/// key; a `base` record is keyed beside them on `kind` too, and stores each
+/// command as the full command it stands for, so a later run of either scope
+/// matches it.
 fn record_accept(
     slug: &str,
     milestone: &str,
@@ -525,7 +536,8 @@ fn record_accept(
     integrity: &crate::cli::WriteIntegrityArgs,
 ) -> Result<()> {
     let payload = parse_accept(&read_json_value_from_arg(json).context("parsing --json")?)?;
-    load_milestone_store(slug, milestone, integrity.verify_integrity)?;
+    let tasks = load_milestone_store(slug, milestone, integrity.verify_integrity)?;
+    let root = repo_or_cwd_root()?;
     let at = crate::time::now_toml_datetime()?;
     let kind = payload.kind;
     let is_base = kind == GateAcceptKind::Base;
@@ -537,7 +549,15 @@ fn record_accept(
                  and there is none"
             ))
         })?;
-        check_accept(&plan.gate_rounds[index], seq, &payload)?;
+        let run = &plan.gate_rounds[index];
+        let stands_for = list::stands_for(plan, &tasks, run, &root)?;
+        let fulls = check_accept(run, seq, &payload, &stands_for)?;
+        let mut commands = payload.commands.clone();
+        if is_base {
+            for (command, full) in commands.iter_mut().zip(fulls) {
+                command.command = full;
+            }
+        }
         let record = GateAccept {
             milestone: milestone.to_string(),
             round,
@@ -545,7 +565,7 @@ fn record_accept(
             kind,
             why: payload.why.clone(),
             backlog: payload.backlog.clone(),
-            commands: payload.commands.clone(),
+            commands,
         };
         match plan.gate_accepts.iter_mut().find(|a| {
             a.milestone == milestone
@@ -673,8 +693,19 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
 
 /// Each entry against the round's latest run: a `fail` command with ids that
 /// run recorded, a base failure for `base`, and for `accept` every failing
-/// command named. A run holding a `timeout` is refused whatever the kind.
-fn check_accept(run: &GateRound, seq: u32, payload: &AcceptPayload) -> Result<()> {
+/// command named. A run holding a `timeout` is refused whatever the kind. An
+/// entry names a command as the run holds it or as the full command it stands
+/// for; the full command of each entry is returned, in payload order.
+fn check_accept(
+    run: &GateRound,
+    seq: u32,
+    payload: &AcceptPayload,
+    stands_for: &BTreeMap<String, String>,
+) -> Result<Vec<String>> {
+    let names = |entry: &str, recorded: &GateCommand| {
+        entry == recorded.command || entry == list::full_command(stands_for, &recorded.command)
+    };
+    let mut fulls: Vec<String> = Vec::with_capacity(payload.commands.len());
     let milestone = &run.milestone;
     let round = run.round;
     let name = format!("run {seq} of milestone {milestone} round {round}");
@@ -702,13 +733,21 @@ fn check_accept(run: &GateRound, seq: u32, payload: &AcceptPayload) -> Result<()
         let recorded = run
             .commands
             .iter()
-            .find(|c| c.command == entry.command)
+            .find(|c| names(&entry.command, c))
             .ok_or_else(|| {
                 refusal(format!(
                     "{at}: `{}` is not a command of {name}",
                     entry.command
                 ))
             })?;
+        let full = list::full_command(stands_for, &recorded.command).to_string();
+        if fulls.contains(&full) {
+            return Err(refusal(format!(
+                "{at}: `{}` names `{full}` again; name each command once",
+                entry.command
+            )));
+        }
+        fulls.push(full);
         if recorded.outcome != CommandOutcome::Fail {
             return Err(refusal(format!(
                 "{at}: `{}` is `{}` in {name}, not `fail`",
@@ -746,7 +785,7 @@ fn check_accept(run: &GateRound, seq: u32, payload: &AcceptPayload) -> Result<()
     if payload.kind == GateAcceptKind::Accept
         && let Some(missing) = run.commands.iter().find(|c| {
             c.outcome == CommandOutcome::Fail
-                && !payload.commands.iter().any(|e| e.command == c.command)
+                && !payload.commands.iter().any(|e| names(&e.command, c))
         })
     {
         return Err(refusal(format!(
@@ -754,7 +793,7 @@ fn check_accept(run: &GateRound, seq: u32, payload: &AcceptPayload) -> Result<()
             missing.command
         )));
     }
-    Ok(())
+    Ok(fulls)
 }
 
 fn check_keys(object: &Row, allowed: &[&str], at: &str) -> Result<()> {

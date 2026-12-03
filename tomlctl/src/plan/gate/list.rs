@@ -282,19 +282,7 @@ pub(in crate::plan) fn narrow_list(
         ))
     })?;
     let full = gate_sets(tasks, milestone, root)?;
-    let stands_for: BTreeMap<String, String> = if run.scope == GateScope::Narrow && round > 0 {
-        narrow_list(plan, tasks, milestone, round - 1, root)?
-            .iter()
-            .filter_map(|entry| {
-                Some((
-                    entry["command"].as_str()?.to_string(),
-                    entry["narrows"].as_str()?.to_string(),
-                ))
-            })
-            .collect()
-    } else {
-        BTreeMap::new()
-    };
+    let stands_for = stands_for(plan, tasks, run, root)?;
     let mut list: Vec<JsonValue> = Vec::new();
     let mut narrowed: BTreeSet<String> = BTreeSet::new();
     for ran in run
@@ -358,6 +346,42 @@ pub(in crate::plan) fn narrow_list(
         }
     }
     Ok(list)
+}
+
+/// The full command each command of `run` stands for, keyed by the text the
+/// run holds: for a narrow run of round `r`, the `narrows` of each entry of
+/// round `r - 1`'s narrow list. Empty for a full run, and for a narrow run
+/// with no earlier round recorded; a command it does not key stands for itself.
+pub(in crate::plan) fn stands_for(
+    plan: &PlanStore,
+    tasks: &Store,
+    run: &GateRound,
+    root: &Path,
+) -> Result<BTreeMap<String, String>> {
+    if run.scope != GateScope::Narrow || run.round == 0 {
+        return Ok(BTreeMap::new());
+    }
+    let before = run.round - 1;
+    if latest_run(plan, &run.milestone, before).is_none() {
+        return Ok(BTreeMap::new());
+    }
+    Ok(narrow_list(plan, tasks, &run.milestone, before, root)?
+        .iter()
+        .filter_map(|entry| {
+            Some((
+                entry["command"].as_str()?.to_string(),
+                entry["narrows"].as_str()?.to_string(),
+            ))
+        })
+        .collect())
+}
+
+/// The full command `command` of a run stands for, by that run's [`stands_for`].
+pub(in crate::plan) fn full_command<'a>(
+    stands_for: &'a BTreeMap<String, String>,
+    command: &'a str,
+) -> &'a str {
+    stands_for.get(command).map_or(command, String::as_str)
 }
 
 /// The rows minted from round `round`'s failure, by the reason their add entry
