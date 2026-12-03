@@ -3107,3 +3107,381 @@ turns = 8
 task_ids = []
 started_at = "2026-12-03T12:48:49.7354932Z"
 ended_at = "2026-12-03T12:49:36.8282049Z"
+
+[[agents]]
+id = "A105"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "ab0410dd7f2742fc3"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T12:54:45.4324991Z"
+updated_at = "2026-12-03T12:56:26.9263138Z"
+ended_at = "2026-12-03T12:56:26.9263138Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-ab0410dd7f2742fc3.jsonl'
+summary = """
+I found no defect in where `record_base` writes, so I changed nothing. Writing the base rerun's results onto the round's latest run, narrow or full, is what the spec says and where every reader looks. The real mismatch is a different one: base waivers are matched by exact command text, and a narrow run's commands have different text from the full run's. The fix for that belongs in `tomlctl/src/plan/next.rs`, which you told me not to edit, so I stopped there. I added no test and ran no checks, because nothing was edited.
+
+## Cluster B-b307397e — applied 0 items
+
+escalate B-b307397e: cross-cut —"""
+context_tokens = 109341
+
+[agents.usage]
+input = 18
+cache_write = 107110
+cache_read = 653975
+output = 7961
+turns = 9
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T12:54:45.4324991Z"
+ended_at = "2026-12-03T12:56:26.9263138Z"
+
+[[agents]]
+id = "A106"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "aa90e4ae3bd2a82a9"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T12:54:57.205199Z"
+updated_at = "2026-12-03T13:10:14.7077235Z"
+ended_at = "2026-12-03T13:10:14.7077235Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-aa90e4ae3bd2a82a9.jsonl'
+summary = """
+## Cluster B-1ec1be50 follow-ups: 2 items applied
+
+Both follow-ups are done and every check you asked for passed. The audit now allows a filtered nextest run, and drain.md describes the same rules the code applies.
+
+applied B-1ec1be50 follow-up 1: a filtered nextest run is now allowed as a worker's own narrow test. It counts as filtered in two cases:
+- its `-E`, `--filterset` or `--filter-expr` value (with or without `=`) contains a `test(...)` predicate;
+- there is at least one test name after `--`, as in `-- --exact <name>` or `-- <name>`.
+
+The `cargo test --lib` rule works as before; both r"""
+context_tokens = 118945
+
+[agents.usage]
+input = 60
+cache_write = 105543
+cache_read = 2553413
+output = 34823
+turns = 27
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T12:54:57.205199Z"
+ended_at = "2026-12-03T13:01:59.5123958Z"
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:02:16.030395Z"
+ended_at = "2026-12-03T13:08:43.0407374Z"
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:09:58.6594195Z"
+ended_at = "2026-12-03T13:10:14.7077235Z"
+
+[[agents]]
+id = "A107"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "abd581f83de4914af"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T12:55:06.5016714Z"
+updated_at = "2026-12-03T12:57:39.9356053Z"
+ended_at = "2026-12-03T12:57:39.9356053Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-abd581f83de4914af.jsonl'
+summary = """
+I stopped before editing anything. The sound fix needs `tomlctl/src/plan/records.rs`, which isn't on my file list, plus two docs that aren't either. The design and the exact edits are below so this can be re-dispatched with those files added.
+
+## Cluster B-a918d57c — applied 0 items
+
+escalate B-a918d57c: cross-cut — needs tomlctl/src/plan/records.rs, claude/skills/tomlctl/references/plan.md, claude/skills/tomlctl/references/plan-store.md
+
+## What I found
+
+- **Nothing in `next.rs` needs to change.** `visual_passed` and `visual_ok_since` (`tomlctl/src/plan/next.rs`, lines 416–436) already count """
+context_tokens = 96961
+
+[agents.usage]
+input = 20
+cache_write = 81518
+cache_read = 565670
+output = 13321
+turns = 9
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T12:55:06.5016714Z"
+ended_at = "2026-12-03T12:57:39.9356053Z"
+
+[[agents]]
+id = "A108"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "a1b32faaa1acdf9ea"
+agent_type = "implement-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T12:55:15.0437434Z"
+updated_at = "2026-12-03T12:56:57.5676548Z"
+ended_at = "2026-12-03T12:56:57.5676548Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-a1b32faaa1acdf9ea.jsonl'
+summary = """
+## B-94cca35e: applied
+
+applied B-94cca35e: `lane_paths` now counts granted, unapplied `request.writes` targets in the requesting row's lane, and `requests.md` says so.
+
+- **`lane.rs`:** `lane_paths` gets a second chain over `request.writes`. It uses the same filters as the paths chain: the request is not applied, its task is among the lane rows, and the item's ruling is `Granted`. The doc comment now reads "each path and each writes target granted". I added a `writes_request` helper and two tests. `a_granted_unapplied_request_write_is_in_lane` covers the granted case. `a_denied_or_applied_req"""
+context_tokens = 76470
+
+[agents.usage]
+input = 14
+cache_write = 75778
+cache_read = 413602
+output = 3666
+turns = 7
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T12:55:15.0437434Z"
+ended_at = "2026-12-03T12:56:57.5676548Z"
+
+[[agents]]
+id = "A109"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "a39b3123065d78aec"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T12:58:05.665254Z"
+updated_at = "2026-12-03T13:08:51.7189367Z"
+ended_at = "2026-12-03T13:08:51.7189367Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-a39b3123065d78aec.jsonl'
+summary = """
+## Cluster B-a918d57c — applied 1 item
+
+applied B-a918d57c: added a `failed` run outcome, and visual.md now finishes a `visual:<id>` run only after step 7 has settled its verdicts. A pass that did not pass finishes `failed`, so `plan next` prints `visual` for it instead of `commit`.
+
+All checks passed, including the two new tests.
+
+**Code**
+- **`RunOutcome::Failed => "failed"`**: placed after `Stopped` and before `Abandoned`. Its doc comment now says it means the run returned but its step did not pass, so only `ok` counts as a pass. Old stores read as before, because this only adds a value and"""
+context_tokens = 90528
+
+[agents.usage]
+input = 56
+cache_write = 76570
+cache_read = 1964406
+output = 14717
+turns = 27
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T12:58:05.665254Z"
+ended_at = "2026-12-03T13:08:51.7189367Z"
+
+[[agents]]
+id = "A110"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "a2677bcc52b3327ec"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T12:59:25.9829038Z"
+updated_at = "2026-12-03T13:12:49.8444424Z"
+ended_at = "2026-12-03T13:12:49.8444424Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-a2677bcc52b3327ec.jsonl'
+summary = """
+`only_routed_base` now routes a failing command only when the waivers cover exactly what failed at base. Clippy reported nothing, rustfmt is clean on both files, and all 94 tests in your nextest filter pass. Nothing was committed, staged or stashed.
+
+## Cluster gate-waiver — applied 2 items
+
+applied B-b307397e-gate: a base waiver matches by the full command a run's command stands for. Waivers are stored under the full command, and a `skip:` line may name either the narrowed or the full form. `gate.md` is reworded to fit (unchanged from my previous report).
+
+applied B-b307397e-routing: a failin"""
+context_tokens = 150839
+
+[agents.usage]
+input = 78
+cache_write = 137710
+cache_read = 4305919
+output = 34097
+turns = 36
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T12:59:25.9829038Z"
+ended_at = "2026-12-03T13:10:24.8777654Z"
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:10:33.9116522Z"
+ended_at = "2026-12-03T13:11:07.7957064Z"
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:12:37.5792323Z"
+ended_at = "2026-12-03T13:12:49.8444424Z"
+
+[[agents]]
+id = "A111"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "a43643165d5770547"
+agent_type = "verification"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T13:12:54.7056088Z"
+updated_at = "2026-12-03T13:26:18.3380286Z"
+ended_at = "2026-12-03T13:26:18.3380286Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-a43643165d5770547.jsonl'
+summary = """
+outcome: pass | command: bash scripts/gate-stamp.sh run fmt-tomlctl | duration: 21 | summary: none | log: C:/Users/rossa/AppData/Local/Temp/claude/a6d08affc8f5ac32/f03a12ae-41ec-43c6-8144-906c5a7652c4/scratchpad/gate-backlog-1/c1.log
+
+outcome: pass | command: bash scripts/gate-stamp.sh run dispatch-tests | duration: 14 | summary: libtest x1: 56 passed; 0 failed | log: C:/Users/rossa/AppData/Local/Temp/claude/a6d08affc8f5ac32/f03a12ae-41ec-43c6-8144-906c5a7652c4/scratchpad/gate-backlog-1/c2.log
+
+outcome: pass | command: bash scripts/gate-stamp.sh run workspace-clippy | duration: 20 | summary: n"""
+context_tokens = 54961
+
+[agents.usage]
+input = 40
+cache_write = 40585
+cache_read = 919765
+output = 10887
+turns = 20
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:12:54.7056088Z"
+ended_at = "2026-12-03T13:26:18.3380286Z"
+
+[[agents]]
+id = "A112"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "af783765fd3d5eeb6"
+agent_type = "verification"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T13:30:57.8637533Z"
+updated_at = "2026-12-03T13:40:30.7152548Z"
+ended_at = "2026-12-03T13:40:30.7152548Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-af783765fd3d5eeb6.jsonl'
+summary = '''
+command: cargo install --path tomlctl
+outcome: fail
+exit: 101
+duration_s: 529
+log: C:/Users/rossa/AppData/Local/Temp/claude/a6d08affc8f5ac32/f03a12ae-41ec-43c6-8144-906c5a7652c4/scratchpad/install-tomlctl-2/c1.log
+summary: none
+tail:
+  Installing tomlctl v0.29.0 (C:\Users\rossa\dev\dev-tools\tomlctl)
+    Updating crates.io index
+warning: package `pin-project-lite v0.2.18` in Cargo.lock is yanked in registry `crates-io`
+   Compiling tomlctl v0.29.0 (C:\Users\rossa\dev\dev-tools\tomlctl)
+    Finished `release` profile [optimized] target(s) in 8m 48s
+   Replacing C:\Users\rossa\.cargo\bin\tomlctl'''
+context_tokens = 49285
+
+[agents.usage]
+input = 18
+cache_write = 35200
+cache_read = 373175
+output = 7163
+turns = 9
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:30:57.8637533Z"
+ended_at = "2026-12-03T13:40:30.7152548Z"
+
+[[agents]]
+id = "A113"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "a9b6c8e1eec448803"
+agent_type = "verification"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-03T13:40:38.0825965Z"
+updated_at = "2026-12-03T13:41:33.8703886Z"
+ended_at = "2026-12-03T13:41:33.8703886Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-a9b6c8e1eec448803.jsonl'
+summary = '''
+outcome: fail
+command: cargo install --path tomlctl
+exit: 101
+duration_s: 5
+log: C:/Users/rossa/AppData/Local/Temp/claude/a6d08affc8f5ac32/f03a12ae-41ec-43c6-8144-906c5a7652c4/scratchpad/install-tomlctl-3/c1t.log
+summary: none
+retried: transient
+tail:
+  Installing tomlctl v0.29.0 (C:\Users\rossa\dev\dev-tools\tomlctl)
+    Updating crates.io index
+warning: package `pin-project-lite v0.2.18` in Cargo.lock is yanked in registry `crates-io`
+    Finished `release` profile [optimized] target(s) in 4.98s
+   Replacing C:\Users\rossa\.cargo\bin\tomlctl.exe
+error: failed to move `C:\Users\rossa\.cargo\b'''
+context_tokens = 46700
+
+[agents.usage]
+input = 12
+cache_write = 32654
+cache_read = 228149
+output = 6138
+turns = 6
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:40:38.0825965Z"
+ended_at = "2026-12-03T13:41:33.8703886Z"
+
+[[agents]]
+id = "A114"
+harness = "claude-code"
+session_id = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+agent_id = "ab625d5a9e2071058"
+agent_type = "verification"
+kind = "subagent"
+name = ""
+team = ""
+status = "running"
+started_at = "2026-12-03T13:41:50.6647406Z"
+updated_at = "2026-12-03T13:41:50.6647406Z"
+ended_at = ""
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\f03a12ae-41ec-43c6-8144-906c5a7652c4\subagents\agent-ab625d5a9e2071058.jsonl'
+summary = ""
+context_tokens = 0
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-03T13:41:50.6647406Z"
+ended_at = ""
