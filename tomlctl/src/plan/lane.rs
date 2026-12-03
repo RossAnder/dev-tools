@@ -606,8 +606,9 @@ fn other_flow_path(path: &str, slug: &str) -> bool {
 
 /// The lane: the files of every `dispatched` row and of every started row not
 /// yet committed, whose edits are the flow's own unfinished work, plus each
-/// path granted on one of those rows' unapplied requests, since the drain has
-/// not yet written the grant into the row's `files`.
+/// path and each writes target granted on one of those rows' unapplied
+/// requests, since the drain has not yet written the grant into the row's
+/// `files`.
 fn lane_paths(tasks: &Store, dispatched: &[u32], requests: &[Request]) -> Claims {
     let rows: BTreeSet<u32> = tasks
         .items
@@ -633,7 +634,17 @@ fn lane_paths(tasks: &Store, dispatched: &[u32], requests: &[Request]) -> Claims
                 .filter(|item| item.ruling == Ruling::Granted)
                 .map(|item| (request.task, item.path.clone()))
         });
-    Claims::new(files.chain(grants), Vec::<String>::new())
+    let writes = requests
+        .iter()
+        .filter(|request| !request.applied && rows.contains(&request.task))
+        .flat_map(|request| {
+            request
+                .writes
+                .iter()
+                .filter(|item| item.ruling == Ruling::Granted)
+                .map(|item| (request.task, item.path.clone()))
+        });
+    Claims::new(files.chain(grants).chain(writes), Vec::<String>::new())
 }
 
 /// Every trail row written while the run was open. The orchestrator writes none
@@ -668,7 +679,7 @@ fn trail_writes(tasks: &Store, run: &Run) -> Vec<JsonValue> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::schema_request::{PathItem, RequestStatus, RuledBy};
+    use super::super::schema_request::{PathItem, RequestStatus, RuledBy, WriteItem};
     use super::*;
     use crate::tasks::schema::{
         BacklogLink, Checkpoint, ELABORATION_ELABORATED, ELABORATION_UPFRONT, Effort, FileNote,
@@ -1164,6 +1175,38 @@ mod tests {
             &[granted_request(1, Ruling::Granted, false)],
         );
         assert!(lane.holds("docs/extra.md"), "{lane:?}");
+    }
+
+    fn writes_request(task: u32, ruling: Ruling, applied: bool) -> Request {
+        let mut request = granted_request(task, Ruling::Denied, applied);
+        request.paths.clear();
+        request.writes = vec![WriteItem {
+            path: "./.claude/extra.toml".to_string(),
+            from: "staged/extra.toml".to_string(),
+            ruling,
+            by: RuledBy::Tomlctl,
+            reason: String::new(),
+        }];
+        request
+    }
+
+    #[test]
+    fn a_granted_unapplied_request_write_is_in_lane() {
+        let tasks = store();
+        let lane = lane_paths(&tasks, &[1], &[writes_request(1, Ruling::Granted, false)]);
+        assert!(lane.holds(".claude/extra.toml"), "{lane:?}");
+    }
+
+    #[test]
+    fn a_denied_or_applied_request_write_is_out_of_lane() {
+        let tasks = store();
+        for request in [
+            writes_request(1, Ruling::Denied, false),
+            writes_request(1, Ruling::Granted, true),
+        ] {
+            let lane = lane_paths(&tasks, &[1], &[request]);
+            assert!(!lane.holds(".claude/extra.toml"), "{lane:?}");
+        }
     }
 
     #[test]

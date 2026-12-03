@@ -82,9 +82,9 @@ Then end the turn. The worker resumes on the record by itself, and the run's not
 
 ## The writes during a live run
 
-`plan request add` and `plan request rule` write `plan.toml`, never `tasks.toml`, so the lane check's store digest does not move; the one other file `rule` writes is the target of a granted writes item. A granted path is in no row's `files` until the drain applies it: `plan emit lane-check` reads the granted, unapplied paths from the request records and counts them in the requesting row's lane, and the pre-flight's clean-tree check exempts them ([run-milestone.md](run-milestone.md), step 1).
+`plan request add` and `plan request rule` write `plan.toml`, never `tasks.toml`, so the lane check's store digest does not move; the one other file `rule` writes is the target of a granted writes item. A granted path is in no row's `files` until the drain applies it: `plan emit lane-check` reads the granted, unapplied paths and writes targets from the request records and counts them in the requesting row's lane, and the pre-flight's clean-tree check exempts them ([run-milestone.md](run-milestone.md), step 1).
 
-A granted writes target that the requesting row's `files` already hold is in its lane like any of its files. One that only the row's spec names is not: the lane check reads the granted paths of a request, not its writes, so that target shows under `out_of_lane` with no holder until the drain applies the grant. Before treating it as an edit nobody owns, look it up in the run's requests (`--select id,task,writes`); a target a granted writes item copied is the grant's, and the apply step below writes it into the row's `files`. The staged copy under `.implement-v2-runs/<slug>/` is git-ignored and is never in a lane.
+A granted writes target is in the requesting row's lane like any of its files: the lane check counts a granted, unapplied writes target as it counts a granted path, so it is not `out_of_lane` while the request is unapplied. The apply step below still writes the target into the row's `files`. The staged copy under `.implement-v2-runs/<slug>/` is git-ignored and is never in a lane.
 
 ## At the drain: Granted requests
 
