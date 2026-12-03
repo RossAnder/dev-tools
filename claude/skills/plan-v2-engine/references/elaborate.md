@@ -36,7 +36,7 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 tomlctl plan run start --slug <slug> --step elaborate:<id> --session "$CLAUDE_CODE_SESSION_ID"
 ```
 
-**Read what the milestone stands on.** The defer reason, the brief, the notes and the milestone's rows as they are:
+**Read what the milestone stands on.** The defer reason, the brief, the notes and the milestone's rows as they are. Read each note verdict first, by [open-and-challenge.md, section 2](open-and-challenge.md#2-investigate): its `Verdict:` line and answer, and a finding record only when a decision this elaboration makes rests on it.
 
 ```bash
 tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --select id,elaboration,defer_reason,gates --lines
@@ -58,7 +58,7 @@ For each `affected_decisions` entry, read the decision (`tomlctl plan view --slu
 
 Put each assumption the elaboration rests on through the three tests of [open-and-challenge.md, section 5](open-and-challenge.md#5-surface). The budget is four questions in the first round, asked in one `AskUserQuestion` call of up to four; when more survive, ask the four whose `if_false` changes the most for the user. A question an answer opens is asked in a further call outside the budget, and rounds go on until no answer opens a new one, never answered by assumption. Each is recorded first as a decision with `surfaced = true` and a `class`, and its answer recorded after. When nothing survives, record nothing.
 
-**Stale decisions.** Each decision section 1 found stale is an item of this round, outside the four-question budget, put to the user with the commits that made it stale and the brief lines naming the same choice, and the amended text first. On a yes, amend it inside this elaboration rather than leaving it for a second cycle: re-issue the decision through `plan decide` with its new text, `surfaced = true` and the user's provenance, and correct each brief line in `docs/flows/<slug>/brief.md` with the Edit tool. The user's yes is the agreement to the change of intent that [approve.md](approve.md)'s "Amend" asks for, so section 6 stamps `plan approve --amend` with this elaboration's commit and shows no second gate. A no keeps the decision's text, and the user's reason is recorded on it with `plan decide`.
+**Stale decisions.** Each decision section 1 found stale is an item of this round, outside the four-question budget, put to the user with the commits that made it stale and the brief lines naming the same choice, and the amended text first. On a yes, amend it inside this elaboration rather than leaving it for a second cycle: re-issue the decision through `plan decide` with its new text, `surfaced = true` and the user's provenance, and correct each brief line in `docs/flows/<slug>/brief.md` with the Edit tool. The user's yes is the agreement to the change of intent that [approve.md](approve.md)'s "Amend" asks for, so section 6 stamps `plan approve --amend` with this elaboration's commit and shows no second gate. A no keeps the decision's text, and its reason is recorded on it with `plan decide`: the picked option's label, or its description where the label is too short to hold it, unless the user's note on the selection overrides it, by the `v2-dialogue` skill. The reason is never asked for separately.
 
 **The UI call.** Open [ui-layout.md](ui-layout.md) for every elaboration, UI or not, and judge this milestone by its section 1, as the list's one entry, before any row is revised. Record the call as a decision of class `look`, and on the milestone:
 
@@ -80,6 +80,8 @@ tomlctl plan decide --slug <slug> --ndjson <scratch>/elaborate-decide.toml --new
 `--new` keeps a misnumbered row from overwriting an existing decision; a stale decision's re-issue above names its `id` and goes without it.
 
 Write `docs/flows/<slug>/design/<name>.md` only where a row needs prose no record holds, cited as `design/<name>.md#<anchor>`, by the "Design files" paragraph of the same section. A gate the elaboration changes goes through `plan milestone update` with `--gate`, `--clear-gate` or `--gate-probe` and a `--reason`, since the store is audited.
+
+**CI parity.** When the elaboration adds or changes a gate of this milestone, read the repo's CI definitions, such as `.github/workflows/`, by the CI rule of [write-and-prove.md, section 1](write-and-prove.md#1-design). List each CI step whose paths this milestone's rows touch and no gate of the milestone covers, and propose each as a gate through `AskUserQuestion`, one question per step with adding it as the recommended option and leaving it out as the leave-it option. A confirmed step is added with `--gate`, its `--reason` naming the CI step it mirrors. A repo with no CI definitions proposes nothing.
 
 ## 3. Revise the rows
 

@@ -204,7 +204,7 @@ A finding the last command shows no longer `scheduled` was recorded by an earlie
    | `user` | Anything else |
 
    A `Refuted:` whose citation, read, shows the finding does not hold is recorded with `--refute` at step 4. One whose citation does not show that is put to the user with the `user`-tier proposals.
-3. **Ask once.** Put every `user`-tier proposal and every unconfirmed refutation to the user through `AskUserQuestion`, one question per finding with the proposal's fix and its evidence, and options to accept it or defer it (and, for a refutation, to refute the finding). Four questions fit one call; send the calls one after another at this step, never spread across the milestone. A `mechanical` or `cited` proposal is accepted without asking.
+3. **Ask once.** Put every `user`-tier proposal and every unconfirmed refutation to the user through `AskUserQuestion`, by the `v2-dialogue` rule, one question per finding, the proposal's fix and its evidence in each option's `preview`. The options are to accept the fix and to defer it, the leave-it option; a refutation adds one to refute the finding, whose label states the reason the finding does not hold and whose description carries the `Refuted:` file's citation, so the label stays short and the citation reaches step 4 without a second ask. Four questions fit one call; send the calls one after another at this step, never spread across the milestone. A `mechanical` or `cited` proposal is accepted without asking.
 4. **Record** each finding with one `review settle` call, in its store:
 
    ```bash
@@ -212,6 +212,8 @@ A finding the last command shows no longer `scheduled` was recorded by an earlie
    tomlctl review settle <F> --slug <slug> --refute --citation '<what shows the finding false>'
    tomlctl review settle <F> --slug <slug> --defer --proposal docs/flows/<slug>/notes/settle/<F>.md
    ```
+
+   A refutation the user picked takes as its `--citation` the picked option's description, or the user's note when one was written; one you confirmed at step 2 takes the citation you read.
 
    `--accept` takes the fix the proposal settled on, staged with the Write tool from the proposal file's edit-level fix; the user tier is accepted only on the user's yes. A rejected or unanswered proposal is deferred: the finding keeps its proposal, gets no second settle round, since `review schedule` refuses an evidence block whose proposal is already made, and ages toward a forced disposition at its family's later review runs.
 5. **Schedule** the accepted findings into the fix milestone, one call per store. The fix milestone is `apply-<n>`, the id pair of this `settle-<n>`, ordered after it by its `after`:

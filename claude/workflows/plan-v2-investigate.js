@@ -15,6 +15,7 @@ export const meta = {
 // and null otherwise.
 const SCRIPT_VERSION = '2'
 const MAX_LENSES = 6
+const ESCALATION_CHARS = 300
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const LENS_ID = /^[a-z0-9][a-z0-9-]*$/
 
@@ -25,6 +26,7 @@ const RETURN_SCHEMA = {
     id: { type: 'string' },
     verdict: { type: 'string', pattern: '^[^\\r\\n]+$' },
     note: { type: 'string' },
+    escalate: { type: 'string' },
   },
   required: ['id', 'verdict', 'note'],
   additionalProperties: false,
@@ -32,9 +34,10 @@ const RETURN_SCHEMA = {
 
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
+const escalations = []
 
 const a = args || {}
-const index = (notes) => ({ slug: a.slug || null, notes, errors, script_version: SCRIPT_VERSION })
+const index = (notes) => ({ slug: a.slug || null, notes, errors, script_version: SCRIPT_VERSION, escalations })
 
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
@@ -120,5 +123,12 @@ const returns = await parallel(a.lenses.map((lens) => () => caught(() => agent(l
   label: `lens ${lens.id}`,
   phase: 'Investigate',
 }))))
+
+a.lenses.forEach((lens, i) => {
+  const text = returns[i] && returns[i].escalate
+  if (typeof text !== 'string' || !text) return
+  log(`lens ${lens.id} escalated: ${text}`)
+  escalations.push({ lens: lens.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
+})
 
 return index(a.lenses.map((lens, i) => toEntry(lens, returns[i])))

@@ -107,8 +107,70 @@ test('implement-v2-visual: ten states and two controls make three groups of at m
   assert.ok(out.states.every((s) => s.status === 'ok' && s.error === null))
   assert.deepEqual(out.states.filter((s) => s.verdict === 'fail').map((s) => s.state), ['c0', 'c1'])
   assert.deepEqual(out.errors, [])
-  assert.equal(out.script_version, '1')
+  assert.equal(out.script_version, '2')
+  assert.deepEqual(out.escalations, [])
+  assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.deepEqual(rt.phases, ['Inspect'])
+})
+
+test('implement-v2-visual: a long defect is cut with a marker and a short one is kept whole', async () => {
+  const long = 'x'.repeat(2000)
+  const rt = runtime((prompt) => ({
+    states: statesOf(prompt).map(([state]) => ({
+      state,
+      verdict: 'fail',
+      defects: [
+        { class: 'overlap', location: long, detail: long },
+        { class: 'clip', location: '#panel', detail: 'the label is clipped' },
+      ],
+      note: lineOf(prompt, 'note'),
+    })),
+  }))
+  const out = await rt.run(visualArgs())
+  out.states.forEach((s) => {
+    const [cut, whole] = s.defects
+    assert.equal(cut.class, 'overlap')
+    assert.ok(cut.location.length <= 80 && cut.location.endsWith(' [cut; see note]'), cut.location)
+    assert.ok(cut.detail.length <= 160 && cut.detail.endsWith(' [cut; see note]'), cut.detail)
+    assert.ok(cut.detail.startsWith('xxxx'))
+    assert.deepEqual(whole, { class: 'clip', location: '#panel', detail: 'the label is clipped' })
+    assert.equal(s.note, 'docs/flows/demo/notes/run/visual-B-1-1.md')
+  })
+})
+
+test('implement-v2-visual: twelve states with long defects return well under the result limit', async () => {
+  const long = 'y'.repeat(5000)
+  const states = Array.from({ length: 10 }, (_, i) => `state-${i}`)
+  const controls = ['planted-0', 'planted-1']
+  const rt = runtime((prompt) => ({
+    states: statesOf(prompt).map(([state]) => ({
+      state,
+      verdict: 'fail',
+      defects: [{ class: 'overlap', location: long, detail: long }],
+      note: lineOf(prompt, 'note'),
+    })),
+    escalate: long,
+  }))
+  const out = await rt.run(visualArgs({ slug: 'a-twenty-char-slug-x', states, controls }))
+  assert.equal(out.states.length, 12)
+  assert.equal(out.escalations.length, 3)
+  assert.ok(JSON.stringify(out).length < 7000, `${JSON.stringify(out).length} characters`)
+})
+
+test('implement-v2-visual: an inspector escalation comes back capped and last, naming its note', async () => {
+  const rt = runtime((prompt) => ({
+    ...judging(['c0'])(prompt),
+    ...(lineOf(prompt, 'note').endsWith('-2.md') ? { escalate: `the capture is blank ${'z'.repeat(1000)}` } : {}),
+  }))
+  const out = await rt.run(visualArgs({ states: ['s0', 's1', 's2', 's3', 's4'], controls: ['c0'] }))
+  assert.equal(out.escalations.length, 1)
+  const [e] = out.escalations
+  assert.equal(e.note, 'docs/flows/demo/notes/run/visual-B-1-2.md')
+  assert.ok(e.text.startsWith('the capture is blank '))
+  assert.ok(e.text.length <= 300 && e.text.endsWith(' [cut; see note]'), e.text)
+  assert.equal(Object.keys(out).at(-1), 'escalations')
+  assert.ok(rt.logs.some((l) => l.startsWith('group 2 ') && l.includes('escalated: the capture is blank')))
+  assert.deepEqual(out.errors, [])
 })
 
 test('implement-v2-visual: a prompt carries the launch fields and only the looks naming its states', async () => {
@@ -284,6 +346,7 @@ test('implement-v2-visual: bad args refuse the whole launch and start no agent',
     assert.deepEqual(out.states, [], what)
     assert.ok(out.errors.some((e) => e.startsWith(prefix)), `${what}: ${JSON.stringify(out.errors)}`)
     assert.equal(out.errors.at(-1), 'no agent launched', what)
+    assert.deepEqual(out.escalations, [], what)
   }
 })
 

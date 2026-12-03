@@ -45,3 +45,6 @@
 
 # The UI capture command's output
 /.ui-capture/
+
+# /implement-v2 run directory: gate logs, base-rerun records and self-edit snapshots, kept until the flow completes.
+/.implement-v2-runs/

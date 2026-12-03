@@ -170,4 +170,4 @@ An id the mop-up also fails to verify stays `unverified`, and `review run finish
 
 ## One-row verify
 
-A finding minted at triage, by `review triage --convert` or by `review escalation fix`, is `unverified`. Dispatch one verifier for that single id with the Verifier prompt, or one checker with the Checker prompt when its `route` is `checker`; an escalation-fix finding always routes to the verifier. Its verdict lands before the finding is handed to apply, and the agent counts toward the run's agent total.
+A finding minted at triage, by `review triage --convert` or by `review escalation fix`, is `unverified`. Dispatch one verifier for that single id with the Verifier prompt, or one checker with the Checker prompt when its `route` is `checker`; an escalation-fix finding always routes to the verifier. A converted row, one whose projection carries `converted_from`, goes to the verifier, never a checker, and the verifier judges it by its converted-row branch: whether the fix does what it says, not whether the documented intent is a defect. Its verdict lands before the finding is handed to apply, and the agent counts toward the run's agent total.

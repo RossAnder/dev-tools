@@ -7,6 +7,8 @@ description: "Orchestrator contract for applying the findings a v2 review's tria
 
 This is the orchestrator's half of applying triaged review findings. The `/apply-v2` carrier checks that the session can run it and then invokes this skill. This skill schedules; the `implement-v2-engine` skill runs. Scheduling turns each selected finding into a fix task in a v2 flow's task store, linked both ways: the task names its findings through `[[finding_links]]`, and the finding moves to `scheduled` with `apply_flow` and `apply_task`. From then on the findings ride the flow's own milestone: the execution engine gates and commits it, and a finding becomes `resolved` only when its task is committed.
 
+**Load the `v2-dialogue` skill first.** Invoke it before the first question or report to the user, unless the carrier's pre-flight already did. It is the rule for the one question this skill asks and every report it gives; where this skill differs from it on how to ask or how to report, it wins.
+
 `<store>` below is the review store's repo-relative path, and `<store flag>` the flag that names it to every `tomlctl review` verb: `--slug <slug>` for `.claude/flows/<slug>/review-v2.toml`, `--scope <scope>` for `.claude/review-v2/<scope>.toml`. `<flow>` is the flow that receives the tasks, its home, and `<id>` the fix milestone's id. The examples below spell the store flag as `--slug <slug>`; a flow-less store takes `--scope <scope>` in its place.
 
 ## Your role
@@ -29,9 +31,23 @@ This is the orchestrator's half of applying triaged review findings. The `/apply
 Read the arguments before anything else:
 
 - `<slug>` or `--scope <scope>`: exactly one. With neither, or both, stop and say `/apply-v2` needs one store.
-- `<finding ids>` or `--all`: exactly one. With neither, stop and say triage names the selection, as `/apply-v2 <store> F1,F4` or `/apply-v2 <store> --all`; never choose the findings yourself.
+- `<finding ids>` or `--all`: at most one. With both, stop and say they exclude each other. With neither, take the apply picks the user made at the last triage, below; never choose the findings yourself.
 
 Anything else is not an argument: say so and stop, rather than guess what it was meant to change.
+
+**The last triage's picks.** Triage records the user's apply picks on the review run as `apply_picks`. With no ids and no `--all`, read the store's finished runs:
+
+```bash
+tomlctl review run list --slug <slug> --finished --select id,family,apply_picks --lines
+```
+
+The first line is the rest of the object; each later line is one run, in id order. Take the last run whose `family` is `code` or `perf`; a `plan` run never hands off to apply. When there is no such run, or its `apply_picks` is `null` or empty, stop and say triage names the selection, as `/apply-v2 <store> F1,F4` or `/apply-v2 <store> --all`. Read no older run's picks in its place: a newer triage that picked nothing to apply is the user's answer. Otherwise those ids are the selection, exactly as if the user had passed them: name them with their summaries before step 1, and go on without asking.
+
+```bash
+tomlctl review show <picked-ids> --slug <slug> --for orchestrator --template '{id}: {summary}'
+```
+
+Say they are the picks of that run's triage (`<run>`), and that `/apply-v2 <store> <ids>` applies another selection. Every later step, the `--reason` of rule 3 included, reads `<finding ids>` as these ids.
 
 ## Steps
 
@@ -106,13 +122,13 @@ git status --porcelain -- <every edited path>
 tomlctl tasks list --slug <slug> --where-not status=done --select id,status,checkpoint --lines
 ```
 
-  When it prints any row, the execution engine runs any milestone its schedule allows, so the fix milestone can run before the plan's unfinished milestones when nothing orders it. That is plan work nobody asked this command for. Ask with `AskUserQuestion`, naming the milestones and their row counts: run the plan's unfinished work first, which adds `--after <id>` for each unfinished milestone to the fix milestone's add (and to `settle-<n>` when there is one); let the fixes run as soon as they can; or stop. On stop, nothing has been written; say that `/implement-v2 <slug>` finishes the plan and that this command can be rerun after it. A new flow has no earlier rows and skips this.
+  When it prints any row, the execution engine runs any milestone its schedule allows, so the fix milestone can run before the plan's unfinished milestones when nothing orders it. That is plan work nobody asked this command for. Ask one `AskUserQuestion` pick, as the `v2-dialogue` rule shapes it, naming the milestones and their row counts: run the plan's unfinished work first (recommended), which adds `--after <id>` for each unfinished milestone to the fix milestone's add (and to `settle-<n>` when there is one); let the fixes run as soon as they can; or stop, the leave-it option. On stop, or a dismissed or empty answer, nothing has been written; say that `/implement-v2 <slug>` finishes the plan and that this command can be rerun after it. A new flow has no earlier rows and skips this.
 
-Report what will be scheduled, held and refused, each with its reason, and go on.
+Report what will be scheduled, held and refused, each with its reason in the user's terms and the finding id as a trailing reference, and go on.
 
 ### 3. Resolve the gates
 
-The fix milestone is gated, since a fix that passes no gate proves nothing. The edited paths from step 2 place the fix in crates or packages: the nearest enclosing directory with a manifest (`Cargo.toml`, `package.json`, `pyproject.toml`, `go.mod`) and the commands the `CLAUDE.md` files name for it, read from the repository root's `CLAUDE.md` and that directory's own `CLAUDE.md` when it has one. A path no manifest encloses takes the commands the root `CLAUDE.md` names for that path's tree, such as a test it says runs when such paths change.
+The fix milestone is gated, since a fix that passes no gate proves nothing. The commands come from each directory's instructions file: its `CLAUDE.md`, or its `AGENTS.md` when it has no `CLAUDE.md`. The edited paths from step 2 place the fix in crates or packages: the nearest enclosing directory with a manifest (`Cargo.toml`, `package.json`, `pyproject.toml`, `go.mod`) and the commands the instructions files name for it, read from the repository root's instructions file and that directory's own when it has one. A path no manifest encloses takes the commands the root instructions file names for that path's tree, such as a test it says runs when such paths change.
 
 - **On the reviewed flow**, start from the gates of the flow's latest milestone that has any:
 
@@ -121,9 +137,9 @@ tomlctl plan gate --slug <flow> --rows stops --lines
 ```
 
   The first line is the rest of the object; each later line is one `stops` row, `{kind, milestone, command}`, in store order. Take the commands of the last milestone those rows name. Add the build, test and lint commands of each crate or package the edited paths sit in that those commands do not already cover.
-- **For a new flow**, the gates are the build, test and lint commands the `CLAUDE.md` files name for the crates and packages the edited paths sit in.
+- **For a new flow**, the gates are the build, test and lint commands the instructions files name for the crates and packages the edited paths sit in.
 
-When no test command resolves, stop before step 4 and say so, naming the edited paths and the `CLAUDE.md` files read. Never write a gate the `CLAUDE.md` files do not name.
+When no test command resolves, stop before step 4 and say so, naming the edited paths and the instructions files read. Never write a gate the instructions files do not name.
 
 ### 4. Open the new flow
 
@@ -185,7 +201,7 @@ With a settle milestone, add `--settle-checkpoint settle-<n>`; without it the ve
 tomlctl review schedule <ids> --slug <slug> --flow <flow> --checkpoint apply-<n> --settle-checkpoint settle-<n>
 ```
 
-Pass `--all` in place of the ids when the arguments did. The verb mints the task rows with their specs and links under the task store's lock, then marks each finding `scheduled`. Report its `scheduled` and `settle` rows as finding, task and `action` (`minted` or `linked`), and its `held`, `refused`, `dropped_deps` and `skipped_stale` rows each with its reason. Report each `ordered` row as the doc task needing the code task, with the finding and the path it names, and each `ordering_skipped` row as the run and its reason, saying its pairs were left unordered; a `dropped_deps` row with `skipped: "cycle"` names the finding and the one it `interacts_with`. When it fails, report its error and stop; a rerun resumes by Re-entry.
+Pass `--all` in place of the ids when the arguments did. The verb mints the task rows with their specs and links under the task store's lock, then marks each finding `scheduled`. Report its `scheduled` and `settle` rows as finding, task and `action` (`minted` or `linked`), and its `held`, `refused`, `dropped_deps` and `skipped_stale` rows each with its reason. Report each `ordered` row as the doc task needing the code task, with the finding and the path it names, and each `ordering_skipped` row as the run and its reason, saying its pairs were left unordered; a `dropped_deps` row with `skipped: "cycle"` names the finding and the one it `interacts_with`. Those names say what to read; print each row in the user's terms, its finding and task ids as trailing references, by the `v2-dialogue` report rule. When it fails, report its error and stop; a rerun resumes by Re-entry.
 
 **Project constraints.** A minted fix task's constraints come from its finding alone, so a rule the project sets for the files it edits, such as a test budget, a size cap or a banned pattern, reaches no fix worker and an overrun shows only at the gate. Before the real call, run the same `review schedule` command with `--dry-run` and read each proposed task's `files`. Read what the project's `CLAUDE.md` or `AGENTS.md` and its decision records state for those files. For each rule that applies, pass `--constraint '<glob>=<rule (source)>'` on the real call, repeating the flag per rule: the verb appends the rule after the constraints it builds, to each minted row with a `files` entry the glob matches, and leaves linked rows untouched. Name the file that states each rule in the rule's `(source)`, add none from memory, and pass no `--constraint` when no rule applies. No second write or script follows the call.
 
@@ -204,7 +220,7 @@ Steps 7 and 8 follow the `plan-v2-engine` skill's [approve.md](../plan-v2-engine
 
 ### 8. Approve the new flow
 
-Covered by step 7's pointer: the plan check, the stamp, the record and the second commit. Section 8 of approve.md, the v1-carrier warning, is printed in step 10.
+Covered by step 7's pointer: the plan check, the stamp, the record and the second commit. Skip approve.md's section 8: this skill prints no approval report, and the v1-carrier warning it would print is printed once, in step 10.
 
 ### 9. Run
 
@@ -214,15 +230,22 @@ The engine's report is the run's outcome; this skill adds nothing to it but the 
 
 ### 10. Close
 
-After the execution engine's report:
+After the execution engine's report, read where each selected finding stands:
 
 ```bash
-tomlctl review stats --slug <slug> --apply
+tomlctl review show <selected-ids> --slug <slug> --for orchestrator --template '{id} {status}: {summary}'
 ```
 
-Print it as the close summary: the findings scheduled, resolved and reopened per lens and kind, and the reproductions by verdict. A finding still `scheduled` is in flight, its task not yet committed; `/implement-v2 <flow>` carries it on.
+`<selected-ids>` are the selection's ids; with `--all`, they are those step 6 scheduled or linked. Print the close in the `v2-dialogue` report shape, as its apply-v2 row maps it:
 
-When step 8 approved a new flow, print the v1-carrier warning that approve.md prints at its section 8: the block from its section 3, verbatim as a quoted block with `<flow>` filled in as the slug, never paraphrased or shortened.
+- **The opener**: how many of the selected findings are fixed and committed, then what the user must do: "Nothing." or a numbered list.
+- **Built**: each finding now `resolved`, as what got fixed in the user's terms, from its summary, with its id trailing.
+- **Needs you**: each finding still `scheduled`, whose fix is not yet committed, with `/implement-v2 <flow>` as what carries it on; each one step 2 or step 6 held or refused, with its reason. What the execution engine's report already asked of the user is not repeated.
+- **Decided for you**: the fix milestone's gates as step 3 resolved them, and, for a no-ids invocation, that the selection was the last triage's picks, with `/apply-v2 <store> <ids>` as how to apply another.
+- **Next**: the next command, or none.
+- **For the record**: the new flow's name and the milestone ids, when step 4 opened one.
+
+When step 8 approved a new flow in this invocation, print the v1-carrier warning after the close, once: the block from approve.md's section 3, verbatim as a quoted block with `<flow>` filled in as the slug, never paraphrased or shortened. No other step prints it.
 
 ## Re-entry
 

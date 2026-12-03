@@ -68,11 +68,11 @@ Anything else in the arguments is scope: paths, globs, or a feature name.
 
 ### Stage 0 — Pre-flight
 
-1. Invoke the `tomlctl` skill before the first `tomlctl` call. Its guidance canon holds here: tomlctl output is never piped into a text tool (`--select`, `--get`, `--limit` and `--max-chars` trim it at the source), never redirected with `2>/dev/null`, and payloads are staged as files rather than fed through heredocs.
+1. Invoke the `v2-dialogue` skill and the `tomlctl` skill before the first `tomlctl` call. The first holds the rule for every question and report in the run. The `tomlctl` skill's guidance canon holds here: tomlctl output is never piped into a text tool (`--select`, `--get`, `--limit` and `--max-chars` trim it at the source), never redirected with `2>/dev/null`, and payloads are staged as files rather than fed through heredocs.
 2. Check the installed binary carries the review group:
 
    ```bash
-   tomlctl capabilities --require review_add,review_survey,review_catalogue,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_schedule,review_reconcile,review_anchor,review_reproduce,review_stats_apply,review_digest_with,review_propose_kinds,review_plan_ceiling,review_escalations,tasks_show_ref,review_same_as_advisory,capabilities_require
+   tomlctl capabilities --require review_add,review_survey,review_catalogue,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_schedule,review_reconcile,review_anchor,review_reproduce,review_stats_apply,review_digest_with,review_propose_kinds,review_plan_ceiling,review_escalations,tasks_show_ref,review_same_as_advisory,capabilities_require,review_converted_from,review_apply_picks
    ```
 
    It prints `{"ok":true}` when every name is present. When it exits 1 it names each missing feature: halt, telling the user to run `cargo install --path tomlctl` in the dev-tools checkout and restart. A binary older than `--require` refuses the flag itself, which halts the same way.

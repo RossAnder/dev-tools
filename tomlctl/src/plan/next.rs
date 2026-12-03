@@ -237,6 +237,21 @@ fn step(
         return Ok(Some(("settle", None)));
     }
 
+    let waived = plan
+        .visual_accepts
+        .iter()
+        .any(|accept| accept.milestone == milestone);
+    let visual_prefix = format!("visual {milestone} round ");
+    let visual_fixed = latest_added(tasks, &refs, Some(&visual_prefix));
+    // A visual fix round is re-captured before any gate: the one full gate
+    // runs after the captured states pass.
+    if let Some(fixed_at) = visual_fixed
+        && !waived
+        && !visual_ok_since(plan, milestone, fixed_at)
+    {
+        return Ok(Some(("visual", None)));
+    }
+
     let sets = gate_sets(tasks, milestone, reviews.root)?;
     let gated = !(sets.commands.is_empty() && sets.held.is_empty());
     let latest: Option<&GateRound> = plan
@@ -282,11 +297,12 @@ fn step(
         .iter()
         .find(|spec| spec.id == milestone)
         .is_some_and(|spec| !spec.ui_states.is_empty());
-    let waived = plan
-        .visual_accepts
-        .iter()
-        .any(|accept| accept.milestone == milestone);
-    if ui && passed && !waived && !visual_passed(plan, milestone, latest) {
+    // After a visual fix round, the pass that cleared it stands unless a row
+    // was added since it started.
+    let recaptured = visual_fixed.is_some()
+        && latest_added(tasks, &refs, None)
+            .is_some_and(|added| visual_ok_since(plan, milestone, added));
+    if ui && passed && !waived && !recaptured && !visual_passed(plan, milestone, latest) {
         return Ok(Some(("visual", None)));
     }
     if rows.iter().any(|row| row.commit.is_empty()) {
@@ -395,8 +411,8 @@ fn is_base_failure(command: &GateCommand) -> bool {
 }
 
 /// A `visual:<milestone>` run that finished `ok` after the latest gate run.
-/// A pass whose inspectors failed a state mints fix rows, which the gate rule
-/// reads first.
+/// A pass whose inspectors failed a state mints fix rows, which the visual
+/// fix round rule reads first.
 fn visual_passed(plan: &PlanStore, milestone: &str, latest: Option<&GateRound>) -> bool {
     let step = format!("visual:{milestone}");
     let gated_at = latest.and_then(|run| instant(&run.at));
@@ -406,6 +422,26 @@ fn visual_passed(plan: &PlanStore, milestone: &str, latest: Option<&GateRound>) 
             && run.outcome == Some(RunOutcome::Ok)
             && gated_at.is_none_or(|gated| instant(&run.started).is_some_and(|at| at > gated))
     })
+}
+
+/// A `visual:<milestone>` run that finished `ok` and started after `since`.
+fn visual_ok_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool {
+    let step = format!("visual:{milestone}");
+    plan.runs.iter().any(|run| {
+        run.step == step
+            && run.state() == RunState::Finished
+            && run.outcome == Some(RunOutcome::Ok)
+            && instant(&run.started).is_some_and(|at| at > since)
+    })
+}
+
+/// The latest add entry of the rows in `refs`, only those whose reason opens
+/// `prefix` when one is given.
+fn latest_added(tasks: &Store, refs: &BTreeSet<&str>, prefix: Option<&str>) -> Option<Timestamp> {
+    added_rows(tasks, refs)
+        .filter(|change| prefix.is_none_or(|p| change.reason.starts_with(p)))
+        .filter_map(|change| change.at.as_ref().and_then(instant))
+        .max()
 }
 
 fn instant(at: &Datetime) -> Option<Timestamp> {

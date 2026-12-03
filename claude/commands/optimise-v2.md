@@ -21,7 +21,7 @@ The pipeline belongs to the engine. **Invoke the `review-v2-engine` skill** and 
 | baseline check (stage 2) | `profile-baseline`, fence `PROFILE BASELINE`, plus every project check whose `families` include `perf` |
 | apply hand-off (stage 8) | `/apply-v2 <slug> <finding ids>` when a flow is bound, else `/apply-v2 --scope <scope> <finding ids>` |
 
-At stage 0, invoke the `tomlctl` skill before the first `tomlctl` call, then invoke the `flow-contract-flow-context` skill and build the envelope with `--command optimise`, adding `--path-arg <p>` once per path token of the scope and `--flow-override <slug>` for `--flow`. Bind the store flag from the envelope, or derive `<scope>` by that skill's flow-less rule when no flow resolved.
+At stage 0, invoke the `tomlctl` skill before the first `tomlctl` call, and invoke the `v2-dialogue` skill before the first question or report to the user; that skill is the rule for every question and report of the run, and where the engine's text differs on how to ask or report, it wins. Then invoke the `flow-contract-flow-context` skill and build the envelope with `--command optimise`, adding `--path-arg <p>` once per path token of the scope and `--flow-override <slug>` for `--flow`. Bind the store flag from the envelope, or derive `<scope>` by that skill's flow-less rule when no flow resolved.
 
 ```bash
 tomlctl review run start --slug <slug> --command optimise-v2 --family perf --depth standard --base <base-sha> --set-json 'scope=["src/api/**"]' --set substrate=workflow
@@ -40,13 +40,13 @@ git merge-base <branch1> <branch2>
 git diff --name-only <branch1>...<branch2>
 ```
 
-Pass that merge-base as `--base`, and `--head` when the run is bounded (the engine's stage 1 owns the rule; scope lists are staged outside the repository). `review run start` measures `changed_lines` over `base..head`, and every agent reads the working tree, so the range is only coherent when `<branch2>` is the checked-out commit. Compare `git rev-parse <branch2>` with `git rev-parse HEAD`. When they differ, tell the user and ask with `AskUserQuestion` whether to review the current checkout against that merge-base or to stop so they can check out `<branch2>`. An empty answer stops the run before `review run start`.
+Pass that merge-base as `--base`, and `--head` when the run is bounded (the engine's stage 1 owns the rule; scope lists are staged outside the repository). `review run start` measures `changed_lines` over `base..head`, and every agent reads the working tree, so the range is only coherent when `<branch2>` is the checked-out commit. Compare `git rev-parse <branch2>` with `git rev-parse HEAD`. When they differ, tell the user and ask one `AskUserQuestion` pick, as the `v2-dialogue` rule shapes it: review the current checkout against that merge-base, or stop so they can check out `<branch2>`, the leave-it option. A dismissed or empty answer stops the run before `review run start`.
 
 Text after the range (`/optimise-v2 main..feature queries`) is a focus, not scope: it goes into the Focal Points Brief below.
 
 ## Stage 2 — `PROFILE BASELINE`
 
-The surveyor resolves the `profile-baseline` check's discovery ladder without running it: the bound plan's `bench:` key, then a benchmark or profiling command the project's CLAUDE.md declares, then an existing bench harness per stack root that meets the scope, narrowed to the scope's subsystem. Its digest lists one `verification:` line per resolved command, keyed `profile-baseline`, then `profile-baseline-2` and onward, in ladder order, or a single `none — <reason>` line.
+The surveyor resolves the `profile-baseline` check's discovery ladder without running it: the bound plan's `bench:` key, then a benchmark or profiling command the project's CLAUDE.md declares (its AGENTS.md when the project has no CLAUDE.md), then an existing bench harness per stack root that meets the scope, narrowed to the scope's subsystem. Its digest lists one `verification:` line per resolved command, keyed `profile-baseline`, then `profile-baseline-2` and onward, in ladder order, or a single `none — <reason>` line.
 
 Dispatch every line in one `verification` dispatch with `keep_going`, as the engine's survey reference, section 6, describes, and record each returned log path under its own key:
 
@@ -69,9 +69,9 @@ tomlctl review catalogue --family perf --signals lang:rust,runtime:tokio
 
 Pass the stack signals `review survey` printed. Each `facet` entry with `matched` set attaches to the lenses in its `attaches_to`. This is an index read; do not open the facet files.
 
-What belongs in the brief, drawn from CLAUDE.md, `profile.md` and the arguments:
+What belongs in the brief, drawn from the project's CLAUDE.md (its AGENTS.md when it has no CLAUDE.md), `profile.md` and the arguments:
 
-- the project's `## Optimization Focus` posture, if its CLAUDE.md has one: the workloads, scale limits and concerns the maintainer cares about;
+- the project's `## Optimization Focus` posture, if that file has one: the workloads, scale limits and concerns the maintainer cares about;
 - workload sizes the code does not show: row counts, request rates, file counts, payload sizes, each with where it came from;
 - build and runtime settings that change the cost model (a release profile, AOT or trimming, a bundler target) when `profile.md` reports them;
 - a stack in scope with no matching facet, and what to watch for in it;

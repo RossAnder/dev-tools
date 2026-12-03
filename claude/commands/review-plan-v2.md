@@ -26,7 +26,7 @@ The run has two modes, fixed at stage 0. **Flow mode** applies when the resolved
 
 ## Stage 0 — pre-flight
 
-Invoke the `tomlctl` skill and the `flow-contract-flow-context` skill as the engine's stage 0 directs, and build the envelope with `--command review-plan`. Once the envelope is gated, decide the mode.
+Invoke the `tomlctl` skill and the `flow-contract-flow-context` skill as the engine's stage 0 directs, and build the envelope with `--command review-plan`. Invoke the `v2-dialogue` skill too, before the first question or report to the user, in either mode: it is the rule for every question and report of the run, the merge offer and the close included, and where the engine's text differs on how to ask or report, it wins. Once the envelope is gated, decide the mode.
 
 ### Flow mode
 
@@ -140,14 +140,15 @@ tomlctl review list --slug <slug> --kind cleanup --status open --in <plan> --for
 
 With none, print `No verified findings to merge.` and go on to finish the run.
 
-**2. Ask both questions in one `AskUserQuestion` call.**
+**2. Ask both questions in one `AskUserQuestion` call**, shaped by the `v2-dialogue` rule:
 
-- **Q1 "Findings"** — multi-select over `Critical`, `Major`, `Minor` and `Cleanup`, default `Critical` and `Major`.
-- **Q2 "Merge mode"** — single-select:
-  - **Manual merge + accept** *(recommended)* — a judgement merge of every selected finding, anchored or not, written over the plan.
-  - **Mechanical merge → review** — anchor-based and conflict-safe, written to a `.revised.md` sibling for a later Accept, Keep both or Discard.
+- **Q1 "Findings"** — multi-select over `Critical`, `Major`, `Minor` and `Cleanup`, each option's description giving its count of eligible findings; recommend `Critical` and `Major`.
+- **Q2 "Merge mode"** — single-select, each option with a `preview` of what it writes and where:
+  - **Manual merge (Recommended)** — a judgement merge of every selected finding, anchored or not, written over the plan.
+  - **Mechanical merge to review** — anchor-based and conflict-safe, written to a `.revised.md` sibling for a later Accept, Keep both or Discard.
+  - **Leave them open** — merges nothing; the findings stay `open` in the store for a later run.
 
-An empty answer to either question, or no finding selected, merges nothing: the findings stay `open` in the store, and the report and the close summary say `merge skipped — re-run interactively to merge`. Manual mode overwrites the plan, so it runs only on an explicit interactive selection. v2 has no user-inputs store, so no question record is posted.
+A dismissed or empty answer to either question, no finding selected, or `Leave them open` merges nothing: the findings stay `open` in the store, and the close reports the merge under what needs the user, as `merge skipped — re-run interactively to merge`. Manual mode overwrites the plan, so it runs only on an explicit interactive selection. v2 has no user-inputs store, so no question record is posted.
 
 **3. Merge.** Read Step 4 of the v1 `/review-plan` command, the `review-plan.md` beside this file in the commands directory, and follow Step 4A or 4B with the substitutions below. Before writing any merged text, invoke the `flow-contract-plan-output-format` skill, whose Files-line closure rule every merge must keep.
 

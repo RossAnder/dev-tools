@@ -41,6 +41,7 @@ $entries = @(
     @{ Kind = 'skills'; Name = 'implement-v2-engine' }
     @{ Kind = 'skills'; Name = 'apply-v2-engine' }
     @{ Kind = 'skills'; Name = 'ui-capture' }
+    @{ Kind = 'skills'; Name = 'v2-dialogue' }
     @{ Kind = 'workflows'; Name = 'review-v2.js' }
     @{ Kind = 'workflows'; Name = 'plan-v2-review.js' }
     @{ Kind = 'workflows'; Name = 'plan-v2-investigate.js' }

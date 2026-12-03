@@ -328,6 +328,26 @@ test('plan-v2-review: the agent total adds the child pipeline\'s agents', async 
   assert.deepEqual(out.errors, [])
 })
 
+test('plan-v2-review: escalations is empty by default and collects a lead escalate, capped', async () => {
+  const quiet = runtime(planResponder())
+  const plain = await quiet.run('plan-v2-review', recheckArgs())
+  assert.deepEqual(plain.escalations, [])
+  assert.equal(Object.keys(plain).at(-1), 'escalations')
+
+  const rt = runtime(planResponder({ settle: { next: null, unverified: [], escalate: `  ${'y'.repeat(400)}  ` } }))
+  const out = await rt.run('plan-v2-review', recheckArgs())
+  assert.deepEqual(out.escalations, [{ from: 'lead settle wave 1', text: 'y'.repeat(300) }])
+  assert.deepEqual(out.errors, [])
+})
+
+test('plan-v2-review: a refused launch still carries escalations', async () => {
+  const rt = runtime(() => { throw new Error('no agent should start') })
+  const out = await rt.run('plan-v2-review', planArgs({ slug: 'Bad Slug' }))
+  assert.deepEqual(rt.calls, [])
+  assert.deepEqual(out.escalations, [])
+  assert.equal(out.errors.at(-1), 'no agent launched')
+})
+
 test('plan-v2-review: reverify skips an id the lead already returned unverified', async () => {
   const rt = runtime(planResponder({ settle: { next: null, unverified: ['F2'], reverify: ['F2', 'F3'] } }))
   const out = await rt.run('plan-v2-review', recheckArgs())
@@ -652,6 +672,65 @@ test('implement-v2-milestone: a non-boolean builds refuses the launch', async ()
     assert.ok(out.errors.some((e) => e.startsWith('task 1: builds ')), `builds ${JSON.stringify(bad)}`)
     assert.equal(out.errors.at(-1), 'no agent launched')
   }
+})
+
+test('implement-v2-milestone: escalations is empty by default and sits last', async () => {
+  const rt = runtime((prompt, opts) => workerReturn(taskOf({ opts })))
+  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])]))
+  assert.deepEqual(out.escalations, [])
+  assert.deepEqual(Object.keys(out), ['slug', 'milestone', 'tasks', 'errors', 'script_version', 'escalations'])
+
+  const refused = await runtime(() => null).run('implement-v2-milestone', milestoneArgs([]))
+  assert.deepEqual(refused.escalations, [])
+})
+
+test('implement-v2-milestone: an escalate string surfaces capped at 300 characters', async () => {
+  const rt = runtime((prompt, opts) => {
+    const id = taskOf({ opts })
+    if (id === 1) return workerReturn(1, 'done', { escalate: 'z'.repeat(400) })
+    if (id === 2) return workerReturn(2, 'parked', { escalate: ' short ' })
+    return workerReturn(id, 'done', { escalate: '   ' })
+  })
+  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs']), task(3, ['c.rs'])]))
+  assert.deepEqual(out.escalations, [{ task: 1, text: 'z'.repeat(300) }, { task: 2, text: 'short' }])
+  assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'parked', 'done'])
+  assert.deepEqual(out.errors, [])
+})
+
+test('implement-v2-milestone: a thrown agent type not found stops new starts and yields one index error', async () => {
+  const rt = runtime(null, { deferred: true })
+  const done = rt.run('implement-v2-milestone', milestoneArgs([
+    task(1, ['a.rs']),
+    task(2, ['b.rs'], { executor: 'deep' }),
+    task(3, ['c.rs']),
+    task(4, ['d.rs'], { needs: [3] }),
+  ], { max_parallel: 2 }))
+  await tick()
+  assert.deepEqual(started(rt), [1, 2])
+  const missing = (id) => new Error(`agent type '${id === 1 ? 'plan-worker-lite' : 'plan-worker-deep'}' not found. Available agents: general-purpose`)
+  rt.calls[0].reject(missing(1))
+  await tick()
+  // Task 3 is ready and a slot is free, but nothing new starts.
+  assert.deepEqual(started(rt), [1, 2])
+  rt.calls[1].reject(missing(2))
+  await tick()
+  const out = await done
+  assert.deepEqual(started(rt), [1, 2])
+  assert.deepEqual(out.tasks.map((t) => [t.id, t.status]), [[1, 'error'], [2, 'error'], [3, 'blocked'], [4, 'blocked']])
+  assert.equal(out.errors.length, 1)
+  assert.match(out.errors[0], /^task 1: worker agent type not loaded: agent type 'plan-worker-lite' not found/)
+  assert.deepEqual(out.escalations, [])
+})
+
+test('implement-v2-milestone: another thrown error does not stop the pool', async () => {
+  const rt = runtime((prompt, opts) => {
+    const id = taskOf({ opts })
+    if (id === 1) throw new Error('boom')
+    return workerReturn(id)
+  })
+  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])], { max_parallel: 1 }))
+  assert.deepEqual(out.tasks.map((t) => [t.id, t.status]), [[1, 'error'], [2, 'done']])
+  assert.equal(out.errors.length, 1)
 })
 
 test('implement-v2-milestone: a malformed max_compile_parallel refuses the launch', async () => {

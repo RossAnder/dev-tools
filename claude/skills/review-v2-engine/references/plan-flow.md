@@ -32,7 +32,7 @@ The engine's role rules hold throughout: read digests and projections, never row
 1. The installed binary must carry the apply verb:
 
    ```bash
-   tomlctl capabilities --require review_apply,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_addressed,review_digest_with,capabilities_require,tasks_show_ref
+   tomlctl capabilities --require review_apply,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_addressed,review_digest_with,capabilities_require,tasks_show_ref,review_apply_digest_refresh,review_converted_from
    ```
 
    Exit 1 or 2 means a stale binary: print the error, name `cargo install --path tomlctl` in the dev-tools checkout and a restart, and stop.
@@ -112,7 +112,7 @@ End the turn and resume on the task notification. The wrapper writes nothing bac
 
 ## 5. Reading the return, and the fallback
 
-The return is `{slug, run, mode, waves: [{wave, cells, verified, agents, settled}], unverified, audit, agents, errors, script_version}`. `agents` counts every dispatch the wrapper made, its own and each wave's. Each wave's pipeline index also carries a top-level `escalations` array of `{cell, text}`; the wrapper hands it to the lead's `settle` phase, whose return may carry `reverify`, ids of findings the wrapper re-verifies once. The index does not return the escalations: the lead writes each one that gets no follow-up cell to `<run-dir>/payloads/escalations-w<wave>.md`, which the close summary in section 11 reads. With `errors` empty, every wave settled and `audit` set, go to section 6.
+The return is `{slug, run, mode, waves: [{wave, cells, verified, agents, settled}], unverified, audit, agents, errors, script_version, escalations}`. `agents` counts every dispatch the wrapper made, its own and each wave's. `escalations` holds `{from, text}` for each escalation the wrapper's own agents returned, the surveyor, the baselines `verification` agent and each lead phase, each text cut at 300 characters; it is always present, empty when none escalated, and the close summary in section 11 reads it. Each wave's pipeline index also carries a top-level `escalations` array of `{cell, text}`, the cells' own; the wrapper hands that one to the lead's `settle` phase, whose return may carry `reverify`, ids of findings the wrapper re-verifies once, and the lead writes each cell escalation that gets no follow-up cell to `<run-dir>/payloads/escalations-w<wave>.md`, which section 11 reads too. With `errors` empty, every wave settled and `audit` set, go to section 6.
 
 Otherwise, fall back to the engine at the first stage the store shows incomplete, and stay on the engine for the rest of the run. Never relaunch the wrapper over a run that already holds a wave: its compose phase would mint a second wave over the first. Read the store state with the digest and the run directory:
 
@@ -134,7 +134,7 @@ Two reasons the compose row restarts at stage 2. The surveyor's digest went to t
 
 A store with no `profile.md` in `<run-dir>` is at stage 2; one with no cells in the digest is at stage 3, handled as the compose row; one with unsealed cells is at stage 4. Engine stage 4 for unsealed cells launches `review-v2-pipeline` with only those cells, as `agent-waves.md` ("What recovering a Workflow run costs") describes, or runs them as Agent waves. A fallback at stage 3 or later composes, settles and audits as the engine's stages say, in flow mode: the surveyor prompt carries `flow: <slug>` in place of `plan:`, and each cell assignment names the flow.
 
-The wrapper records no `substrate` change. Name a fallback in the close summary as `substrate: plan-v2-review → engine at stage <n>`.
+The wrapper records no `substrate` change. Name a fallback in the close summary, as section 11 says, with the stage it fell back to.
 
 ## 6. Mop-up
 
@@ -175,11 +175,11 @@ tomlctl review apply <ids> --slug <slug>
 ```
 
 - **Refusal.** The verb refuses the whole call, writing nothing, and lists each refused id with its reasons. Drop the refused ids, report each with its reason, and apply the rest. A refused id stays `open`, and shows at the gate under `risks` when it is a critical or major defect.
-- **Stale.** `skipped_stale` rows lost a race with an earlier edit to the same record. Report them under `changed during the review` and never retry them; the next review reads them through `PRIOR`.
+- **Stale.** `skipped_stale` rows lost a race with an earlier edit to the same record. Name them in the close summary as changed during the review and never retry them; the next review reads them through `PRIOR`.
 - **Already.** `already` ids were made before, by a session that died before stamping them; the verb stamps them now.
 - **Mid-batch failure.** `applying <id> failed; stamped before it: […]` leaves at most that one edit unstamped. Re-run the call with only the ids not listed as stamped: the stamped ids are no longer `open`, so the verb would refuse a call naming them, and the unstamped edit that did land is recognised as `already`.
 
-Keep the `target` of every `applied` and `already` row. Section 8 re-probes from them, and section 10 re-checks them through `review recheck-targets`, which reads them back from the store.
+Keep the `target` of every `applied` and `already` row. Section 8 re-probes from them, and section 10 re-checks them through `review recheck-targets`, which reads them back from the store. A record `review apply` writes counts as reviewed by the run that applied it, so it never shows in the approval's `review_delta`; a hand edit to the same record later still does.
 
 Cited edits are applied without asking but are disclosed: the approval gate lists every applied edit under `review_edits`, decisions first, then user, cited and mechanical.
 
@@ -191,41 +191,42 @@ A user-owned target is a decision, a `spec.outcome`, or the brief's Intent, Non-
 tomlctl review show <ids> --slug <slug> --for implementer
 ```
 
-Ask in `AskUserQuestion` batches of up to four, one question per finding. Each question names the target, the current value and the proposed value in one or two lines, with the finding's summary, and offers **Accept** and **Veto**.
+Ask in `AskUserQuestion` batches of up to four, one question per finding, by the `v2-dialogue` skill's question rules. Each question names the record in the user's terms and the finding's summary, and offers **Accept the edit (Recommended)**, **Veto the edit** and **Not now**, each with a `preview` of the current value against the proposed one.
 
-- **Accept.** Apply the accepted ids together:
+- **Accept the edit.** Apply the accepted ids together:
 
   ```bash
   tomlctl review apply <ids> --slug <slug> --user-accepted
   ```
 
   The verb records `by = "user"`. Its refusals, stale rows and failures read as above.
-- **Veto.** Stage the user's reason with the Write tool, or `vetoed at the plan review` when they gave none, and dismiss. `review stats --plan-outcomes` counts a dismissed user-tier row as a veto.
+- **Veto the edit.** Stage the reason with the Write tool, the label `Veto the edit`, or the user's note on the pick when they wrote one, and dismiss. `review stats --plan-outcomes` counts a dismissed user-tier row as a veto.
 
   ```bash
   tomlctl review triage <ids> --slug <slug> --dismiss-file <run-dir>/payloads/veto.md --expect-status open
   ```
 
-- **No answer.** A headless session leaves the rows `open`. `plan approve --review ran` refuses while any user-tier or question-tier finding is open, and `plan stage` counts them as a blocker. Say `user tier pending` in the close summary.
+- **Not now, or no answer.** The rows stay `open`, as they do in a headless session or on a dismissed question. `plan approve --review ran` refuses while any user-tier or question-tier finding is open, and `plan stage` counts them as a blocker. Say in the close summary that these questions are pending.
 
 ### Question tier
 
-A question-tier row is an advisory, or a defect or cleanup with no `new`, on a user-owned target. It carries no edit, so `review apply` refuses it, and `review triage --park` refuses it too: only the user answers it. Ask it in the same `AskUserQuestion` batches, naming the target, its current value and the finding's summary, and offer **Revise** and **Keep**, never Accept or Veto.
+A question-tier row is an advisory, or a defect or cleanup with no `new`, on a user-owned target. It carries no edit, so `review apply` refuses it, and `review triage --park` refuses it too: only the user answers it. Ask it in the same `AskUserQuestion` batches, naming the record in the user's terms, its current value as a `preview` and the finding's summary, never offering Accept or Veto. Offer **Keep as is**, **Propose an edit** and **Not now**, the one the finding's evidence favours first and marked "(Recommended)", and end the question with "or pick Other and tell me what to change".
 
-- **Revise.** The user's revision goes through the `plan` verbs that own the record, as an attended edit. Then record the row as addressed with `revised by user` staged, so the re-check covers the revised record. The targets default to each row's own `target`; add `--targets <targets>` when the revision changed other records too:
+- **Other: a revision.** The user's revision is Other's text. It goes through the `plan` verbs that own the record, as an attended edit. Then record the row as addressed, staging `revised by user` followed by that text, so the re-check covers the revised record. The targets default to each row's own `target`; add `--targets <targets>` when the revision changed other records too:
 
   ```bash
   tomlctl review triage <ids> --slug <slug> --addressed-file <run-dir>/payloads/revised.md --expect-status open
   ```
 
-- **Keep.** Nothing changed, so resolve the row with `kept by user` staged. `review stats --plan-outcomes` counts a resolved question row as `user-answered` and an addressed one as `author-addressed`, both outside the veto rate.
+- **Keep as is.** Nothing changed, so resolve the row, staging the label `Keep as is`, or the user's note on the pick when they wrote one. `review stats --plan-outcomes` counts a resolved question row as `user-answered` and an addressed one as `author-addressed`, both outside the veto rate.
 
   ```bash
   tomlctl review triage <ids> --slug <slug> --resolve-file <run-dir>/payloads/kept.md --expect-status open
   ```
-- **No answer.** As for the user tier: the row stays `open` and blocks `plan approve --review ran` and `plan stage`.
+- **Propose an edit.** Convert the advisory, as below, and ask the replacement once it is verified.
+- **Not now, or no answer.** As for the user tier: the row stays `open` and blocks `plan approve --review ran` and `plan stage`.
 
-A question-tier advisory can also become a proposed edit. When the user wants a change but leaves its wording to the review, or the review can propose one worth asking, convert the advisory with `review triage <id> --slug <slug> --convert defect|cleanup --ndjson <path>`, staging a replacement that carries the `new`. `--convert` accepts a question-tier row, unlike `--park`. The replacement keeps the user-owned target, so once verified it is tiered `user` and asked with **Accept** and **Veto** as above; a replacement without a `new` is a question again. It still applies only with `review apply --user-accepted`, so conversion does not let anyone but the user approve the edit.
+A question-tier advisory can also become a proposed edit. When the user picks **Propose an edit**, or the review can propose one worth asking, convert the advisory with `review triage <id> --slug <slug> --convert defect|cleanup --ndjson <path>`, staging a replacement that carries the `new`, written by the flow-mode convert rule at the end of this section. `--convert` accepts a question-tier row, unlike `--park`. The replacement keeps the user-owned target, so once verified it is tiered `user` and asked with **Accept the edit** and **Veto the edit** as above; a replacement without a `new` is a question again. It still applies only with `review apply --user-accepted`, so conversion does not let anyone but the user approve the edit.
 
 A row stamped `user` before the question tier existed keeps `user`: tiers are frozen. One that carries no `new` is refused by `review apply`; close it as a question.
 
@@ -237,7 +238,7 @@ Present, in one message, with a recommendation and a one-line reason for each it
 - defect and cleanup rows whose tier is `advisory`: no `new`, a proof that did not hold, or a citation the cited test did not accept. One that carries a `new` is offered as an edit for the user to accept: name its target, current value and proposed value, as for the user tier. The user may also dismiss or defer any of them; one left `open` shows at the gate under `risks` when it is critical or major;
 - the ids the applies above refused.
 
-Dispositions are the user's, as at the engine's stage 7. The grammar is the engine's, without its `apply` hand-off to `/apply-v2`, which the plan family never makes. In its place:
+Dispositions are the user's, asked as pickers as at the engine's stage 7, whose picked label is the staged reason. The engine's mapping from a pick to a verb holds, without its `apply` hand-off to `/apply-v2`, which the plan family never makes. In its place:
 
 - **Accept an advisory-tier edit.** A defect or cleanup row carrying `new` that the user accepts is applied with the user's acceptance, previewed first. The verb keeps the compare-and-set on `expect` and records `by = "user"`; without `--user-accepted` it refuses such a row, and it never applies an advisory-kind row. Its refusals, stale rows and failures read as under Mechanical and cited, and an applied `spec.accept` target is re-probed by section 8:
 
@@ -256,7 +257,7 @@ Dispositions are the user's, as at the engine's stage 7. The grammar is the engi
 
   A hand fix that brings in an outside value, such as a version, an image or package tag, a CLI flag, an API field or a console label, cites a fetched source covering that same object, never the local toolchain's own output or an analogous object; without one, fetch it under the `research-methods` source hierarchy, or send it to an investigator, before editing. A version or tag pin also gets an existence check, usually a `--gate-probe` on the gate that consumes it, and is re-probed by section 8. Name the source in the staged `addressed` text. The rule is the `plan-v2-engine` skill's `references/write-and-prove.md`, **Outside facts**.
 
-A `convert` in flow mode writes the replacement with `target`, `expect` and `new` per `plan-records.md`; it is minted `unverified` and verified in this run before section 9. Backlog picks go through the `backlog-capture` skill, as the engine's stage 8 says.
+A `convert` in flow mode writes the replacement with `target`, `expect` and `new` per `plan-records.md`, as one JSON object staged with the Write tool at `<run-dir>/payloads/convert-<id>.ndjson`. Leave `summary` out so it defaults from the advisory's own, and keep every field you do write within the caps `tomlctl review schema finding --kind <kind>` prints for the kind you convert to; check them while composing the payload, since the verb refuses an over-cap row before it writes. The replacement is minted `unverified`, carrying `converted_from` with the advisory's id, and is verified in this run before section 9 by a one-row verifier dispatch per `agent-waves.md`. The verifier judges a converted row by whether its `new` does what the row says and nothing else, never by whether the documented intent it came from is a defect. Backlog picks go through the `backlog-capture` skill, as the engine's stage 8 says.
 
 ## 8. Re-probe
 
@@ -307,7 +308,7 @@ The first run finishes before the re-check starts. A finished run is a fixed `PR
 
 ## 10. Re-check
 
-Run a re-check when section 7 recorded at least one `applied` or `already` row, or recorded a row as addressed. Read the targets it covers from the store:
+A plan review gets one re-check in total, and never more: the re-check's own findings are never re-checked, and whatever is left changed after it is waived at approval with the approve option's label as the reason, by the `plan-v2-engine` skill's `references/approve.md`. Run that one re-check here when section 7 recorded at least one `applied` or `already` row, or recorded a row as addressed. Read the targets it covers from the store:
 
 ```bash
 tomlctl review recheck-targets --run <run> --slug <slug>
@@ -315,7 +316,7 @@ tomlctl review recheck-targets --run <run> --slug <slug>
 
 It prints `{run, targets}`: the distinct `applied.target` of every finding `review apply` wrote in `<run>` and every `addressed` entry, sorted. With `targets` empty, skip to section 11.
 
-**From approval.** `/plan-v2`'s Approve step also opens a re-check, by its `references/approve.md`, when `plan stage` prints a non-empty `review_delta`: the plan records changed since the latest finished review run that covered them, such as re-check triage edits, hand fixes and rows added or moved after the targets above were fixed. There is no first run: `<run>` is the newest finished plan-family run, the one the delta was measured against, the last row of:
+**From approval.** `/plan-v2`'s Approve step opens the re-check instead, by its `references/approve.md`, only when this section ran none: when `plan stage` prints a non-empty `review_delta` and no finished plan-family run since the review's first run carries `rechecks`. The delta is the plan records changed since the latest finished review run that covered them other than by a verified `review apply`, such as hand fixes, revised questions and rows added or moved. When a re-check already ran, approval opens none and offers the waiver. There is no first run: `<run>` is the newest finished plan-family run, the one the delta was measured against, the last row of:
 
 ```bash
 tomlctl review run list --slug <slug> --finished --where family=plan --lines
@@ -368,7 +369,7 @@ Workflow({
 **Its findings are never applied automatically**, whatever their tier:
 
 - a user-tier finding is asked before approval, as in section 7, and an accepted one applied with `--user-accepted`. Re-probe by section 8 when it edits a `spec.accept` entry. A question-tier finding is asked and resolved as in section 7;
-- every other open finding is left `open`. The gate lists each open re-check finding under `risks`, as a leftover the user approves past or acts on.
+- every other open finding is left `open`. The gate lists each open re-check finding under `risks`, as a leftover the user approves past or acts on. A hand fix the user makes for one opens no second re-check: it shows in the approval's `review_delta`, which the user waives.
 
 Then close `<recheck-run>` by section 9.
 
@@ -386,22 +387,16 @@ tomlctl plan run finish --slug <slug> --step review --outcome <outcome>
 | A fallback fired, or a run finished `--incomplete` | `errors` |
 | The user stopped the review | `stopped` |
 
-Then `/plan-v2` goes on to its gate, which shows `review_edits` and `risks`, and approves with `--review ran`; after a re-check opened from approval, it starts its Approve step again from step 1, which reads `review_delta` afresh. `plan approve` refuses while a plan-family run is unfinished, a user-tier or question-tier finding is open, or an edited `spec.accept` entry has no probe; `plan stage` applies the same rule, so `next` names what is left.
+Then `/plan-v2` goes on to its gate, which shows `review_edits` and `risks`, and approves with `--review ran`; after a re-check opened from approval, it starts its Approve step again from step 1, which reads `review_delta` afresh. The one re-check is then spent, so a delta still left goes to the gate, where the user approves with **Approve, waive the delta**, whose label is the waiver reason; no further re-check opens. `plan approve` refuses while a plan-family run is unfinished, a user-tier or question-tier finding is open, or an edited `spec.accept` entry has no probe; `plan stage` applies the same rule, so `next` names what is left.
 
-**Close summary.** Print:
+**Close summary.** Print it in the report shape of the `v2-dialogue` skill, each finding said by what it would change, with its id as a trailing reference, and no tier, field or verb name in the prose:
 
-- each run id with its report path and counts line;
-- the edits by tier: mechanical and cited applied, user accepted and vetoed, advisory-tier edits accepted, questions revised and kept;
-- the `author-addressed` count: findings recorded as fixed by hand, revised questions among them;
-- the refused, stale and unprobed ids;
-- `user tier pending` when questions went unanswered;
-- the re-check's yield, its open findings and any user-tier findings it asked;
-- the backlog ids;
-- each unhandled escalation the lead wrote to `<run-dir>/payloads/escalations-w*.md`, by cell and text, each offered as a backlog capture; capture only the ones the user accepts, through `backlog-capture`'s check-then-add gate, and the rest are dropped with the run;
-- a fallback, if one fired;
-- `map not confirmed` at `deep`.
-
-Name the outcome read for this plan: `tomlctl review stats --slug <slug> --plan-outcomes`.
+1. **Opener.** One line saying the plan review finished, with or without a re-check, then what the user must do: "Nothing." or a numbered list of the **Needs you** items.
+2. **Built.** The plan edits the review made: those applied without asking, those the user accepted, the advisory edits the user accepted, and the questions the user revised or kept; then the findings recorded as fixed by hand, revised questions among them.
+3. **Needs you.** Each question still unanswered, said as pending; each edit the apply refused, with its reason; each changed test entry left without a probe, which blocks approval; each open finding the re-check left, for the gate; and each unhandled escalation, from the index's `escalations` and from the lead's `<run-dir>/payloads/escalations-w*.md` by cell and text, each offered as a backlog capture. Capture only the ones the user accepts, through `backlog-capture`'s check-then-add gate; the rest are dropped with the run.
+4. **Decided for you.** The coverage map, when the lead wrote it at `deep` without asking: say it was not confirmed. A fallback, when one fired, said as the review having finished on the engine's own stages from stage `<n>`.
+5. **Next.** Under `/plan-v2`, its Approve step; under `/review-plan-v2`, what the plan's stage now names.
+6. **For the record.** Each run with its report path and counts line; the edits that lost a race with an earlier edit and were left for the next review; the re-check's yield; the backlog ids; and the outcome read for this plan, `tomlctl review stats --slug <slug> --plan-outcomes`.
 
 ## 12. An approved flow
 

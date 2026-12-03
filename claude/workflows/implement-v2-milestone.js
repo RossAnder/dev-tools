@@ -20,10 +20,15 @@ export const meta = {
 // while one is ready and waiting, no other task starts, so it is never starved.
 // A task behind a non-`done` return is reported `blocked` and never dispatched. Nothing is
 // retried; the engine's drain decides what runs again. `error` is a thrown
-// error or a bad return, and null otherwise.
-const SCRIPT_VERSION = '6'
+// error or a bad return, and null otherwise. A worker agent type the runtime
+// cannot find fails every launch alike, so the first such throw stops new starts:
+// the tasks in flight drain, the rest are reported `blocked`, and `errors` gets
+// one line for it. `escalations` sits last so a cut result loses those texts first.
+const SCRIPT_VERSION = '7'
 const MAX_PARALLEL = 8
 const MAX_NEEDS_FILES = 16
+const ESCALATION_CHARS = 300
+const MISSING_AGENT = /agent type\b.*\bnot found/i
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 const ONE_LINE = /^[^\r\n]+$/
@@ -36,6 +41,7 @@ const WORKERS = {
 // `note` is an empty string when the worker wrote none; `handover` likewise.
 // `needs_files` is optional: the files a `failed` task would also edit. An
 // entry that breaks `needsFilesProblem` empties it and sets the entry's `error`.
+// `escalate` is optional: one text for the orchestrator, outside the row's status.
 const RETURN_SCHEMA = {
   type: 'object',
   properties: {
@@ -46,6 +52,7 @@ const RETURN_SCHEMA = {
     deviations: { type: 'array', items: { type: 'string' } },
     handover: { type: 'string' },
     needs_files: { type: 'array', items: { type: 'string' } },
+    escalate: { type: 'string' },
   },
   required: ['task', 'status', 'note', 'files_touched', 'deviations', 'handover'],
   additionalProperties: false,
@@ -53,9 +60,10 @@ const RETURN_SCHEMA = {
 
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
+const escalations = []
 
 const a = args || {}
-const index = (tasks) => ({ slug: a.slug || null, milestone: a.milestone || null, tasks, errors, script_version: SCRIPT_VERSION })
+const index = (tasks) => ({ slug: a.slug || null, milestone: a.milestone || null, tasks, errors, script_version: SCRIPT_VERSION, escalations })
 
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
@@ -205,15 +213,32 @@ const needsFilesProblem = (ret) => {
 
 const entry = (id, status, fields) => ({ id, status, note: null, error: null, deviations: [], handover: '', needs_files: [], ...fields })
 
+// The thrown text of the first missing-agent-type failure; once set, nothing new starts.
+let missingAgent = null
+
 const toEntry = (t, ret) => {
   const expected = notePath(t.id)
   if (ret && ret.thrown !== undefined) {
+    if (MISSING_AGENT.test(ret.thrown)) {
+      if (missingAgent === null) {
+        missingAgent = ret.thrown
+        fail(`task ${t.id}: worker agent type not loaded: ${ret.thrown}; no further task started, its row and every unstarted row still read pending`)
+      } else {
+        log(`task ${t.id}: worker agent type not loaded: ${ret.thrown}`)
+      }
+      return entry(t.id, 'error', { error: ret.thrown })
+    }
     fail(`task ${t.id}: worker failed: ${ret.thrown}; its row may still read in-progress`)
     return entry(t.id, 'error', { error: ret.thrown })
   }
   if (!ret) {
     fail(`task ${t.id}: worker returned nothing; its row may still read in-progress`)
     return entry(t.id, 'no-return', {})
+  }
+  if (typeof ret.escalate === 'string' && ret.escalate.trim()) {
+    const text = ret.escalate.trim()
+    log(`task ${t.id} escalated: ${text}`)
+    escalations.push({ task: t.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
   }
   if (ret.task !== t.id) {
     const error = `returned task ${ret.task}; expected ${t.id}`
@@ -309,9 +334,19 @@ const start = (t) => {
 phase('Run')
 settleBlocked()
 while (pending.length || inFlight.size) {
-  for (const t of pending.slice()) {
-    if (inFlight.size >= a.max_parallel) break
-    if (canStart(t)) start(t)
+  if (missingAgent !== null) {
+    if (!inFlight.size) {
+      pending.forEach((t) => {
+        log(`task ${t.id}: not started, the worker agent type is not loaded`)
+        results.set(t.id, entry(t.id, 'blocked', {}))
+      })
+      break
+    }
+  } else {
+    for (const t of pending.slice()) {
+      if (inFlight.size >= a.max_parallel) break
+      if (canStart(t)) start(t)
+    }
   }
   if (!inFlight.size) {
     fail(`no task of ${pending.map((t) => t.id).join(', ')} could start; none was dispatched`)

@@ -1,6 +1,6 @@
 # The visual pass
 
-What a milestone that declares capture states runs after its gate passes and before its commit: capturing every state, checking the capture is whole, launching independent inspectors over it, reading their verdicts, and minting fix tasks for what they saw, two rounds at most. A milestone with no `ui_states` skips this file and goes from the gate straight to the commit ([drain.md](drain.md), steps 7 and 10).
+What a milestone that declares capture states runs after its gate passes and before its commit: capturing every state, checking the capture is whole, launching independent inspectors over it, reading their verdicts, and minting fix tasks for what they saw, two fix rounds at most (**The round cap**, below). A milestone with no `ui_states` skips this file and goes from the gate straight to the commit ([drain.md](drain.md), steps 7 and 10).
 
 `<slug>`, `<id>` and `<scratch>` mean what they mean in [run-milestone.md](run-milestone.md) and [drain.md](drain.md): the flow, the milestone and the session scratchpad. The capture contract (`.claude/ui-capture.toml`, the command's flags, the per-state outputs and `geometry.json`) is the `ui-capture` skill's; the inspector's procedure is the `ui-inspector` agent's.
 
@@ -28,7 +28,9 @@ Count the visual fix rounds already minted for this milestone:
 tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-prefix "reason=visual <id> round " --select ref,reason --lines
 ```
 
-The highest `<n>` printed is the rounds spent, or none. The visual round `<r>` is one more than that, so `1` on the first pass. These rounds are the pass's own: the `gate <id> round ` and `reproduce <id> round ` reasons count apart, and a gate fix round never raises `<r>`.
+The highest `<n>` printed is the fix rounds spent, or none. The pass `<r>` is one more than that, so `1` on the first pass. These rounds are the pass's own: the `gate <id> round ` and `reproduce <id> round ` reasons count apart, and a gate fix round never raises `<r>`.
+
+**The round cap.** Two fix rounds at most: passes `r` = 1 and 2 may mint fix tasks, and pass `r` = 3 is the last pass, which mints nothing. Everywhere below, "the last pass" means pass `r` = 3.
 
 `<dir>` is `<out>/<id>-<r>/`, with `<out>` the declaration's `out`.
 
@@ -38,7 +40,7 @@ Before capturing, read whether the user already accepted this round:
 tomlctl items list .claude/flows/<slug>/plan.toml --array visual_accept --where milestone=<id> --where round=<r> --get round
 ```
 
-A row for the current round means the user accepted its failure (**Accepting a failed last round**, below): skip the pass, capture nothing, launch no inspector, and go to the commit ([drain.md](drain.md), step 10). No output means the pass runs from step 3.
+A row for the current round means the user accepted its failure (**Accepting a failed last round**, below): skip the pass, capture nothing, launch no inspector, and go to **The closing gate** (below). No output means the pass runs from step 3.
 
 ## 3. Capture
 
@@ -150,7 +152,7 @@ Run the `cp` once per state, copying only the files that exist. The copies, with
 
 Reading an `unsure` state is the one judgement you make in this pass. You never re-judge a `pass` or talk a `fail` down: a disagreement is not talked down, it is put to the user, who decides it.
 
-**An inspector disagreement.** From round 2 on, an inspector's `fail` on a state that passed in round `r-1` is a disagreement when the capture did not change where the defect is. Two inspectors then judged the same pixels or text differently, and a fix round spent on that is spent on the inspectors' variance, not on the UI. Check each such fail, defect by defect, against round `r-1`'s copy at `docs/flows/<slug>/notes/run/visual-<id>-<r-1>/`:
+**An inspector disagreement.** From pass `r` = 2 on, an inspector's `fail` on a state that passed in round `r-1` is a disagreement when the capture did not change where the defect is. Two inspectors then judged the same pixels or text differently, and a fix round spent on that is spent on the inspectors' variance, not on the UI. Check each such fail, defect by defect, against round `r-1`'s copy at `docs/flows/<slug>/notes/run/visual-<id>-<r-1>/`:
 
 1. **Passed in round `r-1`.** The state's section in round `r-1`'s inspector notes, `docs/flows/<slug>/notes/run/visual-<id>-<r-1>-<n>.md`, gives its verdict as `pass`. A state that failed, was unsure or was not captured in round `r-1`, or whose round `r-1` copy is missing, mints as today.
 2. **Unchanged at the defect.** Compare the defect's `location` in both rounds:
@@ -159,20 +161,44 @@ Reading an `unsure` state is the one judgement you make in this pass. You never 
 
    A `<state>.png` byte-identical across the two copies (`cmp`) is unchanged at every location. Any difference, a location that names nothing you can find in either file, or a defect of class `capture`, is a change, and the fail mints as today.
 
-A defect that clears both checks is a disagreement: mint nothing for it in this round. A defect at a changed location mints as today, even when another defect of the same state is a disagreement. A disagreement is never settled by you: it goes to the user in the accept question (**Accepting a failed last round**, below), asked as soon as this round's verdicts are read, in whatever round, with both inspectors' notes, round `r-1`'s that passed the state and round `r`'s that failed it, and both copied captures. For each disagreement the user picks one of:
+A defect that clears both checks is a disagreement: mint nothing for it in this round. A defect at a changed location mints as today, even when another defect of the same state is a disagreement. A disagreement is never settled by you: it goes to the user in the accept question (**Accepting a failed last round**, below), asked as soon as this round's verdicts are read, in whatever pass, with both inspectors' notes, round `r-1`'s that passed the state and round `r`'s that failed it, and both copied captures. For each disagreement the user picks one of:
 
 - **The earlier pass stands**: the state reads as `pass` for this round, nothing is minted for it, and this round's verdict is left as the inspector wrote it.
-- **The new fail stands**: the state is a `fail` of this round. Before the last round it mints fix tasks as today; after round 2 it is a failing state of the last round, waived or left uncommitted by the same question's answer.
+- **The new fail stands**: the state is a `fail` of this round. Before the last pass it mints fix tasks as today; on the last pass it is a failing state of that pass, waived or left uncommitted by the same question's answer.
+
+**Recording the answer.** Record each disagreement answer as a decision the moment the user gives it, before minting or asking anything else, so a `/clear` or a later session never asks it again. Before putting a disagreement to the user, read whether it was already answered:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array decision --where-prefix "decision=visual <id> round <r> <state>: " --select id,decision --lines
+```
+
+A row means the user answered it: act on its decision as on the answer and do not ask. Otherwise ask, then stage one row per answered disagreement with the Write tool at `<scratch>/visual-<id>-<r>-decide.toml` and run `tomlctl plan decide --slug <slug> --ndjson <scratch>/visual-<id>-<r>-decide.toml --new`:
+
+```toml
+[[record]]
+decision = "visual <id> round <r> <state>: the earlier pass stands"
+why = "<the reason, by the v2-dialogue skill>"
+provenance = "user-stated"
+door = "two-way"
+class = "look"
+binds = ["<task>", "docs/flows/<slug>/notes/run/visual-<id>-<r>/<state>.png"]
+evidence = "docs/flows/<slug>/notes/run/visual-<id>-<r-1>-<n>.md passed it; docs/flows/<slug>/notes/run/visual-<id>-<r>-<n>.md failed it at <location>"
+surfaced = true
+```
+
+- `decision` opens `visual <id> round <r> <state>: `, the prefix the read above matches, then `the earlier pass stands` or `the new fail stands`.
+- `binds` names the task of each look entry naming the state, or the milestone rows that render it when none does, and the state's copied capture, `.txt` for a text-grid state.
 
 Report each disagreement the user decided with the `gate:` line [report.md](report.md) gives for it, `milestone <id> visual round <r>: inspector disagreement on <states>, decided by the user`, one line per round, its `<states>` comma-separated.
 
-When every state is `pass`, or a disagreement whose earlier pass the user let stand, and every control sound, the pass is done: go to the commit.
+When every state is `pass`, or a disagreement whose earlier pass the user let stand, and every control sound, the pass is done: go to **The closing gate** (below).
 
 ## Fix tasks
 
 A defect is minted with `tasks add-many` in this milestone, in the row shape of [drain.md](drain.md), step 6, "New tasks", one task per separable defect across every failing state: two states failing the same way, such as one panel clipped in a narrow and an empty state, are one defect.
 
 - `reason` opens `visual <id> round <r>: `, then the state, the defect's class and location, and the note path. That prefix is how a later invocation counts the rounds spent.
+- **Point at the note, never copy it.** What you copy into a fix row from a defect is its state, its class, its location cut to one line of at most 120 characters, and the inspector note's path. The defect's `detail` is never copied into a row: the worker reads it, and the location whole, in the note the row names. When the index's defect text reaches you cut or truncated, read the note for it; never write a script to parse the Workflow's output.
 - `files`: for a `look` defect, the `files` of the look entry's task, the `task` the defect's `detail` names. For any other defect, the files of the milestone's rows that render the state: the rows whose `files` match the declaration's `paths` and draw the state's view, as the design file and the rows' specs show. `needs` follows the files, as that section says.
 - `spec.accept` holds one look entry, which the next pass judges:
   - for a `look` defect, the failed entry, copied from the task's spec byte for byte;
@@ -186,7 +212,7 @@ A defect is minted with `tasks add-many` in this milestone, in the row shape of 
     ```
 
   A look entry names only the milestone's `ui_states`, never a control.
-- `spec.outcome` states the defect gone from the state, and states the defect as the inspector located it: the state, the defect's class, its location and the inspector note's path. The `reason` holds the same facts, but a worker is never shown it. `spec.executor` is `lite` when the defect's location and detail name the fix, and `deep` when finding why the state looks wrong is part of the work.
+- `spec.outcome` states the defect gone from the state, and states the defect as the inspector located it: the state, the defect's class, its cut location and the inspector note's path, where the worker reads the detail. The `reason` holds the same facts, but a worker is never shown it. `spec.executor` is `lite` when the defect's location and detail name the fix, and `deep` when finding why the state looks wrong is part of the work.
 - `spec.design` is copied from the task the `files` came from, the look entry's task for a `look` defect, so the worker reads the chosen design. It is an array of design-relative anchors, such as `["design/ui-<id>.md#<section>"]`: a bare string is refused, and a file with no anchor fails `plan/design-anchor-dead`.
 
 Before the relaunch, check each new fix row against the decisions binding it, by "Check each fix row against the decisions" in [gate.md](gate.md): a visual fix can depart from a `look` decision as readily as a gate fix from any other, and one that does goes to the user before it runs.
@@ -214,7 +240,7 @@ tomlctl tasks update --slug <slug> --ndjson <scratch>/visual-<id>-<r>-means.toml
 
 A capture-failure task (below) carries no such entry.
 
-**A capture failure** mints one task on the capture, its `reason` opening `visual <id> round <r>: capture`, then what was missing: the failing exit, or each state with no file or no `geometry.json` key. It counts toward the same two rounds. Its `files` are the files the capture command runs, the script or entry the declaration's `command` names, with the milestone rows that edit them; its `accept` is one gate-owned check that the command captures the failed states:
+**A capture failure** mints one task on the capture, its `reason` opening `visual <id> round <r>: capture`, then what was missing: the failing exit, or each state with no file or no `geometry.json` key. It counts toward the same two fix rounds. Its `files` are the files the capture command runs, the script or entry the declaration's `command` names, with the milestone rows that edit them; its `accept` is one gate-owned check that the command captures the failed states:
 
 ```toml
 [[record.spec.accept]]
@@ -226,26 +252,38 @@ run_by = "gate"
 
 A missing `geometry.json` key is not caught by that check's exit; the next pass's capture check (step 4) catches it again. When no file in the repo can be named, such as a `command` that runs an installed tool, mint nothing: leave the milestone uncommitted and report the capture failure in `needs_human`.
 
-Then relaunch through [run-milestone.md](run-milestone.md), step 3. When every row is `done` again, the gate runs ([drain.md](drain.md), step 7), and on its pass this pass runs again from step 1 under the next round.
+Then relaunch through [run-milestone.md](run-milestone.md), step 3. **A visual fix round is not gated.** When every row is `done` again, skip the gate ([drain.md](drain.md), step 7), as the drain's "Relaunch or stop" (step 6) routes it by the round last minted, and run this pass again from step 1 under the next round: the gate passed before this pass, and the round's narrow list would hold nothing the next capture does not already run, since a visual fix row's only gate-owned check is a capture failure's. The full gate runs once, after the pass is done, by **The closing gate** (below).
 
-**Two rounds at most**, apart from the gate's own two and the reproduce check's. A pass that still finds a defect, or a capture failure, after round 2 mints nothing.
+**The last pass mints nothing.** The cap is the one **The round cap** (step 2) states, apart from the gate's own fix rounds and the reproduce check's. A defect or a capture failure found on the last pass, pass `r` = 3, mints nothing.
 
-A pass whose verdicts still hold a `fail` after round 2, from an inspector, from your settling of an `unsure`, or from a disagreement whose new fail the user let stand, goes to the user first (**Accepting a failed last round**, below). An unsound run (a control that passed) and a capture failure have no verdict to waive and are never offered for acceptance. When the user does not accept, or nothing could be offered, leave the milestone uncommitted, and report each failing state under the report's `gate:` section with its copied capture path:
-
-```
-- milestone <id> visual failed after round <n>: <state> - docs/flows/<slug>/notes/run/visual-<id>-<r>/<state>.png
-```
+A last pass whose verdicts still hold a `fail`, from an inspector, from your settling of an `unsure`, or from a disagreement whose new fail the user let stand, goes to the user first (**Accepting a failed last round**, below). An unsound run (a control that passed) and a capture failure have no verdict to waive and are never offered for acceptance. When the user does not accept, or nothing could be offered, leave the milestone uncommitted, and report each failing state under the report's `gate:` section, by the line [report.md](report.md) gives for a visual pass that failed its last pass, its capture path the copy `docs/flows/<slug>/notes/run/visual-<id>-<r>/<state>.png`.
 
 The fix rows stay `done` and their edits stay in place for the user.
 
+## The closing gate
+
+A done pass, or a last pass the user accepted, reaches the commit only through one full gate run later than every visual fix row. Read the milestone's latest full gate run and the visual fix rows minted for it:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array gate_round --where milestone=<id> --where-not scope=narrow --select round,seq,at,outcome --lines
+tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-prefix "reason=visual <id> round " --select ref,at --lines
+```
+
+- **No visual fix row was added after the latest full run**, by the two `at` values: the gate already covers every edit, so go to the commit ([drain.md](drain.md), step 10).
+- **Otherwise** run the full gate list once, by [gate.md](gate.md), as a full run after its last passed round. On a pass, go to the commit. On a fail, the gate's own fix rounds follow, narrow as [gate.md](gate.md) runs them, then its full run; once that passes, this pass runs again from step 1 under the same round, since the gate's fixes can change the look and no visual fix row was minted to raise `<r>`. A recaptured pass that is done reaches this section again and finds no visual fix row after the latest full run.
+
+A last pass the user accepted is not asked again when the closing gate sends the milestone back here: step 2 finds its `[[visual_accept]]` row and comes straight to this section.
+
 ## Accepting a failed last round
 
-An inspector disagreement (step 7) is put to the user here too, in any round, and first. Ask through `AskUserQuestion` one question per disagreement, naming the state, the defect and its location, round `r-1`'s note that passed it, round `r`'s note that failed it and both copied captures, with the two options step 7 gives. Before the last round, nothing more is asked: mint for the round's other fails, and for each disagreement whose new fail the user let stand, as step 7 says. After round 2, a disagreement whose new fail stands is a failing state like any other, and the acceptance question below follows when any failing state remains.
+Both questions here follow the `v2-dialogue` skill: each is a pick through `AskUserQuestion`, the options carry a `preview` of the copied captures and notes they differ on, and the picked label is the reason, a note the user writes overriding it.
 
-Ask through `AskUserQuestion` whether to accept the look as it is or leave milestone `<id>` uncommitted. The question names each failing state, the look criterion it failed (the `behaviour` of each `visual.looks` entry naming the state, or the defect alone for a state no look entry names) and the defect, with the path of its copied capture. The two options are:
+An inspector disagreement (step 7) is put to the user here too, on any pass, and first, unless step 7's read finds it already answered. Ask one question per disagreement, up to four in one call, naming the state, the defect and its location, round `r-1`'s note that passed it, round `r`'s note that failed it and both copied captures, with the two options step 7 gives. Record each answer as step 7's **Recording the answer** says before acting on it. Before the last pass, nothing more is asked: mint for the round's other fails, and for each disagreement whose new fail the user let stand, as step 7 says. On the last pass, a disagreement whose new fail stands is a failing state like any other, and the acceptance question below follows when any failing state remains.
+
+Ask whether to accept the look as it is or leave milestone `<id>` uncommitted. The question names each failing state, the look criterion it failed (the `behaviour` of each `visual.looks` entry naming the state, or the defect alone for a state no look entry names) and the defect, with the path of its copied capture. The two options are:
 
 - **Accept the look as it is**: the milestone commits with the defects in place, and one backlog item follows them up.
-- **Leave it uncommitted**: the milestone stops here, reported as failed after round 2, its fix rows and edits left in place.
+- **Leave it uncommitted**: the leave-it option. The milestone stops here, reported as failed on its last pass, its fix rows and edits left in place.
 
 The acceptance records the user's decision and nothing else: it changes no verdict, no inspector note and no round count, and the inspector stays the only judge of the look. On acceptance, in this order:
 
@@ -258,7 +296,7 @@ The acceptance records the user's decision and nothing else: it changes no verdi
 
    ```json
    {
-     "why": "<the user's words>",
+     "why": "<the reason>",
      "states": ["<state>"],
      "looks": [{"task": 12, "accept": 1}],
      "defects": [{"state": "<state>", "class": "<class>", "location": "<location>", "detail": "<detail>", "note": "docs/flows/<slug>/notes/run/visual-<id>-<r>-<n>.md"}],
@@ -266,12 +304,12 @@ The acceptance records the user's decision and nothing else: it changes no verdi
    }
    ```
 
-   - `why` is the user's own words, or the picked option's label when they gave none.
+   - `why` is the picked option's label, or the note the user wrote with the pick, by the `v2-dialogue` skill.
    - `states` are the failing states, never a control.
    - `looks` are the failing states' look entries as `{task, accept}`, exactly as `visual.looks` printed them.
    - `defects` hold one entry per defect the index reported on a failing state: `class`, `location` and `detail` copied from the index entry's defect, and `note` the state's inspector note path. A state you settled from `unsure` to `fail` has no index defect: record it with `class = "unsure"`, an empty `location`, `detail` the one sentence saying what the note left unsettled, and the same note path.
    - `backlog` is the id step 1 printed.
-3. **Go to the commit** ([drain.md](drain.md), step 10). The report carries the acceptance as one `gate:` line, by [report.md](report.md).
+3. **Go to the closing gate** (below), then the commit. The report carries the acceptance as one `gate:` line, by [report.md](report.md).
 
 ## The capture directory in the tree checks
 
@@ -279,6 +317,6 @@ The acceptance records the user's decision and nothing else: it changes no verdi
 
 ## Re-entry
 
-An open `visual:<id>` run is a pass whose index was never read. Settle it by the open-run rule as an open `implement:<id>` run is settled, then, once it is abandoned, run this pass again from step 1: the round is unchanged, since no fix task was minted for it, so the capture rewrites `<dir>` and the inspectors rewrite the round's notes.
+An open `visual:<id>` run is a pass whose index was never read. Settle it by the open-run rule as an open `implement:<id>` run is settled, then, once it is abandoned, run this pass again from step 1: the round is unchanged, since no fix task was minted for it, so the capture rewrites `<dir>` and the inspectors rewrite the round's notes. A disagreement the user already answered in that round is not asked again: step 7 finds its decision.
 
 A round the user accepted is never run again. Step 2 reads `[[visual_accept]]` for the current round before anything is captured, and since an accepted round mints no fix task, a later session computes the same `<r>`, finds the row, and goes to the commit. A milestone whose commit already landed is stamped by the drain's "Stamping on re-entry" and never reaches this pass; one whose commit did not land runs its gate again there, and on a pass reaches step 2 here, which skips to the commit.

@@ -25,19 +25,31 @@ tomlctl plan open --slug <slug> [--from <id>[,<id>...]] --branch <branch> [--sco
 - `--branch` is the current branch, from the line above.
 - `--scope` repeats once per path glob the goal itself names, and is omitted when it names none. Do not infer globs from what you expect to touch; Design and the sweep below find that.
 
-**Ignored paths.** `plan approve` refuses while `plan.toml`, `tasks.toml`, `brief.md` or any `design/` file is ignored, and the approval's second commit carries `.claude/active-flow.toml`; without this check the refusal arrives only after authoring. Check now:
+**Ignored paths.** `plan approve` refuses while `plan.toml`, `tasks.toml`, `brief.md` or any `design/` file is ignored, and the approval's second commit carries `.claude/active-flow.toml`; without this check the refusal arrives only after authoring. Whether the project tracks its flow stores in git is recorded once per project, in its `.claude/settings.json` under the key `tomlctl.flowStoresTracked`. Read it first:
+
+```bash
+tomlctl json get .claude/settings.json tomlctl.flowStoresTracked
+```
+
+When it prints `true`, the answer is on record: skip the check and its question below and go to the interview. When it prints `false`, or fails because the file or the key is absent, check now:
 
 ```bash
 git check-ignore -v .claude/flows/<slug>/plan.toml .claude/flows/<slug>/tasks.toml docs/flows/<slug>/brief.md docs/flows/<slug>/design/direction.md .claude/active-flow.toml
 ```
 
-No output, exit 1, means nothing is ignored. Each printed line names the ignore file, line and pattern hiding a path. Show the lines to the user and ask through `AskUserQuestion`, before the interview, whether to let the flow's paths be tracked or to stop. Tracking them takes an ignore-file edit, made by the user or by you on their answer. A directory pattern such as `.claude/` cannot be undone by a `!` line under it, because git never re-includes a file whose parent directory is excluded; it becomes `.claude/*` followed by `!.claude/flows/` and `!.claude/active-flow.toml*`. Run the check again until it prints nothing. That edit is not part of the plan's commit: name it to the user to commit. Never `git add -f`, and never change an ignore file without the user's answer.
+No output, exit 1, means nothing is ignored. Record that the project tracks its flow stores, so neither a later plan nor a milestone close asks again:
 
-**Interview.** Before filling the brief, interview the user about the goals, the constraints and what good looks like once the work lands, in `AskUserQuestion` rounds of up to four questions. Scale the rounds with the work's complexity and ambiguity: a narrow fix may need one question confirming what done means, a new surface or a cross-cutting change several rounds. Ask what the discussion left open rather than what it already said, and ask again where an answer opens a question. The interview sets the flow-level direction that every task later carries, so a task never stands in for that vision with a generic implementation of its own.
+```bash
+tomlctl json set .claude/settings.json tomlctl.flowStoresTracked --json true
+```
+
+Each printed line names the ignore file, line and pattern hiding a path. Show the lines to the user and ask through `AskUserQuestion`, before the interview, with two options: let the flow's paths be tracked, recommended, or stop. Tracking them takes an ignore-file edit, made by the user or by you on their answer. Once the check prints nothing after that edit, record `true` with the `json set` above. Record nothing when the user stops, and never record `false` here: `plan approve` refuses a plan whose files are ignored, so a project that keeps its flow stores untracked cannot finish a plan at all. A directory pattern such as `.claude/` cannot be undone by a `!` line under it, because git never re-includes a file whose parent directory is excluded; it becomes `.claude/*` followed by `!.claude/flows/` and `!.claude/active-flow.toml*`. Run the check again until it prints nothing. That edit is not part of the plan's commit: name it to the user to commit. Never `git add -f`, and never change an ignore file without the user's answer.
+
+**Interview.** Before filling the brief, interview the user about the goals, the constraints and what good looks like once the work lands. The interview is open-ended, so ask it in plain chat, one open question per turn, ending the turn on it. A sub-question with known alternatives, such as which of two existing behaviours to keep, is a pick: ask it through `AskUserQuestion`, up to four such questions in one call, by the `v2-dialogue` rule. Scale the rounds with the work's complexity and ambiguity: a narrow fix may need one question confirming what done means, a new surface or a cross-cutting change several rounds. Ask what the discussion left open rather than what it already said, and ask again where an answer opens a question. The interview sets the flow-level direction that every task later carries, so a task never stands in for that vision with a generic implementation of its own.
 
 Then Edit `docs/flows/<slug>/brief.md`, which `plan open` wrote as a skeleton. Fill its six sections from the discussion and the interview: Intent, Non-goals, Scope budget, Success criteria, Background, Unknowns. Intent and Success criteria are what the user wants true, in their terms, and the structure challenge is built from them, so keep design out of both. Unknowns lists the questions the plan cannot be written without; each becomes a lens below, or is marked settled when reading settles it first.
 
-**Read-back.** Once the brief is filled, give the user a short account, from its Intent and Success criteria, of what they will see and do once the work lands: the screens, commands or outputs they meet and what each lets them do. Ask through `AskUserQuestion` whether it matches what they mean, and fold every correction into the brief before Investigate launches, since a misread caught here costs no investigation. The second read-back, before Design, is in [write-and-prove.md](write-and-prove.md#1-design).
+**Read-back.** Once the brief is filled, give the user a short account, from its Intent and Success criteria, of what they will see and do once the work lands: the screens, commands or outputs they meet and what each lets them do. Ask through `AskUserQuestion` one question with two options, "Matches", recommended, and "Not quite", ending the question with "or pick Other and tell me what differs". A note on "Not quite", or Other's text, is the correction; "Not quite" with neither is followed by one plain-chat question asking what differs, which ends the turn. Fold every correction into the brief before Investigate launches, since a misread caught here costs no investigation. The second read-back, before Design, is in [write-and-prove.md](write-and-prove.md#1-design).
 
 **Capture config.** When the repo has no `.claude/ui-capture.toml`, ask the user once, through `AskUserQuestion`, whether the project has a UI to capture: a web page, a QML or Quickshell window, or a terminal UI. Without the config the visual pass has nothing to run and no store check notices a UI milestone, so the answer has to be on record before Design cuts milestones. Put first the answer the repo suggests, yes when it holds web, QML or terminal-UI sources and no otherwise. Record the question before asking it, as Surface records an item (section 5), with `decision` opening `UI to capture:` so later steps find it in `tomlctl plan view --slug <slug> --for human`:
 
@@ -105,7 +117,7 @@ Otherwise run the fan-out check, `fanout-check.sh check` with the snapshot's arg
 
 | `status` | Meaning | Do |
 |---|---|---|
-| `ok` | The note is at the path asked for | Read it |
+| `ok` | The note is at the path asked for | Read its `Verdict:` line and its answer; read a finding record only when a decision rests on it |
 | `no-note` | The agent wrote nothing, or found a file already at the path | Check the path. A file there that predates the launch was not deleted: delete it and relaunch that lens. Nothing there: relaunch it once |
 | `no-return` | The agent returned nothing | Check the path for a note opening `Verdict:` and read it if present; otherwise relaunch it once |
 | `error` | The agent failed, and `error` says how | Read the error, then treat it as `no-return` |
@@ -115,7 +127,7 @@ When the index holds at least one entry and every one is `no-return`, none carry
 
 Recompute the pending lenses from `notes/` as above, never from the returned statuses alone: a lens is done by its note. The one relaunch is a launch with only the pending lenses, made when an answer still decides something; a lens that fails again stays an Unknown, carried into Design as an `agent-assumed` decision that says so.
 
-Read each note's verdict. Before a decision rests on a fact a note reports, read the source it anchors yourself: a note is where to look, not the evidence.
+Read each note verdict and answer first, never whole: the `Verdict:` line, then the note's answer, passing over its finding records and coverage line. Read a finding record of the note only when a decision rests on it, and before a decision rests on a fact a note reports, read the source it anchors yourself: a note is where to look, not the evidence.
 
 ## 3. The fan-out check
 
@@ -219,7 +231,7 @@ surfaced = true
 tomlctl plan decide --slug <slug> --ndjson <scratch>/surface.toml --new
 ```
 
-`binds` may name only paths that exist yet, since no task does; Write adds the task ids. Then put each item to the user through `AskUserQuestion`, one question per item, the default first among the options. Apply the answer with a row naming the printed id:
+`binds` may name only paths that exist yet, since no task does; Write adds the task ids. Then put each item to the user through `AskUserQuestion`, by the `v2-dialogue` rule, one question per item, the default first among the options and marked recommended, with a `preview` wherever the options differ in content. Apply the answer with a row naming the printed id:
 
 | Answer | Row |
 |---|---|
@@ -263,7 +275,7 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 
 Record the relaunch on the open row when it notifies, with `plan run finish --slug <slug> --step investigate --run-id <new runId> --outcome <outcome>`, then recompute the pending lenses from `notes/` as in section 2. An agent the relaunch reran meets its own earlier note and returns `no-note`; its note on disk still counts as done when it opens `Verdict:`.
 
-**Never abandon or relaunch an `implement:`, `reproduce:` or `visual:` run**: those belong to `/implement-v2`. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, never abandoned silently.
+**Never abandon or relaunch an `implement:`, `reproduce:` or `visual:` run**: those belong to `/implement-v2`. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
 
 **Otherwise abandon**, which is the only path for a `challenge` run and for any other run from another session:
 

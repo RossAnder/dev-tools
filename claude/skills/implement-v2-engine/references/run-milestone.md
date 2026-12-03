@@ -2,7 +2,7 @@
 
 The four steps from an invocation to a running milestone: pre-flight, picking the milestone, checking its premises, and launching its dispatchable tasks through the `implement-v2-milestone` Workflow. What happens when the run's notification arrives, from `plan run finish` to the milestone commit, is the engine's `references/drain.md`.
 
-`<slug>` is the flow, `<id>` the milestone being run and `<scratch>` the session scratchpad. Every scratch file below — the premise script and its capture, the launch output, the args file and any record file — goes in `<scratch>`, never under `.claude/`, where a Write is a protected-path write, and never under `docs/flows/<slug>/`, which is committed. Payloads for `tomlctl` are `.toml` record files staged there with the Write tool; no heredocs, no pipes out of `tomlctl`.
+`<slug>` is the flow, `<id>` the milestone being run and `<scratch>` the session scratchpad. `<runs>` is the flow's run directory, `.implement-v2-runs/<slug>` under the repository root, written as an absolute path: the root `git rev-parse --show-toplevel` prints, joined with it. It is git-ignored and kept until the flow completes, so a `/clear` or a scratchpad wipe loses none of it. What a later drain needs, the transcript-path file and the self-edit snapshot, goes in `<runs>`; every other scratch file below — the premise script and its capture, the launch output, the args file and any record file — goes in `<scratch>`, never under `.claude/`, where a Write is a protected-path write, and never under `docs/flows/<slug>/`, which is committed. Payloads for `tomlctl` are `.toml` record files staged there with the Write tool; no heredocs, no pipes out of `tomlctl`.
 
 ## 1. Pre-flight
 
@@ -243,21 +243,22 @@ The Workflow refuses the whole launch, starting no agent, when `slug`, `mileston
 
 ### Snapshot a self-edited engine
 
-A milestone whose rows edit this engine's own references would change the procedure under the drain that follows them. At the milestone's first launch in this invocation, before the Workflow call, resolve where the engine skill lives, following the config dir's link to its target:
+The rule for a milestone that edits an engine running it is the skill's, in [SKILL.md](../SKILL.md), section "Rules"; this is its procedure. At the milestone's first launch in this invocation, before the Workflow call, resolve where each v2 engine skill and the shared `v2-dialogue` skill live, following the config dir's links to their targets:
 
 ```bash
-cd "$(readlink -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/implement-v2-engine")" && git rev-parse --show-toplevel --show-prefix
+for s in implement-v2-engine plan-v2-engine review-v2-engine apply-v2-engine v2-dialogue; do d="$(readlink -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/$s")" && echo "$s $d" && git -C "$d" rev-parse --show-toplevel --show-prefix; done
 ```
 
-When the top level it prints is this repository's root and a `files` path of any task in `args.tasks` starts with the prefix it prints, copy the references into the scratchpad:
+Each skill prints its name and resolved directory, then the top level and prefix of the repository that holds it. A snapshot is taken when, for any of them, the top level is this repository's root and a `files` path of any task in `args.tasks` starts with its prefix, or is a folder entry the prefix lies beneath. Then copy whole directories, never a list of named files, so a reference added, split or renamed since this text was written is still covered: each engine's `references/` directory, for each engine that has one, and the `v2-dialogue` directory:
 
 ```bash
-cp -r <engine-dir>/references <scratch>/engine-<id>
+mkdir -p <runs>/engine-<id>/<skill> && cp -r <skill-dir>/references <runs>/engine-<id>/<skill>/
+mkdir -p <runs>/engine-<id> && cp -r <dialogue-dir> <runs>/engine-<id>/v2-dialogue
 ```
 
-`<engine-dir>` is the resolved directory. From then until this milestone's commit, drain from the snapshot: read [drain.md](drain.md), [gate.md](gate.md), [finish.md](finish.md), [visual.md](visual.md), [questions.md](questions.md), [requests.md](requests.md), [apply-rows.md](apply-rows.md), [report.md](report.md) and this file from `<scratch>/engine-<id>/`, never from the skill directory. A relaunch from the drain reuses that snapshot and never copies again, so every round of the milestone runs the text it started with. When the prefix names no launched path, or the engine resolves outside this repository, take no snapshot.
+`<skill>` and `<skill-dir>` are each engine's name and resolved directory, and `<dialogue-dir>` is the resolved `v2-dialogue` directory. From then until this milestone's commit, read every engine reference, this engine's and any other's, and every `v2-dialogue` reference from `<runs>/engine-<id>/`, never from the skill directories. A relaunch from the drain reuses that snapshot and never copies again, so every round of the milestone runs the text it started with. A later invocation that finds `<runs>/engine-<id>/` already there for a milestone with no commit reuses it too: the edits since it was taken are the milestone's own. When no prefix names a launched path, or every skill resolves outside this repository, take no snapshot.
 
-The snapshot covers the references only. Edits to the linked `SKILL.md` and agent bodies do not reach this session, as a probe on 2026-11-20 showed for a linked agent body: they take effect from the next session.
+The snapshot covers references only. An edited `SKILL.md` or agent body reaching this session through the config dir's links is not used by it, as probes showed for a linked agent body on 2026-11-20 and a linked `SKILL.md` on 2026-12-03: such an edit takes effect from the next session, so no `SKILL.md` is read from the snapshot.
 
 ### Launch and record
 
@@ -267,7 +268,7 @@ Workflow({name: "implement-v2-milestone", args: <the args object written above>}
 
 A launch result carrying `error` stops the engine: report it, and do not fall back to the Agent tool, which this engine never uses for workers. Otherwise, in the same turn:
 
-1. Keep the path on the `Transcript dir:` line of the launch result: write it with the Write tool to `<scratch>/implement-<id>-<round>-transcripts.txt`, beside the args. The drain's audit of what the workers ran reads that directory, and nothing else reports it: the Workflow's index does not carry it.
+1. Keep the path on the `Transcript dir:` line of the launch result: write it with the Write tool to `<runs>/transcripts-<runId>.txt`, `<runId>` being the result's run id. The drain's audit of what the workers ran reads that directory, and nothing else reports it: the Workflow's index does not carry it. Keyed on the run id rather than `<round>`, which restarts in each session, the file is found again by a drain in a later session, through the run id the lane check prints.
 2. Record the launch with the emitted `args_sha256`, `store_digest` and `digest_at`, read from `<scratch>/implement-<id>-<round>-launch.json`, the result's run id and the ids of `args.tasks`, comma-separated:
 
 ```bash
@@ -288,7 +289,7 @@ The Workflow runs a rolling pool, not waves: up to `max_parallel` workers at onc
 
 **A request mid-run.** A worker may instead send a message whose first line opens `REQUEST `, as `REQUEST <request-id> task <n>`: it posted a request for a file its task does not hold or a correction to its own spec, and is waiting on your ruling, not the user's. Rule it by [requests.md](requests.md), then end the turn and keep waiting. Rule every waiting request before opening a question's picker, which blocks every later turn until the user answers.
 
-The notification's result is an index, `{slug, milestone, tasks: [{id, status, note, error, deviations, handover, needs_files}], errors, script_version}`. A `needs_files` the Workflow refuses is emptied and its reason put in that entry's `error`. `needs_files` is empty unless the worker returned `failed` because its task cannot be done inside its `files`; it names the repo-relative paths the task would also need, none of which the worker edited, and its note gives one line per path saying why. The drain replan reads it to widen the task's `files`. An index whose `tasks` is empty and whose `errors` ends `no agent launched` is the Workflow refusing its args: a completed run, not a launch `error`. Close it as `errors`, report `errors`, and never relaunch the same args. Each entry's `status` is the worker's own (`done`, `failed`, `parked`) or one the Workflow sets:
+The notification's result is an index, `{slug, milestone, tasks: [{id, status, note, error, deviations, handover, needs_files}], errors, script_version, escalations}`. `escalations` is `[{task, text}]`, one per worker that returned a text for you outside its status, each cut to 300 characters, and sits last so a result cut short loses those texts before any task's status. The conversation sees at most 8,000 characters of a Workflow result: when the result says it was truncated, read the notification's output file with the Read tool for the whole index. Never write a script to parse a Workflow result, this one or any other; the index is read as it stands. A `needs_files` the Workflow refuses is emptied and its reason put in that entry's `error`. `needs_files` is empty unless the worker returned `failed` because its task cannot be done inside its `files`; it names the repo-relative paths the task would also need, none of which the worker edited, and its note gives one line per path saying why. The drain replan reads it to widen the task's `files`. An index whose `tasks` is empty and whose `errors` ends `no agent launched` is the Workflow refusing its args: a completed run, not a launch `error`. Close it as `errors`, report `errors`, and never relaunch the same args. Each entry's `status` is the worker's own (`done`, `failed`, `parked`) or one the Workflow sets:
 
 | `status` | Set by | Means |
 |---|---|---|
@@ -297,5 +298,7 @@ The notification's result is an index, `{slug, milestone, tasks: [{id, status, n
 | `error` | The Workflow | The worker threw, or returned `error` for a wrong root; its row may still read `in-progress` |
 | `no-return` | The Workflow | The worker returned nothing; its row may still read `in-progress` |
 | `mismatch` | The Workflow | The worker returned another task's id |
+
+**A worker agent type not loaded.** When the runtime cannot find a worker's agent type, every task of the launch would fail alike, so the Workflow starts no task after the first such failure: that task's entry is `error`, the tasks in flight drain and return as usual, every unstarted task is `blocked`, and `errors` holds one line opening `task <n>: worker agent type not loaded:`. That is one launch failure, not a failure of the tasks: the drain closes the run, drains what the workers in flight returned, and relaunches nothing, by [drain.md](drain.md), step 2. The carrier's pre-flight should have caught the missing type; the fix is the link script and a new session, both the user's.
 
 Reading the index, the notes, the drift and the replan is the drain's, in `drain.md`.

@@ -16,6 +16,7 @@ export const meta = {
 const SCRIPT_VERSION = '2'
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+const ESCALATION_CHARS = 300
 
 // An agent that wrote nothing returns `note` as an empty string.
 const RETURN_SCHEMA = {
@@ -24,6 +25,7 @@ const RETURN_SCHEMA = {
     unactionable: { type: 'integer', minimum: 0 },
     false_premises: { type: 'integer', minimum: 0 },
     note: { type: 'string' },
+    escalate: { type: 'string' },
   },
   required: ['unactionable', 'false_premises', 'note'],
   additionalProperties: false,
@@ -31,9 +33,10 @@ const RETURN_SCHEMA = {
 
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
+const escalations = []
 
 const a = args || {}
-const index = (reads) => ({ slug: a.slug || null, reads, errors, script_version: SCRIPT_VERSION })
+const index = (reads) => ({ slug: a.slug || null, reads, errors, script_version: SCRIPT_VERSION, escalations })
 
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
@@ -131,5 +134,12 @@ const returns = await parallel(a.milestones.map((m) => () => caught(() => agent(
   label: `milestone ${m.id}`,
   phase: 'Cold read',
 }))))
+
+a.milestones.forEach((m, i) => {
+  const text = returns[i] && returns[i].escalate
+  if (typeof text !== 'string' || !text) return
+  log(`milestone ${m.id} escalated: ${text}`)
+  escalations.push({ milestone: m.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
+})
 
 return index(a.milestones.map((m, i) => toEntry(m, returns[i])))

@@ -7,13 +7,15 @@ description: "Orchestrator contract for authoring a v2 plan — the role rules, 
 
 This is the orchestrator's half of authoring a v2 plan. The `/plan-v2` carrier checks the session can run it and then invokes this skill; everything from reading the arguments to the approved commit is here and in its references. The agents' half is their own frontmatter and shared blocks: you give each one an assignment, never a restatement of its method.
 
+**Load the `v2-dialogue` skill first.** Invoke it before the first question or report to the user, unless the carrier's pre-flight already did. It is the rule for every question this engine asks and every report it gives: a pick among known alternatives goes through `AskUserQuestion`, an open question goes to plain chat and ends the turn, and the picked label is the reason a record needs. Where this skill or a reference differs from it on how to ask or how to report, it wins.
+
 A v2 plan has no plan document. It lives in `docs/flows/<slug>/` (the brief, `design/` and the agents' notes, all committed) and in `.claude/flows/<slug>/` (`plan.toml` and `tasks.toml`, written only through `tomlctl` verbs). `tomlctl plan stage` computes where it stands from those files alone.
 
 ## Your role
 
 You hold the intent, tools hold the code facts, and fresh agents hold no assumptions. So:
 
-- **You own the dialogue and every gate.** A Workflow has no user hook and a subagent has no `AskUserQuestion`, so every question to the user comes from this conversation. Ask every ambiguous call that is hard to unwind or is a compromise the user has not made, at any level from the plan's direction to one task's specifics, taste and UX included, whether or not the plan's structure changes; settle by reading what reading can settle. A question an answer opens is asked, never assumed. Aim to build better than the user would specify, while keeping what lands consistent with what they expect.
+- **You own the dialogue and every gate.** A Workflow has no user hook and a subagent has no `AskUserQuestion`, so every question to the user comes from this conversation, shaped by the `v2-dialogue` rule. Ask every ambiguous call that is hard to unwind or is a compromise the user has not made, at any level from the plan's direction to one task's specifics, taste and UX included, whether or not the plan's structure changes; settle by reading what reading can settle. A question an answer opens is asked, never assumed. Aim to build better than the user would specify, while keeping what lands consistent with what they expect.
 - **You own every record.** Decisions, contracts, milestones and task rows are yours to write, never delegated, and an agent's note is never applied without your reading the code it cites.
 - **You read source yourself** for any fact a decision rests on. A note is where to look, not the evidence, which is why this engine has no vet pass.
 - **Intent is frozen in the brief.** Its Intent and Success criteria, a task's `outcome` and an `accept` entry's `behaviour` change only with the user's say-so. Tasks may change freely; that change is audited, not forbidden.
@@ -98,14 +100,14 @@ Resume at the earliest step in the step table whose run step has neither a `fini
 tomlctl flow list --status draft
 ```
 
-Keep the rows whose `plan_path` is under `docs/flows/`, and offer them through `AskUserQuestion`, freshest `updated` first, with starting a new plan as the last option. With arguments that name new work, go to Open.
+Keep the rows whose `plan_path` is under `docs/flows/`, and offer them through `AskUserQuestion`, freshest `updated` first, at most four, ending the question with "or pick Other and tell me the new work to plan". Starting a new plan is not an option, since it needs the user to say what the work is: Other's text is that work, and goes to Open as the discussion. With no draft to offer, ask in plain chat what to plan and end the turn. With arguments that name new work, go to Open.
 
 **The open-run rule.** `plan stage` lists each run still open in `open_runs`, and `next` reads `relaunch step <s> or plan run abandon --step <s> --reason <why>` until every one is closed. Settle each before anything else:
 
 - **A run still live in this session**, its notification not yet arrived, is not re-entry. Wait for the notification, or stop it with `TaskStop` and the launch's `taskId`. Never abandon and relaunch over a live run.
 - **Relaunch** an `investigate` or `cold-read` run with `Workflow({name, args, resumeFromRunId})` only when all three hold: the open row's `session` is this session's `CLAUDE_CODE_SESSION_ID`; the args file in `<scratch>` still hashes to the open row's `args_hash`, since the runtime does not hold the args and the store holds only that hash; and nothing a prompt points at has changed since launch, HEAD included, against the `head-before.txt` that launch's fan-out snapshot wrote and by a fan-out check against that snapshot. A relaunch returns the cached result of every agent whose prompt is unchanged, even when a file that prompt points at has changed, and a changed prompt reruns that agent and every one after it, so an edited relaunch buys nothing over a fresh launch.
 - **A `review` run** is never relaunched and never abandoned by this rule: the review store holds what it reached, so resume it from the store by the `review-v2-engine` skill's `references/plan-flow.md` section 13, which also says when the user's dropping the review abandons the row.
-- **An `implement:`, `reproduce:` or `visual:` run** belongs to `/implement-v2`: never abandon or relaunch it. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, never abandoned silently.
+- **An `implement:`, `reproduce:` or `visual:` run** belongs to `/implement-v2`: never abandon or relaunch it. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
 - **Otherwise abandon** with `tomlctl plan run abandon --slug <slug> --step <s> --reason '<why>'`, recompute what is pending from the brief's Unknowns and `notes/`, and launch afresh. A `challenge` run, and any `investigate` or `cold-read` run from another session, is always abandoned.
 
 The detail, and what "nothing changed" means for each step, is in [open-and-challenge.md](references/open-and-challenge.md), section "Open runs on re-entry", for `investigate` and `challenge`, and in [write-and-prove.md](references/write-and-prove.md), the cold-read "Relaunch" rule, for `cold-read`.

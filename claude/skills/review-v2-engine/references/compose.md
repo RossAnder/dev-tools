@@ -84,7 +84,7 @@ A probe is a question the change raises that no catalogue lens owns. Add a `prob
 
 The depth's cell ceiling counts every wave, repeat cells included; plan-executor cells sit outside it. `review plan --ndjson` refuses a wave whose cells would pass the ceiling, writes nothing and names the numbers. Edits that add cells must stay within it: drop a candidate-tier cell, merge slivers, or cut a repeat pass first. Never drop a floor lens to make room; floor lenses run on every run of their family.
 
-To go over the ceiling, ask the user with `AskUserQuestion`; never otherwise. Stage their answer, quoted, with the Write tool as a reason file under `<run-dir>/payloads/`, then append with it:
+To go over the ceiling, ask the user with `AskUserQuestion`, by the `v2-dialogue` skill's question rule; never otherwise. Offer "Go over the ceiling" with the numbers and why the change needs the extra cells in its description, and "Stay within it" as the leave-it option, the recommended one first. On "Go over the ceiling", stage the reason with the Write tool as a reason file under `<run-dir>/payloads/`: that description, or the user's note when they wrote one, never a second ask. Then append with it:
 
 ```bash
 tomlctl review plan --run <run> --slug <slug> --ndjson <run-dir>/payloads/cells-w<n>.ndjson --over-ceiling-file <run-dir>/payloads/over-ceiling-w<n>.md
@@ -102,9 +102,9 @@ Recompute the estimate for the edited map with the proposal's formula: cells, pl
 
 ## 5. Confirm at deep
 
-At `deep` only, show the user the composed map before writing it: one line per cell (id-to-be, slice, concerns, agent), the expected agent count and its justification, and the waivers you intend. Ask with `AskUserQuestion` whether to launch as composed or to adjust. Apply any adjustment and show the map again.
+At `deep` only, show the user the composed map before writing it: one line per cell (id-to-be, slice, concerns, agent), the expected agent count and its justification, and the waivers you intend. Ask with `AskUserQuestion`, by the `v2-dialogue` skill's question rule: "Launch as composed (Recommended)", with the map as its `preview`, and "Leave it", ending the question "or pick Other and tell me what to adjust". On an adjustment given under Other, apply it and ask again over the new map. "Leave it" writes no map and launches nothing: the run stays open, and the close names it as not launched.
 
-An empty answer (a headless session) launches the map as composed; the user chose `deep` for this run, and the close summary records that the map was not confirmed. At `quick` and `standard`, state the map in one line per cell and launch without asking.
+An empty answer (a headless session, or one auto-resolved on inactivity) launches the map as composed, the one exception to the `v2-dialogue` rule that never answers for the user, because the user chose `deep` for this run; the close summary records that the map was not confirmed. At `quick` and `standard`, state the map in one line per cell and launch without asking.
 
 ## 6. Writing the map and the waivers
 

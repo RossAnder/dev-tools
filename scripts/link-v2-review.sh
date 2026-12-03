@@ -48,6 +48,7 @@ skills/plan-v2-engine
 skills/implement-v2-engine
 skills/apply-v2-engine
 skills/ui-capture
+skills/v2-dialogue
 workflows/review-v2.js
 workflows/plan-v2-review.js
 workflows/plan-v2-investigate.js

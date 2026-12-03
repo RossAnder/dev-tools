@@ -15,8 +15,16 @@ export const meta = {
 // inspector returned nothing, `error` when it threw or returned a malformed
 // object, and `missing` when its return left the state out; `verdict` is null
 // unless `ok`. Nothing is retried; the engine decides what runs again.
-const SCRIPT_VERSION = '1'
+// A defect's location and detail are cut to fixed lengths ending in CUT_MARK,
+// the full text staying in the inspector's note, so a twelve-state index stays
+// well under the 8,000-character result limit. `escalations` come last, each
+// capped, so a truncated result loses those texts first.
+const SCRIPT_VERSION = '2'
 const GROUP_SIZE = 4
+const LOCATION_CHARS = 80
+const DETAIL_CHARS = 160
+const ESCALATION_CHARS = 300
+const CUT_MARK = ' [cut; see note]'
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 // A state name becomes a capture file name and an `--only` value.
@@ -52,6 +60,7 @@ const RETURN_SCHEMA = {
         additionalProperties: false,
       },
     },
+    escalate: { type: 'string' },
   },
   required: ['states'],
   additionalProperties: false,
@@ -59,9 +68,16 @@ const RETURN_SCHEMA = {
 
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
+const escalations = []
 
 const a = args || {}
-const index = (states) => ({ states, errors, script_version: SCRIPT_VERSION })
+const index = (states) => ({ states, errors, script_version: SCRIPT_VERSION, escalations })
+
+const cap = (text, max) => (text.length > max ? text.slice(0, max - CUT_MARK.length) + CUT_MARK : text)
+// A defect the schema let through malformed is passed on as it came.
+const capDefect = (d) => (isObject(d) && typeof d.location === 'string' && typeof d.detail === 'string'
+  ? { ...d, location: cap(d.location, LOCATION_CHARS), detail: cap(d.detail, DETAIL_CHARS) }
+  : d)
 
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
@@ -211,6 +227,10 @@ const toEntries = (group, n, ret) => {
     fail(`${label}: inspector returned nothing`)
     return group.map((u) => entry(u, 'no-return', {}))
   }
+  if (typeof ret.escalate === 'string' && ret.escalate) {
+    log(`${label} escalated: ${ret.escalate}`)
+    escalations.push({ note: expected, text: cap(ret.escalate, ESCALATION_CHARS) })
+  }
   if (!Array.isArray(ret.states)) {
     const error = 'returned no states array'
     fail(`${label}: inspector ${error}`)
@@ -236,7 +256,7 @@ const toEntries = (group, n, ret) => {
       fail(`state ${u.state}: inspector ${error}`)
       return entry(u, 'error', { error })
     }
-    const fields = { verdict: s.verdict, defects: s.defects }
+    const fields = { verdict: s.verdict, defects: s.defects.map(capDefect) }
     if (typeof s.note !== 'string' || !s.note) {
       const error = 'wrote no note'
       fail(`state ${u.state}: inspector ${error}`)

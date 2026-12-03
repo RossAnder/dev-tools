@@ -66,16 +66,17 @@ tomlctl review report --run <run> --slug <slug> --out <run-dir>/report.md
 
 It prints the path and a counts line. Do not read the report back; it is for the user.
 
-**What to present.** In one message, in this order:
+**What to present.** One message in the report shape of the `v2-dialogue` skill, then the triage pickers below, back to back. Ids go only as trailing references in parentheses, and no store field, verb or tier is named in the prose.
 
-1. the counts line;
-2. the blocked findings, grouped by `blocked_on` in the order of the handling below, each by id, summary and what it lacks (its `blocked_*` detail), with the handling its group gets;
-3. the deferred proposals, each with its age, the overdue ones marked as needing a disposition before the run can close;
-4. contested findings, with your audit outcome for each;
-5. the advisory list from the digest, each item with your recommendation and a one-line reason;
-6. the run's open escalations, each by id (`<cell>:<n>`) and text, from the digest or the report, with whether you recommend fixing it;
-7. the report path;
-8. the disposition grammar below, and what happens to anything the user leaves untriaged.
+1. **The opener.** One line saying what the run found, in the user's terms (how many changes it would make, how many it settled on its own), then what the user must do: a numbered list naming the picks below, or "Nothing." when there is nothing to pick.
+2. **Built.** The standing defects and cleanup, grouped by what they would change (a file, a behaviour, a plan record), each by its summary with its id trailing. These are the findings offered for apply.
+3. **Needs you.** Each item the pickers will ask about, one line each:
+   - the blocked findings, grouped by what they lack in the order of the handling below, each by summary and what it lacks (its `blocked_*` detail), with the handling its group gets;
+   - the deferred proposals, each with its age, the overdue ones marked as needing a disposition before the run can close;
+   - the advisory items from the digest, each with your recommendation and a one-line reason;
+   - the run's open escalations, each by its text with its id (`<cell>:<n>`) trailing, from the digest or the report, with whether you recommend fixing it.
+4. **Decided for you.** The findings the run settled without the user: the refuted ones in a count, and each contested finding with your audit outcome, saying how to reverse it (reopen it by picking Other).
+5. **For the record.** The counts line, the report path, and what happens to anything the user leaves untriaged (stage 8 parks untriaged advisory).
 
 Read the blocked findings from the store rather than the run, since a block an earlier run left open is still the user's to answer:
 
@@ -87,7 +88,7 @@ Read the deferred proposals from the final digest's `proposals`: each row carrie
 
 **Blocked findings.** A blocked finding cannot be fixed as written; what happens to it depends on what it lacks. Every route below is the user's to take: you never answer a decision, pick the `plan` route, park a blocked finding or send it to the backlog on your own recommendation.
 
-- **`decision`** — ask every decision finding together, in one `AskUserQuestion` round after the presentation: one question per finding, up to four questions per call, the calls back to back, each naming the finding's summary and what it lacks and offering its `blocked_options` as the choices (with more than four options, name them all in the question and take the answer as text). Stage each answer — the chosen option's text and anything the user added, at most 800 characters — in `<run-dir>/payloads/answer-<id>.md`, and record it:
+- **`decision`** — ask every decision finding together, in the pickers after the presentation: one question per finding, up to four questions per call, the calls back to back, each naming the finding's summary and what it lacks and offering its `blocked_options` as the options, your recommendation first, with a `preview` of what each option would change when they differ in content, and "Leave it blocked" as the leave-it option while the call has room for it. A finding with more than four `blocked_options` is asked in plain chat instead, one per turn, quoting every option, and the pick is recorded as the option's text. Stage each answer — the picked option's text, or the user's note when they wrote one, at most 800 characters — in `<run-dir>/payloads/answer-<id>.md`, and record it:
 
   ```bash
   tomlctl review triage F2 --slug <slug> --answer-file <run-dir>/payloads/answer-F2.md --expect-status open
@@ -109,13 +110,24 @@ Read the deferred proposals from the final digest's `proposals`: each row carrie
 
 A `challenge` item names the decision it challenges; recommend parking it unless the rationale carries evidence the decision did not have.
 
-**The gate.** Dispositions are the user's. Present them and wait for the answer: an instruction to proceed autonomously, or not to ask questions, does not cover this step, because a disposition decides what is applied, sent to the backlog or dropped. Ask with `AskUserQuestion` or end the turn on the presentation. An empty answer (a headless session) takes no disposition: stage 8 parks the untriaged advisory, records no decision answer, leaves every blocked finding as it is, hands nothing to apply, and the close summary says triage is pending. When a deferred proposal is overdue, the run cannot finish without a disposition: leave it open, skip stage 8's step 5, and name the overdue ids in the close summary as what the next session must answer.
+**The pickers.** Ask the triage through `AskUserQuestion`, by the `v2-dialogue` skill's question rule: up to four questions per call, the calls back to back right after the presentation, each option's label short and its description carrying the reason you would stage for it, so the pick is the reason and no reason is asked for a second time. The staged reason is the picked label, or its description when the reason sits there, or the user's note when they wrote one. Ask, in this order:
 
-### The grammar
+1. **Apply.** One question over the findings offered for apply under Built: "Apply all offered (Recommended)", "Apply the defects only" when the run has both defects and cleanup, and "Leave them for now", ending "or pick Other and name the ids". Settle-task findings blocked on `evidence` count as offered. Ask it after the decision questions when any decision finding could become fixable.
+2. **Decision findings**, one question each, as the handling above says.
+3. **Deferred proposals**, one question each: "Accept the fix" with a `preview` of the proposal's fix, "Refute it" with the proposal's own citation in its description, and "Leave it for now", the recommended one first. An overdue proposal's leave-it keeps the run open, as the gate below says.
+4. **Advisory**, one question each: "Park it", "Send to backlog", "Convert to a fix" and "Dismiss it", your recommendation first and only the ones that apply to the item, each description the one-line reason for that disposition, and a `preview` of the edit or fix for convert. When more than four items are recommended for parking, ask them as one question instead, "Park all N (Recommended)" against "Decide each", and ask each item only on "Decide each".
+5. **Escalations**, one question each: "Fix it", "Capture to backlog" and "Leave it", your recommendation first.
+6. **Design-blocked findings**, one question each: "Plan it with /plan-v2" and "Leave it blocked".
 
-Each user instruction maps to `review triage` calls, or `review settle` for a deferred proposal. `--expect-status` is the status the row had when you presented it (`open` for an untriaged row; the row's current status for a `reopen`); a row that moved in the meantime lands under `skipped_stale` and is reported back rather than forced.
+Contested and refuted findings are not asked; the user reopens one by picking Other on any question and saying so. A reopen, an `addressed` hand fix, or any disposition the user writes under Other maps to its calls through the table below.
 
-| User says | Calls |
+**The gate.** Dispositions are the user's. Ask the pickers and wait for the answers: an instruction to proceed autonomously, or not to ask questions, does not cover this step, because a disposition decides what is applied, sent to the backlog or dropped. A dismissed or empty answer (a headless session, or one auto-resolved on inactivity) takes no disposition: stage 8 parks the untriaged advisory, records no decision answer and no apply pick, leaves every blocked finding as it is, hands nothing to apply, and the close summary says triage is pending. When a deferred proposal is overdue, the run cannot finish without a disposition: leave it open, skip stage 8's step 5, and name the overdue ids in the close summary as what the next session must answer.
+
+### The mapping
+
+This table is the orchestrator's own, mapping each pick, or a disposition the user wrote under Other, to `review triage` calls, or `review settle` for a deferred proposal. It is never shown to the user. `<reason>` is the staged reason the pickers above define. `--expect-status` is the status the row had when you presented it (`open` for an untriaged row; the row's current status for a `reopen`); a row that moved in the meantime lands under `skipped_stale` and is reported back rather than forced.
+
+| Pick | Calls |
 |---|---|
 | `dismiss F3 — <reason>` | stage `<reason>`; `review triage F3 --dismiss-file <path> --expect-status open` |
 | `defer F3 — <reason> — <trigger>` | stage both; `review triage F3 --defer-file <reason path> --trigger-file <trigger path> --expect-status open` |
@@ -123,13 +135,13 @@ Each user instruction maps to `review triage` calls, or `review settle` for a de
 | `park F7 — <reason>` | stage `<reason>`; `review triage F7 --park-file <path> --expect-status open` |
 | `backlog F7,F9` | stage 8's backlog hand-off, then one `review triage <id> --backlog-ref <B-id> --expect-status open` per id |
 | `convert F8` | write the replacement row (below); `review triage F8 --convert cleanup\|defect --ndjson <path> --expect-status open` |
-| `fix C52:1` | an escalation the user wants fixed: write the finding row the escalation text supports (a defect or cleanup with `blocked_on` `evidence` and `blocked_missing` the escalation's why) to `<run-dir>/payloads/escalation-C52-1.ndjson`; `review escalation fix C52:1 --ndjson <path>`; then verify the minted finding with the one-row dispatch of `agent-waves.md` before handing it to apply |
+| `fix C52:1` | an escalation the user picked "Fix it" for: write the finding row the escalation text supports (a defect or cleanup with `blocked_on` `evidence` and `blocked_missing` the escalation's why) to `<run-dir>/payloads/escalation-C52-1.ndjson`; `review escalation fix C52:1 --ndjson <path>`; then verify the minted finding with the one-row dispatch of `agent-waves.md` before handing it to apply |
 | `addressed F4 — <what changed>` | plan family only, for a finding the author fixed by hand: stage `<what changed>`; `review triage F4 --addressed-file <path> --expect-status open`, adding `--targets <targets>` when the hand edit changed records other than the finding's own `target`. The row becomes `resolved` with its `addressed` targets, which the re-check covers; `--addressed <text>` is the inline twin, never used for user prose |
 | `answer F2 — <answer>` | stage `<answer>`; `review triage F2 --answer-file <path> --expect-status open`, for a finding blocked on `decision` |
 | `accept F6 — <fix>` | stage `<fix>`; `review settle F6 --accept --tier user --fix-file <path>`, for a deferred proposal |
 | `refute F6 — <citation>` | `review settle F6 --refute --citation '<file:line>'`, for a deferred proposal |
 | `plan F5` | stage 8's plan hand-off names `/plan-v2` for the finding blocked on `design`; no `review triage` call |
-| `apply F1,F4` / `apply all` | stage 8's apply hand-off; no `review triage` call |
+| `apply F1,F4` / `apply all` | stage 8's step 3: `review triage F1,F4 --picks --run <run>`, one call per run the picks belong to, `apply all` expanded to the ids offered for apply; then step 4's hand-off |
 
 Every call takes the store flag. Several ids sharing one disposition and one reason go in one call (`review triage F3,F4 --dismiss-file …`); a `backlog-ref` is per id, because each pick gets its own backlog item.
 
@@ -153,7 +165,7 @@ In this order.
 tomlctl review triage <ids, comma-separated> --slug <slug> --park-file <run-dir>/payloads/park-untriaged.md --expect-status open
 ```
 
-**2. Backlog and plan picks.** Only for ids the user named under `backlog` or `plan`; the orchestrator never sends an item to the backlog or to planning on its own recommendation.
+**2. Backlog and plan picks.** Only for ids the user picked for the backlog or for planning, and escalations picked "Capture to backlog"; the orchestrator never sends an item to the backlog or to planning on its own recommendation.
 
 A `plan` pick writes nothing. Name `/plan-v2` with the finding as the work to plan: `/plan-v2 <finding summary> — planned from tomlctl review show <id> --slug <slug> --for implementer` (or `--scope <scope>`), so the plan's brief reads the finding and its `blocked_contract` from the store. Do not start it; the user runs it. The finding stays `open` and blocked on `design`, and shows in the next run's opening listing until the planned work resolves it.
 
@@ -165,16 +177,22 @@ tomlctl review show <ids, comma-separated> --slug <slug> --for backlog
 
 Run the skill's check-then-add gate per row. Record each minted or matched backlog id with `review triage <id> --backlog-ref <B-id> --expect-status open`. A row the gate reports as a duplicate of an existing item takes that item's id; a row the gate refuses to mint is reported back to the user and stays parked.
 
-**3. Apply picks.** Nothing is written at this step; `/apply-v2` reads the selection from the store when the user runs it. Keep the ids the user named under `apply`, exactly as named, for step 4. Which findings schedule, settle, hold back or are refused is the schedule rule's, owned by `tomlctl review schedule` in the `tomlctl` skill's `references/review-apply.md`; do not restate it. Before naming the picks, preview them with the verb itself, which writes nothing and needs no flow or checkpoint:
+**3. Apply picks.** Record the user's apply picks on the run, where `/apply-v2` reads them when the user runs it with no ids. "Apply all offered" expands to the explicit ids the triage offered for apply, "Apply the defects only" to the offered defects, and an Other answer to the ids it names; record those ids, never the words. The picks are recorded per run, a finding belonging to its own `run` and to each run in its `seen_in`: every pick this run holds goes under this run, and each other pick under the newest run that holds it, one call per run with that run named:
+
+```bash
+tomlctl review triage F1,F4 --slug <slug> --picks --run <run>
+```
+
+Each call replaces that run's earlier picks. A pick outside the named run is refused, naming its runs; move it to the run the refusal names. Leave-it, a dismissed question and an empty answer record nothing. Keep the recorded ids, and the runs they went to, for step 4. Which findings schedule, settle, hold back or are refused is the schedule rule's, owned by `tomlctl review schedule` in the `tomlctl` skill's `references/review-apply.md`; do not restate it. Before naming the picks, preview them with the verb itself, which writes nothing and needs no flow or checkpoint:
 
 ```bash
 tomlctl review schedule <picked-ids> --slug <slug> --dry-run
 tomlctl review schedule --all --slug <slug> --dry-run
 ```
 
-Use `--scope <scope>` in place of `--slug <slug>` for a flow-less store, and the second form for `apply all`. Report its `refused` and `held` rows with their reasons, and its `settle` rows as settle tasks rather than fixes, so the user is not surprised when `/apply-v2` runs. A decision answered at this triage is no longer blocked, so run the preview after recording the answers.
+Use `--scope <scope>` in place of `--slug <slug>` for a flow-less store, and the second form only when the user asked under Other for the whole store. Report its `refused` and `held` rows with their reasons, and its `settle` rows as settle tasks rather than fixes, so the user is not surprised when `/apply-v2` runs. A decision answered at this triage is no longer blocked, so run the preview after recording the answers.
 
-`apply all` is not scoped to this run or this family: it takes the store's open code and perf findings alike, earlier runs' included, so a `/review-v2` and an `/optimise-v2` run on the same store share one selection. List the open defects and cleanup before naming it, show the user that whole list, and when the user meant only this run's findings, offer those ids explicitly instead:
+`--all` is not scoped to this run or this family: it takes the store's open code and perf findings alike, earlier runs' included, so a `/review-v2` and an `/optimise-v2` run on the same store share one selection. It is never what "Apply all offered" means, and it records no picks. When the user asks under Other for every open finding in the store, list the open defects and cleanup, show the user that whole list, and name `--all` only once they confirm it:
 
 ```bash
 tomlctl review list --slug <slug> --status open --kind defect
@@ -185,7 +203,7 @@ Glimpse does not read the v2 store. A picked finding shows there once `/apply-v2
 
 The plan family never hands off to apply: its eligible findings go through the carrier's merge offer instead, which takes this step's place. In flow mode, on a v2 flow, `plan-flow.md`'s tiered apply through `review apply` takes it instead, with its re-probes and re-check run; `plan-flow.md` then owns the rest of the close. Every status write the merge makes — resolving the merged findings, dismissing the ones a Discard drops — lands before step 5. `review run finish` refuses while an id is unverified, so finish after those writes, never before.
 
-**4. Apply hand-off.** Name `/apply-v2` with the store and the user's picks: `/apply-v2 <slug> F1,F4` for a flow-bound store, `/apply-v2 --scope <scope> F1,F4` for a flow-less one, and `--all` in place of the ids for `apply all`. Name only ids the user picked, never ones you recommended. Do not start it; the user runs it. `/apply-v2` stops at its dirty-files check while a file a fix would edit holds uncommitted edits, which is every such file when the review covered uncommitted work. Run `git status --porcelain -- <paths>` over the `files` of the `tasks` rows step 3's preview printed, and when it prints a path, say beside the command that those paths must be committed first. It schedules the picks as fix tasks in a v2 flow — the reviewed flow when its plan is approved, a new flow for a flow-less store — and a finding is `resolved` only once its fix task passes the milestone's gates and is committed. A store bound to a v1 flow has no path through `/apply-v2`, which refuses it at its first step and names the route that applies it; say so when the bound flow has no `.claude/flows/<slug>/plan.toml`.
+**4. Apply hand-off.** Name `/apply-v2` with the store. With no ids and no `--all` it applies the newest triaged run's picks, so when step 3 recorded every pick under this run, name it bare: `/apply-v2 <slug>` for a flow-bound store, `/apply-v2 --scope <scope>` for a flow-less one. When the picks span runs, name the explicit ids instead, `/apply-v2 <slug> F1,F4` or `/apply-v2 --scope <scope> F1,F4`, since a bare run reads only the newest run's picks; and `--all` in place of the ids only when the user confirmed the whole store. Name only ids the user picked, never ones you recommended. Do not start it; the user runs it. `/apply-v2` stops at its dirty-files check while a file a fix would edit holds uncommitted edits, which is every such file when the review covered uncommitted work. Run `git status --porcelain -- <paths>` over the `files` of the `tasks` rows step 3's preview printed, and when it prints a path, say beside the command that those paths must be committed first. It schedules the picks as fix tasks in a v2 flow — the reviewed flow when its plan is approved, a new flow for a flow-less store — and a finding is `resolved` only once its fix task passes the milestone's gates and is committed. A store bound to a v1 flow has no path through `/apply-v2`, which refuses it at its first step and names the route that applies it; say so when the bound flow has no `.claude/flows/<slug>/plan.toml`.
 
 **5. Finish the run.** Record the run's agent total first, as the engine's stage 4 defines it, so it includes any verifier dispatched after a convert:
 
@@ -198,6 +216,13 @@ It stamps `finished` and computes `counts`. It refuses while any finding is `unv
 
 **6. Refresh the report.** Re-run `review report --out` to the same path so the file carries the dispositions and counts.
 
-**7. Close summary.** Print the run id, the report path, the counts line, what was handed to apply (the `/apply-v2` command named, with its ids or `--all`, and any pick you said the schedule rule will refuse), the escalations fixed with their finding ids (the open ones are offered as backlog captures as before), the backlog ids, any `skipped_stale` rows, the decision answers recorded, any `plan` picks with the `/plan-v2` command named, the deferred proposals given a disposition and any still overdue, a substrate fallback if one happened, and `triage pending` when the user's answer was empty.
+**7. Close summary.** Print it in the `v2-dialogue` skill's report shape, ids only as trailing references and no store field, verb or tier named in the prose:
 
-Then list each unhandled escalation: every entry of a wave index's `escalations` that you did not turn into a follow-up cell — out of budget, or anchored outside the scope and not a `ripple` row — by cell and text, each offered as a backlog capture. Capture only the ones the user accepts, through `backlog-capture`'s check-then-add gate as in step 2; the rest are dropped with the run.
+1. **The opener.** One line saying what the triage settled, then what the user must do: "Nothing." or a numbered list — run the `/apply-v2` command, commit the paths step 4 named first, answer what is still pending.
+2. **Built.** What the triage recorded, in the user's terms: the findings picked for apply, the decisions answered, the deferred proposals accepted or refuted, the escalations turned into findings, and what went to the backlog.
+3. **Needs you.** The `/apply-v2` command and any pick the schedule rule will refuse, with why; the `/plan-v2` command for each plan pick; the overdue proposals still to answer; and, when the answers were dismissed or empty, that triage is pending.
+4. **Decided for you.** The untriaged advisory parked at this close, audit overturns, a deep map launched without confirmation, and a substrate fallback if one happened, each with how to reverse it.
+5. **Next.** The one command to run next.
+6. **For the record.** The run id, the report path, the counts line, the backlog ids, and any `skipped_stale` rows.
+
+Then ask about each unhandled escalation: every entry of a wave index's `escalations` that you did not turn into a follow-up cell and the triage did not ask about — out of budget, or anchored outside the scope and not a `ripple` row — named by its text with cell trailing. Ask them as one question, "Capture them to backlog" against "Drop them", ending "or pick Other and name the ones to keep". Capture only the ones the user picks, through `backlog-capture`'s check-then-add gate as in step 2; the rest are dropped with the run.

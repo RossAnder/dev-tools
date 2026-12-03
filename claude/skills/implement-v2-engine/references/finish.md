@@ -51,7 +51,7 @@ A handover proposed in the note but empty in the index, or the other way round, 
 
 ## 10. Commit
 
-Run this when the gate has passed, when the user accepted its last round (a `[[gate_accept]]` row of kind `accept` for the milestone and that round, by [gate.md](gate.md), step 7's "Past the last round"; a `base` row alone never counts), or when the milestone has no gate, and, for a milestone with `ui_states`, once its visual pass has passed or the user accepted its failed last round, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report prints it under `gate:` ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
+Run this when the gate has passed, when the user accepted its last round (a `[[gate_accept]]` row of kind `accept` for the milestone and that round, by [gate.md](gate.md), step 7's "Past the last round"; a `base` row alone never counts), or when the milestone has no gate, and, for a milestone with `ui_states`, once its visual pass has passed or the user accepted the failure of its last round, round 2, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report records it as a `gate` entry, printed under For the record ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
 
 **Stage exactly the milestone's work.** The list holds every changed path, deletions included, that an entry in the `files` of a row of the milestone owns, wherever it lives, under the flow's own directories too; a folder entry owns every file beneath it. Read the whole result once before staging:
 
@@ -61,7 +61,7 @@ tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work
 
 - `untracked_by_folder`: untracked paths that reached the list only through a folder entry, such as a stray `.env` or a scratch file. Look at each: one that is the work's own output is staged with the rest; any other stays out of the commit, its line removed from the path file below, and the report says so with one `reconcile` line per path, `needs_person` left out.
 - `unmatched`: row files that match no changed path and no ignore rule. Nothing to stage: the row named a file it left unchanged, or one an earlier commit already holds.
-- `ignored`: `{path, rule}` for each row file the repository's ignore rules hide. Stage none of them and never `git add -f`: the ignore rules are the repository's. The report's record call builds one `reconcile` line per path itself ([report.md](report.md)), so the user can add an exception or accept that the file stays local.
+- `ignored`: `{path, rule}` for each row file the repository's ignore rules hide. Stage none of them and never `git add -f`: the ignore rules are the repository's. The report's record call builds one `reconcile` line per path itself ([report.md](report.md)), unless `tomlctl.flowStoresTracked` is true, so the user can add an exception or accept that the file stays local.
 
 Then write the list to a path file, one unquoted path per line, and stage exactly those paths and commit with the same file as pathspec, so nothing else already in the index rides along and a folder's thousand files never meet the command-line limit:
 
@@ -73,7 +73,13 @@ git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>
 
 Remove an `untracked_by_folder` path you leave out from that file with the Edit tool before the `git add`. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
 
-**The message** comes from the `commit-conventions` skill, applied to the staged tree. Draft it there; never write one directly.
+**The message** comes from the `commit-conventions` skill, applied to the staged tree. Draft it there; never write one directly. Its body is drafted from what the milestone's attempts record, never from the staged diff and memory alone. Read it once before drafting:
+
+```bash
+tomlctl plan emit commit-notes --slug <slug> --milestone <id>
+```
+
+It prints each row of the milestone with its newest attempt's `summary` and `not_run`, the commands of the checks that attempt records as not run. Build the body from the summaries, and claim no proof the attempts do not record: a check in `not_run` is never written as run, passed or proven. Where the body would name such a check, say it was not run, and that its reason is in the task's run note. A row with an empty `summary` has no recorded attempt, so the body says nothing of it beyond what the staged tree shows. A check the project requires that an attempt records as not run is the drain's to turn into a fix task before the gate ([drain.md](drain.md)), never something this body papers over.
 
 **A failed commit**, a pre-commit hook rejecting it among them, stops the engine: report the hook's output, stamp nothing, and leave the tree as it is.
 
@@ -100,7 +106,7 @@ git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-fl
 git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
 ```
 
-The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, and each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The same call without `--get` prints `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
+The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, and each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The same call without `--get` prints `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, unless `tomlctl.flowStoresTracked` is true, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
 
 ### Stamping on re-entry
 
@@ -108,7 +114,7 @@ A milestone whose rows are all `done` with an empty `commit` is one whose run en
 
 ### Next
 
-Go to run-milestone step 2 when this milestone was committed and `--milestone` was not given; step 2's schedule decides whether anything runs, so a parked row no longer stops the engine by itself. Otherwise end the invocation with the report below: the stop rule of [drain.md](drain.md), step 6, a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed after round 2 without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last round the user accepted committed, and goes on like any committed milestone.
+Go to run-milestone step 2 when this milestone was committed and `--milestone` was not given; step 2's schedule decides whether anything runs, so a parked row no longer stops the engine by itself. Otherwise end the invocation with the report below: the stop rule of [drain.md](drain.md), step 6, a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last round, round 2, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last round, round 2, the user accepted committed, and goes on like any committed milestone.
 
 ## 11. The `needs_human` report
 
@@ -124,7 +130,7 @@ tomlctl tasks list --slug <slug> --where checkpoint=<id> --where status=parked -
 
 A row parked on a question its worker posted is settled from the question, not the note: one left with an open question on the `plan` ledger is asked that question's own prompt and options, and one whose question is already answered is reset without asking, both by [questions.md](questions.md), section "At the drain", whose bound decision is the record of the answer in place of the constraint below.
 
-Read each other row's note: its `Status:` line, its evidence and the decision it says would unblock it. Ask the user through `AskUserQuestion`, one question per row and at most four per call, with options drawn from the note: unblock it as the note proposes, unblock it another way, drop the task, or leave it parked.
+Read each other row's note: its `Status:` line, its evidence and the decision it says would unblock it. Ask the user through `AskUserQuestion` by the `v2-dialogue` skill, one question per row and at most four per call, with options drawn from the note: unblock it as the note proposes (recommended, its decision in the description), drop the task, or leave it parked, the question ending "or pick Other and tell me" for another way to unblock it. The answer is the picked option's label, or its description where that carries the decision, unless the user's note on the selection overrides it; when Other is picked, its text is the answer.
 
 The answer must reach the store as a plan field, because moving `status` back to `pending` writes no `[[changes]]` row and so records no answer. Record it in `spec.constraints`, where the next worker reads it in its view, in the same row that unparks the task, with the answer as the `reason`:
 

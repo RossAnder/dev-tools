@@ -1646,6 +1646,7 @@ fn carrier_invokes_required_skills() {
             "review-v2.md",
             &[
                 "tomlctl",
+                "v2-dialogue",
                 "flow-contract-flow-context",
                 "review-v2-engine",
                 "backlog-capture",
@@ -1655,6 +1656,7 @@ fn carrier_invokes_required_skills() {
             "optimise-v2.md",
             &[
                 "tomlctl",
+                "v2-dialogue",
                 "flow-contract-flow-context",
                 "review-v2-engine",
                 "backlog-capture",
@@ -1664,6 +1666,7 @@ fn carrier_invokes_required_skills() {
             "review-plan-v2.md",
             &[
                 "tomlctl",
+                "v2-dialogue",
                 "flow-contract-flow-context",
                 "flow-contract-plansdirectory-prompt",
                 "flow-contract-task-store",
@@ -1674,12 +1677,18 @@ fn carrier_invokes_required_skills() {
         ),
         (
             "plan-v2.md",
-            &["tomlctl", "plan-v2-engine", "commit-conventions"],
+            &[
+                "tomlctl",
+                "v2-dialogue",
+                "plan-v2-engine",
+                "commit-conventions",
+            ],
         ),
         (
             "implement-v2.md",
             &[
                 "tomlctl",
+                "v2-dialogue",
                 "implement-v2-engine",
                 "commit-conventions",
                 "backlog-capture",
@@ -1689,6 +1698,7 @@ fn carrier_invokes_required_skills() {
             "apply-v2.md",
             &[
                 "tomlctl",
+                "v2-dialogue",
                 "apply-v2-engine",
                 "commit-conventions",
                 "backlog-capture",

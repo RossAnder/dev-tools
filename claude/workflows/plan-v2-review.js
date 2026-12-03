@@ -15,7 +15,10 @@ export const meta = {
 // returned `unverified` ids and falls back to the engine at the first stage the
 // store shows incomplete. Every prompt is built from `args` and earlier returns,
 // so a same-args relaunch replays the journal; a re-check is always a fresh launch.
-const SCRIPT_VERSION = '3'
+// `escalations` holds what this script's own agents returned under `escalate`, not
+// the waves' cell escalations, which the lead's settle phase disposes of; it sits
+// last so a cut result loses those texts first.
+const SCRIPT_VERSION = '4'
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const RUN = /^U[1-9][0-9]*$/
 const CELL = /^C[1-9][0-9]*$/
@@ -26,9 +29,17 @@ const DEPTHS = ['quick', 'standard', 'deep']
 // The first wave plus the follow-up allowance; `quick` adds its one escalation probe wave.
 const MAX_WAVES = { quick: 2, standard: 2, deep: 3 }
 const BASELINE_TIMEOUT = 540
+const ESCALATION_CHARS = 300
 
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
+const escalations = []
+const collect = (from, ret) => {
+  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
+  const text = ret.escalate.trim()
+  log(`${from} escalated: ${text}`)
+  escalations.push({ from, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
+}
 
 const a = args || {}
 const signals = a.signals || {}
@@ -47,6 +58,7 @@ const index = () => ({
   agents,
   errors,
   script_version: SCRIPT_VERSION,
+  escalations,
 })
 
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
@@ -111,11 +123,13 @@ const CELL_LIST = {
 const WAVE = { type: 'object', properties: { wave: { type: 'integer' }, cells: CELL_LIST }, required: ['wave', 'cells'], additionalProperties: false }
 const IDS = { type: 'array', items: STR }
 
+// Every return schema this script owns takes an optional `escalate`; the verifier
+// schemas arrive in `args`, and `next` is a wave, so neither carries it.
 const LEAD_SCHEMAS = {
-  compose: WAVE,
+  compose: { ...WAVE, properties: { ...WAVE.properties, escalate: STR } },
   settle: {
     type: 'object',
-    properties: { next: { anyOf: [{ type: 'null' }, WAVE] }, unverified: IDS, reverify: IDS, reverify_single: IDS },
+    properties: { next: { anyOf: [{ type: 'null' }, WAVE] }, unverified: IDS, reverify: IDS, reverify_single: IDS, escalate: STR },
     required: ['next', 'unverified'],
     additionalProperties: false,
   },
@@ -133,6 +147,7 @@ const LEAD_SCHEMAS = {
           additionalProperties: false,
         },
       },
+      escalate: STR,
     },
     required: ['sampled', 'overturned', 'contested'],
     additionalProperties: false,
@@ -148,6 +163,7 @@ const SURVEY_SCHEMA = {
       type: 'array',
       items: { type: 'object', properties: strings('key', 'command'), required: ['key', 'command'], additionalProperties: false },
     },
+    escalate: STR,
   },
   required: ['digest', 'verification'],
   additionalProperties: false,
@@ -165,6 +181,7 @@ const BASELINE_SCHEMA = {
         additionalProperties: false,
       },
     },
+    escalate: STR,
   },
   required: ['baselines'],
   additionalProperties: false,
@@ -186,15 +203,20 @@ const leadPrompt = (phaseName, wave, extra) => [
   `Run phase ${phaseName} as your procedure says and return only its object.`,
 ].filter((l) => l !== null).join('\n')
 
-const lead = (phaseName, wave, extra) => caught(() => {
-  agents++
-  return agent(leadPrompt(phaseName, wave, extra), {
-    agentType: 'plan-review-lead',
-    schema: LEAD_SCHEMAS[phaseName],
-    label: wave ? `lead ${phaseName} wave ${wave}` : `lead ${phaseName}`,
-    phase: phaseName === 'compose' ? 'Compose' : phaseName === 'audit' ? 'Audit' : 'Waves',
+const lead = async (phaseName, wave, extra) => {
+  const label = wave ? `lead ${phaseName} wave ${wave}` : `lead ${phaseName}`
+  const ret = await caught(() => {
+    agents++
+    return agent(leadPrompt(phaseName, wave, extra), {
+      agentType: 'plan-review-lead',
+      schema: LEAD_SCHEMAS[phaseName],
+      label,
+      phase: phaseName === 'compose' ? 'Compose' : phaseName === 'audit' ? 'Audit' : 'Waves',
+    })
   })
-})
+  collect(label, ret)
+  return ret
+}
 
 // A batch name doubles as the verifier's payload file name, and one reverify batch runs per wave.
 const reverifyPrompt = (ids, wave, batch) => [
@@ -247,6 +269,7 @@ if (!recheck) {
     agents++
     return agent(surveyorPrompt, { agentType: 'review-surveyor', schema: SURVEY_SCHEMA, label: 'surveyor', phase: 'Survey' })
   })
+  collect('surveyor', ret)
   if (failed(ret)) {
     fail(`surveyor ${why(ret)}; no cell composed`)
     return index()
@@ -284,6 +307,7 @@ if (!recheck) {
       agents++
       return agent(prompt, { agentType: 'verification', schema: BASELINE_SCHEMA, label: `baselines x${toRun.length}`, phase: 'Survey' })
     })
+    collect(`baselines x${toRun.length}`, b)
     if (failed(b)) fail(`baselines: verification ${why(b)}`)
     const returned = new Map()
     for (const r of failed(b) ? [] : b.baselines) {

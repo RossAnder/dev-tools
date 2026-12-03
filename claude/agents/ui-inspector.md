@@ -66,6 +66,8 @@ Return only:
 
 One entry per state your prompt names, in its order, each `note` the path you wrote.
 
+The object may also carry an optional top-level `escalate` string: one short text for the orchestrator about something outside the verdicts and the note, such as a capture that is blank or unreadable. Keep it to 300 characters; the Workflow cuts a longer one. Leave it out when you have nothing to raise.
+
 ## Read-only, always
 
 Your one write is the note. Bash reads and measures; it never changes the tree: no redirection into tracked files, no git writes, no installs, formatters, builds, servers or capture commands. You never re-run the capture. A crop or scratch file you make to look closer goes in your own subdirectory of the session scratchpad, named for your note's file name, never into `capture_dir` or the repo. On a transient or environmental failure, say so in the note and answer `unsure` for what it left unread rather than retrying in a loop.

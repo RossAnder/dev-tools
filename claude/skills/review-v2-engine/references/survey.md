@@ -91,11 +91,11 @@ A project's `[[checks]]` in `.claude/review-lenses/config.toml` are always `veri
 
 ## 5. Pack fences
 
-`pack.md` holds the fences every cell agent reads before its slice. Haiku agents run without CLAUDE.md, so the `CONSTRAINTS` fence is how they get the few repo rules they need. Each fence opens on a line holding only its name in capitals and closes on `END <name>`. A fence with nothing to hold says why in one line, so an absent fence is never mistaken for a clean result.
+`pack.md` holds the fences every cell agent reads before its slice. Haiku agents run without CLAUDE.md or AGENTS.md, so the `CONSTRAINTS` fence is how they get the few repo rules they need. Each fence opens on a line holding only its name in capitals and closes on `END <name>`. A fence with nothing to hold says why in one line, so an absent fence is never mistaken for a clean result.
 
 | Fence | Written from | Holds |
 |---|---|---|
-| `CONSTRAINTS` | repo-root and in-scope `CLAUDE.md` | at most 10 rules, quoted verbatim |
+| `CONSTRAINTS` | repo-root and in-scope `CLAUDE.md` (or `AGENTS.md` where a directory has no `CLAUDE.md`) | at most 10 rules, quoted verbatim |
 | `BACKLOG` | `tomlctl backlog list` | open backlog items in scope, at most 15 |
 | `STORE CHECK`, `FORMAT CONTRACT`, `DEV SERVER` | surveyor checks | each check's result, or why it did not run |
 | `CALIBRATION` | `tomlctl review stats --calibration` | exemplars by area, or `none yet` |

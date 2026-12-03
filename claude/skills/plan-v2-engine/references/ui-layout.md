@@ -12,7 +12,7 @@ Judge from what the rows will change, never from file types alone, since the ste
 
 In a project with no `.claude/ui-capture.toml`, read the decision Open recorded on whether the project has a UI to capture ([open-and-challenge.md, section 1](open-and-challenge.md#1-open)), the one whose text opens `UI to capture:` in `tomlctl plan view --slug <slug> --for human`, and do not ask it again. A no judges every milestone not UI, citing that decision, unless a milestone adds a surface the user sees; such a milestone goes in the list below as UI, and the question says the Open answer looks wrong. A plan opened before Open asked has no such decision: ask it here once and record it the way Open does.
 
-List every milestone with the call you made, UI or not UI, and one line of why each, and ask the user through `AskUserQuestion` whether the list stands, with "as listed" first. A milestone the user moves is judged their way. When no milestone is UI and the user agrees, the step ends here and records nothing.
+List every milestone with the call you made, UI or not UI, and one line of why each, and ask the user through `AskUserQuestion`, by the `v2-dialogue` rule, whether the list stands, with "as listed" first and recommended, the list in its `preview`, and the question ending "or pick Other and tell me which milestones to move". A milestone the user moves is judged their way. When no milestone is UI and the user agrees, the step ends here and records nothing.
 
 ## 2. Draft the options
 
@@ -36,7 +36,7 @@ bash <skill-dir>/scripts/render.sh --size <width>x<height> <scratch>/<option>.ht
 
 ## 3. Ask
 
-Ask through `AskUserQuestion`, one question per surface, in batches of up to four. Each option carries a `preview`: an ASCII drawing of its arrangement for a web or QML option, the grid itself for a terminal one. The option you would choose goes first, and the question says why in one line. A layout is visible to the user, so it passes Surface's first test; it is asked here rather than in Surface because the milestones it hangs on do not exist until Design cuts them.
+Ask through `AskUserQuestion`, by the `v2-dialogue` rule, one question per surface, in batches of up to four. Each option carries a `preview`: an ASCII drawing of its arrangement for a web or QML option, the grid itself for a terminal one. The option you would choose goes first, marked recommended, a marker the recorded pick drops so the name stays the file stem, and the question says why in one line and ends "or pick Other and tell me another layout". A layout is visible to the user, so it passes Surface's first test; it is asked here rather than in Surface because the milestones it hangs on do not exist until Design cuts them.
 
 An answer that is a different layout, or a change to one of the options, is drawn as a new option, rendered or saved like the others, and asked again; the step never assumes what the user meant. A question an answer opens is asked in a further round until none is open.
 

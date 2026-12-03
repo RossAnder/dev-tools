@@ -126,9 +126,10 @@ step to the reference it needs.
 | `drain` or `launch` | Every row not `done` is `in-progress`: `drain` while an `implement:<id>` run of the milestone is open, otherwise `launch`, since the pre-flight sets such rows back to `pending`. |
 | `reproduce` | Every row is `done`, the milestone's rows fix findings through `[[finding_links]]`, and a review store they name exists and holds no reproduction for this flow and milestone. |
 | `settle` | A finding the rows fix in a store holding reproductions for the milestone has a latest verdict other than `gone` (or none), and no row whose add entry's reason opens `reproduce <id> round ` fixes it. |
+| `visual` | The milestone has rows whose add entry's reason opens `visual <id> round `, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest such add entry: a visual fix round is re-captured before any gate. |
 | `gate` | No full gate run exists, the latest run is a narrow run that passed, a row of the milestone was added after the latest gate run, or the latest run failed and rows whose add entry's reason opens `gate <id> round <r+1>: ` exist. |
 | `gate-fix` | The latest gate run failed or timed out, no `accept` `[[gate_accept]]` names its round, and its failing commands are not all base failures a `base` acceptance of the milestone names. |
-| `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run finished `ok` after the latest gate run. |
+| `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run finished `ok` after the latest gate run. After a visual fix round it does not hold while a `visual:<id>` run that finished `ok` started after the milestone's latest row add entry, so the one closing full gate leads to `commit`. |
 | `commit` | A row has no `commit` stamp. |
 | `reconcile` | A finding a row of the milestone fixes or settles is still `scheduled` into this flow on that row, as `review reconcile` leaves it until it runs. |
 

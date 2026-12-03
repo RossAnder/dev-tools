@@ -358,6 +358,53 @@ fn a_ui_milestone_whose_full_gate_passed_with_no_visual_pass_gives_visual() {
     assert_step(&flow.next(), "commit", None);
 }
 
+fn visual_run(run_id: &str, started: &str, finished: &str) -> Value {
+    json!({
+        "step": "visual:A",
+        "run_id": run_id,
+        "started": started,
+        "finished": finished,
+        "outcome": "ok",
+    })
+}
+
+#[test]
+fn a_done_visual_fix_round_gives_visual_then_one_closing_gate() {
+    let flow = Flow::new();
+    let mut doc = tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!({ "changes": [{
+            "at": "2026-11-06T12:45:00Z", "ref": "row-2", "field": "*", "old": "",
+            "new": "row-2", "actor": "orchestrator",
+            "reason": "visual A round 1: empty, overlap at the header",
+        }]}),
+    );
+    doc["milestones"][0]["ui_states"] = json!(["empty"]);
+    flow.tasks(&doc);
+    let first_pass = visual_run("wf-2", "2026-11-06T12:10:00Z", "2026-11-06T12:40:00Z");
+    flow.plan(&approved(json!({
+        "gate_round": [gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z")],
+        "run": [first_pass.clone()],
+    })));
+    assert_step(&flow.next(), "visual", None);
+
+    let recapture = visual_run("wf-3", "2026-11-06T13:10:00Z", "2026-11-06T13:40:00Z");
+    flow.plan(&approved(json!({
+        "gate_round": [gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z")],
+        "run": [first_pass.clone(), recapture.clone()],
+    })));
+    assert_step(&flow.next(), "gate", None);
+
+    flow.plan(&approved(json!({
+        "gate_round": [
+            gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z"),
+            gate_run(0, 2, "full", "pass", "2026-11-06T14:00:00Z"),
+        ],
+        "run": [first_pass, recapture],
+    })));
+    assert_step(&flow.next(), "commit", None);
+}
+
 #[test]
 fn all_rows_done_and_gated_give_commit() {
     let flow = Flow::new();
