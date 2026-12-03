@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 8
-D = 35
+D = 36
 H = 3
 Q = 3
 
@@ -808,6 +808,32 @@ check = ""
 surfaced = false
 vetoed = false
 
+[[decision]]
+id = "D36"
+decision = "After a visual fix round, re-capture right away and run the full gate only once, after the captured states pass; do not run a gate after each visual fix round. gate.md and plan next's step after visual fix rows need a follow-up edit to agree."
+why = "the user answered question I6 while task 23 ran"
+provenance = "user-stated"
+door = "two-way"
+binds = [
+    "23",
+    "46",
+    "47",
+]
+evidence = "inputs I6: visual fix rounds and the narrow gate (the narrow list is empty after a passing gate, so saving time needs a reorder); answered by I7"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep a full gate after each visual fix round: no saving, matches today's tools and the printout"
+because = "the user picked Recapture first, one full gate at the end"
+
+[[decision.rejected]]
+option = "Defer to a follow-up: leave the visual gate as today in this task and file the reorder as a backlog item"
+because = "the user picked Recapture first, one full gate at the end"
+
 [[contract]]
 id = "C1"
 kind = "interface"
@@ -1057,6 +1083,72 @@ milestones = "b3f7cb2f10acde3a"
 rest = "5ce41c8a32649b19"
 rows = "c7ca3fad857e4a0b"
 specs = "eff47f25e1256488"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-v2-milestone"
+args_hash = "9d3fd21ec9e7aab05ec06492b45bcd7b93b64a6de22d4ae2deae4d1d05dd027d"
+run_id = "wf_04b6fd2f-d6b"
+session = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+started = 2026-12-03T12:22:55Z
+finished = 2026-12-03T12:38:41Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+]
+digest_at = 2026-12-03T12:22:19Z
+
+[run.store_digest]
+changes = "78cdc82d3cdb89e3"
+milestones = "8ea381e7e51b3edd"
+rest = "5ce41c8a32649b19"
+rows = "5fe9fcd293567d2c"
+specs = "eff47f25e1256488"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-v2-milestone"
+args_hash = "057547b57af63ff29ddee22a32198f777b362d9e5b4725a8863cc3d4aa0b36d7"
+run_id = "wf_0172409b-6cb"
+session = "f03a12ae-41ec-43c6-8144-906c5a7652c4"
+started = 2026-12-03T12:40:40Z
+finished = 2026-12-03T12:46:39Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    46,
+    47,
+    48,
+    49,
+]
+digest_at = 2026-12-03T12:40:24Z
+
+[run.store_digest]
+changes = "68c9a0491b9210e4"
+milestones = "8ea381e7e51b3edd"
+rest = "5ce41c8a32649b19"
+rows = "d4f1ca96cf22ea24"
+specs = "bde8e42ddc77a2d3"
 
 [[handover]]
 id = "H1"
@@ -1990,6 +2082,892 @@ result = "pass"
 
 [[attempt.checks]]
 command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -j 1 -- --exact 'output_options::every_case_honours_the_output_options::core'"
+result = "pass"
+
+[[attempt]]
+task = 18
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "wrote the v2-dialogue skill and added it to both link scripts"
+block = "present"
+files_touched = [
+    "claude/skills/v2-dialogue/SKILL.md",
+    "scripts/link-v2-review.ps1",
+    "scripts/link-v2-review.sh",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep -q '^name: v2-dialogue' claude/skills/v2-dialogue/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'v2-dialogue' scripts/link-v2-review.ps1 && grep -q 'v2-dialogue' scripts/link-v2-review.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 19
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "every v2 carrier invokes v2-dialogue in pre-flight, the carriers require the milestone A features, implement-v2 checks worker agent types and reads AGENTS.md, and /apply-v2 with no ids takes the last triage's picks"
+block = "present"
+files_touched = [
+    "claude/commands/plan-v2.md",
+    "claude/commands/implement-v2.md",
+    "claude/commands/review-v2.md",
+    "claude/commands/optimise-v2.md",
+    "claude/commands/review-plan-v2.md",
+    "claude/commands/apply-v2.md",
+    "tomlctl/src/cli/dispatch/tests/skills.rs",
+]
+
+[[attempt.deviations]]
+what = "apply-v2's --require line takes implement-v2's whole capability list plus review_apply_picks, not only the eight new milestone A names"
+why = "the detail says apply-v2 requires everything implement-v2 requires because it hands over to that engine; before this edit apply-v2 already lacked older names implement-v2 requires, such as gate_probes and agents_audit"
+means = "detail: apply-v2 review_apply_picks and everything implement-v2 requires"
+
+[[attempt.deviations]]
+what = "apply-v2 also got the worker-agent pre-flight check, written out in full"
+why = "the outcome says every v2 command refuses missing workers before it starts, and apply-v2 launches the same workers through the execution engine; D11 names only implement-v2"
+means = "D11 binds claude/commands/implement-v2.md"
+
+[[attempt.deviations]]
+what = "the ui-inspector half of the worker check runs once the engine has picked a UI milestone, before its Launch step, not in carrier pre-flight"
+why = "carrier pre-flight runs before the milestone is chosen, so it cannot yet tell whether the milestone is a UI one"
+means = "D11: and ui-inspector for a UI milestone"
+
+[[attempt.deviations]]
+what = "optimise-v2's branch-range AskUserQuestion and review-plan-v2's merge offer were reshaped to the dialogue rule (recommended first, labels within five words, a leave-it option, previews on merge mode)"
+why = "the action asks for the merge offer to follow the dialogue rule; the optimise-v2 pick is the only other question site in this task's files"
+means = ""
+
+[[attempt.tangential]]
+kind = "bug"
+area = "claude/agents/verification.md"
+summary = "guidance_lint fails on a 2>/dev/null stderr redirect in a bash fence at the new gate run example"
+why = "the dispatch-tests gate fails the milestone until it is fixed; the file belongs to a sibling task in flight"
+
+[[attempt.checks]]
+command = "bash -c 'for f in plan-v2 implement-v2 review-v2 optimise-v2 review-plan-v2 apply-v2; do grep -q v2-dialogue claude/commands/$f.md || exit 1; done'"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'plan-worker-lite' claude/commands/implement-v2.md && grep -q 'AGENTS.md' claude/commands/implement-v2.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'v2-dialogue' tomlctl/src/cli/dispatch/tests/skills.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/cli/dispatch/tests/skills.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "fail"
+
+[[attempt.checks]]
+command = "tomlctl capabilities --require <each edited carrier's list>"
+result = "pass"
+
+[[attempt]]
+task = 20
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "verification agent launches every command through tomlctl gate run, reaps after a timeout, tests keep_going first and parses MTP and VSTest output"
+block = "present"
+files_touched = ["claude/agents/verification.md"]
+
+[[attempt.deviations]]
+what = "Step 0 prints an SH= line, the shell's full path (cygpath -m on MSYS), and every gate run launches that path rather than a bare bash; the TIMEOUT_BIN probe and <T> are gone"
+why = "On Windows, tomlctl gate run started a bare `bash` that resolved to System32's WSL bash.exe, which could not read the C:/ run directory (probed: EXIT=127, 'No such file or directory'); gate run enforces the budget itself, so no timeout binary is needed"
+means = "launch every command through tomlctl gate run with the command's timeout"
+
+[[attempt.deviations]]
+what = "The Step 1a foreground launch wraps tomlctl gate run in `bash -c '...'`, as the detached Step 1b launch already does"
+why = "The guidance lint (cli::dispatch::tests::lint::guidance_lint) flags any tomlctl command carrying 2>&1, and the log has to capture the command's stderr"
+means = "launch every command through tomlctl gate run with the command's timeout"
+
+[[attempt.deviations]]
+what = "The MTP and VSTest failed-id patterns run only when that runner's summary line is in the log"
+why = "The constraint says behaviour for the runners it already parses is unchanged; gating keeps a lowercase `failed ...` or an indented `Failed ... [..]` line from another runner out of its ids. The old and new extract.sh were diffed over nextest, libtest, vitest, bun, go and pytest samples and printed the same output"
+means = "extract.sh patterns from notes/verification-preflight.md"
+
+[[attempt.tangential]]
+kind = "question"
+area = "claude/agents/verification.md"
+summary = "{ids_each:--filter-method} with an xUnit v3 theory id such as `Ns.Calc.Adds(a: 1)` is unverified against a real Microsoft.Testing.Platform run"
+why = "D33's revisit-if: a refused filter would turn every dotnet narrow rerun into a fail"
+
+[[attempt.checks]]
+command = "grep -q 'Test run summary' claude/agents/verification.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'tomlctl gate reap' claude/agents/verification.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "extract.sh MTP and VSTest fixture check (accept 3)"
+result = "pass"
+
+[[attempt.checks]]
+command = '''grep -q 'tomlctl gate run' claude/agents/verification.md && grep -E '^\*\*Step 5' claude/agents/verification.md | grep -q keep_going'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 21
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "workers wait up to 30 minutes for an answer or a release, and route `.claude/` writes through a request writes item"
+block = "present"
+files_touched = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/skills/implement-v2-engine/references/questions.md",
+    "claude/skills/implement-v2-engine/references/requests.md",
+]
+
+[[attempt.deviations]]
+what = """The orchestrator releases a question with `tomlctl inputs handle <qid> --by implement-v2 --note "released: ..."`, not `tomlctl inputs withdraw`; the worker's wait ends when the question leaves `new` and tells an answer from a release by whether an answer record exists"""
+why = "The flow-contract-user-inputs skill reserves withdraw for the user and tells agents to retire a question with handle and a note instead (its writer-rules paragraph and its async-questions section). Following the detail would have broken that contract, which this task cannot edit. The worker loop accepts either verb, so switching to withdraw later changes only questions.md"
+means = "detail: the orchestrator releases a question with tomlctl inputs withdraw"
+
+[[attempt.deviations]]
+what = "The worker's question options are now at most five words, with each option's cost stated in the prompt"
+why = "v2-dialogue rule 7 relays worker options verbatim as picker labels of 1 to 5 words and sends longer options to plain chat. Short options keep the relay on the picker"
+means = "none; small alignment inside the edited step"
+
+[[attempt.deviations]]
+what = "A denied writes item that the task cannot do without parks the row (listed in the parked bullet), and requests.md tells the drain to add a granted writes target to the row's files under a `granted write <id>:` reason"
+why = "Only the orchestrator or a person can write under .claude/, and the lane check reads granted paths but not granted writes, so a target named only by the spec would otherwise stay with no row"
+means = "none; the detail does not cover the denial or the drain's apply step"
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/plan/lane.rs"
+summary = "lane_paths counts the granted, unapplied `paths` of a request in the requester's lane but not its granted `writes`, so a writes target that only the task's spec names shows under out_of_lane with no holder until the drain applies the grant"
+why = "The drain could take a granted .claude/ write for a stray edit. requests.md documents the workaround; the lane check should count granted writes targets the same way as granted paths"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'v2-dialogue' claude/skills/implement-v2-engine/references/questions.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'writes' claude/skills/tomlctl/references/plan-request.md && grep -q 'writes' claude/skills/implement-v2-engine/references/requests.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 22
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "gate.md now gates fix rounds on the narrow list, reaps stopped gates and builds the base tree through `tomlctl gate`"
+block = "present"
+files_touched = ["claude/skills/implement-v2-engine/references/gate.md"]
+tangential = []
+
+[[attempt.deviations]]
+what = "The base rerun's item list comes from `plan emit gate-list --narrow <n>` run right after the failing round is recorded, rather than from filling each command's `rerun:` template by hand"
+why = "At that point the narrow list holds exactly the round's failing commands in run order with their stored reruns already filled, so the base dispatch and the fix round share one fill rule. The other option was to keep the hand fill and only swap the worktree steps for `gate base`. That keeps the old text but leaves two fill rules that can drift apart."
+means = "design/gate.md#how-the-harness-uses-it: the narrow list run inside the tree"
+
+[[attempt.deviations]]
+what = "The held or timeout re-dispatch records from its own `<run_dir>/blocks.txt`, not from a scratch file named implement-<id>-<n>-gate-rerun.txt"
+why = "Each dispatch has its own run_dir under `<runs>`, and the verification agent writes blocks.txt there. The old scratch file name assumed the orchestrator copied reply text, which the same file forbids."
+means = "detail: gate run directories move to .implement-v2-runs/<slug>/"
+
+[[attempt.deviations]]
+what = "Each default reason gets a fixed description: the base waiver's 'Waived: it fails at the milestone's base, so it predates this work.', accept-and-commit's and extra-round's descriptions, and 'Only routed base failures remain' as the why of the automatic routed-base acceptance"
+why = "Under v2-dialogue rule 8 a label is 1 to 5 words, so rule 2's default reason goes in the option's description. The routed-base acceptance had no stated why at all, and the verb refuses a blank one."
+means = "decision D21: the picked label is the default reason"
+
+[[attempt.checks]]
+command = "grep -q -- '--narrow' claude/skills/implement-v2-engine/references/gate.md && grep -q 'gate reap' claude/skills/implement-v2-engine/references/gate.md && grep -q 'gate base add' claude/skills/implement-v2-engine/references/gate.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'git worktree add' claude/skills/implement-v2-engine/references/gate.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 23
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "visual.md states its cap as two fix rounds with pass r = 3 the last, defers the full gate to one closing run, records disagreement answers as decisions, points fix rows at the inspector note, and follows v2-dialogue"
+block = "present"
+files_touched = ["claude/skills/implement-v2-engine/references/visual.md"]
+
+[[attempt.deviations]]
+what = "Visual fix rounds run no gate at all between passes; the full gate runs once in a new 'The closing gate' section, after the pass is done or its last pass accepted, and a failed closing gate's fixes send the milestone back through the pass under the same round"
+why = "plan emit gate-list --narrow (tomlctl/src/plan/gate/list.rs narrow_list and fix_rows) lists only failed commands of the round before and rows whose reason opens 'gate <m> round ' or 'base <m>: ', so after a passing gate it is empty for visual fix rows, and D9's full run after the narrow round would still cost a full gate every visual round. The user picked this reorder in question I6"
+means = "send visual fix rounds through the narrow gate instead of the full list"
+
+[[attempt.deviations]]
+what = "The failed-last-pass report line is no longer printed inline; visual.md points at the line report.md gives"
+why = "report.md is reworded by another task in flight, and an inline copy here would drift from its wording"
+means = "reword every 'after round 2' to name the last pass"
+
+[[attempt.deviations]]
+what = "A disagreement decision binds the look entry's task (or the rendering rows) and the state's copied capture path"
+why = "plan decide binds accept only task ids or existing paths (plan-store.md, binds), so a state name cannot be bound directly"
+means = "plan decide binding the milestone's state"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-v2-engine/references/gate.md"
+summary = "gate.md and drain.md step 7 still gate whenever every row is done; they need to skip the gate after a visual fix round and to run the closing full gate visual.md now names, and the planned next-step printout (design/verbs.md, step 'gate' after visual fix rows) must say 'visual' there instead"
+why = "the user picked the recapture-first order (I6); without these follow-ups the engine's routing files disagree with visual.md"
+
+[[attempt.checks]]
+command = "grep -qE 'pass `?r`? = 3' claude/skills/implement-v2-engine/references/visual.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 24
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "finish.md drafts the commit body from commit-notes; report.md prints the close in the v2-dialogue shape"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/report.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "report.md keeps the stored text formats as a per-kind table (kind, stored text, the part it prints under) and adds a separate printed-shape section, rather than rewording the stored lines"
+why = "the constraint keeps the stored report shape unchanged and glimpse reads the stored text; only the printed order and wording change"
+means = ""
+
+[[attempt.deviations]]
+what = "Decided for you is filled from the deviations the run's attempts record (an added items-list read per run_id); requests stay under For the record"
+why = "the v2-dialogue mapping names 'decisions recorded agent-assumed during the run', but no verb lists decisions per run, while attempts already store each worker's choices made without asking; requests carry needs_person = false, and the skill puts those under For the record"
+means = ""
+
+[[attempt.deviations]]
+what = "finish.md's parked re-ask question was brought under v2-dialogue: the 'unblock it another way' option was dropped for 'or pick Other and tell me', and the picked label (or its description) is the answer unless a note overrides it"
+why = "milestone B applies the dialogue rule at each question site in a task's files; that option needed typing to be usable"
+means = ""
+
+[[attempt.deviations]]
+what = "The visual cap is stated as 'its last round, round 2' at each finish.md site; the stored gate text 'visual failed after round <n>' is left as it is"
+why = "one wording for the cap, matching visual.md's 'two rounds at most'; the stored text is part of the stored report shape the constraint keeps"
+means = ""
+
+[[attempt.checks]]
+command = "grep -q 'commit-notes' claude/skills/implement-v2-engine/references/finish.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'v2-dialogue' claude/skills/implement-v2-engine/references/report.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 25
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "transcript file and self-edit snapshot moved to the durable run directory, agent-type failure, escalations and truncated results handled, not-run required checks become fix tasks"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+]
+
+[[attempt.deviations]]
+what = "The transcript-path file is keyed on the Workflow run id, <runs>/transcripts-<runId>.txt, not on <milestone>-<round>"
+why = "<round> counts launches per session, so in a durable directory a later session's round 1 would overwrite an earlier session's file; the run id is unique and the drain already gets it from the lane check, so an abandoned run settled in a later session can now be audited"
+means = "keep the transcript-path file under .implement-v2-runs/<slug>/ (no file name given)"
+
+[[attempt.deviations]]
+what = "The not-run sweep reads plan emit commit-notes (newest attempt per row) and plan emit gate-list, instead of adding checks to the attempts select"
+why = "commit-notes already gives each row's newest not_run list, so an earlier round's not-run that a later attempt ran is not re-flagged; gate-list excludes the gate's own commands, as the detail asks"
+means = "no means given; alternative was items list over attempts with --select checks, which returns every round's attempts"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-v2-engine/references/report.md"
+summary = "report.md still tells the orchestrator to pass --transcripts from <scratch>/implement-<id>-<round>-transcripts.txt; the launch now writes <runs>/transcripts-<runId>.txt"
+why = "the close report's audit would find no file and record the run as not audited; report.md is held by another task in this milestone, so it was left alone"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-v2-engine/references/requests.md"
+summary = "requests.md's transcript audit names <scratch>/implement-<id>-<round>-transcripts.txt; the file now lives at <runs>/transcripts-<run_id>.txt"
+why = "the granted-requests audit would look in the wrong place; requests.md is held by another task in this milestone"
+
+[[attempt.checks]]
+command = "grep -q '.implement-v2-runs/' claude/skills/implement-v2-engine/references/run-milestone.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'not-run' claude/skills/implement-v2-engine/references/drain.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 26
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "implement engine loads v2-dialogue, states the self-edit rule once (rule 9), re-enters from plan next with a step index; settle refutations carry their citation in the option description"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/implement-v2-engine/references/apply-rows.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The self-edit rule's trigger names all four v2 engine skill directories (implement, plan, review, apply) plus v2-dialogue, while the snapshot covers every engine's references/ (apply-v2-engine has none today) and v2-dialogue's directory; the snapshot's exact layout inside .implement-v2-runs/<slug>/ is left to run-milestone.md's procedure section"
+why = "The procedure section belongs to the run-milestone.md task; SKILL.md states the rule and links to the section by its current heading"
+means = "detail: snapshot every engine's references/ and v2-dialogue's directory into .implement-v2-runs/<slug>/"
+
+[[attempt.deviations]]
+what = "The step index sits under Re-entry as two tables, one per settle kind and one per step, rather than one step table"
+why = "plan next prints settle kinds as well as steps, and each kind already had its own Re-entry subsection to point at"
+means = "detail: a step-to-reference index keyed by plan next's step names"
+
+[[attempt.checks]]
+command = "grep -q 'plan next' claude/skills/implement-v2-engine/SKILL.md && grep -q 'v2-dialogue' claude/skills/implement-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'gate-fix' claude/skills/implement-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 27
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = ".gitignore ignores the run directory and CLAUDE.md states the probed self-edit fact and the gate and run-state mention"
+block = "present"
+files_touched = [
+    ".gitignore",
+    "CLAUDE.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "git check-ignore -q .implement-v2-runs/x/y.log"
+result = "pass"
+
+[[attempt]]
+task = 28
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = 'plan review re-checks at most once, and a delta left after it is waived by one "Approve, waive the delta" pick'
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/references/approve.md",
+    "claude/skills/review-v2-engine/references/plan-flow.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The waiver option's label is 'Approve, waive the delta' (the accept check's 'Approve, waive' prefix plus the object), and it is passed verbatim to --waive-review-delta unless the user's note on the pick overrides it"
+why = "A label is 1 to 5 words and is the stored reason, so it has to read as a reason on its own; the user-tier and question-tier picks use 'Veto the edit' and 'Keep as is' for the same reason"
+means = ""
+
+[[attempt.deviations]]
+what = "The one-re-check test reads 'spent' as: a finished plan-family run listed after the newest run with rechecks null names a run in rechecks"
+why = "The detail's 'since the review's first run' needs a concrete reading of the run list; the newest run with rechecks null is the review's first run, so an earlier review (an amend) does not spend this review's re-check"
+means = ""
+
+[[attempt.deviations]]
+what = "plan-flow.md section 1's capability probe now also requires review_apply_digest_refresh and review_converted_from"
+why = "The edited prose relies on a verified apply not counting as delta and on converted_from, both of which a stale binary lacks; the installed binary carries both"
+means = ""
+
+[[attempt.deviations]]
+what = "approve.md step 8 renamed from Warn to Report, and the v1-carrier block prints there only when this invocation did not print it at step 3"
+why = "v2-dialogue prints a warning block once per invocation; no link or test names the old step heading"
+means = ""
+
+[[attempt.checks]]
+command = "! grep -q 'Repeat until .review_delta. is empty' claude/skills/plan-v2-engine/references/approve.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'Approve, waive' claude/skills/plan-v2-engine/references/approve.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 29
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "plan Open, the draft list, elaboration and the layout step follow the v2-dialogue rule, and Open records the flow-store tracking answer once per project"
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/SKILL.md",
+    "claude/skills/plan-v2-engine/references/open-and-challenge.md",
+    "claude/skills/plan-v2-engine/references/elaborate.md",
+    "claude/skills/plan-v2-engine/references/ui-layout.md",
+]
+
+[[attempt.deviations]]
+what = "The draft list on re-entry offers at most four drafts. Starting a new plan is no longer an option: Other's text names the new work, and with no drafts the engine asks in plain chat"
+why = "AskUserQuestion holds at most four options, and a 'start a new plan' option would need typing to be usable, which the v2-dialogue rule forbids"
+means = "notes/questions-reports.md site list: 'start a new plan' becomes a chat prompt for the new work, or Other"
+
+[[attempt.deviations]]
+what = "elaborate.md states the CI-parity rule inline and links write-and-prove.md section 1 for the full rule, without a dedicated anchor"
+why = "write-and-prove.md's CI rule belongs to a sibling task and is not written yet, so no anchor of its own exists to cite; #1-design resolves today"
+means = "detail: 'as write-and-prove.md will say'"
+
+[[attempt.deviations]]
+what = "In ui-layout.md the recommended layout's label carries the marker, and the recorded pick drops it so the option name stays the file stem"
+why = "ui-layout uses one name as file stem, option label and decision wording, and v2-dialogue rule 1 appends '(Recommended)' to the label"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/agents/plan-investigator.md"
+summary = "The investigator body does not fix where the answer sits relative to the finding records: some notes place a sources block before a '## Answer' heading, others put the answer first"
+why = "reading a note verdict and answer first is cheapest when the answer sits at a fixed place right after the Verdict line; a capped answer block, as context-budget.md proposes, would make that read reliable"
+
+[[attempt.checks]]
+command = "grep -q 'v2-dialogue' claude/skills/plan-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'flowStoresTracked' claude/skills/plan-v2-engine/references/open-and-challenge.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "tomlctl json set <scratch>/probe.json tomlctl.flowStoresTracked --json true --dry-run"
+result = "pass"
+
+[[attempt]]
+task = 30
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "Design now proposes uncovered CI steps as gates, sets gate rerun/lock/base metadata, asks Directions and the read-back by v2-dialogue, links Self-edits to the implement engine's rule, and reads cold-read verdicts and counts first."
+block = "present"
+files_touched = ["claude/skills/plan-v2-engine/references/write-and-prove.md"]
+tangential = []
+
+[[attempt.deviations]]
+what = "The CI-parity answers are recorded as one decision of class cost, surfaced = true, with the steps left to CI in rejected."
+why = "The spec says propose each step for the user to confirm but not how the answer is kept; one decision mirrors how Directions records its pick and keeps the store showing that parity ran. Easy to unwind, nothing a user sees changes."
+means = ""
+
+[[attempt.deviations]]
+what = "The Self-edits link targets the implement engine SKILL.md's #rules heading, since the rule is numbered item 9 there with no heading of its own."
+why = "No finer anchor exists in claude/skills/implement-v2-engine/SKILL.md."
+means = ""
+
+[[attempt.checks]]
+command = "grep -q -- '--gate-rerun' claude/skills/plan-v2-engine/references/write-and-prove.md && grep -q '.github/workflows' claude/skills/plan-v2-engine/references/write-and-prove.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 31
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "review triage is now a set of pickers, its apply picks are recorded with --picks, and triage and close print the v2-dialogue report shape."
+block = "present"
+files_touched = [
+    "claude/skills/review-v2-engine/references/triage-and-close.md",
+    "claude/skills/review-v2-engine/references/compose.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Chose the triage picker set: one Apply question (Apply all offered / Apply the defects only / Leave them for now, Other names ids), then one question each for decision findings, deferred proposals, advisory, escalations and design-blocked findings; more than four park-recommended advisory items collapse into one 'Park all N' against 'Decide each' question"
+why = "The spec names pickers whose labels are the staged reasons but not the question set. Alternatives weighed: one question per finding for apply (14-17 findings would mean five calls, the paste the audit complained of, in picker form), or a multi-select (caps at four options, so cannot list the findings). An all/defects/leave question with Other for explicit ids keeps it to one call and expands to explicit ids at record time. Easy to unwind, prose only."
+means = "none stated"
+
+[[attempt.deviations]]
+what = "Reasons for advisory, proposal and over-ceiling picks live in the option description, which v2-dialogue rule 2 makes the default reason, since a label of 1-5 words cannot carry a reason"
+why = "v2-dialogue rule 8 limits labels; rule 2 allows the description to be the default reason"
+means = "labels are the staged reasons (task action)"
+
+[[attempt.deviations]]
+what = "Unhandled wave escalations at close are asked as one picker (Capture them to backlog / Drop them, Other names the ones to keep) rather than listed as offers"
+why = "the escalation offer was a free-text ask; v2-dialogue rule 1 makes a pick among known alternatives a picker"
+means = "none stated"
+
+[[attempt.checks]]
+command = "grep -q -- '--picks' claude/skills/review-v2-engine/references/triage-and-close.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 32
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "review engine loads v2-dialogue and the survey reads AGENTS.md as the CLAUDE.md fallback"
+block = "present"
+files_touched = [
+    "claude/skills/review-v2-engine/SKILL.md",
+    "claude/skills/review-v2-engine/references/survey.md",
+    "claude/agents/review-surveyor.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep AGENTS.md in review-surveyor.md and survey.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 33
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "verifier has a converted_from branch; one-row verify routes converted rows to it"
+block = "present"
+files_touched = [
+    "claude/agents/review-verifier.md",
+    "claude/skills/review-v2-engine/references/agent-waves.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep -q 'converted_from' claude/agents/review-verifier.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 34
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "/apply-v2 with no ids applies the newest code or perf run's triage picks, and its close lists what got fixed"
+block = "present"
+files_touched = ["claude/skills/apply-v2-engine/SKILL.md"]
+tangential = []
+
+[[attempt.deviations]]
+what = "The close reads each selected finding's status with `review show --for orchestrator --template '{id} {status}: {summary}'` and drops `review stats --apply` from the close entirely, rather than keeping the stats under For the record"
+why = "The task says the close lists what was fixed instead of review stats; the per-lens stats carry tier and field vocabulary the report rule keeps out of prose. Keeping them under For the record was the alternative, at the cost of a longer close"
+means = "action: print the close in the report shape listing what was fixed instead of review stats"
+
+[[attempt.deviations]]
+what = "A no-ids run reads only the newest finished code or perf run, and stops when that run has no picks rather than falling back to an older run's picks"
+why = "Design verbs.md#apply-picks says so; a newer triage that picked nothing is the user's answer, and an older run's picks may be stale. Triage-and-close step 4 already names explicit ids when picks span runs"
+means = "design/verbs.md#apply-picks"
+
+[[attempt.deviations]]
+what = "Step 8 now says to skip approve.md section 8 outright; the v1-carrier block prints once, after the step 10 close, only when step 8 approved a new flow in this invocation"
+why = "The report rule prints a warning block once per invocation; apply already skipped approve.md section 3, so section 8 would otherwise be the second print site"
+means = "action: print the v1-carrier warning once"
+
+[[attempt.checks]]
+command = "grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'apply_picks' claude/skills/tomlctl/references/review-runs.md && grep -q -- '--picks' claude/skills/review-v2-engine/references/triage-and-close.md && grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 35
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "milestone and plan-review indexes carry capped escalations last; a missing worker agent type stops the pool with one error"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-v2-milestone.js",
+    "claude/workflows/plan-v2-review.js",
+    "claude/workflows/tests/harness.test.mjs",
+]
+
+[[attempt.deviations]]
+what = "plan-v2-review collects `escalate` only from the agents whose schemas it owns (surveyor, baselines verification, lead compose/settle/audit); the reverify verifiers' schemas arrive in args and are left unchanged, and each wave's cell escalations stay with the lead's settle phase rather than being repeated in the index"
+why = "the verdict_return schema is the caller's and shared with review-v2.js; repeating the child pipeline's escalations would double-report what the lead already disposes of"
+means = "allow an optional escalate string in each agent return schema"
+
+[[attempt.deviations]]
+what = "unstarted rows after a missing agent type are reported with the existing `blocked` status, not a new status; the first throw's task gets `error`, later throws from tasks already in flight get `error` entries but only a log line, so `errors` holds one line"
+why = "the running engine's drain already reads `blocked` as never dispatched, and D29 forbids index changes beyond additions"
+means = ""
+
+[[attempt.deviations]]
+what = "SCRIPT_VERSION bumped to 7 (milestone) and 4 (plan-v2-review)"
+why = "the index shape gained a key; no engine reads the version value, so the key and its meaning are unchanged"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/agents/plan-worker-deep.md"
+summary = "The worker prompt and the plan-worker agents' return object do not mention the new optional `escalate` field, so workers will not use it until their procedure names it"
+why = "the milestone index now surfaces worker escalations, but nothing tells a worker it may send one"
+
+[[attempt.checks]]
+command = "node --check claude/workflows/tests/harness.test.mjs; compile both scripts as AsyncFunction bodies"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q escalations claude/workflows/implement-v2-milestone.js && grep -q 'not found' claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/harness.test.mjs"
+result = "not-run"
+
+[[attempt]]
+task = 36
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "the visual index caps each defect's location and detail with a marker and carries capped escalations last"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-v2-visual.js",
+    "claude/workflows/tests/visual.test.mjs",
+]
+
+[[attempt.deviations]]
+what = "Escalation entries are {note, text}, keyed by the inspector note path, where review-v2.js uses {cell, text}"
+why = "the visual Workflow has no cells; the note path is what the engine opens for the full text, so it names the source and the pointer at once. Alternative weighed: {group, text}, shorter but needing the engine to rebuild the note path"
+means = "precedent: claude/workflows/review-v2.js escalations shape"
+
+[[attempt.deviations]]
+what = "Cut text ends in the marker ' [cut; see note]' inside the cap, where review-v2.js slices escalation text with no marker"
+why = "the detail asks for a long defect to be cut with a marker pointing at the inspector note; the same marker is used for escalations for one rule"
+means = "precedent: claude/workflows/review-v2.js ESCALATION_CHARS slice"
+
+[[attempt.deviations]]
+what = "SCRIPT_VERSION bumped from '1' to '2'"
+why = "the index gained a key and defect text is now cut; no engine text compares the visual script_version, so the bump only identifies the shape"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/agents/ui-inspector.md"
+summary = "The inspector return schema now accepts an optional escalate string, but the ui-inspector agent body and the prompt's 'return only {states}' never tell an inspector it may escalate, and references/visual.md still prints the index without escalations"
+why = "until the agent and the engine's visual reference name the key, escalations stays empty in practice and the engine does not read it"
+
+[[attempt.checks]]
+command = "grep -q escalations claude/workflows/implement-v2-visual.js && grep -q escalations claude/workflows/tests/visual.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "node --check claude/workflows/tests/visual.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/visual.test.mjs"
+result = "not-run"
+
+[[attempt]]
+task = 37
+run_id = "wf_04b6fd2f-d6b"
+milestone = "B"
+status = "done"
+summary = "both plan Workflow indexes now carry capped escalations, last"
+block = "present"
+files_touched = [
+    "claude/workflows/plan-v2-investigate.js",
+    "claude/workflows/plan-v2-prove.js",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep -q 'escalations' claude/workflows/plan-v2-investigate.js && grep -q 'escalations' claude/workflows/plan-v2-prove.js"
+result = "pass"
+
+[[attempt]]
+task = 46
+run_id = "wf_0172409b-6cb"
+milestone = "B"
+status = "done"
+summary = """gate.md and drain.md now route a finished visual fix round to a re-capture with no gate between, and send the closing full gate's result back by visual.md's "The closing gate""""
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/visual.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The drain tells a finished visual fix round apart from a gate fix round by the newest fix-round [[changes]] row (reason opening `visual <id> round `, `gate <id> round ` or `base <id>: `), read with one `items list --where-regex ... --sort-by at:desc --limit 1`"
+why = "The detail does not say how the drain knows which kind of round just finished. The reason prefixes already exist and are what visual.md and gate.md count rounds by. A session-local flag would not survive a /clear, and a new store field would be a schema change for one reader"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = 'tomlctl items list .claude/flows/v2-run-loop/tasks.toml --array changes --where-regex "reason=^(visual A round |gate A round |base A: )" --sort-by at:desc --limit 1 --select reason,at --lines'
+result = "pass"
+
+[[attempt]]
+task = 47
+run_id = "wf_0172409b-6cb"
+milestone = "B"
+status = "done"
+summary = "plan next routes a done visual fix round to visual and only then to one closing full gate"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+
+[[attempt.deviations]]
+what = "A visual fix row is recognised by its add entry's reason opening `visual <id> round `, and a recapture counts when a `visual:<id>` run that finished ok started after the latest such add entry"
+why = "The spec names no record for 'rows of a visual fix round'; visual.md already writes that reason prefix on every visual fix and capture-fix row, the same way gate and reproduce rounds are told apart. Alternatives weighed: a new row field (schema change for one reader) or keying on the latest gate run (which is what made the old rule pick gate)."
+means = ""
+
+[[attempt.deviations]]
+what = "After the closing gate passes, the bottom visual rule is skipped when an ok visual run started after the milestone's latest row add entry of any kind"
+why = "Without this the old rule (a visual pass after the latest gate run) would demand a second capture after the closing gate. Keying on any row add keeps the old behaviour when the closing gate fails and gate-fix rows change the code after the recapture: the states are captured again then."
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "docs/flows/v2-run-loop/design/verbs.md"
+summary = "The step table under 'Where a run stands' has no rule for a done visual fix round; plan next and plan-engine.md now route it to visual before gate."
+why = "D35 names that table as plan next's rule source, so it now disagrees with the verb by one row."
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/next.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_next::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 48
+run_id = "wf_0172409b-6cb"
+milestone = "B"
+status = "done"
+summary = "report.md and requests.md now read the transcript files at `<runs>/transcripts-<run_id>.txt`"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/report.md",
+    "claude/skills/implement-v2-engine/references/requests.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "! grep -q 'transcripts.txt' report.md requests.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 49
+run_id = "wf_0172409b-6cb"
+milestone = "B"
+status = "done"
+summary = "escalate key documented in both plan-worker agents and ui-inspector"
+block = "present"
+files_touched = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/ui-inspector.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep -q escalate on the three agent files"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
 result = "pass"
 
 [[gate_round]]
@@ -3168,6 +4146,809 @@ stripped = "41ba774b26732b9e2620860e4d6263accc72cd96efe5eec84102dca5036e49e2"
 path = "tomlctl/tests/review_triage.rs"
 raw = "2b0d955c19cb47bf3f28529d97fe3a4d7afa592dc834575bae1a1b9029fa323d"
 stripped = "1a02d54aeda86bf1d487d42a64651ecd144af7c4eb77e54e36b5f650096bdc73"
+
+[[gate_round]]
+milestone = "B"
+round = 0
+seq = 1
+at = 2026-12-03T12:49:42Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 9
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 6
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 14
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "pwsh -NoProfile -File scripts/link-v2-review.ps1"
+outcome = "pass"
+exit = 0
+duration_s = 3
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "claude plugin install question-guard@dev-tools-local --scope user"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+
+[[report]]
+at = 2026-12-03T12:50:41Z
+milestone = "B"
+why = "milestones A and B committed; handover H1 asks for a new session before milestone C"
+
+[[report.entries]]
+kind = "gate"
+task = 0
+text = "milestone A gate round 1 accepted: cargo install --path glimpse; backlog B-886bbbd8"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 15
+text = "milestone A did not run task 15 accept 1: covered_by bash claude/skills/ui-capture/scripts/render.sh --self-test"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 16
+text = "milestone A did not run task 16 accept 1: covered_by bash claude/skills/ui-capture/scripts/render.sh --self-test"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 17
+text = "milestone A did not run task 17 accept 0: covered_by claude plugin validate claude/plugins/question-guard"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 17
+text = "milestone A did not run task 17 accept 1: covered_by claude plugin test claude/plugins/question-guard"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 19
+text = "milestone B did not run task 19 accept 1: covered_by bash scripts/gate-stamp.sh run dispatch-tests"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 21
+text = "milestone B did not run task 21 accept 0: covered_by bash scripts/verify-shared-blocks.sh"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 35
+text = "milestone B did not run task 35 accept 0: covered_by node --test claude/workflows/tests/"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 36
+text = "milestone B did not run task 36 accept 0: covered_by node --test claude/workflows/tests/"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 2
+text = "task 2 Q1 p1 granted: lane.rs's test helper builds a MilestoneSpec literal that needs the four new gate-metadata fields"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 10
+text = "task 10 Q2 p1 granted: lane.rs's test helper granted_request builds a Request literal that needs the new writes field"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 9
+text = "task 9 Q3 p1 granted: review run show is built in run_show.rs, not runs.rs"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 9
+text = "task 9 Q3 c1 granted: add tomlctl/src/review/run_show.rs to the row's files"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 47
+text = "task 47: docs/flows/v2-run-loop/design/verbs.md's 'Where a run stands' step table has no row for a done visual fix round; plan next now routes it to visual before the closing gate (decision D36), so the design table is one row behind the verb"
+path = "docs/flows/v2-run-loop/design/verbs.md"
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a008b94f6cfe72e55: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -5; cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::gate:: plan::schema::tests::a_narrow 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-a008b94f6cfe72e55: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::lint::command_lint 2>&1 | rg -v "^test .* ok$" | tail -40 — breach'
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a008b94f6cfe72e55: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -3 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a008b94f6cfe72e55: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -3 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a2b48b905b43cde13: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a2b48b905b43cde13: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::target::tests review::apply::tests 2>&1 | tail -4 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a3a81e3707ece611f: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''
+agent-a42fdb6879d271d26: cd C:/Users/rossa/dev/dev-tools && cat >> tomlctl/tests/plan_milestone.rs <<'EOF'
+
+fn gate_meta_pairs(doc: &toml::Value, index: usize, key: &str, value: &str) -> Vec<(String, String)> {
+    table(doc, "milestones")[index]
+        .get(key)
+        .and_then(toml::Value::as_array)
+        .map(|entries| {
+            entries
+                .iter()
+                .map(|entry| (text(entry, "gate").to_string(), text(entry, value).to_string()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
+    list.iter()
+        .map(|(gate, value)| ((*gate).to_string(), (*value).to_string()))
+        .collect()
+}
+
+const META_ADD: [&str; 18] = [
+    "--id",
+    "A",
+    "--goal",
+    "g",
+    "--gate",
+    "cargo nextest run",
+    "--gate",
+    "bun test",
+    "--gate-rerun",
+    "cargo nextest run :: cargo nextest run -E {ids_regex}",
+    "--gate-lock",
+    "bun test :: .bun/lock",
+    "--base-link",
+    "node_modules",
+    "--base-link",
+    "packages/core/node_modules",
+    "--base-copy",
+    ".env",
+];
+
+#[test]
+fn gate_meta_add_stores_each_flag_and_stamps_version_6() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(&root, "add", &META_ADD).success();
+
+    let doc = read_store(&store);
+    assert_eq!(stamp(&doc), 6);
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_reruns", "rerun"),
+        pairs(&[("cargo nextest run", "cargo nextest run -E {ids_regex}")])
+    );
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_locks", "lock"),
+        pairs(&[("bun test", ".bun/lock")])
+    );
+    assert_eq!(
+        names_of(&doc, 0, "base_links"),
+        strings(&["node_modules", "packages/core/node_modules"])
+    );
+    assert_eq!(names_of(&doc, 0, "base_copies"), strings(&[".env"]));
+}
+
+#[test]
+fn gate_meta_update_replaces_each_list_and_leaves_absent_flags_alone() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(&root, "add", &META_ADD).success();
+    let before = fs::read_to_string(&store).unwrap();
+
+    milestone(&root, "update", &["--id", "A", "--goal", "g"]).success();
+    assert_eq!(fs::read_to_string(&store).unwrap(), before);
+
+    milestone(
+        &root,
+        "update",
+        &[
+            "--id",
+            "A",
+            "--gate-rerun",
+            "bun test :: bun test {ids}",
+            "--gate-lock",
+            "cargo nextest run :: target/.lock",
+            "--base-link",
+            "vendor",
+            "--base-copy",
+            ".env.local",
+        ],
+    )
+    .success();
+    let doc = read_store(&store);
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_reruns", "rerun"),
+        pairs(&[("bun test", "bun test {ids}")])
+    );
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_locks", "lock"),
+        pairs(&[("cargo nextest run", "target/.lock")])
+    );
+    assert_eq!(names_of(&doc, 0, "base_links"), strings(&["vendor"]));
+    assert_eq!(names_of(&doc, 0, "base_copies"), strings(&[".env.local"]));
+}
+
+#[test]
+fn gate_meta_naming_an_unknown_gate_or_a_bad_value_is_refused_and_writes_nothing() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    let base = ["--id", "A", "--goal", "g", "--gate", "cargo test"];
+    for (flag, bad) in [
+        ("--gate-rerun", "cargo build :: cargo build {ids}"),
+        ("--gate-lock", "cargo build :: target/.lock"),
+        ("--gate-rerun", "cargo test"),
+        ("--gate-rerun", "cargo test :: "),
+        ("--gate-lock", "cargo test :: ../outside.lock"),
+        ("--gate-lock", "cargo test :: /abs.lock"),
+        ("--base-link", "../node_modules"),
+        ("--base-copy", "C:/secrets/.env"),
+        ("--base-copy", ""),
+    ] {
+        let mut args = base.to_vec();
+        args.extend([flag, bad]);
+        let err = refused(&root, "add", &args);
+        assert_eq!(err["kind"], json!("validation"), "{flag} {bad}: {err}");
+    }
+    let mut twice = base.to_vec();
+    twice.extend([
+        "--gate-rerun",
+        "cargo test :: cargo test {ids}",
+        "--gate-rerun",
+        "cargo test :: cargo test -- {ids}",
+    ]);
+    assert_eq!(refused(&root, "add", &twice)["kind"], json!("validation"));
+    assert!(table(&read_store(&store), "milestones").is_empty());
+
+    milestone(&root, "add", &base).success();
+    let before = fs::read(&store).unwrap();
+    for (flag, bad) in [
+        ("--gate-rerun", "cargo nextest run :: cargo nextest run {ids}"),
+        ("--gate-lock", "cargo nextest run :: target/.lock"),
+    ] {
+        let err = refused(&root, "update", &["--id", "A", flag, bad]);
+        assert_eq!(err["kind"], json!("validation"), "{flag} {bad}: {err}");
+        let message = err.to_string();
+        assert!(
+            message.contains("which is no gate of milestone `A`"),
+            "{message}"
+        );
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
+}
+
+#[test]
+fn gate_meta_an_old_row_without_the_fields_round_trips_with_its_old_stamp() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
+    let before = fs::read_to_string(&store).unwrap();
+    assert!(before.starts_with("schema_version = 2\n"), "{before}");
+    assert!(
+        !before.contains("gate_reruns")
+            && !before.contains("gate_locks")
+            && !before.contains("base_links")
+            && !before.contains("base_copies"),
+        "{before}"
+    );
+
+    milestone(&root, "update", &["--id", "A", "--goal", "g"]).success();
+    assert_eq!(fs::read_to_string(&store).unwrap(), before);
+
+    milestone(&root, "update", &["--id", "A", "--base-copy", ".env"]).success();
+    assert_eq!(stamp(&read_store(&store)), 6);
+
+    milestone(
+        &root,
+        "add",
+        &["--id", "B", "--goal", "g", "--gate", "y"],
+    )
+    .success();
+    let doc = read_store(&store);
+    let row = &table(&doc, "milestones")[1];
+    for key in ["gate_reruns", "gate_locks", "base_links", "base_copies"] {
+        assert!(row.get(key).is_none(), "{key}: {doc}");
+    }
+}
+EOF
+rustfmt --edition 2024 tomlctl/tests/plan_milestone.rs; rustfmt --edition 2024 --check tomlctl/src/plan/milestone.rs tomlctl/src/tasks/schema.rs tomlctl/src/tasks/milestones.rs tomlctl/src/cli/types/plan.rs 2>&1 | head -60 — breach'''
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a42fdb6879d271d26: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 --check tomlctl/src/plan/lane.rs && echo LANE-FMT-OK; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests tasks::schema::tests::milestone_gate_metadata 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a48159ff808bb77de: cd C:/Users/rossa/dev/dev-tools && timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6f698b4634654435: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs | head -5; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a7bbd6897f956a461: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a9c382b277d8a09ef: cd C:/Users/rossa/dev/dev-tools && timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a9c382b277d8a09ef: cd C:/Users/rossa/dev/dev-tools && timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa36649119a7f40c8: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 tomlctl/tests/review_triage.rs && git status --porcelain tomlctl/tests | head; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^review_triage::converted_from_/) | test(/review::fields/)' 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """
+agent-aa36649119a7f40c8: cd C:/Users/rossa/dev/dev-tools && cat > docs/flows/v2-run-loop/notes/run/task-8.md <<'E'
+Status: done — converted findings carry converted_from, shown to the verifier
+
+```toml run-note
+files_touched = ["tomlctl/src/review/triage.rs", "tomlctl/src/review/fields.rs", "tomlctl/tests/review_triage.rs", "claude/skills/tomlctl/references/review.md"]
+
+[[checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^review_triage::converted_from_/)'"
+result = "pass"
+```
+
+## What changed
+- triage.rs: finish_row sets converted_from on a row minted from an advisory; converted_to untouched.
+- fields.rs: new converted_from field (verifier and orchestrator and report read), matrix row added.
+- review_triage.rs: two converted_from_ tests.
+- review.md: documents the field beside converted_to.
+E
+tomlctl tasks update 8 --slug v2-run-loop --status done --agent plan-worker-lite — breach"""
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa6989e0693c47d73: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa6989e0693c47d73: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- review::fields review::triage 2>&1 | tail -4 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aae262df2683d185d: cd C:/Users/rossa/dev/dev-tools && timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-aae262df2683d185d: cd C:/Users/rossa/dev/dev-tools && timeout 600 cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::request plan::holders plan::schema_request plan::schema::tests::a_narrow 2>&1 | grep -E "test result|FAILED|panicked|failed" | head — breach'
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac4b22afad2089e0b: cd C:/Users/rossa/dev/dev-tools && timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-aea6c387c19c673ba: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | grep -E "test result|FAILED|panicked|failed" | head -20 — allowed'
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-aea6c387c19c673ba: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 --check tomlctl/src/gate/base.rs && cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets 2>&1 | tail -3 && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | grep -E "test result|FAILED" — breach'
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-aea6c387c19c673ba: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 --check tomlctl/src/gate/base.rs && cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets 2>&1 | tail -3 && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | grep -E "test result|FAILED" — breach'
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a9e4a93e9c373ca34: cd C:/Users/rossa/dev/dev-tools && for f in base reap run; do rustfmt --edition 2024 --check tomlctl/src/gate/$f.rs && echo ok-$f; done; timeout 900 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -j 1 -- --exact 'output_options::every_case_honours_the_output_options::core' 2>&1 | tail -60 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a1dfc9810f450a7f9: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a26e9393bba036dcd: cd C:/Users/rossa/dev/dev-tools && grep -q '.implement-v2-runs/' claude/skills/implement-v2-engine/references/run-milestone.md && echo A-pass; grep -q 'not-run' claude/skills/implement-v2-engine/references/drain.md && echo B-pass; timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a5e04922ecd01e1c5: cd C:/Users/rossa/dev/dev-tools && grep -q -- '--picks' claude/skills/review-v2-engine/references/triage-and-close.md && echo ACCEPT-PASS; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a834c7d8f63350689: cd C:/Users/rossa/dev/dev-tools && grep -q 'plan next' claude/skills/implement-v2-engine/SKILL.md && grep -q 'v2-dialogue' claude/skills/implement-v2-engine/SKILL.md && grep -q 'gate-fix' claude/skills/implement-v2-engine/SKILL.md && echo ACCEPT-OK; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a834c7d8f63350689: cd C:/Users/rossa/dev/dev-tools && grep -q 'plan next' claude/skills/implement-v2-engine/SKILL.md && grep -q 'v2-dialogue' claude/skills/implement-v2-engine/SKILL.md && grep -q 'gate-fix' claude/skills/implement-v2-engine/SKILL.md && echo ACCEPT-OK; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a947efb594b950f53: cd C:/Users/rossa/dev/dev-tools && tomlctl tasks update 33 --slug v2-run-loop --status in-progress --agent plan-worker-lite && grep -q 'converted_from' claude/agents/review-verifier.md && echo ok && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a95cba9c42b3ca361: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -30 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a978b102239ce9bab: cd C:/Users/rossa/dev/dev-tools && grep -q 'AGENTS.md' claude/agents/review-surveyor.md && grep -q 'AGENTS.md' claude/skills/review-v2-engine/references/survey.md && echo ok; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a9e591caaa8327a6a: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-ab849ff74dfaa5090: cd C:/Users/rossa/dev/dev-tools && S=$(command -v bash) && { command -v cygpath >/dev/null && cygpath -m "$S" || echo "$S"; } | sed 's/^/SH=/'; timeout 170 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -n 15 — breach"""
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-ab849ff74dfaa5090: cd C:/Users/rossa/dev/dev-tools && timeout 170 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -n 5; D=$(cygpath -m "$(mktemp -d)"); SH='C:/Program Files/Git/usr/bin/bash.exe'; printf 'echo hi; exit 2\n' > "$D/c1.sh"; bash -c "tomlctl gate run --run-dir \"$D\" --id c1 --timeout-s 30 -q -- \"$SH\" \"$D/c1.sh\" </dev/null >\"$D/c1.log\" 2>&1"; cat "$D/c1.exit" 2>/dev/null || echo NO_EXIT; cat "$D/c1.log" — breach'''
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-ab849ff74dfaa5090: cd C:/Users/rossa/dev/dev-tools && timeout 170 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -n 5; D=$(cygpath -m "$(mktemp -d)"); SH='C:/Program Files/Git/usr/bin/bash.exe'; printf 'echo hi; exit 2\n' > "$D/c1.sh"; bash -c "tomlctl gate run --run-dir \"$D\" --id c1 --timeout-s 30 -q -- \"$SH\" \"$D/c1.sh\" </dev/null >\"$D/c1.log\" 2>&1"; cat "$D/c1.exit" 2>/dev/null || echo NO_EXIT; cat "$D/c1.log" — breach'''
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-abd74d0dd6ca9a868: cd C:/Users/rossa/dev/dev-tools && grep -n "^#.*plan milestone add" claude/skills/tomlctl/references/plan.md; f=claude/skills/plan-v2-engine/references/write-and-prove.md; grep -q -- '--gate-rerun' $f && grep -q '.github/workflows' $f && echo ACCEPT-PASS; wc -l $f; timeout 600 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"""
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac294a9b5428e6c1a: cd C:/Users/rossa/dev/dev-tools && grep -q 'v2-dialogue' claude/skills/plan-v2-engine/SKILL.md && echo A1 pass; grep -q 'flowStoresTracked' claude/skills/plan-v2-engine/references/open-and-challenge.md && echo A2 pass; timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac294a9b5428e6c1a: cd C:/Users/rossa/dev/dev-tools && grep -q 'v2-dialogue' claude/skills/plan-v2-engine/SKILL.md && echo A1 pass; grep -q 'flowStoresTracked' claude/skills/plan-v2-engine/references/open-and-challenge.md && echo A2 pass; timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac8c7d39e04384a65: cd C:/Users/rossa/dev/dev-tools && grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md && echo ACCEPT-PASS; grep -q 'apply_picks' claude/skills/tomlctl/references/review-runs.md && grep -q -- '--picks' claude/skills/review-v2-engine/references/triage-and-close.md && grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md && echo C3-PASS; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac8c7d39e04384a65: cd C:/Users/rossa/dev/dev-tools && grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md && echo ACCEPT-PASS; grep -q 'apply_picks' claude/skills/tomlctl/references/review-runs.md && grep -q -- '--picks' claude/skills/review-v2-engine/references/triage-and-close.md && grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md && echo C3-PASS; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac8c7d39e04384a65: cd C:/Users/rossa/dev/dev-tools && grep -q 'apply_picks' claude/skills/apply-v2-engine/SKILL.md && echo ACCEPT-PASS; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -2 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ace63bdbb96eae81b: cd C:/Users/rossa/dev/dev-tools && timeout 900 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-adbb0c850742a138e: cd C:/Users/rossa/dev/dev-tools && grep -q 'commit-notes' claude/skills/implement-v2-engine/references/finish.md && echo A-ok; grep -q 'v2-dialogue' claude/skills/implement-v2-engine/references/report.md && echo B-ok; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-adbb0c850742a138e: cd C:/Users/rossa/dev/dev-tools && grep -q 'commit-notes' claude/skills/implement-v2-engine/references/finish.md && echo A-ok; grep -q 'v2-dialogue' claude/skills/implement-v2-engine/references/report.md && echo B-ok; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae23b10c4cec55764: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -40 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aeffd0bac8773f179: cd C:/Users/rossa/dev/dev-tools && bash scripts/verify-shared-blocks.sh 2>&1 | tail -3; sed -n 53,75p claude/agents/plan-worker-lite.md | head -5 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aeffd0bac8773f179: cd C:/Users/rossa/dev/dev-tools && bash scripts/verify-shared-blocks.sh 2>&1 | tail -3 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aeffd0bac8773f179: cd C:/Users/rossa/dev/dev-tools && grep -q 'v2-dialogue' claude/skills/implement-v2-engine/references/questions.md && echo ACCEPT-PASS; grep -q 'writes' claude/skills/tomlctl/references/plan-request.md && grep -q 'writes' claude/skills/implement-v2-engine/references/requests.md && echo C6-PASS; bash scripts/verify-shared-blocks.sh 2>&1 | tail -1; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aeffd0bac8773f179: cd C:/Users/rossa/dev/dev-tools && grep -q 'v2-dialogue' claude/skills/implement-v2-engine/references/questions.md && echo ACCEPT-PASS; grep -q 'writes' claude/skills/tomlctl/references/plan-request.md && grep -q 'writes' claude/skills/implement-v2-engine/references/requests.md && echo C6-PASS; bash scripts/verify-shared-blocks.sh 2>&1 | tail -1; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a75a729a12e593213: cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a75a729a12e593213: cd /c/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad2a9486b72ac0101: cd C:/Users/rossa/dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_next::/)' 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad2a9486b72ac0101: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae27f06aaa7c7c451: cd C:/Users/rossa/dev/dev-tools && grep -q 'escalate' claude/agents/plan-worker-lite.md && grep -q 'escalate' claude/agents/plan-worker-deep.md && grep -q 'escalate' claude/agents/ui-inspector.md && echo ok; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aeecf746fc7081e32: cd C:/Users/rossa/dev/dev-tools && ! grep -q 'transcripts.txt' claude/skills/implement-v2-engine/references/report.md claude/skills/implement-v2-engine/references/requests.md && echo ACCEPT_OK; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 18
+text = "H1 from task 18 (restart): Start a new Claude Code session, so the edited engine SKILL.md and agent bodies, the v2-dialogue skill and the question-guard plugin load; run milestone C and any later v2 command from that session. — when: After milestone B's commits, before milestone C.; done when: In the new session, /plugin lists question-guard as enabled and the skill list includes v2-dialogue."
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 19
+text = "H2 from task 19 (observe): Run the next real /plan-v2 and /implement-v2 in reportdesignkit or advantage-portal-feeds and check: a failed gate's fix round reruns only the failed tests, no gate blocks are copied by hand, plan review re-checks at most once, questions are picks or plain chat, and reports open with what happened and what you must do. — when: After milestone C, on the next real v2 run in a target repo.; done when: One plan and one milestone run in a target repo show all five; anything that does not is filed with /backlog."
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 17
+text = "H3 from task 17 (observe): Judge the question-guard trial: read the plugin's denial counts per rule after about two weeks of real v2 runs, then keep it or remove it with `claude plugin uninstall question-guard`. — when: About two weeks after milestone B installs the plugin.; done when: The plugin is kept or uninstalled, and the choice is recorded in the backlog or a decision."
+path = ""
+needs_person = true
 
 [[request]]
 id = "Q1"

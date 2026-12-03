@@ -15842,3 +15842,71 @@ origin = "implement-v2"
 flow = "v2-run-loop"
 context = "Seen at v2-run-loop milestone A's held install gate: glimpse was closed, the build took about 7 minutes, and by the copy step a hook-spawned glimpse.exe held the binary again. Workaround: close glimpse right before the copy step, or rerun the install by hand once the build is cached (it then takes seconds). A gate that installs glimpse inside a session will keep tripping this until the install can replace a running binary, for example by renaming the old exe aside first."
 base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+
+[[backlog]]
+id = "B-94cca35e"
+kind = "bug"
+summary = "lane_paths counts a request's granted, unapplied paths in the requester's lane but not its granted writes, so a writes target only the task's spec names shows under out_of_lane until the drain applies the grant"
+area = "tomlctl/src/plan/lane.rs"
+tags = []
+status = "open"
+created = 2026-12-03T12:40:18Z
+last_seen = 2026-12-03T12:40:18Z
+seen_count = 1
+dedup_id = "94cca35e4479c556"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Found by v2-run-loop milestone B task 21. requests.md documents the workaround: the drain adds a granted writes target to the row's files under a 'granted write' reason. The lane check should count granted writes targets the same way it counts granted paths, so the drain does not mistake a granted .claude/ write for a stray edit."
+base_sha = "00b0b49a37ba55baaf596ac93c75e42764af15b1"
+related = ["B-607f983f"]
+
+[[backlog]]
+id = "B-23a29303"
+kind = "question"
+summary = "verification.md's {ids_each:--filter-method} narrow rerun is unverified against a real Microsoft.Testing.Platform run with an xUnit v3 theory id such as Ns.Calc.Adds(a: 1)"
+area = "claude/agents/verification.md"
+tags = []
+status = "open"
+created = 2026-12-03T12:40:18Z
+last_seen = 2026-12-03T12:40:18Z
+seen_count = 1
+dedup_id = "23a29303f24140c3"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Added by v2-run-loop milestone B task 20 for .NET output. If MTP refuses a filter built from a theory id, every dotnet narrow rerun would read as a fail rather than flaky. Check it on the first .NET project the gate runs in, as decision D33's revisit-if says."
+base_sha = "00b0b49a37ba55baaf596ac93c75e42764af15b1"
+related = ["B-7db2ec0e"]
+
+[[backlog]]
+id = "B-7d21d3f0"
+kind = "debt"
+summary = "plan-investigator notes place the answer inconsistently relative to the finding records: some put a sources block before the Answer heading, others the answer first"
+area = "claude/agents/plan-investigator.md"
+tags = []
+status = "open"
+created = 2026-12-03T12:40:18Z
+last_seen = 2026-12-03T12:40:18Z
+seen_count = 1
+dedup_id = "7d21d3f0ca2aa98d"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Seen by v2-run-loop milestone B task 29. Reading a note's verdict and answer first is cheapest when the answer sits at a fixed place right after the Verdict line; fixing that place in the agent body, with a capped answer block, would make the read reliable."
+base_sha = "00b0b49a37ba55baaf596ac93c75e42764af15b1"
+related = ["B-90cd710d"]
+
+[[backlog]]
+id = "B-1ec1be50"
+kind = "annoyance"
+summary = "plan run report --include audit marks a worker's cli::dispatch::tests subset or narrow --lib unit-test run as breach when the command carries a timeout prefix or names module filters, so most of a run's audit lines are false breaches"
+area = "tomlctl/src/plan/run_report.rs"
+tags = []
+status = "open"
+created = 2026-12-03T12:51:10Z
+last_seen = 2026-12-03T12:51:10Z
+seen_count = 1
+dedup_id = "1ec1be508c659735"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "v2-run-loop's report for milestones A and B recorded about 20 breach lines; nearly all were the dispatch-tests subset under a `timeout 590` prefix or `cargo test --lib -- <module>` runs over files the milestone held, which drain.md's audit rules allow. The real breaches were a worker running verify-shared-blocks.sh and one running claude plugin test. Match the allowed forms after stripping a leading timeout and accept --lib module filters naming files a row of the milestone holds, so a breach line means a breach."
+base_sha = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
+related = ["B-dcecc52a"]

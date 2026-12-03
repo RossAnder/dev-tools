@@ -1609,6 +1609,91 @@ text = "Print the gate reports through the lenient compact emitter write verbs u
 binding = "suggested"
 detail = "output.rs documents compact_lenient as the emitter that carries write envelopes and turns a shaping failure into a warning"
 
+[[specs]]
+ref = "route-the-engines-gate-and-drain-by-the-recapture-first-visual-order"
+outcome = "gate.md, drain.md and visual.md agree: once a visual fix round's rows are done the engine re-captures and runs the visual pass again with no gate between, and the one closing full gate visual.md names runs after the captured states pass, before the commit."
+constraints = [
+    "Follow decision D36 and the 'The closing gate' section task 23 wrote in visual.md; change visual.md only where gate.md or drain.md must point at it",
+    "Change no other gate behaviour",
+    "Run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests after editing",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The catalogue and guidance gates still pass over the edited references"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "make-plan-next-name-visual-after-a-visual-fix-round"
+outcome = "plan next prints step visual, not gate, once the rows of a visual fix round are done and no visual pass has finished ok since, and prints gate for the one closing full gate only after a visual pass finishes ok."
+constraints = [
+    "Follow decision D36",
+    "Keep every other row of plan next's step table as it is",
+    "Document the change in plan-engine.md's plan next table",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "plan next routes a done visual fix round to visual and a passed visual pass to the closing gate"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_next::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "point-reportmd-and-requestsmd-at-the-durable-transcript-files"
+outcome = "report.md's --transcripts and requests.md's transcript audit read the transcript files where run-milestone.md now writes them, keyed by the Workflow run id."
+constraints = [
+    "Use the path and naming run-milestone.md states; do not restate the run directory's layout",
+    "Run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests after editing",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Neither file names the old scratch transcript file"
+check = "! grep -q 'transcripts.txt' claude/skills/implement-v2-engine/references/report.md claude/skills/implement-v2-engine/references/requests.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "tell-workers-and-inspectors-they-may-escalate"
+outcome = "plan-worker-lite, plan-worker-deep and ui-inspector each say they may return an optional escalate string, what it is for (something for the orchestrator outside the status and the note's records) and its length cap, matching the Workflows' return schemas."
+constraints = [
+    "Match the key name and cap the Workflow scripts enforce (claude/workflows/implement-v2-milestone.js and implement-v2-visual.js)",
+    "Keep each agent's other return keys unchanged",
+    "Run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests after editing",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Each agent body names the escalate key"
+check = "grep -q 'escalate' claude/agents/plan-worker-lite.md && grep -q 'escalate' claude/agents/plan-worker-deep.md && grep -q 'escalate' claude/agents/ui-inspector.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
 [[milestones]]
 id = "A"
 gates = [
@@ -1676,7 +1761,7 @@ ui = false
 gate = "claude plugin install question-guard@dev-tools-local --scope user"
 probe = "claude plugin marketplace list"
 verdict = "holds"
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "00b0b49a37ba55baaf596ac93c75e42764af15b1"
 
 [[milestones]]
 id = "C"
@@ -1742,6 +1827,42 @@ old = ""
 new = "Give the gate verbs the write envelope's lenient output shaping"
 actor = "orchestrator"
 reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails output_options::every_case_honours_the_output_options::core: gate reap, gate base add, gate base remove and gate run exit 1 on a failed --get where a write must print the unshaped report, warn and exit 0; and gate run under a failed --get leaves different files than the plain run"
+
+[[changes]]
+at = 2026-12-03T12:39:41Z
+ref = "route-the-engines-gate-and-drain-by-the-recapture-first-visual-order"
+field = "*"
+old = ""
+new = "Route the engine's gate and drain by the recapture-first visual order"
+actor = "orchestrator"
+reason = "drain B round 1: task 23's note reports gate.md and drain.md step 7 still gate whenever every row is done; under the user's answer to I6 (decision D36) a visual fix round re-captures without a gate and one closing full gate runs once the captured states pass"
+
+[[changes]]
+at = 2026-12-03T12:39:41Z
+ref = "make-plan-next-name-visual-after-a-visual-fix-round"
+field = "*"
+old = ""
+new = "Make plan next name visual after a visual fix round"
+actor = "orchestrator"
+reason = "drain B round 1: task 23's note reports plan next gives 'gate' once a visual fix round's rows are done; under the user's answer to I6 (decision D36) the next step there is the visual pass, and the full gate runs once after the captured states pass"
+
+[[changes]]
+at = 2026-12-03T12:39:41Z
+ref = "point-reportmd-and-requestsmd-at-the-durable-transcript-files"
+field = "*"
+old = ""
+new = "Point report.md and requests.md at the durable transcript files"
+actor = "orchestrator"
+reason = "drain B round 1: task 25's note reports report.md and requests.md still read <scratch>/implement-<id>-<round>-transcripts.txt, while the launch (run-milestone.md, task 25) now writes <runs>/transcripts-<runId>.txt"
+
+[[changes]]
+at = 2026-12-03T12:39:41Z
+ref = "tell-workers-and-inspectors-they-may-escalate"
+field = "*"
+old = ""
+new = "Tell workers and inspectors they may escalate"
+actor = "orchestrator"
+reason = "drain B round 1: tasks 35 and 36 report the milestone and visual Workflows now accept an optional escalate string on a worker's and an inspector's return, but no agent body names it, so it stays empty in practice"
 
 [[items]]
 id = 1
@@ -2224,7 +2345,7 @@ id = 18
 ref = "write-the-v2-dialogue-skill"
 title = "Write the v2-dialogue skill"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2240,15 +2361,15 @@ deps_note = ""
 action = "Write claude/skills/v2-dialogue/SKILL.md stating the question and report rule exactly as design/dialogue.md specifies, and add v2-dialogue to the skill lists of both link scripts."
 detail = "The skill states the rule once, in the imperative, for the orchestrator; it carries no engine-specific content beyond the per-kind mapping table. Keep it under 150 lines. Link scripts list skills by name: add the entry beside ui-capture in each. Run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests` after writing, since it checks skill files."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 19
 ref = "load-v2-dialogue-and-the-new-features-from-the-v2-carriers"
 title = "Load v2-dialogue and the new features from the v2 carriers"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2268,15 +2389,15 @@ deps_note = ""
 action = "Make every v2 carrier invoke the v2-dialogue skill in pre-flight and add v2-dialogue to carrier_invokes_required_skills for each; add the milestone A features to the capabilities --require lines of plan-v2.md, implement-v2.md and apply-v2.md; in implement-v2.md add the worker-agent pre-flight (decision D11) and read AGENTS.md where CLAUDE.md is absent for the hooksPath check; in optimise-v2.md read AGENTS.md when there is no CLAUDE.md; in apply-v2.md bind no ids and no --all to the last triage's picks (decision D18); and make review-plan-v2.md's merge offer follow the dialogue rule."
 detail = "Features to require: implement-v2 gate_metadata, gate_narrow, gate_reap, gate_base, plan_request_writes, report_tracked_stores, plan_emit_commit_notes, plan_next; plan-v2 gate_metadata, review_apply_digest_refresh; apply-v2 review_apply_picks and everything implement-v2 requires, since it hands over to that engine. review-v2.md, optimise-v2.md and review-plan-v2.md have no --require line of their own (the review engine's SKILL.md holds it, another task's file), so add none there. The worker-agent check stops when plan-worker-lite, plan-worker-deep or verification is not among the session's available agent types (and ui-inspector for a UI milestone), naming scripts/link-v2-review.ps1 and a restart. Run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests` after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 20
 ref = "teach-the-verification-agent-keep_going-net-output-and-gate-reap"
 title = "Teach the verification agent keep_going, .NET output and gate reap"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2288,15 +2409,15 @@ deps_note = ""
 action = "In claude/agents/verification.md make keep_going the first branch of Step 5 and of the Hard rule, add Microsoft.Testing.Platform and VSTest summary and failed-test patterns and the {ids_each:<flag>} rerun placeholder to extract.sh, launch every command (foreground ones included) through tomlctl gate run with the command's timeout, and call tomlctl gate reap --run-dir with each command's lock after any timeout instead of the MSYS kill recipe."
 detail = '''Patterns from notes/verification-preflight.md: MTP summary `^Test run summary:` with `^ +(total|failed|succeeded|skipped): [0-9]+`, ids from `^failed (\(try [0-9]+\) )?(.+) \([^()]*\)$` stripping only the trailing duration, PASSED_ANY also on `succeeded: [1-9]`; VSTest summary `^(Passed|Failed)! +- Failed:`, ids from `^ +Failed (.+) \[[^]]*\]$`. Add a third rerun placeholder beside {ids} and {ids_regex}: {ids_each:<flag>}, each id single-quoted after its own <flag> (design/gate.md#milestone-gate-metadata), and give dotnet under Microsoft.Testing.Platform the rerun form `dotnet test <same args> {ids_each:--filter-method}` in the rerun-form list; a VSTest dotnet run has no narrow form and reruns whole. A gate list entry may carry lock: (from gate-list's lock key); pass each as --lock. The agent also serves v1 carriers: tomlctl gate reap is slug-free, so the same step applies to them.'''
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 21
 ref = "make-workers-wait-for-answers-and-route-protected-writes-through-a-request"
 title = "Make workers wait for answers and route protected writes through a request"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2313,15 +2434,15 @@ deps_note = ""
 action = "Change the worker's question wait to end when the question is handled or the orchestrator releases it, with a 30-minute cap (decision D5); let a worker that must write under .claude/ post a request writes item with staged content instead of parking (decision D14); slim questions.md to the worker relay, citing v2-dialogue for everything generic and recording that a SendMessage sent while a picker is open is queued, not lost; and document the writes item and the release in requests.md."
 detail = "Both worker bodies carry the plan-worker-procedure shared block: edit it identically in both and run `bash scripts/verify-shared-blocks.sh`. A Bash call still waits at most 170 s (the tool backgrounds longer calls), so the wait is a loop of such calls up to 30 minutes, ending when the question's status is handled (answered) or withdrawn (released). The orchestrator releases a question with tomlctl inputs withdraw when it stops asking; say so in questions.md, and that a withdrawn question parks the task as an unanswered one does today. A worker that needs a file under .claude/ stages its content with the Write tool under .implement-v2-runs/<slug>/ and posts a writes item naming a path its task's files or spec name; requests.md says the orchestrator grants it with plan request rule, which copies the file, and never with its own Write. questions.md keeps its relay sections (the QUESTION message, the inputs verbs, the decision binding, drain handling) and replaces the generic picker rules with a pointer to v2-dialogue; fix its 600-second wording. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 22
 ref = "rewrite-the-implement-gate-on-narrow-rounds-gate-reap-and-gate-base"
 title = "Rewrite the implement gate on narrow rounds, gate reap and gate base"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2333,15 +2454,15 @@ deps_note = ""
 action = "Rewrite gate.md so fix rounds gate plan emit gate-list --narrow and record with plan run gate --narrow, the full list runs once after the last narrow round passes, a stopped gate is cleaned with tomlctl gate reap, a failure that was flaky gets no base rerun, the base rerun goes through tomlctl gate base add and remove with the milestone's base links and copies, gate run directories live under .implement-v2-runs/<slug>/, and its questions follow v2-dialogue."
 detail = "Use design/gate.md#how-the-harness-uses-it and #narrow-rounds for the procedure. Remove the base rerun's hand steps (worktree add, linking, env copies, worktree remove). gate-list now prints each command's stored rerun and lock (design/gate.md#milestone-gate-metadata): replace 'The verb prints no options' so each command entry's rerun becomes its rerun: line (a judged template only when none is stored) and its lock its lock: line, and pass the same locks as --lock to tomlctl gate reap on a stopped gate. Gate run directories become .implement-v2-runs/<slug>/gate-<id>-<n>-<k>, and the base rerun's blocks file moves beside them (decision D8); the base tree's --at stays in <scratch>, outside the repo, and the other staged payloads stay in <scratch>. The questions at the base-failure and past-last-round steps take the picked label as why (decision D21); list them per notes/questions-reports.md. Do not split the file; milestone C does that. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 23
 ref = "update-the-visual-pass-round-cap-narrow-fix-rounds-recorded-answers"
 title = "Update the visual pass: round cap, narrow fix rounds, recorded answers"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2353,15 +2474,15 @@ deps_note = ""
 action = "In visual.md state the cap once as two fix rounds with pass r = 3 the last pass and reword every 'after round 2' to name the last pass, send visual fix rounds through the narrow gate instead of the full list, record each disagreement answer as a decision when the user gives it, cap defect text in what the engine copies into fix rows by pointing at the inspector note, and apply v2-dialogue at its question sites."
 detail = "Sites for the cap wording are listed in notes/ui-probe.md (visual.md:3, 165, 231, 233, 236, 243, 248); report.md and finish.md are reworded by another task. A disagreement answer is recorded with tomlctl plan decide (class look, provenance user-stated) at the moment it is given. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 24
 ref = "build-the-milestone-commit-and-close-report-from-the-records"
 title = "Build the milestone commit and close report from the records"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2376,15 +2497,15 @@ deps_note = ""
 action = "Make finish.md draft the work commit's body from tomlctl plan emit commit-notes so it states no proof the attempts do not record, and reword the visual cap lines; make report.md print the close in the v2-dialogue report shape (opener, built, needs you, decided for you, next, for the record) mapped from the stored report entries, and say that the ignored-path reconcile lines are absent when tomlctl.flowStoresTracked is true."
 detail = "The stored report kinds and needs_person stay as they are (glimpse reads them); only the printed order and wording change. The close asks no tracking question and writes no key: plan run report --include ignored builds nothing when the key is true (milestone A), so report.md states that, and finish.md's two sentences saying the report builds one reconcile line per ignored path add 'unless tomlctl.flowStoresTracked is true', per design/verbs.md#flow-store-tracking-once-per-project. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 25
 ref = "durable-run-directory-missing-proofs-and-workflow-results-in-the-drain-and-launch"
 title = "Durable run directory, missing proofs and Workflow results in the drain and launch"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2399,15 +2520,15 @@ deps_note = ""
 action = "In run-milestone.md keep the transcript-path file and the self-edit snapshot under .implement-v2-runs/<slug>/, snapshot every engine's references/ directory and v2-dialogue's directory rather than named files, treat the milestone Workflow's agent-type error as one launch failure, and state that a truncated Workflow result is read from its output file, never parsed by a throwaway script; in drain.md mint a fix task before the gate for a project-required check an attempt records as not-run, read run notes summary-first, and read the escalations every index now carries."
 detail = "The self-edit rule itself moves to the engine SKILL.md (another task); run-milestone.md keeps the snapshot procedure and links to it. An edited SKILL.md does not reach a running session (probed 2026-12-03), so SKILL.md bodies are not snapshotted. A project-required check is one the repo's CLAUDE.md or AGENTS.md requires that is not a gate command. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 26
 ref = "state-the-self-edit-rule-once-and-index-steps-from-plan-next"
 title = "State the self-edit rule once and index steps from plan next"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2422,15 +2543,15 @@ deps_note = ""
 action = "In implement-v2-engine/SKILL.md load v2-dialogue at the top, state the self-edit rule once in Rules (decision D20), make Re-entry start from tomlctl plan next and add a step-to-reference index keyed by plan next's step names, and name gate-list's rerun and lock keys; in apply-rows.md put a refute's citation in the option description so its label carries the reason."
 detail = "The step index maps premises, launch, drain, reproduce, settle, gate, gate-fix, visual, commit and reconcile to the reference each needs, using today's file names; milestone C updates the index when it splits files. The self-edit rule: when a launched row edits an engine, snapshot every engine's references/ and v2-dialogue's directory into .implement-v2-runs/<slug>/ and read references from the snapshot; SKILL.md bodies and agent bodies take effect from the next session. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 27
 ref = "correct-claudemd-and-ignore-the-implement-run-directory"
 title = "Correct CLAUDE.md and ignore the implement run directory"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2445,15 +2566,15 @@ deps_note = ""
 action = "Add /.implement-v2-runs/ to .gitignore with a one-line comment, and in CLAUDE.md correct the self-edit sentence to the 2026-12-03 probe (an edited linked SKILL.md or agent body does not reach a running session, even when re-invoked; references read on demand are live), and mention tomlctl gate and .implement-v2-runs/ where the Implement v2 section describes gates and run state."
 detail = "Keep CLAUDE.md edits to those sentences; no other rewording."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 28
 ref = "cap-plan-review-at-one-re-check-and-waive-with-the-approve-label"
 title = "Cap plan review at one re-check and waive with the Approve label"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2468,15 +2589,15 @@ deps_note = ""
 action = "In approve.md replace 'Repeat until review_delta is empty' with at most one re-check, offer 'Approve, waive' whose label is the waiver reason passed to --waive-review-delta, print the gate screen in the v2-dialogue report shape with the v1-carrier warning once, and read tomlctl.flowStoresTracked before the ignored-path check; in plan-flow.md apply the same cap in sections 10 and 11, name the summary default and field caps in the flow-mode convert text, turn Revise and Veto into label-as-reason picks, and print the plan close in the report shape."
 detail = "A verified review apply no longer counts as delta (milestone A), so say so where the delta is explained. A plan review gets one re-check in total: section 10's re-check, when it ran, is that one, so approve.md opens its delta re-check only when no finished plan-family run since the review's first run carries rechecks (tomlctl review run list --slug <slug> --finished --where family=plan --lines), and otherwise offers only 'Approve, waive' and a leave-it option. Site list per notes/questions-reports.md and notes/plan-review-loop.md. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 29
 ref = "apply-the-dialogue-rule-to-plan-open-and-elaboration"
 title = "Apply the dialogue rule to plan Open and elaboration"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2493,15 +2614,15 @@ deps_note = ""
 action = "In open-and-challenge.md ask the open-ended interview in chat and only known-alternative sub-questions by picker, make each read-back one 'Matches / Not quite' pick, skip the ignored-path question when tomlctl.flowStoresTracked is on record and record it when first answered, and read investigator notes verdict and answer first; in plan-v2-engine/SKILL.md load v2-dialogue and take 'start a new plan' as chat; in elaborate.md take a stale decision's reason from the label, apply the CI-parity rule to gates it changes, and read notes verdict first."
 detail = "Sites per notes/questions-reports.md. Tracking at Open: when .claude/settings.json holds tomlctl.flowStoresTracked = true, skip the ignored-path check and its question; otherwise run the check as today, and record true with tomlctl json set .claude/settings.json tomlctl.flowStoresTracked --json true when it prints nothing or once the user's ignore edit makes it print nothing. Record nothing when the user stops, and never record false at Open, since plan approve refuses an ignored plan; per design/verbs.md#flow-store-tracking-once-per-project. CI parity at elaboration: when elaboration adds or changes a gate, read the repo's CI definitions and propose each uncovered step that the milestone touches as a gate, as write-and-prove.md will say. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 30
 ref = "add-ci-parity-and-gate-metadata-to-plan-design"
 title = "Add CI parity and gate metadata to plan Design"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2513,15 +2634,15 @@ deps_note = ""
 action = "In write-and-prove.md add a CI-parity paragraph to Design's Milestones (read the repo's CI definitions, list each step whose paths the plan touches that no gate covers, propose each as a gate for the user to confirm), tell Design to set --gate-rerun, --gate-lock, --base-link and --base-copy on gates that have them, make Directions and the read-back follow v2-dialogue with previews, link the Self-edits paragraph to the implement engine's one rule, and read cold-read notes verdict and counts first."
 detail = "Place CI parity after the project-limit paragraph. The file is under the 600-line reference ceiling with about 97 lines of room; keep additions tight. Do not split the file; milestone C does that. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 31
 ref = "turn-review-triage-into-picks-and-record-them"
 title = "Turn review triage into picks and record them"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2536,15 +2657,15 @@ deps_note = ""
 action = "In triage-and-close.md ask triage through pickers whose labels are the staged reasons, keep the reply grammar only as the orchestrator's mapping to verbs (no longer shown to the user), record the apply picks with tomlctl review triage --picks, ask a decision finding with more than four options in chat, and print triage and close in the v2-dialogue report shape; in compose.md take the over-ceiling reason from the label and make the deep-map confirm 'Launch as composed / Leave it' with adjust through Other."
 detail = """Remove the claim that /apply-v2 reads picks from the store without a write; it now does, through --picks. When the user picks "apply all", expand it to the explicit ids the triage offered for apply and record those. Picks are recorded per run, one --picks call with --run for each run the picks touch; /apply-v2 with no ids reads only the newest run's picks, so when the picks span runs step 4 names /apply-v2 with the explicit ids. At compose.md's deep confirm, 'Leave it' writes no map, leaves the run open and names it in the close as not launched; the headless default that launches the map as composed stays, stated as the one exception to v2-dialogue rule 5 because the user chose deep. Sites per notes/questions-reports.md. Run the dispatch tests after editing."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 32
 ref = "read-agentsmd-in-the-review-survey-and-load-v2-dialogue-in-the-review-engine"
 title = "Read AGENTS.md in the review survey and load v2-dialogue in the review engine"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2560,15 +2681,15 @@ deps_note = ""
 action = "In review-v2-engine/SKILL.md load v2-dialogue at the top beside the tomlctl skill and add review_converted_from and review_apply_picks to its capabilities --require line; in survey.md and review-surveyor.md source the CONSTRAINTS fence from CLAUDE.md, or AGENTS.md where a directory has no CLAUDE.md, at the repo root and in scope directories."
 detail = 'Edit shape: "CLAUDE.md (or AGENTS.md when there is no CLAUDE.md)" at each site that names CLAUDE.md for the fence. Run the dispatch tests after editing.'
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 33
 ref = "verify-a-converted-finding-as-the-users-chosen-fix"
 title = "Verify a converted finding as the user's chosen fix"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2583,15 +2704,15 @@ deps_note = ""
 action = "In review-verifier.md add a branch: a row carrying converted_from is a fix the user picked, so judge whether the fix does what it says and nothing else, never whether the documented intent is a defect; in agent-waves.md's one-row verify, say a converted row goes to the verifier with that branch."
 detail = "Model the branch on the verifier's flow-mode question (does new fix what the row claims, and nothing else). Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 34
 ref = "default-apply-v2-to-the-last-triages-picks"
 title = "Default /apply-v2 to the last triage's picks"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2603,15 +2724,15 @@ deps_note = ""
 action = "In apply-v2-engine/SKILL.md load v2-dialogue, take the newest triaged run's apply_picks when given no ids and no --all and name them before scheduling, resolve fix-milestone gates from CLAUDE.md or AGENTS.md, print the close in the report shape listing what was fixed instead of review stats, and print the v1-carrier warning once."
 detail = "Sites per notes/questions-reports.md and notes/run-handwork.md. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 35
 ref = "escalations-and-fail-fast-in-the-milestone-and-plan-review-workflows"
 title = "Escalations and fail-fast in the milestone and plan-review Workflows"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2627,15 +2748,15 @@ deps_note = ""
 action = "Add escalations, last and capped as review-v2.js does, to the milestone and plan-v2-review indexes, allow an optional escalate string in each agent return schema and collect it, and make the milestone Workflow stop starting tasks on the first 'agent type ... not found' and return one index-level error with the pending rows left unstarted."
 detail = "This Workflow runs milestone B itself: keep its args and every existing index key unchanged so the engine text running B still reads it. Harness tests: escalations present and empty by default; an escalate string surfaces capped; a thrown agent-type error stops the pool after the first failure and yields one index error."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 36
 ref = "cap-defect-text-and-add-escalations-in-the-visual-workflow"
 title = "Cap defect text and add escalations in the visual Workflow"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2650,15 +2771,15 @@ deps_note = ""
 action = "Cap each defect's location and detail in the visual index (pointing at the inspector note for the full text), and add escalations last and capped as review-v2.js does."
 detail = "Pick caps that keep a twelve-state index well under the 8,000-character result limit, and state them as constants. Keep every existing key. Tests in visual.test.mjs: a long defect is cut with a marker; escalations present."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 37
 ref = "add-escalations-to-the-investigate-and-prove-workflows"
 title = "Add escalations to the investigate and prove Workflows"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2673,8 +2794,8 @@ deps_note = ""
 action = "Add escalations, last and capped as review-v2.js does, to the plan-v2-investigate and plan-v2-prove indexes, and allow an optional escalate string in each agent return schema."
 detail = "Keep every existing key and arg. Workflow scripts use a top-level return, so node --check cannot parse them; check each by reading it, and leave the run to the harness."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 
 [[items]]
 id = 38
@@ -2905,3 +3026,110 @@ detail = ""
 acceptance = ""
 agent = "plan-worker-deep"
 commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
+
+[[items]]
+id = 46
+ref = "route-the-engines-gate-and-drain-by-the-recapture-first-visual-order"
+title = "Route the engine's gate and drain by the recapture-first visual order"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/visual.md",
+]
+needs = [
+    22,
+    25,
+    23,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
+
+[[items]]
+id = 47
+ref = "make-plan-next-name-visual-after-a-visual-fix-round"
+title = "Make plan next name visual after a visual fix round"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = [13]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
+
+[[items]]
+id = 48
+ref = "point-reportmd-and-requestsmd-at-the-durable-transcript-files"
+title = "Point report.md and requests.md at the durable transcript files"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/implement-v2-engine/references/report.md",
+    "claude/skills/implement-v2-engine/references/requests.md",
+]
+needs = [
+    24,
+    21,
+    25,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
+
+[[items]]
+id = 49
+ref = "tell-workers-and-inspectors-they-may-escalate"
+title = "Tell workers and inspectors they may escalate"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/ui-inspector.md",
+]
+needs = [
+    21,
+    35,
+    36,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"

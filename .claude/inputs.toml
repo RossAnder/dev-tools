@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-02
+last_updated = 2026-12-03
 
 [[inputs]]
 id = "I1"
@@ -75,3 +75,36 @@ flow = "tomlctl-audit-fixes"
 items = ["16"]
 answers = "I4"
 picked = ["Merge it as a repeat: the advisory merges into the target, the target's seen_in gains the run, the target's status is untouched. Cost: the advisory's re-sighting of a refuted or fixed issue leaves no 'contested' mark."]
+
+[[inputs]]
+id = "I6"
+kind = "question"
+author = "implement-v2"
+status = "handled"
+created = 2026-12-03T12:30:55Z
+ledger = "plan"
+flow = "v2-run-loop"
+items = ["23"]
+prompt = "Task 23 rewrites the visual pass (the UI screenshot review that runs after a milestone's gate passes). The plan says its fix rounds should go through the new narrow gate instead of the full gate. But the narrow gate as built reruns only the commands that failed in the previous gate round plus the fix rows' own gate checks. After a visual round the gate had passed, so that list is empty, and the plan also says the full gate runs once before the commit. Applied literally, a visual fix round would still run the full gate every round and save nothing. Saving time means changing the order: re-capture right after a visual fix and run the full gate only once, after the screenshots pass. That reorder also needs gate.md (another worker's file, in flight now) and the planned next-step printout (which says 'gate' after visual fix rows) to agree. Which do you want?"
+choice = "single"
+options = [
+    "Recapture first, one full gate at the end (Recommended): cheapest; a test broken by a visual fix shows only at the end, and gate.md plus the next-step printout need a follow-up edit",
+    "Keep a full gate after each visual fix round: no saving, matches today's tools and the printout",
+    "Defer to a follow-up: leave the visual gate as today in this task and file the reorder as a backlog item",
+]
+handled = 2026-12-03T12:32:34Z
+handled_by = "user"
+handled_note = "answered by I7"
+answered_by = "I7"
+
+[[inputs]]
+id = "I7"
+kind = "answer"
+author = "user"
+status = "new"
+created = 2026-12-03T12:32:34Z
+ledger = "plan"
+flow = "v2-run-loop"
+items = ["23"]
+answers = "I6"
+picked = ["Recapture first, one full gate at the end (Recommended): cheapest; a test broken by a visual fix shows only at the end, and gate.md plus the next-step printout need a follow-up edit"]
