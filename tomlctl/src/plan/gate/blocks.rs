@@ -14,8 +14,8 @@ use std::path::Path;
 use anyhow::Result;
 use serde_json::{Map, Value as JsonValue, json};
 
-use super::schema::CommandOutcome;
 use crate::errors::{ErrorKind, tagged_arg_err};
+use crate::plan::schema::CommandOutcome;
 
 type Row = Map<String, JsonValue>;
 

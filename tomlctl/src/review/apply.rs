@@ -31,6 +31,7 @@ use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
 use crate::convert::{decode_json_text, encode_json_text, toml_to_json};
 use crate::output::print_json_compact;
 use crate::plan::schema::RecordKind;
+use crate::plan::target::{digest_key, record_digest};
 use crate::plan::{MilestoneEdit, RecordEdit};
 use crate::tasks::{ReviewEdit, ReviewEditOutcome, Slot};
 
@@ -300,8 +301,14 @@ fn execute(target: &Target, args: &ReviewApplyArgs) -> Result<JsonValue> {
         let outcome = edit(slug, &args.integrity, row, &reason, Pass::Write)
             .with_context(|| interrupted(&report))?;
         match outcome {
-            ReviewEditOutcome::Applied => stamp(target, &review_integrity, row, by, false),
-            ReviewEditOutcome::Already => stamp(target, &review_integrity, row, by, true),
+            ReviewEditOutcome::Applied => {
+                let key = digest_key(&row.target.to_string());
+                record_digest(slug, &key).and_then(|hash| {
+                    let refresh = hash.map(|hash| (key, hash));
+                    stamp(target, &review_integrity, row, by, false, refresh)
+                })
+            }
+            ReviewEditOutcome::Already => stamp(target, &review_integrity, row, by, true, None),
             // Nothing landed, so the mark would vouch for a later coincidence.
             ReviewEditOutcome::Stale { .. } if prose => {
                 mark(target, &review_integrity, &row.id, false)
@@ -759,13 +766,15 @@ fn original_offset(original: &str, normal: usize) -> usize {
 
 /// Resolves the finding with its `applied` record under the review store's
 /// lock, dropping the write-ahead mark. `old` is `expect`; `recovered` marks
-/// an edit found already made.
+/// an edit found already made. `refresh` sets that digest entry on the
+/// finding's run, when the run holds a plan digest, so the edit is not delta.
 fn stamp(
     target: &Target,
     integrity: &WriteIntegrityArgs,
     row: &Planned,
     by: &str,
     recovered: bool,
+    refresh: Option<(String, String)>,
 ) -> Result<()> {
     let today = crate::time::today_toml_date()?;
     let old = row.expect.clone().unwrap_or(JsonValue::Null);
@@ -798,6 +807,15 @@ fn stamp(
             .rest
             .insert("applied".to_string(), TomlValue::Table(applied));
         finding.rest.remove(MARK);
+        if let Some((key, hash)) = &refresh
+            && let Some(digest) = store
+                .runs
+                .iter_mut()
+                .find(|run| run.id == row.run)
+                .and_then(|run| run.plan_digest.as_mut())
+        {
+            digest.insert(key.clone(), hash.clone());
+        }
         Ok(())
     })
 }

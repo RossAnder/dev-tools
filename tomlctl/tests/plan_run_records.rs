@@ -460,7 +460,9 @@ fn a_failing_gate_round_keeps_the_cut_tail_of_its_log() {
             "ok": true,
             "milestone": MILESTONE,
             "round": 0,
+            "scope": "full",
             "outcome": "fail",
+            "gate_passed": false,
             "commands": [
                 {"command": "cargo clippy", "outcome": "pass", "log": ""},
                 {"command": "cargo test", "outcome": "fail", "log": kept_path},
@@ -1880,6 +1882,43 @@ fn report_include_ignored_lists_both_commit_scopes() {
     assert!(entries[1]["text"].as_str().unwrap().ends_with(":*.log"));
 }
 
+fn tracked_ignored_entries(settings: Option<&str>) -> usize {
+    let (_dir, root) = report_flow();
+    fs::write(root.join(".gitignore"), "src/row1.rs\n").unwrap();
+    if let Some(settings) = settings {
+        fs::create_dir_all(root.join(".claude")).unwrap();
+        fs::write(root.join(".claude").join("settings.json"), settings).unwrap();
+    }
+    let out = stdout_json(&report_with(&root, &["--include", "ignored"], None).success());
+    recorded(&out).len()
+}
+
+#[test]
+fn report_tracked_true_suppresses_the_ignored_entries() {
+    if !common::git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    assert_eq!(
+        tracked_ignored_entries(Some(r#"{"tomlctl":{"flowStoresTracked":true}}"#)),
+        0
+    );
+}
+
+#[test]
+fn report_tracked_false_or_absent_keeps_the_ignored_entries() {
+    if !common::git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    assert_eq!(
+        tracked_ignored_entries(Some(r#"{"tomlctl":{"flowStoresTracked":false}}"#)),
+        1
+    );
+    assert_eq!(tracked_ignored_entries(Some("{}")), 1);
+    assert_eq!(tracked_ignored_entries(None), 1);
+}
+
 #[test]
 fn report_rerecord_of_the_same_run_replaces_its_report() {
     let (_dir, root) = report_flow();
@@ -2117,4 +2156,192 @@ fn a_store_without_an_acceptance_keeps_its_version() {
     let doc = plan_doc(&root);
     assert_eq!(doc["schema_version"].as_integer(), Some(3), "{doc}");
     assert!(doc.get("visual_accept").is_none(), "{doc}");
+}
+
+const NARROW_SUITE: &str = "cargo test";
+const NARROW_LINT: &str = "cargo clippy";
+const NARROW_CHECK: &str = "cargo test --test two";
+const NARROW_RERUN: &str = "cargo test 'a::b'";
+
+/// A milestone gating `cargo test` (rerun as `cargo test {ids}`) and
+/// `cargo clippy`, whose row 2 was minted from round 0's failure and owns the
+/// gate check `cargo test --test two`, after a round 0 that failed `a::b` of
+/// `cargo test` and passed `cargo clippy`.
+fn narrow_flow() -> (tempfile::TempDir, PathBuf) {
+    let (dir, root) = sandbox();
+    let doc = json!({
+        "schema_version": 6,
+        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "milestones": [{
+            "id": MILESTONE,
+            "gates": [NARROW_SUITE, NARROW_LINT],
+            "gate_reruns": [{ "gate": NARROW_SUITE, "rerun": "cargo test {ids}" }],
+        }],
+        "items": [row(1, "done"), row(2, "done")],
+        "specs": [{
+            "ref": "row-2",
+            "outcome": "it holds",
+            "executor": "lite",
+            "accept": [{
+                "behaviour": "it holds",
+                "check": NARROW_CHECK,
+                "kind": "forward",
+                "writes_build": true,
+            }],
+        }],
+        "changes": [{
+            "at": "2099-01-01T00:00:00Z",
+            "ref": "row-2",
+            "field": "*",
+            "old": "",
+            "new": "Row 2",
+            "actor": "implement-v2",
+            "reason": format!("gate {MILESTONE} round 1: cargo test failed"),
+        }],
+    });
+    seed_tasks(&root, &toml::to_string(&doc).unwrap());
+    fs::write(flow_dir(&root).join("plan.toml"), "schema_version = 2\n").unwrap();
+    gate(
+        &root,
+        0,
+        false,
+        &[
+            failed(NARROW_SUITE, &["a::b"]),
+            json!({ "command": NARROW_LINT, "outcome": "pass" }),
+            json!({ "command": NARROW_CHECK, "outcome": "pass" }),
+        ],
+    )
+    .success();
+    (dir, root)
+}
+
+fn narrow_gate(root: &Path, round: u32, rows: &[Value]) -> assert_cmd::assert::Assert {
+    let stdin: String = rows.iter().map(|row| format!("{row}\n")).collect();
+    let round = round.to_string();
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--round", &round, "--ndjson", "-"])
+        .arg("--narrow")
+        .write_stdin(stdin)
+        .assert()
+}
+
+fn passed(command: &str) -> Value {
+    json!({ "command": command, "outcome": "pass" })
+}
+
+#[test]
+fn narrow_record_of_exactly_the_narrow_list_is_accepted() {
+    let (_dir, root) = narrow_flow();
+
+    let out = stdout_json(
+        &narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success(),
+    );
+
+    assert_eq!(out["scope"], json!("narrow"), "{out}");
+    assert_eq!(out["outcome"], json!("pass"), "{out}");
+    let rounds = gate_rounds(&root);
+    assert_eq!(rounds.len(), 2);
+    assert!(
+        rounds[0].get("scope").is_none(),
+        "a full run writes no scope"
+    );
+    assert_eq!(rounds[1]["scope"].as_str(), Some("narrow"));
+    assert_eq!(rounds[1]["round"].as_integer(), Some(1));
+}
+
+#[test]
+fn narrow_record_missing_or_extra_command_is_refused() {
+    let (_dir, root) = narrow_flow();
+    let before = plan_text(&root);
+
+    let missing = narrow_gate(&root, 1, &[passed(NARROW_RERUN)]).failure();
+    let message = validation_message(&missing);
+    assert!(message.contains(&format!("`{NARROW_CHECK}`")), "{message}");
+
+    let extra = narrow_gate(
+        &root,
+        1,
+        &[
+            passed(NARROW_RERUN),
+            passed(NARROW_CHECK),
+            passed(NARROW_LINT),
+        ],
+    )
+    .failure();
+    let message = validation_message(&extra);
+    assert!(message.contains(&format!("`{NARROW_LINT}`")), "{message}");
+    assert!(message.contains("--narrow 0"), "{message}");
+
+    let first = narrow_gate(&root, 0, &[passed(NARROW_RERUN)]).failure();
+    assert!(validation_message(&first).contains("round 0"));
+    assert_eq!(plan_text(&root), before, "a refused record writes nothing");
+}
+
+#[test]
+fn narrow_run_passing_does_not_pass_the_gate() {
+    let (_dir, root) = narrow_flow();
+
+    let out = stdout_json(
+        &narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success(),
+    );
+    assert_eq!(out["outcome"], json!("pass"), "{out}");
+    assert_eq!(out["gate_passed"], json!(false), "{out}");
+
+    let payload = json!({
+        "kind": "accept",
+        "why": "it flakes",
+        "backlog": "B-1",
+        "commands": [{ "command": NARROW_RERUN }],
+    });
+    let message = validation_message(&gate_accept(&root, 1, &payload).failure());
+    assert!(message.contains("--after-round 0"), "{message}");
+
+    let full = stdout_json(
+        &gate(
+            &root,
+            1,
+            false,
+            &[
+                passed(NARROW_SUITE),
+                passed(NARROW_LINT),
+                passed(NARROW_CHECK),
+            ],
+        )
+        .success(),
+    );
+    assert_eq!(full["scope"], json!("full"), "{full}");
+    assert_eq!(full["gate_passed"], json!(true), "{full}");
+}
+
+#[test]
+fn narrow_round_one_reads_its_carry_from_round_zero() {
+    let (_dir, root) = narrow_flow();
+
+    let out = stdout_json(
+        &gate(
+            &root,
+            1,
+            false,
+            &[passed(NARROW_SUITE), passed(NARROW_CHECK)],
+        )
+        .success(),
+    );
+
+    assert_eq!(
+        out["gate_passed"],
+        json!(true),
+        "round 0 passed `{NARROW_LINT}` and no file changed, so round 1 owes it no row: {out}"
+    );
+}
+
+#[test]
+fn narrow_run_stamps_the_store_one_version_up() {
+    let (_dir, root) = narrow_flow();
+    assert_eq!(plan_doc(&root)["schema_version"].as_integer(), Some(7));
+
+    narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success();
+
+    assert_eq!(plan_doc(&root)["schema_version"].as_integer(), Some(8));
 }

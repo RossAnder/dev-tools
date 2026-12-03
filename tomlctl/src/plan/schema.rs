@@ -11,7 +11,9 @@
 //!
 //! `to_toml` inserts keys in that order and `preserve_order` holds it, so a
 //! write is byte-stable with no sort step. A write stamps
-//! `GATE_ACCEPT_SCHEMA_VERSION` when the store holds any shape
+//! `NARROW_SCHEMA_VERSION` when the store holds a narrow gate run or a
+//! request's `writes` item,
+//! `GATE_ACCEPT_SCHEMA_VERSION` when it otherwise holds any shape
 //! [`PlanStore::holds_gate_accept_shapes`] names,
 //! `VISUAL_ACCEPT_SCHEMA_VERSION` when it otherwise holds a visual acceptance,
 //! `REQUEST_SCHEMA_VERSION` when it otherwise holds a request,
@@ -36,7 +38,11 @@ use crate::tasks::schema::{
 };
 
 /// The newest stamp this build reads.
-pub(crate) const SCHEMA_VERSION: i64 = GATE_ACCEPT_SCHEMA_VERSION;
+pub(crate) const SCHEMA_VERSION: i64 = NARROW_SCHEMA_VERSION;
+
+/// The stamp of a store holding a gate run whose `scope` is `narrow`, or a
+/// request carrying a `writes` item.
+pub(crate) const NARROW_SCHEMA_VERSION: i64 = 8;
 
 /// The stamp of a store holding a gate acceptance, a base rerun, a tree
 /// digest, a blocking handover's keys, run-note sources or a delta waiver.
@@ -58,6 +64,7 @@ pub(crate) const RUN_RECORDS_SCHEMA_VERSION: i64 = 3;
 /// decision class, and the version an unstamped store reads as.
 pub(crate) const BASE_SCHEMA_VERSION: i64 = 2;
 
+const _: () = assert!(NARROW_SCHEMA_VERSION > GATE_ACCEPT_SCHEMA_VERSION);
 const _: () = assert!(GATE_ACCEPT_SCHEMA_VERSION > VISUAL_ACCEPT_SCHEMA_VERSION);
 const _: () = assert!(VISUAL_ACCEPT_SCHEMA_VERSION > REQUEST_SCHEMA_VERSION);
 const _: () = assert!(REQUEST_SCHEMA_VERSION > CLASS_SCHEMA_VERSION);
@@ -197,6 +204,15 @@ vocabulary!(
         Pass => "pass",
         Fail => "fail",
         Timeout => "timeout",
+    }
+);
+
+vocabulary!(
+    /// What a gate run ran: the milestone's whole gate list, or a fix round's
+    /// narrow list, which can never pass the gate.
+    GateScope {
+        Full => "full",
+        Narrow => "narrow",
     }
 );
 
@@ -538,6 +554,8 @@ pub(crate) struct GateRound {
     /// 1 for the round's first gate run, one more for each later run of it.
     pub(crate) seq: u32,
     pub(crate) at: Datetime,
+    /// An absent key reads as `Full`, and `Full` is never written.
+    pub(crate) scope: GateScope,
     pub(crate) outcome: GateOutcome,
     pub(crate) commands: Vec<GateCommand>,
     /// Digests of the milestone's files on a failing run, so a later round
@@ -674,7 +692,9 @@ impl Default for PlanStore {
 impl PlanStore {
     /// The stamp a write gives this store.
     pub(crate) fn write_version(&self) -> i64 {
-        if self.holds_gate_accept_shapes() {
+        if self.holds_schema_8_shapes() {
+            NARROW_SCHEMA_VERSION
+        } else if self.holds_gate_accept_shapes() {
             GATE_ACCEPT_SCHEMA_VERSION
         } else if !self.visual_accepts.is_empty() {
             VISUAL_ACCEPT_SCHEMA_VERSION
@@ -688,6 +708,17 @@ impl PlanStore {
         } else {
             RUN_RECORDS_SCHEMA_VERSION
         }
+    }
+
+    /// Whether any key a schema 7 binary would drop is written.
+    pub(crate) fn holds_schema_8_shapes(&self) -> bool {
+        self.gate_rounds
+            .iter()
+            .any(|round| round.scope == GateScope::Narrow)
+            || self
+                .requests
+                .iter()
+                .any(|request| !request.writes.is_empty())
     }
 
     /// Whether any key a schema 6 binary would drop is written: every key
@@ -1502,6 +1533,11 @@ fn gate_round_from_toml(table: &Table, context: &str) -> Result<GateRound> {
     let context = format!("gate_round {milestone} r{round} s{seq}");
     Ok(GateRound {
         at: required_datetime(table, "at", &context)?,
+        scope: if table.contains_key("scope") {
+            vocab(table, "scope", &context)?
+        } else {
+            GateScope::Full
+        },
         outcome: vocab(table, "outcome", &context)?,
         commands: nested(table, "commands", &context, |entry, context| {
             Ok(GateCommand {
@@ -1550,6 +1586,7 @@ fn gate_round_to_toml(gate_round: &GateRound) -> TomlValue {
         round,
         seq,
         at,
+        scope,
         outcome,
         commands,
         tree,
@@ -1562,6 +1599,12 @@ fn gate_round_to_toml(gate_round: &GateRound) -> TomlValue {
     table.insert("round".to_string(), TomlValue::Integer(i64::from(*round)));
     table.insert("seq".to_string(), TomlValue::Integer(i64::from(*seq)));
     table.insert("at".to_string(), TomlValue::Datetime(*at));
+    if *scope == GateScope::Narrow {
+        table.insert(
+            "scope".to_string(),
+            TomlValue::String(scope.as_str().to_string()),
+        );
+    }
     table.insert(
         "outcome".to_string(),
         TomlValue::String(outcome.as_str().to_string()),
@@ -2116,6 +2159,7 @@ pub(crate) mod tests {
             round: 0,
             seq: 1,
             at: at("2026-11-12T10:00:00Z"),
+            scope: GateScope::Full,
             outcome: GateOutcome::Fail,
             commands: vec![
                 GateCommand {
@@ -2367,6 +2411,7 @@ pub(crate) mod tests {
             applied: false,
             paths: Vec::new(),
             changes: Vec::new(),
+            writes: Vec::new(),
         }
     }
 
@@ -2610,6 +2655,33 @@ pub(crate) mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_narrow_gate_run_round_trips_and_stamps_its_tier() {
+        let mut narrow = gate_round();
+        narrow.scope = GateScope::Narrow;
+        let store = PlanStore {
+            schema_version: NARROW_SCHEMA_VERSION,
+            gate_rounds: vec![gate_round(), narrow],
+            ..fixture()
+        };
+        assert_eq!(store.write_version(), NARROW_SCHEMA_VERSION);
+        let doc = to_toml(&store);
+        assert_eq!(
+            doc["schema_version"].as_integer(),
+            Some(NARROW_SCHEMA_VERSION)
+        );
+        assert!(doc["gate_round"][0].get("scope").is_none(), "{doc}");
+        assert_eq!(doc["gate_round"][1]["scope"].as_str(), Some("narrow"));
+        assert_eq!(from_toml(&doc).expect("parses"), store);
+
+        let full = PlanStore {
+            gate_rounds: vec![gate_round()],
+            ..fixture()
+        };
+        assert!(!full.holds_schema_8_shapes());
+        assert!(full.write_version() < NARROW_SCHEMA_VERSION);
     }
 
     #[test]

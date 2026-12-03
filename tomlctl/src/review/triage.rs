@@ -14,6 +14,7 @@
 //! decision and clears the block, leaving its status alone. `--addressed`
 //! resolves plan findings the author fixed by hand, recording the targets
 //! edited as `addressed`, and refuses the whole id set when any id fails.
+//! `--picks` records the ids as the run's `apply_picks` and moves no finding.
 
 use std::path::{Path, PathBuf};
 
@@ -77,8 +78,8 @@ pub(crate) struct ReviewTriageArgs {
     #[arg(
         long = "run",
         value_name = "RUN",
-        conflicts_with_all = NOT_CONVERT,
-        help = "Companion to --convert: the open run the replacement is minted in when the advisory's run is finished"
+        conflicts_with_all = NOT_RUN,
+        help = "Companion to --convert: the open run the replacement is minted in when the advisory's run is finished; with --picks: the run the picks are recorded on"
     )]
     pub(crate) run: Option<String>,
     #[arg(
@@ -115,8 +116,27 @@ const NOT_DEFER: &[&str] = &[
     "answer_file",
     "addressed",
     "addressed_file",
+    "picks",
 ];
 const NOT_CONVERT: &[&str] = &[
+    "dismiss",
+    "dismiss_file",
+    "defer",
+    "defer_file",
+    "reopen",
+    "reopen_file",
+    "park",
+    "park_file",
+    "resolve",
+    "resolve_file",
+    "backlog_ref",
+    "answer_file",
+    "addressed",
+    "addressed_file",
+    "picks",
+];
+// `--run` serves both `--convert` and `--picks`.
+const NOT_RUN: &[&str] = &[
     "dismiss",
     "dismiss_file",
     "defer",
@@ -146,6 +166,7 @@ const NOT_ADDRESSED: &[&str] = &[
     "backlog_ref",
     "convert",
     "answer_file",
+    "picks",
 ];
 
 /// The `review triage` dispositions, exactly one per call. Each prose
@@ -235,6 +256,11 @@ pub(crate) struct ReviewTriageMode {
         help = "--addressed with the text read from a file"
     )]
     pub(crate) addressed_file: Option<PathBuf>,
+    #[arg(
+        long = "picks",
+        help = "Record the ids as the user's apply picks (`apply_picks`) on the run they share, or on --run, replacing any earlier picks; no status changes"
+    )]
+    pub(crate) picks: bool,
 }
 
 impl super::Verb for ReviewTriageArgs {
@@ -410,6 +436,9 @@ impl Outcome {
 }
 
 pub(crate) fn run(target: &Target, args: ReviewTriageArgs) -> Result<()> {
+    if args.mode.picks {
+        return record_picks(target, &args);
+    }
     let mode = read_mode(&args)?;
     let expect = args.expect_status.as_deref();
     if let Some(status) = expect
@@ -420,15 +449,7 @@ pub(crate) fn run(target: &Target, args: ReviewTriageArgs) -> Result<()> {
             fields::FINDING_STATUSES.join(", ")
         )));
     }
-    let mut ids: Vec<String> = Vec::new();
-    for id in args.ids.iter().map(|i| i.trim()).filter(|i| !i.is_empty()) {
-        if !ids.iter().any(|seen| seen == id) {
-            ids.push(id.to_string());
-        }
-    }
-    if ids.is_empty() {
-        return Err(invalid(format!("{VERB}: no finding ids given")));
-    }
+    let ids = distinct_ids(&args.ids)?;
     let read = ReadIntegrityArgs {
         verify_integrity: args.integrity.verify_integrity,
         strict_read: true,
@@ -471,6 +492,144 @@ pub(crate) fn run(target: &Target, args: ReviewTriageArgs) -> Result<()> {
         })?
     };
     outcome.print(&mode)
+}
+
+/// The positional ids, trimmed and deduplicated in the order given.
+fn distinct_ids(raw: &[String]) -> Result<Vec<String>> {
+    let mut ids: Vec<String> = Vec::new();
+    for id in raw.iter().map(|i| i.trim()).filter(|i| !i.is_empty()) {
+        if !ids.iter().any(|seen| seen == id) {
+            ids.push(id.to_string());
+        }
+    }
+    if ids.is_empty() {
+        return Err(invalid(format!("{VERB}: no finding ids given")));
+    }
+    Ok(ids)
+}
+
+/// `--picks`: the ids replace the run's `apply_picks` whole, in the order
+/// given, and no finding moves. Any refused id writes nothing; a replay of
+/// the stored list writes nothing either.
+fn record_picks(target: &Target, args: &ReviewTriageArgs) -> Result<()> {
+    if args.expect_status.is_some() {
+        return Err(invalid(format!(
+            "{VERB}: --picks changes no status, so --expect-status does not apply"
+        )));
+    }
+    let picks = distinct_ids(&args.ids)?;
+    let named = args.run.as_deref();
+    let read = ReadIntegrityArgs {
+        verify_integrity: args.integrity.verify_integrity,
+        strict_read: true,
+    };
+    let current = store::load(&target.path, &read)?;
+    let run = picks_run(&current, &picks, named)?;
+    let (run, unchanged) = if stored_picks(&current, &run).as_deref() == Some(picks.as_slice()) {
+        (run, true)
+    } else {
+        let run = store::mutate(&target.path, &args.integrity, |store| {
+            let run = picks_run(store, &picks, named)?;
+            let row = store
+                .runs
+                .iter_mut()
+                .find(|r| r.id == run)
+                .expect("picks_run names a stored run");
+            let list = picks.iter().cloned().map(TomlValue::String).collect();
+            row.rest
+                .insert("apply_picks".into(), TomlValue::Array(list));
+            Ok(run)
+        })?;
+        (run, false)
+    };
+    print_json_compact(&json!({
+        "ok": true,
+        "mode": "picks",
+        "run": run,
+        "apply_picks": picks,
+        "unchanged": unchanged,
+    }))
+}
+
+/// The run `picks` are recorded on: `named` when given, else the newest run
+/// every pick belongs to. A finding belongs to its own run and to each run in
+/// its `seen_in`, as the run's report lists it.
+fn picks_run(store: &Store, picks: &[String], named: Option<&str>) -> Result<String> {
+    let unknown: Vec<&str> = picks
+        .iter()
+        .filter(|id| !store.findings.iter().any(|f| &f.id == *id))
+        .map(String::as_str)
+        .collect();
+    if !unknown.is_empty() {
+        return Err(invalid(format!(
+            "{VERB}: --picks names {}, not in this store",
+            unknown.join(", ")
+        )));
+    }
+    let rows: Vec<&Finding> = picks
+        .iter()
+        .filter_map(|id| store.findings.iter().find(|f| &f.id == id))
+        .collect();
+    let belongs = |f: &Finding, run: &str| f.run == run || f.seen_in.iter().any(|r| r == run);
+    if let Some(named) = named {
+        if !store.runs.iter().any(|r| r.id == named) {
+            return Err(invalid(format!(
+                "{VERB}: --run {named} is not in this store"
+            )));
+        }
+        let outside: Vec<String> = rows
+            .iter()
+            .filter(|f| !belongs(f, named))
+            .map(|f| format!("{} (run {})", f.id, f.run))
+            .collect();
+        if !outside.is_empty() {
+            return Err(invalid(format!(
+                "{VERB}: --picks names findings outside run {named}: {}",
+                outside.join(", ")
+            )));
+        }
+        return Ok(named.to_string());
+    }
+    if let Some(run) = store
+        .runs
+        .iter()
+        .rev()
+        .find(|r| rows.iter().all(|f| belongs(f, &r.id)))
+    {
+        return Ok(run.id.clone());
+    }
+    let mut runs: Vec<&str> = Vec::new();
+    for f in &rows {
+        if !runs.contains(&f.run.as_str()) {
+            runs.push(&f.run);
+        }
+    }
+    let each: Vec<String> = rows
+        .iter()
+        .map(|f| format!("{} (run {})", f.id, f.run))
+        .collect();
+    Err(invalid(format!(
+        "{VERB}: the picks span runs {}, and no run holds them all: {}; name the run with --run",
+        runs.join(", "),
+        each.join(", ")
+    )))
+}
+
+/// The run's stored `apply_picks`, when it has a list.
+fn stored_picks(store: &Store, run: &str) -> Option<Vec<String>> {
+    let list = store
+        .runs
+        .iter()
+        .find(|r| r.id == run)?
+        .rest
+        .get("apply_picks")?
+        .as_array()?;
+    Some(
+        list.iter()
+            .filter_map(TomlValue::as_str)
+            .map(str::to_string)
+            .collect(),
+    )
 }
 
 /// The one disposition the mode group carries, its prose read and checked.
@@ -1148,6 +1307,9 @@ pub(super) fn finish_row(
     }
     row.insert("status".into(), json!(FindingStatus::Unverified.as_str()));
     row.insert("first_seen".into(), json!(today));
+    if let Source::Advisory(advisory) = source {
+        row.insert("converted_from".into(), json!(advisory.id));
+    }
     JsonValue::Object(row)
 }
 

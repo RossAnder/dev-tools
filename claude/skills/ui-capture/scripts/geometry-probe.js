@@ -103,6 +103,41 @@
     return { left: left, top: top, width: right - left, height: bottom - top };
   }
 
+  function box(left, top, right, bottom) {
+    return { left: left, top: top, right: right, bottom: bottom, width: right - left, height: bottom - top };
+  }
+
+  // The part of r inside clip, or null when nothing of it is visible there.
+  function clipTo(r, clip) {
+    if (!clip) return r;
+    var left = Math.max(r.left, clip.left);
+    var right = Math.min(r.right, clip.right);
+    var top = Math.max(r.top, clip.top);
+    var bottom = Math.min(r.bottom, clip.bottom);
+    if (right <= left || bottom <= top) return null;
+    return box(left, top, right, bottom);
+  }
+
+  // The visible box el gives its content: its padding box on each axis it clips or scrolls, cut
+  // to the clip it sits in itself.
+  function clipFor(el, rect, style, outer) {
+    var left = -Infinity;
+    var right = Infinity;
+    var top = -Infinity;
+    var bottom = Infinity;
+    if (clipsOrScrolls(style.overflowX)) {
+      left = rect.left + el.clientLeft;
+      right = left + el.clientWidth;
+    }
+    if (clipsOrScrolls(style.overflowY)) {
+      top = rect.top + el.clientTop;
+      bottom = top + el.clientHeight;
+    }
+    var own = box(left, top, right, bottom);
+    if (!outer) return own;
+    return clipTo(own, outer) || box(0, 0, 0, 0);
+  }
+
   // The line boxes of el's own text, from its direct text nodes, which can reach past el's box.
   function ownTextRects(el, doc) {
     var rects = [];
@@ -137,16 +172,21 @@
       });
     }
 
-    // Per element: whether an ancestor clips or scrolls it, the nearest out-of-flow ancestor
-    // (its layer), and whether an ancestor was already reported offscreen.
+    // Per element: the visible box its clipping or scrolling ancestors leave it (null when none
+    // clips it), the same for an absolute or fixed child, whose containing block can sit above
+    // those ancestors, the nearest out-of-flow ancestor (its layer), and whether an ancestor was
+    // already reported offscreen.
     var info = new Map();
     var items = [];
     var walker = doc.createTreeWalker(scope, 1);
     var el = scope;
     while (el) {
-      var parentInfo = info.get(el.parentElement) || { clipped: false, layer: null, offscreen: false, skip: false };
+      var parentInfo = info.get(el.parentElement) ||
+        { clip: null, absClip: null, fixedClip: null, layer: null, offscreen: false, skip: false };
       var mine = {
-        clipped: parentInfo.clipped,
+        clip: parentInfo.clip,
+        absClip: parentInfo.absClip,
+        fixedClip: parentInfo.fixedClip,
         layer: parentInfo.layer,
         offscreen: parentInfo.offscreen,
         skip: parentInfo.skip
@@ -161,6 +201,8 @@
         el = walker.nextNode();
         continue;
       }
+      if (style.position === 'absolute') mine.clip = parentInfo.absClip;
+      else if (style.position === 'fixed') mine.clip = parentInfo.fixedClip;
       if (!rendered(el, style)) {
         mine.skip = true;
         el = walker.nextNode();
@@ -176,7 +218,7 @@
         checkOverflow(el, style, out);
       }
 
-      if (!isRoot && !hidden && !mine.clipped && !mine.offscreen) {
+      if (!isRoot && !hidden && !mine.clip && !mine.offscreen) {
         var left = rect.left < -TOLERANCE;
         var right = rect.right > viewW + TOLERANCE;
         var above = rect.top + scrollY < -TOLERANCE;
@@ -193,15 +235,30 @@
         }
       }
 
+      var outerClip = mine.clip;
+      // The root's overflow applies to the viewport, so it clips nothing the offscreen check skips.
+      if (!isRoot && (clipsOrScrolls(style.overflowX) || clipsOrScrolls(style.overflowY))) {
+        mine.clip = clipFor(el, rect, style, outerClip);
+      }
+
       if (!hidden) {
         var layer = outOfFlow ? el : mine.layer;
-        var boxes = REPLACED_TAGS[el.tagName] ? [rect] : ownTextRects(el, doc);
-        for (var b = 0; b < boxes.length; b++) items.push({ el: el, rect: boxes[b], layer: layer });
+        var replaced = REPLACED_TAGS[el.tagName];
+        var boxes = replaced ? [rect] : ownTextRects(el, doc);
+        // A box's own text scrolls inside it; a replaced box is cut only by its ancestors.
+        var boxClip = replaced ? outerClip : mine.clip;
+        for (var b = 0; b < boxes.length; b++) {
+          var seen = clipTo(boxes[b], boxClip);
+          if (seen) items.push({ el: el, rect: seen, layer: layer });
+        }
       }
 
       if (outOfFlow) mine.layer = el;
-      // The root's overflow applies to the viewport, so it clips nothing the offscreen check skips.
-      if (!isRoot && (clipsOrScrolls(style.overflowX) || clipsOrScrolls(style.overflowY))) mine.clipped = true;
+      // A positioned or transformed box is the containing block of its absolute descendants, and
+      // a transformed one of its fixed descendants too, so they share its clip from here down.
+      var transformed = style.transform !== 'none';
+      if (style.position !== 'static' || transformed) mine.absClip = mine.clip;
+      if (transformed) mine.fixedClip = mine.clip;
       // Overlap inside a replaced element such as an inline svg is its own drawing.
       if (REPLACED_TAGS[el.tagName]) mine.skip = true;
       el = walker.nextNode();

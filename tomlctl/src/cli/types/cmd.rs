@@ -267,6 +267,14 @@ pub(crate) enum Cmd {
         op: PlanOp,
     },
 
+    /// The machinery a gate run stands on, for any caller, with no slug and
+    /// no flow store: the launcher each gate command runs under, the reaper
+    /// that ends what it started, and the base tree a base rerun checks out.
+    Gate {
+        #[command(subcommand)]
+        op: GateOp,
+    },
+
     /// Regex hits over the repo's tracked files, as sorted `file:line`
     /// sites. Files come from `git ls-files` at the repo root (a tagged
     /// error outside a git tree); `.claude/**` and `docs/plans/**` are
@@ -292,6 +300,95 @@ pub(crate) enum Cmd {
         #[arg(long, value_name = "GLOB")]
         exclude: Vec<String>,
     },
+}
+
+/// `gate` subcommand cluster, dispatched by `crate::gate::dispatch`.
+#[derive(Subcommand)]
+pub(crate) enum GateOp {
+    /// Run one gate command inside a named Windows job (a new session
+    /// elsewhere), enforce its timeout, and write its `.pid` and `.exit`
+    /// files in the run directory.
+    Run(GateRunArgs),
+    /// End every gate command of a run directory still running, with all it
+    /// started, and remove each declared lock whose holder is dead.
+    Reap(GateReapArgs),
+    /// The base tree: a detached worktree a base rerun checks out, with the
+    /// main tree's dependency directories linked in rather than installed.
+    Base {
+        #[command(subcommand)]
+        op: GateBaseOp,
+    },
+}
+
+#[derive(clap::Args)]
+pub(crate) struct GateRunArgs {
+    /// The gate's run directory, made when absent; a relative path is taken
+    /// from the repo root.
+    #[arg(long = "run-dir", value_name = "DIR")]
+    pub(crate) run_dir: PathBuf,
+    /// The command's id, such as `c3`: letters, digits, `-` and `_`. It
+    /// names the `<id>.pid` and `<id>.exit` files.
+    #[arg(long = "id", value_name = "ID")]
+    pub(crate) id: String,
+    /// Seconds the command may run before its job or session is ended and
+    /// the run exits 124.
+    #[arg(long = "timeout-s", value_name = "SECONDS", value_parser = clap::value_parser!(u64).range(1..))]
+    pub(crate) timeout_s: u64,
+    /// The command and its arguments, after `--`.
+    #[arg(last = true, required = true, value_name = "COMMAND")]
+    pub(crate) command: Vec<std::ffi::OsString>,
+}
+
+#[derive(clap::Args)]
+pub(crate) struct GateReapArgs {
+    /// The run directory whose `<id>.pid` files name what to end; a relative
+    /// path is taken from the repo root.
+    #[arg(long = "run-dir", value_name = "DIR")]
+    pub(crate) run_dir: PathBuf,
+    /// A lock file the gate's tools may leave behind, removed when the pid it
+    /// holds names no running process; repeatable.
+    #[arg(long = "lock", value_name = "PATH")]
+    pub(crate) lock: Vec<PathBuf>,
+    /// Milliseconds a POSIX session gets between `SIGTERM` and `SIGKILL`,
+    /// and the longest wait for an ended job or session to empty.
+    #[arg(long = "grace-ms", value_name = "MS", default_value_t = 5000)]
+    pub(crate) grace_ms: u64,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum GateBaseOp {
+    /// Check out a detached worktree of a revision with LF line endings and
+    /// long paths, link the main tree's directories into it and copy files.
+    Add(GateBaseAddArgs),
+    /// Unlink every link in a base tree, then remove the worktree and any
+    /// directory left; an absent tree succeeds.
+    Remove(GateBaseRemoveArgs),
+}
+
+#[derive(clap::Args)]
+pub(crate) struct GateBaseAddArgs {
+    /// Where the tree goes; a relative path is taken from the repo root. It
+    /// must not exist yet, or be empty.
+    #[arg(long = "at", value_name = "DIR")]
+    pub(crate) at: PathBuf,
+    /// The revision to check out.
+    #[arg(long = "rev", value_name = "REV", default_value = "HEAD")]
+    pub(crate) rev: String,
+    /// A repo-relative directory of the main tree to link at the same path
+    /// inside the tree (a junction on Windows, a symlink elsewhere); repeatable.
+    #[arg(long = "link", value_name = "PATH")]
+    pub(crate) link: Vec<String>,
+    /// A repo-relative file of the main tree to copy to the same path inside
+    /// the tree; repeatable.
+    #[arg(long = "copy", value_name = "PATH")]
+    pub(crate) copy: Vec<String>,
+}
+
+#[derive(clap::Args)]
+pub(crate) struct GateBaseRemoveArgs {
+    /// The tree to remove; a relative path is taken from the repo root.
+    #[arg(long = "at", value_name = "DIR")]
+    pub(crate) at: PathBuf,
 }
 
 /// JSON-document read/write surface — sibling of the TOML side's

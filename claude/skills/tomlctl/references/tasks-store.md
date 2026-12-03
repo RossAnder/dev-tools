@@ -25,7 +25,7 @@ re-render is a clean diff.
 
 | Key | Set by |
 |---|---|
-| `schema_version` | seeded to `1` by `flow init` and by the auto-create write path; every write re-stamps it `4` while a milestone holds a non-empty `external_gates` or an accept entry holds `effect`, else `3` while a milestone holds `ui_states` or `ui_controls` or an accept entry holds `run_by = "look"` or `states`, else `2` while the store holds `audit`, `id_high_water`, `finding_links`, `specs`, `milestones` or `changes`, else `1`. A binary that knows only `1` refuses a `2` store, one that knows only `2` refuses a `3` store, and one that knows only `3` refuses a `4` store. |
+| `schema_version` | seeded to `1` by `flow init` and by the auto-create write path; every write re-stamps it `6` while a milestone holds a non-empty `gate_reruns`, `gate_locks`, `base_links` or `base_copies`, else `5` while a milestone holds `baseline_gates`, `baseline_proofs` or `ui`, else `4` while a milestone holds a non-empty `external_gates` or an accept entry holds `effect`, else `3` while a milestone holds `ui_states` or `ui_controls` or an accept entry holds `run_by = "look"` or `states`, else `2` while the store holds `audit`, `id_high_water`, `finding_links`, `specs`, `milestones` or `changes`, else `1`. A binary that knows only `1` refuses a `2` store, one that knows only `2` refuses a `3` store, and one that knows only `3` refuses a `4` store; each binary refuses a stamp above the newest it knows. |
 | `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. Written between `last_import_refs` and `[policy]`. |
 | `id_high_water` | `tasks remove`, on a store in a flow with a `plan.toml` or already holding a v2 key: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
 | `last_updated` | a bare TOML date, restamped on every mutation |
@@ -148,6 +148,17 @@ when absent, `deferred`, or `elaborated` once a deferred milestone's tasks exist
 `probe` a cheap command that fails where that gate cannot pass here, and `verdict` (`holds`, `fails`
 or `broken`) and `at` (the capture's head) are written only by `plan probes --record --gates`
 ([plan-probes.md](plan-probes.md#gate-probes)).
+
+Four gate metadata fields sit beside `gate_probes`, each set by `plan milestone add|update`
+([plan.md](plan.md#plan-milestone-add)) and omitted while empty; any of them non-empty raises
+`schema_version` to `6`. `gate_reruns` is a list of `{gate, rerun}` tables written as
+`[[milestones.gate_reruns]]`, at most one per gate: `rerun` reruns only the named failed tests of
+`gate`, with `{ids}`, `{ids_regex}` or `{ids_each:<flag>}` standing for the failed ids. `gate_locks`
+is a list of `{gate, lock}` tables written as `[[milestones.gate_locks]]`: `lock` is a repo-relative
+lock file `gate` takes, which `tomlctl gate reap` may remove. `base_links` lists the repo-relative
+directories the base tree links from the main tree instead of installing, such as `node_modules`,
+and `base_copies` the repo-relative untracked or ignored files it copies in, such as `.env`. In all
+four, `gate` is one of the milestone's `gates` and a path is repo-relative.
 
 `[[changes]]`: the audit trail an audited store appends — `at`, `ref` (or `milestone:<id>`), `field`,
 `old`, `new`, `actor` and `reason`. `field` is a row field, `*` for an added or removed row,

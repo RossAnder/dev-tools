@@ -993,6 +993,7 @@ pub(crate) fn list(target: &Target, args: ReviewRunListArgs) -> Result<()> {
                 "waves": store::run_waves(&stored.cells, &r.id),
                 "agents": r.agents,
                 "incomplete": rest_text(r, "incomplete"),
+                "apply_picks": r.rest.get("apply_picks").map(crate::convert::toml_to_json),
             })
         })
         .collect();

@@ -42,6 +42,7 @@ Writes the record edits of open flow-mode defect and cleanup findings. Before an
 - **Write-ahead mark.** Before a brief or design write, the finding gets `applying = true` in the review store. The stamp drops it, and so does a write that finds the edit stale; it stays when the write fails or lands without its stamp, so a re-run recovers an edit that landed. The field is absent otherwise, and record targets never carry it: their compare-and-set judges the whole value or entry, which a chance match cannot satisfy.
 - **Stale.** Any other mismatch lands under `skipped_stale` as `{id, target, expected, found}`, and the rest proceed. Under `--dry-run`, a finding whose record an earlier finding in the same call already edits (same file, symbol and field; for list entries and prose, also the same `expect`; appends never collide) lands there too, as `{id, target, expected, found: null, edited_by: <earlier id>}` instead of `applied`. Real runs are unchanged.
 - **Stamp.** Status `resolved`, `resolution = "applied to <target>"`, and `applied = {at, tier, target, old, new, by, recovered}`, where `old` and `new` are JSON text and `by` is `tool`, or `user` under `--user-accepted`. Before approval no `[[changes]]` row exists, so `applied` is the edit's record.
+- **Review digest.** An edit written under `applied` also sets, in the same review-store write as the stamp, the finding's run's `plan_digest` entry for the target (an entry target under its whole list) to the hash of the record as written, when that run holds a `plan_digest`. `plan stage`'s `review_delta` then no longer lists the record; a record changed any other way after the run started still differs and stays listed, including one changed after the apply. An `already`, stale or dry-run finding changes no digest.
 
 Prints `{ok, applied: [{id, target, tier}], already: [ids], skipped_stale}`; `--dry-run` adds `dry_run: true` and writes nothing.
 
@@ -68,6 +69,7 @@ tomlctl review triage F3,F9 --slug <slug> --dismiss-file <run-dir>/payloads/dism
 tomlctl review triage F4 --slug <slug> --defer-file <run-dir>/payloads/defer.txt --trigger-file <run-dir>/payloads/trigger.txt
 tomlctl review triage F8 --slug <slug> --convert cleanup --ndjson <run-dir>/payloads/F8-convert.json
 tomlctl review triage F5,F6 --slug <slug> --addressed-file <run-dir>/payloads/addressed.txt --targets task:add-guard.spec.accept
+tomlctl review triage F2,F7,F11 --slug <slug> --picks
 ```
 
 | Flag | Value | Meaning | Default |
@@ -84,9 +86,10 @@ tomlctl review triage F5,F6 --slug <slug> --addressed-file <run-dir>/payloads/ad
 | `--convert` | `cleanup` \| `defect` | Mint the advisory's replacement from `--ndjson`; status → `converted`. Exactly one advisory id. | one disposition required |
 | `--answer-file` | path | The user's answer to an open finding blocked on `decision`, at most 800 characters; the status stays `open`. | one disposition required |
 | `--addressed` / `--addressed-file` | text \| path | Status → `resolved`: the author fixed the plan finding by hand. The text is stored as `resolution`, and the changed targets as `addressed`. | one disposition required |
+| `--picks` | bool | Record the ids as the user's apply picks, `apply_picks`, on their run; no status changes. | one disposition required |
 | `--targets` | target, comma-separated, repeatable | The plan targets the hand edit changed; with `--addressed` only. | each finding's own `target` |
 | `--ndjson` | `-` \| path | The replacement as one JSON object; with `--convert` only. | none |
-| `--run` | run id | The open run the replacement is minted in when the advisory's run is finished; with `--convert` only. | the advisory's run |
+| `--run` | run id | With `--convert`, the open run the replacement is minted in when the advisory's run is finished; with `--picks`, the run the picks are recorded on. With those two only. | the advisory's run; for `--picks`, the run every pick belongs to |
 | `--expect-status` | status | Move only the ids still at this status. | no check |
 
 `--convert` defaults the replacement's lens, anchor, summary and, in flow mode, `target` from the advisory, validates and routes it, records an `orchestrator` verdict on it and leaves it `unverified` for its route; `minted` reports `{id, kind, severity, route, status}`, and a replay reports the replacement already minted.
@@ -98,6 +101,8 @@ The replacement is minted in an open run, which cannot finish until it is verifi
 `--answer-file` (mode `answer`) records the file's text as `decision_answer` with `unblocked_by = "user"` and clears the block, keeping `blocked_options` as what the answer chose among; `schedule` binds the answer to the finding's fix task as a constraint. A finding not `open`, or blocked on anything but `decision`, is refused, and a replay of the same answer is `unchanged`.
 
 `--addressed` (mode `addressed`) records a plan finding the author fixed by hand: `resolution` takes the text, `resolved` today's date, and `addressed` the targets, from `--targets` or else the finding's own `target`. A finding of another family, or one with no `target` when `--targets` is absent, is refused, and one refused id refuses the whole set, so nothing is written; a replay with the same text and targets is `unchanged`. A later reopen clears `addressed`. `review recheck-targets` reads the list, and `review stats --plan-outcomes` counts such a row as `author-addressed`.
+
+`--picks` (mode `picks`) records the findings the user chose to apply at triage: the ids, in the order given, become the run's `apply_picks`, replacing any earlier list, and no finding's status changes. The run is `--run` when given; otherwise the newest run every pick belongs to, a finding belonging to its own `run` and to each run in its `seen_in`, as the run's report lists it. Picks no one run holds are refused, naming each id's run and `--run`; an id not in the store, or one outside the `--run` named, is refused too, and any refusal writes nothing. `--expect-status` is refused with it. Prints `{ok, mode: "picks", run, apply_picks, unchanged}`; a replay of the stored list is `unchanged: true` and writes nothing. `review run show` and `review run list` print the field.
 
 ### `tomlctl review export-v1`
 

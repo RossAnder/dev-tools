@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "question-guard",
+  "version": "0.1.0",
+  "description": "Refuses an AskUserQuestion call with the wrong option count or an option that asks the user to type, with a one-line fix, and counts each refusal per rule."
+}

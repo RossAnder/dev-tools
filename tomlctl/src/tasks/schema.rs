@@ -25,9 +25,14 @@ use toml::map::Map;
 use toml::value::Datetime;
 
 /// The newest version this binary reads, stamped on a store whose milestones
-/// carry `baseline_gates`, `baseline_proofs` or `ui`. A binary that only knows
-/// an older version refuses that stamp rather than dropping those keys.
-pub(crate) const SCHEMA_VERSION: i64 = 5;
+/// carry `gate_reruns`, `gate_locks`, `base_links` or `base_copies`. A binary
+/// that only knows an older version refuses that stamp rather than dropping
+/// those keys.
+pub(crate) const SCHEMA_VERSION: i64 = 6;
+
+/// The stamp on a store whose milestones carry `baseline_gates`,
+/// `baseline_proofs` or `ui`, and none of the newer keys.
+pub(crate) const V5_SCHEMA_VERSION: i64 = 5;
 
 /// The stamp on a store whose accept entries carry `effect` or whose
 /// milestones carry `external_gates`, and none of the newer keys.
@@ -445,6 +450,30 @@ pub(crate) struct MilestoneSpec {
     /// Whether the milestone adds or reshapes a UI surface; `None` until the
     /// call is recorded.
     pub(crate) ui: Option<bool>,
+    /// Commands that rerun only the named failed tests of one of `gates`.
+    pub(crate) gate_reruns: Vec<GateRerun>,
+    /// Lock files one of `gates` takes, which a reap may remove.
+    pub(crate) gate_locks: Vec<GateLock>,
+    /// Repo-relative directories the base tree links from the main tree.
+    pub(crate) base_links: Vec<String>,
+    /// Repo-relative untracked or ignored files the base tree copies in.
+    pub(crate) base_copies: Vec<String>,
+}
+
+/// The template that reruns only the failed tests of `gate`, one of its
+/// milestone's gates; `{ids}`, `{ids_regex}` and `{ids_each:<flag>}` stand for
+/// the failed ids.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct GateRerun {
+    pub(crate) gate: String,
+    pub(crate) rerun: String,
+}
+
+/// A repo-relative lock file that `gate`, one of its milestone's gates, takes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct GateLock {
+    pub(crate) gate: String,
+    pub(crate) lock: String,
 }
 
 pub(crate) const BASELINE_PASS: &str = "pass";
@@ -587,6 +616,18 @@ impl Store {
     }
 
     /// Whether the store holds any key that stamps it [`SCHEMA_VERSION`].
+    pub(crate) fn holds_v6_keys(&self) -> bool {
+        self.milestones.iter().any(|entry| {
+            !entry.id.is_empty()
+                && (!entry.gate_reruns.is_empty()
+                    || !entry.gate_locks.is_empty()
+                    || !entry.base_links.is_empty()
+                    || !entry.base_copies.is_empty())
+        })
+    }
+
+    /// Whether the store holds any key that stamps it at least
+    /// [`V5_SCHEMA_VERSION`].
     pub(crate) fn holds_v5_keys(&self) -> bool {
         self.milestones.iter().any(|entry| {
             !entry.id.is_empty()
@@ -944,8 +985,10 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
         .filter(|entry| !entry.r#ref.is_empty())
         .map(change_to_toml)
         .collect();
-    let stamp = if store.holds_v5_keys() {
+    let stamp = if store.holds_v6_keys() {
         SCHEMA_VERSION
+    } else if store.holds_v5_keys() {
+        V5_SCHEMA_VERSION
     } else if store.holds_v4_keys() {
         V4_SCHEMA_VERSION
     } else if store.holds_v3_keys() {
@@ -1492,6 +1535,14 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         ),
         None => None,
     };
+    let gate_reruns = gate_pairs(table, index, "gate_reruns", "rerun")?
+        .into_iter()
+        .map(|(gate, rerun)| GateRerun { gate, rerun })
+        .collect();
+    let gate_locks = gate_pairs(table, index, "gate_locks", "lock")?
+        .into_iter()
+        .map(|(gate, lock)| GateLock { gate, lock })
+        .collect();
     Ok(MilestoneSpec {
         id: str_or(table, "id", ""),
         gates: lf_array(table, "gates"),
@@ -1505,7 +1556,54 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         baseline_gates: lf_array(table, "baseline_gates"),
         baseline_proofs,
         ui,
+        gate_reruns,
+        gate_locks,
+        base_links: lf_array(table, "base_links"),
+        base_copies: lf_array(table, "base_copies"),
     })
+}
+
+/// The `(gate, <value>)` pairs of a milestone's `key` array of tables, empty
+/// when the key is absent.
+fn gate_pairs(
+    table: &Table,
+    index: usize,
+    key: &str,
+    value: &str,
+) -> Result<Vec<(String, String)>> {
+    let Some(raw) = table.get(key) else {
+        return Ok(Vec::new());
+    };
+    raw.as_array()
+        .ok_or_else(|| anyhow!("milestones[{index}].{key} is not an array"))?
+        .iter()
+        .enumerate()
+        .map(|(at, entry)| {
+            let entry = entry
+                .as_table()
+                .ok_or_else(|| anyhow!("milestones[{index}].{key}[{at}] is not a table"))?;
+            Ok((
+                lf(&str_or(entry, "gate", "")),
+                lf(&str_or(entry, value, "")),
+            ))
+        })
+        .collect()
+}
+
+fn gate_pairs_value<'a>(
+    pairs: impl Iterator<Item = (&'a String, &'a String)>,
+    value: &str,
+) -> TomlValue {
+    TomlValue::Array(
+        pairs
+            .map(|(gate, text)| {
+                let mut entry = Table::new();
+                entry.insert("gate".to_string(), TomlValue::String(lf(gate)));
+                entry.insert(value.to_string(), TomlValue::String(lf(text)));
+                TomlValue::Table(entry)
+            })
+            .collect(),
+    )
 }
 
 fn baseline_proof_from_toml(value: &TomlValue, index: usize, at: usize) -> Result<BaselineProof> {
@@ -1552,9 +1650,8 @@ fn baseline_proof_to_toml(entry: &BaselineProof) -> TomlValue {
     TomlValue::Table(table)
 }
 
-/// `gate_probes`, `after`, `ui_states`, `ui_controls`, `external_gates`,
-/// `baseline_gates`, `baseline_proofs` and `ui` are written only when they hold
-/// a value, so a milestone with none keeps the bytes it was stored with.
+/// Every field after `defer_reason` is written only when it holds a value, so
+/// a milestone with none keeps the bytes it was stored with.
 fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
     let MilestoneSpec {
         id,
@@ -1569,6 +1666,10 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
         baseline_gates,
         baseline_proofs,
         ui,
+        gate_reruns,
+        gate_locks,
+        base_links,
+        base_copies,
     } = entry;
     let mut table = Table::new();
     table.insert("id".to_string(), TomlValue::String(id.clone()));
@@ -1622,6 +1723,20 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
     if !baseline_proofs.is_empty() {
         let entries = baseline_proofs.iter().map(baseline_proof_to_toml).collect();
         table.insert("baseline_proofs".to_string(), TomlValue::Array(entries));
+    }
+    if !gate_reruns.is_empty() {
+        let pairs = gate_reruns.iter().map(|entry| (&entry.gate, &entry.rerun));
+        table.insert("gate_reruns".to_string(), gate_pairs_value(pairs, "rerun"));
+    }
+    if !gate_locks.is_empty() {
+        let pairs = gate_locks.iter().map(|entry| (&entry.gate, &entry.lock));
+        table.insert("gate_locks".to_string(), gate_pairs_value(pairs, "lock"));
+    }
+    if !base_links.is_empty() {
+        table.insert("base_links".to_string(), lf_arr_value(base_links));
+    }
+    if !base_copies.is_empty() {
+        table.insert("base_copies".to_string(), lf_arr_value(base_copies));
     }
     TomlValue::Table(table)
 }
@@ -2342,6 +2457,10 @@ mod tests {
                 baseline_gates: Vec::new(),
                 baseline_proofs: Vec::new(),
                 ui: None,
+                gate_reruns: Vec::new(),
+                gate_locks: Vec::new(),
+                base_links: Vec::new(),
+                base_copies: Vec::new(),
             }],
             changes: vec![Change {
                 at: Some("2026-11-05".parse().expect("bare date parses")),
@@ -2818,6 +2937,44 @@ commit = ""
         assert_eq!(again, text);
     }
 
+    /// Each of the four gate metadata fields stamps version 6 and round-trips.
+    #[test]
+    fn milestone_gate_metadata_raises_the_stamp_to_version_6() {
+        let gate = "cargo nextest run --manifest-path x/Cargo.toml".to_string();
+        let cases: [fn(&mut MilestoneSpec, &str); 4] = [
+            |spec, gate| {
+                spec.gate_reruns = vec![GateRerun {
+                    gate: gate.to_string(),
+                    rerun: "cargo nextest run -E {ids_regex}".to_string(),
+                }]
+            },
+            |spec, gate| {
+                spec.gate_locks = vec![GateLock {
+                    gate: gate.to_string(),
+                    lock: "target/.lock".to_string(),
+                }]
+            },
+            |spec, _| spec.base_links = vec!["node_modules".to_string()],
+            |spec, _| spec.base_copies = vec![".env".to_string()],
+        ];
+        for set in cases {
+            let mut store = v2_fixture();
+            set(&mut store.milestones[0], &gate);
+            store.schema_version = SCHEMA_VERSION;
+            let text = toml::to_string(&to_toml(&store)).expect("serialises");
+            assert!(text.starts_with("schema_version = 6\n"), "{text}");
+            let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
+            assert_eq!(from_toml(&reparsed).expect("parses"), store, "{text}");
+        }
+        let plain = toml::to_string(&to_toml(&v2_fixture())).expect("serialises");
+        assert!(
+            !plain.contains("gate_reruns")
+                && !plain.contains("gate_locks")
+                && !plain.contains("base_"),
+            "{plain}"
+        );
+    }
+
     /// Baseline gates, their proofs and the ui call each stamp version 5 and
     /// round-trip; a null-control proof keeps its task.
     #[test]
@@ -2848,7 +3005,7 @@ commit = ""
         for set in cases {
             let mut store = v2_fixture();
             set(&mut store.milestones[0], &proofs);
-            store.schema_version = SCHEMA_VERSION;
+            store.schema_version = V5_SCHEMA_VERSION;
             let text = toml::to_string(&to_toml(&store)).expect("serialises");
             assert!(text.starts_with("schema_version = 5\n"), "{text}");
             let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");

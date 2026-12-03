@@ -65,6 +65,10 @@ pub(crate) enum PlanOp {
     /// Compute the plan's stage, next verb and blockers from its artefacts.
     Stage(PlanStageArgs),
 
+    /// Where a run stands: what to settle, the milestone next and the step
+    /// inside it reached, or the stage and next verb of an unapproved plan.
+    Next(PlanNextArgs),
+
     /// The approval screen's data, one object with an array per item.
     Gate(PlanGateArgs),
 
@@ -102,6 +106,9 @@ pub(crate) enum PlanEmitOp {
     /// The paths one of the drain's two commits stages: the changed files a
     /// milestone's rows name, or the flow's stores and run notes.
     CommitPaths(PlanEmitCommitPathsArgs),
+    /// What each row of a milestone recorded for its commit message: the
+    /// newest attempt's summary and the checks it did not run.
+    CommitNotes(PlanEmitCommitNotesArgs),
     /// Print each milestone's state and the milestone /implement-v2 runs next
     Schedule(PlanEmitScheduleArgs),
 }
@@ -501,6 +508,12 @@ pub(crate) struct PlanRunGateArgs {
     )]
     pub(crate) rerun: bool,
     #[arg(
+        long = "narrow",
+        conflicts_with_all = ["base", "accept"],
+        help = "Record a fix round's narrow run, checked against exactly `plan emit gate-list --narrow <round - 1>`; a narrow run never passes the gate"
+    )]
+    pub(crate) narrow: bool,
+    #[arg(
         long = "base",
         conflicts_with = "rerun",
         help = "The rows or blocks are the milestone base's rerun results, mapped to the round's failing commands by order"
@@ -630,6 +643,35 @@ pub(crate) struct PlanMilestoneAddArgs {
     )]
     pub(crate) gate_probe: Vec<String>,
     #[arg(
+        long = "gate-rerun",
+        value_name = "GATE :: TEMPLATE",
+        help = "The command that reruns only the failed tests of <GATE>, one of the milestone's \
+                gates, with {ids}, {ids_regex} or {ids_each:<flag>} for the failed ids; split at \
+                the first ` :: `, one per gate (repeatable)"
+    )]
+    pub(crate) gate_rerun: Vec<String>,
+    #[arg(
+        long = "gate-lock",
+        value_name = "GATE :: PATH",
+        help = "A repo-relative lock file <GATE>, one of the milestone's gates, takes, which a \
+                gate reap may remove; split at the first ` :: ` (repeatable)"
+    )]
+    pub(crate) gate_lock: Vec<String>,
+    #[arg(
+        long = "base-link",
+        value_name = "PATH",
+        help = "A repo-relative directory, such as node_modules, the base tree links from the \
+                main tree instead of installing (repeatable)"
+    )]
+    pub(crate) base_link: Vec<String>,
+    #[arg(
+        long = "base-copy",
+        value_name = "PATH",
+        help = "A repo-relative untracked or ignored file, such as .env, the base tree copies \
+                from the main tree (repeatable)"
+    )]
+    pub(crate) base_copy: Vec<String>,
+    #[arg(
         long = "baseline-gate",
         value_name = "CMD",
         help = "A gate command proved by running it on the unchanged tree before approval (repeatable)"
@@ -714,6 +756,38 @@ pub(crate) struct PlanMilestoneUpdateArgs {
                 probe list, keeping the verdict of a probe given unchanged)"
     )]
     pub(crate) gate_probe: Vec<String>,
+    #[arg(
+        long = "gate-rerun",
+        value_name = "GATE :: TEMPLATE",
+        help = "The command that reruns only the failed tests of <GATE>, one of the milestone's \
+                gates, with {ids}, {ids_regex} or {ids_each:<flag>} for the failed ids; split at \
+                the first ` :: `, one per gate (repeatable; the flags given replace the whole \
+                list)"
+    )]
+    pub(crate) gate_rerun: Vec<String>,
+    #[arg(
+        long = "gate-lock",
+        value_name = "GATE :: PATH",
+        help = "A repo-relative lock file <GATE>, one of the milestone's gates, takes, which a \
+                gate reap may remove; split at the first ` :: ` (repeatable; the flags given \
+                replace the whole list)"
+    )]
+    pub(crate) gate_lock: Vec<String>,
+    #[arg(
+        long = "base-link",
+        value_name = "PATH",
+        help = "A repo-relative directory, such as node_modules, the base tree links from the \
+                main tree instead of installing (repeatable; the flags given replace the whole \
+                list)"
+    )]
+    pub(crate) base_link: Vec<String>,
+    #[arg(
+        long = "base-copy",
+        value_name = "PATH",
+        help = "A repo-relative untracked or ignored file, such as .env, the base tree copies \
+                from the main tree (repeatable; the flags given replace the whole list)"
+    )]
+    pub(crate) base_copy: Vec<String>,
     #[arg(
         long = "baseline-gate",
         value_name = "CMD",
@@ -866,6 +940,14 @@ pub(crate) struct PlanStageArgs {
 }
 
 #[derive(Args)]
+pub(crate) struct PlanNextArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
 pub(crate) struct PlanGateArgs {
     #[command(flatten)]
     pub(crate) target: PlanTarget,
@@ -972,6 +1054,20 @@ pub(crate) struct PlanEmitCommitPathsArgs {
 }
 
 #[derive(Args)]
+pub(crate) struct PlanEmitCommitNotesArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "The checkpoint whose rows' attempts are listed"
+    )]
+    pub(crate) milestone: String,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
 pub(crate) struct PlanEmitScheduleArgs {
     #[command(flatten)]
     pub(crate) target: PlanTarget,
@@ -995,6 +1091,13 @@ pub(crate) struct PlanEmitGateListArgs {
         help = "Narrow the list to the failing commands of round N when the milestone's files changed only in whitespace since it ran"
     )]
     pub(crate) after_round: Option<u32>,
+    #[arg(
+        long = "narrow",
+        value_name = "N",
+        conflicts_with = "after_round",
+        help = "The fix round's narrow list after round N failed: each failed command's rerun with its failed ids, then the gate-owned accept checks of the rows minted from that failure"
+    )]
+    pub(crate) narrow: Option<u32>,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }

@@ -1917,6 +1917,19 @@ fn capabilities_features_contains_every_plan_feature() {
         "review_schedule_constraint",
         "tasks_show_ref",
         "capabilities_require",
+        // Gate runs, the base tree, apply picks, request writes, tracked-store
+        // reports, commit notes and the next-step printout.
+        "gate_metadata",
+        "gate_narrow",
+        "gate_reap",
+        "gate_base",
+        "review_apply_digest_refresh",
+        "review_converted_from",
+        "review_apply_picks",
+        "plan_request_writes",
+        "report_tracked_stores",
+        "plan_emit_commit_notes",
+        "plan_next",
     ];
     for name in expected {
         assert!(
@@ -1951,8 +1964,8 @@ fn capabilities_version_matches_cargo_toml() {
         .and_then(|s| s.as_str())
         .expect("`version` must be a string");
     assert_eq!(
-        version, "0.28.0",
-        "expected version `0.28.0` (the minor bump for folder entries, run verbs and `capabilities --require`); got `{version}`"
+        version, "0.29.0",
+        "expected version `0.29.0` (the minor bump for the gate group, narrow gate rounds and the run-loop verbs); got `{version}`"
     );
 }
 

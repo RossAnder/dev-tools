@@ -18,6 +18,7 @@ struct Row {
     id: u32,
     needs: Vec<u32>,
     files: Vec<&'static str>,
+    detail: &'static str,
 }
 
 fn row(id: u32, needs: &[u32], files: &[&'static str]) -> Row {
@@ -25,6 +26,7 @@ fn row(id: u32, needs: &[u32], files: &[&'static str]) -> Row {
         id,
         needs: needs.to_vec(),
         files: files.to_vec(),
+        detail: "",
     }
 }
 
@@ -41,6 +43,7 @@ fn tasks_toml(rows: &[Row]) -> String {
                 "checkpoint": MILESTONE,
                 "needs": r.needs,
                 "files": r.files,
+                "detail": r.detail,
             })
         })
         .collect();
@@ -460,6 +463,195 @@ fn the_store_reads_schema_version_5_after_the_first_request() {
 
     assert!(
         plan_text(&root).contains("schema_version = 5"),
+        "{}",
+        plan_text(&root)
+    );
+}
+
+const CAPTURE: &str = ".claude/ui-capture.toml";
+const CAPTURE_TEXT: &str = "[capture]\ncommand = \"bun run capture\"\n";
+
+fn ui_row() -> Row {
+    Row {
+        detail: "Declare the capture command in `.claude/ui-capture.toml`, beside \
+                 .claude/a.toml, .claude/b.toml and .claude/ledger.toml.",
+        ..row(1, &[], &["src/one.ts"])
+    }
+}
+
+/// Stages `text` at `name` in the flow's run directory and returns its
+/// repo-relative path.
+fn stage(root: &Path, name: &str, text: &str) -> String {
+    let dir = root.join(".implement-v2-runs").join(SLUG);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join(name), text).unwrap();
+    format!(".implement-v2-runs/{SLUG}/{name}")
+}
+
+fn add_writes(root: &Path, task: u32, writes: &[(&str, &str)]) -> assert_cmd::assert::Assert {
+    let items: Vec<Value> = writes
+        .iter()
+        .map(|(path, from)| json!({ "path": path, "from": from }))
+        .collect();
+    add(root, task, &json!({ "writes": items }))
+}
+
+#[test]
+fn writes_a_staged_file_the_task_names_is_left_open_for_the_orchestrator() {
+    let (_dir, root) = flow(&[ui_row()], &[1]);
+    let from = stage(&root, "ui-capture.toml", CAPTURE_TEXT);
+
+    let out = stdout_json(&add_writes(&root, 1, &[(CAPTURE, &from)]).success());
+
+    assert_eq!(out["status"], "open", "{out}");
+    let w1 = item(&out, "w1");
+    assert_eq!(w1["ruling"], "open", "{out}");
+    assert_eq!(w1["by"], "", "{out}");
+    let rows = list(&root);
+    assert_eq!(rows[0]["writes"][0]["path"], CAPTURE, "{rows:?}");
+    assert_eq!(rows[0]["writes"][0]["from"], from.as_str(), "{rows:?}");
+    assert!(!root.join(CAPTURE).exists(), "add copies nothing");
+}
+
+#[test]
+fn writes_a_path_in_the_tasks_own_files_counts_as_named() {
+    let (_dir, root) = flow(
+        &[row(1, &[], &["src/one.ts", ".claude/review-lenses"])],
+        &[1],
+    );
+    let from = stage(&root, "config.toml", "x = 1\n");
+
+    let out = stdout_json(
+        &add_writes(&root, 1, &[(".claude/review-lenses/config.toml", &from)]).success(),
+    );
+
+    assert_eq!(item(&out, "w1")["ruling"], "open", "{out}");
+}
+
+#[test]
+fn writes_are_denied_by_tomlctl_for_each_rule() {
+    let (_dir, root) = flow(&[ui_row()], &[1]);
+    let from = stage(&root, "staged.toml", "x = 1\n");
+    fs::write(root.join(".claude").join("ledger.toml"), "").unwrap();
+    fs::write(root.join(".claude").join("ledger.toml.sha256"), "").unwrap();
+    fs::create_dir_all(root.join("elsewhere")).unwrap();
+    fs::write(root.join("elsewhere").join("x.toml"), "x = 1\n").unwrap();
+    let missing = format!(".implement-v2-runs/{SLUG}/missing.toml");
+
+    let cases: [(&str, &str, &str); 12] = [
+        (".claude/../escape.toml", &from, "`..`"),
+        ("/etc/hosts", &from, "absolute"),
+        ("src/one.ts", &from, "not a file under `.claude/`"),
+        (
+            ".claude/flows/request-flow/plan.toml",
+            &from,
+            "only tomlctl",
+        ),
+        (".claude/backlog.toml", &from, "only tomlctl"),
+        (".claude/inputs.toml", &from, "only tomlctl"),
+        (".claude/active-flow.toml", &from, "only tomlctl"),
+        (".claude/ledger.toml", &from, "only tomlctl"),
+        (".claude/Settings.json", &from, "settings file"),
+        (".claude/other.toml", &from, "named neither"),
+        (".claude/a.toml", "elsewhere/x.toml", "not a file under"),
+        (".claude/b.toml", &missing, "does not exist"),
+    ];
+    let writes: Vec<(&str, &str)> = cases.iter().map(|(p, f, _)| (*p, *f)).collect();
+    let out = stdout_json(&add_writes(&root, 1, &writes).success());
+
+    assert_eq!(out["status"], "ruled", "{out}");
+    for (index, (path, _, reason)) in cases.iter().enumerate() {
+        let entry = item(&out, &format!("w{}", index + 1));
+        assert_eq!(entry["ruling"], "denied", "{path}: {out}");
+        assert_eq!(entry["by"], "tomlctl", "{path}: {out}");
+        let text = entry["reason"].as_str().unwrap();
+        assert!(text.contains(reason), "{path}: {text}");
+    }
+    assert!(!root.join(".claude").join("other.toml").exists());
+}
+
+#[test]
+fn writes_the_settings_local_file_is_denied() {
+    let (_dir, root) = flow(&[ui_row()], &[1]);
+    let from = stage(&root, "s.json", "{}");
+
+    let out =
+        stdout_json(&add_writes(&root, 1, &[(".claude/settings.local.json", &from)]).success());
+
+    let w1 = item(&out, "w1");
+    assert_eq!(w1["ruling"], "denied", "{out}");
+    assert!(w1["reason"].as_str().unwrap().contains("settings"), "{out}");
+}
+
+#[test]
+fn writes_a_grant_copies_the_staged_file_and_reports_the_copy() {
+    let (_dir, root) = flow(&[ui_row()], &[1]);
+    let from = stage(&root, "ui-capture.toml", CAPTURE_TEXT);
+    let out = stdout_json(&add_writes(&root, 1, &[(CAPTURE, &from)]).success());
+    let id = out["id"].as_str().unwrap().to_string();
+
+    let ruled = stdout_json(&rule(&root, &id, &[grant("w1", "the task declares it")]).success());
+
+    assert_eq!(ruled["status"], "ruled", "{ruled}");
+    assert_eq!(item(&ruled, "w1")["by"], "orchestrator", "{ruled}");
+    assert_eq!(
+        ruled["copied"],
+        json!([{ "item": "w1", "from": from, "path": CAPTURE }]),
+        "{ruled}"
+    );
+    assert_eq!(
+        fs::read_to_string(root.join(CAPTURE)).unwrap(),
+        CAPTURE_TEXT
+    );
+    assert_eq!(list(&root)[0]["writes"][0]["ruling"], "granted");
+}
+
+#[test]
+fn writes_a_denial_copies_nothing() {
+    let (_dir, root) = flow(&[ui_row()], &[1]);
+    let from = stage(&root, "ui-capture.toml", CAPTURE_TEXT);
+    let out = stdout_json(&add_writes(&root, 1, &[(CAPTURE, &from)]).success());
+    let id = out["id"].as_str().unwrap().to_string();
+
+    let ruled = stdout_json(
+        &rule(
+            &root,
+            &id,
+            &[json!({ "item": "w1", "ruling": "denied", "reason": "not now" })],
+        )
+        .success(),
+    );
+
+    assert_eq!(ruled["copied"], json!([]), "{ruled}");
+    assert!(!root.join(CAPTURE).exists());
+    assert_eq!(list(&root)[0]["writes"][0]["ruling"], "denied");
+}
+
+#[test]
+fn writes_a_grant_is_refused_once_the_staged_file_is_gone() {
+    let (_dir, root) = flow(&[ui_row()], &[1]);
+    let from = stage(&root, "ui-capture.toml", CAPTURE_TEXT);
+    let out = stdout_json(&add_writes(&root, 1, &[(CAPTURE, &from)]).success());
+    let id = out["id"].as_str().unwrap().to_string();
+    fs::remove_file(root.join(&from)).unwrap();
+
+    let refused = rule(&root, &id, &[grant("w1", "looked fine")]).failure();
+
+    let text = stderr(&refused);
+    assert!(text.contains("cannot grant"), "{text}");
+    assert!(!root.join(CAPTURE).exists());
+    assert_eq!(list(&root)[0]["writes"][0]["ruling"], "open");
+}
+
+#[test]
+fn writes_the_store_reads_schema_version_8_after_a_writes_item() {
+    let (_dir, root) = flow(&[ui_row()], &[1]);
+    let from = stage(&root, "ui-capture.toml", CAPTURE_TEXT);
+
+    add_writes(&root, 1, &[(CAPTURE, &from)]).success();
+
+    assert!(
+        plan_text(&root).contains("schema_version = 8"),
         "{}",
         plan_text(&root)
     );

@@ -1,6 +1,7 @@
 # tomlctl — plan stage and emit reference
 
-The read-only `plan` verbs the engines steer by: `plan stage`, where a plan stands, `plan drift`,
+The read-only `plan` verbs the engines steer by: `plan stage`, where a plan stands, `plan next`,
+where a run of an approved plan stands, `plan drift`,
 what changed under an approved plan, and the
 `plan emit` leaves, what the execution engine passes on to its Workflow, its gate and its reproduce
 check, whether a run stayed in its lane, and the paths each of a milestone's commits stages. Both take the required `--slug` and the read bundle (`--verify-integrity`, `--strict-read`)
@@ -12,6 +13,7 @@ for them is owned by the [`plan-v2-engine`](../../plan-v2-engine/SKILL.md) and
 ## Contents
 
 - [`plan stage`](#plan-stage)
+- [`plan next`](#plan-next)
 - [`plan drift`](#plan-drift)
 - [`plan emit`](#plan-emit)
 - [`plan emit schedule`](#plan-emit-schedule)
@@ -20,6 +22,7 @@ for them is owned by the [`plan-v2-engine`](../../plan-v2-engine/SKILL.md) and
 - [`plan emit reproduce-units`](#plan-emit-reproduce-units)
 - [`plan emit lane-check`](#plan-emit-lane-check)
 - [`plan emit commit-paths`](#plan-emit-commit-paths)
+- [`plan emit commit-notes`](#plan-emit-commit-notes)
 
 ## `plan stage`
 
@@ -86,6 +89,57 @@ A deleted brief on those stages keeps the stage name, adds the `plan/brief-missi
 approval's. `plan open` writes nothing on an approved plan and `plan approve --amend` refuses a
 missing brief, so restoring the approved bytes is what clears it. An open run outranks this hint too.
 
+## `plan next`
+
+Where a run stands, for an orchestrator resuming a plan: what to settle first, the milestone to work
+and the step inside it. Read-only; it takes `--slug` and the read bundle.
+
+```bash
+tomlctl plan next --slug <slug>
+```
+
+Prints `{stage, next, settle, milestone, step, round}`:
+
+```json
+{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "milestone": "B", "step": "gate-fix", "round": 1}
+```
+
+| Key | Holds |
+|---|---|
+| `stage`, `next` | [`plan stage`](#plan-stage)'s `stage` and `next`, on every plan. |
+| `settle` | What to settle before the pick, in this order, each `{kind, ids}`: one `open-run` per open run, `ids` its `run_id`, with its `step` and `session` (a run of step `elaborate:<id>` or `cold-read:<id>` belongs to an elaboration and is not listed); one `unstamped` per milestone whose rows are all `done` and some lack a `commit`, other than `milestone`, with its `milestone` and the unstamped row ids; `parked` rows; `request`, the ids of requests not yet `applied`; `failed` rows. A kind with nothing to list is left out. |
+| `milestone` | The milestone to work: a committed milestone whose `reconcile` rule still holds, the first in store order; else the pick of [`plan emit schedule`](#plan-emit-schedule); else, when it picks none because a milestone is `unstamped`, the first such in store order; else `null`. |
+| `step` | The step inside `milestone`, by the rules below, or `null` with no milestone or once it is past every rule. |
+| `round` | For `gate-fix`, the round of the gate run that failed; otherwise `null`. |
+
+On a plan not yet approved, `settle` is empty and `milestone`, `step` and `round` are `null`, so `stage`
+and `next` say what to do. The verb names no reference: the implement engine's `SKILL.md` maps each
+step to the reference it needs.
+
+**Step rules.** The first rule that holds names the step:
+
+| Step | Holds when |
+|---|---|
+| `premises` | A `pending` row of the milestone has a `base` premise with a check and no recorded verdict. |
+| `launch` | A row is `pending`. |
+| `drain` | No row is `pending` and a row is neither `done` nor `in-progress`. |
+| `drain` or `launch` | Every row not `done` is `in-progress`: `drain` while an `implement:<id>` run of the milestone is open, otherwise `launch`, since the pre-flight sets such rows back to `pending`. |
+| `reproduce` | Every row is `done`, the milestone's rows fix findings through `[[finding_links]]`, and a review store they name exists and holds no reproduction for this flow and milestone. |
+| `settle` | A finding the rows fix in a store holding reproductions for the milestone has a latest verdict other than `gone` (or none), and no row whose add entry's reason opens `reproduce <id> round ` fixes it. |
+| `gate` | No full gate run exists, the latest run is a narrow run that passed, a row of the milestone was added after the latest gate run, or the latest run failed and rows whose add entry's reason opens `gate <id> round <r+1>: ` exist. |
+| `gate-fix` | The latest gate run failed or timed out, no `accept` `[[gate_accept]]` names its round, and its failing commands are not all base failures a `base` acceptance of the milestone names. |
+| `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run finished `ok` after the latest gate run. |
+| `commit` | A row has no `commit` stamp. |
+| `reconcile` | A finding a row of the milestone fixes or settles is still `scheduled` into this flow on that row, as `review reconcile` leaves it until it runs. |
+
+The latest gate run is the milestone's highest `(round, seq)`, of either scope. `gate` and `gate-fix`
+hold only when the milestone's [gate list](#plan-emit-gate-list) is not empty. The gate stands passed
+when the list is empty, when an `accept` `[[gate_accept]]` names the latest run's round, or when the
+latest run is full and passed or failed only on base failures a `base` acceptance names. A row's add
+entry is its `[[changes]]` entry with field `*` and an empty `old`. The `reproduce`, `settle` and
+`reconcile` rules read only review stores that exist, so with none they never hold; a finding that
+cannot be read counts as reconciled.
+
 ## `plan emit`
 
 Read-only leaves that build what the execution engine passes on from the stores, or check a
@@ -95,9 +149,11 @@ prints one JSON object, writes nothing and runs no stored command.
 ```bash
 tomlctl plan emit launch-args --slug <slug> --milestone <id> [--max-parallel <n>] [--max-compile-parallel <n>]
 tomlctl plan emit gate-list --slug <slug> --milestone <id> [--after-round <n>]
+tomlctl plan emit gate-list --slug <slug> --milestone <id> --narrow <n>
 tomlctl plan emit reproduce-units --slug <slug> --milestone <id> [--since-launch] [--relaunch <n> --round <r> --task <refs>]
 tomlctl plan emit lane-check --slug <slug> --milestone <id> [--preflight]
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for <commit>
+tomlctl plan emit commit-notes --slug <slug> --milestone <id>
 tomlctl plan emit schedule --slug <slug>
 ```
 
@@ -177,14 +233,17 @@ The commands the milestone gate runs, in order.
 |---|---|---|---|
 | `--milestone` | id | The milestone whose gate is listed. | required |
 | `--after-round` | n | Narrow the list to what round `n` did not pass when the milestone's files changed only in whitespace since it ran. | absent: the full list, with no `carried` or `narrowed` |
+| `--narrow` | n | Print the narrow list of the fix round after round `n` failed instead; see [Narrow lists](#narrow-lists). Conflicts with `--after-round`. | absent: the full list |
 
-Prints `{commands, skipped}`, plus `held` when any command is marked external, `visual` when the milestone has `ui_states`, and `narrowed`, with `carried` when it is `true`, under `--after-round`.
+Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command is marked external, `base` when the milestone has `base_links` or `base_copies`, `visual` when the milestone has `ui_states`, and `narrowed`, with `carried` when it is `true`, under `--after-round`. A milestone with none of the gate metadata prints exactly as before it existed.
 
 | Key | Holds |
 |---|---|
 | `commands` | The milestone's `gates` in stored order (`source = "gate"`), then each accept check whose effective owner is `gate`, in row then entry order (`source = "accept:<task>:<index>"`), then the `check` of each generator in [`.claude/generated.toml`](generated.md) with an input held by any row of the milestone (`source = "generated:<id>"`), skipping a command already listed. A malformed generator config refuses the verb. |
 | `held` | Present only when not empty. `{command, source}` rows, in the order they would have had in `commands`, for each gate listed in the milestone's `external_gates` and each gate-owned accept check whose `effect` is `external`. A command marked anywhere is held and never also listed under `commands`. |
+| `rerun`, `lock` | Keys of a `commands`, `held` or `carried` entry, present only when the milestone's `gate_reruns` or `gate_locks` names that entry's `command`: `rerun` is the stored template that reruns only the failed tests (`{ids}`, `{ids_regex}` and `{ids_each:<flag>}` left unfilled), `lock` the repo-relative lock file the command takes. |
 | `skipped` | Rows of `task`, `accept` and `reason`: `duplicate` for a command already listed, `covered_by <command>` for a `covered` entry. |
+| `base` | Present only when the milestone has `base_links` or `base_copies`: `{links, copies}`, each the stored list (`[]` when empty), the directories the base tree links from the main tree and the files it copies in. |
 | `visual` | Present only when the milestone has `ui_states`. `states` holds the milestone's `ui_states`, `controls` its `ui_controls` (`[]` when none), and `looks` each `run_by = "look"` entry of its rows as `{task, accept, behaviour, states}`, in row then entry order, `accept` being the entry's index. A look entry never enters `commands` or `skipped`. |
 
 With `--after-round <n>`, the verb compares every path in the `files` of the milestone's rows now with
@@ -200,6 +259,35 @@ literal, or one that merges two tokens, reads as whitespace-only, and a formatte
 such as a trailing comma, reads as a change.
 
 The `held` rows are always held. An unmarked command that installs, links or deploys is still held by the orchestrator's judgement, and the `timeout:`, `rerun:` and `transient:` options stay the orchestrator's to add.
+
+### Narrow lists
+
+A fix round gates a narrow list, recorded with [`plan run gate --narrow`](plan-run.md#plan-run-gate);
+the full list runs once, after the last narrow round passes, built with `--after-round` and recorded
+without `--narrow` in the same round. `--narrow <n>` prints `{commands, scope}`, `scope` being
+`"narrow"`, and no other key. It is refused with `kind=validation` when round `n` has no recorded run.
+
+`commands` holds, first, one entry for each command whose latest run of round `n`, of either scope,
+recorded it as `fail` or `timeout`, in that run's order:
+
+- When the run is a narrow one, its command is first mapped back to the full command it narrowed, through
+  `narrows` in the narrow list of round `n - 1`.
+- `command` is the full command's stored `rerun` template with that run's `failed_ids` filled in, or the
+  full command itself when it has no template, the run recorded no failed ids, or an id holds `'`.
+- `{ids}` is filled with each id single-quoted, space-separated; `{ids_regex}` with one single-quoted
+  argument, each id with its ` > ` separators turned to single spaces and every regex metacharacter
+  (`[].*^$+?(){}|` and the backslash) backslash-escaped, the ids joined with `|`; `{ids_each:<flag>}` with
+  each id single-quoted after its own `<flag>`, so `dotnet test {ids_each:--filter-method}` fills to
+  `dotnet test --filter-method 'A' --filter-method 'B'`.
+- `source` is the full list's `source` for the command, or `round:<n>` when the full list no longer
+  names it; `narrows` is the full command; `rerun` and `lock` are copied as in the full list.
+
+Then, for each fix row of round `n` in id order, each accept check whose effective owner is `gate`, not
+marked `effect = "external"` and not already listed as a `command` or a `narrows`, as
+`{command, source: "accept:<task>:<index>", narrows}`, `narrows` being the check itself. A fix row of
+round `n` is a row of the milestone whose add entry in the task store's `[[changes]]` (field `"*"`,
+`old` empty) has a `reason` opening `gate <milestone> round <n+1>: `, or opening `base <milestone>: `
+with an `at` later than round `n`'s latest run.
 
 ## `plan emit reproduce-units`
 
@@ -305,6 +393,25 @@ itself.
 | `ignored` | `{path, rule}` per path the ignore rules hide, which no plain status read shows and so no list above holds; `rule` is `<source>:<line>:<pattern>` as `git check-ignore -v` prints it. `work`: the row files of the milestone an ignore rule hides. `flow`: the paths a second status read with `--ignored=matching` over the same directories and stores reports ignored, such as a gate log under the flow's store directory. A tracked path is never hidden. |
 | `unmatched` | `work` only: the row files, normalised, that own no changed path and match no ignore rule. A folder entry is matched when any path beneath it changed. |
 | `untracked_by_folder` | `work` only: the untracked paths in `paths` that no file entry names and only a folder entry owns, such as a stray `.env` or scratch file; look at each before staging. |
+
+## `plan emit commit-notes`
+
+What each row of a milestone recorded for the work commit's message, read from the
+`[[attempt]]` records `plan run notes` writes to `plan.toml`, so the body claims only what the
+attempts record. Each row's newest attempt is its last `[[attempt]]` in store order.
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--milestone` | id | The milestone being committed. | required |
+
+It prints `{"tasks": [{"id", "title", "summary", "not_run"}]}`, one entry per row of the
+milestone in store order. A flow with no `plan.toml` lists every row with empty keys.
+
+| Key | Holds |
+|---|---|
+| `id`, `title` | The row's id and title in the task store. |
+| `summary` | The newest attempt's summary; `""` for a row no attempt records. |
+| `not_run` | The `command` of each check the newest attempt records as `not-run`, in note order; `[]` when every check ran or no attempt is recorded. A check stores only its command and result, so why it did not run stays in the run note. |
 
 ## `plan drift`
 

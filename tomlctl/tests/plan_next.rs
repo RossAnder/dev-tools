@@ -1,0 +1,422 @@
+//! `plan next` over flows seeded directly on disk: the settle list, the
+//! milestone it picks and the step rule that names where that milestone stands.
+
+use serde_json::{Value, json};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::common;
+use common::{cli, stage_tasks_flow, stdout_json};
+
+const SLUG: &str = "plan-next";
+const MILESTONE: &str = "A";
+const GATE: &str = "cargo test";
+const STORE: &str = ".claude/flows/plan-next/review-v2.toml";
+const WORKER: &str = "plan-worker-deep";
+
+struct Flow {
+    _dir: tempfile::TempDir,
+    root: PathBuf,
+}
+
+impl Flow {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().canonicalize().expect("canonical root");
+        fs::create_dir_all(root.join(".claude")).expect(".claude");
+        Self { _dir: dir, root }
+    }
+
+    fn tasks(&self, doc: &Value) {
+        stage_tasks_flow(
+            &self.root,
+            SLUG,
+            "docs/flows/plan-next/brief.md",
+            Some(&toml::to_string(doc).expect("the tasks fixture serialises")),
+        );
+    }
+
+    fn plan(&self, doc: &Value) {
+        let flow = self.root.join(".claude").join("flows").join(SLUG);
+        fs::create_dir_all(&flow).expect("flow dir");
+        fs::write(
+            flow.join("plan.toml"),
+            toml::to_string(doc).expect("the plan fixture serialises"),
+        )
+        .expect("plan.toml");
+    }
+
+    fn review(&self, findings: Vec<Value>, reproductions: Vec<Value>) {
+        let mut doc = json!({ "schema_version": 2, "findings": findings });
+        if !reproductions.is_empty() {
+            doc["reproductions"] = json!(reproductions);
+        }
+        write(&self.root, STORE, &toml::to_string(&doc).unwrap());
+    }
+
+    fn next(&self) -> Value {
+        stdout_json(
+            &cli(&self.root)
+                .args(["--error-format", "json"])
+                .args(["plan", "next", "--slug", SLUG])
+                .assert()
+                .success(),
+        )
+    }
+}
+
+fn write(root: &Path, rel: &str, text: &str) {
+    let path = root.join(rel);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+fn row(id: u32, status: &str) -> Value {
+    let mut row = json!({
+        "id": id,
+        "ref": format!("row-{id}"),
+        "title": format!("Row {id}"),
+        "effort": "S",
+        "status": status,
+        "checkpoint": MILESTONE,
+        "files": [format!("src/r{id}.rs")],
+    });
+    if status != "pending" {
+        row["agent"] = json!(WORKER);
+    }
+    row
+}
+
+fn committed(id: u32) -> Value {
+    let mut row = row(id, "done");
+    row["commit"] = json!("abc1234");
+    row
+}
+
+fn spec(id: u32) -> Value {
+    json!({ "ref": format!("row-{id}"), "outcome": "it holds", "executor": "lite" })
+}
+
+/// A store of one milestone gated by [`GATE`], with `extra` merged over it.
+fn tasks(items: Vec<Value>, extra: Value) -> Value {
+    let specs: Vec<Value> = items
+        .iter()
+        .map(|row| spec(u32::try_from(row["id"].as_u64().unwrap()).unwrap()))
+        .collect();
+    let mut doc = json!({
+        "schema_version": 2,
+        "checkpoints": [{ "id": MILESTONE, "rationale": "the one" }],
+        "milestones": [{ "id": MILESTONE, "gates": [GATE] }],
+        "items": items,
+        "specs": specs,
+    });
+    if let Value::Object(extra) = extra {
+        doc.as_object_mut().unwrap().extend(extra);
+    }
+    doc
+}
+
+/// An approved plan store with `extra` merged over it.
+fn approved(extra: Value) -> Value {
+    let mut doc = json!({
+        "schema_version": 8,
+        "approval": [{
+            "commit": "abc",
+            "at": "2026-11-05T12:00:00Z",
+            "by": "user",
+            "review": "ran",
+        }],
+    });
+    if let Value::Object(extra) = extra {
+        doc.as_object_mut().unwrap().extend(extra);
+    }
+    doc
+}
+
+fn gate_run(round: u32, seq: u32, scope: &str, outcome: &str, at: &str) -> Value {
+    json!({
+        "milestone": MILESTONE,
+        "round": round,
+        "seq": seq,
+        "at": at,
+        "scope": scope,
+        "outcome": outcome,
+        "commands": [{ "command": GATE, "outcome": outcome, "failed_ids": [] }],
+    })
+}
+
+fn link(row: u32, fixes: &[&str]) -> Value {
+    json!({ "ref": format!("row-{row}"), "store": STORE, "fixes": fixes, "settles": [] })
+}
+
+fn finding(id: &str, status: &str, extra: Value) -> Value {
+    let mut finding = json!({
+        "id": id, "family": "code", "kind": "cleanup", "status": status, "route": "verifier",
+    });
+    if let Value::Object(extra) = extra {
+        finding.as_object_mut().unwrap().extend(extra);
+    }
+    finding
+}
+
+fn reproduction(finding: &str, verdict: &str) -> Value {
+    json!({
+        "finding": finding, "flow": SLUG, "milestone": MILESTONE, "round": 1,
+        "task": "row-1", "verdict": verdict, "by": "verifier",
+    })
+}
+
+#[track_caller]
+fn assert_step(out: &Value, step: &str, round: Option<u32>) {
+    assert_eq!(out["milestone"].as_str(), Some(MILESTONE), "{out}");
+    assert_eq!(out["step"].as_str(), Some(step), "{out}");
+    assert_eq!(out["round"].as_u64(), round.map(u64::from), "{out}");
+}
+
+#[test]
+fn a_draft_prints_stage_and_next_and_no_milestone() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "pending")], json!({})));
+    flow.plan(&json!({ "schema_version": 1 }));
+    let out = flow.next();
+    assert_eq!(out["stage"].as_str(), Some("open"), "{out}");
+    assert_eq!(out["next"].as_str(), Some("plan open"), "{out}");
+    assert!(out["milestone"].is_null(), "{out}");
+    assert!(out["step"].is_null(), "{out}");
+    assert_eq!(out["settle"], json!([]), "{out}");
+}
+
+#[test]
+fn an_approved_plan_with_no_runs_gives_premises_then_launch() {
+    let flow = Flow::new();
+    let mut doc = tasks(vec![row(1, "pending")], json!({}));
+    doc["specs"][0]["premises"] =
+        json!([{ "claim": "it is there", "check": "true", "at": "base" }]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({})));
+    assert_step(&flow.next(), "premises", None);
+
+    doc["specs"][0]["premises"][0]["probe"] =
+        json!({ "at": "abc", "neg_rc": 0, "verdict": "holds" });
+    flow.tasks(&doc);
+    let out = flow.next();
+    assert_step(&out, "launch", None);
+    assert_eq!(out["stage"].as_str(), Some("approved"), "{out}");
+}
+
+#[test]
+fn an_open_run_is_listed_under_settle() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "in-progress")], json!({})));
+    flow.plan(&approved(json!({ "run": [{
+        "step": "implement:A",
+        "run_id": "wf-1",
+        "session": "s-1",
+        "started": "2026-11-06T10:00:00Z",
+    }]})));
+    let out = flow.next();
+    assert_eq!(
+        out["settle"],
+        json!([{ "kind": "open-run", "ids": ["wf-1"], "step": "implement:A", "session": "s-1" }]),
+        "{out}"
+    );
+    assert_step(&out, "drain", None);
+}
+
+#[test]
+fn a_pending_row_after_a_finished_run_gives_launch() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "pending")], json!({})));
+    flow.plan(&approved(json!({ "run": [{
+        "step": "implement:A",
+        "run_id": "wf-1",
+        "started": "2026-11-06T10:00:00Z",
+        "finished": "2026-11-06T11:00:00Z",
+        "outcome": "ok",
+    }]})));
+    assert_step(&flow.next(), "launch", None);
+}
+
+#[test]
+fn a_failed_or_parked_row_with_no_pending_row_gives_drain() {
+    let flow = Flow::new();
+    flow.plan(&approved(json!({})));
+    for status in ["failed", "parked"] {
+        flow.tasks(&tasks(vec![row(1, "done"), row(2, status)], json!({})));
+        let out = flow.next();
+        assert_step(&out, "drain", None);
+        assert_eq!(
+            out["settle"],
+            json!([{ "kind": status, "ids": [2] }]),
+            "{out}"
+        );
+    }
+}
+
+#[test]
+fn a_failed_full_gate_gives_gate_fix_with_its_round() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "done")], json!({})));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "fail", "2026-11-06T12:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "gate-fix", Some(0));
+}
+
+#[test]
+fn a_failed_narrow_run_gives_gate_fix_with_its_round() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "done")], json!({})));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "fail", "2026-11-06T12:00:00Z"),
+        gate_run(1, 1, "narrow", "fail", "2026-11-06T13:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "gate-fix", Some(1));
+}
+
+#[test]
+fn a_passed_narrow_run_gives_gate() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "done")], json!({})));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "fail", "2026-11-06T12:00:00Z"),
+        gate_run(1, 1, "narrow", "pass", "2026-11-06T13:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn fix_rows_of_the_next_round_once_done_give_gate() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!({ "changes": [{
+            "at": "2026-11-06T12:30:00Z", "ref": "row-2", "field": "*", "old": "",
+            "new": "row-2", "actor": "orchestrator", "reason": "gate A round 1: the suite failed",
+        }]}),
+    ));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "fail", "2026-11-06T12:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn finding_links_with_no_reproduction_give_reproduce() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done")],
+        json!({ "finding_links": [link(1, &["F1"])] }),
+    ));
+    flow.plan(&approved(json!({})));
+    flow.review(vec![finding("F1", "scheduled", json!({}))], vec![]);
+    assert_step(&flow.next(), "reproduce", None);
+}
+
+#[test]
+fn a_reproduction_other_than_gone_gives_settle() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done")],
+        json!({ "finding_links": [link(1, &["F1"])] }),
+    ));
+    flow.plan(&approved(json!({})));
+    flow.review(
+        vec![finding("F1", "scheduled", json!({}))],
+        vec![reproduction("F1", "reproduces")],
+    );
+    assert_step(&flow.next(), "settle", None);
+
+    flow.review(
+        vec![finding("F1", "scheduled", json!({}))],
+        vec![reproduction("F1", "gone")],
+    );
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn a_ui_milestone_whose_full_gate_passed_with_no_visual_pass_gives_visual() {
+    let flow = Flow::new();
+    let mut doc = tasks(vec![row(1, "done")], json!({}));
+    doc["milestones"][0]["ui_states"] = json!(["empty"]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "visual", None);
+
+    flow.plan(&approved(json!({
+        "gate_round": [gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z")],
+        "run": [{
+            "step": "visual:A",
+            "run_id": "wf-2",
+            "started": "2026-11-06T12:10:00Z",
+            "finished": "2026-11-06T12:40:00Z",
+            "outcome": "ok",
+        }],
+    })));
+    assert_step(&flow.next(), "commit", None);
+}
+
+#[test]
+fn all_rows_done_and_gated_give_commit() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z"),
+    ]})));
+    let out = flow.next();
+    assert_step(&out, "commit", None);
+    assert_eq!(out["settle"], json!([]), "{out}");
+}
+
+#[test]
+fn unresolved_linked_findings_after_commit_give_reconcile() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![committed(1)],
+        json!({ "finding_links": [link(1, &["F1"])] }),
+    ));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z"),
+    ]})));
+    let scheduled = json!({ "apply_flow": SLUG, "apply_task": "row-1" });
+    flow.review(
+        vec![finding("F1", "scheduled", scheduled)],
+        vec![reproduction("F1", "gone")],
+    );
+    assert_step(&flow.next(), "reconcile", None);
+
+    flow.review(
+        vec![finding(
+            "F1",
+            "resolved",
+            json!({ "resolution": "done", "resolved": "2026-11-06" }),
+        )],
+        vec![reproduction("F1", "gone")],
+    );
+    let out = flow.next();
+    assert!(out["milestone"].is_null(), "{out}");
+    assert!(out["step"].is_null(), "{out}");
+}
+
+#[test]
+fn with_no_review_store_reproduce_and_reconcile_never_hold() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done")],
+        json!({ "finding_links": [link(1, &["F1"])] }),
+    ));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "commit", None);
+
+    flow.tasks(&tasks(
+        vec![committed(1)],
+        json!({ "finding_links": [link(1, &["F1"])] }),
+    ));
+    let out = flow.next();
+    assert!(out["milestone"].is_null(), "{out}");
+    assert!(out["step"].is_null(), "{out}");
+}

@@ -2,12 +2,12 @@
 //! never stored. No verb gates on the result.
 
 use anyhow::Result;
-use serde_json::json;
+use serde_json::{Value as JsonValue, json};
 
 use super::check::{self, CLASS_BRIEF_CHANGED};
 use super::schema::{PlanStore, Run};
 use super::store::{self, PlanReviewState, Unsettled};
-use crate::cli::PlanStageArgs;
+use crate::cli::{PlanStageArgs, ReadIntegrityArgs};
 use crate::io::{relativise, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::tasks::finding::{ERROR, Finding};
@@ -44,11 +44,15 @@ const PROVE_ORDER: [&str; 10] = [
 ];
 
 pub(super) fn run(args: PlanStageArgs) -> Result<()> {
-    let slug = &args.target.slug;
+    print_json_line(&standing(&args.target.slug, &args.integrity)?)
+}
+
+/// The object `plan stage` prints; `plan next` reads its `stage` and `next`.
+pub(super) fn standing(slug: &str, integrity: &ReadIntegrityArgs) -> Result<JsonValue> {
     let plan_path = store::resolve(slug)?;
-    let plan = store::load(&plan_path, &args.integrity)?;
-    let tasks = load_store(&resolve_store_path(Some(slug), None)?, &args.integrity)?;
-    let findings = check::findings(slug, &args.integrity)?;
+    let plan = store::load(&plan_path, integrity)?;
+    let tasks = load_store(&resolve_store_path(Some(slug), None)?, integrity)?;
+    let findings = check::findings(slug, integrity)?;
     let review = store::plan_review_state(store::flow_dir(&plan_path))?;
     let review_blockers = review_blockers(&review, &plan, &tasks);
     let brief = relativise(
@@ -70,7 +74,7 @@ pub(super) fn run(args: PlanStageArgs) -> Result<()> {
         &blocking_runs,
     );
     let open_steps: Vec<&str> = open_runs.iter().map(|run| run.step.as_str()).collect();
-    print_json_line(&json!({
+    Ok(json!({
         "stage": report.stage,
         "next": report.next,
         "blockers": report.blockers,
@@ -79,7 +83,7 @@ pub(super) fn run(args: PlanStageArgs) -> Result<()> {
     }))
 }
 
-fn is_milestone_scoped(step: &str) -> bool {
+pub(super) fn is_milestone_scoped(step: &str) -> bool {
     step.starts_with("elaborate:") || step.starts_with("cold-read:")
 }
 

@@ -308,6 +308,10 @@ mod tests {
             baseline_gates: Vec::new(),
             baseline_proofs: Vec::new(),
             ui: None,
+            gate_reruns: Vec::new(),
+            gate_locks: Vec::new(),
+            base_links: Vec::new(),
+            base_copies: Vec::new(),
         }
     }
 

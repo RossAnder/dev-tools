@@ -68,11 +68,11 @@ Records one run of a milestone's gate as a `[[gate_round]]` keyed on (`milestone
 For a row whose outcome is not `pass`, the verb drops the pass lines of its `log` (nextest's `PASS [`, libtest's `test <name> ... ok`), then keeps the last 200, cut to the last 64 KiB, as `.claude/flows/<slug>/gates/<milestone>-r<round>-s<seq>-c<n>.log`, `n` being the command's 1-based position in the round after the merge, and stores that repo-relative path as `log`; a `pass` row, or one with no `log`, stores `""`.
 A relative `log` resolves against the current directory. The verb reads a log only when its real path lies under the OS temp directory, where the verification agent's `mktemp -d` puts it, since the kept tail is committed with the flow's stores; a log outside it, or one that cannot be read, stores `""` and is listed in `unread`, and never fails the record.
 
-When the recorded run's `outcome` is `fail`, after a `--rerun` merge too, the verb also writes its `tree`: one entry per path in the `files` of every row of the milestone, sorted, whether or not it changed, each with `raw`, the SHA-256 of the file's bytes, and `stripped`, the SHA-256 of those bytes with every ASCII whitespace byte (space, tab, LF, form feed, CR) removed. The files are read from disk under the repository root, with no git call; a path that cannot be read as a file stores `"deleted"` for both. A run whose outcome is not `fail` stores no `tree`. A later [`plan emit gate-list --after-round`](plan-engine.md#plan-emit) compares a round's tree with the files as they stand.
+When the recorded run is full and its `outcome` is `fail`, after a `--rerun` merge too, the verb also writes its `tree`: one entry per path in the `files` of every row of the milestone, sorted, whether or not it changed, each with `raw`, the SHA-256 of the file's bytes, and `stripped`, the SHA-256 of those bytes with every ASCII whitespace byte (space, tab, LF, form feed, CR) removed. The files are read from disk under the repository root, with no git call; a path that cannot be read as a file stores `"deleted"` for both. A run whose outcome is not `fail`, and a narrow run, store no `tree`. A later [`plan emit gate-list --after-round`](plan-engine.md#plan-emit) compares a round's latest full run's tree with the files as they stand.
 
 ```bash
-tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --ndjson <path> [--rerun]
-tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --blocks <path> [--rerun]
+tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --ndjson <path> [--rerun] [--narrow]
+tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --blocks <path> [--rerun] [--narrow]
 tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --blocks <path> --base
 tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --accept --json @<path>
 ```
@@ -83,12 +83,31 @@ tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --accept --json
 | `--round` | integer | `0` for the milestone's first gate run, the fix round's number after that. | required |
 | `--ndjson` | source | One row per command, `-` for stdin or a file path (a leading `@` is accepted, and a `.toml` path is a [record file](write.md)). `command` and `outcome` (`pass`, `flaky`, `fail`, `timeout`) are required; an absent or `null` `exit` is omitted from the store; `duration_s` (whole seconds, a fraction rounded), `summary`, `failed_ids` and `log` default to empty. An unknown key or outcome, a blank `command` or a command named twice refuses the batch before any write, naming the line. | one of `--ndjson` and `--blocks` |
 | `--blocks` | source | The `verification` agent's returned text as it was returned, `-` for stdin or a file path; excludes `--ndjson`. Each pass line and each block becomes one of the rows `--ndjson` takes, with the same refusals; see [Reading the verification agent's text](#reading-the-verification-agents-text). | one of `--ndjson` and `--blocks` |
-| `--rerun` | flag | Merge into the round's latest run, replacing the commands named by `command`, appending new ones and keeping the rest; refused with `kind=validation` when the round has no run. Without it the call records a new run, `seq` one past the round's highest, so a later gate run never overwrites an earlier one. | off |
+| `--rerun` | flag | Merge into the round's latest run, replacing the commands named by `command`, appending new ones and keeping the rest; refused with `kind=validation` when the round has no run, or when `--narrow` is given and that run is full or omitted and it is narrow. Without it the call records a new run, `seq` one past the round's highest, so a later gate run never overwrites an earlier one. | off |
+| `--narrow` | flag | Record a fix round's narrow run, stored with `scope = "narrow"`; see [Narrow runs](#narrow-runs). Excludes `--base` and `--accept`. | off: a full run, which stores no `scope` |
 | `--base` | flag | The rows or blocks are the rerun at the milestone's base of the round's latest run's failing commands; see [Base reruns](#base-reruns). Excludes `--rerun`. | off |
 | `--accept` | flag | Record the user's settling of the round's latest run as a `[[gate_accept]]` instead of a run; takes `--json` and excludes `--ndjson`, `--blocks`, `--rerun` and `--base`. See [Gate acceptances](#gate-acceptances). | off |
 | `--json` | source | The acceptance payload, `-` for stdin or a file path (a leading `@` is accepted, and a `.toml` path is a [record file](write.md)). Only with `--accept`, which refuses a call without it. | none |
 
-Prints `{"ok":true,"milestone":"A","round":0,"outcome":"fail","commands":[{"command":"cargo test","outcome":"fail","log":".claude/flows/<slug>/gates/A-r0-s1-c1.log"}],"unread":[]}`: `commands` is the round's stored commands after the merge, `unread` the commands of this call whose log was not read; `--lines` splits on `commands`.
+Prints `{"ok":true,"milestone":"A","round":0,"scope":"full","outcome":"fail","gate_passed":false,"commands":[{"command":"cargo test","outcome":"fail","log":".claude/flows/<slug>/gates/A-r0-s1-c1.log"}],"unread":[]}`: `scope` is `full` or `narrow`, `outcome` the recorded run's, `gate_passed` whether the milestone's gate now stands passed, `commands` the round's stored commands after the merge, `unread` the commands of this call whose log was not read; `--lines` splits on `commands`.
+
+### Narrow runs
+
+A fix round gates the narrow list [`plan emit gate-list --narrow`](plan-engine.md#narrow-lists) prints,
+and the full list runs once, after the last narrow round passes. When round `<n>` fails, the fix rows
+minted from it carry the reason `gate <milestone> round <n+1>: `; once they are `done`, the list is
+`plan emit gate-list --narrow <n>` and the run is recorded with `--round <n+1> --narrow`. When that run
+passes, the full list is `plan emit gate-list --after-round <n>`, recorded in the same round without
+`--narrow`, as its next `seq`. A failed narrow or full run opens round `<n+2>` the same way.
+
+A narrow record without `--rerun` must carry a row for exactly the commands of the narrow list of round
+`<round> - 1`; a missing or an extra command is refused with `kind=validation`, naming each. `--narrow`
+with `--round 0` is refused, since round 0 is the milestone's first full run.
+
+The milestone's gate stands passed only when its latest run, by `round` then `seq`, is a full run whose
+`outcome` is `pass`, so a passing narrow run never passes it. A full record's completeness check reads the
+whitespace carry from the previous round's latest full run, round 1 reading round 0's. A store holding a
+narrow run is stamped `8`.
 
 ### Base reruns
 
@@ -127,7 +146,7 @@ Each `commands` entry is checked against the round's latest run:
 - For `accept` and `extra-round`, `command` must be a command of that run whose `outcome` is `fail`, and `failed_ids` a subset of its `failed_ids`. An `accept` must name every failing command of the run; an `extra-round` need not.
 - For `base`, `command` must be a base or partial base failure of that run (see [Base reruns](#base-reruns)), and `failed_ids` a non-empty subset of its `base_failed_ids`; the command may be named alone, with no ids, only when its `base_whole_failed` is true. A `base` record need not name every failing command.
 
-Refused with `kind=validation`, writing nothing: a malformed payload or an unknown key, naming the field; a round with no recorded run; a run holding a `timeout` command, which the drain reruns with a larger budget first; and any entry the checks above reject, naming the entry, the command and the stray id.
+Refused with `kind=validation`, writing nothing: a malformed payload or an unknown key, naming the field; a round with no recorded run; an `accept` while the round's latest run is narrow, naming the `--after-round` list to run in full first; a run holding a `timeout` command, which the drain reruns with a larger budget first; and any entry the checks above reject, naming the entry, the command and the stray id.
 
 Prints `{"ok":true,"milestone":"A","round":2,"kind":"accept"}`.
 
@@ -138,7 +157,7 @@ Prints `{"ok":true,"milestone":"A","round":2,"kind":"accept"}`.
 - **A pass line**, `outcome: pass | command: <command> | duration: <n> | summary: <text> | log: <path>`, with an optional ` | retried: transient` tail that is dropped. `command` runs to the last ` | duration: ` followed by an integer and ` | summary: `, and `summary` to the last ` | log: `, so a command holding a shell pipe and a summary holding ` | ` are both kept whole. The row stores `exit = 0`.
 - **A block**, for `fail`, `timeout` and `flaky`: a `command: <command>` line directly followed by a line starting `outcome: `, then `exit:` (`none` means absent), `duration_s:`, `log:`, `summary:` and an optional `failed_ids:`. `retried:`, `rerun:`, `TANGENTIAL:` and `tail:` produce no key, and the raw log lines after `tail:` are skipped. A tail ends at a `command: ` line directly followed by an `outcome: ` line, a line starting `outcome: pass | command: `, a line starting `not_run:`, under `--base` a line starting `skip: `, or the end of the text. A refused-command block, carrying only `command`, `outcome`, `exit: none` and `tail:`, takes the defaults.
 
-`summary: none` is the empty summary in both shapes. The command is stored byte for byte, quotes and backslashes included, so `--rerun` replaces the same command rather than adding a second. Blank lines, fence lines and any other line between entries are skipped, except a line starting `outcome: ` that is neither a pass line nor directly after a `command: ` line: it is refused with `kind=validation` naming its line, since a block must open with its `command:` line. Text that yields no row is refused too. A normal round (no `--rerun`, no `--base`) is also refused when its rows omit any command `plan emit gate-list` prints for the round, less those the previous round carries; the refusal names each missing command.
+`summary: none` is the empty summary in both shapes. The command is stored byte for byte, quotes and backslashes included, so `--rerun` replaces the same command rather than adding a second. Blank lines, fence lines and any other line between entries are skipped, except a line starting `outcome: ` that is neither a pass line nor directly after a `command: ` line: it is refused with `kind=validation` naming its line, since a block must open with its `command:` line. Text that yields no row is refused too. A full round (no `--rerun`, no `--base`, no `--narrow`) is also refused when its rows omit any command `plan emit gate-list` prints for the round, less those the previous round carries; the refusal names each missing command.
 
 **Failed ids.** When `<log>.ids` exists beside a block's `log` and lies under the OS temp directory, the same rule the kept tail follows, `failed_ids` is its lines, one id each, so an id holding a space and every id past the twentieth are kept. Otherwise the block's `failed_ids:` value is split on spaces and a trailing `(+<n> more)` is dropped.
 
@@ -163,7 +182,7 @@ tomlctl plan run report --slug <slug> --milestone <id> --why <text> [--ndjson <p
 
 - `audit`: one `audit` entry per command `agents audit` reports from each `--transcripts` directory, with the default patterns and the milestone's gate list as its gates, text `<agent>: <command> — allowed` or `— breach`, the command whole, `task` `0`, and `needs_person` `false` when allowed. The command is split at `&&`, `||`, `;` and line breaks; each part drops its leading `VAR=value` assignments, and a part that is only `cd <dir>` is dropped. It is allowed when its parts, whitespace collapsed, run through allowed checks in order, each equal to one or extending its last part with more arguments: an accept check of a row of the milestone that `plan emit gate-list` does not print, `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, `cargo clippy` or `bun run type-check`. Anything else is a breach, a verbatim run of a gate command included. With `audit` and no `--transcripts`, the one entry is `run <run_id> not audited: no transcript directory was kept`, naming the latest `implement:<milestone>` run.
 - `handovers`: one `handover` entry per undone handover, as `plan view --digest` lists them under `open_items.undone_handovers`, `task` its `source_task`, text `<id> from task <n> (<reason>): <action> — when: <when>; done when: <done_when>`.
-- `ignored`: one `reconcile` entry per path `plan emit commit-paths` lists as `ignored`, for `--for work` then `--for flow`, `path` the path, text `<path> is ignored by <source>:<line>:<pattern>`.
+- `ignored`: one `reconcile` entry per path `plan emit commit-paths` lists as `ignored`, for `--for work` then `--for flow`, `path` the path, text `<path> is ignored by <source>:<line>:<pattern>`. When the repository's `.claude/settings.json` holds `"tomlctl": {"flowStoresTracked": true}` (written with `tomlctl json set`; the key `tomlctl.flowStoresTracked`), the project tracks its flow stores in git and `ignored` builds no entries; a missing file or key, or `false`, keeps them.
 
 An `--ndjson` row overrides a built entry: an `audit` row the one whose text matches its own once each drops its trailing `— allowed` or `— breach`, so a judged narrower gate run can be settled as allowed; any other row the one of the same `kind` and the same `text`. An overriding row takes the built entry's place; the other rows come first, in their order, then the built entries.
 

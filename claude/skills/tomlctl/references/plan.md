@@ -3,7 +3,7 @@
 The `tomlctl plan` verbs over a v2 flow's `.claude/flows/<slug>/plan.toml`,
 `docs/flows/<slug>/brief.md` and task store: each verb's flags and output, and the check classes.
 `plan probes`, with its scripts and verdicts, is [plan-probes.md](plan-probes.md), `plan stage`,
-`plan drift` and `plan emit` are [plan-engine.md](plan-engine.md), and the run-record leaves `plan run notes`,
+`plan next`, `plan drift` and `plan emit` are [plan-engine.md](plan-engine.md), and the run-record leaves `plan run notes`,
 `gate` and `report` are [plan-run.md](plan-run.md), and the `plan request` leaves are
 [plan-request.md](plan-request.md). The shape of
 `plan.toml` and what its fields mean are [plan-store.md](plan-store.md). The side tables a plan adds to `tasks.toml` (`[[specs]]`,
@@ -34,6 +34,7 @@ of planning is owned by the [`plan-v2-engine` skill](../../plan-v2-engine/SKILL.
 - [`plan stage`](#plan-stage)
 - [`plan gate`](#plan-gate)
 - [`plan approve`](#plan-approve)
+- [`plan next`](plan-engine.md#plan-next)
 - [`plan drift`](plan-engine.md#plan-drift)
 - [`plan emit`](#plan-emit)
 - [Check classes](#check-classes)
@@ -308,7 +309,7 @@ table is refused. On an audited store `--reason` is required, blank is refused, 
 `[[changes]]` row with `field = "*"` carrying that reason.
 
 ```bash
-tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--ui-state <name>]... [--ui-control <name>]... [--defer --reason '<text>']
+tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--ui-state <name>]... [--ui-control <name>]... [--defer --reason '<text>']
 ```
 
 | Flag | Value | Meaning | Default |
@@ -318,6 +319,10 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 | `--gate` | command, repeatable | Command that must pass at the milestone's drain. | none |
 | `--external-gate` | command, repeatable | A gate whose effect reaches outside the working tree, such as a deploy or an install. Appended to `gates` after the `--gate` commands, in the order given, and recorded in `external_gates`; a command given both as `--gate` and `--external-gate` is stored once, marked. [`plan emit gate-list`](plan-engine.md#plan-emit-gate-list) prints marked commands under `held`. | none |
 | `--gate-probe` | `<gate> :: <probe>`, repeatable | Stores a [gate probe](plan-probes.md#gate-probes), split at the first ` :: `. `<gate>` must equal one of the milestone's gates; no separator, an empty side, or a probe equal to its gate is refused. | none |
+| `--gate-rerun` | `<gate> :: <template>`, repeatable | Stores in `gate_reruns` the command that reruns only the named failed tests of `<gate>`, split at the first ` :: `. The template takes `{ids}` (the ids single-quoted and space-separated), `{ids_regex}` (the ids as one escaped, single-quoted `\|`-joined regex) and `{ids_each:<flag>}` (each id single-quoted after its own `<flag>`). `<gate>` must equal one of the milestone's gates, as `--gate-probe` requires; no separator, an empty side, or a second template for the same gate is refused. | none |
+| `--gate-lock` | `<gate> :: <path>`, repeatable | Stores in `gate_locks` a repo-relative lock file `<gate>` takes, which `tomlctl gate reap` may remove once its recorded holder is dead. `<gate>` must equal one of the milestone's gates; an absolute path, one with a `..` part, or a pair given twice is refused. | none |
+| `--base-link` | path, repeatable | Stores in `base_links` a repo-relative directory, such as `node_modules`, that the base tree links from the main tree instead of installing. An absolute path, one with a `..` part, or one given twice is refused. | none |
+| `--base-copy` | path, repeatable | Stores in `base_copies` a repo-relative untracked or ignored file, such as `.env`, that the base tree copies from the main tree, under the `--base-link` path rule. | none |
 | `--baseline-gate` | command, repeatable | A gate proved by running it on the unchanged tree before approval, stored in `baseline_gates`. It must equal one of the milestone's gates, or the call is refused. `plan check` reports `plan/baseline-gate-unproved` until a proof stands for it. | none |
 | `--ui` | `yes` \| `no` | The milestone's UI call, `yes` when it adds or reshapes a UI surface. A `yes` milestone with no `--ui-state` is reported as `plan/ui-capture-missing`. | unset |
 | `--after` | id, repeatable | An earlier milestone this one must run after, stored as `after`. It must name a checkpoint stored before this one, or `plan check` reports `plan/milestone-after-unknown` or `plan/milestone-after-forward`. | none |
@@ -329,21 +334,24 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 Prints `{"ok":true,"id":"A"}`.
 
 A milestone holding `ui_states` or `ui_controls`, or a task store holding a `look` accept entry, stamps
-`tasks.toml` at `schema_version = 3`, and a milestone holding `external_gates` at
-`schema_version = 4`, so a binary predating those keys refuses the store.
+`tasks.toml` at `schema_version = 3`, a milestone holding `external_gates` at
+`schema_version = 4`, one holding `baseline_gates`, `baseline_proofs` or `ui` at `schema_version = 5`,
+and one holding `gate_reruns`, `gate_locks`, `base_links` or `base_copies` at `schema_version = 6`,
+so a binary predating those keys refuses the store.
 
 ## `plan milestone update`
 
 Changes a milestone named in `[[checkpoints]]`, creating its `[[milestones]]` row if it has none. An
-unknown id is `kind=not_found`, and a call changing none of goal, gates, gate probes, after, UI
-states or controls, deferral or elaboration is refused. On an audited store it needs `--reason`, and
-appends one `[[changes]]` row per changed field with `ref = "milestone:<id>"`: `goal`, `gates`,
-`external_gates`, `gate_probes`, `after`, `ui_states`, `ui_controls`, `elaboration`, `defer_reason`. A
-`gates`, `external_gates`, `gate_probes`, `after`, `ui_states` or `ui_controls` row's `old` and `new`
-are compact JSON, such as `["a","b"]`.
+unknown id is `kind=not_found`, and a call changing none of goal, gates, gate probes, gate metadata,
+after, UI states or controls, deferral or elaboration is refused. On an audited store it needs
+`--reason`, and appends one `[[changes]]` row per changed field with `ref = "milestone:<id>"`:
+`goal`, `gates`, `external_gates`, `gate_probes`, `gate_reruns`, `gate_locks`, `base_links`,
+`base_copies`, `after`, `ui_states`, `ui_controls`, `elaboration`, `defer_reason`. A `gates`,
+`external_gates`, `gate_probes`, `gate_reruns`, `gate_locks`, `base_links`, `base_copies`, `after`,
+`ui_states` or `ui_controls` row's `old` and `new` are compact JSON, such as `["a","b"]`.
 
 ```bash
-tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--clear-ui] [--defer] [--elaborated] [--reason '<text>']
+tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--clear-ui] [--defer] [--elaborated] [--reason '<text>']
 ```
 
 | Flag | Value | Meaning | Default |
@@ -354,6 +362,10 @@ tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate 
 | `--external-gate` | command, repeatable | A gate marked external, stored as on `plan milestone add`. With or without `--gate`, replaces the whole gate list and the whole `external_gates` list. | keeps it |
 | `--clear-gate` | — | Empties the gate list and `external_gates`; `plan check` then reports `plan/milestone-no-gate`. Refused with `kind=validation` alongside `--gate` or `--external-gate`. | keeps it |
 | `--gate-probe` | `<gate> :: <probe>`, repeatable | Replaces the whole probe list, checked against the gates this call leaves; a pair already stored keeps its verdict. | keeps it |
+| `--gate-rerun` | `<gate> :: <template>`, repeatable | Replaces the whole `gate_reruns` list, each entry checked against the gates this call leaves, under the rules of `plan milestone add`. | keeps it |
+| `--gate-lock` | `<gate> :: <path>`, repeatable | Replaces the whole `gate_locks` list, each entry checked against the gates this call leaves. | keeps it |
+| `--base-link` | path, repeatable | Replaces the whole `base_links` list. | keeps it |
+| `--base-copy` | path, repeatable | Replaces the whole `base_copies` list. | keeps it |
 | `--baseline-gate` | command, repeatable | Replaces the whole `baseline_gates` list, each entry checked against the gates this call leaves. | keeps it |
 | `--baseline-proof` | `<gate> :: <verdict>`, repeatable | Records the verdict of a baseline gate's proof run on the unchanged tree, split at the first ` :: `, upserted by gate. The verdict is `pass`, `fail`, or `null-control :: <task id>` (the whole value `<gate> :: null-control :: <task id>`), which names a task of the milestone holding an accept entry. A gate that is no baseline gate of the milestone is refused. A `fail` proof stands for `plan check` only once a user-stated or confirmed decision names the gate's command. | keeps them |
 | `--ui` | `yes` \| `no` | Sets the milestone's UI call, as on `plan milestone add`. | keeps it |
@@ -565,6 +577,7 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 | `plan/accept-owner-invalid` | error | An `accept` entry's `run_by` is not `worker`, `gate`, `covered` or `look`; is `worker` on a check whose `writes_build` is not `false`; is `covered` with no `covered_by`; or a `covered_by` is set without `covered`. |
 | `plan/accept-cover-unknown` | error | An `accept` entry's `covered_by` equals no gate of its row's checkpoint milestone. |
 | `plan/gate-probe-unknown` | error | A milestone's stored gate probe names a gate that is no longer one of the milestone's gates. |
+| `plan/gate-meta-unknown` | error | A milestone's `gate_reruns` or `gate_locks` entry names a gate that is not one of the milestone's gates, as a hand edit or a later gate change can leave it. `plan milestone update --id <id>` restating `--gate-rerun` and `--gate-lock` against the current gates clears it. |
 | `plan/external-gate-unknown` | error | A milestone's `external_gates` entry equals none of the milestone's gates, as a hand edit can leave it. `plan milestone update --id <id>` with the gates restated through `--gate` and `--external-gate` clears it. |
 | `plan/means-required-no-reason` | error | A `means` entry with `binding = "required"` has a blank `detail`. |
 | `plan/design-anchor-dead` | error | A spec's `design` citation resolves to no section. |

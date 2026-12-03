@@ -362,40 +362,102 @@ fn digest_of(plan: &PlanStore, tasks: &Store, authored: &Path) -> Result<PlanDig
             }
         }
     }
-    if let Some(bytes) = store::read_brief(authored)? {
-        let text = String::from_utf8_lossy(&bytes).replace("\r\n", "\n");
+    if let Some(text) = brief_text(authored)? {
         for section in open::BRIEF_SECTIONS {
-            if let Some((_, body)) = check::design_section_in(&text, &derive_ref(section)) {
-                digest.insert(
-                    RecordTarget::Brief { section }.to_string(),
-                    sha256_hex_crlf_folded(body.as_bytes()),
-                );
+            if let Some(hash) = section_digest(&text, &derive_ref(section)) {
+                digest.insert(RecordTarget::Brief { section }.to_string(), hash);
             }
         }
     }
     for file in design_files(authored)? {
-        let Some(path) = check::design_path(authored, &file) else {
+        let Some(source) = design_text(authored, &file)? else {
             continue;
         };
-        let source = String::from_utf8_lossy(
-            &fs::read(&path).with_context(|| format!("reading {}", path.display()))?,
-        )
-        .replace("\r\n", "\n");
         for anchor in heading_anchors(&source) {
-            if let Some((_, body)) = check::design_section_in(&source, &anchor) {
-                digest.insert(
-                    format!("{file}#{anchor}"),
-                    sha256_hex_crlf_folded(body.as_bytes()),
-                );
+            if let Some(hash) = section_digest(&source, &anchor) {
+                digest.insert(format!("{file}#{anchor}"), hash);
             }
         }
     }
     Ok(digest)
 }
 
+/// The digest entry [`plan_digest`] would give the target `key` names, as
+/// flow `slug` holds it now; `None` when `key` is no target or the flow holds
+/// no such record or section.
+pub(crate) fn record_digest(slug: &str, key: &str) -> Result<Option<String>> {
+    let Ok(target) = parse(&digest_key(key)) else {
+        return Ok(None);
+    };
+    let integrity = ReadIntegrityArgs {
+        verify_integrity: false,
+        strict_read: false,
+    };
+    let value = match &target {
+        RecordTarget::TaskField { r#ref, .. }
+        | RecordTarget::SpecField { r#ref, .. }
+        | RecordTarget::SpecEntry { r#ref, .. } => {
+            let tasks = load_store(&resolve_store_path(Some(slug), None)?, &integrity)?;
+            if tasks.find_ref(r#ref).is_none() {
+                return Ok(None);
+            }
+            Some(review_current(&tasks, r#ref, &target.field_name())?)
+        }
+        RecordTarget::Milestone { id, field } => {
+            let tasks = load_store(&resolve_store_path(Some(slug), None)?, &integrity)?;
+            milestone::milestone_value(&tasks, id, field)
+        }
+        RecordTarget::Decision { id, key }
+        | RecordTarget::Contract { id, key }
+        | RecordTarget::Handover { id, field: key } => {
+            let kind = match target {
+                RecordTarget::Decision { .. } => RecordKind::Decision,
+                RecordTarget::Contract { .. } => RecordKind::Contract,
+                _ => RecordKind::Handover,
+            };
+            let plan = store::load(&store::resolve(slug)?, &integrity)?;
+            records::record_value(&plan, kind, id, key)
+        }
+        RecordTarget::Brief { section } => {
+            let authored = store::authored_dir(slug)?;
+            return Ok(
+                brief_text(&authored)?.and_then(|text| section_digest(&text, &derive_ref(section)))
+            );
+        }
+        RecordTarget::Design { file, anchor } => {
+            let authored = store::authored_dir(slug)?;
+            return Ok(design_text(&authored, file)?.and_then(|text| section_digest(&text, anchor)));
+        }
+    };
+    Ok(value.map(|value| hash_json(&value)))
+}
+
 /// `preserve_order` keeps a store reader's key order, which is fixed per field.
 fn hash_json(value: &JsonValue) -> String {
     sha256_hex_crlf_folded(value.to_string().as_bytes())
+}
+
+fn section_digest(text: &str, anchor: &str) -> Option<String> {
+    check::design_section_in(text, anchor).map(|(_, body)| sha256_hex_crlf_folded(body.as_bytes()))
+}
+
+/// The brief with CRLF folded to LF, `None` when the flow has none.
+fn brief_text(authored: &Path) -> Result<Option<String>> {
+    Ok(store::read_brief(authored)?
+        .map(|bytes| String::from_utf8_lossy(&bytes).replace("\r\n", "\n")))
+}
+
+/// Design file `file` with CRLF folded to LF, `None` when it resolves outside
+/// `authored` or is absent.
+fn design_text(authored: &Path, file: &str) -> Result<Option<String>> {
+    let Some(path) = check::design_path(authored, file) else {
+        return Ok(None);
+    };
+    match fs::read(&path) {
+        Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).replace("\r\n", "\n"))),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err).with_context(|| format!("reading {}", path.display())),
+    }
 }
 
 /// Every `design/**/*.md` path under `authored`, `/`-separated. A symlinked

@@ -1866,6 +1866,34 @@ fn an_external_gate_naming_no_gate_is_an_error() {
     assert_reports_error(&Flow::with_tasks(&stray), "plan/external-gate-unknown");
 }
 
+#[test]
+fn gate_meta_unknown_is_an_error_for_a_rerun_or_lock_naming_no_gate() {
+    let named = swap(
+        TASKS,
+        "gates = [\"cargo test\"]",
+        "gates = [\"cargo test\"]\n\
+         gate_reruns = [{ gate = \"cargo test\", rerun = \"cargo test {ids}\" }]\n\
+         gate_locks = [{ gate = \"cargo test\", lock = \"target/.lock\" }]",
+    );
+    assert_clean(&Flow::with_tasks(&named));
+
+    let stray_rerun = swap(
+        TASKS,
+        "gates = [\"cargo test\"]",
+        "gates = [\"cargo test\"]\n\
+         gate_reruns = [{ gate = \"cargo nextest run\", rerun = \"cargo nextest run {ids}\" }]",
+    );
+    assert_reports_error(&Flow::with_tasks(&stray_rerun), "plan/gate-meta-unknown");
+
+    let stray_lock = swap(
+        TASKS,
+        "gates = [\"cargo test\"]",
+        "gates = [\"cargo test\"]\n\
+         gate_locks = [{ gate = \"bun test\", lock = \"bun.lock\" }]",
+    );
+    assert_reports_error(&Flow::with_tasks(&stray_lock), "plan/gate-meta-unknown");
+}
+
 const BASELINE_UNPROVED: &str = "plan/baseline-gate-unproved";
 
 /// The base fixture with `cargo test` marked a baseline gate and `proofs` as

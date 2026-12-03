@@ -29,6 +29,12 @@ const BLOCK_FILE: &str = "doc.md";
 const PLANS_DIR: &str = "docs/plans";
 const EXPORT_LEDGER: &str = ".claude/reviews/exported.toml";
 const REVIEW_REPORT: &str = ".claude/review-report.md";
+/// Where `gate base add` puts its tree: absent from the fixture, so `gate
+/// base remove` has nothing to remove and `add` has a place to go.
+const BASE_TREE: &str = "base-tree";
+/// The run directory `gate run` makes and `gate reap` reads, absent from the
+/// fixture.
+const GATE_RUN_DIR: &str = "gate-run";
 
 /// `R1` and `R2` are tier-A duplicates sharing `src/a.rs`; `R3` depends on
 /// `R1` and sweeps for `gamma`; `R4` names a file that does not exist, so
@@ -877,6 +883,43 @@ fn cases() -> Vec<Case> {
         write(&["inputs", "withdraw", "I1"], "applied"),
         write(&["inputs", "answer", "I2", "--text", "because"], "id"),
         read(&["sweep", "--pattern", "fn "], Field("hits"), "file").git(),
+        // `rev` rather than `at`: each write runs in its own copy of the
+        // fixture, so the absolute `at` differs from run to run.
+        write(
+            &[
+                "gate",
+                "base",
+                "add",
+                "--at",
+                BASE_TREE,
+                "--link",
+                "node_modules",
+            ],
+            "rev",
+        )
+        .git(),
+        write(&["gate", "base", "remove", "--at", BASE_TREE], "removed").git(),
+        // `git check-ref-format` prints nothing and needs no repository, so
+        // the verb's own report is all stdout holds.
+        write(
+            &[
+                "gate",
+                "run",
+                "--run-dir",
+                GATE_RUN_DIR,
+                "--id",
+                "c1",
+                "--timeout-s",
+                "60",
+                "--",
+                "git",
+                "check-ref-format",
+                "refs/heads/main",
+            ],
+            "exit",
+        )
+        .git(),
+        write(&["gate", "reap", "--run-dir", GATE_RUN_DIR], "reaped"),
         write(&["review", "sync-v1", "--slug", S], "ok"),
         write(
             &[
@@ -1353,6 +1396,7 @@ fn cases() -> Vec<Case> {
             "recorded",
         ),
         read(&["plan", "stage", "--slug", PLAN_SLUG], One, "stage"),
+        read(&["plan", "next", "--slug", PLAN_SLUG], One, "stage"),
         read(&["plan", "gate", "--slug", PLAN_SLUG], One, "assumptions"),
         write(
             &[
@@ -1444,6 +1488,19 @@ fn cases() -> Vec<Case> {
             &["plan", "emit", "schedule", "--slug", PLAN_SLUG],
             One,
             "pick",
+        ),
+        read(
+            &[
+                "plan",
+                "emit",
+                "commit-notes",
+                "--slug",
+                PLAN_SLUG,
+                "--milestone",
+                "A",
+            ],
+            One,
+            "tasks",
         ),
         write(
             &[
@@ -1951,8 +2008,11 @@ fn snapshot(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
     let shown = root.to_string_lossy().replace('\\', "/");
     let bare = shown.strip_prefix("//?/").unwrap_or(&shown);
     let own = regex::bytes::Regex::new(&format!("(//\\?/)?{}", regex::escape(bare))).unwrap();
+    // `gate run` names its job from a hash of the copy's run directory.
+    let job = regex::bytes::Regex::new("tomlctl-gate-[0-9a-f]{16}-").unwrap();
     let mask = |bytes: &[u8]| {
         let bytes = datetime().replace_all(bytes, &b"<datetime>"[..]);
+        let bytes = job.replace_all(&bytes, &b"tomlctl-gate-<job>-"[..]);
         own.replace_all(&bytes, &b"<root>"[..]).into_owned()
     };
     fn walk(
@@ -2006,6 +2066,8 @@ const PATH_ARGS: &[&str] = &[
     PROBE_CAPTURE,
     EXPORT_LEDGER,
     REVIEW_REPORT,
+    BASE_TREE,
+    GATE_RUN_DIR,
 ];
 
 /// Run `case` with `before` ahead of the subcommand and `after` behind it —
@@ -2034,11 +2096,15 @@ fn run(fx: &Fixture, case: &Case, before: &[&str], after: &[&str]) -> Run {
                 .replace("{B2}", &fx.backlog[1])
         })
         .collect();
+    // Everything after a `--` is a wrapped command's own argv, so the
+    // options go ahead of it.
+    let split = argv.iter().position(|a| a == "--").unwrap_or(argv.len());
     let called = jiff::Timestamp::now().as_second();
     let out = cli(&root)
         .args(before)
-        .args(&argv)
+        .args(&argv[..split])
         .args(after)
+        .args(&argv[split..])
         .write_stdin(
             case.stdin
                 .replace("{B1}", &fx.backlog[0])

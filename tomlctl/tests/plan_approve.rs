@@ -1549,6 +1549,97 @@ impl Reviewed {
         ran(&self.flow, &["plan", "stage", "--slug", SLUG])["review_delta"].clone()
     }
 
+    /// Opens a run holding one cell and a confirmed, cited finding on it that
+    /// adds `src/c.rs` to the row's files; returns the run and the finding.
+    fn confirmed_files_fix(&self) -> (String, String) {
+        let run = self.start(&[]);
+        let store = fs::read_to_string(self.flow.path("review-v2.toml")).expect("the store");
+        self.flow.write(
+            "review-v2.toml",
+            format!(
+                "{store}\n[[cells]]\nid = \"C1\"\nrun = \"{run}\"\nwave = 1\n\
+                 slice = [\"src/**\"]\nconcerns = [\"plan-structure\"]\n\
+                 agent = \"review-finder\"\nreason = \"proposed\"\nstatus = \"assigned\"\n"
+            )
+            .as_bytes(),
+        );
+        let tasks_file = format!(".claude/flows/{SLUG}/tasks.toml");
+        let row = serde_json::json!({
+            "kind": "defect", "lens": "plan-structure", "summary": "a file is missing",
+            "severity": "major", "failure_scenario": "the worker cannot edit src/c.rs",
+            "fix": "add the file", "effort": "trivial",
+            "counter": "nobody edits it", "grade": "high", "evidence": ["the record shows it"],
+            "target": EDITED_TARGET, "file": tasks_file, "symbol": "add-guard",
+            "expect": ["src/a.rs"], "new": ["src/a.rs", "src/c.rs"],
+        });
+        let payload = self.flow._dir.path().join("rows.ndjson");
+        fs::write(&payload, format!("{row}\n")).expect("payload");
+        let added = ran(
+            &self.flow,
+            &[
+                "review",
+                "add",
+                "--slug",
+                SLUG,
+                "--run",
+                &run,
+                "--cell",
+                "C1",
+                "--ndjson",
+                payload.to_str().expect("a UTF-8 path"),
+            ],
+        );
+        let id = added["findings"][0]["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("no finding minted: {added}"))
+            .to_string();
+        ran(
+            &self.flow,
+            &[
+                "review",
+                "verdict",
+                &id,
+                "--slug",
+                SLUG,
+                "--verdict",
+                "confirmed",
+                "--by",
+                "verifier",
+                "--citation",
+                &format!("{tasks_file}:1"),
+                "--rationale",
+                "checked against the record",
+            ],
+        );
+        (run, id)
+    }
+
+    fn apply(&self, id: &str) -> Value {
+        ran(&self.flow, &["review", "apply", id, "--slug", SLUG])
+    }
+
+    /// The `plan_digest` entry for the edited target on run `run`.
+    fn digest_entry(&self, run: &str) -> Option<String> {
+        let store = self.flow.toml(&self.flow.path("review-v2.toml"));
+        store["runs"]
+            .as_array()
+            .expect("the runs")
+            .iter()
+            .find(|row| row["id"].as_str() == Some(run))
+            .and_then(|row| row.get("plan_digest"))
+            .and_then(|digest| digest.get(EDITED_TARGET))
+            .and_then(|hash| hash.as_str())
+            .map(str::to_string)
+    }
+
+    /// Replaces `from` with `to` in the task store, an edit no finding made.
+    fn retype_files(&self, from: &str, to: &str) {
+        let tasks = fs::read_to_string(self.flow.path("tasks.toml")).expect("the task store");
+        assert!(tasks.contains(from), "{tasks}");
+        self.flow
+            .write("tasks.toml", tasks.replace(from, to).as_bytes());
+    }
+
     fn delta_risks(&self) -> Vec<Value> {
         self.flow.gate()["risks"]
             .as_array()
@@ -1653,6 +1744,61 @@ fn only_a_delta_scoped_recheck_clears_a_hand_edit() {
     );
     assert_eq!(review.delta(), serde_json::json!([]));
     review.flow.approve(&["--review", "ran"]);
+}
+
+#[test]
+fn apply_refreshes_digest_so_an_applied_record_leaves_review_delta() {
+    let review = Reviewed::new();
+    let (run, id) = review.confirmed_files_fix();
+    let started = review
+        .digest_entry(&run)
+        .expect("a full run digests the target");
+
+    let applied = review.apply(&id);
+    assert_eq!(applied["applied"][0]["target"], EDITED_TARGET, "{applied}");
+    let refreshed = review.digest_entry(&run).expect("the entry stays");
+    assert_ne!(
+        refreshed, started,
+        "the applied record is digested as written"
+    );
+    review.finish(&run);
+
+    assert_eq!(review.delta(), serde_json::json!([]));
+    assert!(review.delta_risks().is_empty());
+}
+
+#[test]
+fn apply_refreshes_digest_but_a_hand_edit_after_the_apply_is_listed_again() {
+    let review = Reviewed::new();
+    let (run, id) = review.confirmed_files_fix();
+    review.apply(&id);
+    review.finish(&run);
+    assert_eq!(review.delta(), serde_json::json!([]));
+
+    review.retype_files("\"src/c.rs\"", "\"src/d.rs\"");
+    assert_eq!(review.delta(), serde_json::json!([EDITED_TARGET]));
+    assert_eq!(review.delta_risks().len(), 1);
+}
+
+#[test]
+fn apply_refreshes_digest_never_when_the_apply_changes_nothing() {
+    let review = Reviewed::new();
+    let (run, id) = review.confirmed_files_fix();
+    review.retype_files(
+        "files = [\"src/a.rs\"]",
+        "files = [\"src/a.rs\", \"src/c.rs\"]",
+    );
+    let started = review.digest_entry(&run);
+
+    let applied = review.apply(&id);
+    assert_eq!(applied["already"], serde_json::json!([id]), "{applied}");
+    assert_eq!(review.digest_entry(&run), started);
+    review.finish(&run);
+    assert_eq!(
+        review.delta(),
+        serde_json::json!([EDITED_TARGET]),
+        "an edit made by hand stays in the delta even when an apply finds it made"
+    );
 }
 
 #[test]

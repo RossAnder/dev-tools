@@ -12,12 +12,12 @@ use serde_json::{Value as JsonValue, json};
 use sha2::{Digest, Sha256};
 
 use super::claims;
-use super::run_gate::whitespace_digest;
-use super::schema::{CommandOutcome, GateRound, PlanStore, RunState};
+use super::gate::list::{GateSets, gate_sets, narrow_list, split_carried, whitespace_round};
+use super::schema::{CheckResult, PlanStore, RunState};
 use super::store;
 use crate::cli::{
-    PlanEmitGateListArgs, PlanEmitLaunchArgs, PlanEmitOp, PlanEmitReproduceUnitsArgs,
-    ReadIntegrityArgs,
+    PlanEmitCommitNotesArgs, PlanEmitGateListArgs, PlanEmitLaunchArgs, PlanEmitOp,
+    PlanEmitReproduceUnitsArgs, ReadIntegrityArgs,
 };
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::hex_lower;
@@ -25,8 +25,7 @@ use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
 use crate::tasks::schema::{
-    Premise, RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, RUN_BY_WORKER, Status, Store, TaskRow,
-    TaskSpec, normal_path, premise_target,
+    Premise, RUN_BY_WORKER, Status, Store, TaskRow, TaskSpec, premise_target,
 };
 use crate::tasks::{load_store, resolve_store_path};
 
@@ -39,10 +38,6 @@ const VERDICT_HOLDS: &str = "holds";
 const VERDICT_FAILS: &str = "fails";
 const VERDICT_UNCHECKED: &str = "unchecked";
 const MAX_PARALLEL: u32 = 8;
-/// Extensions whose whitespace can change what the file means, so a change
-/// to it never narrows the gate.
-const WHITESPACE_SIGNIFICANT: [&str; 7] = ["py", "yaml", "yml", "md", "sh", "toml", "json"];
-const MAKEFILE: &str = "makefile";
 
 fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
@@ -55,6 +50,7 @@ pub(super) fn dispatch(op: PlanEmitOp) -> Result<()> {
         PlanEmitOp::ReproduceUnits(args) => reproduce_units(args),
         PlanEmitOp::LaneCheck(args) => super::lane::lane_check(args),
         PlanEmitOp::CommitPaths(args) => super::commit_paths::run(args),
+        PlanEmitOp::CommitNotes(args) => commit_notes(args),
         PlanEmitOp::Schedule(args) => super::schedule::run(args),
     }
 }
@@ -177,6 +173,43 @@ fn launch_args(args: PlanEmitLaunchArgs) -> Result<()> {
     }))
 }
 
+/// Each milestone row's newest attempt, the last of the row's `[[attempt]]`
+/// entries in store order: its summary and the commands of its `not-run`
+/// checks, both empty for a row no attempt records.
+fn commit_notes(args: PlanEmitCommitNotesArgs) -> Result<()> {
+    let PlanEmitCommitNotesArgs {
+        target,
+        milestone,
+        integrity,
+    } = args;
+    let tasks = load_milestone_store(&target.slug, &milestone, integrity.verify_integrity)?;
+    let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
+    let attempts = plan
+        .as_ref()
+        .map_or(&[][..], |plan| plan.attempts.as_slice());
+    let rows: Vec<JsonValue> = tasks
+        .items
+        .iter()
+        .filter(|row| row.checkpoint == milestone)
+        .map(|row| {
+            let newest = attempts.iter().rfind(|attempt| attempt.task == row.id);
+            let not_run: Vec<&str> = newest
+                .into_iter()
+                .flat_map(|attempt| &attempt.checks)
+                .filter(|check| check.result == CheckResult::NotRun)
+                .map(|check| check.command.as_str())
+                .collect();
+            json!({
+                "id": row.id,
+                "title": row.title,
+                "summary": newest.map_or("", |attempt| attempt.summary.as_str()),
+                "not_run": not_run,
+            })
+        })
+        .collect();
+    print_json_line(&json!({ "tasks": rows }))
+}
+
 /// The flow's plan store, `None` when the flow has no `plan.toml`.
 fn optional_plan(slug: &str, verify_integrity: bool) -> Result<Option<PlanStore>> {
     let path = store::resolve(slug)?;
@@ -206,81 +239,34 @@ fn handover_holds(plan: Option<&PlanStore>) -> BTreeMap<u32, String> {
     held
 }
 
-/// Round `round`'s latest run of the milestone gate, when every path the
-/// milestone's rows name has a digest in its tree and is unchanged since, or
-/// changed only in whitespace in a file whose whitespace carries no meaning.
-/// A directory entry reads as deleted in every round however its files
-/// changed, so a milestone naming one carries nothing.
-fn whitespace_round<'a>(
-    plan: &'a PlanStore,
-    tasks: &Store,
-    milestone: &str,
-    round: u32,
-    root: &Path,
-) -> Option<&'a GateRound> {
-    let run = plan
-        .gate_rounds
-        .iter()
-        .filter(|gate| gate.milestone == milestone && gate.round == round)
-        .max_by_key(|gate| gate.seq)?;
-    if run.tree.is_empty() {
-        return None;
-    }
-    let files: BTreeSet<String> = tasks
-        .items
-        .iter()
-        .filter(|row| row.checkpoint == milestone)
-        .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
-        .filter(|file| !file.is_empty())
-        .collect();
-    if files.iter().any(|path| root.join(path).is_dir()) {
-        return None;
-    }
-    files
-        .iter()
-        .all(|path| {
-            let Some(entry) = run.tree.iter().find(|entry| entry.path == *path) else {
-                return false;
-            };
-            let (raw, stripped) = whitespace_digest(&root.join(path));
-            raw == entry.raw || (stripped == entry.stripped && !whitespace_significant(path))
-        })
-        .then_some(run)
-}
-
-fn whitespace_significant(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    name.eq_ignore_ascii_case(MAKEFILE)
-        || Path::new(name)
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| {
-                WHITESPACE_SIGNIFICANT
-                    .iter()
-                    .any(|known| ext.eq_ignore_ascii_case(known))
-            })
-}
-
 /// The milestone's gates in stored order, then each gate-owned accept check of
 /// its rows by row id and entry. A gate named in the milestone's
 /// `external_gates`, or a gate-owned accept check whose `effect` is
 /// `external`, goes to `held` instead of `commands`, with the `source` it
 /// would have had there; `held` is printed only when it is not empty. Per-command
-/// options are the orchestrator's to add. A milestone with
+/// options are the orchestrator's to add. A milestone with `base_links` or
+/// `base_copies` gets a `base` object holding both. A milestone with
 /// `ui_states` also gets a `visual` object holding its look entries, which
 /// are judged rather than run and so never enter `commands` or `skipped`.
 /// With `--after-round`, a whitespace-only change since that round moves the
-/// commands it passed to `carried`.
+/// commands it passed to `carried`. With `--narrow`, the list is the fix
+/// round's narrow list instead, and only it and `scope` are printed.
 fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     let PlanEmitGateListArgs {
         target,
         milestone,
         after_round,
+        narrow,
         integrity,
     } = args;
     let tasks = load_milestone_store(&target.slug, &milestone, integrity.verify_integrity)?;
     let milestone_spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
     let root = repo_or_cwd_root()?;
+    if let Some(round) = narrow {
+        let plan = optional_plan(&target.slug, integrity.verify_integrity)?.unwrap_or_default();
+        let commands = narrow_list(&plan, &tasks, &milestone, round, &root)?;
+        return print_json_line(&json!({ "commands": commands, "scope": "narrow" }));
+    }
     let GateSets {
         mut commands,
         held,
@@ -309,6 +295,11 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     if !held.is_empty() {
         out["held"] = json!(held);
     }
+    if let Some(spec) =
+        milestone_spec.filter(|spec| !spec.base_links.is_empty() || !spec.base_copies.is_empty())
+    {
+        out["base"] = json!({ "links": spec.base_links, "copies": spec.base_copies });
+    }
     if let Some(spec) = milestone_spec.filter(|spec| !spec.ui_states.is_empty()) {
         out["visual"] = json!({
             "states": spec.ui_states,
@@ -317,27 +308,6 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         });
     }
     print_json_line(&out)
-}
-
-/// The commands a round's gate list names after the previous round's
-/// whitespace-only carry, for `plan run gate` to hold a normal record to.
-pub(super) fn owed_commands(
-    plan: &PlanStore,
-    tasks: &Store,
-    milestone: &str,
-    round: u32,
-    root: &Path,
-) -> Result<Vec<String>> {
-    let mut commands = gate_sets(tasks, milestone, root)?.commands;
-    if round > 1
-        && let Some(run) = whitespace_round(plan, tasks, milestone, round - 1, root)
-    {
-        commands = split_carried(commands, run).1;
-    }
-    Ok(commands
-        .iter()
-        .filter_map(|entry| entry["command"].as_str().map(str::to_string))
-        .collect())
 }
 
 /// Every command the milestone's gate list names, `commands` then `held`.
@@ -349,124 +319,6 @@ pub(super) fn gate_commands(tasks: &Store, milestone: &str, root: &Path) -> Resu
         .chain(&sets.held)
         .filter_map(|entry| entry["command"].as_str().map(str::to_string))
         .collect())
-}
-
-fn split_carried(commands: Vec<JsonValue>, run: &GateRound) -> (Vec<JsonValue>, Vec<JsonValue>) {
-    commands.into_iter().partition(|entry| {
-        run.commands.iter().any(|ran| {
-            entry["command"].as_str() == Some(ran.command.as_str())
-                && matches!(ran.outcome, CommandOutcome::Pass | CommandOutcome::Flaky)
-        })
-    })
-}
-
-struct GateSets {
-    commands: Vec<JsonValue>,
-    held: Vec<JsonValue>,
-    skipped: Vec<JsonValue>,
-    looks: Vec<JsonValue>,
-}
-
-fn gate_sets(tasks: &Store, milestone: &str, root: &Path) -> Result<GateSets> {
-    let milestone_spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
-    let mut listed: BTreeSet<&str> = BTreeSet::new();
-    let mut commands: Vec<JsonValue> = Vec::new();
-    let mut held: Vec<JsonValue> = Vec::new();
-    let mut skipped: Vec<JsonValue> = Vec::new();
-    let mut looks: Vec<JsonValue> = Vec::new();
-    let mut marked: BTreeSet<&str> = milestone_spec
-        .into_iter()
-        .flat_map(|spec| spec.external_gates.iter().map(String::as_str))
-        .collect();
-    for row in tasks.items.iter().filter(|row| row.checkpoint == milestone) {
-        if let Some(spec) = spec_of(tasks, row) {
-            marked.extend(
-                spec.accept
-                    .iter()
-                    .filter(|accept| accept.owner() == RUN_BY_GATE && accept.effect == "external")
-                    .map(|accept| accept.check.as_str()),
-            );
-        }
-    }
-    for gate in tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == milestone)
-        .flat_map(|spec| &spec.gates)
-    {
-        if listed.insert(gate.as_str()) {
-            let entry = json!({ "command": gate, "source": "gate" });
-            if marked.contains(gate.as_str()) {
-                held.push(entry);
-            } else {
-                commands.push(entry);
-            }
-        }
-    }
-    let mut members: Vec<&TaskRow> = tasks
-        .items
-        .iter()
-        .filter(|row| row.checkpoint == milestone)
-        .collect();
-    members.sort_unstable_by_key(|row| row.id);
-    for row in members {
-        let Some(spec) = spec_of(tasks, row) else {
-            continue;
-        };
-        for (index, accept) in spec.accept.iter().enumerate() {
-            let reason = match accept.owner() {
-                RUN_BY_COVERED => format!("covered_by {}", accept.covered_by),
-                RUN_BY_GATE if !accept.check.trim().is_empty() => {
-                    if listed.insert(accept.check.as_str()) {
-                        let entry = json!({
-                            "command": accept.check,
-                            "source": format!("accept:{}:{index}", row.id),
-                        });
-                        if marked.contains(accept.check.as_str()) {
-                            held.push(entry);
-                        } else {
-                            commands.push(entry);
-                        }
-                        continue;
-                    }
-                    "duplicate".to_string()
-                }
-                RUN_BY_LOOK => {
-                    looks.push(json!({
-                        "task": row.id,
-                        "accept": index,
-                        "behaviour": accept.behaviour,
-                        "states": accept.states,
-                    }));
-                    continue;
-                }
-                _ => continue,
-            };
-            skipped.push(json!({ "task": row.id, "accept": index, "reason": reason }));
-        }
-    }
-    let files: Vec<String> = tasks
-        .items
-        .iter()
-        .filter(|row| row.checkpoint == milestone)
-        .flat_map(|row| row.files.iter().cloned())
-        .collect();
-    let generators = crate::generated::load(root)
-        .map_err(|e| refuse(format!("{}: {e}", crate::generated::CONFIG)))?;
-    for generator in crate::generated::touched(&generators, &files) {
-        if listed.insert(generator.check.as_str()) {
-            commands.push(json!({
-                "command": generator.check,
-                "source": format!("generated:{}", generator.id),
-            }));
-        }
-    }
-    Ok(GateSets {
-        commands,
-        held,
-        skipped,
-        looks,
-    })
 }
 
 const REVIEW_RUNS_DIR: &str = ".review-v2-runs";
@@ -912,7 +764,7 @@ impl Launch {
     }
 }
 
-fn spec_of<'a>(store: &'a Store, row: &TaskRow) -> Option<&'a TaskSpec> {
+pub(super) fn spec_of<'a>(store: &'a Store, row: &TaskRow) -> Option<&'a TaskSpec> {
     store.specs.iter().find(|spec| spec.r#ref == row.r#ref)
 }
 

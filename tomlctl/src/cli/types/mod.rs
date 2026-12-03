@@ -266,6 +266,19 @@ pub(crate) const FEATURES: &[&str] = &[
     "review_schedule_constraint",
     "tasks_show_ref",
     "capabilities_require",
+    // Gate runs, the base tree, apply picks, request writes, tracked-store
+    // reports, commit notes and the next-step printout.
+    "gate_metadata",
+    "gate_narrow",
+    "gate_reap",
+    "gate_base",
+    "review_apply_digest_refresh",
+    "review_converted_from",
+    "review_apply_picks",
+    "plan_request_writes",
+    "report_tracked_stores",
+    "plan_emit_commit_notes",
+    "plan_next",
 ];
 
 /// User-facing top-level subcommand names, as they appear in
@@ -294,6 +307,7 @@ pub(crate) const SUBCOMMANDS: &[&str] = &[
     "sweep",
     "review",
     "plan",
+    "gate",
 ];
 
 #[derive(Parser)]

@@ -8,12 +8,13 @@
 //! applied = false
 //! [[request.paths]]   path, why, ruling, by, reason
 //! [[request.changes]] field, what, evidence, ruling, by, reason
+//! [[request.writes]]  path, from, ruling, by, reason
 //! ```
 //!
-//! Each path or change item carries its own ruling, so one request can be
-//! granted in part. A store holding a request is stamped at least
-//! `REQUEST_SCHEMA_VERSION`, so a binary predating the array refuses it rather
-//! than dropping it.
+//! Each item carries its own ruling, so one request can be granted in part. A
+//! store holding a request is stamped at least `REQUEST_SCHEMA_VERSION`, and
+//! one holding a `writes` item `NARROW_SCHEMA_VERSION`, so a binary predating
+//! either refuses the store rather than dropping it.
 
 use anyhow::{Result, anyhow};
 use toml::Value as TomlValue;
@@ -79,6 +80,18 @@ pub(crate) struct Request {
     pub(crate) applied: bool,
     pub(crate) paths: Vec<PathItem>,
     pub(crate) changes: Vec<ChangeItem>,
+    pub(crate) writes: Vec<WriteItem>,
+}
+
+/// A file under `.claude/` the requesting task needs written, copied by
+/// tomlctl from content the worker staged in the flow's run directory.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct WriteItem {
+    pub(crate) path: String,
+    pub(crate) from: String,
+    pub(crate) ruling: Ruling,
+    pub(crate) by: RuledBy,
+    pub(crate) reason: String,
 }
 
 /// A file the requesting task needs and does not hold.
@@ -163,6 +176,15 @@ pub(super) fn request_from_toml(table: &Table, context: &str) -> Result<Request>
                 reason: lf(&str_or(entry, "reason")),
             })
         })?,
+        writes: nested(table, "writes", &context, |entry, context| {
+            Ok(WriteItem {
+                path: str_or(entry, "path"),
+                from: str_or(entry, "from"),
+                ruling: vocab(entry, "ruling", context)?,
+                by: ruled_by(entry, context)?,
+                reason: lf(&str_or(entry, "reason")),
+            })
+        })?,
         id,
     })
 }
@@ -179,6 +201,7 @@ pub(super) fn request_to_toml(request: &Request) -> TomlValue {
         applied,
         paths,
         changes,
+        writes,
     } = request;
     let mut table = Table::new();
     table.insert("id".to_string(), TomlValue::String(id.clone()));
@@ -209,6 +232,27 @@ pub(super) fn request_to_toml(request: &Request) -> TomlValue {
             TomlValue::Array(changes.iter().map(change_item_to_toml).collect()),
         );
     }
+    if !writes.is_empty() {
+        table.insert(
+            "writes".to_string(),
+            TomlValue::Array(writes.iter().map(write_item_to_toml).collect()),
+        );
+    }
+    TomlValue::Table(table)
+}
+
+fn write_item_to_toml(item: &WriteItem) -> TomlValue {
+    let WriteItem {
+        path,
+        from,
+        ruling,
+        by,
+        reason,
+    } = item;
+    let mut table = Table::new();
+    table.insert("path".to_string(), TomlValue::String(path.clone()));
+    table.insert("from".to_string(), TomlValue::String(from.clone()));
+    insert_ruling(&mut table, *ruling, *by, reason);
     TomlValue::Table(table)
 }
 
@@ -261,7 +305,8 @@ mod tests {
     use super::*;
     use crate::plan::schema::tests::fixture;
     use crate::plan::schema::{
-        BASE_SCHEMA_VERSION, REQUEST_SCHEMA_VERSION, RUN_RECORDS_SCHEMA_VERSION, from_toml, to_toml,
+        BASE_SCHEMA_VERSION, NARROW_SCHEMA_VERSION, REQUEST_SCHEMA_VERSION,
+        RUN_RECORDS_SCHEMA_VERSION, from_toml, to_toml,
     };
 
     fn at(raw: &str) -> Datetime {
@@ -302,6 +347,17 @@ mod tests {
                 by: RuledBy::Orchestrator,
                 reason: "It changes a success criterion.".to_string(),
             }],
+            writes: Vec::new(),
+        }
+    }
+
+    fn write_item() -> WriteItem {
+        WriteItem {
+            path: ".claude/ui-capture.toml".to_string(),
+            from: ".implement-v2-runs/demo/ui-capture.toml".to_string(),
+            ruling: Ruling::Granted,
+            by: RuledBy::Orchestrator,
+            reason: "The task declares it.".to_string(),
         }
     }
 
@@ -405,6 +461,28 @@ mod tests {
                 Some(REQUEST_SCHEMA_VERSION)
             );
         }
+    }
+
+    #[test]
+    fn a_writes_item_round_trips_in_record_order_and_stamps_the_newest_tier() {
+        let mut store = with_request();
+        store.requests[0].writes.push(write_item());
+        assert_eq!(store.write_version(), NARROW_SCHEMA_VERSION);
+        store.schema_version = NARROW_SCHEMA_VERSION;
+        let doc = to_toml(&store);
+        assert_eq!(
+            doc["schema_version"].as_integer(),
+            Some(NARROW_SCHEMA_VERSION)
+        );
+        let keys: Vec<&str> = doc["request"][0]["writes"][0]
+            .as_table()
+            .expect("a table")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(keys, ["path", "from", "ruling", "by", "reason"]);
+        assert_eq!(rendered_round_trip(&store), store);
+        assert!(with_request().write_version() < NARROW_SCHEMA_VERSION);
     }
 
     #[test]

@@ -1,0 +1,466 @@
+//! `plan next`: where a run stands, so a resumed orchestrator need not rebuild
+//! it from several reads. It prints what to settle before the pick, the
+//! milestone to work and the step inside it, by the first step rule that holds.
+//! It names no reference: the implement engine maps each step to its own.
+//! An unapproved plan gets `plan stage`'s `stage` and `next` and no milestone.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use anyhow::Result;
+use jiff::Timestamp;
+use serde_json::{Value as JsonValue, json};
+use toml::value::Datetime;
+
+use super::gate::list::gate_sets;
+use super::schema::{
+    CommandOutcome, GateAcceptKind, GateCommand, GateOutcome, GateRound, GateScope, PlanStore,
+    RunOutcome, RunState,
+};
+use super::{stage, store};
+use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
+use crate::io::repo_or_cwd_root;
+use crate::output::print_json_line;
+use crate::review::reproduce_state;
+use crate::tasks::schema::{Status, Store, TaskRow};
+use crate::tasks::{load_store, resolve_store_path};
+
+const DONE: &str = "done";
+const UNSTAMPED: &str = "unstamped";
+const ELABORATE_PREFIX: &str = "elaborate:";
+const PREMISE_AT_BASE: &str = "base";
+const SCHEDULED: &str = "scheduled";
+
+pub(super) fn run(args: PlanNextArgs) -> Result<()> {
+    let PlanNextArgs { target, integrity } = args;
+    let slug = target.slug.as_str();
+    let standing = stage::standing(slug, &integrity)?;
+    let mut out = json!({
+        "stage": standing["stage"],
+        "next": standing["next"],
+        "settle": [],
+        "milestone": null,
+        "step": null,
+        "round": null,
+    });
+    let plan = store::load(
+        &store::resolve(slug)?,
+        &ReadIntegrityArgs {
+            verify_integrity: integrity.verify_integrity,
+            strict_read: false,
+        },
+    )?;
+    if plan.approvals.is_empty() {
+        return print_json_line(&out);
+    }
+    let tasks = load_store(
+        &resolve_store_path(Some(slug), None)?,
+        &ReadIntegrityArgs {
+            verify_integrity: integrity.verify_integrity,
+            strict_read: true,
+        },
+    )?;
+    let root = repo_or_cwd_root()?;
+    let elaborating: BTreeSet<String> = store::open_runs(&plan)
+        .into_iter()
+        .filter_map(|run| run.step.strip_prefix(ELABORATE_PREFIX))
+        .map(str::to_string)
+        .collect();
+    let schedule = crate::tasks::milestones::schedule(&tasks, &elaborating)?;
+    let reviews = Reviews {
+        root: &root,
+        slug,
+        integrity: ReadIntegrityArgs {
+            verify_integrity: integrity.verify_integrity,
+            strict_read: false,
+        },
+    };
+
+    // A committed milestone whose findings reconcile has not moved yet is the
+    // tail of the last milestone pass, so it comes before the next pick.
+    let mut milestone: Option<String> = None;
+    for state in schedule.milestones.iter().filter(|m| m.state == DONE) {
+        if reviews.unreconciled(&tasks, &state.id) {
+            milestone = Some(state.id.clone());
+            break;
+        }
+    }
+    let milestone = milestone.or(schedule.pick.clone()).or_else(|| {
+        schedule
+            .milestones
+            .iter()
+            .find(|m| m.state == UNSTAMPED)
+            .map(|m| m.id.clone())
+    });
+
+    out["settle"] = JsonValue::Array(settle(
+        &plan,
+        &tasks,
+        &schedule.milestones,
+        milestone.as_deref(),
+    ));
+    if let Some(id) = milestone {
+        if let Some((step, round)) = step(&plan, &tasks, &reviews, &id)? {
+            out["step"] = json!(step);
+            out["round"] = json!(round);
+        }
+        out["milestone"] = json!(id);
+    }
+    print_json_line(&out)
+}
+
+/// Open runs, unstamped rows of milestones other than `picked`, parked rows,
+/// unapplied requests and failed rows, in that order, each naming its ids.
+/// A milestone-scoped planning run belongs to an elaboration in another
+/// session and is never listed.
+fn settle(
+    plan: &PlanStore,
+    tasks: &Store,
+    milestones: &[crate::tasks::milestones::MilestoneState],
+    picked: Option<&str>,
+) -> Vec<JsonValue> {
+    let mut entries: Vec<JsonValue> = store::open_runs(plan)
+        .into_iter()
+        .filter(|run| !stage::is_milestone_scoped(&run.step))
+        .map(|run| {
+            json!({
+                "kind": "open-run",
+                "ids": [run.run_id],
+                "step": run.step,
+                "session": run.session,
+            })
+        })
+        .collect();
+    for state in milestones
+        .iter()
+        .filter(|m| m.state == UNSTAMPED && Some(m.id.as_str()) != picked)
+    {
+        let ids: Vec<u32> = tasks
+            .items
+            .iter()
+            .filter(|row| row.checkpoint == state.id && row.commit.is_empty())
+            .map(|row| row.id)
+            .collect();
+        entries.push(json!({ "kind": "unstamped", "milestone": state.id, "ids": ids }));
+    }
+    let with_status = |status: Status| -> Vec<u32> {
+        tasks
+            .items
+            .iter()
+            .filter(|row| row.status == status)
+            .map(|row| row.id)
+            .collect()
+    };
+    let parked = with_status(Status::Parked);
+    if !parked.is_empty() {
+        entries.push(json!({ "kind": "parked", "ids": parked }));
+    }
+    let requests: Vec<&str> = plan
+        .requests
+        .iter()
+        .filter(|request| !request.applied)
+        .map(|request| request.id.as_str())
+        .collect();
+    if !requests.is_empty() {
+        entries.push(json!({ "kind": "request", "ids": requests }));
+    }
+    let failed = with_status(Status::Failed);
+    if !failed.is_empty() {
+        entries.push(json!({ "kind": "failed", "ids": failed }));
+    }
+    entries
+}
+
+/// The step inside `milestone` and its round, by the first rule that holds;
+/// `None` once the milestone is past every rule.
+fn step(
+    plan: &PlanStore,
+    tasks: &Store,
+    reviews: &Reviews<'_>,
+    milestone: &str,
+) -> Result<Option<(&'static str, Option<u32>)>> {
+    let rows: Vec<&TaskRow> = tasks
+        .items
+        .iter()
+        .filter(|row| row.checkpoint == milestone)
+        .collect();
+    let refs: BTreeSet<&str> = rows.iter().map(|row| row.r#ref.as_str()).collect();
+    let pending = |row: &&&TaskRow| row.status == Status::Pending;
+
+    let unprobed_base = rows.iter().filter(pending).any(|row| {
+        super::emit::spec_of(tasks, row).is_some_and(|spec| {
+            spec.premises.iter().any(|premise| {
+                premise.at == PREMISE_AT_BASE
+                    && !premise.check.trim().is_empty()
+                    && premise.probe.is_none()
+            })
+        })
+    });
+    if unprobed_base {
+        return Ok(Some(("premises", None)));
+    }
+    if rows.iter().any(|row| pending(&row)) {
+        return Ok(Some(("launch", None)));
+    }
+    if rows
+        .iter()
+        .any(|row| !matches!(row.status, Status::Done | Status::InProgress))
+    {
+        return Ok(Some(("drain", None)));
+    }
+    // Only `in-progress` rows are left unfinished: a live run drains them, and
+    // with none open the pre-flight sets them back to `pending` to relaunch.
+    if rows.iter().any(|row| row.status == Status::InProgress) {
+        let implement = format!("implement:{milestone}");
+        let live = store::open_runs(plan)
+            .into_iter()
+            .any(|run| run.step == implement);
+        return Ok(Some((if live { "drain" } else { "launch" }, None)));
+    }
+
+    let fixed = fixed_findings(tasks, &refs);
+    let mut states = BTreeMap::new();
+    for store_rel in fixed.keys() {
+        if let Some(state) = reviews.reproduce(store_rel, milestone)? {
+            states.insert(*store_rel, state);
+        }
+    }
+    if states.values().any(|(max_round, _)| *max_round == 0) {
+        return Ok(Some(("reproduce", None)));
+    }
+    let unaddressed = states.iter().any(|(store_rel, (_, gone))| {
+        fixed[store_rel].iter().any(|finding| {
+            !gone.contains(*finding) && !addressed(tasks, &refs, milestone, store_rel, finding)
+        })
+    });
+    if unaddressed {
+        return Ok(Some(("settle", None)));
+    }
+
+    let sets = gate_sets(tasks, milestone, reviews.root)?;
+    let gated = !(sets.commands.is_empty() && sets.held.is_empty());
+    let latest: Option<&GateRound> = plan
+        .gate_rounds
+        .iter()
+        .filter(|run| run.milestone == milestone)
+        .max_by_key(|run| (run.round, run.seq));
+    let failed = latest.is_some_and(|run| run.outcome != GateOutcome::Pass);
+    let accepted = latest.is_some_and(|run| {
+        plan.gate_accepts.iter().any(|accept| {
+            accept.milestone == milestone
+                && accept.round == run.round
+                && accept.kind == GateAcceptKind::Accept
+        })
+    });
+    let only_routed = latest.is_some_and(|run| only_routed_base(plan, milestone, run));
+    if gated {
+        let no_full = !plan
+            .gate_rounds
+            .iter()
+            .any(|run| run.milestone == milestone && run.scope == GateScope::Full);
+        let gate = no_full
+            || latest.is_some_and(|run| {
+                (run.scope == GateScope::Narrow && run.outcome == GateOutcome::Pass)
+                    || added_after(tasks, &refs, &run.at)
+                    || (failed && next_round_rows(tasks, &refs, milestone, run.round))
+            });
+        if gate {
+            return Ok(Some(("gate", None)));
+        }
+        if let Some(run) = latest.filter(|_| failed && !accepted && !only_routed) {
+            return Ok(Some(("gate-fix", Some(run.round))));
+        }
+    }
+
+    let passed = !gated
+        || accepted
+        || latest.is_some_and(|run| {
+            run.scope == GateScope::Full && (run.outcome == GateOutcome::Pass || only_routed)
+        });
+    let ui = tasks
+        .milestones
+        .iter()
+        .find(|spec| spec.id == milestone)
+        .is_some_and(|spec| !spec.ui_states.is_empty());
+    let waived = plan
+        .visual_accepts
+        .iter()
+        .any(|accept| accept.milestone == milestone);
+    if ui && passed && !waived && !visual_passed(plan, milestone, latest) {
+        return Ok(Some(("visual", None)));
+    }
+    if rows.iter().any(|row| row.commit.is_empty()) {
+        return Ok(Some(("commit", None)));
+    }
+    if reviews.unreconciled(tasks, milestone) {
+        return Ok(Some(("reconcile", None)));
+    }
+    Ok(None)
+}
+
+/// The findings the rows in `refs` fix, by review store path.
+fn fixed_findings<'a>(tasks: &'a Store, refs: &BTreeSet<&str>) -> BTreeMap<&'a str, Vec<&'a str>> {
+    let mut fixed: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for link in tasks
+        .finding_links
+        .iter()
+        .filter(|link| refs.contains(link.r#ref.as_str()))
+    {
+        let findings = fixed.entry(link.store.as_str()).or_default();
+        for finding in &link.fixes {
+            if !findings.contains(&finding.as_str()) {
+                findings.push(finding);
+            }
+        }
+    }
+    fixed.retain(|_, findings| !findings.is_empty());
+    fixed
+}
+
+/// Whether a row minted from a reproduce round of the milestone fixes `finding`.
+fn addressed(
+    tasks: &Store,
+    refs: &BTreeSet<&str>,
+    milestone: &str,
+    store_rel: &str,
+    finding: &str,
+) -> bool {
+    let prefix = format!("reproduce {milestone} round ");
+    let minted: BTreeSet<&str> = added_rows(tasks, refs)
+        .filter(|change| change.reason.starts_with(&prefix))
+        .map(|change| change.r#ref.as_str())
+        .collect();
+    tasks.finding_links.iter().any(|link| {
+        minted.contains(link.r#ref.as_str())
+            && link.store == store_rel
+            && link.fixes.iter().any(|f| f == finding)
+    })
+}
+
+/// The task store's add entries of the rows in `refs`.
+fn added_rows<'a>(
+    tasks: &'a Store,
+    refs: &'a BTreeSet<&str>,
+) -> impl Iterator<Item = &'a crate::tasks::schema::Change> {
+    tasks.changes.iter().filter(|change| {
+        change.field == "*" && change.old.is_empty() && refs.contains(change.r#ref.as_str())
+    })
+}
+
+fn added_after(tasks: &Store, refs: &BTreeSet<&str>, at: &Datetime) -> bool {
+    let Some(ran) = instant(at) else {
+        return false;
+    };
+    added_rows(tasks, refs).any(|change| {
+        change
+            .at
+            .as_ref()
+            .and_then(instant)
+            .is_some_and(|added| added > ran)
+    })
+}
+
+fn next_round_rows(tasks: &Store, refs: &BTreeSet<&str>, milestone: &str, round: u32) -> bool {
+    let prefix = format!("gate {milestone} round {}: ", round.saturating_add(1));
+    added_rows(tasks, refs).any(|change| change.reason.starts_with(&prefix))
+}
+
+/// Every failing command of `run` is a base failure a `base` acceptance of the
+/// milestone has waived; a timeout is never one.
+fn only_routed_base(plan: &PlanStore, milestone: &str, run: &GateRound) -> bool {
+    let mut failing = run
+        .commands
+        .iter()
+        .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
+        .peekable();
+    failing.peek().is_some()
+        && failing.all(|command| {
+            is_base_failure(command)
+                && plan.gate_accepts.iter().any(|accept| {
+                    accept.milestone == milestone
+                        && accept.kind == GateAcceptKind::Base
+                        && accept.commands.iter().any(|c| c.command == command.command)
+                })
+        })
+}
+
+/// The rule `plan run gate --base` records against, as `plan run gate` reads it.
+fn is_base_failure(command: &GateCommand) -> bool {
+    if command.outcome != CommandOutcome::Fail || !command.base_checked {
+        return false;
+    }
+    let ids: BTreeSet<&String> = command.failed_ids.iter().collect();
+    let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
+    (!ids.is_empty() && ids == base) || command.base_whole_failed
+}
+
+/// A `visual:<milestone>` run that finished `ok` after the latest gate run.
+/// A pass whose inspectors failed a state mints fix rows, which the gate rule
+/// reads first.
+fn visual_passed(plan: &PlanStore, milestone: &str, latest: Option<&GateRound>) -> bool {
+    let step = format!("visual:{milestone}");
+    let gated_at = latest.and_then(|run| instant(&run.at));
+    plan.runs.iter().any(|run| {
+        run.step == step
+            && run.state() == RunState::Finished
+            && run.outcome == Some(RunOutcome::Ok)
+            && gated_at.is_none_or(|gated| instant(&run.started).is_some_and(|at| at > gated))
+    })
+}
+
+fn instant(at: &Datetime) -> Option<Timestamp> {
+    at.to_string().parse().ok()
+}
+
+/// The review stores a milestone's finding links name, read only when present.
+struct Reviews<'a> {
+    root: &'a Path,
+    slug: &'a str,
+    integrity: ReadIntegrityArgs,
+}
+
+impl Reviews<'_> {
+    /// The milestone's highest reproduce round, `0` with none, and the findings
+    /// whose latest verdict is `gone`.
+    fn reproduce(
+        &self,
+        store_rel: &str,
+        milestone: &str,
+    ) -> Result<Option<(u32, BTreeSet<String>)>> {
+        let path = self.root.join(store_rel);
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let state = reproduce_state(&path, self.slug, milestone, &self.integrity)?;
+        Ok(Some((state.max_round, state.gone)))
+    }
+
+    /// Whether a finding the milestone's rows fix or settle is still scheduled
+    /// into this flow on one of those rows, which `review reconcile` moves once
+    /// the row is committed. A store or finding that cannot be read holds
+    /// nothing, so one stale link cannot stop every later answer.
+    fn unreconciled(&self, tasks: &Store, milestone: &str) -> bool {
+        let refs: BTreeSet<&str> = tasks
+            .items
+            .iter()
+            .filter(|row| row.checkpoint == milestone)
+            .map(|row| row.r#ref.as_str())
+            .collect();
+        tasks
+            .finding_links
+            .iter()
+            .filter(|link| refs.contains(link.r#ref.as_str()))
+            .filter(|link| self.root.join(&link.store).is_file())
+            .any(|link| {
+                link.fixes.iter().chain(&link.settles).any(|id| {
+                    crate::review::facade::finding(self.root, &link.store, id).is_ok_and(|f| {
+                        f["status"].as_str() == Some(SCHEDULED)
+                            && f["apply_flow"].as_str() == Some(self.slug)
+                            && f["apply_task"]
+                                .as_str()
+                                .is_some_and(|task| refs.contains(task))
+                    })
+                })
+            })
+    }
+}

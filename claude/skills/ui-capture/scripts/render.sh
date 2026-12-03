@@ -153,9 +153,9 @@ run_browser() {
 }
 
 # Page-side driver appended after the probe: waits for load, fonts and two frames, merges the
-# state's violations into the existing report, and leaves the result on <html> for --dump-dom.
-# The JSON is ASCII-only with its newlines carried as U+0001, so it survives attribute
-# serialisation as one line that sed can lift and tr can restore.
+# state's violations into the existing report, and posts the result to the host page, which
+# leaves it on its <html> for --dump-dom. The JSON is ASCII-only with its newlines carried as
+# U+0001, so it survives attribute serialisation as one line that sed can lift and tr can restore.
 driver_js() {
   cat <<'EOF'
 (function () {
@@ -167,6 +167,13 @@ driver_js() {
     var node = document.getElementById(id);
     if (node) node.remove();
   });
+  function report(result) {
+    Object.keys(result).forEach(function (key) {
+      root.setAttribute('data-ui-capture-' + key, result[key]);
+    });
+    result.uiCapture = 1;
+    if (window.parent !== window) window.parent.postMessage(result, '*');
+  }
   function finish() {
     try {
       var merged = JSON.parse(existingText);
@@ -177,10 +184,9 @@ driver_js() {
       var text = JSON.stringify(merged, null, 2)
         .replace(/[\u007f-\uffff]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); })
         .replace(/\n/g, '\u0001');
-      root.setAttribute('data-ui-capture-geometry', text);
-      root.setAttribute('data-ui-capture-viewport', window.innerWidth + 'x' + window.innerHeight);
+      report({ geometry: text, viewport: window.innerWidth + 'x' + window.innerHeight });
     } catch (e) {
-      root.setAttribute('data-ui-capture-error', String(e && e.message || e).replace(/[^\x20-\x7e]/g, ' '));
+      report({ error: String(e && e.message || e).replace(/[^\x20-\x7e]/g, ' ') });
     }
   }
   // Headless Chrome may dump the DOM before a promise, a frame callback or a timer queued at
@@ -195,6 +201,30 @@ driver_js() {
   if (document.readyState === 'complete') afterLoad();
   else window.addEventListener('load', afterLoad);
 })();
+EOF
+}
+
+# Host page for the --dump-dom pass. A page loaded top-level gets the window less the browser
+# frame, which varies by platform, and the window never lays out narrower than 500 px; an
+# iframe of exactly WxH gives the page that viewport at any size. The host copies the
+# driver's posted result onto its own <html>, the document --dump-dom serialises.
+host_html() {
+  local width=$1 height=$2 src=$3
+  cat <<EOF
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html, body { margin: 0; padding: 0; overflow: hidden; }
+iframe { display: block; border: 0; width: ${width}px; height: ${height}px; }
+</style><script>
+window.addEventListener('message', function (event) {
+  var data = event.data;
+  if (!data || typeof data !== 'object' || data.uiCapture !== 1) return;
+  ['geometry', 'viewport', 'error'].forEach(function (key) {
+    if (typeof data[key] === 'string') document.documentElement.setAttribute('data-ui-capture-' + key, data[key]);
+  });
+});
+</script></head>
+<body><iframe width="$width" height="$height" src="$src"></iframe></body></html>
 EOF
 }
 
@@ -222,12 +252,13 @@ render() {
   png="$out_abs/$state.png"
   geometry="$out_abs/geometry.json"
 
-  local work wrapper
+  local work wrapper host
   work=$(mktemp -d)
   # The probe copy sits beside the page so its relative URLs resolve as the page's do.
   wrapper="$(dirname "$html_abs")/.ui-capture-$$-$(basename "$html_abs")"
+  host="$(dirname "$html_abs")/.ui-capture-$$-host.html"
   # shellcheck disable=SC2064
-  trap "rm -rf '$work' '$wrapper'" EXIT
+  trap "rm -rf '$work' '$wrapper' '$host'" EXIT
 
   rm -f "$png"
   run_browser "$browser" "$width" "$height" "$work/shot-profile" \
@@ -252,28 +283,26 @@ render() {
     printf '</script>\n'
   } >"$wrapper"
 
-  # The screenshot is laid out at exactly WxH, but a page loaded for --dump-dom gets the window
-  # size less the browser frame, which varies by platform. Widen the window by the measured
-  # shortfall until the probe sees the shot's viewport.
-  local win_w=$width win_h=$height attempt error encoded viewport
-  for attempt in 1 2 3; do
-    run_browser "$browser" "$win_w" "$win_h" "$work/dom-profile-$attempt" \
-      --dump-dom "$(file_url "$wrapper")" >"$work/dom.html" 2>"$work/dom.log" || true
-    error=$(sed -n 's/.*data-ui-capture-error="\([^"]*\)".*/\1/p' "$work/dom.html" | head -n 1 | decode_attribute)
-    [ -z "$error" ] || die "geometry probe failed for state '$state': $error" 1
-    encoded=$(sed -n 's/.*data-ui-capture-geometry="\([^"]*\)".*/\1/p' "$work/dom.html" | head -n 1)
-    if [ -z "$encoded" ]; then
-      cat "$work/dom.log" >&2
-      die "the geometry probe returned nothing for state '$state'" 1
-    fi
-    viewport=$(sed -n 's/.*data-ui-capture-viewport="\([0-9]*x[0-9]*\)".*/\1/p' "$work/dom.html" | head -n 1)
-    [ "$viewport" = "${width}x${height}" ] && break
-    [[ "$viewport" =~ ^([0-9]+)x([0-9]+)$ ]] || die "the geometry probe reported no viewport for state '$state'" 1
-    win_w=$((win_w + width - BASH_REMATCH[1]))
-    win_h=$((win_h + height - BASH_REMATCH[2]))
-    viewport=
-  done
-  [ -n "$viewport" ] || die "could not size the probe's viewport to ${width}x${height} for state '$state'" 1
+  # The window holds the WxH frame with room to spare, so the frame is never clipped or
+  # throttled as offscreen.
+  local src win_w win_h error encoded viewport
+  src=$(file_url "$wrapper" | sed -e 's/&/\&amp;/g' -e 's/"/\&quot;/g')
+  host_html "$width" "$height" "$src" >"$host"
+  win_w=$((width > 500 ? width : 500))
+  win_w=$((win_w + 200))
+  win_h=$((height + 200))
+  run_browser "$browser" "$win_w" "$win_h" "$work/dom-profile" \
+    --dump-dom "$(file_url "$host")" >"$work/dom.html" 2>"$work/dom.log" || true
+  error=$(sed -n 's/.*data-ui-capture-error="\([^"]*\)".*/\1/p' "$work/dom.html" | head -n 1 | decode_attribute)
+  [ -z "$error" ] || die "geometry probe failed for state '$state': $error" 1
+  encoded=$(sed -n 's/.*data-ui-capture-geometry="\([^"]*\)".*/\1/p' "$work/dom.html" | head -n 1)
+  if [ -z "$encoded" ]; then
+    cat "$work/dom.log" >&2
+    die "the geometry probe returned nothing for state '$state'" 1
+  fi
+  viewport=$(sed -n 's/.*data-ui-capture-viewport="\([0-9]*x[0-9]*\)".*/\1/p' "$work/dom.html" | head -n 1)
+  [ "$viewport" = "${width}x${height}" ] ||
+    die "the geometry probe measured a ${viewport:-missing} viewport, not ${width}x${height}, for state '$state'" 1
   printf '%s\n' "$encoded" | decode_attribute | tr '\001' '\n' >"$work/geometry.json"
   mv -f "$work/geometry.json" "$geometry"
   printf 'render.sh: %s -> %s, %s\n' "$state" "$png" "$geometry"

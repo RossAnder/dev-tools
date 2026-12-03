@@ -525,6 +525,8 @@ const UNTRIAGED: Vis = Vis::UntilTriaged;
 // Columns: finder, verifier, checker, implementer, orchestrator, audit, backlog, report.
 const IDENT: [Vis; 8] = [R, R, R, R, R, R, R, R];
 const STATUS: [Vis; 8] = [R, N, N, N, R, N, N, R];
+// The verifier reads `converted_from` to judge a converted row by its fix.
+const CONVERTED_FROM: [Vis; 8] = [N, R, N, N, R, N, N, R];
 // The checker reads `lens` to tell whether a row's lens is a mechanical one.
 const LENS: [Vis; 8] = [N, R, R, N, R, R, R, R];
 const CELL_OF: [Vis; 8] = [N, R, N, N, R, R, R, R];
@@ -588,6 +590,8 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Run, "plan_digest", Ty::Table, RECORD_STATE).computed(),
     field(Run, "incomplete", Ty::Str, RECORD_STATE).computed(),
     field(Run, "ceiling_overrides", Ty::TableList, RECORD_STATE).computed(),
+    // The finding ids the user picked to apply; written only by `triage --picks`.
+    field(Run, "apply_picks", Ty::StrList, RECORD_STATE).computed(),
     // cells
     field(Cell, "id", Ty::Str, CELL_ASSIGNMENT).computed(),
     field(Cell, "run", Ty::Str, RECORD_STATE).computed(),
@@ -824,6 +828,8 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Finding, "reopen_reason", Ty::Str, STATUS).computed(),
     field(Finding, "backlog_ref", Ty::Str, STATUS).computed(),
     field(Finding, "converted_to", Ty::Str, STATUS).computed(),
+    // Not a companion: the minted replacement names the advisory it came from.
+    field(Finding, "converted_from", Ty::Str, CONVERTED_FROM).computed(),
     field(Finding, "resolution", Ty::Str, STATUS).computed(),
     field(Finding, "resolved", Ty::Date, STATUS).computed(),
     // The plan targets a hand edit by the author changed; set by
@@ -1792,6 +1798,7 @@ mod tests {
         (Finding, "reopen_reason", None, "R - - - R - - R"),
         (Finding, "backlog_ref", None, "R - - - R - - R"),
         (Finding, "converted_to", None, "R - - - R - - R"),
+        (Finding, "converted_from", None, "- R - - R - - R"),
         (Finding, "resolution", None, "R - - - R - - R"),
         (Finding, "resolved", None, "R - - - R - - R"),
         (Finding, "addressed", None, "R - - - R - - R"),

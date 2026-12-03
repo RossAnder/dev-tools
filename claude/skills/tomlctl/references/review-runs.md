@@ -81,7 +81,7 @@ tomlctl review run finish U1 --slug <slug> --incomplete-file <run-dir>/payloads/
 
 ### `tomlctl review run list`
 
-Lists the store's runs ordered by id number. Writes nothing. Prints `{ok, runs: [{id, command, family, depth, started, finished, base, head, scope, substrate, rechecks, waves, agents, incomplete}]}`; every row carries every key, `null` when the run has none, so an open run reads `finished: null` and a run without `--head` reads `head: null`. `waves` is derived from the run's cells — the highest `wave` among them, `0` when it has none — never read from a stored field; `review stats --by run` and `run show` derive it the same way. `runs` holds the rows the global output options act on.
+Lists the store's runs ordered by id number. Writes nothing. Prints `{ok, runs: [{id, command, family, depth, started, finished, base, head, scope, substrate, rechecks, waves, agents, incomplete, apply_picks}]}`, `apply_picks` being the finding ids `review triage --picks` recorded as the user's apply picks; every row carries every key, `null` when the run has none, so an open run reads `finished: null` and a run without `--head` reads `head: null`. `waves` is derived from the run's cells — the highest `wave` among them, `0` when it has none — never read from a stored field; `review stats --by run` and `run show` derive it the same way. `runs` holds the rows the global output options act on.
 
 ```bash
 tomlctl review run list --slug <slug> --open --where family=plan --lines
@@ -95,7 +95,7 @@ tomlctl review run list --slug <slug> --open --where family=plan --lines
 
 ### `tomlctl review run show`
 
-Prints one run read back from the store. Writes nothing. Prints `{ok, run, base, head, scope, depth, baselines, waves, agents, audit, signals: [{name, source, roots, roots_outside_scope, accepted, evidence}]}`: `head` and `audit` are `null` when the run has none, `baselines` is `{}`, and `waves` is derived from the run's cells as in `run list`. An unknown run fails `kind=not_found`.
+Prints one run read back from the store. Writes nothing. Prints `{ok, run, base, head, scope, depth, baselines, waves, agents, audit, apply_picks, signals: [{name, source, roots, roots_outside_scope, accepted, evidence}]}`: `apply_picks` is the list `review triage --picks` recorded; `head`, `audit` and `apply_picks` are `null` when the run has none, `baselines` is `{}`, and `waves` is derived from the run's cells as in `run list`. An unknown run fails `kind=not_found`.
 
 Each signal keeps in `roots` only the roots that meet the run's scope — a root under a scope entry, a root above one, or the repository root (`""` or `.`) — and counts the rest in `roots_outside_scope`. A run with no scope keeps every root. `signals` holds the rows the global output options act on, so `--lines` prints the run's fields as one header line and then one line per signal, and `--header` reads the run fields alone.
 

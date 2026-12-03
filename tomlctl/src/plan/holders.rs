@@ -1,5 +1,6 @@
 //! Which other row of a milestone could edit a path at the same time as a
-//! requesting task, and which paths no task may ever be granted.
+//! requesting task, which paths no task may ever be granted, and which
+//! `.claude/` paths tomlctl may write for a task from staged content.
 //!
 //! The milestone Workflow never starts a task beside one in its `needs`
 //! closure, up or down, and has released every `done` row's files, so only the
@@ -10,6 +11,7 @@
 //! case-insensitive file system would resolve to the same file.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use anyhow::Result;
 
@@ -17,6 +19,7 @@ use super::claims;
 use super::schema::PlanStore;
 use super::schema_request::Ruling;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::generated::canonical_path;
 use crate::tasks::schema::{Status, Store, TaskRow};
 
 /// The one key paths are compared by, `generated::path_key`: slashes
@@ -32,15 +35,8 @@ pub(crate) fn fold_key(path: &str) -> String {
 /// writes.
 pub(crate) fn forbidden(slug: &str, path: &str) -> Option<String> {
     let key = fold_key(path);
-    let bytes = key.as_bytes();
-    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
-    if key.starts_with('/') || drive {
-        return Some(format!(
-            "`{path}` is absolute; a request names a repo-relative path"
-        ));
-    }
-    if key.split('/').any(|segment| segment == "..") {
-        return Some(format!("`{path}` has a `..` segment"));
+    if let Some(reason) = escapes(path, &key) {
+        return Some(reason);
     }
     if claims::owns_folded(".claude", &key) {
         return Some(format!(
@@ -51,6 +47,96 @@ pub(crate) fn forbidden(slug: &str, path: &str) -> Option<String> {
         return Some(format!(
             "`{path}` is under `docs/flows/{slug}/`, which only the orchestrator writes"
         ));
+    }
+    None
+}
+
+/// Why `path`, folded to `key`, can name no file of the repo: it is absolute
+/// or has a `..` segment.
+fn escapes(path: &str, key: &str) -> Option<String> {
+    let bytes = key.as_bytes();
+    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
+    if key.starts_with('/') || drive {
+        return Some(format!(
+            "`{path}` is absolute; a request names a repo-relative path"
+        ));
+    }
+    if key.split('/').any(|segment| segment == "..") {
+        return Some(format!("`{path}` has a `..` segment"));
+    }
+    None
+}
+
+/// The directory under the repo root where a flow's workers stage the content
+/// of a `writes` item.
+pub(crate) fn run_dir(slug: &str) -> String {
+    format!(".implement-v2-runs/{slug}")
+}
+
+/// Stores only tomlctl writes, each owning every path beneath it.
+const TOMLCTL_STORES: &[&str] = &[
+    ".claude/flows",
+    ".claude/backlog.toml",
+    ".claude/inputs.toml",
+    ".claude/active-flow.toml",
+];
+
+const SETTINGS_FILES: &[&str] = &[".claude/settings.json", ".claude/settings.local.json"];
+
+const SIDECAR_SUFFIX: &str = ".sha256";
+
+/// Why tomlctl may never copy a `writes` item to `path`, or `None` when it
+/// may: `path` must sit beneath `.claude/` and be neither a store tomlctl
+/// writes, a file carrying a `.sha256` sidecar under `root`, nor a Claude
+/// Code settings file.
+pub(crate) fn unwritable(root: &Path, path: &str) -> Option<String> {
+    let key = fold_key(path);
+    if let Some(reason) = escapes(path, &key) {
+        return Some(reason);
+    }
+    if key == ".claude" || !claims::owns_folded(".claude", &key) {
+        return Some(format!(
+            "`{path}` is not a file under `.claude/`; a `writes` item targets only one"
+        ));
+    }
+    if TOMLCTL_STORES
+        .iter()
+        .any(|store| claims::owns_folded(store, &key))
+        || key.ends_with(SIDECAR_SUFFIX)
+        || root
+            .join(format!("{}{SIDECAR_SUFFIX}", canonical_path(path)))
+            .exists()
+    {
+        return Some(format!("`{path}` is a store only tomlctl writes"));
+    }
+    if SETTINGS_FILES.contains(&key.as_str()) {
+        return Some(format!("`{path}` is a Claude Code settings file"));
+    }
+    None
+}
+
+/// Why `from` cannot be the staged content of a `writes` item of flow `slug`,
+/// or `None` when it can: it must be an existing file beneath the flow's run
+/// directory under `root`, and stay beneath it once links are resolved.
+pub(crate) fn unstaged(root: &Path, slug: &str, from: &str) -> Option<String> {
+    let key = fold_key(from);
+    if let Some(reason) = escapes(from, &key) {
+        return Some(reason);
+    }
+    let dir = run_dir(slug);
+    if !claims::owns_folded(&dir, &key) || key == fold_key(&dir) {
+        return Some(format!("`{from}` is not a file under `{dir}/`"));
+    }
+    let staged = root.join(canonical_path(from));
+    if !staged.is_file() {
+        return Some(format!("`{from}` does not exist as a file"));
+    }
+    let inside = match (staged.canonicalize(), root.join(&dir).canonicalize()) {
+        (Ok(file), Ok(dir)) => file.starts_with(dir),
+        _ => false,
+    };
+    if !inside {
+        return Some(format!("`{from}` resolves outside `{dir}/`"));
     }
     None
 }
@@ -217,6 +303,7 @@ mod tests {
                 reason: String::new(),
             }],
             changes: Vec::new(),
+            writes: Vec::new(),
         }
     }
 
@@ -441,5 +528,58 @@ mod tests {
             assert!(forbidden("demo", path).is_some(), "{path}");
         }
         assert!(forbidden("demo", "src/..hidden/x.rs").is_none());
+    }
+
+    #[test]
+    fn a_write_targets_only_an_unowned_file_beneath_claude() {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let root = dir.path();
+        std::fs::create_dir_all(root.join(".claude")).expect("mkdir");
+        std::fs::write(root.join(".claude/ledger.toml.sha256"), "x").expect("write");
+        for path in [
+            "/etc/x",
+            ".claude/../x",
+            ".claude",
+            "src/a.rs",
+            ".claude/flows/demo/plan.toml",
+            ".Claude/Backlog.toml",
+            ".claude/inputs.toml",
+            ".claude/active-flow.toml",
+            ".claude/ledger.toml",
+            ".claude/ledger.toml.sha256",
+            ".claude/settings.json",
+            ".claude/./Settings.Local.json",
+        ] {
+            assert!(unwritable(root, path).is_some(), "{path}");
+        }
+        for path in [
+            ".claude/ui-capture.toml",
+            ".claude/review-lenses/config.toml",
+        ] {
+            assert_eq!(unwritable(root, path), None, "{path}");
+        }
+    }
+
+    #[test]
+    fn staged_content_must_be_a_file_in_the_flows_run_directory() {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let root = dir.path();
+        std::fs::create_dir_all(root.join(".implement-v2-runs/demo/sub")).expect("mkdir");
+        std::fs::write(root.join(".implement-v2-runs/demo/a.toml"), "x").expect("write");
+        assert_eq!(
+            unstaged(root, "demo", ".implement-v2-runs/demo/a.toml"),
+            None
+        );
+        for from in [
+            ".implement-v2-runs/demo/missing.toml",
+            ".implement-v2-runs/demo/sub",
+            ".implement-v2-runs/demo",
+            ".implement-v2-runs/other/a.toml",
+            ".implement-v2-runs/demo/../demo/a.toml",
+            "/abs/a.toml",
+            "a.toml",
+        ] {
+            assert!(unstaged(root, "demo", from).is_some(), "{from}");
+        }
     }
 }

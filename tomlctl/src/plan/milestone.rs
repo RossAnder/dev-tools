@@ -16,8 +16,8 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::output::print_json_compact;
 use crate::tasks::schema::{
     BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BaselineProof, Change, Checkpoint,
-    DEFAULT_ACTOR, ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateProbe,
-    MILESTONE_REF_PREFIX, MilestoneSpec, Store,
+    DEFAULT_ACTOR, ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock,
+    GateProbe, GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Store,
 };
 use crate::tasks::{
     ReviewEditOutcome, load_store, mutate_store, resolve_store_path, unwritten_outcome,
@@ -108,6 +108,117 @@ fn gate_probes_for(
                 }))
         })
         .collect()
+}
+
+/// Splits each `flag` value at its first ` :: ` into `(gate, value)`, both
+/// non-empty.
+fn parse_gate_pairs(flag: &str, what: &str, raw: &[String]) -> Result<Vec<(String, String)>> {
+    raw.iter()
+        .map(|value| match value.split_once(GATE_PROBE_SEPARATOR) {
+            Some((gate, text)) if !gate.trim().is_empty() && !text.trim().is_empty() => {
+                Ok((gate.to_string(), text.to_string()))
+            }
+            Some(_) => Err(refuse(format!(
+                "`{flag} {value}` needs both a gate and a {what} around ` :: `"
+            ))),
+            None => Err(refuse(format!(
+                "`{flag} {value}` has no ` :: `: pass `<gate> :: <{what}>`"
+            ))),
+        })
+        .collect()
+}
+
+/// Refuses a path that is empty, absolute or climbs out of the repository,
+/// since the base tree and a reap act on it under the repository root.
+fn check_repo_path(flag: &str, path: &str) -> Result<()> {
+    let normal = path.trim().replace('\\', "/");
+    let absolute = normal.starts_with('/') || normal.as_bytes().get(1) == Some(&b':');
+    if normal.is_empty() || absolute || normal.split('/').any(|part| part == "..") {
+        return Err(refuse(format!(
+            "`{flag} {path}` is not a repo-relative path inside the repository"
+        )));
+    }
+    Ok(())
+}
+
+/// The base-tree paths for `flag`, each repo-relative and given once.
+fn base_paths(flag: &str, raw: &[String]) -> Result<Vec<String>> {
+    for (index, path) in raw.iter().enumerate() {
+        check_repo_path(flag, path)?;
+        if raw[..index].contains(path) {
+            return Err(refuse(format!("`{flag} {path}` is given twice")));
+        }
+    }
+    Ok(raw.to_vec())
+}
+
+/// The stored rerun templates for `pairs`, at most one for each of `gates`.
+fn gate_reruns_for(
+    id: &str,
+    pairs: &[(String, String)],
+    gates: &[String],
+) -> Result<Vec<GateRerun>> {
+    let mut kept: Vec<GateRerun> = Vec::new();
+    for (gate, rerun) in pairs {
+        if !gates.contains(gate) {
+            return Err(refuse(format!(
+                "`--gate-rerun` names `{gate}`, which is no gate of milestone `{id}`"
+            )));
+        }
+        if kept.iter().any(|entry| &entry.gate == gate) {
+            return Err(refuse(format!(
+                "`--gate-rerun` gives `{gate}` two templates: pass one per gate"
+            )));
+        }
+        kept.push(GateRerun {
+            gate: gate.clone(),
+            rerun: rerun.clone(),
+        });
+    }
+    Ok(kept)
+}
+
+/// The stored lock files for `pairs`, each naming one of `gates` and each a
+/// repo-relative path given once for its gate.
+fn gate_locks_for(id: &str, pairs: &[(String, String)], gates: &[String]) -> Result<Vec<GateLock>> {
+    let mut kept: Vec<GateLock> = Vec::new();
+    for (gate, lock) in pairs {
+        if !gates.contains(gate) {
+            return Err(refuse(format!(
+                "`--gate-lock` names `{gate}`, which is no gate of milestone `{id}`"
+            )));
+        }
+        check_repo_path("--gate-lock", lock)?;
+        if kept
+            .iter()
+            .any(|entry| &entry.gate == gate && &entry.lock == lock)
+        {
+            return Err(refuse(format!(
+                "`--gate-lock {gate} :: {lock}` is given twice"
+            )));
+        }
+        kept.push(GateLock {
+            gate: gate.clone(),
+            lock: lock.clone(),
+        });
+    }
+    Ok(kept)
+}
+
+fn gate_reruns_json(reruns: &[GateRerun]) -> String {
+    let pairs: Vec<JsonValue> = reruns
+        .iter()
+        .map(|entry| json!({ "gate": entry.gate, "rerun": entry.rerun }))
+        .collect();
+    JsonValue::Array(pairs).to_string()
+}
+
+fn gate_locks_json(locks: &[GateLock]) -> String {
+    let pairs: Vec<JsonValue> = locks
+        .iter()
+        .map(|entry| json!({ "gate": entry.gate, "lock": entry.lock }))
+        .collect();
+    JsonValue::Array(pairs).to_string()
 }
 
 /// The gate list and the external marks for `--gate` and `--external-gate`:
@@ -340,6 +451,18 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     }
     let (gates, external_gates) = gates_and_marks(&args.gate, &args.external_gate);
     let gate_probes = gate_probes_for(&id, &parse_gate_probes(&args.gate_probe)?, &gates, &[])?;
+    let gate_reruns = gate_reruns_for(
+        &id,
+        &parse_gate_pairs("--gate-rerun", "template", &args.gate_rerun)?,
+        &gates,
+    )?;
+    let gate_locks = gate_locks_for(
+        &id,
+        &parse_gate_pairs("--gate-lock", "path", &args.gate_lock)?,
+        &gates,
+    )?;
+    let base_links = base_paths("--base-link", &args.base_link)?;
+    let base_copies = base_paths("--base-copy", &args.base_copy)?;
     let baseline_gates = baseline_gates_for(&id, &args.baseline_gate, &gates)?;
     let ui = parse_ui(args.ui.as_deref())?;
     check_ui_names("--ui-state", &args.ui_state)?;
@@ -386,6 +509,10 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             baseline_gates: baseline_gates.clone(),
             baseline_proofs: Vec::new(),
             ui,
+            gate_reruns: gate_reruns.clone(),
+            gate_locks: gate_locks.clone(),
+            base_links: base_links.clone(),
+            base_copies: base_copies.clone(),
         });
         if store.audit {
             store.changes.push(change(
@@ -409,6 +536,10 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         && args.external_gate.is_empty()
         && !args.clear_gate
         && args.gate_probe.is_empty()
+        && args.gate_rerun.is_empty()
+        && args.gate_lock.is_empty()
+        && args.base_link.is_empty()
+        && args.base_copy.is_empty()
         && args.baseline_gate.is_empty()
         && args.baseline_proof.is_empty()
         && args.ui.is_none()
@@ -422,7 +553,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
     {
         return Err(refuse(
             "nothing to update: pass `--goal`, `--gate`, `--external-gate`, `--clear-gate`, \
-             `--gate-probe`, `--baseline-gate`, `--baseline-proof`, `--ui`, \
+             `--gate-probe`, `--gate-rerun`, `--gate-lock`, `--base-link`, `--base-copy`, \
+             `--baseline-gate`, `--baseline-proof`, `--ui`, \
              `--ui-state`, `--ui-control`, `--clear-ui`, `--after`, `--clear-after`, \
              `--defer` or `--elaborated`"
                 .to_string(),
@@ -444,6 +576,10 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         ));
     }
     let gate_probes = parse_gate_probes(&args.gate_probe)?;
+    let gate_reruns = parse_gate_pairs("--gate-rerun", "template", &args.gate_rerun)?;
+    let gate_locks = parse_gate_pairs("--gate-lock", "path", &args.gate_lock)?;
+    let base_links = base_paths("--base-link", &args.base_link)?;
+    let base_copies = base_paths("--base-copy", &args.base_copy)?;
     if args.clear_gate && !args.gate.is_empty() {
         return Err(refuse(
             "`--clear-gate` and `--gate` set the gate list two different ways".to_string(),
@@ -475,6 +611,10 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         gates: gates_given.then_some(gates),
         external_gates: gates_given.then_some(external_gates),
         gate_probes: (!gate_probes.is_empty()).then_some(gate_probes),
+        gate_reruns: (!gate_reruns.is_empty()).then_some(gate_reruns),
+        gate_locks: (!gate_locks.is_empty()).then_some(gate_locks),
+        base_links: (!base_links.is_empty()).then_some(base_links),
+        base_copies: (!base_copies.is_empty()).then_some(base_copies),
         baseline_gates: (!args.baseline_gate.is_empty()).then(|| args.baseline_gate.clone()),
         baseline_proofs,
         ui,
@@ -506,6 +646,12 @@ struct MilestonePatch {
     /// `(gate, probe)` pairs replacing the whole probe list, each checked
     /// against the gates the patch leaves.
     gate_probes: Option<Vec<(String, String)>>,
+    /// `(gate, template)` and `(gate, path)` pairs replacing each whole list,
+    /// checked like the probes.
+    gate_reruns: Option<Vec<(String, String)>>,
+    gate_locks: Option<Vec<(String, String)>>,
+    base_links: Option<Vec<String>>,
+    base_copies: Option<Vec<String>>,
     /// The baseline gates replacing the whole list, each checked against the
     /// gates the patch leaves. `None` with `gates` set keeps only the baseline
     /// gates still a gate.
@@ -573,6 +719,10 @@ fn patch_milestone(
                 baseline_gates: Vec::new(),
                 baseline_proofs: Vec::new(),
                 ui: None,
+                gate_reruns: Vec::new(),
+                gate_locks: Vec::new(),
+                base_links: Vec::new(),
+                base_copies: Vec::new(),
             });
             store.milestones.len() - 1
         }
@@ -608,6 +758,40 @@ fn patch_milestone(
             "gate_probes",
             gate_probes_json(&old),
             gate_probes_json(&spec.gate_probes),
+        ));
+    }
+    if let Some(pairs) = &patch.gate_reruns {
+        let reruns = gate_reruns_for(id, pairs, &spec.gates)?;
+        let old = std::mem::replace(&mut spec.gate_reruns, reruns);
+        changes.push((
+            "gate_reruns",
+            gate_reruns_json(&old),
+            gate_reruns_json(&spec.gate_reruns),
+        ));
+    }
+    if let Some(pairs) = &patch.gate_locks {
+        let locks = gate_locks_for(id, pairs, &spec.gates)?;
+        let old = std::mem::replace(&mut spec.gate_locks, locks);
+        changes.push((
+            "gate_locks",
+            gate_locks_json(&old),
+            gate_locks_json(&spec.gate_locks),
+        ));
+    }
+    if let Some(links) = &patch.base_links {
+        let old = std::mem::replace(&mut spec.base_links, links.clone());
+        changes.push((
+            "base_links",
+            json!(old).to_string(),
+            json!(links).to_string(),
+        ));
+    }
+    if let Some(copies) = &patch.base_copies {
+        let old = std::mem::replace(&mut spec.base_copies, copies.clone());
+        changes.push((
+            "base_copies",
+            json!(old).to_string(),
+            json!(copies).to_string(),
         ));
     }
     let baseline = match (&patch.baseline_gates, &patch.gates) {

@@ -1566,3 +1566,196 @@ fn a_store_without_a_baseline_gate_keeps_its_stamp() {
         "a gate update dropping the baseline gate returns the store to its old stamp and bytes"
     );
 }
+
+fn gate_meta_pairs(
+    doc: &toml::Value,
+    index: usize,
+    key: &str,
+    value: &str,
+) -> Vec<(String, String)> {
+    table(doc, "milestones")[index]
+        .get(key)
+        .and_then(toml::Value::as_array)
+        .map(|entries| {
+            entries
+                .iter()
+                .map(|entry| {
+                    (
+                        text(entry, "gate").to_string(),
+                        text(entry, value).to_string(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
+    list.iter()
+        .map(|(gate, value)| ((*gate).to_string(), (*value).to_string()))
+        .collect()
+}
+
+const META_ADD: [&str; 18] = [
+    "--id",
+    "A",
+    "--goal",
+    "g",
+    "--gate",
+    "cargo nextest run",
+    "--gate",
+    "bun test",
+    "--gate-rerun",
+    "cargo nextest run :: cargo nextest run -E {ids_regex}",
+    "--gate-lock",
+    "bun test :: .bun/lock",
+    "--base-link",
+    "node_modules",
+    "--base-link",
+    "packages/core/node_modules",
+    "--base-copy",
+    ".env",
+];
+
+#[test]
+fn gate_meta_add_stores_each_flag_and_stamps_version_6() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(&root, "add", &META_ADD).success();
+
+    let doc = read_store(&store);
+    assert_eq!(stamp(&doc), 6);
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_reruns", "rerun"),
+        pairs(&[("cargo nextest run", "cargo nextest run -E {ids_regex}")])
+    );
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_locks", "lock"),
+        pairs(&[("bun test", ".bun/lock")])
+    );
+    assert_eq!(
+        names_of(&doc, 0, "base_links"),
+        strings(&["node_modules", "packages/core/node_modules"])
+    );
+    assert_eq!(names_of(&doc, 0, "base_copies"), strings(&[".env"]));
+}
+
+#[test]
+fn gate_meta_update_replaces_each_list_and_leaves_absent_flags_alone() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(&root, "add", &META_ADD).success();
+    let before = fs::read_to_string(&store).unwrap();
+
+    milestone(&root, "update", &["--id", "A", "--goal", "g"]).success();
+    assert_eq!(fs::read_to_string(&store).unwrap(), before);
+
+    milestone(
+        &root,
+        "update",
+        &[
+            "--id",
+            "A",
+            "--gate-rerun",
+            "bun test :: bun test {ids}",
+            "--gate-lock",
+            "cargo nextest run :: target/.lock",
+            "--base-link",
+            "vendor",
+            "--base-copy",
+            ".env.local",
+        ],
+    )
+    .success();
+    let doc = read_store(&store);
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_reruns", "rerun"),
+        pairs(&[("bun test", "bun test {ids}")])
+    );
+    assert_eq!(
+        gate_meta_pairs(&doc, 0, "gate_locks", "lock"),
+        pairs(&[("cargo nextest run", "target/.lock")])
+    );
+    assert_eq!(names_of(&doc, 0, "base_links"), strings(&["vendor"]));
+    assert_eq!(names_of(&doc, 0, "base_copies"), strings(&[".env.local"]));
+}
+
+#[test]
+fn gate_meta_naming_an_unknown_gate_or_a_bad_value_is_refused_and_writes_nothing() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    let base = ["--id", "A", "--goal", "g", "--gate", "cargo test"];
+    for (flag, bad) in [
+        ("--gate-rerun", "cargo build :: cargo build {ids}"),
+        ("--gate-lock", "cargo build :: target/.lock"),
+        ("--gate-rerun", "cargo test"),
+        ("--gate-rerun", "cargo test :: "),
+        ("--gate-lock", "cargo test :: ../outside.lock"),
+        ("--gate-lock", "cargo test :: /abs.lock"),
+        ("--base-link", "../node_modules"),
+        ("--base-copy", "C:/secrets/.env"),
+        ("--base-copy", ""),
+    ] {
+        let mut args = base.to_vec();
+        args.extend([flag, bad]);
+        let err = refused(&root, "add", &args);
+        assert_eq!(err["kind"], json!("validation"), "{flag} {bad}: {err}");
+    }
+    let mut twice = base.to_vec();
+    twice.extend([
+        "--gate-rerun",
+        "cargo test :: cargo test {ids}",
+        "--gate-rerun",
+        "cargo test :: cargo test -- {ids}",
+    ]);
+    assert_eq!(refused(&root, "add", &twice)["kind"], json!("validation"));
+    assert!(table(&read_store(&store), "milestones").is_empty());
+
+    milestone(&root, "add", &base).success();
+    let before = fs::read(&store).unwrap();
+    for (flag, bad) in [
+        (
+            "--gate-rerun",
+            "cargo nextest run :: cargo nextest run {ids}",
+        ),
+        ("--gate-lock", "cargo nextest run :: target/.lock"),
+    ] {
+        let err = refused(&root, "update", &["--id", "A", flag, bad]);
+        assert_eq!(err["kind"], json!("validation"), "{flag} {bad}: {err}");
+        let message = err.to_string();
+        assert!(
+            message.contains("which is no gate of milestone `A`"),
+            "{message}"
+        );
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
+}
+
+#[test]
+fn gate_meta_an_old_row_without_the_fields_round_trips_with_its_old_stamp() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
+    let before = fs::read_to_string(&store).unwrap();
+    assert!(before.starts_with("schema_version = 2\n"), "{before}");
+    assert!(
+        !before.contains("gate_reruns")
+            && !before.contains("gate_locks")
+            && !before.contains("base_links")
+            && !before.contains("base_copies"),
+        "{before}"
+    );
+
+    milestone(&root, "update", &["--id", "A", "--goal", "g"]).success();
+    assert_eq!(fs::read_to_string(&store).unwrap(), before);
+
+    milestone(&root, "update", &["--id", "A", "--base-copy", ".env"]).success();
+    assert_eq!(stamp(&read_store(&store)), 6);
+
+    milestone(&root, "add", &["--id", "B", "--goal", "g", "--gate", "y"]).success();
+    let doc = read_store(&store);
+    let row = &table(&doc, "milestones")[1];
+    for key in ["gate_reruns", "gate_locks", "base_links", "base_copies"] {
+        assert!(row.get(key).is_none(), "{key}: {doc}");
+    }
+}

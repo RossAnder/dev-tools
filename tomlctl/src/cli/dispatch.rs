@@ -242,6 +242,7 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
         Cmd::Inputs { op } => inputs_dispatch(op)?,
         Cmd::Review { op } => crate::review::dispatch(op)?,
         Cmd::Plan { op } => crate::plan::dispatch::dispatch(op)?,
+        Cmd::Gate { op } => crate::gate::dispatch(op)?,
         Cmd::Sweep {
             pattern,
             max_file_bytes,

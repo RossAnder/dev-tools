@@ -334,7 +334,7 @@ downstream flow-command templates can feature-gate at boot without parsing
 
 ```json
 {
-  "version": "0.28.0",
+  "version": "0.29.0",
   "features": ["count_distinct", "raw", "lines", "infer_prefix",
                "dedupe_by", "dedup_id_auto", "find_duplicates_across",
                "fingerprint", "capabilities", "error_format_json",
@@ -418,7 +418,7 @@ downstream flow-command templates can feature-gate at boot without parsing
                "tasks_show_auto_with", "header_fallback",
                "tasks_update_echo", "tasks_update_dry_run",
                "review_same_as_advisory", "review_schedule_constraint",
-               "tasks_show_ref", "capabilities_require"],
+               "tasks_show_ref", "capabilities_require", "gate_metadata", "gate_narrow", "gate_reap", "gate_base", "review_apply_digest_refresh", "review_converted_from", "review_apply_picks", "plan_request_writes", "report_tracked_stores", "plan_emit_commit_notes", "plan_next"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
@@ -671,3 +671,14 @@ Feature meanings:
 | `review_schedule_constraint` | `review schedule --constraint <GLOB>=<RULE>` appends a rule to each minted task holding a matching file |
 | `tasks_show_ref` | `tasks show` takes a task's `ref` or `task:<ref>` in place of its id |
 | `capabilities_require` | `capabilities --require <name>[,<name>...]` prints `{"ok":true}` when every name is an advertised feature or subcommand, and otherwise exits 1 naming each missing one and `cargo install --path tomlctl` |
+| `gate_metadata` | a gate run records its scope, rerun template and owed commands, and a gate entry may declare its lock file |
+| `gate_narrow` | a fix round's gate run is narrow, rerunning only the failed tests and the fix rows' own checks, and is never read as a passed gate |
+| `gate_reap` | `gate run` starts a command in a named job or session, and `gate reap` ends everything it started and removes a declared lock whose holder is dead |
+| `gate_base` | `gate base add` provisions the base tree without installing anything, and `gate base remove` unlinks it and removes the worktree |
+| `review_apply_digest_refresh` | `review apply` refreshes the plan digest after the edits it writes |
+| `review_converted_from` | a finding converted from an advisory records the advisory it came from in `converted_from` |
+| `review_apply_picks` | `review apply` takes the user's picked findings from the last triage |
+| `plan_request_writes` | `plan request` records the writes a granted request allowed |
+| `report_tracked_stores` | a run report records whether the project tracks its flow stores in git |
+| `plan_emit_commit_notes` | `plan emit` prints the run-note lines a commit body may claim |
+| `plan_next` | `plan next` prints the orchestrator's next step for the flow |

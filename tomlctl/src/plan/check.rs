@@ -902,6 +902,32 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
                 ));
             }
         }
+        let metadata = milestone
+            .gate_reruns
+            .iter()
+            .enumerate()
+            .map(|(index, meta)| ("gate_reruns", index, &meta.gate))
+            .chain(
+                milestone
+                    .gate_locks
+                    .iter()
+                    .enumerate()
+                    .map(|(index, meta)| ("gate_locks", index, &meta.gate)),
+            );
+        for (field, index, gate) in metadata {
+            if !milestone.gates.contains(gate) {
+                findings.push(Finding {
+                    class: "plan/gate-meta-unknown",
+                    severity: ERROR,
+                    ids: members(&milestone.id),
+                    detail: format!(
+                        "milestone `{}`'s `{field}[{index}]` names `{gate}`, which is no gate of \
+                         the milestone",
+                        milestone.id
+                    ),
+                });
+            }
+        }
         for (index, external) in milestone.external_gates.iter().enumerate() {
             if !milestone.gates.contains(external) {
                 findings.push(error(

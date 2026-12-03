@@ -3,7 +3,8 @@
 //! command the caller ran, given as NDJSON or parsed from the verification
 //! agent's returned text. A call without `--rerun` records a new run of the
 //! round; with it, the call merges into the round's latest run, replacing the
-//! commands it names. The tail of each non-pass command's log is kept under
+//! commands it names. With `--narrow`, the run is a fix round's narrow run,
+//! held to exactly the narrow list and never passing the gate. The tail of each non-pass command's log is kept under
 //! `.claude/flows/<slug>/gates/`; a log that cannot be read stores `""` and
 //! never fails the record. A failing run also records the digests of every
 //! file the milestone's rows name. With `--base`, the rows are instead the
@@ -20,19 +21,20 @@ use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 use sha2::{Digest, Sha256};
 
-use super::emit::{self, load_milestone_store};
-use super::gate_blocks;
-use super::schema::{
-    AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
-    GateRound, PlanStore, TreeEntry,
-};
-use super::store;
+use super::blocks as gate_blocks;
+use super::list;
 use crate::cli::PlanRunGateArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::hex_lower;
 use crate::io::{read_json_value_from_arg, read_ndjson_source, read_text_arg, repo_or_cwd_root};
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 use crate::output::{Rows, print_json_compact, print_rows_compact};
+use crate::plan::emit::load_milestone_store;
+use crate::plan::schema::{
+    AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
+    GateRound, GateScope, PlanStore, TreeEntry,
+};
+use crate::plan::store;
 use crate::tasks::schema::{Store, normal_path};
 
 type Row = Map<String, JsonValue>;
@@ -61,7 +63,7 @@ struct Staged {
     source: String,
 }
 
-pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
+pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     let PlanRunGateArgs {
         target,
         milestone,
@@ -69,11 +71,17 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
         ndjson,
         blocks,
         rerun,
+        narrow,
         base,
         accept,
         json,
         integrity,
     } = args;
+    let scope = if narrow {
+        GateScope::Narrow
+    } else {
+        GateScope::Full
+    };
     let slug = target.slug.as_str();
     if accept {
         let json = json.ok_or_else(|| refusal("`plan run gate --accept` needs `--json <src>`"))?;
@@ -81,6 +89,12 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
     }
     let tasks = load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
     check_file_safe(&milestone)?;
+    if narrow && round == 0 {
+        return Err(refusal(
+            "`--narrow` records a fix round's run, and round 0 is the milestone's first full \
+             gate run: record it without `--narrow`",
+        ));
+    }
     let rows = match (ndjson, blocks) {
         (_, Some(blocks)) => {
             gate_blocks::parse(&read_blocks_source(&blocks)?, read_temp_log, base)?
@@ -111,13 +125,19 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
     let relative_gates = format!(".claude/flows/{slug}/{GATES_DIR}");
     let at = crate::time::now_toml_datetime()?;
 
-    let (outcome, commands, unread) = store::mutate(&plan_path, &integrity, |plan| {
-        if !rerun {
-            let owed = emit::owed_commands(plan, &tasks, &milestone, round, &root)?;
-            let named: Vec<&str> = staged.iter().map(|s| s.command.command.as_str()).collect();
+    let (outcome, commands, unread, gate_passed) = store::mutate(&plan_path, &integrity, |plan| {
+        let named: Vec<&str> = staged.iter().map(|s| s.command.command.as_str()).collect();
+        if narrow && !rerun {
+            let owed: Vec<String> = list::narrow_list(plan, &tasks, &milestone, round - 1, &root)?
+                .iter()
+                .filter_map(|entry| entry["command"].as_str().map(str::to_string))
+                .collect();
+            check_exact(&owed, &named, round - 1)?;
+        } else if !rerun {
+            let owed = list::owed_commands(plan, &tasks, &milestone, round, &root)?;
             check_complete(&owed, &named)?;
         }
-        let index = target_round(plan, &milestone, round, rerun, at)?;
+        let index = target_round(plan, &milestone, round, scope, rerun, at)?;
         let gate = &mut plan.gate_rounds[index];
         let seq = gate.seq;
         let mut unread = Vec::new();
@@ -149,7 +169,7 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
         }
         gate.at = at;
         gate.outcome = round_outcome(&gate.commands);
-        gate.tree = if gate.outcome == GateOutcome::Fail {
+        gate.tree = if gate.outcome == GateOutcome::Fail && gate.scope == GateScope::Full {
             tree(&root, &files)
         } else {
             Vec::new()
@@ -159,7 +179,13 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
             .iter()
             .map(|c| json!({"command": c.command, "outcome": c.outcome.as_str(), "log": c.log}))
             .collect();
-        Ok((gate.outcome, commands, unread))
+        let outcome = gate.outcome;
+        Ok((
+            outcome,
+            commands,
+            unread,
+            list::gate_passed(plan, &milestone),
+        ))
     })?;
 
     print_rows_compact(
@@ -167,7 +193,9 @@ pub(super) fn run(args: PlanRunGateArgs) -> Result<()> {
             "ok": true,
             "milestone": milestone,
             "round": round,
+            "scope": scope.as_str(),
             "outcome": outcome.as_str(),
+            "gate_passed": gate_passed,
             "commands": commands,
             "unread": unread,
         }),
@@ -196,6 +224,38 @@ fn check_complete(owed: &[String], named: &[&str]) -> Result<()> {
     )))
 }
 
+/// A narrow round must carry a row for exactly the commands of its narrow list.
+fn check_exact(owed: &[String], named: &[&str], after: u32) -> Result<()> {
+    let missing: Vec<String> = owed
+        .iter()
+        .filter(|command| !named.contains(&command.as_str()))
+        .map(|command| format!("`{command}`"))
+        .collect();
+    let extra: Vec<String> = named
+        .iter()
+        .filter(|command| !owed.iter().any(|o| o == *command))
+        .map(|command| format!("`{command}`"))
+        .collect();
+    if missing.is_empty() && extra.is_empty() {
+        return Ok(());
+    }
+    let mut problems = Vec::new();
+    if !missing.is_empty() {
+        problems.push(format!("has no row for {}", missing.join(", ")));
+    }
+    if !extra.is_empty() {
+        problems.push(format!(
+            "names {}, which the list does not",
+            extra.join(", ")
+        ));
+    }
+    Err(refusal(format!(
+        "the narrow round {}: record a row for exactly each command of \
+         `plan emit gate-list --narrow {after}`",
+        problems.join(" and ")
+    )))
+}
+
 fn refusal(message: impl Into<String>) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
 }
@@ -218,22 +278,33 @@ fn check_file_safe(milestone: &str) -> Result<()> {
 }
 
 /// The index of the gate run this call writes: a new one with the next `seq`,
-/// or under `rerun` the round's latest, refused when the round has none.
+/// or under `rerun` the round's latest, refused when the round has none or
+/// when its scope is not the call's.
 fn target_round(
     plan: &mut PlanStore,
     milestone: &str,
     round: u32,
+    scope: GateScope,
     rerun: bool,
     at: toml::value::Datetime,
 ) -> Result<usize> {
     let latest = latest_run(plan, milestone, round);
     if rerun {
-        return latest.map(|(index, _)| index).ok_or_else(|| {
+        let index = latest.map(|(index, _)| index).ok_or_else(|| {
             refusal(format!(
                 "`--rerun` needs a recorded gate run of milestone {milestone} round {round}, \
                  and there is none: record the round without `--rerun` first"
             ))
-        });
+        })?;
+        let held = plan.gate_rounds[index].scope;
+        if held != scope {
+            return Err(refusal(format!(
+                "`--rerun` merges into the round's latest run, which is {}: pass `--narrow` \
+                 exactly when that run is narrow",
+                held.as_str()
+            )));
+        }
+        return Ok(index);
     }
     let seq = latest.map_or(0, |(_, seq)| seq).saturating_add(1);
     plan.gate_rounds.push(GateRound {
@@ -241,6 +312,7 @@ fn target_round(
         round,
         seq,
         at,
+        scope,
         outcome: GateOutcome::Pass,
         commands: Vec::new(),
         tree: Vec::new(),
@@ -606,6 +678,14 @@ fn check_accept(run: &GateRound, seq: u32, payload: &AcceptPayload) -> Result<()
     let milestone = &run.milestone;
     let round = run.round;
     let name = format!("run {seq} of milestone {milestone} round {round}");
+    if payload.kind == GateAcceptKind::Accept && run.scope == GateScope::Narrow {
+        return Err(refusal(format!(
+            "{name} is a narrow run, and only a full run's failures can be accepted: run the \
+             full list from `plan emit gate-list --after-round {}`, record it in round {round}, \
+             then accept that run",
+            round.saturating_sub(1)
+        )));
+    }
     if let Some(timed_out) = run
         .commands
         .iter()

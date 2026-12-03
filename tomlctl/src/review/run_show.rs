@@ -54,6 +54,7 @@ pub(crate) fn show(target: &Target, args: ReviewRunShowArgs) -> Result<()> {
         "waves": store::run_waves(&stored.cells, &run.id),
         "agents": run.agents,
         "audit": rest("audit"),
+        "apply_picks": rest("apply_picks"),
         "signals": signals,
     });
     print_report(report, Rows::Field("signals"))

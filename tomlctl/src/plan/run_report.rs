@@ -76,7 +76,7 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
     } else {
         Vec::new()
     };
-    let ignored = if wants(INCLUDE_IGNORED) {
+    let ignored = if wants(INCLUDE_IGNORED) && !flow_stores_tracked(&root) {
         ignored_entries(slug, &tasks, &milestone, &root)?
     } else {
         Vec::new()
@@ -337,6 +337,21 @@ fn handover_entries(plan: &PlanStore) -> Vec<ReportEntry> {
             needs_person: true,
         })
         .collect()
+}
+
+/// Whether the project's `.claude/settings.json` records `tomlctl.flowStoresTracked`
+/// as `true`. A missing or unreadable file, a missing key or any other value is `false`.
+fn flow_stores_tracked(root: &Path) -> bool {
+    let Ok(text) = std::fs::read_to_string(root.join(".claude").join("settings.json")) else {
+        return false;
+    };
+    let Ok(doc) = serde_json::from_str::<JsonValue>(&text) else {
+        return false;
+    };
+    doc.get("tomlctl")
+        .and_then(|t| t.get("flowStoresTracked"))
+        .and_then(JsonValue::as_bool)
+        .unwrap_or(false)
 }
 
 fn ignored_entries(

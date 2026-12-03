@@ -926,3 +926,193 @@ fn recheck_targets_union_applied_and_addressed() {
     assert_eq!(out, json!({"run": "U1", "targets": []}));
     recheck("P9").failure();
 }
+
+fn convert_f1(repo: &Repo) {
+    let payload = repo.staged(
+        "convert-from.ndjson",
+        &format!(
+            "{}
+",
+            json!({
+                "edit": "mention the default path before --fast",
+                "direction": "change",
+                "old": "Run with `--fast`.",
+                "effort": "trivial",
+            })
+        ),
+    );
+    repo.triaged(
+        "F1",
+        &[
+            "--convert",
+            "cleanup",
+            "--ndjson",
+            &payload,
+            "--expect-status",
+            "open",
+        ],
+    );
+}
+
+#[test]
+fn converted_from_names_the_advisory_on_the_minted_row() {
+    let repo = Repo::new();
+    convert_f1(&repo);
+    assert_eq!(text(&repo.finding("F5"), "converted_from"), Some("F1"));
+    assert_eq!(text(&repo.finding("F1"), "converted_to"), Some("F5"));
+    assert_eq!(text(&repo.finding("F1"), "converted_from"), None);
+}
+
+#[test]
+fn converted_from_shows_in_the_verifier_projection() {
+    let repo = Repo::new();
+    convert_f1(&repo);
+    let out = cli(&repo.root)
+        .args([
+            "review", "show", "F5", "--scope", SCOPE, "--for", "verifier",
+        ])
+        .assert()
+        .success();
+    let shown: JsonValue = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(shown["items"][0]["converted_from"], "F1", "{shown}");
+}
+
+/// Adds open code run U2 with defect F9, which belongs to U2 alone.
+fn run_with_f9(repo: &Repo) {
+    repo.rewrite(|doc| {
+        second_run(doc, "code", None);
+        let table = doc.as_table_mut().unwrap();
+        let finding: toml::Value = toml::from_str(
+            "id = \"F9\"\nrun = \"U2\"\ncell = \"C1\"\nfamily = \"code\"\nkind = \"defect\"\n\
+             lens = \"correctness\"\nroute = \"verifier\"\nfile = \"src/lib.rs\"\nline = 2\n\
+             summary = \"the limit overflows\"\nseverity = \"major\"\nstatus = \"open\"\n",
+        )
+        .unwrap();
+        table["findings"].as_array_mut().unwrap().push(finding);
+    });
+}
+
+fn run_row(repo: &Repo, id: &str) -> toml::Value {
+    repo.store()["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"].as_str() == Some(id))
+        .unwrap_or_else(|| panic!("no run {id}"))
+        .clone()
+}
+
+fn picks_of(repo: &Repo, run: &str) -> Option<Vec<String>> {
+    run_row(repo, run).get("apply_picks").map(|list| {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .collect()
+    })
+}
+
+#[test]
+fn picks_recorded_on_the_run_and_no_status_changed() {
+    let repo = Repo::new();
+    let out = repo.triaged("F3,F2", &["--picks"]);
+    assert_eq!(
+        out,
+        json!({"ok": true, "mode": "picks", "run": "U1", "apply_picks": ["F3", "F2"], "unchanged": false})
+    );
+    assert_eq!(picks_of(&repo, "U1"), Some(vec!["F3".into(), "F2".into()]));
+    assert_eq!(repo.status("F3"), "open");
+    assert_eq!(repo.status("F2"), "open");
+
+    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let replay = repo.triaged("F3,F2", &["--picks"]);
+    assert_eq!(replay["unchanged"], true, "{replay}");
+    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    assert_eq!(before, after, "a replay writes nothing");
+}
+
+#[test]
+fn picks_a_second_call_replaces_the_first() {
+    let repo = Repo::new();
+    repo.triaged("F3,F2", &["--picks"]);
+    let out = repo.triaged("F4", &["--picks"]);
+    assert_eq!(out["apply_picks"], json!(["F4"]));
+    assert_eq!(picks_of(&repo, "U1"), Some(vec!["F4".into()]));
+}
+
+#[test]
+fn picks_run_selects_the_run() {
+    let repo = Repo::new();
+    run_with_f9(&repo);
+    repo.rewrite(|doc| {
+        let findings = doc["findings"].as_array_mut().unwrap();
+        let f3 = findings
+            .iter_mut()
+            .find(|f| f["id"].as_str() == Some("F3"))
+            .unwrap();
+        f3.as_table_mut().unwrap().insert(
+            "seen_in".into(),
+            toml::Value::Array(vec!["U1".into(), "U2".into()]),
+        );
+    });
+    let out = repo.triaged("F3", &["--picks", "--run", "U1"]);
+    assert_eq!(out["run"], "U1");
+    assert_eq!(picks_of(&repo, "U1"), Some(vec!["F3".into()]));
+    assert_eq!(picks_of(&repo, "U2"), None);
+
+    let shared = repo.triaged("F3,F9", &["--picks"]);
+    assert_eq!(shared["run"], "U2", "the run every pick belongs to");
+    assert_eq!(picks_of(&repo, "U2"), Some(vec!["F3".into(), "F9".into()]));
+
+    let out = repo.triage("F2", &["--picks", "--run", "U2"]).failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr);
+    assert!(stderr.contains("F2 (run U1)"), "{stderr}");
+    repo.triage("F3", &["--picks", "--run", "U7"]).failure();
+}
+
+#[test]
+fn picks_spanning_runs_without_run_refused() {
+    let repo = Repo::new();
+    run_with_f9(&repo);
+    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let out = repo.triage("F3,F9", &["--picks"]).failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr);
+    assert!(stderr.contains("U1, U2"), "names the runs: {stderr}");
+    assert!(stderr.contains("--run"), "{stderr}");
+    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    assert_eq!(before, after, "a refused call writes nothing");
+}
+
+#[test]
+fn picks_an_unknown_id_refused() {
+    let repo = Repo::new();
+    let out = repo.triage("F3,F77", &["--picks"]).failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr);
+    assert!(stderr.contains("F77"), "{stderr}");
+    assert_eq!(picks_of(&repo, "U1"), None);
+    repo.triage("F3", &["--picks", "--expect-status", "open"])
+        .failure();
+    repo.triage("F3", &["--picks", "--dismiss", "no"]).failure();
+}
+
+#[test]
+fn picks_run_show_and_list_print_apply_picks() {
+    let repo = Repo::new();
+    let read = |args: &[&str]| -> JsonValue {
+        let out = cli(&repo.root)
+            .args(["review", "run"])
+            .args(args)
+            .args(["--scope", SCOPE])
+            .assert()
+            .success();
+        serde_json::from_slice(&out.get_output().stdout).unwrap()
+    };
+    assert!(read(&["show", "U1"])["apply_picks"].is_null());
+    assert!(read(&["list"])["runs"][0]["apply_picks"].is_null());
+    repo.triaged("F3,F4", &["--picks"]);
+    assert_eq!(read(&["show", "U1"])["apply_picks"], json!(["F3", "F4"]));
+    assert_eq!(
+        read(&["list"])["runs"][0]["apply_picks"],
+        json!(["F3", "F4"])
+    );
+}

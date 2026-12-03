@@ -1185,6 +1185,99 @@ fn gate_list_holds_marked_gates_and_checks() {
     );
 }
 
+fn gate_meta_list(meta: Value) -> Value {
+    let (_dir, root) = sandbox();
+    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
+    let specs = vec![accept_spec(
+        1,
+        vec![accept("cargo test --test one", true, None)],
+    )];
+    let mut milestone =
+        json!({ "id": MILESTONE, "gates": [SUITE, LINT], "external_gates": [LINT] });
+    if let Value::Object(meta) = meta {
+        milestone.as_object_mut().unwrap().extend(meta);
+    }
+    let doc = store(
+        items,
+        specs,
+        json!({
+            "schema_version": 6,
+            "milestones": [
+                milestone,
+                { "id": OTHER, "gates": ["cargo build --manifest-path y/Cargo.toml"] },
+            ],
+        }),
+    );
+    seed_tasks(&root, &doc);
+    gate_list(&root)
+}
+
+#[test]
+fn gate_meta_rerun_and_lock_are_copied_onto_the_entry_they_name() {
+    let out = gate_meta_list(json!({
+        "gate_reruns": [{ "gate": SUITE, "rerun": "cargo nextest run -E {ids_regex}" }],
+        "gate_locks": [
+            { "gate": SUITE, "lock": "target/.suite.lock" },
+            { "gate": LINT, "lock": "target/.lint.lock" },
+        ],
+    }));
+
+    assert_eq!(
+        out["commands"],
+        json!([
+            {
+                "command": SUITE,
+                "source": "gate",
+                "rerun": "cargo nextest run -E {ids_regex}",
+                "lock": "target/.suite.lock",
+            },
+            { "command": "cargo test --test one", "source": "accept:1:0" },
+        ]),
+        "{out}"
+    );
+    assert_eq!(
+        out["held"],
+        json!([{ "command": LINT, "source": "gate", "lock": "target/.lint.lock" }]),
+        "a held gate carries its lock too: {out}"
+    );
+    assert!(out.get("base").is_none(), "{out}");
+}
+
+#[test]
+fn gate_meta_base_prints_links_and_copies() {
+    let out = gate_meta_list(json!({ "base_links": ["node_modules", "web/node_modules"] }));
+    assert_eq!(
+        out["base"],
+        json!({ "links": ["node_modules", "web/node_modules"], "copies": [] }),
+        "{out}"
+    );
+
+    let out = gate_meta_list(json!({ "base_copies": [".env"] }));
+    assert_eq!(
+        out["base"],
+        json!({ "links": [], "copies": [".env"] }),
+        "{out}"
+    );
+}
+
+#[test]
+fn gate_meta_absent_leaves_the_list_unchanged() {
+    let out = gate_meta_list(json!({}));
+
+    assert_eq!(
+        out,
+        json!({
+            "commands": [
+                { "command": SUITE, "source": "gate" },
+                { "command": "cargo test --test one", "source": "accept:1:0" },
+            ],
+            "skipped": [],
+            "held": [{ "command": LINT, "source": "gate" }],
+        }),
+        "no rerun, lock or base key without metadata: {out}"
+    );
+}
+
 #[test]
 fn gate_list_visual_is_absent_without_ui_states() {
     let (_dir, root) = sandbox();
@@ -2160,5 +2253,501 @@ fn gate_list_does_not_repeat_a_generator_check_equal_to_a_gate() {
             { "command": LINT, "source": "gate" },
         ]),
         "{out}"
+    );
+}
+
+const RUN_AT: &str = "2026-11-20T10:00:00Z";
+
+/// One recorded gate run: each command as `(command, outcome, failed ids)`.
+fn gate_run(round: u32, seq: u32, narrow: bool, commands: &[(&str, &str, &[&str])]) -> toml::Value {
+    let mut run = toml::map::Map::new();
+    run.insert("milestone".into(), MILESTONE.into());
+    run.insert("round".into(), i64::from(round).into());
+    run.insert("seq".into(), i64::from(seq).into());
+    run.insert("at".into(), toml::Value::Datetime(RUN_AT.parse().unwrap()));
+    if narrow {
+        run.insert("scope".into(), "narrow".into());
+    }
+    run.insert("outcome".into(), "fail".into());
+    let commands: Vec<toml::Value> = commands
+        .iter()
+        .map(|(command, outcome, ids)| {
+            let mut entry = toml::map::Map::new();
+            entry.insert("command".into(), (*command).into());
+            entry.insert("outcome".into(), (*outcome).into());
+            entry.insert(
+                "failed_ids".into(),
+                toml::Value::Array(ids.iter().map(|id| (*id).into()).collect()),
+            );
+            toml::Value::Table(entry)
+        })
+        .collect();
+    run.insert("commands".into(), toml::Value::Array(commands));
+    toml::Value::Table(run)
+}
+
+fn seed_gate_runs(root: &Path, runs: Vec<toml::Value>) {
+    let mut doc = toml::map::Map::new();
+    doc.insert("schema_version".into(), toml::Value::Integer(8));
+    doc.insert("gate_round".into(), toml::Value::Array(runs));
+    fs::write(plan_path(root), toml::to_string(&doc).unwrap()).unwrap();
+}
+
+/// A row added to the store with `reason`, at `at`.
+fn added(id: u32, reason: &str, at: &str) -> Value {
+    json!({
+        "at": at,
+        "ref": format!("row-{id}"),
+        "field": "*",
+        "old": "",
+        "new": format!("Row {id}"),
+        "actor": "implement-v2",
+        "reason": reason,
+    })
+}
+
+/// A task store whose milestone gates `gates`, each `(gate, rerun template)`.
+fn narrow_store(
+    root: &Path,
+    gates: &[(&str, Option<&str>)],
+    items: Vec<Value>,
+    specs: Vec<Value>,
+    changes: Vec<Value>,
+) {
+    let reruns: Vec<Value> = gates
+        .iter()
+        .filter_map(|(gate, rerun)| rerun.map(|rerun| json!({ "gate": gate, "rerun": rerun })))
+        .collect();
+    let names: Vec<&str> = gates.iter().map(|(gate, _)| *gate).collect();
+    let doc = store(
+        items,
+        specs,
+        json!({
+            "schema_version": 6,
+            "milestones": [{ "id": MILESTONE, "gates": names, "gate_reruns": reruns }],
+            "changes": changes,
+        }),
+    );
+    seed_tasks(root, &doc);
+}
+
+fn narrow_list(root: &Path, after: u32) -> Value {
+    let out = stdout_json(
+        &cli(root)
+            .args(["--error-format", "json"])
+            .args(["plan", "emit", "gate-list", "--slug", TASKS_SLUG])
+            .args(["--milestone", MILESTONE, "--narrow", &after.to_string()])
+            .assert()
+            .success(),
+    );
+    assert_eq!(out["scope"], json!("narrow"), "{out}");
+    out
+}
+
+const BY_IDS: &str = "cargo nextest run";
+const BY_REGEX: &str = "bun test";
+const BY_FLAG: &str = "dotnet test";
+
+fn one_row() -> Vec<Value> {
+    vec![row(1, "done", MILESTONE, &[], &["src/one.rs"])]
+}
+
+#[test]
+fn narrow_fills_each_placeholder_with_quoted_ids() {
+    let (_dir, root) = sandbox();
+    let gates = [
+        (BY_IDS, Some("cargo nextest run --exact {ids}")),
+        (BY_REGEX, Some("bun test -t {ids_regex}")),
+        (BY_FLAG, Some("dotnet test {ids_each:--filter-method}")),
+    ];
+    narrow_store(&root, &gates, one_row(), vec![], vec![]);
+    let ids: &[&str] = &["a::b", "c > d.e"];
+    seed_gate_runs(
+        &root,
+        vec![gate_run(
+            0,
+            1,
+            false,
+            &[
+                (BY_IDS, "fail", ids),
+                (BY_REGEX, "fail", ids),
+                (BY_FLAG, "timeout", ids),
+            ],
+        )],
+    );
+
+    let out = narrow_list(&root, 0);
+
+    assert_eq!(
+        out["commands"],
+        json!([
+            {
+                "command": "cargo nextest run --exact 'a::b' 'c > d.e'",
+                "source": "gate",
+                "narrows": BY_IDS,
+                "rerun": "cargo nextest run --exact {ids}",
+            },
+            {
+                "command": r"bun test -t 'a::b|c d\.e'",
+                "source": "gate",
+                "narrows": BY_REGEX,
+                "rerun": "bun test -t {ids_regex}",
+            },
+            {
+                "command": "dotnet test --filter-method 'a::b' --filter-method 'c > d.e'",
+                "source": "gate",
+                "narrows": BY_FLAG,
+                "rerun": "dotnet test {ids_each:--filter-method}",
+            },
+        ]),
+        "{out}"
+    );
+}
+
+#[test]
+fn narrow_runs_a_command_whole_without_a_template_ids_or_with_a_quote() {
+    let (_dir, root) = sandbox();
+    let gates = [
+        ("make check", None),
+        (BY_IDS, Some("cargo nextest run --exact {ids}")),
+        (BY_REGEX, Some("bun test -t {ids_regex}")),
+        (BY_FLAG, Some("dotnet test {ids_each:--filter-method}")),
+    ];
+    narrow_store(&root, &gates, one_row(), vec![], vec![]);
+    seed_gate_runs(
+        &root,
+        vec![gate_run(
+            0,
+            1,
+            false,
+            &[
+                ("make check", "fail", &["t1"]),
+                (BY_IDS, "fail", &[]),
+                (BY_REGEX, "fail", &["a", "it's"]),
+                (BY_FLAG, "pass", &[]),
+            ],
+        )],
+    );
+
+    let out = narrow_list(&root, 0);
+
+    let commands: Vec<(&str, &str)> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            (
+                entry["command"].as_str().unwrap(),
+                entry["narrows"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        commands,
+        [
+            ("make check", "make check"),
+            (BY_IDS, BY_IDS),
+            (BY_REGEX, BY_REGEX),
+        ],
+        "each runs whole, and a passing command is left out: {out}"
+    );
+}
+
+#[test]
+fn narrow_includes_the_gate_owned_checks_of_the_rounds_fix_rows_only() {
+    let (_dir, root) = sandbox();
+    let items: Vec<Value> = (1..=6)
+        .map(|id| row(id, "done", MILESTONE, &[], &[]))
+        .collect();
+    let mut specs: Vec<Value> = (1..=6)
+        .map(|id| accept_spec(id, vec![accept(&format!("check {id}"), true, None)]))
+        .collect();
+    specs[1]["accept"].as_array_mut().unwrap().push(accept(
+        "grep -q two src/two.rs",
+        false,
+        Some(("worker", "")),
+    ));
+    let after = "2026-11-20T11:00:00Z";
+    let changes = vec![
+        added(1, "", "2026-11-19T10:00:00Z"),
+        added(
+            2,
+            &format!("gate {MILESTONE} round 1: {SUITE} failed"),
+            after,
+        ),
+        added(3, &format!("base {MILESTONE}: fails at base"), after),
+        added(
+            4,
+            &format!("base {MILESTONE}: an earlier base fix"),
+            "2026-11-20T09:00:00Z",
+        ),
+        added(
+            5,
+            &format!("gate {MILESTONE} round 0: an older round"),
+            after,
+        ),
+        added(
+            6,
+            &format!("gate {MILESTONE} round 2: a later round"),
+            after,
+        ),
+    ];
+    narrow_store(&root, &[(SUITE, None), (LINT, None)], items, specs, changes);
+    seed_gate_runs(
+        &root,
+        vec![gate_run(
+            0,
+            1,
+            false,
+            &[(SUITE, "fail", &["a"]), (LINT, "pass", &[])],
+        )],
+    );
+
+    let out = narrow_list(&root, 0);
+
+    assert_eq!(
+        out["commands"],
+        json!([
+            { "command": SUITE, "source": "gate", "narrows": SUITE },
+            { "command": "check 2", "source": "accept:2:0", "narrows": "check 2" },
+            { "command": "check 3", "source": "accept:3:0", "narrows": "check 3" },
+        ]),
+        "round 1's fix rows and the base fix added after the run, nothing earlier or later: {out}"
+    );
+}
+
+#[test]
+fn narrow_maps_a_narrowed_command_back_to_its_template() {
+    let (_dir, root) = sandbox();
+    let template = "cargo nextest run --exact {ids}";
+    let narrowed = "cargo nextest run --exact 'a' 'b'";
+    let items: Vec<Value> = (1..=3)
+        .map(|id| row(id, "done", MILESTONE, &[], &[]))
+        .collect();
+    let specs: Vec<Value> = (1..=3)
+        .map(|id| accept_spec(id, vec![accept(&format!("check {id}"), true, None)]))
+        .collect();
+    let changes = vec![
+        added(
+            2,
+            &format!("gate {MILESTONE} round 1: first"),
+            "2026-11-20T11:00:00Z",
+        ),
+        added(
+            3,
+            &format!("gate {MILESTONE} round 2: second"),
+            "2026-11-20T12:00:00Z",
+        ),
+    ];
+    narrow_store(
+        &root,
+        &[(BY_IDS, Some(template)), (LINT, None)],
+        items,
+        specs,
+        changes,
+    );
+    seed_gate_runs(
+        &root,
+        vec![
+            gate_run(
+                0,
+                1,
+                false,
+                &[(BY_IDS, "fail", &["a", "b"]), (LINT, "pass", &[])],
+            ),
+            gate_run(
+                1,
+                1,
+                true,
+                &[(narrowed, "fail", &["b"]), ("check 2", "pass", &[])],
+            ),
+        ],
+    );
+
+    assert_eq!(
+        narrow_list(&root, 0)["commands"][0]["command"],
+        json!(narrowed)
+    );
+
+    let out = narrow_list(&root, 1);
+
+    assert_eq!(
+        out["commands"],
+        json!([
+            {
+                "command": "cargo nextest run --exact 'b'",
+                "source": "gate",
+                "narrows": BY_IDS,
+                "rerun": template,
+            },
+            { "command": "check 3", "source": "accept:3:0", "narrows": "check 3" },
+        ]),
+        "{out}"
+    );
+}
+
+#[test]
+fn narrow_and_after_round_conflict() {
+    let (_dir, root) = sandbox();
+    narrow_store(&root, &[(SUITE, None)], one_row(), vec![], vec![]);
+
+    let assert = cli(&root)
+        .args(["plan", "emit", "gate-list", "--slug", TASKS_SLUG])
+        .args([
+            "--milestone",
+            MILESTONE,
+            "--narrow",
+            "0",
+            "--after-round",
+            "0",
+        ])
+        .assert()
+        .failure();
+
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    assert!(stderr.contains("--after-round"), "{stderr}");
+}
+
+#[test]
+fn narrow_without_a_recorded_run_is_refused() {
+    let (_dir, root) = sandbox();
+    narrow_store(&root, &[(SUITE, None)], one_row(), vec![], vec![]);
+
+    let assert = cli(&root)
+        .args(["--error-format", "json"])
+        .args(["plan", "emit", "gate-list", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--narrow", "0"])
+        .assert()
+        .failure();
+
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    assert_eq!(parse_json_error_envelope(&stderr)["kind"], "validation");
+}
+
+/// One recorded attempt of `task` in `run_id`: each check as `(command, result)`.
+fn attempt(task: u32, run_id: &str, summary: &str, checks: &[(&str, &str)]) -> toml::Value {
+    let mut entry = toml::map::Map::new();
+    entry.insert("task".into(), i64::from(task).into());
+    entry.insert("run_id".into(), run_id.into());
+    entry.insert("milestone".into(), MILESTONE.into());
+    entry.insert("status".into(), "done".into());
+    entry.insert("summary".into(), summary.into());
+    entry.insert("block".into(), "present".into());
+    let checks: Vec<toml::Value> = checks
+        .iter()
+        .map(|(command, result)| {
+            let mut check = toml::map::Map::new();
+            check.insert("command".into(), (*command).into());
+            check.insert("result".into(), (*result).into());
+            toml::Value::Table(check)
+        })
+        .collect();
+    entry.insert("checks".into(), toml::Value::Array(checks));
+    toml::Value::Table(entry)
+}
+
+/// Seeds rows 1 to 3 in the milestone and row 4 in the other one, with a plan
+/// store holding `attempts`.
+fn seed_attempts(root: &Path, attempts: Vec<toml::Value>) {
+    let items = vec![
+        row(1, "done", MILESTONE, &[], &["a.rs"]),
+        row(2, "done", MILESTONE, &[], &["b.rs"]),
+        row(3, "pending", MILESTONE, &[], &["c.rs"]),
+        row(4, "done", OTHER, &[], &["d.rs"]),
+    ];
+    seed_tasks(root, &store(items, vec![], json!({})));
+    let mut doc = toml::map::Map::new();
+    doc.insert("schema_version".into(), toml::Value::Integer(8));
+    doc.insert("attempt".into(), toml::Value::Array(attempts));
+    fs::write(plan_path(root), toml::to_string(&doc).unwrap()).unwrap();
+}
+
+fn commit_notes(root: &Path) -> Vec<Value> {
+    let out = stdout_json(
+        &cli(root)
+            .args(["--error-format", "json"])
+            .args(["plan", "emit", "commit-notes", "--slug", TASKS_SLUG])
+            .args(["--milestone", MILESTONE])
+            .assert()
+            .success(),
+    );
+    out["tasks"].as_array().expect("a tasks array").clone()
+}
+
+fn notes_attempts() -> Vec<toml::Value> {
+    vec![
+        attempt(1, "run-1", "First try.", &[(SUITE, "not-run")]),
+        attempt(4, "run-1", "Elsewhere.", &[(SUITE, "not-run")]),
+        attempt(
+            1,
+            "run-2",
+            "Second try.",
+            &[(LINT, "pass"), (SUITE, "not-run"), ("bun test", "fail")],
+        ),
+        attempt(2, "run-1", "Clean.", &[(LINT, "pass"), (SUITE, "pass")]),
+    ]
+}
+
+#[test]
+fn commit_notes_list_the_newest_attempts_not_run_checks() {
+    let (_dir, root) = sandbox();
+    seed_attempts(&root, notes_attempts());
+
+    let tasks = commit_notes(&root);
+
+    let ids: Vec<u64> = tasks
+        .iter()
+        .map(|task| task["id"].as_u64().unwrap())
+        .collect();
+    assert_eq!(ids, vec![1, 2, 3], "{tasks:?}");
+    assert_eq!(
+        tasks[0],
+        json!({
+            "id": 1,
+            "title": "Row 1",
+            "summary": "Second try.",
+            "not_run": [SUITE],
+        })
+    );
+}
+
+#[test]
+fn commit_notes_list_an_empty_not_run_when_every_check_ran() {
+    let (_dir, root) = sandbox();
+    seed_attempts(&root, notes_attempts());
+
+    let tasks = commit_notes(&root);
+
+    assert_eq!(tasks[1]["summary"], json!("Clean."), "{tasks:?}");
+    assert_eq!(tasks[1]["not_run"], json!([]), "{tasks:?}");
+}
+
+#[test]
+fn commit_notes_give_a_row_with_no_attempt_an_empty_summary() {
+    let (_dir, root) = sandbox();
+    seed_attempts(&root, notes_attempts());
+
+    let tasks = commit_notes(&root);
+
+    assert_eq!(
+        tasks[2],
+        json!({ "id": 3, "title": "Row 3", "summary": "", "not_run": [] })
+    );
+}
+
+#[test]
+fn commit_notes_without_a_plan_store_list_every_row_empty() {
+    let (_dir, root) = sandbox();
+    seed_attempts(&root, vec![]);
+    fs::remove_file(plan_path(&root)).unwrap();
+
+    let tasks = commit_notes(&root);
+
+    assert_eq!(tasks.len(), 3, "{tasks:?}");
+    assert!(
+        tasks
+            .iter()
+            .all(|task| task["summary"] == json!("") && task["not_run"] == json!([])),
+        "{tasks:?}"
     );
 }
