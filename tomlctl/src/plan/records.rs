@@ -832,7 +832,12 @@ fn is_open_run_of(run: &Run, step: &str) -> bool {
 }
 
 fn finish_outcome(raw: &str) -> Result<RunOutcome> {
-    let vocabulary = [RunOutcome::Ok, RunOutcome::Errors, RunOutcome::Stopped];
+    let vocabulary = [
+        RunOutcome::Ok,
+        RunOutcome::Errors,
+        RunOutcome::Stopped,
+        RunOutcome::Failed,
+    ];
     RunOutcome::parse(raw)
         .filter(|outcome| vocabulary.contains(outcome))
         .ok_or_else(|| {

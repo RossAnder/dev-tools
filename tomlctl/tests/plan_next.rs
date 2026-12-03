@@ -369,6 +369,21 @@ fn visual_run(run_id: &str, started: &str, finished: &str) -> Value {
 }
 
 #[test]
+fn a_visual_run_that_finished_failed_gives_visual_not_commit() {
+    let flow = Flow::new();
+    let mut doc = tasks(vec![row(1, "done")], json!({}));
+    doc["milestones"][0]["ui_states"] = json!(["empty"]);
+    flow.tasks(&doc);
+    let mut failed = visual_run("wf-2", "2026-11-06T12:10:00Z", "2026-11-06T12:40:00Z");
+    failed["outcome"] = json!("failed");
+    flow.plan(&approved(json!({
+        "gate_round": [gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z")],
+        "run": [failed],
+    })));
+    assert_step(&flow.next(), "visual", None);
+}
+
+#[test]
 fn a_done_visual_fix_round_gives_visual_then_one_closing_gate() {
     let flow = Flow::new();
     let mut doc = tasks(

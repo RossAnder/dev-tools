@@ -249,14 +249,14 @@ does not read then stores none, and the run is recorded all the same.
 Closes the newest unfinished, unskipped run of the step. With none open it is refused.
 
 ```bash
-tomlctl plan run finish --slug <slug> --step <step> [--run-id <id>] [--outcome ok|errors|stopped]
+tomlctl plan run finish --slug <slug> --step <step> [--run-id <id>] [--outcome ok|errors|stopped|failed]
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--step` | name | The flow step that ran. | required |
 | `--run-id` | id | The run id, when learned after launch. Replaces the stored one. | keeps the stored value |
-| `--outcome` | `ok`, `errors` or `stopped` | How the run ended. Anything else, `abandoned` included, is `kind=validation`. | `ok` |
+| `--outcome` | `ok`, `errors`, `stopped` or `failed` | How the run ended. `failed` means the run returned but its step did not pass, and `plan next` counts it as no pass. Anything else, `abandoned` included, is `kind=validation`. | `ok` |
 
 Prints `{"ok":true}`.
 

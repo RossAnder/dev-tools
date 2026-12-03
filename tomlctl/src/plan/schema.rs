@@ -158,12 +158,14 @@ vocabulary!(
 );
 
 vocabulary!(
-    /// How a run closed. `plan run finish` writes the first three and
-    /// `plan run abandon` the last.
+    /// How a run closed. `plan run finish` writes all but `abandoned`, which
+    /// `plan run abandon` writes. `failed` means the run returned but its step
+    /// did not pass, so only `ok` counts as a pass.
     RunOutcome {
         Ok => "ok",
         Errors => "errors",
         Stopped => "stopped",
+        Failed => "failed",
         Abandoned => "abandoned",
     }
 );

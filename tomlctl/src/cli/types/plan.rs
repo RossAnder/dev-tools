@@ -420,7 +420,7 @@ pub(crate) struct PlanRunFinishArgs {
         long = "outcome",
         value_name = "OUTCOME",
         default_value = "ok",
-        help = "ok|errors|stopped"
+        help = "ok|errors|stopped|failed"
     )]
     pub(crate) outcome: String,
     #[command(flatten)]

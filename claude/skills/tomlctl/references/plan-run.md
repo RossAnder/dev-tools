@@ -190,7 +190,7 @@ Prints `{"ok":true,"milestone":"A","entries":2,"recorded":[…],"replaced":false
 
 ## `plan run visual`
 
-Records the user's acceptance of a failed visual round as one `[[visual_accept]]`, keyed on (`milestone`, `round`); it writes no other part of `plan.toml`, and a second call for the same milestone and round replaces that record. `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit). The verb cannot know which states failed and does not check it. A store holding an acceptance is stamped `6` (see [plan-store.md](plan-store.md)).
+Records the user's acceptance of a failed visual round as one `[[visual_accept]]`, keyed on (`milestone`, `round`); it writes no other part of `plan.toml`, and a second call for the same milestone and round replaces that record. `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit). The verb cannot know which states failed and does not check it. It changes no run: the round's own `visual:<id>` run still finishes `failed` through [`plan run finish`](plan.md#plan-run-finish). A store holding an acceptance is stamped `6` (see [plan-store.md](plan-store.md)).
 
 ```bash
 tomlctl plan run visual --slug <slug> --milestone <id> --round <n> --accept --json @<path>

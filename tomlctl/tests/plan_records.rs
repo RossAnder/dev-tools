@@ -821,7 +821,7 @@ fn finish_records_its_outcome_defaulting_to_ok() {
     plan(&root, &["run", "finish", "--step", "a"]).success();
     assert_eq!(run_row(&root, 0)["outcome"].as_str(), Some("ok"));
 
-    for outcome in ["errors", "stopped"] {
+    for outcome in ["errors", "stopped", "failed"] {
         start_run(&root, outcome);
         plan(
             &root,
@@ -831,6 +831,7 @@ fn finish_records_its_outcome_defaulting_to_ok() {
     }
     assert_eq!(run_row(&root, 1)["outcome"].as_str(), Some("errors"));
     assert_eq!(run_row(&root, 2)["outcome"].as_str(), Some("stopped"));
+    assert_eq!(run_row(&root, 3)["outcome"].as_str(), Some("failed"));
 }
 
 #[test]
