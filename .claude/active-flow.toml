@@ -1088,3 +1088,10 @@ last_used = "2026-12-02T14:02:02.2281572Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "v2-run-loop"
+last_used = "2026-12-03T10:03:16.0822447Z"
+
+[active.binding]
+branch = "main"

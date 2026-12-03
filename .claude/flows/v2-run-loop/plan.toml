@@ -1,4 +1,4 @@
-schema_version = 4
+schema_version = 7
 last_updated = 2026-12-03
 
 [binding]
@@ -908,6 +908,15 @@ tasks = [
 ]
 provides = ""
 consumes = ""
+
+[[approval]]
+commit = "88a9ebd8a99468432336236200ccd12faba00660"
+at = 2026-12-03T10:03:16Z
+brief_sha256 = "040d7a4df2ae4d8753ffb7f2f6a920ec8db8e07ae33e4ef9db37dc601cfe0664"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive: one re-check ran; delta is its own triage edits"
 
 [[run]]
 step = "investigate"
