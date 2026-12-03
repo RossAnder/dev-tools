@@ -123,6 +123,11 @@ ref = "record-before-and-after-procedure-counts-per-run-path"
 file = "docs/flows/v2-run-loop/design/context-counts.md"
 note = "(new)"
 
+[[file_notes]]
+ref = "record-the-users-apply-picks-at-triage"
+file = "tomlctl/src/review/run_show.rs"
+note = "review run show prints the run's apply_picks"
+
 [[specs]]
 ref = "move-the-gate-code-into-a-plan-gate-module"
 outcome = "The gate list, carry, owed-command and record code lives in tomlctl/src/plan/gate/, and every existing gate test passes unchanged."
@@ -164,7 +169,7 @@ check = "grep -q 'fn owed_commands' tomlctl/src/plan/emit.rs && grep -q 'fn whit
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -174,7 +179,7 @@ check = "grep -q 'mod tests' tomlctl/src/plan/run_gate.rs && grep -q 'mod tests'
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -206,7 +211,7 @@ check = "grep -q 'struct GateProbe' tomlctl/src/tasks/schema.rs && grep -q 'gate
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -293,7 +298,7 @@ check = "! grep -q 'scope' tomlctl/src/plan/schema.rs || ! grep -n 'struct GateR
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -326,7 +331,7 @@ check = "! test -e tomlctl/src/gate"
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -360,7 +365,7 @@ check = "grep -q 'windows-sys' tomlctl/Cargo.toml"
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -392,7 +397,7 @@ check = "! grep -q 'digest' tomlctl/src/review/apply.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -424,7 +429,7 @@ check = "grep -q 'converted_to' tomlctl/src/review/triage.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -473,7 +478,7 @@ check = "grep -q 'struct PathItem' tomlctl/src/plan/schema_request.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -502,7 +507,7 @@ check = "grep -q 'fn ignored_entries' tomlctl/src/plan/run_report.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -617,7 +622,7 @@ check = "grep -q 'clipped' claude/skills/ui-capture/scripts/geometry-probe.js"
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -655,7 +660,7 @@ check = """grep -q "could not size the probe's viewport" claude/skills/ui-captur
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -698,7 +703,7 @@ check = "grep -q './lumina-story-blocks' claude/plugins/.claude-plugin/marketpla
 at = "base"
 
 [specs.premises.probe]
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 neg_rc = 0
 verdict = "holds"
 
@@ -1537,6 +1542,73 @@ at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
 neg_rc = 2
 verdict = "healthy"
 
+[[specs]]
+ref = "register-the-gate-subcommand-and-document-request-writes-and-plan-next"
+outcome = "`tomlctl capabilities` lists `gate` under `subcommands`, plan-store.md documents the [[request.writes]] item keys, and plan.md's contents and intro name `plan next`."
+constraints = [
+    "Change no behaviour beyond adding `gate` to SUBCOMMANDS",
+    "plan-store.md's [[request.writes]] keys (path, from, ruling, by, reason) match what plan-request.md already documents",
+    "plan.md points at plan-engine.md for `plan next` rather than restating its table",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "SUBCOMMANDS lists gate"
+check = """grep -q '^    "gate",$' tomlctl/src/cli/types/mod.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "plan-store.md documents the request writes items"
+check = "grep -q 'request.writes' claude/skills/tomlctl/references/plan-store.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "plan.md names plan next"
+check = "grep -q 'plan next' claude/skills/tomlctl/references/plan.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the capabilities tests still pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^capabilities::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "give-the-gate-verbs-the-write-envelopes-lenient-output-shaping"
+outcome = "A shaping failure on the report of gate run, gate reap, gate base add or gate base remove prints the unshaped report, warns on stderr and exits 0, as every write verb does, and gate run leaves the same files whether or not its output shaping fails."
+constraints = [
+    "Keep each gate verb's report keys as they are",
+    "Keep the gate cases in output_options.rs marked as writes; fix the verbs, not the test's expectation, unless the snapshot difference comes from a value the test should mask (such as a duration or a timestamp in the run directory), in which case mask it the way snapshot() already masks the gate job name hash",
+]
+premises = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The output-options core case group passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -j 1 -- --exact 'output_options::every_case_honours_the_output_options::core'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Print the gate reports through the lenient compact emitter write verbs use (print_json_compact in output.rs) rather than the strict read emitter"
+binding = "suggested"
+detail = "output.rs documents compact_lenient as the emitter that carries write envelopes and turns a shaping failure into a warning"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -1562,25 +1634,25 @@ ui = false
 gate = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
 probe = """bash -c 'test -x "${UI_CAPTURE_BROWSER:-/c/Program Files/Google/Chrome/Application/chrome.exe}" || command -v chrome || command -v msedge'"""
 verdict = "holds"
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 
 [[milestones.gate_probes]]
 gate = "claude plugin test claude/plugins/question-guard"
 probe = "claude plugin test --help"
 verdict = "holds"
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 
 [[milestones.gate_probes]]
 gate = "cargo install --path tomlctl"
 probe = "cargo install --help"
 verdict = "holds"
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 
 [[milestones.gate_probes]]
 gate = "cargo install --path glimpse"
 probe = "cargo install --help"
 verdict = "holds"
-at = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+at = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 
 [[milestones]]
 id = "B"
@@ -1617,12 +1689,66 @@ defer_reason = ""
 after = ["B"]
 ui = false
 
+[[changes]]
+at = 2026-12-03T11:08:13Z
+ref = "store-and-set-gate-metadata-on-milestones"
+field = "files"
+old = '["tomlctl/src/tasks/schema.rs","tomlctl/src/tasks/milestones.rs","tomlctl/src/plan/milestone.rs","tomlctl/src/cli/types/plan.rs","tomlctl/tests/plan_milestone.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/tasks-store.md"]'
+new = '["tomlctl/src/tasks/schema.rs","tomlctl/src/tasks/milestones.rs","tomlctl/src/plan/milestone.rs","tomlctl/src/cli/types/plan.rs","tomlctl/tests/plan_milestone.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/tasks-store.md","tomlctl/src/plan/lane.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q1: lane.rs's test helper builds a MilestoneSpec by struct literal and needs the four new gate-metadata fields set empty"
+
+[[changes]]
+at = 2026-12-03T11:08:13Z
+ref = "record-the-users-apply-picks-at-triage"
+field = "files"
+old = '["tomlctl/src/review/triage.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/fields.rs","tomlctl/tests/review_triage.rs","claude/skills/tomlctl/references/review-dispositions.md","claude/skills/tomlctl/references/review-runs.md","claude/skills/tomlctl/references/review.md"]'
+new = '["tomlctl/src/review/triage.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/fields.rs","tomlctl/tests/review_triage.rs","claude/skills/tomlctl/references/review-dispositions.md","claude/skills/tomlctl/references/review-runs.md","claude/skills/tomlctl/references/review.md","tomlctl/src/review/run_show.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q3: review run show is built in run_show.rs, not runs.rs; granted amend Q3: add tomlctl/src/review/run_show.rs, since runs.rs holds only run list"
+
+[[changes]]
+at = 2026-12-03T11:08:13Z
+ref = "record-the-users-apply-picks-at-triage"
+field = "file_notes"
+old = "{}"
+new = """{"tomlctl/src/review/run_show.rs":"review run show prints the run's apply_picks"}"""
+actor = "orchestrator"
+reason = "granted scope Q3: review run show is built in run_show.rs, not runs.rs; granted amend Q3: add tomlctl/src/review/run_show.rs, since runs.rs holds only run list"
+
+[[changes]]
+at = 2026-12-03T11:08:13Z
+ref = "carry-protected-writes-on-a-plan-request"
+field = "files"
+old = '["tomlctl/src/plan/request.rs","tomlctl/src/plan/schema_request.rs","tomlctl/src/plan/schema.rs","tomlctl/src/plan/holders.rs","tomlctl/tests/plan_request.rs","claude/skills/tomlctl/references/plan-request.md"]'
+new = '["tomlctl/src/plan/request.rs","tomlctl/src/plan/schema_request.rs","tomlctl/src/plan/schema.rs","tomlctl/src/plan/holders.rs","tomlctl/tests/plan_request.rs","claude/skills/tomlctl/references/plan-request.md","tomlctl/src/plan/lane.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q2: lane.rs's test helper granted_request builds a Request literal that needs the new writes field"
+
+[[changes]]
+at = 2026-12-03T11:08:38Z
+ref = "register-the-gate-subcommand-and-document-request-writes-and-plan-next"
+field = "*"
+old = ""
+new = "Register the gate subcommand and document request writes and plan next"
+actor = "orchestrator"
+reason = "drain A round 1: task 5's note reports SUBCOMMANDS in cli/types/mod.rs omits the new `gate` subcommand, so `tomlctl capabilities` leaves it out of `subcommands`; task 10's note reports plan-store.md lists [[request]] keys without the new [[request.writes]] items; task 13's note reports plan.md's contents and intro do not name the new `plan next` leaf"
+
+[[changes]]
+at = 2026-12-03T11:41:44Z
+ref = "give-the-gate-verbs-the-write-envelopes-lenient-output-shaping"
+field = "*"
+old = ""
+new = "Give the gate verbs the write envelope's lenient output shaping"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails output_options::every_case_honours_the_output_options::core: gate reap, gate base add, gate base remove and gate run exit 1 on a failed --get where a write must print the unshaped report, warn and exit 0; and gate run under a failed --get leaves different files than the plain run"
+
 [[items]]
 id = 1
 ref = "move-the-gate-code-into-a-plan-gate-module"
 title = "Move the gate code into a plan gate module"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1641,15 +1767,15 @@ deps_note = ""
 action = "Create tomlctl/src/plan/gate/ with mod.rs, list.rs, record.rs and blocks.rs exactly as design/gate.md#module-layout lays out, moving gate_sets, whitespace_round, split_carried and owed_commands out of emit.rs, run_gate.rs whole into gate/record.rs and gate_blocks.rs whole into gate/blocks.rs, and switch every caller. Behaviour and output do not change."
 detail = "This is a move-only refactor; later tasks add to these files. Delete run_gate.rs and gate_blocks.rs once their contents live in gate/record.rs and gate/blocks.rs, with their #[cfg(test)] modules moved with them. emit.rs keeps the gate-list leaf and calls crate::plan::gate::list. The callers to switch are plan/mod.rs (the mod lines), plan/dispatch.rs (the use list and PlanRunOp::Gate arm calling run_gate::run) and emit.rs (use super::run_gate::whitespace_digest); a sweep at planning time found no other. Run `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::/) | test(/^plan_run_records::/) | test(/plan::gate::/)'` once, alone in the pool, to confirm nothing moved behaviour."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 2
 ref = "store-and-set-gate-metadata-on-milestones"
 title = "Store and set gate metadata on milestones"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1662,6 +1788,7 @@ files = [
     "tomlctl/tests/plan_milestone.rs",
     "claude/skills/tomlctl/references/plan.md",
     "claude/skills/tomlctl/references/tasks-store.md",
+    "tomlctl/src/plan/lane.rs",
 ]
 needs = []
 coupling = []
@@ -1669,15 +1796,15 @@ deps_note = ""
 action = "Add gate_reruns, gate_locks, base_links and base_copies to a milestone row and the flags --gate-rerun, --gate-lock, --base-link and --base-copy to plan milestone add and update, as design/gate.md#milestone-gate-metadata specifies, mirroring how gate_probes and --gate-probe are stored, parsed, validated and written."
 detail = "Follow GateProbe end to end: the struct in tasks/schema.rs, the parse in the milestone table reader, the writer that emits a field only when non-empty, the flag parse of `<gate> :: <value>` in plan/milestone.rs, and the update merge. A --gate-rerun or --gate-lock naming a gate the milestone does not have is refused with the same message shape --gate-probe uses. Stamp the store one schema_version above today's highest through a new holds_v6_keys predicate beside holds_v5_keys, true when any milestone holds one of the four fields, as design/gate.md#milestone-gate-metadata says; raise SCHEMA_VERSION accordingly and keep every lower stamp as it is. Document the four flags in references/plan.md under plan milestone add/update, and the four fields and the new version in references/tasks-store.md beside gate_probes. Tests go in tests/plan_milestone.rs with names starting gate_meta_: add each flag, update replaces, an unknown gate is refused, a store holding a field is stamped the new version, an old row without the fields reads and writes back unchanged with its old stamp."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 3
 ref = "check-and-emit-milestone-gate-metadata"
 title = "Check and emit milestone gate metadata"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1701,15 +1828,15 @@ deps_note = ""
 action = "Make plan emit gate-list copy each stored rerun and lock onto the command entry it names and print base: {links, copies} when either is non-empty, and add the plan check class plan/gate-meta-unknown for a rerun or lock whose gate the milestone no longer has, as design/gate.md#milestone-gate-metadata specifies."
 detail = "The class must be a string literal on its class: field (not a const), with a row in references/plan.md's check classes table. Document the new gate-list keys in references/plan-engine.md under plan emit gate-list. Tests: tests/plan_emit.rs names starting gate_meta_ (rerun and lock copied, base printed, absent when empty); tests/plan_check.rs a test starting gate_meta_unknown_. After editing claude/**/*.md and adding the class, run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 4
 ref = "gate-fix-rounds-on-a-narrow-list"
 title = "Gate fix rounds on a narrow list"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1731,15 +1858,15 @@ deps_note = ""
 action = "Add plan emit gate-list --narrow <n>, plan run gate --narrow and GateRound.scope, so a fix round gates and records only the failed commands' reruns and the fix rows' gate-owned checks, and fix owed_commands so round 1 reads its carry from round 0, all as design/gate.md#narrow-rounds specifies."
 detail = """The narrow list is built once in gate/list.rs and used by both the emitter and the recorder's completeness check. Fill rerun templates with the three placeholders design/gate.md#milestone-gate-metadata names ({ids}, {ids_regex}, {ids_each:<flag>}). Select the round's fix rows from the task store's [[changes]] add entries exactly as design/gate.md#narrow-rounds says (for --narrow <n> the reason prefix `gate <milestone> round <n+1>: `, the rows minted from round <n>'s failure, plus `base <milestone>: ` rows added after round <n>'s latest run). Each narrow entry carries narrows: the full command. scope is written only as "narrow"; an absent scope reads as full; a plan.toml holding a narrow run is stamped one schema_version above today's highest through write_version. Find every tomlctl reader that decides whether a milestone's gate passed (grep GateOutcome and latest_run across tomlctl/src, glimpse excluded) and make it read only full-scope runs; list each one in the run note. --narrow and --after-round conflict in clap. Document the flag and keys in references/plan-engine.md and references/plan-run.md, and scope and the version in references/plan-store.md. Tests: tests/plan_emit.rs names starting narrow_ (each placeholder filled with quoted ids; a command with no template, no ids or a quote in an id runs whole; gate-round and base fix rows' gate-owned checks included, earlier rows excluded, and --narrow 0 selecting the rows reasoned `round 1: ` and not those reasoned `round 0: ` or `round 2: `); tests/plan_run_records.rs names starting narrow_ (narrow record accepted, extra or missing command refused, a passing narrow run does not pass the gate, round 1 carry from round 0, the store stamp)."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 5
 ref = "add-the-tomlctl-gate-group-with-gate-base"
 title = "Add the tomlctl gate group with gate base"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1761,15 +1888,15 @@ deps_note = ""
 action = "Create the slug-free top-level tomlctl gate group in tomlctl/src/gate/ with the gate base add and gate base remove leaves, exactly as design/gate.md#the-gate-family and #gate-base specify, registered in lib.rs, cli/types/cmd.rs and cli/dispatch.rs."
 detail = "Put the leaves' dispatch in tomlctl/src/gate/mod.rs as `pub(crate) fn dispatch(op: GateOp) -> Result<()>`, and make the Cmd::Gate arm in cli/dispatch.rs one call to crate::gate::dispatch(op), the way Cmd::Plan and Cmd::Review delegate, so a later leaf touches only cli/types/cmd.rs and gate/. add runs git with -c core.autocrlf=false -c core.longpaths=true worktree add --detach; links are junctions on Windows (cmd /c mklink /J) and symlinks on POSIX. remove records nothing from add: it walks <dir> without following links and deletes each symlink or junction it meets as a link (on Windows fs::remove_dir on the link path, never remove_dir_all), then git worktree remove --force and git worktree prune, then deletes <dir> if anything is left; removing an absent tree succeeds. Never walk ignored paths of the main tree. Write claude/skills/tomlctl/references/gate.md with both leaves' flag tables and output, and add one bullet for it under References in claude/skills/tomlctl/SKILL.md. Integration tests in a new tomlctl/tests/gate_base.rs registered in tests/it.rs, names starting gate_base::: a link resolves to the main tree's directory, a copy lands, a missing path is reported, checkout keeps LF on a repo whose config sets autocrlf=true, remove leaves no worktree and does not delete the linked directory's contents, remove also clears a link add did not make and leaves no <dir>, remove twice succeeds; on Windows, a tracked file whose path inside the tree exceeds 260 characters is checked out by add and removed by remove, leaving no worktree registered or on disk. Add the two leaves' cases to tests/output_options.rs. Run the dispatch tests after editing the skill docs."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 6
 ref = "add-gate-reap"
 title = "Add gate reap"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1789,15 +1916,15 @@ deps_note = ""
 action = "Add tomlctl gate run, which launches each gate command inside a named Windows Job Object (a new POSIX session elsewhere), enforces its timeout and writes its pid and exit files, and tomlctl gate reap, which terminates the job (or signals the session, gracefully then by force) for every pid file without an exit or reaped file and removes each declared lock whose recorded holder pid is dead, as design/gate.md#gate-run and #gate-reap specify."
 detail = """Add the windows-sys features Win32_System_JobObjects (and any Threading or Security items the job calls need) to the existing Windows dependency in tomlctl/Cargo.toml; add no crate. gate run: name the job tomlctl-gate-<first 16 hex of sha256 of the canonical run dir>-<id>, set JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, create the child CREATE_SUSPENDED, assign, resume, wait with the timeout, write <id>.pid (own pid, then the job name or session id) before resuming and <id>.exit after; exit with the child's code, or 124 after ending the job on timeout. gate reap: OpenJobObject by name and TerminateJobObject; on POSIX SIGTERM the session, wait --grace-ms, SIGKILL; write <id>.reaped after ending; skip pid files with an .exit or .reaped beside them; remove a --lock only when its first integer is a pid that is not running, never when it holds no integer. Document both leaves in references/gate.md. Tests in tomlctl/tests/gate_reap.rs registered in tests/it.rs, names starting gate_reap::: gate run passes the child's exit code and writes both files; a timeout returns 124 and leaves no child running; on Windows, a Git Bash launch `bash -c "ping -n 300 127.0.0.1"` under gate run (skipped when no bash is on PATH) whose native ping is gone after reap, including when the launching bash has already exited; a second reap reads nothing; a declared lock with a dead pid is removed, one with a live pid or no integer kept. Bound every wait so a failure cannot hang the suite. Add both leaves' cases to tests/output_options.rs."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 7
 ref = "refresh-the-plan-digest-when-review-apply-writes-a-record"
 title = "Refresh the plan digest when review apply writes a record"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1816,15 +1943,15 @@ deps_note = ""
 action = "Make review apply set the applying run's plan_digest entry for each record it writes to the hash of the record as written, so a verified apply no longer counts as review delta, as design/verbs.md#review-digest-refresh specifies."
 detail = "At run start runs.rs stores the whole-plan digest from plan::target::plan_digest; the per-record hash (hash_json / digest_of) is private to plan/target.rs. Expose what you need from target.rs as pub(crate) (one function that hashes one record under its digest_key), and after review apply writes a record, set the applying run's plan_digest entry for that key to the new hash. Update the tests in tests/plan_approve.rs that pin the old semantics (around only_a_delta_scoped_recheck_clears_a_hand_edit) to the new rule, keeping what they prove about hand edits. New tests, names starting apply_refreshes_digest_: an applied record leaves review_delta; a hand edit after the apply is listed again; an apply that changes nothing changes no digest. Document the rule in references/review-dispositions.md under review apply."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 8
 ref = "mark-a-converted-finding-for-the-verifier"
 title = "Mark a converted finding for the verifier"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1841,15 +1968,15 @@ deps_note = ""
 action = """Set converted_from = "<advisory id>" on the finding review triage --convert mints, register the field in fields.rs, and show it in the verifier's projection, as design/verbs.md#converted-findings specifies."""
 detail = "Mirror how converted_to is set on the advisory (triage.rs around the converted_to write) and how it is registered in fields.rs, but put converted_from in the verifier column of the field matrix, where converted_to is withheld. Add the field to the field catalogue summary in references/review.md. Tests in tests/review_triage.rs, names starting converted_from_: the minted row carries it; review show --for verifier prints it."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 9
 ref = "record-the-users-apply-picks-at-triage"
 title = "Record the user's apply picks at triage"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1862,6 +1989,7 @@ files = [
     "claude/skills/tomlctl/references/review-dispositions.md",
     "claude/skills/tomlctl/references/review-runs.md",
     "claude/skills/tomlctl/references/review.md",
+    "tomlctl/src/review/run_show.rs",
 ]
 needs = [
     7,
@@ -1872,15 +2000,15 @@ deps_note = ""
 action = "Add --picks as a new mode in review triage's disposition group, which records the positional ids as the user's apply picks (apply_picks) on the run they belong to or on --run, replacing any earlier value and changing no finding's status, and print the field from review run show and review run list, as design/verbs.md#apply-picks specifies."
 detail = "The mode group is the `#[group(required = true, multiple = false)]` in triage.rs; add `picks: bool` to it, and let --run be given with --picks as it is with --convert. Without --run, every picked finding must belong to one run; refuse naming the runs when they span several. A pick must name a finding of that run; refuse an unknown id naming it. Register apply_picks on the Run kind in fields.rs and add it to the field catalogue summary in references/review.md. Document the mode with the other triage modes in references/review-dispositions.md and the field in references/review-runs.md under run show and run list. Tests in tests/review_triage.rs, names starting picks_: picks recorded and no status changed; a second call replaces; --run selects the run; picks spanning runs without --run refused; an unknown id refused; run show prints apply_picks."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 10
 ref = "carry-protected-writes-on-a-plan-request"
 title = "Carry protected writes on a plan request"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1892,6 +2020,7 @@ files = [
     "tomlctl/src/plan/holders.rs",
     "tomlctl/tests/plan_request.rs",
     "claude/skills/tomlctl/references/plan-request.md",
+    "tomlctl/src/plan/lane.rs",
 ]
 needs = [4]
 coupling = []
@@ -1899,15 +2028,15 @@ deps_note = ""
 action = "Let a plan request carry writes = [{ path, from }] items numbered w<n>, validated by plan request add against the path and source rules, and copied by tomlctl when plan request rule grants one, as design/verbs.md#protected-writes-through-a-request specifies."
 detail = "Model the item on PathItem in schema_request.rs, and reuse holders.rs's path checks (forbidden segments, absolute paths) for path. add refuses each case the design lists: a .. or absolute path, a path outside .claude/, a tomlctl-owned store or settings file, a path neither the task's files nor its spec names, and a from outside .implement-v2-runs/<slug>/ or missing. rule copies from to path on a grant, through the repo-root guard tomlctl's other writes use, and reports the copy; a refusal copies nothing. A plan.toml holding a writes item is stamped by the same new schema_version task 4 adds through write_version. Document the payload, item ids, refusals and the copy in references/plan-request.md. Tests in tests/plan_request.rs, names starting writes_: accepted with a staged file in the run directory; refused for each rule; a grant copies the file and a refusal does not; the store stamp."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 11
 ref = "skip-ignored-path-report-lines-when-the-project-tracks-its-flow-stores"
 title = "Skip ignored-path report lines when the project tracks its flow stores"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1923,15 +2052,15 @@ deps_note = ""
 action = "Make plan run report --include ignored build no ignored-path entries when the project's .claude/settings.json has tomlctl.flowStoresTracked = true, as design/verbs.md#flow-store-tracking-once-per-project specifies."
 detail = "Read the key from <repo root>/.claude/settings.json; a missing file or key, or false, keeps today's behaviour. Document the key and its effect in references/plan-run.md under plan run report. Tests in tests/plan_run_records.rs, names starting report_tracked_: true suppresses the ignored entries; absent and false keep them."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 12
 ref = "add-plan-emit-commit-notes"
 title = "Add plan emit commit-notes"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1952,15 +2081,15 @@ deps_note = ""
 action = "Add the plan emit commit-notes leaf, which prints each milestone row's newest attempt summary and its not-run checks, as design/verbs.md#not-run-checks-for-the-commit specifies."
 detail = """Read attempts the way plan run notes records them in plan.toml ([[attempt]] with summary and [[attempt.checks]] result = "not-run"); take the newest attempt per row. A check stores only command and result, so not_run is a list of command strings; why a check did not run stays in the run note and is not printed. Document the leaf, its flags and output in references/plan-engine.md. Tests in tests/plan_emit.rs, names starting commit_notes_: a row with a not-run check lists it; a row with none lists an empty not_run; a row with no attempt has an empty summary. Add the leaf's case to tests/output_options.rs."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 13
 ref = "add-plan-next"
 title = "Add plan next"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1982,15 +2111,15 @@ deps_note = ""
 action = "Add the plan next leaf, which prints settle, milestone and step for an approved or running plan, and plan stage's stage and next for one not yet approved, as design/verbs.md#where-a-run-stands specifies."
 detail = "Compute step with the Step rules table of design/verbs.md#where-a-run-stands, first rule that holds; reuse plan emit schedule's pick and its unstamped and parked states, the open runs plan stage reads, plan request's unapplied requests, gate rounds (scope-aware) and the visual records, and read the flow's review store (reproductions and finding links) only when it exists. Do not print a reference path: the engine maps step to reference. Document the leaf and the step rules in references/plan-engine.md. Tests in a new tomlctl/tests/plan_next.rs registered in tests/it.rs, names starting plan_next::: a draft prints stage and next; an approved plan with no runs gives premises or launch; an open run is listed under settle; a pending row after a finished run (a fix round's relaunch) gives launch; a failed or parked row with no pending row gives drain; a failed full gate gives gate-fix with its round; a failed narrow run gives gate-fix with its round; a passed narrow run gives gate; finding links with no reproduction give reproduce; a reproduction verdict other than gone gives settle; a UI milestone whose full gate passed with no passing visual pass gives visual; all rows done and gated gives commit; unresolved linked findings after commit give reconcile; with no review store, reproduce and reconcile never hold. Add the leaf's case to tests/output_options.rs."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 14
 ref = "register-the-new-capabilities-and-bump-the-version"
 title = "Register the new capabilities and bump the version"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2021,15 +2150,15 @@ deps_note = ""
 action = "Add the capability features gate_metadata, gate_narrow, gate_reap, gate_base, review_apply_digest_refresh, review_converted_from, review_apply_picks, plan_request_writes, report_tracked_stores, plan_emit_commit_notes and plan_next to FEATURES, pin them in tests/capabilities.rs, list them in tomlctl/README.md's sample and feature table and in the tomlctl skill's feature table, and bump tomlctl's minor version with Cargo.lock refreshed."
 detail = "Follow the previous version bump: edit the version in tomlctl/Cargo.toml and run `cargo update -p tomlctl --offline` (or a cargo metadata call that rewrites the lock) from the repo root so Cargo.lock carries the new version; commit nothing. Add one row per feature to the feature table in claude/skills/tomlctl/SKILL.md naming what it enables. Run `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/)'` alone in the pool."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 15
 ref = "clip-geometry-boxes-to-their-scrolling-ancestors"
 title = "Clip geometry boxes to their scrolling ancestors"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2044,15 +2173,15 @@ deps_note = ""
 action = "Carry each element's clip rect (the intersection of its clipping or scrolling ancestors' visible boxes) through the probe's DOM walk, intersect every measured box with it before the overlap check, and drop a box with nothing left; add a scrolled-list fixture page."
 detail = "Today `clipped` is a boolean used only to skip the offscreen check (geometry-probe.js, the walk that sets mine.clipped and the items.push before checkOverlap). Replace it with a rect, keeping the offscreen skip as it is. The fixture is a standalone page with a heading, an overflow:auto list about 120 px tall holding ten rows scrolled to scrollTop 60 by an inline script, and a footer; before the fix render.sh reports overlap between the heading or footer and hidden rows. Do not change render.sh."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 16
 ref = "run-the-geometry-pass-inside-a-fixed-size-iframe"
 title = "Run the geometry pass inside a fixed-size iframe"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2064,15 +2193,15 @@ deps_note = ""
 action = "Make render.sh's --dump-dom geometry pass load a host page holding an iframe of exactly WxH around the probe-injected page, have the child post its JSON to the host with postMessage, and read the result from the host's attribute; remove the viewport widening loop and its die."
 detail = "Measured 2026-12-03 on Chrome 158 headless: an iframe of 320x360 in a 640x480 window gives the child exactly 320x360, and postMessage reaches a file:// parent without --allow-file-access-from-files. Size the window to at least max(W, 500) plus a margin. Keep the screenshot pass top-level as it is. The self-test must still pass. Closes B-7106068f."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 17
 ref = "build-the-question-guard-plugin"
 title = "Build the question-guard plugin"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2087,8 +2216,8 @@ deps_note = ""
 action = "Write a function-hooks plugin at claude/plugins/question-guard whose tool.check hook on AskUserQuestion denies a call breaking the rule decision D6 records, with a one-line fix as the reason, logs denial counts per rule in the plugin's store, and ships its tests; add its entry to the dev-tools-local marketplace."
 detail = """Load the plugin-authoring skill first and follow its types and test kit. Files: .claude-plugin/plugin.json, hooks/hooks.json ({"modules": ["./register.ts"]}), hooks/register.ts, and a *.test.ts the kit runs. Deny when any question has fewer than 2 or more than 4 options, or when an option's label or description asks the user to type: match the phrases "tell me", "type your", "type it" case-insensitively as whole words in a label or description, and "specify" or "describe" only as the label's first word, where they ask the user to do it; a description stating a fact ("the task does not specify a round") never denies; never deny a call for holding several questions. Register with a .catch that denies, since a failed guard fails open. Reason text: one line naming the broken rule and the fix, e.g. "Option 'Say what to change' asks the user to type: drop it and add 'or pick Other and tell me' to the question." Count denials per rule in the plugin store, never failing the hook on a store error. Tests: each rule denies, a conforming four-question call passes, an option whose description reads 'the finding does not specify a round' passes, a five-option call is denied or rejected before the hook (record which in the run note). Add {name: "question-guard", source: "./question-guard"} beside lumina's entry in marketplace.json."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
 
 [[items]]
 id = 18
@@ -2722,3 +2851,57 @@ detail = "Before counts: `git show 2c3bef58:<path> | wc -c`. After counts includ
 acceptance = ""
 agent = ""
 commit = ""
+
+[[items]]
+id = 44
+ref = "register-the-gate-subcommand-and-document-request-writes-and-plan-next"
+title = "Register the gate subcommand and document request writes and plan next"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/cli/types/mod.rs",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan.md",
+]
+needs = [
+    14,
+    4,
+    3,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"
+
+[[items]]
+id = 45
+ref = "give-the-gate-verbs-the-write-envelopes-lenient-output-shaping"
+title = "Give the gate verbs the write envelope's lenient output shaping"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/",
+    "tomlctl/tests/output_options.rs",
+]
+needs = [
+    6,
+    13,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "dbc1207d992d65e5b975c8db4dec1102667b8ebf"

@@ -1,0 +1,56 @@
+   Compiling tomlctl v0.29.0 (C:\Users\rossa\dev\dev-tools\tomlctl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 43s
+────────────
+ Nextest run ID 00b1ad70-b292-4041-b217-edfb7b6aa067 with nextest profile: default
+    Starting 3780 tests across 4 binaries (1 test skipped)
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::backlog
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::items
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::tasks
+        FAIL [  92.988s] (2605/3780) tomlctl::it output_options::every_case_honours_the_output_options::core
+  stdout ───
+
+    running 1 test
+    test output_options::every_case_honours_the_output_options::core has been running for over 60 seconds
+    test output_options::every_case_honours_the_output_options::core ... FAILED
+
+    failures:
+
+    failures:
+        output_options::every_case_honours_the_output_options::core
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1988 filtered out; finished in 92.75s
+
+  stderr ───
+
+    thread 'output_options::every_case_honours_the_output_options::core' (36176) panicked at tomlctl\tests\output_options.rs:2823:5:
+    `gate reap --run-dir gate-run`: a failed --get on a write exited Some(1) with stderr "tomlctl: --get path `definitely_absent_field` matches no field; available fields: reaped, survivors, locks\n"; expected exit 0 and a warning
+
+    `gate base remove --at base-tree`: a failed --get on a write exited Some(1) with stderr "tomlctl: --get path `definitely_absent_field` matches no field; available fields: at, removed\n"; expected exit 0 and a warning
+
+    `gate run --run-dir gate-run --id c1 --timeout-s 60 -- git check-ref-format refs/heads/main`: a failed --get on a write exited Some(1) with stderr "tomlctl: --get path `definitely_absent_field` matches no field; available fields: id, exit, duration_s, timed_out\n"; expected exit 0 and a warning
+
+    `gate run --run-dir gate-run --id c1 --timeout-s 60 -- git check-ref-format refs/heads/main`: a failed --get on a write left different files than the plain write
+
+    `gate base add --at base-tree --link node_modules`: a failed --get on a write exited Some(1) with stderr "tomlctl: --get path `definitely_absent_field` matches no field; available fields: at, rev, linked, copied, missing\n"; expected exit 0 and a warning
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>240.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>300.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::a_large_standard_scope_keeps_sweepers_in_the_pool_and_matched_lenses_before_repeats
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::context_free_cells_are_proposed_within_a_sixth_of_the_ceiling
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::context_free_is_refused_at_quick
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::reserve_leaves_its_cells_unused
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+        SLOW [>120.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+────────────
+     Summary [ 580.200s] 3780 tests run: 3779 passed (12 slow), 1 failed, 1 skipped
+        FAIL [  92.988s] (2605/3780) tomlctl::it output_options::every_case_honours_the_output_options::core
+error: test run failed

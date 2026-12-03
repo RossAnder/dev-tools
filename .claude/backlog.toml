@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-02
+last_updated = 2026-12-03
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -15290,7 +15290,7 @@ tags = [
     "reference-ceiling",
     "implement-v2",
 ]
-status = "open"
+status = "dismissed"
 created = 2026-11-20T18:08:49Z
 last_seen = 2026-11-20T18:08:49Z
 seen_count = 1
@@ -15300,6 +15300,8 @@ flow = "v2-usage-audit-gaps"
 context = "skill_references_under_line_ceiling (cli::dispatch::tests, run by the pre-commit hook and every milestone gate) fails past 600 lines. Before the next edit to drain.md, move a self-contained section, such as step 8's tangential discoveries or the parked-row re-ask, into its own references file linked from SKILL.md. The same ceiling cost v2-usage-audit-gaps milestone A a gate fix round on tomlctl's plan.md."
 base_sha = "0c2dd3c2af98cd1bfc65aa3c9a364f16b9784a16"
 related = ["B-14c96cf2"]
+dismissed = 2026-12-03
+dismiss_reason = "Stale as of 2026-12-03: drain.md is 347 lines after the tomlctl-audit-fixes work, and v2-run-loop milestone C (tasks 40-41) splits drain.md further by branch."
 
 [[backlog]]
 id = "B-2ec98cd6"
@@ -15683,3 +15685,160 @@ origin = "implement-v2"
 flow = "tomlctl-audit-fixes"
 context = "Harmless for stores tomlctl wrote, but a store authored sparsely by hand or by a test fixture changes bytes on its first unrelated write. tasks update now skips the write when nothing changes, which hides it for an echoed spec; any real change still densifies. Omitting empty fields in spec_to_toml would make writes byte-stable."
 base_sha = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
+
+[[backlog]]
+id = "B-d5297238"
+kind = "bug"
+summary = "glimpse shows a milestone's latest gate round outcome, so a passing narrow fix round (GateRound scope = narrow) reads as the milestone's gate passing"
+area = "glimpse/src"
+tags = [
+    "gate",
+    "v2",
+]
+status = "open"
+created = 2026-12-03T09:38:32Z
+last_seen = 2026-12-03T09:38:32Z
+seen_count = 1
+dedup_id = "d52972386a3db2c8"
+origin = "plan-v2"
+flow = "v2-run-loop"
+context = "Arrives with v2-run-loop milestone A, which adds scope = narrow to plan.toml gate runs. glimpse's GateRound model (glimpse/src/model/plan.rs) and plan_state.rs take the latest round's outcome; read scope and skip narrow runs when picking a milestone's gate outcome. Found by plan review U1 of v2-run-loop (F23); belongs to the glimpse v2 plan."
+base_sha = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+evidence = ["glimpse/src/model/plan.rs:353"]
+
+[[backlog]]
+id = "B-2f323172"
+kind = "bug"
+summary = "plan milestone update --external-gate replaces the milestone's whole gates list and gate_probes, not only its external gates, so adding one external gate silently drops every other gate"
+area = "tomlctl/src/plan"
+tags = [
+    "milestone",
+    "gate",
+]
+status = "open"
+created = 2026-12-03T09:38:32Z
+last_seen = 2026-12-03T09:38:32Z
+seen_count = 1
+dedup_id = "2f3231725b6acbb3"
+origin = "plan-v2"
+flow = "v2-run-loop"
+context = "Seen 2026-12-03 planning v2-run-loop: plan milestone update --id A --external-gate X left gates = [X] and one probe. Workaround: re-issue every --gate, --external-gate and --gate-probe in one update and read the row back with tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones. Fix: merge, or refuse a partial gate set with a message naming the flags to repeat."
+base_sha = "2c3bef587bdd23fe1941e58da78365d8990341ca"
+evidence = ["tomlctl/src/plan/milestone.rs"]
+
+[[backlog]]
+id = "B-893dd46e"
+kind = "debt"
+summary = "tasks-store.md milestones JSON projection row lists only id, gates, elaboration, defer_reason, after and gate_probes, omitting external_gates, ui_*, baseline_*, ui and the four gate metadata fields"
+area = "claude/skills/tomlctl/references/tasks-store.md"
+tags = []
+status = "open"
+created = 2026-12-03T11:10:28Z
+last_seen = 2026-12-03T11:10:28Z
+seen_count = 1
+dedup_id = "893dd46e9fed3ced"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Found by v2-run-loop milestone A task 2 when it added gate_reruns, gate_locks, base_links and base_copies. Decide whether the projection should print every milestone field or the doc should say it prints a subset; either way, make the doc match the code."
+base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+related = ["B-2053e101"]
+
+[[backlog]]
+id = "B-b307397e"
+kind = "debt"
+summary = "record_base maps base rerun rows onto the round's latest gate run whatever its scope, so a base rerun recorded against a narrow run writes base_* keys onto the narrowed command strings"
+area = "tomlctl/src/plan/gate/record.rs"
+tags = []
+status = "open"
+created = 2026-12-03T11:10:28Z
+last_seen = 2026-12-03T11:10:28Z
+seen_count = 1
+dedup_id = "b307397eb545fa55"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Found by v2-run-loop milestone A task 4 (narrow gate rounds). The design left base acceptances unchanged; whether a base rerun should target the round's latest full run instead is an open call. Until then, a base rerun after a narrow run lands on the narrow command strings."
+base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+related = ["B-157c8fe4"]
+
+[[backlog]]
+id = "B-fe00fe31"
+kind = "question"
+summary = "plan next gives gate, not a second reproduce check, once a reproduce fix row is done, because ReproduceState exposes no reproduction rounds or timestamps per finding"
+area = "tomlctl/src/plan/next.rs"
+tags = []
+status = "open"
+created = 2026-12-03T11:10:28Z
+last_seen = 2026-12-03T11:10:28Z
+seen_count = 1
+dedup_id = "fe00fe3123cbddcb"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "apply-rows.md relaunches the reproduce check once its fix rows are done, so plan next disagrees with the engine here. Following plan next would skip the second reproduce check; the engine text is authoritative until ReproduceState carries rounds or timestamps."
+base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+related = ["B-134c1b36"]
+
+[[backlog]]
+id = "B-a918d57c"
+kind = "question"
+summary = "plan next reads a failed last visual round that minted no rows and was not accepted as commit, since no store records inspector verdicts"
+area = "tomlctl/src/plan/next.rs"
+tags = []
+status = "open"
+created = 2026-12-03T11:10:28Z
+last_seen = 2026-12-03T11:10:28Z
+seen_count = 1
+dedup_id = "a918d57cf0cdcee2"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "The engine leaves such a milestone uncommitted (visual.md), but plan next cannot tell it from a passed visual pass. Trust visual.md over plan next for a UI milestone whose last visual round failed, until inspector verdicts are stored."
+base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+related = ["B-aca96d19"]
+
+[[backlog]]
+id = "B-a04301f9"
+kind = "debt"
+summary = "tomlctl SKILL.md's plan-engine.md reference line does not name the plan next leaf"
+area = "claude/skills/tomlctl/SKILL.md"
+tags = []
+status = "open"
+created = 2026-12-03T11:10:28Z
+last_seen = 2026-12-03T11:10:28Z
+seen_count = 1
+dedup_id = "a04301f92325d45c"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "plan next landed in v2-run-loop milestone A, documented in references/plan-engine.md and named in plan.md; the References list entry for plan-engine.md in SKILL.md still lists only plan stage and the plan emit leaves."
+base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+related = ["B-14c96cf2"]
+
+[[backlog]]
+id = "B-9a9dd9ff"
+kind = "question"
+summary = "question-guard option-count rule: whether a live session rejects a five-option AskUserQuestion before the plugin's tool.check hook is unobserved"
+area = "claude/plugins/question-guard"
+tags = []
+status = "open"
+created = 2026-12-03T11:10:28Z
+last_seen = 2026-12-03T11:10:28Z
+seen_count = 1
+dedup_id = "9a9dd9fff12340df"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Under claude plugin test a five-option input reaches the hook, since the kit does no schema validation. If a live session rejects it first, the >4 branch never fires and its denial count stays 0 whatever the behaviour; weigh that when judging the trial (handover H3)."
+base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+
+[[backlog]]
+id = "B-886bbbd8"
+kind = "annoyance"
+summary = "cargo install --path glimpse fails with os error 5 during a Claude session because the glimpse hooks relaunch glimpse.exe after it is closed"
+area = "glimpse"
+tags = []
+status = "open"
+created = 2026-12-03T12:20:09Z
+last_seen = 2026-12-03T12:20:09Z
+seen_count = 1
+dedup_id = "886bbbd8ac576a86"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Seen at v2-run-loop milestone A's held install gate: glimpse was closed, the build took about 7 minutes, and by the copy step a hook-spawned glimpse.exe held the binary again. Workaround: close glimpse right before the copy step, or rerun the install by hand once the build is cached (it then takes seconds). A gate that installs glimpse inside a session will keep tripping this until the install can replace a running binary, for example by renaming the old exe aside first."
+base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
