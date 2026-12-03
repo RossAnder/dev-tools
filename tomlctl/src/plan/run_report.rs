@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use jiff::Timestamp;
+use regex::Regex;
 use serde_json::{Map, Value as JsonValue, json};
 use toml::value::Datetime;
 
@@ -38,13 +39,17 @@ const ALLOWED: &str = "allowed";
 const BREACH: &str = "breach";
 const VERDICT_SEPARATOR: &str = " — ";
 
-/// The commands a worker may run besides its milestone's accept checks: the
-/// dispatch-table tests and the compile checks.
+/// The commands a worker may run besides its milestone's accept checks and a
+/// filtered `cargo test --lib` or nextest run: the dispatch-table tests and the compile
+/// checks. These stay allowed when a milestone gate runs the same command.
 const WORKER_CHECKS: &[&str] = &[
     "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests",
     "cargo clippy",
     "bun run type-check",
 ];
+
+/// The interpreters whose heredoc body is commands rather than file content.
+const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "pwsh", "powershell"];
 
 pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
     let PlanRunReportArgs {
@@ -211,8 +216,8 @@ fn collapse(text: &str) -> String {
 
 /// One entry per audited command in each transcript directory, in directory
 /// then transcript order, judged against the milestone's accept checks and
-/// the worker checks. A milestone gate command is never an allowed check, so
-/// a worker's verbatim gate run is a breach.
+/// the worker checks. A milestone gate command is never an allowed accept
+/// check, so a worker's verbatim gate run is a breach unless it is a worker check.
 fn audit_entries(
     tasks: &Store,
     milestone: &str,
@@ -224,7 +229,7 @@ fn audit_entries(
     let mut out = Vec::new();
     for dir in transcripts {
         for row in audit::matching(dir, &[], &gates)? {
-            let ok = allowed_command(&row.command, &allowed);
+            let ok = allowed.command(&row.command);
             out.push(ReportEntry {
                 kind: ReportKind::Audit,
                 task: 0,
@@ -242,42 +247,81 @@ fn audit_entries(
     Ok(out)
 }
 
-/// Each allowed check split into its normalised segments.
-fn allowed_checks(tasks: &Store, milestone: &str, gates: &[String]) -> Vec<Vec<String>> {
-    let gates: Vec<String> = gates.iter().map(|gate| collapse(gate)).collect();
+/// What a milestone lets a worker run, with what makes a segment worth judging.
+struct Allowed {
+    worker: Vec<String>,
+    accept: Vec<Vec<String>>,
+    gates: Vec<String>,
+    patterns: Vec<Regex>,
+}
+
+/// The worker checks, and the milestone's accept checks that are no gate.
+fn allowed_checks(tasks: &Store, milestone: &str, gates: &[String]) -> Allowed {
+    let collapsed: Vec<String> = gates.iter().map(|gate| collapse(gate)).collect();
     let accept = tasks
         .items
         .iter()
         .filter(|row| row.checkpoint == milestone)
         .filter_map(|row| tasks.spec_for(&row.r#ref))
         .flat_map(|spec| spec.accept.iter().map(|accept| accept.check.as_str()))
-        .filter(|check| !gates.contains(&collapse(check)));
-    WORKER_CHECKS
-        .iter()
-        .copied()
-        .chain(accept)
-        .map(segments)
-        .filter(|segs| !segs.is_empty())
-        .collect()
+        .filter(|check| !collapsed.contains(&collapse(check)));
+    Allowed::new(accept, gates)
 }
 
-/// True when the command's segments are, in order, a run of allowed checks,
-/// the last segment of each free to add arguments.
-fn allowed_command(command: &str, allowed: &[Vec<String>]) -> bool {
-    covered(&segments(command), allowed)
-}
-
-fn covered(segs: &[String], allowed: &[Vec<String>]) -> bool {
-    if segs.is_empty() {
-        return true;
+impl Allowed {
+    fn new<'a>(accept: impl IntoIterator<Item = &'a str>, gates: &[String]) -> Self {
+        Self {
+            worker: WORKER_CHECKS
+                .iter()
+                .flat_map(|check| segments(check))
+                .collect(),
+            accept: accept
+                .into_iter()
+                .map(segments)
+                .filter(|segs| !segs.is_empty())
+                .collect(),
+            gates: gates.iter().flat_map(|gate| segments(gate)).collect(),
+            patterns: audit::DEFAULT_PATTERNS
+                .iter()
+                .map(|p| Regex::new(p).expect("default audit pattern compiles"))
+                .collect(),
+        }
     }
-    allowed.iter().any(|check| {
-        let (last, head) = check.split_last().expect("a check has a segment");
-        segs.len() >= check.len()
-            && segs[..head.len()] == *head
-            && extends(&segs[head.len()], last)
-            && covered(&segs[check.len()..], allowed)
-    })
+
+    /// True when every judged segment of the command is allowed. A segment
+    /// that runs no build, test suite or gate command is not judged.
+    fn command(&self, command: &str) -> bool {
+        segments(command)
+            .iter()
+            .filter(|seg| self.judged(seg))
+            .all(|seg| self.segment(seg))
+    }
+
+    fn judged(&self, seg: &str) -> bool {
+        self.patterns.iter().any(|re| re.is_match(seg))
+            || self.gates.iter().any(|gate| seg.contains(gate.as_str()))
+    }
+
+    /// A gate run verbatim is allowed only as a worker check, so an accept
+    /// check that is a prefix of a gate cannot let the gate through.
+    fn segment(&self, seg: &str) -> bool {
+        let worker = self.worker.iter().any(|check| extends(seg, check));
+        if self.gates.iter().any(|gate| runs_verbatim(seg, gate)) {
+            return worker;
+        }
+        worker || narrow_test(seg) || self.accepts(seg)
+    }
+
+    /// The segment is one of an accept check's segments, its last free to
+    /// add arguments.
+    fn accepts(&self, seg: &str) -> bool {
+        self.accept.iter().any(|check| {
+            check
+                .iter()
+                .enumerate()
+                .any(|(i, part)| seg == part || (i + 1 == check.len() && extends(seg, part)))
+        })
+    }
 }
 
 fn extends(segment: &str, check: &str) -> bool {
@@ -287,11 +331,83 @@ fn extends(segment: &str, check: &str) -> bool {
             .is_some_and(|rest| rest.starts_with(' '))
 }
 
-/// The command split at `&&`, `||`, `;` and line breaks, each segment with
-/// its whitespace collapsed and its leading `VAR=value` assignments dropped;
-/// a segment that is only a `cd <dir>` is dropped whole.
+/// The segment is the gate, followed by nothing but a pipe or redirection.
+fn runs_verbatim(seg: &str, gate: &str) -> bool {
+    seg == gate
+        || seg
+            .strip_prefix(gate)
+            .and_then(|rest| rest.strip_prefix(' '))
+            .is_some_and(|rest| rest.split_whitespace().next().is_none_or(is_plumbing))
+}
+
+fn is_plumbing(word: &str) -> bool {
+    word.starts_with('|') || word.contains(['>', '<'])
+}
+
+/// A worker's own narrow test: `cargo test ... --lib ... -- <filter>...`, or
+/// `cargo nextest run` with a filterset holding a `test(...)` predicate or
+/// with test names after `--`.
+fn narrow_test(seg: &str) -> bool {
+    let words = command_words(seg);
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    let sep = words.iter().position(|word| *word == "--");
+    let named = sep.is_some_and(|sep| words[sep + 1..].iter().any(|word| !word.starts_with('-')));
+    let head = &words[..sep.unwrap_or(words.len())];
+    if words.starts_with(&["cargo", "test"]) {
+        return named && head.contains(&"--lib");
+    }
+    words.starts_with(&["cargo", "nextest", "run"]) && (named || filterset_names_a_test(head))
+}
+
+fn filterset_names_a_test(words: &[&str]) -> bool {
+    const FLAGS: &[&str] = &["-E", "--filterset", "--filter-expr"];
+    words.iter().enumerate().any(|(i, word)| {
+        let value = if FLAGS.contains(word) {
+            words.get(i + 1).copied()
+        } else {
+            FLAGS
+                .iter()
+                .find_map(|flag| word.strip_prefix(flag)?.strip_prefix('='))
+        };
+        value.is_some_and(|value| value.contains("test("))
+    })
+}
+
+/// The segment's words up to its first pipe or redirection, a quoted run of
+/// words kept as one, so a `|` inside a quoted filterset ends nothing.
+fn command_words(seg: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut open: Option<char> = None;
+    for word in seg.split_whitespace() {
+        let toggles = |quote: char| word.matches(quote).count() % 2 == 1;
+        match open {
+            Some(quote) => {
+                let last = out.last_mut().expect("an open quote has a word");
+                last.push(' ');
+                last.push_str(word);
+                if toggles(quote) {
+                    open = None;
+                }
+            }
+            None if is_plumbing(word) && !word.contains(['\'', '"']) => break,
+            None => {
+                out.push(word.to_owned());
+                open = word
+                    .chars()
+                    .find(|c| matches!(c, '\'' | '"'))
+                    .filter(|&quote| toggles(quote));
+            }
+        }
+    }
+    out
+}
+
+/// The command split at `&&`, `||`, `;` and line breaks once file-content
+/// heredoc bodies are dropped, each segment with its whitespace collapsed and
+/// its leading `VAR=value` assignments and `timeout` wrapper dropped; a
+/// segment that is only a `cd <dir>` is dropped whole.
 fn segments(command: &str) -> Vec<String> {
-    command
+    without_heredoc_bodies(command)
         .split(['\n', ';'])
         .flat_map(|part| part.split("&&"))
         .flat_map(|part| part.split("||"))
@@ -301,11 +417,95 @@ fn segments(command: &str) -> Vec<String> {
                 .iter()
                 .position(|word| !is_assignment(word))
                 .unwrap_or(words.len());
-            let words = &words[start..];
+            let words = without_timeout(&words[start..]);
             let is_cd = words.first() == Some(&"cd") && words.len() <= 2;
             (!words.is_empty() && !is_cd).then(|| words.join(" "))
         })
         .collect()
+}
+
+/// The words after a leading `timeout [options] <duration>`.
+fn without_timeout<'a, 'b>(words: &'b [&'a str]) -> &'b [&'a str] {
+    if words.first() != Some(&"timeout") {
+        return words;
+    }
+    let mut i = 1;
+    while let Some(word) = words.get(i).filter(|word| word.starts_with('-')) {
+        let takes_value = matches!(*word, "-k" | "-s" | "--kill-after" | "--signal");
+        i += if takes_value { 2 } else { 1 };
+    }
+    &words[(i + 1).min(words.len())..]
+}
+
+/// The command with each heredoc body removed, unless the heredoc feeds a
+/// shell, whose body is commands rather than file content.
+fn without_heredoc_bodies(command: &str) -> String {
+    let mut out = Vec::new();
+    let mut pending = std::collections::VecDeque::new();
+    for line in command.lines() {
+        if let Some((delimiter, dash, keep)) = pending.front() {
+            let end = if *dash {
+                line.trim_start_matches('\t')
+            } else {
+                line
+            };
+            if end.trim_end_matches('\r') == delimiter {
+                pending.pop_front();
+            } else if *keep {
+                out.push(line);
+            }
+            continue;
+        }
+        out.push(line);
+        let keep = feeds_shell(line);
+        pending.extend(
+            heredoc_delimiters(line)
+                .into_iter()
+                .map(|(delimiter, dash)| (delimiter, dash, keep)),
+        );
+    }
+    out.join("\n")
+}
+
+/// Each `<<WORD`, `<<-WORD`, `<<'WORD'` or `<<"WORD"` on the line, in order,
+/// with whether it is the tab-stripping `<<-` form. A `<<<` here-string is none.
+fn heredoc_delimiters(line: &str) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    let mut rest = line;
+    while let Some(at) = rest.find("<<") {
+        let after = &rest[at + 2..];
+        if let Some(string) = after.strip_prefix('<') {
+            rest = string;
+            continue;
+        }
+        let (dash, after) = match after.strip_prefix('-') {
+            Some(after) => (true, after),
+            None => (false, after),
+        };
+        let after = after.trim_start();
+        let end = after
+            .find(|c: char| c.is_whitespace() || ";&|<>()".contains(c))
+            .unwrap_or(after.len());
+        let delimiter: String = after[..end]
+            .chars()
+            .filter(|c| !matches!(c, '\'' | '"' | '\\'))
+            .collect();
+        if !delimiter.is_empty() {
+            out.push((delimiter, dash));
+        }
+        rest = &after[end..];
+    }
+    out
+}
+
+fn feeds_shell(line: &str) -> bool {
+    line.split(['|', ';', '&']).any(|part| {
+        part.split_whitespace()
+            .find(|word| !is_assignment(word))
+            .map(|word| word.rsplit(['/', '\\']).next().unwrap_or(word))
+            .map(|word| word.strip_suffix(".exe").unwrap_or(word))
+            .is_some_and(|word| SHELLS.contains(&word))
+    })
 }
 
 fn is_assignment(word: &str) -> bool {
@@ -473,31 +673,154 @@ mod tests {
         }
     }
 
-    fn checks(list: &[&str]) -> Vec<Vec<String>> {
-        list.iter().map(|check| segments(check)).collect()
+    const DISPATCH: &str =
+        "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests";
+
+    fn judge(accept: &[&str], gates: &[&str], ok: &[&str], bad: &[&str]) {
+        let gates: Vec<String> = gates.iter().map(|gate| (*gate).to_string()).collect();
+        let allowed = Allowed::new(accept.iter().copied(), &gates);
+        for command in ok {
+            assert!(allowed.command(command), "allowed: {command}");
+        }
+        for command in bad {
+            assert!(!allowed.command(command), "breach: {command}");
+        }
     }
 
     #[test]
-    fn a_command_is_allowed_only_when_every_segment_is_a_check() {
-        let allowed = checks(&["cargo clippy", "cargo nextest run -E 'test(/^a::/)'"]);
-        for ok in [
-            "cargo clippy",
-            "cd tomlctl && cargo clippy --all-targets",
-            "CARGO_INCREMENTAL=0 cargo clippy; cargo nextest run -E 'test(/^a::/)'",
-            "cargo clippy 2>&1 | tail -5",
-        ] {
-            assert!(allowed_command(ok, &allowed), "{ok}");
-        }
-        for bad in [
-            "cargo build",
-            "cargo clippy && cargo build",
-            "cargo clippy\ncargo test",
-            "cargo clippy || cargo test",
-            "cargo clippyx",
-            "cd a b && cargo clippy",
-        ] {
-            assert!(!allowed_command(bad, &allowed), "{bad}");
-        }
+    fn a_command_is_allowed_only_when_every_judged_segment_is_a_check() {
+        judge(
+            &["cargo nextest run -E 'test(/^a::/)'", "cargo build -p a"],
+            &[],
+            &[
+                "cargo clippy",
+                "cd tomlctl && cargo clippy --all-targets",
+                "CARGO_INCREMENTAL=0 cargo clippy; cargo nextest run -E 'test(/^a::/)'",
+                "cargo clippy 2>&1 | tail -5",
+                "cargo build -p a --release",
+            ],
+            &[
+                "cargo build",
+                "cargo clippy && cargo build",
+                "cargo clippy\ncargo test",
+                "cargo clippy || cargo test",
+                "cargo build -p ab",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_timeout_wrapper_is_dropped_before_judging() {
+        judge(
+            &[],
+            &[],
+            &[
+                &format!("timeout 590 {DISPATCH} 2>&1 | tail -25"),
+                &format!("timeout -k 5 --preserve-status 900 {DISPATCH}"),
+            ],
+            &["timeout 900 cargo test --manifest-path tomlctl/Cargo.toml"],
+        );
+    }
+
+    #[test]
+    fn a_filtered_lib_run_is_a_narrow_test() {
+        judge(
+            &[],
+            &[],
+            &[
+                "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::target::tests review::apply::tests 2>&1 | tail -4",
+                "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::lint::command_lint 2>&1 | rg -v \"^test .* ok$\" | tail -40",
+                "timeout 600 cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::request plan::holders 2>&1 | grep -E \"test result|FAILED\"",
+            ],
+            &[
+                "cargo test --manifest-path tomlctl/Cargo.toml --lib",
+                "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --nocapture",
+                "cargo test --manifest-path tomlctl/Cargo.toml -- plan::target",
+                "cargo test --manifest-path tomlctl/Cargo.toml --lib 2>&1 | grep -- plan",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_filtered_nextest_run_is_a_narrow_test() {
+        judge(
+            &[],
+            &[],
+            &[
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^review_triage::converted_from_/) | test(/review::fields/)' 2>&1 | tail -15",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml -E \"test(/^a::/)\"",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml --filterset=test(x)",
+                "timeout 900 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -j 1 -- --exact 'output_options::every_case_honours_the_output_options::core' 2>&1 | tail -60",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml -- plan_next",
+            ],
+            &[
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+                "timeout 900 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast 2>&1 | tail",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'package(tomlctl)'",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml -- --no-capture",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml 2>&1 | grep 'test(x)'",
+            ],
+        );
+    }
+
+    #[test]
+    fn reading_segments_are_not_judged() {
+        judge(
+            &[],
+            &[],
+            &[
+                &format!("grep -q 'x' a.md && echo ACCEPT-PASS; {DISPATCH} 2>&1 | tail -25"),
+                &format!(
+                    "rustfmt --edition 2024 --check a.rs && cargo clippy 2>&1 | tail -3 && {DISPATCH}"
+                ),
+                "sed -n 53,75p a.md | head -5; wc -l a.md; tomlctl tasks show 3 --slug s",
+                "cd a b && cargo clippy",
+            ],
+            &["grep -q x a.md && echo ok; cargo test --manifest-path tomlctl/Cargo.toml"],
+        );
+    }
+
+    #[test]
+    fn a_heredoc_body_is_file_content_unless_a_shell_reads_it() {
+        judge(
+            &[],
+            &[],
+            &[
+                "cat >> tomlctl/tests/x.rs <<'EOF'\nconst GATE: &str = \"cargo nextest run\";\nbuild(); cargo build\nEOF\nrustfmt --edition 2024 tomlctl/tests/x.rs",
+                "cat > n.md <<E\ncommand = \"cargo nextest run\"\nE\ntomlctl tasks update 8 --slug s --status done",
+                "cat <<-END > n.md\n\tcargo test\n\tEND",
+            ],
+            &[
+                "cat > n.md <<'EOF'\ntext\nEOF\ncargo test --manifest-path tomlctl/Cargo.toml",
+                "bash <<'EOF'\ncargo test --manifest-path tomlctl/Cargo.toml\nEOF",
+                "cat <<EOF | sh\ncargo build\nEOF",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_gate_run_verbatim_or_a_whole_suite_stays_a_breach() {
+        judge(
+            &["cargo nextest run --manifest-path tomlctl/Cargo.toml"],
+            &[
+                "bash scripts/verify-shared-blocks.sh",
+                "claude plugin test claude/plugins/question-guard",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+            ],
+            &[
+                "rg -n verify-shared-blocks scripts/",
+                &format!("{DISPATCH} 2>&1 | tail -8"),
+            ],
+            &[
+                "bash scripts/verify-shared-blocks.sh 2>&1 | tail -3",
+                &format!(
+                    "grep -q x a.md && echo ok; bash scripts/verify-shared-blocks.sh 2>&1 | tail -1; {DISPATCH}"
+                ),
+                "claude plugin test claude/plugins/question-guard",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+                "cargo test --manifest-path tomlctl/Cargo.toml",
+            ],
+        );
     }
 
     #[test]
