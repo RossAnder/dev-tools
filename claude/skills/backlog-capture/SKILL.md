@@ -47,7 +47,7 @@ Do **not** mint:
 | `previously-resolved` | Fingerprint matches a row aged into `[[compacted]]` | Do not mint. Read the compacted row's `context` — this was decided once already. Mint only if you can say why the decision no longer holds. |
 | `duplicate-id` | Two stored rows share one id | A merge artefact. Surface it to the user; do not paper over it with a fresh row. |
 | `likely-duplicate` | Summaries are near-identical by character trigram | Read the named candidate in full. Mint only if yours is genuinely a different problem. |
-| `related` | Shares wording, an area prefix, or tags | Mint, and pass `--related <the candidate id>` so the edge exists. |
+| `related` | Shares wording, an area prefix, or tags | Mint. Pass `--related <the candidate id>` only for a candidate whose `reason` is wording or a tag, or one whose `summary` you read and found to be about the same problem; a candidate matched on its area alone gets no edge. |
 | `novel` | Nothing close | Mint. |
 
 `check` is read-only and a missing store answers `novel`, so the first capture in a repo
