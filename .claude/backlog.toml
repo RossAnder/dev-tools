@@ -14168,7 +14168,7 @@ kind = "debt"
 summary = "visual.md Two rounds at most is ambiguous about which pass is the last: the round is the minted count plus one, so the stop falls on pass three while readers take round 2 as the second pass"
 area = "claude/skills/implement-v2-engine/references/visual.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-11-20T13:57:37Z
 last_seen = 2026-11-20T13:57:37Z
 seen_count = 1
@@ -14177,6 +14177,8 @@ origin = "plan-v2"
 flow = "implement-v2-run-hardening"
 context = "Found by the visual-accept investigation of implement-v2-run-hardening. The new plan run visual --accept record stores the round explicitly, which sidesteps the ambiguity, but the prose that fixes the cap still reads two ways. State the cap as a count of fix rounds or of passes, not both."
 base_sha = "1502e6b420be81caac7bc44ae0e369dc20e461c9"
+resolved = 2026-12-04
+resolution = "visual.md's round cap now states two fix rounds and pass 3 as the last pass; 06e6a789 brings finish.md's two mentions of the last visual round into line with it."
 
 [[backlog]]
 id = "B-2cc7fc67"
@@ -14481,7 +14483,7 @@ last_seen = 2026-11-20T14:57:17Z
 seen_count = 1
 dedup_id = "d05d1f052ee4fc59"
 origin = "v2-usage-audit"
-context = "v2-usage-audit-gaps (0038e400, decision D22) added the rule: Design orders harness edits after the binary-install milestone (write-and-prove.md Self-edits), and the implement engine drains from a scratch snapshot of its references when a launched row edits the engine (run-milestone.md). The agent-body half is backed by a 2026-11-20 probe. Still unprobed: (1) whether an edited linked SKILL.md reaches a running session. CLAUDE.md and write-and-prove.md say it does not, while the flow's visual-and-self-edit note quotes Claude Code docs fetched 2026-11-20 saying SKILL.md edits are picked up within the session; if the docs are right, the snapshot, which copies references only, misses an edited implement-v2-engine/SKILL.md. (2) whether a pending AskUserQuestion blocks a SendMessage; questions.md marks it unverified. Each needs one live-session probe, then correct the prose or extend the snapshot to SKILL.md."
+context = """The rule exists: implement-v2-engine SKILL.md rule 9 (Self-edits) and run-milestone.md "Snapshot a self-edited engine" snapshot every engine's references/ and v2-dialogue before a launch that edits them; v2-run-loop milestone C ran under it. Question (1) is settled: a probe on 2026-12-03 (Claude Code 2.1.335) found that an edited junction-linked SKILL.md does not reach a running session, so the snapshot needs no SKILL.md. Still open: (2) whether a pending AskUserQuestion blocks a worker's SendMessage reaching the orchestrator; questions.md marks it unverified. One live-session probe settles it; then correct questions.md and resolve this row."""
 base_sha = "d840a59bdbfab07012e476f5ec5ed163c7026426"
 tier = "human"
 
@@ -14746,7 +14748,7 @@ kind = "debt"
 summary = "backlog-capture mints a related edge on an area-prefix match alone, so new rows link to loosely similar or unrelated resolved rows"
 area = "claude/skills/backlog-capture/SKILL.md"
 tags = ["backlog"]
-status = "open"
+status = "resolved"
 created = 2026-11-20T14:57:17Z
 last_seen = 2026-11-20T14:57:17Z
 seen_count = 1
@@ -14755,6 +14757,8 @@ origin = "v2-usage-audit"
 context = "All 13 rows captured 2026-11-20 carry related edges to loosely similar resolved rows; partnerhub-captured edges point at unrelated items. Require a wording or tag match, or a read of the candidate, before --related."
 base_sha = "d840a59bdbfab07012e476f5ec5ed163c7026426"
 evidence = ["claude/skills/backlog-capture/SKILL.md:50"]
+resolved = 2026-12-04
+resolution = "656d5fa2: the related verdict's row in backlog-capture now gives a --related edge only for a wording or tag match, or a candidate whose summary was read and found to be the same problem, never on an area match alone."
 
 [[backlog]]
 id = "B-9fd68fe3"
@@ -15695,7 +15699,7 @@ tags = [
     "gate",
     "v2",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-03T09:38:32Z
 last_seen = 2026-12-03T09:38:32Z
 seen_count = 1
@@ -15705,6 +15709,8 @@ flow = "v2-run-loop"
 context = "Arrives with v2-run-loop milestone A, which adds scope = narrow to plan.toml gate runs. glimpse's GateRound model (glimpse/src/model/plan.rs) and plan_state.rs take the latest round's outcome; read scope and skip narrow runs when picking a milestone's gate outcome. Found by plan review U1 of v2-run-loop (F23); belongs to the glimpse v2 plan."
 base_sha = "2c3bef587bdd23fe1941e58da78365d8990341ca"
 evidence = ["glimpse/src/model/plan.rs:353"]
+resolved = 2026-12-04
+resolution = "c54e7e27: glimpse reads a gate run's scope; a passing narrow run shows as a full rerun due, never as the milestone passing, and the details pane labels narrow runs."
 
 [[backlog]]
 id = "B-2f323172"
@@ -15715,7 +15721,7 @@ tags = [
     "milestone",
     "gate",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-03T09:38:32Z
 last_seen = 2026-12-03T09:38:32Z
 seen_count = 1
@@ -15725,6 +15731,8 @@ flow = "v2-run-loop"
 context = "Seen 2026-12-03 planning v2-run-loop: plan milestone update --id A --external-gate X left gates = [X] and one probe. Workaround: re-issue every --gate, --external-gate and --gate-probe in one update and read the row back with tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones. Fix: merge, or refuse a partial gate set with a message naming the flags to repeat."
 base_sha = "2c3bef587bdd23fe1941e58da78365d8990341ca"
 evidence = ["tomlctl/src/plan/milestone.rs"]
+resolved = 2026-12-04
+resolution = "87b74054: plan milestone update refuses a lone --gate or --external-gate that would drop a stored gate of the other kind, naming each gate to restate; both flags together, --clear-gate and moving a gate between kinds work as before. Probes were never dropped by a lone gate flag. Follow-up for orphaned reruns and locks: B-6b3c6afc."
 
 [[backlog]]
 id = "B-893dd46e"
@@ -15732,7 +15740,7 @@ kind = "debt"
 summary = "tasks-store.md milestones JSON projection row lists only id, gates, elaboration, defer_reason, after and gate_probes, omitting external_gates, ui_*, baseline_*, ui and the four gate metadata fields"
 area = "claude/skills/tomlctl/references/tasks-store.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-03T11:10:28Z
 last_seen = 2026-12-03T11:10:28Z
 seen_count = 1
@@ -15742,6 +15750,8 @@ flow = "v2-run-loop"
 context = "Found by v2-run-loop milestone A task 2 when it added gate_reruns, gate_locks, base_links and base_copies. Decide whether the projection should print every milestone field or the doc should say it prints a subset; either way, make the doc match the code."
 base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 related = ["B-2053e101"]
+resolved = 2026-12-04
+resolution = "169ef43b: tasks-store.md now says the snapshot's milestones projection holds only id, gates, elaboration, defer_reason, after and gate_probes, and names the items list call that reads the other milestone keys. The code's subset stays."
 
 [[backlog]]
 id = "B-b307397e"
@@ -15768,7 +15778,7 @@ kind = "question"
 summary = "plan next gives gate, not a second reproduce check, once a reproduce fix row is done, because ReproduceState exposes no reproduction rounds or timestamps per finding"
 area = "tomlctl/src/plan/next.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-03T11:10:28Z
 last_seen = 2026-12-03T11:10:28Z
 seen_count = 1
@@ -15778,6 +15788,8 @@ flow = "v2-run-loop"
 context = "apply-rows.md relaunches the reproduce check once its fix rows are done, so plan next disagrees with the engine here. Following plan next would skip the second reproduce check; the engine text is authoritative until ReproduceState carries rounds or timestamps."
 base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 related = ["B-134c1b36"]
+resolved = 2026-12-04
+resolution = "eefe84ca: plan next names reproduce once a reproduce or gate fix round's rows are done on a milestone with apply rows, until a reproduce run finishes or a gate run is recorded after the round, derived from the changes trail and the run records with no schema change."
 
 [[backlog]]
 id = "B-a918d57c"
@@ -15804,7 +15816,7 @@ kind = "debt"
 summary = "tomlctl SKILL.md's plan-engine.md reference line does not name the plan next leaf"
 area = "claude/skills/tomlctl/SKILL.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-03T11:10:28Z
 last_seen = 2026-12-03T11:10:28Z
 seen_count = 1
@@ -15814,6 +15826,8 @@ flow = "v2-run-loop"
 context = "plan next landed in v2-run-loop milestone A, documented in references/plan-engine.md and named in plan.md; the References list entry for plan-engine.md in SKILL.md still lists only plan stage and the plan emit leaves."
 base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
 related = ["B-14c96cf2"]
+resolved = 2026-12-04
+resolution = "169ef43b: SKILL.md's plan-engine.md reference entry now names plan next."
 
 [[backlog]]
 id = "B-9a9dd9ff"
@@ -15889,7 +15903,7 @@ kind = "debt"
 summary = "plan-investigator notes place the answer inconsistently relative to the finding records: some put a sources block before the Answer heading, others the answer first"
 area = "claude/agents/plan-investigator.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-03T12:40:18Z
 last_seen = 2026-12-03T12:40:18Z
 seen_count = 1
@@ -15899,6 +15913,8 @@ flow = "v2-run-loop"
 context = "Seen by v2-run-loop milestone B task 29. Reading a note's verdict and answer first is cheapest when the answer sits at a fixed place right after the Verdict line; fixing that place in the agent body, with a capped answer block, would make the read reliable."
 base_sha = "00b0b49a37ba55baaf596ac93c75e42764af15b1"
 related = ["B-90cd710d"]
+resolved = 2026-12-04
+resolution = "c8174c00: plan-investigator now fixes the note order: Verdict line, sources block, an Answer heading of at most fifteen lines, finding records, coverage line. Takes effect from the next session."
 
 [[backlog]]
 id = "B-1ec1be50"
@@ -15925,7 +15941,7 @@ kind = "bug"
 summary = "The per-command rows-and-header table has two rows run together: the agents audit row ends with '|| `blocks verify` | block | `ok` |', so the blocks verify row is not rendered as its own row"
 area = "claude/skills/tomlctl/references/output-options.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-04T07:15:32Z
 last_seen = 2026-12-04T07:15:32Z
 seen_count = 1
@@ -15934,3 +15950,22 @@ origin = "implement-v2"
 flow = "v2-run-loop"
 context = "A reader looking up blocks verify's header fields will not find it as a table row. The text moved verbatim from the tomlctl SKILL.md into this reference in v2-run-loop milestone C; the fix is one line: split the agents audit row and the blocks verify row onto separate lines. Arrived cheap-in-file and deferred, because the moving task was bound to move the text verbatim."
 base_sha = "a3c599e80bb3cc68a6f4448cb6188459ce7a1cb5"
+resolved = 2026-12-04
+resolution = "169ef43b: split the agents audit and blocks verify rows of output-options.md's rows-and-header table onto their own lines."
+
+[[backlog]]
+id = "B-6b3c6afc"
+kind = "debt"
+summary = "A gate removed from a milestone keeps its stored gate_reruns and gate_locks entries, and plan check flags an orphaned entry only for gate_probes, so a stale rerun or lock for a removed gate lingers unnoticed"
+area = "tomlctl/src/plan/milestone.rs"
+tags = []
+status = "open"
+created = 2026-12-04T07:31:13Z
+last_seen = 2026-12-04T07:31:13Z
+seen_count = 1
+dedup_id = "6b3c6afc3de2613d"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "Found while fixing B-2f323172: replacing a milestone's gates with plan milestone update --gate leaves gate_reruns and gate_locks rows naming the removed command. plan check reports plan/gate-probe-unknown for probes but has no class for reruns or locks. Harmless today because gate-list joins them by command, but they read as live metadata. Fix: either prune them in patch_milestone when their gate leaves the list, or add plan check classes beside gate-probe-unknown."
+base_sha = "9fe7bc4c282975495e5e7e9c79b122148d06c4a7"
+related = ["B-2f323172"]

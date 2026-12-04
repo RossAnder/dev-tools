@@ -3691,3 +3691,149 @@ turns = 8
 task_ids = []
 started_at = "2026-12-04T07:14:54.667895Z"
 ended_at = "2026-12-04T07:18:31.7373984Z"
+
+[[agents]]
+id = "A122"
+harness = "claude-code"
+session_id = "2efcd115-18ff-46b2-8e03-a85130c1068a"
+agent_id = "a01c6e9cda1d2a25e"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-04T07:24:32.6198554Z"
+updated_at = "2026-12-04T07:30:24.7216561Z"
+ended_at = "2026-12-04T07:30:24.7216561Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\2efcd115-18ff-46b2-8e03-a85130c1068a\subagents\agent-a01c6e9cda1d2a25e.jsonl'
+summary = """
+I fixed B-2f323172 by refusing the partial update (design b). `--gate` alone or `--external-gate` alone now stops with a `kind=validation` error when it would drop a stored gate of the other kind, and nothing is written. The milestone tests (42/42), clippy and the dispatch tests all pass.
+
+**Why b and not a.** The stored shape would allow a merge, since `external_gates` is a subset of `gates`. But a merge leaves two cases unclear:
+- **Demoting a gate.** If `--gate X` names a command that is currently external, nothing says whether it should stay external or become a plain gate.
+- **Dropping ev"""
+context_tokens = 101012
+
+[agents.usage]
+input = 48
+cache_write = 99501
+cache_read = 1844273
+output = 14553
+turns = 23
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-04T07:24:32.6198554Z"
+ended_at = "2026-12-04T07:30:24.7216561Z"
+
+[[agents]]
+id = "A123"
+harness = "claude-code"
+session_id = "2efcd115-18ff-46b2-8e03-a85130c1068a"
+agent_id = "a33649f697fba7a21"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-04T07:24:40.6997374Z"
+updated_at = "2026-12-04T07:29:59.3269503Z"
+ended_at = "2026-12-04T07:29:59.3269503Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\2efcd115-18ff-46b2-8e03-a85130c1068a\subagents\agent-a33649f697fba7a21.jsonl'
+summary = """
+I fixed B-d5297238: glimpse no longer shows a milestone's gate as passed when the latest run was a passing narrow fix round. Clippy is clean and the new test passes.
+
+## Cluster B-d5297238 — applied 1 item
+
+applied B-d5297238: the milestone's gate status in glimpse now reads `scope` and agrees with tomlctl's `gate_passed` rule. A passing narrow run reads `full rerun due` instead of `pass`, and the details pane labels narrow runs.
+
+**What changed**
+- **The model reads `scope` now** (`glimpse/src/model/plan.rs`). `GateRound` gained the field; the record leaves it empty for a full run and stores """
+context_tokens = 78523
+
+[agents.usage]
+input = 40
+cache_write = 65490
+cache_read = 1255009
+output = 6723
+turns = 19
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-04T07:24:40.6997374Z"
+ended_at = "2026-12-04T07:29:59.3269503Z"
+
+[[agents]]
+id = "A124"
+harness = "claude-code"
+session_id = "2efcd115-18ff-46b2-8e03-a85130c1068a"
+agent_id = "aa1b7df8cb7548de2"
+agent_type = "implement-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-04T07:24:51.1949287Z"
+updated_at = "2026-12-04T07:33:32.4217821Z"
+ended_at = "2026-12-04T07:33:32.4217821Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\2efcd115-18ff-46b2-8e03-a85130c1068a\subagents\agent-aa1b7df8cb7548de2.jsonl'
+summary = """
+## Cluster B-fe00fe31 — applied 2 items
+
+applied B-fe00fe31: `plan next` now names `reproduce` after a reproduce fix round's rows are done, until a later reproduce check has run.
+applied B-fe00fe31 (follow-up): the same rule now also covers a gate fix round on a milestone whose rows fix findings, so the reproduce check comes before the narrow gate.
+
+The engine text is not ambiguous about when the reproduce check reruns after a gate fix round. It reruns as soon as the fix round's rows are all `done`, before the narrow gate:
+- **gate-fix.md, "Gate again":** "Relaunch through run-milestone step 3"""
+context_tokens = 122893
+
+[agents.usage]
+input = 56
+cache_write = 109374
+cache_read = 2358892
+output = 16061
+turns = 27
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-04T07:24:51.1949287Z"
+ended_at = "2026-12-04T07:30:16.2216944Z"
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-04T07:30:25.0104466Z"
+ended_at = "2026-12-04T07:33:32.4217821Z"
+
+[[agents]]
+id = "A125"
+harness = "claude-code"
+session_id = "2efcd115-18ff-46b2-8e03-a85130c1068a"
+agent_id = "a7c980690746ed1c7"
+agent_type = "verification"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-04T07:33:39.2218088Z"
+updated_at = "2026-12-04T07:48:14.1481192Z"
+ended_at = "2026-12-04T07:48:14.1481192Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\2efcd115-18ff-46b2-8e03-a85130c1068a\subagents\agent-a7c980690746ed1c7.jsonl'
+summary = """
+All four commands passed. Each one ran to completion with exit 0, so no retries, reruns or `not_run` lines were needed.
+
+outcome: pass | command: bash scripts/gate-stamp.sh run fmt-tomlctl fmt-glimpse workspace-clippy dispatch-tests | duration: 153 | summary: libtest x1: 56 passed; 0 failed | log: C:/Users/rossa/dev/dev-tools/.implement-v2-runs/v2-run-loop/gate-backlog-1/c1.log
+
+outcome: pass | command: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast | duration: 561 | summary: Summary [ 541.120s] 3800 tests run: 3800 passed (8 slow), 1 skipped | log: C:/Users/rossa/dev/dev-"""
+context_tokens = 53145
+
+[agents.usage]
+input = 32
+cache_write = 52611
+cache_read = 706531
+output = 8775
+turns = 16
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-04T07:33:39.2218088Z"
+ended_at = "2026-12-04T07:48:14.1481192Z"
