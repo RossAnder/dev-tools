@@ -277,7 +277,7 @@ The envelope's keys, in emission order:
 | `checkpoints` | per group: `id`, `rationale`, `members`, `maximal`, `valid_cut`, `commits`, `verification` |
 | `record` | every execution-record entry verbatim plus `task_id`; `checkpoint` entries also carry `checkpoint_ids` |
 | `agents` | every `[[agents]]` row of `agents.toml` verbatim, unknown keys included |
-| `milestones` | one object per `[[milestones]]` row: `id`, `gates`, `elaboration`, `defer_reason`, `after`, `gate_probes` (`gate`, `probe`, `verdict`, `at`) |
+| `milestones` | one object per `[[milestones]]` row, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after` and `gate_probes` (`gate`, `probe`, `verdict`, `at`); the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
 | `changes` | the `[[changes]]` trail in stored order: `at`, `ref`, `field`, `old`, `new`, `actor`, `reason` |
 | `plan` | the `plan.toml` store as JSON in its own shape, `null` when the flow has no `plan.toml` |
 

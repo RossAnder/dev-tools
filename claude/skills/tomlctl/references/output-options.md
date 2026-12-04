@@ -87,7 +87,8 @@ Under `--lines`, a report wrapped in an object emits its other fields as one hea
 | `flow list` | flow | `ok`, `skipped` |
 | `flow find-plans` | plan | — |
 | `agents list` | agent record | — |
-| `agents audit` | matching command (`agent`, `command`) | — || `blocks verify` | block | `ok` |
+| `agents audit` | matching command (`agent`, `command`) | — |
+| `blocks verify` | block | `ok` |
 | `review list` | finding, projected `--for` a role | `for`, `count`, `references` |
 | `review show` | finding or cell, projected `--for` a role | `for`, `references` |
 | `review run list` | run | `ok` |
