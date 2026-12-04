@@ -1,5 +1,5 @@
 schema_version = 7
-last_updated = 2026-12-03
+last_updated = 2026-12-04
 
 [binding]
 branch = "main"
@@ -1150,6 +1150,33 @@ rest = "5ce41c8a32649b19"
 rows = "d4f1ca96cf22ea24"
 specs = "bde8e42ddc77a2d3"
 
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "7e291b0344f64e92c7238c859ab104324088cf6a3d047fa8b539a99b71ebd4e9"
+run_id = "wf_0d7458bd-e5e"
+session = "2efcd115-18ff-46b2-8e03-a85130c1068a"
+started = 2026-12-04T07:01:31Z
+finished = 2026-12-04T07:14:05Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+]
+digest_at = 2026-12-04T07:00:59Z
+
+[run.store_digest]
+changes = "68c9a0491b9210e4"
+milestones = "8ea381e7e51b3edd"
+rest = "5ce41c8a32649b19"
+rows = "5083f1fc95dee156"
+specs = "bde8e42ddc77a2d3"
+
 [[handover]]
 id = "H1"
 reason = "restart"
@@ -1157,7 +1184,8 @@ action = "Start a new Claude Code session, so the edited engine SKILL.md and age
 when = "After milestone B's commits, before milestone C."
 done_when = "In the new session, /plugin lists question-guard as enabled and the skill list includes v2-dialogue."
 source_task = 18
-done = false
+done = true
+note = "User confirmed: this session was started after the milestone B edits; it lists the v2-dialogue skill, question-guard@dev-tools-local is enabled in the user settings, and milestone C ran from it."
 
 [[handover]]
 id = "H2"
@@ -2970,6 +2998,187 @@ result = "pass"
 command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
 result = "pass"
 
+[[attempt]]
+task = 38
+run_id = "wf_0d7458bd-e5e"
+milestone = "C"
+status = "done"
+summary = "the tomlctl skill's output-options and capabilities tables moved into two references; SKILL.md is 26,335 LF characters"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/output-options.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "bug"
+area = "claude/skills/tomlctl/references/output-options.md"
+summary = "The per-command rows-and-header table has two rows run together: the agents audit row ends with '|| `blocks verify` | block | `ok` |', so the blocks verify row is not rendered as its own row"
+why = "A reader looking up blocks verify's header fields will not find it as a table row; moved verbatim under this task's constraint, so it is left for a one-line fix"
+
+[[attempt.checks]]
+command = '''test $(tr -d '\r' < claude/skills/tomlctl/SKILL.md | wc -c) -lt 28000 && grep -q '^## Output options' claude/skills/tomlctl/SKILL.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 39
+run_id = "wf_0d7458bd-e5e"
+milestone = "C"
+status = "done"
+summary = "Prove moved to references/prove.md and the cold read to references/cold-read.md, every link and citation updated"
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/references/prove.md",
+    "claude/skills/plan-v2-engine/references/cold-read.md",
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "claude/skills/plan-v2-engine/references/elaborate.md",
+    "claude/skills/plan-v2-engine/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Each new file opens with a `#` title and a one-paragraph intro (what `<slug>`, `<scratch>` and record payloads mean, and when the file is read); cold-read.md's heading is `## 4c. Cold read` rather than `###`, and prove.md keeps a two-line `### 4c. Cold read` pointer between 4b and 4d"
+why = "The moved text uses `<slug>` and `<scratch>` defined only in write-and-prove's intro, and a file opening at `###` skips levels; heading text, and so every slug (#4a-check-the-store, #4b-premises, #4c-cold-read, #4d-probes), is unchanged. The pointer keeps Prove's stated order readable in prove.md"
+means = "Move section 4 verbatim"
+
+[[attempt.deviations]]
+what = "Bare in-section references that now cross files became links: 'as in 4c' (prove 4d), 'section 1, Milestones' and the `How many` rule (prove), 'as in 4a/4b', 'rewritten in 4d' (cold-read); write-and-prove section 1's '(section 4d)' and its intro now link prove.md, and its section 4 is a one-line pointer"
+why = "Without a link these name a section in another file; the constraint allows link-only changes to moved text"
+means = "Moved text is verbatim except links"
+
+[[attempt.checks]]
+command = "test -f claude/skills/plan-v2-engine/references/prove.md && ! grep -rq 'write-and-prove.md#4' claude/skills"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 40
+run_id = "wf_0d7458bd-e5e"
+milestone = "C"
+status = "done"
+summary = "the gate's fix path moved verbatim into gate-fix.md, indexed in SKILL.md as the gate-fix step, every citation retargeted"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "claude/skills/implement-v2-engine/references/apply-rows.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "test -f claude/skills/implement-v2-engine/references/gate-fix.md && grep -q 'gate-fix.md' claude/skills/implement-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'gate-fix' claude/skills/tomlctl/references/plan-engine.md && grep -q 'gate-fix' claude/skills/implement-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "diff <(sed -n '83,207p' gate.md at HEAD state) <(gate-fix.md body)"
+result = "pass"
+
+[[attempt]]
+task = 41
+run_id = "wf_0d7458bd-e5e"
+milestone = "C"
+status = "done"
+summary = "drain.md's Replan moved verbatim into references/replan.md, indexed in SKILL.md, every link into it updated"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/replan.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/implement-v2-engine/references/apply-rows.md",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/report.md",
+    "claude/skills/implement-v2-engine/references/requests.md",
+    "claude/skills/implement-v2-engine/references/questions.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+    "claude/skills/apply-v2-engine/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The last two paragraphs of 'Relaunch or stop' (the all-rows-done routing: visual fix round check, reproduce check, settle drain, gate) stay in drain.md under a new subsection 'When every row is done' instead of moving to replan.md"
+why = "A clean drain must reach the gate through that routing; moving it would make every clean drain load replan.md, against the task's outcome. Alternative weighed: move it all and have the pointer send clean drains into replan.md's last section (loads the whole replan file every time)"
+means = "Action: move section 6 verbatim"
+
+[[attempt.deviations]]
+what = "The pointer line also names escalations, out-of-lane edits and required checks left not run as reasons to read replan.md, beyond the action's 'not done or deviations or a handover'"
+why = "Those are replan inputs in the moved table; a drain that skipped replan.md on them would miss a required fix task"
+means = "Action: one-line pointer"
+
+[[attempt.deviations]]
+what = "Moved subsections are level-2 headings in replan.md (were level 3 under '## 6. Replan'); two in-text step references gained a drain.md link ('step 3's Required checks', 'step 5a')"
+why = "replan.md has its own H1; section names are unchanged, so quoted-name references still resolve"
+means = "Constraint: moved text verbatim except links"
+
+[[attempt.checks]]
+command = "test -f claude/skills/implement-v2-engine/references/replan.md && grep -q 'replan.md' claude/skills/implement-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 42
+run_id = "wf_0d7458bd-e5e"
+milestone = "C"
+status = "done"
+summary = "Re-entry moved to references/reentry.md; SKILL.md keeps a short section"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/implement-v2-engine/references/reentry.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "test -f claude/skills/implement-v2-engine/references/reentry.md && grep -q 'reentry.md' claude/skills/implement-v2-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 43
+run_id = "wf_0d7458bd-e5e"
+milestone = "C"
+status = "done"
+summary = "wrote the before/after procedure counts per run path"
+block = "present"
+files_touched = ["docs/flows/v2-run-loop/design/context-counts.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep checks from the accept entry over docs/flows/v2-run-loop/design/context-counts.md"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -4217,6 +4426,31 @@ summary = ""
 failed_ids = []
 log = ""
 
+[[gate_round]]
+milestone = "C"
+round = 0
+seq = 1
+at = 2026-12-04T07:18:37Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 51
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 8
+summary = ""
+failed_ids = []
+log = ""
+
 [[report]]
 at = 2026-12-03T12:50:41Z
 milestone = "B"
@@ -4935,6 +5169,67 @@ task = 18
 text = "H1 from task 18 (restart): Start a new Claude Code session, so the edited engine SKILL.md and agent bodies, the v2-dialogue skill and the question-guard plugin load; run milestone C and any later v2 command from that session. — when: After milestone B's commits, before milestone C.; done when: In the new session, /plugin lists question-guard as enabled and the skill list includes v2-dialogue."
 path = ""
 needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 19
+text = "H2 from task 19 (observe): Run the next real /plan-v2 and /implement-v2 in reportdesignkit or advantage-portal-feeds and check: a failed gate's fix round reruns only the failed tests, no gate blocks are copied by hand, plan review re-checks at most once, questions are picks or plain chat, and reports open with what happened and what you must do. — when: After milestone C, on the next real v2 run in a target repo.; done when: One plan and one milestone run in a target repo show all five; anything that does not is filed with /backlog."
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 17
+text = "H3 from task 17 (observe): Judge the question-guard trial: read the plugin's denial counts per rule after about two weeks of real v2 runs, then keep it or remove it with `claude plugin uninstall question-guard`. — when: About two weeks after milestone B installs the plugin.; done when: The plugin is kept or uninstalled, and the choice is recorded in the backlog or a decision."
+path = ""
+needs_person = true
+
+[[report]]
+at = 2026-12-04T07:20:04Z
+milestone = "C"
+why = "Milestone C committed; every milestone of v2-run-loop is now built."
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a02e529b9f36b2ccb: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a22c7501dfd41e38f: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a510ce4d7ded958a4: cd C:/Users/rossa/dev/dev-tools; test -f claude/skills/implement-v2-engine/references/reentry.md && grep -q 'reentry.md' claude/skills/implement-v2-engine/SKILL.md && echo ok; grep -n 'as Re-entry says' claude/skills/implement-v2-engine/SKILL.md | cut -c1-60; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a510ce4d7ded958a4: cd C:/Users/rossa/dev/dev-tools; test -f claude/skills/implement-v2-engine/references/reentry.md && grep -q 'reentry.md' claude/skills/implement-v2-engine/SKILL.md && echo ok; grep -n 'as Re-entry says' claude/skills/implement-v2-engine/SKILL.md | cut -c1-60; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a7d6548410be6861f: cd C:/Users/rossa/dev/dev-tools && test -f claude/skills/implement-v2-engine/references/replan.md && grep -q 'replan.md' claude/skills/implement-v2-engine/SKILL.md && echo ACCEPT_PASS; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-af21242101c6a6733: cd C:/Users/rossa/dev/dev-tools && test -f claude/skills/implement-v2-engine/references/gate-fix.md && grep -q 'gate-fix.md' claude/skills/implement-v2-engine/SKILL.md && echo ACCEPT-PASS; grep -q 'gate-fix' claude/skills/tomlctl/references/plan-engine.md && grep -q 'gate-fix' claude/skills/implement-v2-engine/SKILL.md && echo C4-PASS; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
 
 [[report.entries]]
 kind = "handover"

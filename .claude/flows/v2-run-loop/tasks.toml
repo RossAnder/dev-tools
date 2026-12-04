@@ -1,5 +1,5 @@
 schema_version = 5
-last_updated = 2026-12-03
+last_updated = 2026-12-04
 plan_path = ""
 last_import_refs = []
 audit = true
@@ -2802,7 +2802,7 @@ id = 38
 ref = "move-the-tomlctl-skills-lookup-tables-into-references"
 title = "Move the tomlctl skill's lookup tables into references"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2821,15 +2821,15 @@ deps_note = ""
 action = "Move the body of SKILL.md's Output options section and its Rows and header per command subsection into references/output-options.md, and the body of its Feature-gate with tomlctl capabilities section and its agent-context subsection into references/capabilities.md, leaving each of those headings in SKILL.md with a two-to-six-line summary and a link, so every existing anchor into them (#output-options, #rows-and-header-per-command, #feature-gate-with-tomlctl-capabilities) still resolves."
 detail = "Moved text is verbatim except links: a same-file link such as (#output-options) in moved text becomes a link to the file that now holds the section. Add both files to the References list. The guidance canon, Quick Reference, Install, Constraints and Permissions stay. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "9c839e0b965d26be23ea405dac9701d875884cdd"
 
 [[items]]
 id = 39
 ref = "split-plan-v2-prove-and-the-cold-read-into-their-own-references"
 title = "Split plan-v2 Prove and the cold read into their own references"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2850,15 +2850,15 @@ deps_note = ""
 action = "Move section 4 (Prove) of write-and-prove.md into references/prove.md, with 4c (the cold read) in references/cold-read.md, verbatim; leave Design, Surface again and Write in write-and-prove.md; update the plan-v2-engine step table and every link into the moved sections (elaborate.md links #4a to #4d)."
 detail = "Keep the section headings' text so the slugs in the new files are predictable, and update links to the new file and anchor. Also update every citation that names moved text without an anchor: elaborate.md's write-and-prove outcome table, status table, 'Apply the results', 'Rerun a milestone's cold read', verdict table and 'Relaunch' rule, and plan-v2-engine SKILL.md's References entry and Re-entry line naming the cold-read Relaunch rule, so each names prove.md or cold-read.md. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "9c839e0b965d26be23ea405dac9701d875884cdd"
 
 [[items]]
 id = 40
 ref = "split-the-implement-gates-fix-path-into-gate-fixmd"
 title = "Split the implement gate's fix path into gate-fix.md"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2884,15 +2884,15 @@ deps_note = ""
 action = "Move gate.md's fix path, from its Fix rounds section to the end of the file (fix rounds, the base rerun, base routing, the round cap and past the last round, as milestone B left them), into references/gate-fix.md verbatim, index gate-fix.md in implement-v2-engine/SKILL.md as read only when a gate block fails (the gate-fix step), and update every citation of the moved text."
 detail = "Citations into the moved text at HEAD sit in visual.md (Check each fix row against the decisions), apply-rows.md (the same), finish.md (the accepted last round) and drain.md (gate.md, step 7, the shape of a gate-round fix task); grep for gate.md in the engine's files and update each one that now means gate-fix.md. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "9c839e0b965d26be23ea405dac9701d875884cdd"
 
 [[items]]
 id = 41
 ref = "split-the-drains-replan-into-replanmd"
 title = "Split the drain's Replan into replan.md"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2921,15 +2921,15 @@ deps_note = ""
 action = "Move drain.md's section 6 (Replan) into references/replan.md verbatim, leaving a one-line pointer saying it is read only when a row is not done or carries deviations or a handover, and index it in implement-v2-engine/SKILL.md."
 detail = "Links into drain.md step 6 at HEAD sit in apply-rows.md, visual.md, gate.md (which task 40 may have moved into gate-fix.md) and SKILL.md; grep for drain.md across the engine's files and update each that points into Replan. Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "9c839e0b965d26be23ea405dac9701d875884cdd"
 
 [[items]]
 id = 42
 ref = "split-implement-re-entry-into-reentrymd"
 title = "Split implement Re-entry into reentry.md"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2944,15 +2944,15 @@ deps_note = ""
 action = "Move implement-v2-engine/SKILL.md's Re-entry section into references/reentry.md verbatim, leaving a short Re-entry section that runs tomlctl plan next and reads reentry.md only when there is state to settle."
 detail = "Run the dispatch tests after editing."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "9c839e0b965d26be23ea405dac9701d875884cdd"
 
 [[items]]
 id = 43
 ref = "record-before-and-after-procedure-counts-per-run-path"
 title = "Record before and after procedure counts per run path"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2970,8 +2970,8 @@ deps_note = ""
 action = "Write docs/flows/v2-run-loop/design/context-counts.md with, for each run path in notes/context-budget.md (plan-v2 standard, implement-v2 clean milestone, apply-v2 into a flow, review-v2 code), the files loaded and their wc -c totals at 2c3bef58 (before, from that note, re-measured with git show) and at the working tree (after), with the command that produced each number and the date."
 detail = "Before counts: `git show 2c3bef58:<path> | wc -c`. After counts include v2-dialogue, which every path now loads. A path that grew says so."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "9c839e0b965d26be23ea405dac9701d875884cdd"
 
 [[items]]
 id = 44

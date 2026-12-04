@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-03
+last_updated = 2026-12-04
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -15918,3 +15918,19 @@ base_sha = "cfdddae5e28e99ab06afac1bcfdecb2107a3a8ee"
 related = ["B-dcecc52a"]
 resolved = 2026-12-03
 resolution = "6055d742: the audit judges only build, test and gate segments, ignores a timeout prefix and heredoc bodies, and allows filtered lib and nextest runs; drain.md matches"
+
+[[backlog]]
+id = "B-06dbf31c"
+kind = "bug"
+summary = "The per-command rows-and-header table has two rows run together: the agents audit row ends with '|| `blocks verify` | block | `ok` |', so the blocks verify row is not rendered as its own row"
+area = "claude/skills/tomlctl/references/output-options.md"
+tags = []
+status = "open"
+created = 2026-12-04T07:15:32Z
+last_seen = 2026-12-04T07:15:32Z
+seen_count = 1
+dedup_id = "06dbf31c1810f8c3"
+origin = "implement-v2"
+flow = "v2-run-loop"
+context = "A reader looking up blocks verify's header fields will not find it as a table row. The text moved verbatim from the tomlctl SKILL.md into this reference in v2-run-loop milestone C; the fix is one line: split the agents audit row and the blocks verify row onto separate lines. Arrived cheap-in-file and deferred, because the moving task was bound to move the text verbatim."
+base_sha = "a3c599e80bb3cc68a6f4448cb6188459ce7a1cb5"
