@@ -12,7 +12,7 @@ use std::time::Instant;
 use crate::app::Scroll;
 use crate::authored::{Authored, AuthoredFile, AuthoredKind};
 use crate::hook::parse_utc;
-use crate::model::plan::{Health, HealthSite, Probe};
+use crate::model::plan::{Health, HealthSite, Probe, gate_standing};
 use crate::model::{Snapshot, TaskStatus};
 use crate::nav::Target;
 use crate::rollup::{self, RowKind};
@@ -438,10 +438,7 @@ pub(crate) fn rows(
             .gate_rounds
             .iter()
             .filter(|r| r.milestone == milestone.id);
-        let last = rounds
-            .clone()
-            .max_by_key(|r| (r.round, r.seq))
-            .map_or("not gated", |r| r.outcome.as_str());
+        let last = gate_standing(rounds.clone());
         let fix_rounds: BTreeSet<u32> = rounds.map(|r| r.round).filter(|&r| r > 0).collect();
         push(
             Section::Milestones,

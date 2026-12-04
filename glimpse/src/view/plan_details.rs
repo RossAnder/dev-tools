@@ -399,11 +399,14 @@ impl<'a> Builder<'a> {
 
     fn gate_round(&mut self, round: &GateRound) {
         let theme = self.theme;
-        let kind = if round.round == 0 {
+        let mut kind = if round.round == 0 {
             "first gate".to_string()
         } else {
             format!("fix round {}", round.round)
         };
+        if round.is_narrow() {
+            kind.push_str(", narrow");
+        }
         let mut head = vec![
             Span::raw(INDENT),
             Span::styled(

@@ -314,7 +314,26 @@ pub(crate) struct GateRound {
     pub(crate) seq: u32,
     pub(crate) at: String,
     pub(crate) outcome: String,
+    /// `narrow` for a fix round's narrow run; `full` or `""` for a full run.
+    pub(crate) scope: String,
     pub(crate) commands: Vec<GateCommand>,
+}
+
+impl GateRound {
+    pub(crate) fn is_narrow(&self) -> bool {
+        self.scope == "narrow"
+    }
+}
+
+/// Where a milestone's gate stands after `rounds`, read from its latest run by
+/// round then seq, as tomlctl's `gate_passed` reads it. A narrow run never
+/// passes the gate, so a passing one reads `full rerun due`.
+pub(crate) fn gate_standing<'s>(rounds: impl IntoIterator<Item = &'s GateRound>) -> &'s str {
+    match rounds.into_iter().max_by_key(|r| (r.round, r.seq)) {
+        None => "not gated",
+        Some(r) if r.is_narrow() && r.outcome == "pass" => "full rerun due",
+        Some(r) => r.outcome.as_str(),
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -601,6 +620,24 @@ mod tests {
         assert!(plan.gate_rounds_for(&snap, "C").is_empty());
         assert_eq!(plan.changes_for(&snap, "bind-the-keys").len(), 1);
         assert!(plan.changes_for(&snap, "no-such-ref").is_empty());
+    }
+
+    #[test]
+    fn a_passing_narrow_run_never_passes_the_gate() {
+        let run = |round, outcome: &str, scope: &str| GateRound {
+            milestone: "A".into(),
+            round,
+            seq: 1,
+            outcome: outcome.into(),
+            scope: scope.into(),
+            ..GateRound::default()
+        };
+        let mut rounds = vec![run(0, "fail", ""), run(1, "pass", "narrow")];
+        assert_eq!(gate_standing(&rounds), "full rerun due");
+        rounds.push(run(1, "pass", "full"));
+        rounds[2].seq = 2;
+        assert_eq!(gate_standing(&rounds), "pass");
+        assert_eq!(gate_standing(&[]), "not gated");
     }
 
     #[test]
