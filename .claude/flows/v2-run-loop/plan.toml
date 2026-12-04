@@ -9,7 +9,7 @@ scope = []
 C = 8
 D = 36
 H = 3
-Q = 3
+Q = 5
 
 [[decision]]
 id = "D1"
@@ -1176,6 +1176,62 @@ milestones = "8ea381e7e51b3edd"
 rest = "5ce41c8a32649b19"
 rows = "5083f1fc95dee156"
 specs = "bde8e42ddc77a2d3"
+
+[[run]]
+step = "implement:apply-1"
+workflow = "implement-v2-milestone"
+args_hash = "dc79a496a1479dfae5213a0534b11d1062731a45b8935fa7c02dd2ad2c00f46e"
+run_id = "wf_d43af501-4d9"
+session = "c1bfbad2-51a5-4b03-8a1c-109543a358e8"
+started = 2026-12-04T11:02:58Z
+finished = 2026-12-04T11:14:42Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+]
+digest_at = 2026-12-04T11:02:19Z
+
+[run.store_digest]
+changes = "f05c0f3ac56c98a2"
+milestones = "f4d56e9215cc2da4"
+rest = "c69d13bf3f347b3f"
+rows = "b369305aea1cea58"
+specs = "357c2b97b3882663"
+
+[[run]]
+step = "reproduce:apply-1"
+workflow = "review-v2-pipeline"
+args_hash = "6f8e8a31561dbeb093b99fe82f39e213faa3d5e6e1566d049c37cb438bd0b67e"
+run_id = "wf_defcbb3a-436"
+session = "c1bfbad2-51a5-4b03-8a1c-109543a358e8"
+started = 2026-12-04T11:15:58Z
+finished = 2026-12-04T11:17:43Z
+skip_reason = ""
+outcome = "ok"
 
 [[handover]]
 id = "H1"
@@ -3179,6 +3235,507 @@ tangential = []
 command = "grep checks from the accept entry over docs/flows/v2-run-loop/design/context-counts.md"
 result = "pass"
 
+[[attempt]]
+task = 50
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "visual index bounds defects per state, escalations are trimmed and read by every consumer, and an errored all-ok visual index relaunches once"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-v2-visual.js",
+    "claude/workflows/plan-v2-investigate.js",
+    "claude/workflows/plan-v2-prove.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "claude/skills/plan-v2-engine/references/open-and-challenge.md",
+    "claude/skills/plan-v2-engine/references/cold-read.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Kept one defect per state (DEFECTS_PER_STATE = 1) at the existing 80/160 caps rather than lowering the caps to keep two"
+why = "Two defects per state at lower caps (about 48/96) leaves roughly 7,800 characters with three capped escalations, too close to the 8,000 limit; one per state with defects_cut leaves wide margin, and the rest stays in the inspector note"
+means = "the finding's fix: N per state, e.g. N=1 at these caps, or lower LOCATION_CHARS/DETAIL_CHARS"
+
+[[attempt.deviations]]
+what = "Planning-side escalations get no backlog route; each goes to an Unknown or Design input, a user question, or a 'for the record' report line"
+why = "plan-v2-engine has no backlog-candidate step like the implement drain's finish.md step 8, and the planning session is attended, so a question to the user is the natural escalation route"
+means = "the finding's fix: give each a place as drain.md's Escalations paragraph does"
+
+[[attempt.deviations]]
+what = "Edited claude/workflows/tests/visual.test.mjs, outside the task's files, and put the visual tests there rather than in harness.test.mjs"
+why = "Its existing test asserted two defects per state, which the F86 bound changes; granted by request Q4"
+means = ""
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 51
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "README sample capabilities list and quick-tour plan/gate lines updated"
+block = "present"
+files_touched = ["tomlctl/README.md"]
+deviations = []
+tangential = []
+checks = []
+
+[[attempt]]
+task = 52
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "CLAUDE.md Deploy bullet now lists the gate group, plan_request_writes, report_tracked_stores, plan_emit_commit_notes and plan_next"
+block = "present"
+files_touched = ["CLAUDE.md"]
+deviations = []
+tangential = []
+checks = []
+
+[[attempt]]
+task = 53
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "rule 1 now counts the leave-it option toward the four-option cap"
+block = "present"
+files_touched = ["claude/skills/v2-dialogue/SKILL.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 54
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "plan run gate reads gate logs and .ids under the repo's .implement-v2-runs/ as well as the OS temp dir; plan-run.md's audit rule restated; four route/scope tests added"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate/record.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "tomlctl/tests/plan_run_records.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/plan/gate/record.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/tests/plan_run_records.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "tomlctl review reproduce-status --flow v2-run-loop --milestone apply-1 --slug v2-run-loop --expect gone"
+result = "not-run"
+
+[[attempt]]
+task = 55
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "a second `gate run` with a live run's dir and id now refuses before touching any file"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/run.rs",
+    "tomlctl/src/gate/os_windows.rs",
+    "tomlctl/src/gate/os_unix.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The refusal's message is built in run.rs with a per-platform noun (`os::CONTAINER`, `job` or `session`) instead of reusing the Windows spawn's string verbatim"
+why = "The same refusal now fires on POSIX, where the pid file names a session id, not a job; the Windows wording is unchanged apart from the noun coming from a constant"
+means = "refuse with the existing Validation message"
+
+[[attempt.deviations]]
+what = "The spawn error arm also skips writing NOT_STARTED when `os::is_running(&name)` holds"
+why = "Closes the narrow window where a run of the same id creates its job after the pre-check: Windows spawn then refuses with ALREADY_EXISTS and would otherwise still write EXIT=127 over that live run. On POSIX the job name never parses as a session id, so genuine spawn failures keep writing 127 as before"
+means = ""
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/run.rs tomlctl/src/gate/os_windows.rs tomlctl/src/gate/os_unix.rs (one call each)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "tomlctl review reproduce-status --flow v2-run-loop --milestone apply-1 --slug v2-run-loop --expect gone"
+result = "not-run"
+
+[[attempt]]
+task = 56
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "review apply now refreshes every run's digest entry that holds the applied record"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/apply.rs",
+    "tomlctl/tests/plan_approve.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run -E 'test(/^plan_approve::apply_refreshes/)'"
+result = "pass"
+
+[[attempt]]
+task = 57
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "geometry probe ignores overflow on non-replaced inline boxes and treats every containing-block trigger as an abs/fixed clip source"
+block = "present"
+files_touched = ["claude/skills/ui-capture/scripts/geometry-probe.js"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "node --check claude/skills/ui-capture/scripts/geometry-probe.js"
+result = "pass"
+
+[[attempt]]
+task = 58
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "plan-store.md now says stamp 8 also applies to a request carrying a writes item"
+block = "present"
+files_touched = ["claude/skills/tomlctl/references/plan-store.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "not-run"
+
+[[attempt]]
+task = 59
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "plan-engine.md gate and visual rules now match plan next's code"
+block = "present"
+files_touched = ["claude/skills/tomlctl/references/plan-engine.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "fail"
+
+[[attempt]]
+task = 60
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "SKILL.md References index and Quick Reference rows now name the gate leaves, commit-notes, plan next/drift/request, handover reopen and the run-record leaves"
+block = "present"
+files_touched = ["claude/skills/tomlctl/SKILL.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 61
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "heredoc-less `<<` no longer hides later lines, and libtest option values no longer count as test filters"
+block = "present"
+files_touched = ["tomlctl/src/plan/run_report.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --lib"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/run_report.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::run_report"
+result = "pass"
+
+[[attempt]]
+task = 62
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "rule batch now reads and guards every granted write first, then writes with rollback on failure"
+block = "present"
+files_touched = ["tomlctl/src/plan/request.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/plan/request.rs"
+result = "pass"
+
+[[attempt]]
+task = 63
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "patch_milestone now prunes gate_reruns and gate_locks to the surviving gates when gates are replaced or cleared"
+block = "present"
+files_touched = ["tomlctl/src/plan/milestone.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/plan/milestone.rs"
+result = "pass"
+
+[[attempt]]
+task = 64
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "gate base remove now refuses an unregistered path holding tracked files of the main tree"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/tests/gate_base.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check on both files"
+result = "pass"
+
+[[attempt]]
+task = 65
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "escalation line and w<k> request item form documented in report.md; drain.md names the line"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/report.md",
+    "claude/skills/implement-v2-engine/references/drain.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 66
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "screenshot pass now goes through a WxH iframe host page like the geometry pass"
+block = "present"
+files_touched = ["claude/skills/ui-capture/scripts/render.sh"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash -n claude/skills/ui-capture/scripts/render.sh"
+result = "pass"
+
+[[attempt]]
+task = 67
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "CI parity wording now restates stored gates on update"
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/references/elaborate.md",
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 68
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "step 4 names bare /apply-v2 only when step 5 finishes the run; accept row stages the proposal's fix"
+block = "present"
+files_touched = ["claude/skills/review-v2-engine/references/triage-and-close.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 69
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "section 12 sentence about /plan-v2 replaced as specified"
+block = "present"
+files_touched = ["claude/skills/review-v2-engine/references/plan-flow.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 70
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "three gate_reap tests added and passing"
+block = "present"
+files_touched = ["tomlctl/tests/gate_reap.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/tests/gate_reap.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --test it"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_reap::/)'"
+result = "pass"
+
+[[attempt]]
+task = 71
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "added three guard tests to gate_base.rs"
+block = "present"
+files_touched = ["tomlctl/tests/gate_base.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_base::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/tests/gate_base.rs"
+result = "pass"
+
+[[attempt]]
+task = 72
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "added two plan next tests covering launch with in-progress rows and the settle list's unstamped and request entries"
+block = "present"
+files_touched = ["tomlctl/tests/plan_next.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/tests/plan_next.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/)'"
+result = "pass"
+
+[[attempt]]
+task = 73
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+status = "done"
+summary = "gate-list now emits every declared lock of a gate as a `locks` array, carried into the narrow list and the engine's lock lines"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/gate/list.rs tomlctl/tests/plan_emit.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::gate_meta/) | test(/^plan_run_records::/) & test(/narrow/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "tomlctl review reproduce-status --flow v2-run-loop --milestone apply-1 --slug v2-run-loop --expect gone"
+result = "not-run"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -4451,6 +5008,85 @@ summary = ""
 failed_ids = []
 log = ""
 
+[[gate_round]]
+milestone = "apply-1"
+round = 0
+seq = 1
+at = 2026-12-04T11:29:07Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 15
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 14
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 23
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 438
+summary = "Summary [ 434.968s] 3815 tests run: 3815 passed (8 slow), 1 skipped"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+outcome = "pass"
+exit = 0
+duration_s = 19
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "tomlctl review reproduce-status --flow v2-run-loop --milestone apply-1 --slug v2-run-loop --expect gone"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
 [[report]]
 at = 2026-12-03T12:50:41Z
 milestone = "B"
@@ -5245,6 +5881,262 @@ text = "H3 from task 17 (observe): Judge the question-guard trial: read the plug
 path = ""
 needs_person = true
 
+[[report]]
+at = 2026-12-04T11:30:47Z
+milestone = "apply-1"
+why = "Milestone apply-1 committed: all 40 selected review findings fixed and confirmed gone"
+
+[[report.entries]]
+kind = "request"
+task = 50
+text = "task 50 Q4 p1 granted: visual.test.mjs pins the per-state defect list F86's fix bounds, so the fix cannot pass the node gate without updating it"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 73
+text = "task 73 Q5 p1 granted: plan-engine.md documents the single lock key F133's fix turns into a locks array; its other holder, task 59, was done"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a003f7a90bddc1f0a: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 --check tomlctl/tests/gate_reap.rs | head; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_reap::/)' 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a003f7a90bddc1f0a: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 --check tomlctl/tests/gate_reap.rs | head; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_reap::/)' 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a09dfe6e281a0640b: cd C:/Users/rossa/dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::gate_meta/) | test(/^plan_run_records::/) & test(/narrow/)' 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a09dfe6e281a0640b: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a09dfe6e281a0640b: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -2 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a2a8a41267798d55a: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::/)' 2>&1 | grep -E 'FAIL|Summary|error|panicked' | head -30 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a2a8a41267798d55a: cd C:/Users/rossa/dev/dev-tools && timeout 300 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::/)' 2>&1 | grep -B2 -A6 'E0425' | head -20 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a2a8a41267798d55a: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::/)' 2>&1 | grep -E 'FAIL|Summary|error|panicked|-->' | head -30 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a2a8a41267798d55a: cd C:/Users/rossa/dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | grep -E 'test result|FAILED|panicked|error' | head -20 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a5d71b9ffeaeee93e: cd C:/Users/rossa/dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_approve::apply_refreshes/)' 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """
+agent-a5d71b9ffeaeee93e: cd C:/Users/rossa/dev/dev-tools; cat > docs/flows/v2-run-loop/notes/run/task-56.md <<'EOF'
+Status: done — review apply now refreshes every run's digest entry that holds the applied record
+
+```toml run-note
+files_touched = ["tomlctl/src/review/apply.rs", "tomlctl/tests/plan_approve.rs"]
+
+[[checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml"
+result = "pass"
+
+[[checks]]
+command = "cargo nextest run -E 'test(/^plan_approve::apply_refreshes/)'"
+result = "pass"
+```
+
+## What changed
+- `stamp` in apply.rs inserts the post-edit hash into the finding's own run and into every other run whose plan_digest already holds the key.
+- plan_approve.rs: new test with a later run that digested the same target; after apply and finishing both, the delta is empty.
+EOF
+tomlctl tasks update 56 --slug v2-run-loop --status done --agent plan-worker-lite — allowed"""
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a89e964a9ea72de48: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa5fe81495d12475a: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa7c2b29c91409e7d: cd C:/Users/rossa/dev/dev-tools && rustfmt --edition 2024 --check tomlctl/tests/plan_next.rs | head -30; timeout 550 cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/)' 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab4d1cf3373352a35: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab5a78231de949a60: cd C:/Users/rossa/dev/dev-tools && timeout 560 cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_base::/)' 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab5a78231de949a60: cd C:/Users/rossa/dev/dev-tools && timeout 560 cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_base::/)' 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-abdd45eed254d47b4: cd C:/Users/rossa/dev/dev-tools && grep -n "Record the report" claude/skills/implement-v2-engine/references/report.md | head -3; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -5 — allowed'
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac01253669702813a: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac27c5725eb81280d: cd C:/Users/rossa/dev/dev-tools && tomlctl tasks update 53 --slug v2-run-loop --status in-progress --agent plan-worker-lite && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac92ebc7879cc34d9: cd C:/Users/rossa/dev/dev-tools; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac92ebc7879cc34d9: cd C:/Users/rossa/dev/dev-tools; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad74c74531e05d54e: cd C:/Users/rossa/dev/dev-tools && node --test claude/workflows/tests/harness.test.mjs 2>&1 | tail -30 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad74c74531e05d54e: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-ad74c74531e05d54e: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::lint::workflow_scripts_logic_passes_under_node 2>&1 | grep -v "^\s*$" | head -60; rg -n "workflow_scripts_logic_passes_under_node" tomlctl/src -A 15 | head -40 — allowed'
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad74c74531e05d54e: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -5 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad74c74531e05d54e: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -5 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad7503c98c049b800: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::run_report 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae2ed2bd5ff802e7e: cd C:/Users/rossa/dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "handover"
+task = 19
+text = "H2 from task 19 (observe): Run the next real /plan-v2 and /implement-v2 in reportdesignkit or advantage-portal-feeds and check: a failed gate's fix round reruns only the failed tests, no gate blocks are copied by hand, plan review re-checks at most once, questions are picks or plain chat, and reports open with what happened and what you must do. — when: After milestone C, on the next real v2 run in a target repo.; done when: One plan and one milestone run in a target repo show all five; anything that does not is filed with /backlog."
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 17
+text = "H3 from task 17 (observe): Judge the question-guard trial: read the plugin's denial counts per rule after about two weeks of real v2 runs, then keep it or remove it with `claude plugin uninstall question-guard`. — when: About two weeks after milestone B installs the plugin.; done when: The plugin is kept or uninstalled, and the choice is recorded in the backlog or a decision."
+path = ""
+needs_person = true
+
 [[request]]
 id = "Q1"
 run_id = "wf_939bb150-bdc"
@@ -5303,6 +6195,40 @@ evidence = "tomlctl/src/review/runs.rs:2"
 ruling = "granted"
 by = "orchestrator"
 reason = "runs.rs holds only start/update/finish/list per its module header; the added path is granted as p1 of this request"
+
+[[request]]
+id = "Q4"
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+task = 50
+at = 2026-12-04T11:05:24Z
+status = "ruled"
+ruled_at = 2026-12-04T11:05:42Z
+applied = true
+
+[[request.paths]]
+path = "claude/workflows/tests/visual.test.mjs"
+why = "its test 'a long defect is cut with a marker and a short one is kept whole' asserts two defects per state; the per-state defect bound the finding asks for keeps one and counts the rest in defects_cut, so that test must assert the new shape, and the twelve-state limit test there should cover several defects per state"
+ruling = "granted"
+by = "orchestrator"
+reason = "visual.test.mjs's test 'a long defect is cut with a marker and a short one is kept whole' pins the per-state defect list F86's fix bounds, so the fix cannot pass the node gate without updating it; the only other holder, task 36, is committed, and nothing in the brief or the row's constraints rules the file out"
+
+[[request]]
+id = "Q5"
+run_id = "wf_d43af501-4d9"
+milestone = "apply-1"
+task = 73
+at = 2026-12-04T11:13:42Z
+status = "ruled"
+ruled_at = 2026-12-04T11:13:56Z
+applied = true
+
+[[request.paths]]
+path = "claude/skills/tomlctl/references/plan-engine.md"
+why = "its plan emit gate-list field table (rerun, lock row) and the narrow list line name the single `lock` key, which gate_sets now emits as the `locks` array; update both to `locks`"
+ruling = "granted"
+by = "orchestrator"
+reason = "plan-engine.md's gate-list key table and narrow-list line name the single `lock` key that F133's fix turns into a `locks` array, so the doc must follow the output; its other holder, task 59, is done and not running, and nothing in the brief or the row's constraints rules the file out"
 
 [[gate_accept]]
 milestone = "A"

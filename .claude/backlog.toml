@@ -15969,3 +15969,42 @@ flow = "v2-run-loop"
 context = "Found while fixing B-2f323172: replacing a milestone's gates with plan milestone update --gate leaves gate_reruns and gate_locks rows naming the removed command. plan check reports plan/gate-probe-unknown for probes but has no class for reruns or locks. Harmless today because gate-list joins them by command, but they read as live metadata. Fix: either prune them in patch_milestone when their gate leaves the list, or add plan check classes beside gate-probe-unknown."
 base_sha = "9fe7bc4c282975495e5e7e9c79b122148d06c4a7"
 related = ["B-2f323172"]
+
+[[backlog]]
+id = "B-16ab839b"
+kind = "bug"
+summary = "POSIX gate reap signals a recorded session id without proving it is still the gate's; after a crashed gate run a recycled pid can name another session"
+area = "tomlctl/src/gate"
+tags = ["correctness"]
+status = "open"
+created = 2026-12-04T10:59:08Z
+last_seen = 2026-12-04T10:59:08Z
+seen_count = 1
+dedup_id = "16ab839bf340e844"
+origin = "review-v2"
+flow = "v2-run-loop"
+context = """
+If `gate run` dies without writing <id>.exit (SIGKILL, OOM, host sleep), the pid file stays pending. A later reap parses line 2 as a sid. If that pid has been reused by a new session leader (a login shell, a daemon that called setsid), session_alive is true and reap SIGTERMs, then SIGKILLs, the whole unrelated session. Line 1 (the launcher pid) is written but never read. Windows avoids this by naming the job. The window is how long it takes to reap after a crash, so how real this is depends on deployment.
+Adoption cost: Small: record the leader's start time (/proc/<sid>/stat field 22 on Linux, or the pid file's mtime against the process start) in the pid file and have end_recorded skip a sid whose start time differs. Or have reap skip a pending id whose launcher pid (line 1) is dead and whose session has no member started before the pid file's mtime."""
+base_sha = "b6a8ed251fc139f0ff81986829dd021bd98433db"
+evidence = ["tomlctl/src/gate/os_unix.rs:141"]
+
+[[backlog]]
+id = "B-50c7da29"
+kind = "direction"
+summary = "apply-v2 and implement-v2 each hand-keep a ~55-name capabilities --require list that must stay a superset pair, with no test or single home tying them"
+area = "claude/commands"
+tags = ["doc-consolidation"]
+status = "open"
+created = 2026-12-04T10:59:08Z
+last_seen = 2026-12-04T10:59:08Z
+seen_count = 1
+dedup_id = "50c7da29226fd304"
+origin = "review-v2"
+flow = "v2-run-loop"
+context = """
+apply-v2.md:33 says its list 'holds everything /implement-v2 requires, since this command hands its milestones to that engine', and this flow added the same 14 names (gate_metadata, gate_narrow, gate_reap, gate_base, plan_request_writes, plan_next, ...) to both carriers by hand. Nothing checks the superset: the dispatch tests have carrier_invokes_required_skills but no capability-list parity test, and the third hand copy, CLAUDE.md:65, has already drifted. The next engine verb added to implement-v2.md alone lets /apply-v2 launch milestones on a binary the engine refuses mid-run.
+Alternative: One home for the implement engine's required set: a dispatch test enforcing apply-v2 ⊇ implement-v2, or a tomlctl-side named profile both carriers require.
+Adoption cost: Small: a cli::dispatch test that parses both carriers' --require lists and asserts apply-v2 is a superset of implement-v2; or larger, a named requirement set in tomlctl (e.g. a profile the engine owns) that both carriers require by one name."""
+base_sha = "b6a8ed251fc139f0ff81986829dd021bd98433db"
+evidence = ["claude/commands/apply-v2.md:33"]
