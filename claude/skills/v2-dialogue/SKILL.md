@@ -11,7 +11,7 @@ This is the one rule for every question you put to the user and every report you
 
 1. **Picker or chat.** Ask a pick among known alternatives through `AskUserQuestion`:
    - 2 to 4 options, the recommended one first with "(Recommended)" at the end of its label;
-   - plus a safe leave-it option (stop, not now, keep as is) whenever doing nothing is a valid answer.
+   - one of them a safe leave-it option (stop, not now, keep as is) whenever doing nothing is a valid answer, so at most three others sit beside it.
 
    Ask an open-ended question (a name, a value, what to change, the user's own direction) in plain chat, and end the turn there.
 

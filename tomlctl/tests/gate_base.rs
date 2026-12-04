@@ -220,6 +220,66 @@ fn remove_refuses_the_main_tree() {
     assert!(root.join("node_modules/pkg/index.js").exists());
 }
 
+fn failed_stderr(root: &Path, args: &[&str]) -> String {
+    let out = cli(root)
+        .args(["gate", "base"])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "gate base {args:?} must fail");
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+#[test]
+fn remove_refuses_a_directory_holding_another_repository() {
+    let Some((_dir, root)) = repo() else { return };
+    let other = tempfile::tempdir().unwrap();
+    fs::create_dir_all(other.path().join(".git")).unwrap();
+    fs::write(other.path().join("keep.txt"), "kept\n").unwrap();
+    failed_stderr(&root, &["remove", "--at", &at_arg(other.path())]);
+    assert!(other.path().join("keep.txt").exists());
+    assert!(other.path().join(".git").is_dir());
+}
+
+#[test]
+fn remove_refuses_a_tracked_directory_of_the_main_tree() {
+    let Some((_dir, root)) = repo() else { return };
+    failed_stderr(&root, &["remove", "--at", "src"]);
+    assert!(root.join("src/lib.rs").exists());
+}
+
+#[test]
+fn add_refuses_copy_and_link_paths_outside_the_repo() {
+    let Some((_dir, root)) = repo() else { return };
+    let outside = tempfile::tempdir().unwrap();
+    let abs = at_arg(&outside.path().join("abs"));
+    for (flag, value) in [
+        ("--copy", "../outside.env"),
+        ("--link", abs.as_str()),
+        ("--link", "../outside"),
+    ] {
+        let at = outside.path().join("base");
+        let err = failed_stderr(&root, &["add", "--at", &at_arg(&at), flag, value]);
+        assert!(err.contains(flag), "{flag} {value}: {err}");
+        assert!(
+            !at.exists(),
+            "no base tree may be created for {flag} {value}"
+        );
+        assert_eq!(worktree_count(&root), 1, "{flag} {value}");
+    }
+}
+
+#[test]
+fn add_refuses_a_non_empty_target() {
+    let Some((_dir, root)) = repo() else { return };
+    let occupied = tempfile::tempdir().unwrap();
+    fs::write(occupied.path().join("x.txt"), "x\n").unwrap();
+    let err = failed_stderr(&root, &["add", "--at", &at_arg(occupied.path())]);
+    assert!(err.contains("gate base remove"), "{err}");
+    assert!(occupied.path().join("x.txt").exists());
+    assert_eq!(worktree_count(&root), 1);
+}
+
 #[cfg(windows)]
 #[test]
 fn a_path_past_260_characters_is_checked_out_and_removed() {

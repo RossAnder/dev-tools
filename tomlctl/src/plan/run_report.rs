@@ -351,12 +351,39 @@ fn narrow_test(seg: &str) -> bool {
     let words = command_words(seg);
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let sep = words.iter().position(|word| *word == "--");
-    let named = sep.is_some_and(|sep| words[sep + 1..].iter().any(|word| !word.starts_with('-')));
+    let named = sep.is_some_and(|sep| names_a_test(&words[sep + 1..]));
     let head = &words[..sep.unwrap_or(words.len())];
     if words.starts_with(&["cargo", "test"]) {
         return named && head.contains(&"--lib");
     }
     words.starts_with(&["cargo", "nextest", "run"]) && (named || filterset_names_a_test(head))
+}
+
+/// Whether the words after `--` hold a positional test filter, one that is
+/// neither an option nor the value of a value-taking libtest option.
+fn names_a_test(words: &[&str]) -> bool {
+    const VALUED: &[&str] = &[
+        "--test-threads",
+        "--skip",
+        "--format",
+        "--color",
+        "--logfile",
+        "--report-time",
+        "--shuffle-seed",
+        "-Z",
+    ];
+    let mut value_next = false;
+    for word in words {
+        if std::mem::take(&mut value_next) {
+            continue;
+        }
+        if word.starts_with('-') {
+            value_next = VALUED.contains(word);
+        } else {
+            return true;
+        }
+    }
+    false
 }
 
 fn filterset_names_a_test(words: &[&str]) -> bool {
@@ -442,6 +469,7 @@ fn without_timeout<'a, 'b>(words: &'b [&'a str]) -> &'b [&'a str] {
 fn without_heredoc_bodies(command: &str) -> String {
     let mut out = Vec::new();
     let mut pending = std::collections::VecDeque::new();
+    let mut dropped = Vec::new();
     for line in command.lines() {
         if let Some((delimiter, dash, keep)) = pending.front() {
             let end = if *dash {
@@ -451,8 +479,13 @@ fn without_heredoc_bodies(command: &str) -> String {
             };
             if end.trim_end_matches('\r') == delimiter {
                 pending.pop_front();
+                if pending.is_empty() {
+                    dropped.clear();
+                }
             } else if *keep {
                 out.push(line);
+            } else {
+                dropped.push(line);
             }
             continue;
         }
@@ -463,6 +496,9 @@ fn without_heredoc_bodies(command: &str) -> String {
                 .into_iter()
                 .map(|(delimiter, dash)| (delimiter, dash, keep)),
         );
+    }
+    if !pending.is_empty() {
+        out.extend(dropped);
     }
     out.join("\n")
 }
@@ -735,6 +771,8 @@ mod tests {
             &[
                 "cargo test --manifest-path tomlctl/Cargo.toml --lib",
                 "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --nocapture",
+                "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --test-threads 1",
+                "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --skip x",
                 "cargo test --manifest-path tomlctl/Cargo.toml -- plan::target",
                 "cargo test --manifest-path tomlctl/Cargo.toml --lib 2>&1 | grep -- plan",
             ],
@@ -794,6 +832,8 @@ mod tests {
                 "cat > n.md <<'EOF'\ntext\nEOF\ncargo test --manifest-path tomlctl/Cargo.toml",
                 "bash <<'EOF'\ncargo test --manifest-path tomlctl/Cargo.toml\nEOF",
                 "cat <<EOF | sh\ncargo build\nEOF",
+                "rg -n '1 << 20' tomlctl/src\ncargo build --manifest-path tomlctl/Cargo.toml",
+                "echo $((1<<3))\ncargo build --manifest-path tomlctl/Cargo.toml",
             ],
         );
     }

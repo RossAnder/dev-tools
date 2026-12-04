@@ -408,7 +408,7 @@ When `plan.toml` holds an `[[approval]]` (stage `approved`, `running` or `done`)
 - The brief and design edits `review apply` wrote are committed before the turn ends: with the amend's commit, or on their own when no amend follows, so the next `/implement-v2` pre-flight does not find them out of lane.
 - An edit to a `spec.accept` entry is re-probed by section 8 as before.
 
-`/plan-v2` does not reach this section, since its Review step runs before approval. `/review-plan-v2` reaches it on any flow it reviews after approval.
+`/plan-v2` reaches this section only through an amend: a re-check its Approve step opens under `plan approve --amend`, by its `references/approve.md`, triages by these rules. `/review-plan-v2` reaches it on any flow it reviews after approval.
 
 ## 13. Re-entry
 

@@ -570,10 +570,11 @@ pub(super) fn rule(args: PlanRequestRuleArgs) -> Result<()> {
         // Every check has passed, so the copies run before any ruling is
         // stored: a failed copy refuses the batch and the store is not written.
         let mut copied = Vec::new();
+        let mut staged = Vec::new();
         for (item, ruling, _) in &edits {
             if let (ItemRef::Write(i), Ruling::Granted) = (item, ruling) {
                 let write = &plan.requests[index].writes[*i];
-                copy_write(&root, write)?;
+                staged.push(stage_write(&root, write)?);
                 copied.push(json!({
                     "item": format!("w{}", i + 1),
                     "from": write.from,
@@ -581,6 +582,7 @@ pub(super) fn rule(args: PlanRequestRuleArgs) -> Result<()> {
                 }));
             }
         }
+        apply_staged(&staged)?;
 
         let request = &mut plan.requests[index];
         for (item, ruling, reason) in edits {
@@ -610,15 +612,55 @@ pub(super) fn rule(args: PlanRequestRuleArgs) -> Result<()> {
     print_json_compact(&out)
 }
 
-/// Copies a granted `writes` item's staged content to its target under the
-/// same `.claude/` containment guard every other tomlctl write passes.
-fn copy_write(root: &Path, write: &WriteItem) -> Result<()> {
+/// A granted `writes` item read and guarded, with the target's prior bytes
+/// (`None` when it did not exist) kept so a failed batch can be undone.
+struct StagedWrite {
+    target: std::path::PathBuf,
+    bytes: Vec<u8>,
+    prior: Option<Vec<u8>>,
+}
+
+/// Reads a granted `writes` item's staged content and checks its target under
+/// the same `.claude/` containment guard every other tomlctl write passes.
+fn stage_write(root: &Path, write: &WriteItem) -> Result<StagedWrite> {
     let from = root.join(&write.from);
     let bytes =
         std::fs::read(&from).with_context(|| format!("reading staged {}", from.display()))?;
     let target = root.join(&write.path);
     guard_write_path(&target, false)?;
-    atomic_write(&target, &bytes).with_context(|| format!("writing {}", target.display()))
+    let prior = match std::fs::read(&target) {
+        Ok(prior) => Some(prior),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => {
+            return Err(e).with_context(|| format!("reading {}", target.display()));
+        }
+    };
+    Ok(StagedWrite {
+        target,
+        bytes,
+        prior,
+    })
+}
+
+/// Writes every staged target; when one fails, the targets already written are
+/// restored from their prior bytes, or removed when they did not exist.
+fn apply_staged(staged: &[StagedWrite]) -> Result<()> {
+    for (n, item) in staged.iter().enumerate() {
+        if let Err(e) = atomic_write(&item.target, &item.bytes) {
+            for done in &staged[..n] {
+                match &done.prior {
+                    Some(prior) => {
+                        let _ = atomic_write(&done.target, prior);
+                    }
+                    None => {
+                        let _ = std::fs::remove_file(&done.target);
+                    }
+                }
+            }
+            return Err(e).with_context(|| format!("writing {}", item.target.display()));
+        }
+    }
+    Ok(())
 }
 
 /// `p<n>`, `c<n>` or `w<n>`, numbered from 1, as a zero-based index. `<n>` is

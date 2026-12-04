@@ -54,13 +54,13 @@ For the record
 | `audit` | a command no rule allowed | check what it changed |
 | `out-of-lane` | a path no task held changed | keep or revert it |
 | `store-change` | a record written mid-run | confirm or revert it |
-| `reconcile` | the problem, or the ignored path and its rule | fix the note, or add an ignore exception or accept that the file stays local |
+| `reconcile` | the problem, the ignored path and its rule, or a worker escalation routed to `needs_human` | fix the note, or add an ignore exception or accept that the file stays local, or act on the escalation |
 
 **Decided for you.** One line per deviation the run's attempts record: what the worker chose without asking and how to reverse it, from its note, with the task and its note path as the trailing reference.
 
 **Next.** `/implement-v2 <slug>` once the parked rows have an answer; the schedule's pick when there is one, and each deferred milestone with `/plan-v2 <slug> --elaborate <id>`; and when every milestone is committed, that the flow's status is still to be moved, which this engine does not do.
 
-**For the record.** Every recorded entry with `needs_person = false`, its ids moved to a trailing reference: allowed commands, a run not audited, a check a gate covered, each gate exception and visual round the user decided, and every request ruling.
+**For the record.** Every recorded entry with `needs_person = false`, its ids moved to a trailing reference: allowed commands, a run not audited, a check a gate covered, each gate exception and visual round the user decided, every request ruling, and each worker escalation that became a replan input or backlog candidate.
 
 Word each printed line for the user. Name no store field, verb, kind or tier in it: a label of the record, such as `executor` or `covered_by`, becomes what it means.
 
@@ -98,8 +98,8 @@ Each kind's stored `text`, the form glimpse shows, and the part its printed line
 | `audit` | `<agent id>: <command> — <allowed\|breach>`, or `run <run_id> not audited: no transcript directory was kept` | Needs you for a breach, For the record otherwise |
 | `out-of-lane` | `<path> — <the task whose note accounts for it, or "no task">` | Needs you |
 | `store-change` | `task <n>: <field> <old> → <new>, written during run <run_id>` | Needs you |
-| `reconcile` | `task <n>: <the problem plan run notes printed>`, or the ignored-path line the verb builds | Needs you |
-| `request` | `task <n> <request-id> <p\|c><k> granted\|denied\|needs-user: <reason>` | For the record |
+| `reconcile` | `task <n>: <the problem plan run notes printed>`, or the ignored-path line the verb builds, or `task <n> escalated: <text>` for a worker escalation (`needs_person` true when it went to `needs_human`, false when it became a replan input or backlog candidate) | Needs you, or For the record for an escalation that needs no person |
+| `request` | `task <n> <request-id> <p\|c\|w><k> granted\|denied\|needs-user: <reason>` | For the record |
 
 A `gate` entry's `text` is one of:
 

@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 use super::base::{main_root, resolve_at};
 use super::os;
 use crate::cli::GateRunArgs;
-use crate::errors::{ErrorKind, tagged_arg_err};
+use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::invocation::ExitWith;
 use crate::output::print_json_compact;
 
@@ -35,10 +35,16 @@ pub(super) fn run(args: GateRunArgs) -> Result<()> {
     let name = job_name(&dir, &args.id)?;
     let pid_path = dir.join(format!("{}.pid", args.id));
     let exit_path = dir.join(format!("{}.exit", args.id));
+    let reaped_path = dir.join(format!("{}.reaped", args.id));
+    // A run of the same id still going owns these files: touching any of
+    // them would hide it from `gate reap` or record an exit it never made.
+    if let Some(tag) = live_run(&pid_path, &exit_path, &reaped_path)? {
+        return Err(still_running(&tag));
+    }
     // A file left by an earlier run of the same id would make `gate reap`
     // skip this one.
-    for stale in [exit_path.clone(), dir.join(format!("{}.reaped", args.id))] {
-        remove_if_present(&stale)?;
+    for stale in [&exit_path, &reaped_path] {
+        remove_if_present(stale)?;
     }
 
     let started = Instant::now();
@@ -47,7 +53,11 @@ pub(super) fn run(args: GateRunArgs) -> Result<()> {
     let (mut child, container) = match os::spawn(&mut cmd, &name, &pid_path, std::process::id()) {
         Ok(launched) => launched,
         Err(err) => {
-            write_exit(&exit_path, NOT_STARTED, 0)?;
+            // A job of this name that started after the check above is a
+            // live run too, and its exit is not this launch's to write.
+            if !os::is_running(&name) {
+                write_exit(&exit_path, NOT_STARTED, 0)?;
+            }
             return Err(err);
         }
     };
@@ -118,6 +128,39 @@ fn check_id(id: &str) -> Result<()> {
         "id",
         format!("`--id {id}` must be 1 to 64 letters, digits, `-` or `_`"),
     ))
+}
+
+/// The container named in `pid_path` when the run it records is still
+/// going: it has neither exited nor been reaped, and its job or session
+/// still exists. `None` when there is no pid file or nothing of it is left.
+fn live_run(pid_path: &Path, exit_path: &Path, reaped_path: &Path) -> Result<Option<String>> {
+    let text = match fs::read_to_string(pid_path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).with_context(|| format!("reading {}", pid_path.display())),
+    };
+    if exit_path.exists() || reaped_path.exists() {
+        return Ok(None);
+    }
+    let Some(tag) = text.lines().nth(1).map(str::trim) else {
+        return Ok(None);
+    };
+    if os::tag_is_valid(tag) && os::is_running(tag) {
+        Ok(Some(tag.to_string()))
+    } else {
+        Ok(None)
+    }
+}
+
+fn still_running(tag: &str) -> anyhow::Error {
+    tagged_err(
+        ErrorKind::Validation,
+        None,
+        format!(
+            "a gate command with this run directory and id is still running in {} {tag}; end it with `tomlctl gate reap` first",
+            os::CONTAINER
+        ),
+    )
 }
 
 /// The form the `verification` agent's poll and `entry.sh` read.

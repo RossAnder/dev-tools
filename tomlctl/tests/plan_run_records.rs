@@ -593,6 +593,124 @@ fn a_rerun_of_an_unrecorded_round_is_refused() {
 }
 
 #[test]
+fn a_rerun_into_a_run_of_the_other_scope_is_refused() {
+    let (_dir, root) = narrow_flow();
+    narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success();
+    let before = plan_text(&root);
+    let full_into_narrow = gate(&root, 1, true, &[passed(NARROW_SUITE)]).failure();
+    let message = validation_message(&full_into_narrow);
+    assert!(
+        message.contains("pass `--narrow` exactly when"),
+        "{message}"
+    );
+    assert_eq!(plan_text(&root), before);
+
+    gate(
+        &root,
+        2,
+        false,
+        &[
+            passed(NARROW_SUITE),
+            passed(NARROW_LINT),
+            passed(NARROW_CHECK),
+        ],
+    )
+    .success();
+    let before = plan_text(&root);
+    let narrow_into_full = cli(&root)
+        .args(["--error-format", "json"])
+        .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--round", "2", "--ndjson", "-"])
+        .args(["--narrow", "--rerun"])
+        .write_stdin(format!("{}\n", passed(NARROW_RERUN)))
+        .assert()
+        .failure();
+    let message = validation_message(&narrow_into_full);
+    assert!(
+        message.contains("pass `--narrow` exactly when"),
+        "{message}"
+    );
+    assert_eq!(plan_text(&root), before);
+}
+
+/// Runs `plan run gate` with the OS temp directory moved inside the sandbox,
+/// so the sandbox root itself no longer lies under it.
+fn gate_with_temp_elsewhere(root: &Path, input: &str, rows: &str) -> assert_cmd::assert::Assert {
+    let temp = root.join("other-temp");
+    fs::create_dir_all(&temp).unwrap();
+    cli(root)
+        .env("TMP", &temp)
+        .env("TEMP", &temp)
+        .env("TMPDIR", &temp)
+        .args(["--error-format", "json"])
+        .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--round", "0", input, "-"])
+        .write_stdin(rows.to_string())
+        .assert()
+}
+
+/// A log file under the sandbox's `.implement-v2-runs/`, where implement-v2
+/// points a gate run's `run_dir`.
+fn write_run_log(root: &Path, name: &str, text: &str) -> String {
+    let dir = root
+        .join(".implement-v2-runs")
+        .join(TASKS_SLUG)
+        .join("gate-M-0-1");
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(name);
+    fs::write(&path, text).unwrap();
+    path.to_string_lossy().into_owned()
+}
+
+#[test]
+fn a_log_under_the_runs_directory_is_kept_and_one_outside_both_roots_is_not() {
+    let (_dir, root) = flow(&["done"]);
+    let kept = write_run_log(&root, "c1.log", "boom\n");
+    let stray = write_log(&root, "stray.log", "boom\n");
+    let tracked = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+    let rows: String = [
+        command_row("cargo test", "fail", &kept),
+        command_row("cargo build", "fail", &stray),
+        command_row("cargo doc", "fail", &tracked.to_string_lossy()),
+    ]
+    .iter()
+    .map(|row| format!("{row}\n"))
+    .collect();
+
+    let out = stdout_json(&gate_with_temp_elsewhere(&root, "--ndjson", &rows).success());
+    assert_eq!(out["unread"], json!(["cargo build", "cargo doc"]), "{out}");
+    let round = &gate_rounds(&root)[0];
+    let kept_path = format!(".claude/flows/{TASKS_SLUG}/gates/{MILESTONE}-r0-s1-c1.log");
+    assert_eq!(
+        round["commands"][0]["log"].as_str(),
+        Some(kept_path.as_str())
+    );
+    assert_eq!(fs::read_to_string(root.join(&kept_path)).unwrap(), "boom\n");
+    assert_eq!(round["commands"][1]["log"].as_str(), Some(""));
+    assert_eq!(round["commands"][2]["log"].as_str(), Some(""));
+}
+
+#[test]
+fn failed_ids_come_from_an_ids_file_under_the_runs_directory() {
+    let (_dir, root) = flow(&["done"]);
+    let log = write_run_log(&root, "c1.log", "fail\n");
+    fs::write(
+        format!("{log}.ids"),
+        "suite > adds two numbers\nthird::id\n",
+    )
+    .unwrap();
+    let text = format!(
+        "command: bun test\noutcome: fail\nexit: 1\nduration_s: 4\nlog: {log}\nsummary: 2 fail\nfailed_ids: suite > adds two numbers third::id\ntail:\nx\n"
+    );
+    gate_with_temp_elsewhere(&root, "--blocks", &text).success();
+    let command = &gate_rounds(&root)[0]["commands"][0];
+    assert_eq!(
+        strings(command.get("failed_ids")),
+        ["suite > adds two numbers", "third::id"]
+    );
+}
+
+#[test]
 fn a_log_outside_the_temp_directory_or_unreadable_is_not_read() {
     let (_dir, root) = flow(&["done"]);
     let outside = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
@@ -2507,6 +2625,48 @@ fn waivers_for_each_id_together_route_a_run_failing_both() {
     approve(&root);
 
     assert_eq!(next_step(&root)["step"], json!("commit"));
+}
+
+#[test]
+fn an_accepted_red_round_goes_on_to_the_commit() {
+    let (_dir, root) = base_flow();
+    red_round(&root);
+    approve(&root);
+    assert_eq!(next_step(&root)["step"], json!("gate-fix"));
+
+    gate_accept(&root, 1, &waiver("accept", "B-1", every_failure())).success();
+    let out = next_step(&root);
+    assert_eq!(out["step"], json!("commit"), "{out}");
+}
+
+#[test]
+fn an_id_less_base_waiver_of_a_whole_failure_goes_on_to_the_commit() {
+    let (_dir, root) = base_flow();
+    gate(
+        &root,
+        1,
+        false,
+        &[
+            failed("cargo test", &[]),
+            command_row("cargo nextest", "pass", ""),
+        ],
+    )
+    .success();
+    base(&root, 1, &[failed("cargo test", &[])]).success();
+    gate_accept(
+        &root,
+        1,
+        &waiver(
+            "base",
+            "B-1",
+            json!([{ "command": "cargo test", "failed_ids": [] }]),
+        ),
+    )
+    .success();
+    approve(&root);
+
+    let out = next_step(&root);
+    assert_eq!(out["step"], json!("commit"), "{out}");
 }
 
 #[test]

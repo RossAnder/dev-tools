@@ -1,5 +1,6 @@
-// Runs the saved Workflow scripts review-v2.js, plan-v2-review.js and
-// implement-v2-milestone.js under stubbed runtime globals. A script's top-level
+// Runs the saved Workflow scripts review-v2.js, plan-v2-review.js,
+// plan-v2-investigate.js, plan-v2-prove.js and implement-v2-milestone.js under
+// stubbed runtime globals. A script's top-level
 // `return` makes it unimportable as a module, so each is loaded as the body of an
 // AsyncFunction whose parameters are the globals, and its `return` becomes the
 // value that function resolves to.
@@ -41,6 +42,8 @@ const SCRIPTS = {
   'review-v2-pipeline': load('review-v2.js'),
   'plan-v2-review': load('plan-v2-review.js'),
   'implement-v2-milestone': load('implement-v2-milestone.js'),
+  'plan-v2-investigate': load('plan-v2-investigate.js'),
+  'plan-v2-prove': load('plan-v2-prove.js'),
 }
 
 const settle = async (run) => {
@@ -346,6 +349,36 @@ test('plan-v2-review: a refused launch still carries escalations', async () => {
   assert.deepEqual(rt.calls, [])
   assert.deepEqual(out.escalations, [])
   assert.equal(out.errors.at(-1), 'no agent launched')
+})
+
+test('plan-v2-investigate: an escalate is trimmed and capped, a blank one dropped, and escalations sits last', async () => {
+  const escalates = { a: 'q'.repeat(400), b: '   ' }
+  const rt = runtime((prompt) => {
+    const id = lineOf(prompt, 'lens')
+    const ret = { id, verdict: 'answered', note: lineOf(prompt, 'note') }
+    return id in escalates ? { ...ret, escalate: escalates[id] } : ret
+  })
+  const lens = (id) => ({ id, question: `what does ${id} need?` })
+  const out = await rt.run('plan-v2-investigate', { slug: 'demo', lenses: [lens('a'), lens('b'), lens('c')] })
+  assert.deepEqual(out.escalations, [{ lens: 'a', text: 'q'.repeat(300) }])
+  assert.equal(Object.keys(out).at(-1), 'escalations')
+  assert.deepEqual(out.notes.map((n) => n.status), ['ok', 'ok', 'ok'])
+  assert.deepEqual(out.errors, [])
+})
+
+test('plan-v2-prove: an escalate is trimmed and capped, a blank one dropped, and escalations sits last', async () => {
+  const escalates = { A: 'q'.repeat(400), B: '   ' }
+  const rt = runtime((prompt, opts) => {
+    const id = opts.label.replace(/^milestone /, '')
+    const ret = { unactionable: 0, false_premises: 0, note: lineOf(prompt, 'note') }
+    return id in escalates ? { ...ret, escalate: escalates[id] } : ret
+  })
+  const milestones = [{ id: 'A', tasks: [1] }, { id: 'B', tasks: [2] }, { id: 'C', tasks: [3] }]
+  const out = await rt.run('plan-v2-prove', { slug: 'demo', milestones })
+  assert.deepEqual(out.escalations, [{ milestone: 'A', text: 'q'.repeat(300) }])
+  assert.equal(Object.keys(out).at(-1), 'escalations')
+  assert.deepEqual(out.reads.map((r) => r.status), ['ok', 'ok', 'ok'])
+  assert.deepEqual(out.errors, [])
 })
 
 test('plan-v2-review: reverify skips an id the lead already returned unverified', async () => {

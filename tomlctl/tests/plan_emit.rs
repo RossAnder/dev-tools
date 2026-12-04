@@ -1219,6 +1219,7 @@ fn gate_meta_rerun_and_lock_are_copied_onto_the_entry_they_name() {
         "gate_locks": [
             { "gate": SUITE, "lock": "target/.suite.lock" },
             { "gate": LINT, "lock": "target/.lint.lock" },
+            { "gate": SUITE, "lock": "target/.cache.lock" },
         ],
     }));
 
@@ -1229,15 +1230,15 @@ fn gate_meta_rerun_and_lock_are_copied_onto_the_entry_they_name() {
                 "command": SUITE,
                 "source": "gate",
                 "rerun": "cargo nextest run -E {ids_regex}",
-                "lock": "target/.suite.lock",
+                "locks": ["target/.suite.lock", "target/.cache.lock"],
             },
             { "command": "cargo test --test one", "source": "accept:1:0" },
         ]),
-        "{out}"
+        "every lock a gate declares is copied, in store order: {out}"
     );
     assert_eq!(
         out["held"],
-        json!([{ "command": LINT, "source": "gate", "lock": "target/.lint.lock" }]),
+        json!([{ "command": LINT, "source": "gate", "locks": ["target/.lint.lock"] }]),
         "a held gate carries its lock too: {out}"
     );
     assert!(out.get("base").is_none(), "{out}");

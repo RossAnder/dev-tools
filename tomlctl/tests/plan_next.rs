@@ -224,6 +224,70 @@ fn an_open_run_is_listed_under_settle() {
 }
 
 #[test]
+fn an_in_progress_row_with_no_open_run_gives_launch() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "in-progress")], json!({})));
+    flow.plan(&approved(json!({})));
+    let out = flow.next();
+    assert_step(&out, "launch", None);
+    assert_eq!(out["settle"], json!([]), "{out}");
+
+    flow.plan(&approved(json!({ "run": [{
+        "step": "implement:A",
+        "run_id": "wf-1",
+        "started": "2026-11-06T10:00:00Z",
+        "finished": "2026-11-06T11:00:00Z",
+        "outcome": "ok",
+    }]})));
+    let out = flow.next();
+    assert_step(&out, "launch", None);
+    assert_eq!(out["settle"], json!([]), "{out}");
+}
+
+#[test]
+fn settle_lists_unstamped_and_request_entries_but_not_a_milestone_scoped_run() {
+    let flow = Flow::new();
+    let mut other = row(2, "done");
+    other["checkpoint"] = json!("B");
+    let mut doc = tasks(vec![row(1, "done"), other], json!({}));
+    doc["checkpoints"] = json!([
+        { "id": MILESTONE, "rationale": "the one" },
+        { "id": "B", "rationale": "the other" },
+    ]);
+    doc["milestones"] = json!([
+        { "id": MILESTONE, "gates": [GATE] },
+        { "id": "B", "gates": [GATE] },
+    ]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({
+        "run": [{
+            "step": "elaborate:B",
+            "run_id": "wf-1",
+            "session": "s-1",
+            "started": "2026-11-06T10:00:00Z",
+        }],
+        "request": [{
+            "id": "Q1",
+            "run_id": "wf-0",
+            "milestone": "B",
+            "task": 2,
+            "at": "2026-11-06T09:00:00Z",
+            "status": "open",
+        }],
+    })));
+    let out = flow.next();
+    assert_eq!(out["milestone"].as_str(), Some(MILESTONE), "{out}");
+    assert_eq!(
+        out["settle"],
+        json!([
+            { "kind": "unstamped", "milestone": "B", "ids": [2] },
+            { "kind": "request", "ids": ["Q1"] },
+        ]),
+        "{out}"
+    );
+}
+
+#[test]
 fn a_pending_row_after_a_finished_run_gives_launch() {
     let flow = Flow::new();
     flow.tasks(&tasks(vec![row(1, "done"), row(2, "pending")], json!({})));

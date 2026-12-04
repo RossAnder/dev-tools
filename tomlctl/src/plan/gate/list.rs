@@ -228,8 +228,14 @@ pub(in crate::plan) fn gate_sets(tasks: &Store, milestone: &str, root: &Path) ->
             if let Some(rerun) = spec.gate_reruns.iter().find(|meta| meta.gate == command) {
                 entry["rerun"] = json!(rerun.rerun);
             }
-            if let Some(lock) = spec.gate_locks.iter().find(|meta| meta.gate == command) {
-                entry["lock"] = json!(lock.lock);
+            let locks: Vec<&str> = spec
+                .gate_locks
+                .iter()
+                .filter(|meta| meta.gate == command)
+                .map(|meta| meta.lock.as_str())
+                .collect();
+            if !locks.is_empty() {
+                entry["locks"] = json!(locks);
             }
         }
     }
@@ -315,7 +321,7 @@ pub(in crate::plan) fn narrow_list(
             "narrows": command,
         });
         if let Some(known) = known {
-            for key in ["rerun", "lock"] {
+            for key in ["rerun", "locks"] {
                 if let Some(value) = known.get(key) {
                     entry[key] = value.clone();
                 }

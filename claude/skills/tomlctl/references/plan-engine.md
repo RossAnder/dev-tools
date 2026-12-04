@@ -128,9 +128,9 @@ step to the reference it needs.
 | `reproduce` | Every row is `done`, a review store the rows name exists, the milestone has rows whose add entry's reason opens `reproduce <id> round ` or `gate <id> round `, and since the latest such add entry no `reproduce:<id>` run that finished, with any outcome but `abandoned`, has started and no gate run of the milestone is recorded: the drain checks again after a reproduce or gate fix round, before any settle or gate. |
 | `settle` | A finding the rows fix in a store holding reproductions for the milestone has a latest verdict other than `gone` (or none), and no row whose add entry's reason opens `reproduce <id> round ` fixes it. |
 | `visual` | The milestone has rows whose add entry's reason opens `visual <id> round `, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest such add entry: a visual fix round is re-captured before any gate. |
-| `gate` | No full gate run exists, the latest run is a narrow run that passed, a row of the milestone was added after the latest gate run, or the latest run failed and rows whose add entry's reason opens `gate <id> round <r+1>: ` exist. |
+| `gate` | No full gate run exists, the latest run is a narrow run that passed or failed only on base failures a `base` acceptance names, a row of the milestone was added after the latest gate run, or the latest run failed and rows whose add entry's reason opens `gate <id> round <r+1>: ` exist. |
 | `gate-fix` | The latest gate run failed or timed out, no `accept` `[[gate_accept]]` names its round, and its failing commands are not all base failures a `base` acceptance of the milestone names. |
-| `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run finished `ok` after the latest gate run; a run that finished `failed`, `errors` or `stopped` never counts as a pass. After a visual fix round it does not hold while a `visual:<id>` run that finished `ok` started after the milestone's latest row add entry, so the one closing full gate leads to `commit`. |
+| `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest gate run; a run that finished `failed`, `errors` or `stopped` never counts as a pass. After a visual fix round it does not hold while a `visual:<id>` run that finished `ok` started after the milestone's latest row add entry, so the one closing full gate leads to `commit`. |
 | `commit` | A row has no `commit` stamp. |
 | `reconcile` | A finding a row of the milestone fixes or settles is still `scheduled` into this flow on that row, as `review reconcile` leaves it until it runs. |
 
@@ -243,7 +243,7 @@ Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command i
 |---|---|
 | `commands` | The milestone's `gates` in stored order (`source = "gate"`), then each accept check whose effective owner is `gate`, in row then entry order (`source = "accept:<task>:<index>"`), then the `check` of each generator in [`.claude/generated.toml`](generated.md) with an input held by any row of the milestone (`source = "generated:<id>"`), skipping a command already listed. A malformed generator config refuses the verb. |
 | `held` | Present only when not empty. `{command, source}` rows, in the order they would have had in `commands`, for each gate listed in the milestone's `external_gates` and each gate-owned accept check whose `effect` is `external`. A command marked anywhere is held and never also listed under `commands`. |
-| `rerun`, `lock` | Keys of a `commands`, `held` or `carried` entry, present only when the milestone's `gate_reruns` or `gate_locks` names that entry's `command`: `rerun` is the stored template that reruns only the failed tests (`{ids}`, `{ids_regex}` and `{ids_each:<flag>}` left unfilled), `lock` the repo-relative lock file the command takes. |
+| `rerun`, `locks` | Keys of a `commands`, `held` or `carried` entry, present only when the milestone's `gate_reruns` or `gate_locks` names that entry's `command`: `rerun` is the stored template that reruns only the failed tests (`{ids}`, `{ids_regex}` and `{ids_each:<flag>}` left unfilled), `locks` the list of every repo-relative lock file `gate_locks` names for the command, in stored order. |
 | `skipped` | Rows of `task`, `accept` and `reason`: `duplicate` for a command already listed, `covered_by <command>` for a `covered` entry. |
 | `base` | Present only when the milestone has `base_links` or `base_copies`: `{links, copies}`, each the stored list (`[]` when empty), the directories the base tree links from the main tree and the files it copies in. |
 | `visual` | Present only when the milestone has `ui_states`. `states` holds the milestone's `ui_states`, `controls` its `ui_controls` (`[]` when none), and `looks` each `run_by = "look"` entry of its rows as `{task, accept, behaviour, states}`, in row then entry order, `accept` being the entry's index. A look entry never enters `commands` or `skipped`. |
@@ -282,7 +282,7 @@ recorded it as `fail` or `timeout`, in that run's order:
   each id single-quoted after its own `<flag>`, so `dotnet test {ids_each:--filter-method}` fills to
   `dotnet test --filter-method 'A' --filter-method 'B'`.
 - `source` is the full list's `source` for the command, or `round:<n>` when the full list no longer
-  names it; `narrows` is the full command; `rerun` and `lock` are copied as in the full list.
+  names it; `narrows` is the full command; `rerun` and `locks` are copied as in the full list.
 
 Then, for each fix row of round `n` in id order, each accept check whose effective owner is `gate`, not
 marked `effect = "external"` and not already listed as a `command` or a `narrows`, as

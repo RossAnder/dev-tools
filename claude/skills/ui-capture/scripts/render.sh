@@ -252,17 +252,19 @@ render() {
   png="$out_abs/$state.png"
   geometry="$out_abs/geometry.json"
 
-  local work wrapper host
+  local work wrapper host shot_host
   work=$(mktemp -d)
   # The probe copy sits beside the page so its relative URLs resolve as the page's do.
   wrapper="$(dirname "$html_abs")/.ui-capture-$$-$(basename "$html_abs")"
   host="$(dirname "$html_abs")/.ui-capture-$$-host.html"
+  shot_host="$(dirname "$html_abs")/.ui-capture-$$-shot-host.html"
   # shellcheck disable=SC2064
-  trap "rm -rf '$work' '$wrapper' '$host'" EXIT
+  trap "rm -rf '$work' '$wrapper' '$host' '$shot_host'" EXIT
 
   rm -f "$png"
+  host_html "$width" "$height" "$(file_url "$html_abs" | sed -e 's/&/\&amp;/g' -e 's/"/\&quot;/g')" >"$shot_host"
   run_browser "$browser" "$width" "$height" "$work/shot-profile" \
-    "--screenshot=$(to_native "$png")" "$(file_url "$html_abs")" >"$work/shot.log" 2>&1 || true
+    "--screenshot=$(to_native "$png")" "$(file_url "$shot_host")" >"$work/shot.log" 2>&1 || true
   if [ ! -s "$png" ]; then
     cat "$work/shot.log" >&2
     die "the browser wrote no screenshot at $png" 1

@@ -807,14 +807,17 @@ fn stamp(
             .rest
             .insert("applied".to_string(), TomlValue::Table(applied));
         finding.rest.remove(MARK);
-        if let Some((key, hash)) = &refresh
-            && let Some(digest) = store
-                .runs
-                .iter_mut()
-                .find(|run| run.id == row.run)
-                .and_then(|run| run.plan_digest.as_mut())
-        {
-            digest.insert(key.clone(), hash.clone());
+        if let Some((key, hash)) = &refresh {
+            // The finding's own run always takes the post-edit hash; a later
+            // run that digested the same record holds the pre-edit one, and
+            // review_delta reads the newest, so it is refreshed too.
+            for run in store.runs.iter_mut() {
+                if let Some(digest) = run.plan_digest.as_mut()
+                    && (run.id == row.run || digest.contains_key(key))
+                {
+                    digest.insert(key.clone(), hash.clone());
+                }
+            }
         }
         Ok(())
     })

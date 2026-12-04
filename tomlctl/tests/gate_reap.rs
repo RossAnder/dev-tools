@@ -366,6 +366,106 @@ fn reap_ends_a_child_whose_launching_shell_has_exited() {
 }
 
 #[test]
+fn a_rerun_removes_the_stale_exit_and_reaped_marks() {
+    #[cfg(windows)]
+    let command: Vec<&str> = {
+        if !msys_bash() {
+            eprintln!("skipped: no Git Bash on PATH");
+            return;
+        }
+        vec![
+            "bash",
+            "-c",
+            "ping -n 300 127.0.0.1 >/dev/null & sleep 1; cat /proc/$!/winpid > child.pid; wait",
+        ]
+    };
+    #[cfg(unix)]
+    let command: Vec<&str> = vec!["sh", "-c", "sleep 300 & echo $! > child.pid; wait"];
+
+    let (_dir, work) = work();
+    fs::create_dir_all(work.join("run")).unwrap();
+    fs::write(work.join("run/c1.exit"), "EXIT=9 DUR=0\n").unwrap();
+    fs::write(work.join("run/c1.reaped"), "REAPED\n").unwrap();
+
+    let mut args = vec![
+        "gate",
+        "run",
+        "--run-dir",
+        "run",
+        "--id",
+        "c1",
+        "--timeout-s",
+        "120",
+        "--",
+    ];
+    args.extend_from_slice(&command);
+    let mut launch = tomlctl(&work, &args)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let child = wait_for_pid(&work.join("child.pid"));
+    assert!(!work.join("run/c1.exit").exists());
+    assert!(!work.join("run/c1.reaped").exists());
+
+    let reap = gate_reap(&work, &[], "reap");
+    assert_eq!(reap.code, Some(0), "stderr: {}", reap.stderr);
+    let report = reap.report();
+    assert_eq!(report["reaped"][0]["id"], "c1", "{report}");
+    assert!(
+        gone_soon(child),
+        "the reaped command's child {child} still runs"
+    );
+    wait_bounded(&mut launch, BOUND, "the reaped gate run");
+}
+
+#[test]
+fn a_command_that_cannot_start_still_writes_exit_127() {
+    let (_dir, work) = work();
+    let done = gate_run(&work, "c1", "60", &["tomlctl-no-such-command-xyz"]);
+    assert_ne!(done.code, Some(0), "stderr: {}", done.stderr);
+    let exit = fs::read_to_string(work.join("run/c1.exit")).unwrap();
+    assert!(exit.starts_with("EXIT=127 "), "{exit:?}");
+
+    let reap = gate_reap(&work, &[], "reap");
+    assert_eq!(reap.code, Some(0), "stderr: {}", reap.stderr);
+    assert_eq!(reap.report()["reaped"], serde_json::json!([]));
+}
+
+#[test]
+fn reap_skips_a_pid_file_whose_tag_is_foreign_or_unsafe() {
+    let (_dir, work) = work();
+    fs::create_dir_all(work.join("run")).unwrap();
+    #[cfg_attr(windows, allow(unused_mut))]
+    let mut ids = vec!["a", "b", "c", "d"];
+    fs::write(work.join("run/a.pid"), "1\n1\n").unwrap();
+    fs::write(work.join("run/b.pid"), "1\n0\n").unwrap();
+    fs::write(work.join("run/c.pid"), "1\nnot-a-job\n").unwrap();
+    fs::write(work.join("run/d.pid"), "1\n").unwrap();
+    #[cfg(unix)]
+    {
+        let own = Command::new("ps")
+            .args(["-o", "sid=", "-p", &std::process::id().to_string()])
+            .output()
+            .unwrap();
+        let sid = String::from_utf8_lossy(&own.stdout).trim().to_string();
+        fs::write(work.join("run/e.pid"), format!("1\n{sid}\n")).unwrap();
+        ids.push("e");
+    }
+
+    let reap = gate_reap(&work, &[], "reap");
+    assert_eq!(reap.code, Some(0), "stderr: {}", reap.stderr);
+    assert_eq!(reap.report()["reaped"], serde_json::json!([]));
+    for id in ids {
+        assert!(
+            !work.join(format!("run/{id}.reaped")).exists(),
+            "{id} was marked reaped"
+        );
+    }
+    assert!(alive(std::process::id()));
+}
+
+#[test]
 fn reap_removes_only_a_declared_lock_with_a_dead_holder() {
     let (_dir, work) = work();
     let command = exit_with("0");

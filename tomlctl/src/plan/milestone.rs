@@ -822,10 +822,46 @@ fn patch_milestone(
             gate_reruns_json(&old),
             gate_reruns_json(&spec.gate_reruns),
         ));
+    } else if patch.gates.is_some()
+        && spec
+            .gate_reruns
+            .iter()
+            .any(|r| !spec.gates.contains(&r.gate))
+    {
+        let kept: Vec<GateRerun> = spec
+            .gate_reruns
+            .iter()
+            .filter(|r| spec.gates.contains(&r.gate))
+            .cloned()
+            .collect();
+        let old = std::mem::replace(&mut spec.gate_reruns, kept);
+        changes.push((
+            "gate_reruns",
+            gate_reruns_json(&old),
+            gate_reruns_json(&spec.gate_reruns),
+        ));
     }
     if let Some(pairs) = &patch.gate_locks {
         let locks = gate_locks_for(id, pairs, &spec.gates)?;
         let old = std::mem::replace(&mut spec.gate_locks, locks);
+        changes.push((
+            "gate_locks",
+            gate_locks_json(&old),
+            gate_locks_json(&spec.gate_locks),
+        ));
+    } else if patch.gates.is_some()
+        && spec
+            .gate_locks
+            .iter()
+            .any(|l| !spec.gates.contains(&l.gate))
+    {
+        let kept: Vec<GateLock> = spec
+            .gate_locks
+            .iter()
+            .filter(|l| spec.gates.contains(&l.gate))
+            .cloned()
+            .collect();
+        let old = std::mem::replace(&mut spec.gate_locks, kept);
         changes.push((
             "gate_locks",
             gate_locks_json(&old),

@@ -15,12 +15,15 @@ export const meta = {
 // inspector returned nothing, `error` when it threw or returned a malformed
 // object, and `missing` when its return left the state out; `verdict` is null
 // unless `ok`. Nothing is retried; the engine decides what runs again.
-// A defect's location and detail are cut to fixed lengths ending in CUT_MARK,
-// the full text staying in the inspector's note, so a twelve-state index stays
-// well under the 8,000-character result limit. `escalations` come last, each
-// capped, so a truncated result loses those texts first.
+// A state carries its first DEFECTS_PER_STATE defects, with `defects_cut`
+// counting the rest, and each defect's location and detail are cut to fixed
+// lengths ending in CUT_MARK; the full list stays in the inspector's note. That
+// keeps a twelve-state index, escalations included, under the 8,000-character
+// result limit, as the twelve-state test in tests/visual.test.mjs checks. `escalations` come
+// last, each capped, so a truncated result loses those texts first.
 const SCRIPT_VERSION = '2'
 const GROUP_SIZE = 4
+const DEFECTS_PER_STATE = 1
 const LOCATION_CHARS = 80
 const DETAIL_CHARS = 160
 const ESCALATION_CHARS = 300
@@ -202,6 +205,7 @@ const entry = (u, status, fields) => ({
   status,
   verdict: null,
   defects: [],
+  defects_cut: 0,
   note: null,
   error: null,
   ...fields,
@@ -227,9 +231,10 @@ const toEntries = (group, n, ret) => {
     fail(`${label}: inspector returned nothing`)
     return group.map((u) => entry(u, 'no-return', {}))
   }
-  if (typeof ret.escalate === 'string' && ret.escalate) {
-    log(`${label} escalated: ${ret.escalate}`)
-    escalations.push({ note: expected, text: cap(ret.escalate, ESCALATION_CHARS) })
+  if (typeof ret.escalate === 'string' && ret.escalate.trim()) {
+    const text = ret.escalate.trim()
+    log(`${label} escalated: ${text}`)
+    escalations.push({ note: expected, text: cap(text, ESCALATION_CHARS) })
   }
   if (!Array.isArray(ret.states)) {
     const error = 'returned no states array'
@@ -256,7 +261,11 @@ const toEntries = (group, n, ret) => {
       fail(`state ${u.state}: inspector ${error}`)
       return entry(u, 'error', { error })
     }
-    const fields = { verdict: s.verdict, defects: s.defects.map(capDefect) }
+    const fields = {
+      verdict: s.verdict,
+      defects: s.defects.slice(0, DEFECTS_PER_STATE).map(capDefect),
+      defects_cut: Math.max(0, s.defects.length - DEFECTS_PER_STATE),
+    }
     if (typeof s.note !== 'string' || !s.note) {
       const error = 'wrote no note'
       fail(`state ${u.state}: inspector ${error}`)

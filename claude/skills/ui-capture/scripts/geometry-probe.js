@@ -237,7 +237,13 @@
 
       var outerClip = mine.clip;
       // The root's overflow applies to the viewport, so it clips nothing the offscreen check skips.
-      if (!isRoot && (clipsOrScrolls(style.overflowX) || clipsOrScrolls(style.overflowY))) {
+      // Overflow does not apply to a non-replaced inline box, so it clips nothing.
+      var overflowApplies = style.display !== 'inline' || REPLACED_TAGS[el.tagName];
+      if (
+        !isRoot &&
+        overflowApplies &&
+        (clipsOrScrolls(style.overflowX) || clipsOrScrolls(style.overflowY))
+      ) {
         mine.clip = clipFor(el, rect, style, outerClip);
       }
 
@@ -254,11 +260,21 @@
       }
 
       if (outOfFlow) mine.layer = el;
-      // A positioned or transformed box is the containing block of its absolute descendants, and
-      // a transformed one of its fixed descendants too, so they share its clip from here down.
-      var transformed = style.transform !== 'none';
-      if (style.position !== 'static' || transformed) mine.absClip = mine.clip;
-      if (transformed) mine.fixedClip = mine.clip;
+      // A positioned box is the containing block of its absolute descendants. A box with a
+      // transform, perspective, filter, backdrop-filter, a will-change naming one of those, or
+      // paint/layout containment is also the containing block of its fixed descendants, so they
+      // share its clip from here down.
+      var willChange = style.willChange || '';
+      var contain = style.contain || '';
+      var establishesBlock =
+        (style.transform && style.transform !== 'none') ||
+        (style.perspective && style.perspective !== 'none') ||
+        (style.filter && style.filter !== 'none') ||
+        (style.backdropFilter && style.backdropFilter !== 'none') ||
+        /\b(transform|perspective|filter)\b/.test(willChange) ||
+        /\b(paint|layout|strict|content)\b/.test(contain);
+      if (style.position !== 'static' || establishesBlock) mine.absClip = mine.clip;
+      if (establishesBlock) mine.fixedClip = mine.clip;
       // Overlap inside a replaced element such as an inline svg is its own drawing.
       if (REPLACED_TAGS[el.tagName]) mine.skip = true;
       el = walker.nextNode();

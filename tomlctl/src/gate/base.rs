@@ -241,7 +241,37 @@ fn refuse_main_tree(root: &Path, at: &Path) -> Result<()> {
     if at.join(".git").is_dir() {
         return refuse("holds a repository of its own");
     }
+    if holds_tracked_content(root, at)? {
+        return refuse("holds tracked files of the main tree and is no worktree of it");
+    }
     Ok(())
+}
+
+/// True when `at` lies inside the main tree, is not a registered worktree,
+/// and git tracks files under it.
+fn holds_tracked_content(root: &Path, at: &Path) -> Result<bool> {
+    let (Ok(main), Ok(target)) = (root.canonicalize(), at.canonicalize()) else {
+        return Ok(false);
+    };
+    if !target.starts_with(&main) {
+        return Ok(false);
+    }
+    let listed = git(root, &["worktree", "list", "--porcelain"], &[])?;
+    if !listed.status.success() {
+        return Err(git_failed("git worktree list", &listed));
+    }
+    let registered = String::from_utf8_lossy(&listed.stdout)
+        .lines()
+        .filter_map(|line| line.strip_prefix("worktree "))
+        .any(|path| Path::new(path).canonicalize().is_ok_and(|p| p == target));
+    if registered {
+        return Ok(false);
+    }
+    let tracked = git(root, &["ls-files", "--"], &[target.as_os_str()])?;
+    if !tracked.status.success() {
+        return Err(git_failed("git ls-files", &tracked));
+    }
+    Ok(!tracked.stdout.is_empty())
 }
 
 fn resolve_rev(root: &Path, rev: &str) -> Result<String> {

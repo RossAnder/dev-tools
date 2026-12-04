@@ -54,6 +54,8 @@ const SKIP_KEY: &str = "skip";
 pub(super) const DELETED: &str = "deleted";
 
 const GATES_DIR: &str = "gates";
+/// The repo-root directory implement-v2 gives each gate run's `run_dir` under.
+const GATE_RUNS_DIR: &str = ".implement-v2-runs";
 const TAIL_LINES: usize = 200;
 const TAIL_BYTES: usize = 64 * 1024;
 
@@ -95,10 +97,13 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
              gate run: record it without `--narrow`",
         ));
     }
+    let root = repo_or_cwd_root()?;
     let rows = match (ndjson, blocks) {
-        (_, Some(blocks)) => {
-            gate_blocks::parse(&read_blocks_source(&blocks)?, read_temp_log, base)?
-        }
+        (_, Some(blocks)) => gate_blocks::parse(
+            &read_blocks_source(&blocks)?,
+            |source| read_gate_log(source, &root),
+            base,
+        )?,
         (Some(ndjson), None) => parse_ndjson_batch(&read_ndjson_source(&ndjson)?)?,
         (None, None) => {
             return Err(refusal(
@@ -120,7 +125,6 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     }
     let staged = parse_rows(&rows)?;
     let files = milestone_files(&tasks, &milestone);
-    let root = repo_or_cwd_root()?;
     let gates = store::flow_dir(&plan_path).join(GATES_DIR);
     let relative_gates = format!(".claude/flows/{slug}/{GATES_DIR}");
     let at = crate::time::now_toml_datetime()?;
@@ -159,7 +163,7 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
             };
             if command.outcome != CommandOutcome::Pass && !source.is_empty() {
                 let name = format!("{milestone}-r{round}-s{seq}-c{}.log", position + 1);
-                if keep_tail(Path::new(&source), &gates, &name)? {
+                if keep_tail(Path::new(&source), &root, &gates, &name)? {
                     command.log = format!("{relative_gates}/{name}");
                 } else {
                     unread.push(command.command.clone());
@@ -971,12 +975,12 @@ fn duration(value: &JsonValue) -> Option<u64> {
 }
 
 /// Writes the tail of `source` to `gates/name` and reports whether it did.
-/// A source outside the OS temp directory, or one that cannot be read, is
-/// skipped: the kept tail is committed with the flow's stores, so the verb
-/// copies only what the verification agent's `mktemp -d` could have written.
+/// A source outside the two gate log roots `read_gate_log` accepts, or one that
+/// cannot be read, is skipped: the kept tail is committed with the flow's
+/// stores, so the verb copies only what a gate run could have written.
 /// Only a failure to write the kept file is an error.
-fn keep_tail(source: &Path, gates: &Path, name: &str) -> Result<bool> {
-    let Some(bytes) = read_temp_log(source) else {
+fn keep_tail(source: &Path, root: &Path, gates: &Path, name: &str) -> Result<bool> {
+    let Some(bytes) = read_gate_log(source, root) else {
         return Ok(false);
     };
     fs::create_dir_all(gates).with_context(|| format!("creating {}", gates.display()))?;
@@ -1004,11 +1008,16 @@ fn without_passes(bytes: &[u8]) -> Vec<u8> {
 }
 
 /// The bytes of `source` when it resolves to a file under the OS temp
-/// directory, where the verification agent writes its logs.
-fn read_temp_log(source: &Path) -> Option<Vec<u8>> {
-    let temp = std::env::temp_dir().canonicalize().ok()?;
+/// directory or under `root`'s `.implement-v2-runs/`, the two places a gate
+/// run writes its logs; any other path, a tracked file included, is refused.
+fn read_gate_log(source: &Path, root: &Path) -> Option<Vec<u8>> {
     let resolved = source.canonicalize().ok()?;
-    if !resolved.starts_with(&temp) || !resolved.is_file() {
+    let under = |dir: PathBuf| {
+        dir.canonicalize()
+            .is_ok_and(|dir| resolved.starts_with(dir))
+    };
+    let allowed = under(std::env::temp_dir()) || under(root.join(GATE_RUNS_DIR));
+    if !allowed || !resolved.is_file() {
         return None;
     }
     fs::read(&resolved).ok()

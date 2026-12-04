@@ -34,6 +34,8 @@ use windows_sys::Win32::System::Threading::{
 use crate::errors::{ErrorKind, tagged_err};
 
 pub(super) const JOB_PREFIX: &str = "tomlctl-gate-";
+/// What a pid file's second line names, for messages.
+pub(super) const CONTAINER: &str = "job";
 
 // Job access rights, from `Win32::System::SystemServices`, a module far too
 // large to enable for two constants.
@@ -218,6 +220,21 @@ impl Container {
 /// A pid file's second line names a job `gate run` made.
 pub(super) fn tag_is_valid(tag: &str) -> bool {
     tag.starts_with(JOB_PREFIX)
+}
+
+/// Whether the named job still exists. Anything short of proof that it
+/// does not counts as running, so a live run is never overwritten.
+pub(super) fn is_running(tag: &str) -> bool {
+    let wide_name = wide(tag);
+    // SAFETY: the name is a NUL-terminated UTF-16 buffer; a null return is
+    // handled.
+    let raw = unsafe { OpenJobObjectW(JOB_OBJECT_QUERY, 0, wide_name.as_ptr()) };
+    if raw.is_null() {
+        // SAFETY: reads the calling thread's last error, set by the call above.
+        return unsafe { GetLastError() } != ERROR_FILE_NOT_FOUND;
+    }
+    drop(Handle(raw));
+    true
 }
 
 /// Ends the named job; `None` when no such job exists any more.

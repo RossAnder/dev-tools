@@ -136,8 +136,9 @@ const returns = await parallel(a.milestones.map((m) => () => caught(() => agent(
 }))))
 
 a.milestones.forEach((m, i) => {
-  const text = returns[i] && returns[i].escalate
-  if (typeof text !== 'string' || !text) return
+  const raw = returns[i] && returns[i].escalate
+  if (typeof raw !== 'string' || !raw.trim()) return
+  const text = raw.trim()
   log(`milestone ${m.id} escalated: ${text}`)
   escalations.push({ milestone: m.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
 })

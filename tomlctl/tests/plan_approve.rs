@@ -1817,3 +1817,21 @@ fn an_amendment_reports_the_delta_and_never_refuses_it() {
     assert_eq!(approvals.len(), 2);
     assert!(approvals[1].get("delta_waiver").is_none(), "{plan}");
 }
+
+#[test]
+fn apply_refreshes_a_later_run_that_digested_the_same_record() {
+    let review = Reviewed::new();
+    let (first, id) = review.confirmed_files_fix();
+    let later = review.start(&[]);
+    let started = review
+        .digest_entry(&later)
+        .expect("the later run digests the target");
+
+    review.apply(&id);
+    assert_ne!(review.digest_entry(&later), Some(started));
+    review.finish(&first);
+    review.finish(&later);
+
+    assert_eq!(review.delta(), serde_json::json!([]));
+    assert!(review.delta_risks().is_empty());
+}

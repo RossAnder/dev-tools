@@ -15,6 +15,8 @@ use crate::errors::{ErrorKind, tagged_err};
 
 /// Names no job here; kept so the run's container name has one form.
 pub(super) const JOB_PREFIX: &str = "tomlctl-gate-";
+/// What a pid file's second line names, for messages.
+pub(super) const CONTAINER: &str = "session";
 
 const POLL: Duration = Duration::from_millis(50);
 /// How long a `SIGKILL`ed session gets to empty before what is left is
@@ -135,6 +137,13 @@ pub(super) fn tag_is_valid(tag: &str) -> bool {
     // SAFETY: getsid(0) reads the caller's own session id.
     let own = unsafe { libc::getsid(0) };
     matches!(tag.parse::<libc::pid_t>(), Ok(sid) if sid > 1 && sid != own)
+}
+
+/// Whether anything of the recorded session is left; a tag that is no
+/// session id, such as a job name, names nothing running here.
+pub(super) fn is_running(tag: &str) -> bool {
+    tag.parse::<libc::pid_t>()
+        .is_ok_and(|sid| sid > 1 && session_alive(sid))
 }
 
 /// Ends the recorded session; `None` when nothing of it is left.

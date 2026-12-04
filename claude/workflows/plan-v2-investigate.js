@@ -125,8 +125,9 @@ const returns = await parallel(a.lenses.map((lens) => () => caught(() => agent(l
 }))))
 
 a.lenses.forEach((lens, i) => {
-  const text = returns[i] && returns[i].escalate
-  if (typeof text !== 'string' || !text) return
+  const raw = returns[i] && returns[i].escalate
+  if (typeof raw !== 'string' || !raw.trim()) return
+  const text = raw.trim()
   log(`lens ${lens.id} escalated: ${text}`)
   escalations.push({ lens: lens.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
 })

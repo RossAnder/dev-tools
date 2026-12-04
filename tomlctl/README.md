@@ -89,8 +89,11 @@ tomlctl inputs ack <id>... --by <command>              # new → acknowledged
 tomlctl inputs handle <id>... --by <command> --note <text>   # new or acknowledged → handled
 tomlctl inputs withdraw <id>...                        # withdraw new records, all or none
 tomlctl inputs answer <question-id> [--pick <option>]... [--text <text>]   # answer a new question and mark it handled
-tomlctl plan open|decide|contract|handover|request|run|milestone|check|view|probes|stage|gate|approve|drift --slug <s>   # a v2 flow's plan.toml, brief and task-store side tables; `plan open` creates the plan.toml that makes a flow v2
-tomlctl plan emit launch-args|gate-list|reproduce-units|commit-paths --slug <s> --milestone <id>   # a milestone's Workflow args, gate command list or reproduce launches, built from the stores; read-only
+tomlctl plan open|decide|contract|handover|request|run|milestone|check|view|probes|stage|next|gate|approve|drift --slug <s>   # a v2 flow's plan.toml, brief and task-store side tables; `plan open` creates the plan.toml that makes a flow v2
+tomlctl plan emit launch-args|gate-list|reproduce-units|lane-check|commit-paths|commit-notes|schedule --slug <s> --milestone <id>   # a milestone's Workflow args, gate command list or reproduce launches, built from the stores; read-only
+tomlctl gate run --run-dir <dir> --id <id> --timeout-s <n> -- <cmd>...   # one gate command in a named job or session
+tomlctl gate reap --run-dir <dir> [--lock <path>]...
+tomlctl gate base add|remove --at <dir>
 tomlctl review sync-v1 --slug <s>                      # read v1 apply outcomes back onto the v2 store through v2_ref
 tomlctl review run start --slug <s> --command review-v2 --family code --depth standard --base <rev> [--head <rev>] [--set-json scope=<json>]   # mint U<n>, validate the lens catalogue, create the run directory
 tomlctl review run update <U> --slug <s> --set-json waivers=<json>   # patch signals, waivers, audit, agents or baselines (--set / --set-file also)
@@ -422,7 +425,7 @@ downstream flow-command templates can feature-gate at boot without parsing
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
-                  "agents", "inputs", "sweep", "review", "plan"],
+                  "agents", "inputs", "sweep", "review", "plan", "gate"],
   "global_flags": {
     "--error-format": {"type": "enum", "required": false, "default": "text", "values": ["text","json"], "repeatable": false},
     "--select":       {"type": "string", "required": false, "repeatable": false},
