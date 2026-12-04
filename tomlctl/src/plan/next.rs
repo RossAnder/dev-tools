@@ -228,6 +228,23 @@ fn step(
     if states.values().any(|(max_round, _)| *max_round == 0) {
         return Ok(Some(("reproduce", None)));
     }
+    // The drain reruns the reproduce check after a reproduce or gate fix round,
+    // before any settle or gate. A gate run since the round means the check
+    // found no unit left and the engine went on to the gate.
+    let fix_round = [
+        format!("reproduce {milestone} round "),
+        format!("gate {milestone} round "),
+    ]
+    .iter()
+    .filter_map(|prefix| latest_added(tasks, &refs, Some(prefix)))
+    .max();
+    if !states.is_empty()
+        && let Some(fixed_at) = fix_round
+        && !reproduce_ran_since(plan, milestone, fixed_at)
+        && !gated_since(plan, milestone, fixed_at)
+    {
+        return Ok(Some(("reproduce", None)));
+    }
     let unaddressed = states.iter().any(|(store_rel, (_, gone))| {
         fixed[store_rel].iter().any(|finding| {
             !gone.contains(*finding) && !addressed(tasks, &refs, milestone, store_rel, finding)
@@ -468,6 +485,23 @@ fn visual_ok_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool 
             && run.outcome == Some(RunOutcome::Ok)
             && instant(&run.started).is_some_and(|at| at > since)
     })
+}
+
+/// A `reproduce:<milestone>` run that finished, with any outcome, and started
+/// after `since`; an abandoned run never checked anything.
+fn reproduce_ran_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool {
+    let step = format!("reproduce:{milestone}");
+    plan.runs.iter().any(|run| {
+        run.step == step
+            && run.state() == RunState::Finished
+            && instant(&run.started).is_some_and(|at| at > since)
+    })
+}
+
+fn gated_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool {
+    plan.gate_rounds
+        .iter()
+        .any(|run| run.milestone == milestone && instant(&run.at).is_some_and(|at| at > since))
 }
 
 /// The latest add entry of the rows in `refs`, only those whose reason opens

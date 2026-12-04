@@ -334,6 +334,96 @@ fn a_reproduction_other_than_gone_gives_settle() {
     assert_step(&flow.next(), "gate", None);
 }
 
+fn reproduce_run(run_id: &str, started: &str, outcome: &str) -> Value {
+    json!({
+        "step": "reproduce:A",
+        "run_id": run_id,
+        "started": started,
+        "finished": started,
+        "outcome": outcome,
+    })
+}
+
+#[test]
+fn a_done_reproduce_fix_round_gives_reproduce_until_a_check_runs_after_it() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!({
+            "finding_links": [link(1, &["F1"]), link(2, &["F1"])],
+            "changes": [{
+                "at": "2026-11-06T12:30:00Z", "ref": "row-2", "field": "*", "old": "",
+                "new": "row-2", "actor": "orchestrator",
+                "reason": "reproduce A round 1: F1, src/r1.rs:4 still divides first",
+            }],
+        }),
+    ));
+    let first = reproduce_run("wf-2", "2026-11-06T12:00:00Z", "ok");
+    flow.plan(&approved(json!({ "run": [first.clone()] })));
+    flow.review(
+        vec![finding("F1", "scheduled", json!({}))],
+        vec![reproduction("F1", "reproduces")],
+    );
+    assert_step(&flow.next(), "reproduce", None);
+
+    let abandoned = reproduce_run("wf-3", "2026-11-06T13:00:00Z", "abandoned");
+    flow.plan(&approved(
+        json!({ "run": [first.clone(), abandoned.clone()] }),
+    ));
+    assert_step(&flow.next(), "reproduce", None);
+
+    let second = reproduce_run("wf-4", "2026-11-06T13:30:00Z", "ok");
+    flow.plan(&approved(json!({ "run": [first, abandoned, second] })));
+    let mut gone = reproduction("F1", "gone");
+    gone["round"] = json!(2);
+    flow.review(
+        vec![finding("F1", "scheduled", json!({}))],
+        vec![reproduction("F1", "reproduces"), gone],
+    );
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn a_done_gate_fix_round_on_apply_rows_gives_reproduce_before_the_narrow_gate() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!({
+            "finding_links": [link(1, &["F1"])],
+            "changes": [{
+                "at": "2026-11-06T12:30:00Z", "ref": "row-2", "field": "*", "old": "",
+                "new": "row-2", "actor": "orchestrator", "reason": "gate A round 1: the suite failed",
+            }],
+        }),
+    ));
+    flow.review(
+        vec![finding("F1", "scheduled", json!({}))],
+        vec![reproduction("F1", "gone")],
+    );
+    let failed = gate_run(0, 1, "full", "fail", "2026-11-06T12:00:00Z");
+    let first = reproduce_run("wf-2", "2026-11-06T11:00:00Z", "ok");
+    flow.plan(&approved(json!({
+        "gate_round": [failed.clone()],
+        "run": [first.clone()],
+    })));
+    assert_step(&flow.next(), "reproduce", None);
+
+    let second = reproduce_run("wf-3", "2026-11-06T13:00:00Z", "ok");
+    flow.plan(&approved(json!({
+        "gate_round": [failed.clone()],
+        "run": [first.clone(), second],
+    })));
+    assert_step(&flow.next(), "gate", None);
+
+    // A check that found no unit left records no run; the gate run after the
+    // round shows the engine went on.
+    flow.plan(&approved(json!({
+        "gate_round": [failed, gate_run(1, 1, "narrow", "pass", "2026-11-06T13:00:00Z")],
+        "run": [first],
+    })));
+    assert_step(&flow.next(), "gate", None);
+}
+
 #[test]
 fn a_ui_milestone_whose_full_gate_passed_with_no_visual_pass_gives_visual() {
     let flow = Flow::new();
