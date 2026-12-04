@@ -51,7 +51,7 @@ A handover proposed in the note but empty in the index, or the other way round, 
 
 ## 10. Commit
 
-Run this when the gate has passed, when the user accepted its last round (a `[[gate_accept]]` row of kind `accept` for the milestone and that round, by [gate-fix.md](gate-fix.md), "Past the last round"; a `base` row alone never counts), or when the milestone has no gate, and, for a milestone with `ui_states`, once its visual pass has passed or the user accepted the failure of its last round, round 2, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report records it as a `gate` entry, printed under For the record ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
+Run this when the gate has passed, when the user accepted its last round (a `[[gate_accept]]` row of kind `accept` for the milestone and that round, by [gate-fix.md](gate-fix.md), "Past the last round"; a `base` row alone never counts), or when the milestone has no gate, and, for a milestone with `ui_states`, once its visual pass has passed or the user accepted the failure of its last pass, pass 3, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report records it as a `gate` entry, printed under For the record ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
 
 **Stage exactly the milestone's work.** The list holds every changed path, deletions included, that an entry in the `files` of a row of the milestone owns, wherever it lives, under the flow's own directories too; a folder entry owns every file beneath it. Read the whole result once before staging:
 
@@ -114,7 +114,7 @@ A milestone whose rows are all `done` with an empty `commit` is one whose run en
 
 ### Next
 
-Go to run-milestone step 2 when this milestone was committed and `--milestone` was not given; step 2's schedule decides whether anything runs, so a parked row no longer stops the engine by itself. Otherwise end the invocation with the report below: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last round, round 2, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last round, round 2, the user accepted committed, and goes on like any committed milestone.
+Go to run-milestone step 2 when this milestone was committed and `--milestone` was not given; step 2's schedule decides whether anything runs, so a parked row no longer stops the engine by itself. Otherwise end the invocation with the report below: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
 
 ## 11. The `needs_human` report
 
