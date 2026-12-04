@@ -1231,6 +1231,75 @@ fn clear_gate_beside_external_gate_is_refused_and_writes_nothing() {
     assert_eq!(fs::read(&store).unwrap(), before);
 }
 
+#[test]
+fn a_lone_gate_flag_dropping_a_gate_of_the_other_kind_is_refused_and_writes_nothing() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(
+        &root,
+        "add",
+        &[
+            "--id",
+            "A",
+            "--goal",
+            "g",
+            "--gate",
+            "cargo test",
+            "--external-gate",
+            "deploy",
+            "--gate-probe",
+            "cargo test :: cargo test --no-run",
+        ],
+    )
+    .success();
+    let before = fs::read(&store).unwrap();
+
+    for (args, names) in [
+        (["--external-gate", "install"], "--gate 'cargo test'"),
+        (["--gate", "cargo nextest run"], "--external-gate 'deploy'"),
+    ] {
+        let mut call = vec!["--id", "A"];
+        call.extend(args);
+        let err = refused(&root, "update", &call);
+        assert_eq!(err["kind"], json!("validation"), "{args:?}: {err}");
+        assert!(
+            err["message"].as_str().unwrap().contains(names),
+            "the refusal names the flag to repeat: {err}"
+        );
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
+
+    milestone(
+        &root,
+        "update",
+        &[
+            "--id",
+            "A",
+            "--external-gate",
+            "install",
+            "--external-gate",
+            "deploy",
+            "--gate",
+            "cargo test",
+        ],
+    )
+    .success();
+    let doc = read_store(&store);
+    assert_eq!(
+        names_of(&doc, 0, "gates"),
+        strings(&["cargo test", "install", "deploy"])
+    );
+    assert_eq!(
+        names_of(&doc, 0, "external_gates"),
+        strings(&["install", "deploy"])
+    );
+    assert_eq!(
+        gate_probes(&doc),
+        vec![("cargo test".to_string(), "cargo test --no-run".to_string())],
+        "restating every gate keeps the probes"
+    );
+}
+
 /// Milestone `A` holds two gates and three rows: row 1 with an accept entry,
 /// row 2 with none, and row 3, with an accept entry, outside the milestone.
 const BASELINE_FIXTURE: &str = r#"schema_version = 2
@@ -1385,7 +1454,14 @@ fn add_and_update_record_baseline_gates_and_the_ui_call() {
     milestone(
         &root,
         "update",
-        &["--id", "A", "--gate", "cargo nextest run"],
+        &[
+            "--id",
+            "A",
+            "--gate",
+            "cargo nextest run",
+            "--external-gate",
+            "bun run snapshot",
+        ],
     )
     .success();
     let doc = read_store(&store);
@@ -1559,6 +1635,7 @@ fn a_store_without_a_baseline_gate_keeps_its_stamp() {
     )
     .success();
     assert_eq!(stamp(&read_store(&store)), 5);
+    milestone(&root, "update", &["--id", "A", "--clear-gate"]).success();
     milestone(&root, "update", &["--id", "A", "--external-gate", "deploy"]).success();
     assert_eq!(
         fs::read_to_string(&store).unwrap(),

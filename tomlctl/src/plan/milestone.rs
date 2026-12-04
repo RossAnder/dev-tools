@@ -591,6 +591,11 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         ));
     }
     let gates_given = !args.gate.is_empty() || !args.external_gate.is_empty() || args.clear_gate;
+    let lone_gate_flag = match (args.gate.is_empty(), args.external_gate.is_empty()) {
+        (false, true) => Some(LoneGateFlag::Gate),
+        (true, false) => Some(LoneGateFlag::External),
+        _ => None,
+    };
     let (gates, external_gates) = gates_and_marks(&args.gate, &args.external_gate);
     if args.defer && args.elaborated {
         return Err(refuse(
@@ -610,6 +615,7 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         goal: args.goal.clone(),
         gates: gates_given.then_some(gates),
         external_gates: gates_given.then_some(external_gates),
+        lone_gate_flag,
         gate_probes: (!gate_probes.is_empty()).then_some(gate_probes),
         gate_reruns: (!gate_reruns.is_empty()).then_some(gate_reruns),
         gate_locks: (!gate_locks.is_empty()).then_some(gate_locks),
@@ -635,6 +641,48 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
     print_json_compact(&json!({ "ok": true, "id": id }))
 }
 
+/// The one of `--gate` and `--external-gate` an update passed without the
+/// other.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LoneGateFlag {
+    Gate,
+    External,
+}
+
+/// Refuses a lone `--gate` that would drop a stored external gate, or a lone
+/// `--external-gate` that would drop a stored plain gate, since either flag
+/// replaces the whole gate list.
+fn check_lone_gate_flag(
+    id: &str,
+    spec: &MilestoneSpec,
+    flag: LoneGateFlag,
+    gates: &[String],
+) -> Result<()> {
+    let dropped: Vec<&str> = spec
+        .gates
+        .iter()
+        .filter(|gate| spec.external_gates.contains(gate) == (flag == LoneGateFlag::Gate))
+        .filter(|gate| !gates.contains(gate))
+        .map(String::as_str)
+        .collect();
+    if dropped.is_empty() {
+        return Ok(());
+    }
+    let (given, other, kind) = match flag {
+        LoneGateFlag::Gate => ("--gate", "--external-gate", "external"),
+        LoneGateFlag::External => ("--external-gate", "--gate", "plain"),
+    };
+    let repeat: Vec<String> = dropped
+        .iter()
+        .map(|gate| format!("`{other} '{gate}'`"))
+        .collect();
+    Err(refuse(format!(
+        "`{given}` without `{other}` replaces the whole gate list and would drop the {kind} \
+         gate(s) of milestone `{id}`: repeat {}, or pass `--clear-gate` first to drop them",
+        repeat.join(", ")
+    )))
+}
+
 /// The fields one milestone write sets; `None` leaves a field as it is.
 #[derive(Default)]
 struct MilestonePatch {
@@ -643,6 +691,9 @@ struct MilestonePatch {
     /// The external marks replacing the whole mark list. `None` with `gates`
     /// set keeps only the marks whose command is still a gate.
     external_gates: Option<Vec<String>>,
+    /// Set when the gate list came from one of `--gate` and `--external-gate`
+    /// alone: a stored gate of the other kind it would drop refuses the patch.
+    lone_gate_flag: Option<LoneGateFlag>,
     /// `(gate, probe)` pairs replacing the whole probe list, each checked
     /// against the gates the patch leaves.
     gate_probes: Option<Vec<(String, String)>>,
@@ -728,6 +779,9 @@ fn patch_milestone(
         }
     };
     let spec = &mut store.milestones[index];
+    if let (Some(flag), Some(gates)) = (patch.lone_gate_flag, &patch.gates) {
+        check_lone_gate_flag(id, spec, flag, gates)?;
+    }
     if let Some(gates) = &patch.gates {
         let old = std::mem::replace(&mut spec.gates, gates.clone());
         changes.push(("gates", json!(old).to_string(), json!(gates).to_string()));

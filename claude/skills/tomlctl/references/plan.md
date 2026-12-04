@@ -358,8 +358,8 @@ tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate 
 |---|---|---|---|
 | `--id` | id | The milestone's id. | required |
 | `--goal` | text | Replaces the goal, stored as the milestone's `[[checkpoints]].rationale`; this flag is how that rationale is edited. | keeps it |
-| `--gate` | command, repeatable | Replaces the whole gate list and the whole `external_gates` list with what this call gives, so `--gate` alone leaves no gate marked. | keeps it |
-| `--external-gate` | command, repeatable | A gate marked external, stored as on `plan milestone add`. With or without `--gate`, replaces the whole gate list and the whole `external_gates` list. | keeps it |
+| `--gate` | command, repeatable | Replaces the whole gate list and the whole `external_gates` list with what this call gives, so `--gate` alone leaves no gate marked. Without `--external-gate`, refused with `kind=validation` when a stored external gate is not among the commands given, naming each as an `--external-gate` to repeat; a command given here that was external is kept, unmarked. | keeps it |
+| `--external-gate` | command, repeatable | A gate marked external, stored as on `plan milestone add`. With or without `--gate`, replaces the whole gate list and the whole `external_gates` list. Without `--gate`, refused with `kind=validation` when a stored unmarked gate is not among the commands given, naming each as a `--gate` to repeat. To change one kind of gate, restate the other kind beside it. | keeps it |
 | `--clear-gate` | — | Empties the gate list and `external_gates`; `plan check` then reports `plan/milestone-no-gate`. Refused with `kind=validation` alongside `--gate` or `--external-gate`. | keeps it |
 | `--gate-probe` | `<gate> :: <probe>`, repeatable | Replaces the whole probe list, checked against the gates this call leaves; a pair already stored keeps its verdict. | keeps it |
 | `--gate-rerun` | `<gate> :: <template>`, repeatable | Replaces the whole `gate_reruns` list, each entry checked against the gates this call leaves, under the rules of `plan milestone add`. | keeps it |

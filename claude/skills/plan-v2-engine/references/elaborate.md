@@ -79,7 +79,7 @@ tomlctl plan decide --slug <slug> --ndjson <scratch>/elaborate-decide.toml --new
 
 `--new` keeps a misnumbered row from overwriting an existing decision; a stale decision's re-issue above names its `id` and goes without it.
 
-Write `docs/flows/<slug>/design/<name>.md` only where a row needs prose no record holds, cited as `design/<name>.md#<anchor>`, by the "Design files" paragraph of the same section. A gate the elaboration changes goes through `plan milestone update` with `--gate`, `--clear-gate` or `--gate-probe` and a `--reason`, since the store is audited.
+Write `docs/flows/<slug>/design/<name>.md` only where a row needs prose no record holds, cited as `design/<name>.md#<anchor>`, by the "Design files" paragraph of the same section. A gate the elaboration changes goes through `plan milestone update` with `--gate`, `--external-gate`, `--clear-gate` or `--gate-probe` and a `--reason`, since the store is audited; a call that changes one kind of gate restates every stored gate of the other kind, or the verb refuses it.
 
 **CI parity.** When the elaboration adds or changes a gate of this milestone, read the repo's CI definitions, such as `.github/workflows/`, by the CI rule of [write-and-prove.md, section 1](write-and-prove.md#1-design). List each CI step whose paths this milestone's rows touch and no gate of the milestone covers, and propose each as a gate through `AskUserQuestion`, one question per step with adding it as the recommended option and leaving it out as the leave-it option. A confirmed step is added with `--gate`, its `--reason` naming the CI step it mirrors. A repo with no CI definitions proposes nothing.
 
