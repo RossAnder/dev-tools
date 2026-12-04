@@ -100,7 +100,7 @@ tomlctl agents audit --transcripts <dir> --pattern 'plan\s+request\s+(rule|appli
 
 Every request id a printed command names is a **breached** request. Treat it as denied: apply none of its items, and list each command under `audit:` in the report as a breach, with its agent id. Mark it applied (below) with the others, so it does not come back, and report each path its items granted, and each target its writes items copied, as an out-of-lane edit under `needs_human`, by drain step 3's rule for an edit nobody owns: it is not widened into a row, and the milestone does not gate while it stands.
 
-A run with no kept transcript directory, such as one another session launched, cannot be audited. Apply only the items whose `by` reads `tomlctl`, and say in the report that the orchestrator's rulings of that run were not applied for want of an audit. Each `granted` path the orchestrator ruled goes to the replan as a `needs_files` entry of its row instead, by [drain.md](drain.md), section "Widening a row from `needs_files`", judged on the worker's note, with a `done` row's status left as it is; each `granted` change goes to step 6 as a re-spec input, judged against the code it cites; and each `granted` writes item, whose target `rule` has already copied, goes under `needs_human` with its target, for the user to keep or revert.
+A run with no kept transcript directory, such as one another session launched, cannot be audited. Apply only the items whose `by` reads `tomlctl`, and say in the report that the orchestrator's rulings of that run were not applied for want of an audit. Each `granted` path the orchestrator ruled goes to the replan as a `needs_files` entry of its row instead, by [replan.md](replan.md), section "Widening a row from `needs_files`", judged on the worker's note, with a `done` row's status left as it is; each `granted` change goes to step 6 as a re-spec input, judged against the code it cites; and each `granted` writes item, whose target `rule` has already copied, goes under `needs_human` with its target, for the user to keep or revert.
 
 ### Rule what was left open
 
@@ -140,7 +140,7 @@ tomlctl tasks list --slug <slug> --where-contains files=<path> --select id,statu
 
 - A `pending` holder in a later milestone gains the granted row in its `needs`, re-issued whole on that holder's own row in the same batch, so it runs after the work it builds on.
 - A `done` holder of this milestone is needed by the granted row, unless a dependency path already runs between them in either direction (`tomlctl tasks closure --slug <slug> --task <n> --up` or `--down`).
-- A started holder with no commit in another milestone, which `add` and `rule` do not check since they compare only the rows of the requester's milestone, and which the schedule should never let run beside this one: grant nothing for that path, park the granted row yourself by [drain.md](drain.md), step 6, and name both rows.
+- A started holder with no commit in another milestone, which `add` and `rule` do not check since they compare only the rows of the requester's milestone, and which the schedule should never let run beside this one: grant nothing for that path, park the granted row yourself by [replan.md](replan.md), "Parking a row yourself", and name both rows.
 
 ```bash
 tomlctl tasks update --slug <slug> --ndjson <scratch>/implement-<id>-<round>-grants.toml
@@ -154,7 +154,7 @@ tomlctl plan request applied <ids> --slug <slug>
 
 `<ids>` is the request ids, comma-separated.
 
-**Relaunch or stop.** For [drain.md](drain.md)'s rule on relaunching, a grant written on a `done` row is not a moved field: it records work already done. One written on a `failed` row is, so that row relaunches once on its widened files or amended spec; when it fails again, the next replan reads it as any other failure.
+**Relaunch or stop.** For [replan.md](replan.md)'s rule on relaunching, a grant written on a `done` row is not a moved field: it records work already done. One written on a `failed` row is, so that row relaunches once on its widened files or amended spec; when it fails again, the next replan reads it as any other failure.
 
 ### Report
 

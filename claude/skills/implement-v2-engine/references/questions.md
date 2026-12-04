@@ -115,7 +115,7 @@ A parked row with a question has its question on the store, found by the task id
 tomlctl inputs list --kind question --ledger plan --flow <slug> --item <n> --select id,status,handled_by,handled_note,prompt,options --lines
 ```
 
-Settle it before the drain's other handling of parked rows ([drain.md](drain.md), steps 2 and 6):
+Settle it before the drain's other handling of parked rows ([drain.md](drain.md), step 2, and [replan.md](replan.md)):
 
 - **Answered** (`handled` by `user`). The worker parked before the user picked. Confirm the bound decision from step 3 exists, recording it now when the answer came from elsewhere, then reset the row and relaunch it with the rest of the milestone:
 

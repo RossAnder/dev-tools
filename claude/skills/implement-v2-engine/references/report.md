@@ -11,7 +11,7 @@ tomlctl tasks list --slug <slug> --where status=failed --select id,ref,checkpoin
 tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --select task,deviations --lines
 ```
 
-`open_items.undone_handovers` lists each handover not yet done as `{id, reason, action, when, done_when, source_task}`, from which the record call below builds the handover entries; `open_items.parked_tasks` lists the parked ids. Every `failed` row goes in the report, whichever path ended the invocation: the reason relaunching stopped is the stop rule of [drain.md](drain.md), step 6, when that fired, and otherwise the reason the invocation ended. The last call reads the deviations one launch round's attempts record; make it once per `run_id` this invocation launched.
+`open_items.undone_handovers` lists each handover not yet done as `{id, reason, action, when, done_when, source_task}`, from which the record call below builds the handover entries; `open_items.parked_tasks` lists the parked ids. Every `failed` row goes in the report, whichever path ended the invocation: the reason relaunching stopped is the stop rule of [replan.md](replan.md), "Relaunch or stop", when that fired, and otherwise the reason the invocation ended. The last call reads the deviations one launch round's attempts record; make it once per `run_id` this invocation launched.
 
 ## The printed shape
 

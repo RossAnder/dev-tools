@@ -133,7 +133,7 @@ It prints `{ok, expect, findings: [{id, matches, verdict, flow, milestone, round
 |---|---|
 | `gone` | Nothing |
 | `reproduces` | Mints a fix task in this milestone, below |
-| `unsettled`, or none | Reads the cited code itself, never running a build, test or gate, and records `gone` or `reproduces` with `by = "orchestrator"` in a `review reproduce --ndjson` row staged in `<scratch>`, in this round; then acts on that verdict by this table. When it cannot tell, it sets the row that fixes the finding to `parked` and writes that row's note, by [drain.md](drain.md), step 6, "Parking a row yourself" |
+| `unsettled`, or none | Reads the cited code itself, never running a build, test or gate, and records `gone` or `reproduces` with `by = "orchestrator"` in a `review reproduce --ndjson` row staged in `<scratch>`, in this round; then acts on that verdict by this table. When it cannot tell, it sets the row that fixes the finding to `parked` and writes that row's note, by [replan.md](replan.md), "Parking a row yourself" |
 
 The orchestrator's row carries the same keys a verifier's does:
 
@@ -147,7 +147,7 @@ tomlctl review reproduce --slug <slug> --ndjson <scratch>/reproduce-<id>-<round>
 
 ### Reproduce fix tasks
 
-A finding that still reproduces gets one fix task in this milestone, minted with `tasks add-many` in the shape of [drain.md](drain.md), step 6, "New tasks":
+A finding that still reproduces gets one fix task in this milestone, minted with `tasks add-many` in the shape of [replan.md](replan.md), "New tasks":
 
 - `reason` opens `reproduce <id> round <n>: `, then the finding and the verifier's citation, where `<n>` is one more than the highest `<n>` the count under **Two rounds at most** prints, or 1 when it prints none: the fix rounds spent, never the check's `round`, which also rises on a relaunch and after a gate fix round. That prefix is how a later invocation counts the rounds already spent.
 - `files` are those of the row that fixed the finding, and `needs` follows the files as that section says.
@@ -166,7 +166,7 @@ A finding that still reproduces gets one fix task in this milestone, minted with
 
   The gate runs it, never the worker, and it names no finding of its own.
 
-Before the relaunch, check each new fix row against the decisions binding it, by "Check each fix row against the decisions" in [gate.md](gate.md); a row that departs from one goes to the user before it runs.
+Before the relaunch, check each new fix row against the decisions binding it, by "Check each fix row against the decisions" in [gate-fix.md](gate-fix.md); a row that departs from one goes to the user before it runs.
 
 Then relaunch through [run-milestone.md](run-milestone.md), step 3, and come back here when every row is `done`.
 
@@ -228,13 +228,13 @@ The milestone commit then holds the proposal files, which are its rows' `files`;
 
 ## Failure on an apply row
 
-These rules replace [drain.md](drain.md), step 6's for a `failed` or `parked` apply row only. Plan rows keep that step's rules, its **Never up a tier** among them.
+These rules replace [replan.md](replan.md)'s for a `failed` or `parked` apply row only. Plan rows keep that step's rules, its **Never up a tier** among them.
 
 - **A fix worker cannot reclassify.** A return on an apply row that says the task needs a decision or more evidence is `failed`, whatever status the worker wrote: the review already judged the finding fixable, and a settle task is where evidence is found.
 - **A `parked` return on an apply row is read as `failed`** unless the note's reason is one a handover covers: `restart`, `permissions`, `attended`, `observe`, `credentials` or `external` ([drain.md](drain.md), step 9). Set such a row `failed` with `tomlctl tasks update <n> --slug <slug> --status failed` before the replan.
 - **A request is not a failure.** A fix worker asks for a file or a spec correction by [requests.md](requests.md), as any worker does. A grant is applied at the drain's Granted requests step, before these rules run, and its `granted scope` or `granted amend` reason never counts toward `apply failure <n>`.
 - **An amend keeps what the fix fixes.** A change item on an apply row is denied when it touches the milestone-wide `review reproduce-status` accept check (**Reproduce check**, above) or moves the outcome away from the finding being gone, which is reclassifying the finding: triage owns that, and the first bullet holds for it.
-- **A missing file widens the row, never the tier.** A `failed` return with a non-empty `needs_files`, the route a fix worker takes when its scope request was denied or went unanswered, is widened by [drain.md](drain.md), step 6, "Widening a row from `needs_files`", park rules included, instead of the tier table below: moving the row up a tier leaves its `files` as they were, and it would fail again for the same file. The widening's `needs_files from` reason is no `apply failure <n>` either. A row whose return also fails on something the widening does not cover takes the tier table for that.
+- **A missing file widens the row, never the tier.** A `failed` return with a non-empty `needs_files`, the route a fix worker takes when its scope request was denied or went unanswered, is widened by [replan.md](replan.md), "Widening a row from `needs_files`", park rules included, instead of the tier table below: moving the row up a tier leaves its `files` as they were, and it would fail again for the same file. The widening's `needs_files from` reason is no `apply failure <n>` either. A row whose return also fails on something the widening does not cover takes the tier table for that.
 - **Tier.** Count the row's earlier failures, from the replans that answered them:
 
   ```bash
@@ -246,7 +246,7 @@ These rules replace [drain.md](drain.md), step 6's for a `failed` or `parked` ap
   | Row | First failure | Second failure |
   |---|---|---|
   | `executor = "lite"` | Move it to `deep` with its spec otherwise unchanged, through an audited update whose `reason` opens `apply failure 1: ` and says the row moved up a tier on the worker's return | Park it for the user |
-  | `executor = "deep"` | Replan it by [drain.md](drain.md), step 6's re-spec rule, with the `reason` opening `apply failure 1: ` | Park it for the user |
+  | `executor = "deep"` | Replan it by [replan.md](replan.md)'s re-spec rule, with the `reason` opening `apply failure 1: ` | Park it for the user |
 
   The `lite` move is the one place an `executor` moves with nothing else changed, and it applies to apply rows alone:
 
@@ -258,7 +258,7 @@ These rules replace [drain.md](drain.md), step 6's for a `failed` or `parked` ap
   executor = "deep"
   ```
 
-  A second failure parks the row with `tomlctl tasks update <n> --slug <slug> --status parked`, and you write its note by [drain.md](drain.md), step 6, "Parking a row yourself", carrying the worker's note forward as the evidence. A parked apply row is re-asked at the next invocation like any other.
+  A second failure parks the row with `tomlctl tasks update <n> --slug <slug> --status parked`, and you write its note by [replan.md](replan.md), "Parking a row yourself", carrying the worker's note forward as the evidence. A parked apply row is re-asked at the next invocation like any other.
 
 ## Reconcile
 

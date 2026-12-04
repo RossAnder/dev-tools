@@ -131,7 +131,7 @@ tomlctl plan decide --slug <slug> --ndjson <scratch>/elaborate-bind.toml
 tomlctl plan contract --slug <slug> --ndjson <scratch>/elaborate-contract.toml
 ```
 
-**Then the renamed-names sweep** of [write-and-prove.md, section 4a](write-and-prove.md#4a-check-the-store), "Renamed and removed names", for every name a revised `outcome` renames, removes or reshapes, against the rows as written now.
+**Then the renamed-names sweep** of [prove.md, section 4a](prove.md#4a-check-the-store), "Renamed and removed names", for every name a revised `outcome` renames, removes or reshapes, against the rows as written now.
 
 ## 4. Prove while deferred
 
@@ -151,7 +151,7 @@ tomlctl plan check --slug <slug> --milestone <id>
 tomlctl plan probes --slug <slug> --emit --premises --milestone <id> > <scratch>/elaborate-premises.sh
 ```
 
-Read the script, run it under a limit and record the capture with the same scope, by [write-and-prove.md, section 4b](write-and-prove.md#4b-premises):
+Read the script, run it under a limit and record the capture with the same scope, by [prove.md, section 4b](prove.md#4b-premises):
 
 ```bash
 timeout 540 bash <scratch>/elaborate-premises.sh > <scratch>/elaborate-premises.out
@@ -162,7 +162,7 @@ A false premise is replanned in section 3's terms, never handed to a stronger ex
 
 ### 4c. The cold read
 
-One `plan-cold-reader` reads this milestone's rows as a worker would, through `plan-v2-prove` with this milestone only. It is skipped only under [write-and-prove.md, section 4c](write-and-prove.md#4c-cold-read)'s rule for a few deep tasks, recorded with `tomlctl plan run skip --slug <slug> --step cold-read:<id> --reason '<why>'`; `--depth quick` does not skip it here, because nothing else reads an elaborated milestone before a worker does.
+One `plan-cold-reader` reads this milestone's rows as a worker would, through `plan-v2-prove` with this milestone only. It is skipped only under [cold-read.md, section 4c](cold-read.md#4c-cold-read)'s rule for a few deep tasks, recorded with `tomlctl plan run skip --slug <slug> --step cold-read:<id> --reason '<why>'`; `--depth quick` does not skip it here, because nothing else reads an elaborated milestone before a worker does.
 
 **Delete** `docs/flows/<slug>/notes/cold-read-<id>.md` if it exists: a cold reader writes nothing over an existing file and must not read its predecessor.
 
@@ -201,20 +201,20 @@ hash=$(sha256sum <scratch>/elaborate-prove-args.json | cut -d' ' -f1)
 tomlctl plan run start --slug <slug> --step cold-read:<id> --workflow plan-v2-prove --args-hash "$hash" --run-id <runId> --session "$CLAUDE_CODE_SESSION_ID"
 ```
 
-**On the notification**, close the run by write-and-prove's outcome table (`ok`, `errors` or `stopped`), then check the tree with the snapshot's exact arguments:
+**On the notification**, close the run by cold-read.md's outcome table (`ok`, `errors` or `stopped`), then check the tree with the snapshot's exact arguments:
 
 ```bash
 tomlctl plan run finish --slug <slug> --step cold-read:<id> --outcome <outcome>
 bash <skill-dir>/scripts/fanout-check.sh check <scratch>/fanout-cold-read-<id> <slug> --exclude <path> --exclude docs/flows/<slug>/notes/run docs/flows/<slug>/notes/cold-read-<id>.md
 ```
 
-Exit 1 or 2 stops the elaboration, as open-and-challenge.md section 3 says: show the user the output, change nothing yourself, and leave the milestone deferred. Read the index entry by write-and-prove's status table; an entry that fails its one relaunch is recorded as the "without a cold read" decision of the same section, and the milestone may then be flipped only on the user's say-so, since no approval gate will show that decision.
+Exit 1 or 2 stops the elaboration, as open-and-challenge.md section 3 says: show the user the output, change nothing yourself, and leave the milestone deferred. Read the index entry by cold-read.md's status table; an entry that fails its one relaunch is recorded as the "without a cold read" decision of the same section, and the milestone may then be flipped only on the user's say-so, since no approval gate will show that decision.
 
-**Apply the points** by write-and-prove's "Apply the results": read each against the code it cites, settle what a worker would have guessed, replan each false premise, adopt a reported command as a `check` only when it asserts the stated `behaviour`, and take nothing that touches intent from a note. Every fix is a `tasks update --ndjson` with a `reason`. Then run 4a again. Rerun the cold read only under write-and-prove's "Rerun a milestone's cold read" rule, with the note deleted, a fresh exclude list and a fresh snapshot.
+**Apply the points** by cold-read.md's "Apply the results": read each against the code it cites, settle what a worker would have guessed, replan each false premise, adopt a reported command as a `check` only when it asserts the stated `behaviour`, and take nothing that touches intent from a note. Every fix is a `tasks update --ndjson` with a `reason`. Then run 4a again. Rerun the cold read only under cold-read.md's "Rerun a milestone's cold read" rule, with the note deleted, a fresh exclude list and a fresh snapshot.
 
 ### 4d. Probes
 
-Probe this milestone's accept entries, then its gate probes, by [write-and-prove.md, section 4d](write-and-prove.md#4d-probes). `plan/probe-absent` never reports a row added after approval, so nothing else will notice an elaborated row that was never probed: this step is the only guard.
+Probe this milestone's accept entries, then its gate probes, by [prove.md, section 4d](prove.md#4d-probes). `plan/probe-absent` never reports a row added after approval, so nothing else will notice an elaborated row that was never probed: this step is the only guard.
 
 ```bash
 tomlctl plan probes --slug <slug> --emit --milestone <id> > <scratch>/elaborate-probes.sh
@@ -225,9 +225,9 @@ timeout 300 bash <scratch>/elaborate-gates.sh > <scratch>/elaborate-gates.out
 tomlctl plan probes --slug <slug> --record <scratch>/elaborate-gates.out --gates --milestone <id>
 ```
 
-Read each script before running it. Act on every verdict by write-and-prove's verdict table until every entry is `healthy` and no gate reads `fails` or `broken`.
+Read each script before running it. Act on every verdict by prove.md's verdict table until every entry is `healthy` and no gate reads `fails` or `broken`.
 
-Then prove this milestone's baseline gates, by the **Baseline proofs** paragraph of [write-and-prove.md, section 4d](write-and-prove.md#4d-probes), for this milestone alone: a null-control proof for a gate whose tool a row of the milestone creates, otherwise one `verification` run on the tree as it stands, with a `fail` taken to the user before the flip. Approval's proofs never covered it, since `plan/baseline-gate-unproved` skips a deferred milestone, so nothing proves these gates if this step does not.
+Then prove this milestone's baseline gates, by the **Baseline proofs** paragraph of [prove.md, section 4d](prove.md#4d-probes), for this milestone alone: a null-control proof for a gate whose tool a row of the milestone creates, otherwise one `verification` run on the tree as it stands, with a `fail` taken to the user before the flip. Approval's proofs never covered it, since `plan/baseline-gate-unproved` skips a deferred milestone, so nothing proves these gates if this step does not.
 
 ```bash
 tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --where id=<id> --select baseline_gates,baseline_proofs --lines
@@ -288,7 +288,7 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 ```
 
 - **This session's own run** resumes where the store stands: decisions recorded, rows written, a `cold-read:<id>` row open or closed, probe verdicts recorded, the milestone's `elaboration`. Each section above re-runs safely from its start; skip what the store shows done. A `plan stage` blocker `plan/brief-changed` on a resume is this run's own brief correction when the user's yes to it is on a decision this run recorded: it is settled by section 6's amend, not by section 1's stop.
-- **An open `cold-read:<id>` run** follows write-and-prove's "Relaunch" rule, with `<scratch>/elaborate-prove-args.json` as the args file. Because this launch's snapshot took the excludes, its fan-out check lets HEAD move through another session's milestone and flow-store commits. Otherwise abandon it with `tomlctl plan run abandon --slug <slug> --step cold-read:<id> --reason '<why>'`, delete the note unless it opens `Verdict:` and no row changed since, and launch afresh.
+- **An open `cold-read:<id>` run** follows cold-read.md's "Relaunch" rule, with `<scratch>/elaborate-prove-args.json` as the args file. Because this launch's snapshot took the excludes, its fan-out check lets HEAD move through another session's milestone and flow-store commits. Otherwise abandon it with `tomlctl plan run abandon --slug <slug> --step cold-read:<id> --reason '<why>'`, delete the note unless it opens `Verdict:` and no row changed since, and launch afresh.
 - **Another session's run** is never abandoned silently. Ask the user through `AskUserQuestion` whether that session is still working, with leaving it as the default. Only on the user's answer that it is dead, abandon both of its rows and start afresh from section 1:
 
 ```bash

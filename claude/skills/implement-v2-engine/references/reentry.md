@@ -1,0 +1,64 @@
+## Re-entry
+
+Every invocation is a re-entry: the engine reads where the flow stands from the store, never from memory. After the pre-flight's stage check, start from one verb:
+
+```bash
+tomlctl plan next --slug <slug>
+```
+
+It prints `{stage, next, settle, milestone, step, round}` (the keys and step rules are in the `tomlctl` skill's [plan-engine.md](../../tomlctl/references/plan-engine.md), section "`plan next`"). Settle each `settle` entry in the order printed, by the index below and the subsections after it; the scoped `plan check --milestone <id>` then runs after the pick, before the premises. With nothing left to settle, `milestone` is the milestone to work and `step` the step inside it, `round` naming the failed gate round for `gate-fix`: go to the reference the index names for that step, and run `plan next` again after any settle write that could change the answer. A `null` `step` with a `milestone` means it is past every rule: pick the next by [run-milestone.md](run-milestone.md), section 2. The verb prints no reference path; this index is the one map from its names to the procedure.
+
+| `settle` kind | Settle it by |
+|---|---|
+| `open-run` | The open-run rule, below |
+| `unstamped` | Unstamped milestones, below, and [finish.md](finish.md), subsection "Stamping on re-entry" |
+| `parked` | Parked rows, below, and [finish.md](finish.md), section "Parked rows at the next invocation" |
+| `request` | Unapplied requests, below, and [requests.md](requests.md), section "Re-entry" |
+| `failed` | Failed rows, below |
+
+| `step` | Reference |
+|---|---|
+| `premises` | [run-milestone.md](run-milestone.md), section 3; an apply row's anchor premises by [apply-rows.md](apply-rows.md), section "Anchor premises on a started row" |
+| `launch` | [run-milestone.md](run-milestone.md), section 4, after section 3 when the dispatch set has premises |
+| `drain` | [drain.md](drain.md), steps 1 to 6, with step 6's replan in [replan.md](replan.md), for the run the open-run rule settled; rows left `failed` or `parked` with no open run are settled first by their `settle` kind |
+| `reproduce` | [apply-rows.md](apply-rows.md), section "Reproduce check" |
+| `settle` | [apply-rows.md](apply-rows.md), section "Settle drain" |
+| `gate` | [gate.md](gate.md), step 7; after a fix round, the "Gate again" narrow list of [gate-fix.md](gate-fix.md) first |
+| `gate-fix` | [gate-fix.md](gate-fix.md), for the round `round` names |
+| `visual` | [visual.md](visual.md) |
+| `commit` | [finish.md](finish.md), steps 8 to 10 |
+| `reconcile` | [apply-rows.md](apply-rows.md), section "Reconcile" |
+
+The subsections below say how each kind is settled. Stale `in-progress` rows are no `settle` kind: the pre-flight resets them, as the subsection of that name says.
+
+**The open-run rule.** `plan stage` lists each run still open in `open_runs`; an `implement:<id>` entry is a launch whose drain never ran `plan run finish`, a `reproduce:<id>` entry is a reproduce check whose store was never read, and a `visual:<id>` entry is a visual pass whose index was never read. All three are settled the same way. An open `elaborate:<id>` or `cold-read:<id>` run belongs to a plan-v2 elaboration: leave it alone, neither abandon nor wait on it. Read the open rows with their `session` and `run_id`:
+
+```bash
+tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
+```
+
+Settle each before anything else, and never resume one:
+
+- **A run still live in this session**, its notification not yet arrived, is not re-entry. Wait for the notification and drain it, or stop it with `TaskStop` and the launch's `taskId` and drain it as `stopped`, by [drain.md](drain.md), step 1. Never abandon a live run, and never launch over one.
+- **A run recorded under another session** may still have workers editing, since a Workflow outlives the conversation that launched it. Ask through `AskUserQuestion` before abandoning it, naming the run's `run_id`, its `session` and the milestone's rows still `in-progress`. When the user says it may still be running, stop the engine and change nothing.
+- **Otherwise**, a run this session holds no task for, or one the user confirms has ended, close it:
+
+```bash
+tomlctl plan run abandon --slug <slug> --step implement:<id> --reason '<why>'
+```
+
+An open `reproduce:<id>` run closes the same way, with `--step reproduce:<id>`. Its verifiers changed no file and no task row, so there is no drift or audit read: relaunch its round, by [apply-rows.md](apply-rows.md), section "Reproduce check", once the milestone's rows are all `done` again. The round number is recomputed from the store, and the fix-round cap counts `reproduce <id> round ` reasons, so the relaunch spends no fix round.
+
+An open `visual:<id>` run closes the same way, with `--step visual:<id>`; then the visual pass runs again from its step 1 under the same round, by [visual.md](visual.md), section "Re-entry".
+
+An abandoned `implement:<id>` run has no index, so its rows stand in for one. Its workers wrote `done`, `failed` or `parked` on their own rows, and a row still `in-progress` is a `no-return`. Run the drain's lane check from [drain.md](drain.md), steps 3 and 5, before the reset below: it reads the run row the other session recorded, so it answers for an abandoned run as for a finished one.
+
+**Stale `in-progress` rows.** With every run settled, the pre-flight resets each row still `in-progress` to `pending`, its edits left in place for the next worker's own-diff step. With a run still open this reset waits, because a live run's workers own those rows.
+
+**Unstamped milestones.** A milestone whose rows are all `done` with an empty `commit` is one whose invocation ended between the commit and the stamp, or before the gate passed; the schedule reports it `unstamped`, which empties the pick until the milestone is settled. Settle it before picking, by [finish.md](finish.md), subsection "Stamping on re-entry": stamp it from `HEAD` (a milestone holding an apply row also runs the findings reconcile), or otherwise send an apply milestone back through the reproduce check and the settle drain before its gate, and rerun the gate for a milestone with no apply row. A milestone whose plan store holds a gate acceptance for its last gate round, a `[[gate_accept]]` row of kind `accept`, is never gated again: the user accepted that round's failures, so it goes on as a gate that passed. A milestone with `ui_states` then runs its visual pass before the commit, by [visual.md](visual.md), unless the plan store holds a `[[visual_accept]]` row for its current round: the user accepted that round's failure, so the pass is skipped and the milestone goes to the commit. A failed visual round without an acceptance still reaches the report with no commit. A gate run here still counts the fix rounds already spent from the `gate <id> round ` reasons, so a milestone stopped after round 2 stops again, unless the plan store holds `[[gate_accept]]` rows of kind `extra-round` for the milestone, each raising its round cap by one.
+
+**Parked rows.** For each parked row of every milestone the schedule reports `parked`, not only the one about to run, ask the user through `AskUserQuestion` how it is unblocked, and replan it to `pending` through audited verbs with the answer as the `reason`, before the pick. The procedure, the record shape and dropping a task are [finish.md](finish.md), section "Parked rows at the next invocation"; a row parked on an open question is asked that question, by [questions.md](questions.md), section "At the drain". A row the user leaves parked stays parked and holds its own milestone and the milestones downstream of it; when a worker had started it, the schedule holds every milestone on it.
+
+**Unapplied requests.** A request ruled while its run was live but never applied, because the session ended before the drain's Granted requests step, is applied once every open run is settled and before the pick, by [requests.md](requests.md), section "Re-entry". Until then the pre-flight exempts its granted paths from the clean-tree check.
+
+**Failed rows.** A row of the milestone left `failed` by an earlier invocation is not dispatched again as it stands, since the dispatch set keeps only `pending` rows. Read its note and replan it by [replan.md](replan.md), or an apply row by [apply-rows.md](apply-rows.md), section "Failure on an apply row", before the premises run.

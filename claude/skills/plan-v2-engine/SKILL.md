@@ -58,7 +58,7 @@ Anything else is the discussion being planned.
 | Design | — | Never for decisions; `design/` files when no task needs prose | [write-and-prove.md](references/write-and-prove.md) |
 | Surface again | — | Nothing Design raised passes the tests | [write-and-prove.md](references/write-and-prove.md) |
 | Write | — | Never | [write-and-prove.md](references/write-and-prove.md) |
-| Prove | `cold-read` | The store check, premises and probes never; the cold read for a plan of a few deep tasks, or `--depth quick` | [write-and-prove.md](references/write-and-prove.md) |
+| Prove | `cold-read` | The store check, premises and probes never; the cold read for a plan of a few deep tasks, or `--depth quick` | [prove.md](references/prove.md); the cold read in [cold-read.md](references/cold-read.md) |
 | Review | `review` | `--no-review`, or you judge the plan low risk and `--review` was not given; otherwise invoke the `review-v2-engine` skill and follow its `references/plan-flow.md` | [approve.md](references/approve.md) |
 | Approve | — | Never | [approve.md](references/approve.md) |
 
@@ -67,7 +67,9 @@ Every skip is recorded with `plan run skip` and a reason, so each step can be me
 The references hold the procedure:
 
 - [references/open-and-challenge.md](references/open-and-challenge.md): writing under `docs/flows/`, Open with its interview and read-back, Investigate, the fan-out check around every launch with its script `scripts/fanout-check.sh`, the structure challenge, Surface, and open runs on re-entry.
-- [references/write-and-prove.md](references/write-and-prove.md): the directions step, Design, Surface again, Write, and Prove with its store check, premises, cold read, probes and the cold-read relaunch rule.
+- [references/write-and-prove.md](references/write-and-prove.md): the directions step, Design, Surface again and Write.
+- [references/prove.md](references/prove.md): Prove, with its store check, premises, probes and where the plan stands, read only when the plan is proved.
+- [references/cold-read.md](references/cold-read.md): Prove's cold read, with its launch, its results and the cold-read relaunch rule, read only when the cold read runs.
 - [references/ui-layout.md](references/ui-layout.md): the layout step for a milestone that adds or reshapes a UI surface, used by Design and by elaboration: drafted layout options shown to the user, the pick recorded as a decision of class `look`, and the milestone's capture states and look entries.
 - [references/approve.md](references/approve.md): the Review step with its skip table, the gate, the two commits, the approval stamp, the status transition, and the v1-carrier warning shown at the gate and repeated at the close.
 - [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan.
@@ -110,4 +112,4 @@ Keep the rows whose `plan_path` is under `docs/flows/`, and offer them through `
 - **An `implement:`, `reproduce:` or `visual:` run** belongs to `/implement-v2`: never abandon or relaunch it. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
 - **Otherwise abandon** with `tomlctl plan run abandon --slug <slug> --step <s> --reason '<why>'`, recompute what is pending from the brief's Unknowns and `notes/`, and launch afresh. A `challenge` run, and any `investigate` or `cold-read` run from another session, is always abandoned.
 
-The detail, and what "nothing changed" means for each step, is in [open-and-challenge.md](references/open-and-challenge.md), section "Open runs on re-entry", for `investigate` and `challenge`, and in [write-and-prove.md](references/write-and-prove.md), the cold-read "Relaunch" rule, for `cold-read`.
+The detail, and what "nothing changed" means for each step, is in [open-and-challenge.md](references/open-and-challenge.md), section "Open runs on re-entry", for `investigate` and `challenge`, and in [cold-read.md](references/cold-read.md), the "Relaunch" rule, for `cold-read`.

@@ -301,4 +301,4 @@ The notification's result is an index, `{slug, milestone, tasks: [{id, status, n
 
 **A worker agent type not loaded.** When the runtime cannot find a worker's agent type, every task of the launch would fail alike, so the Workflow starts no task after the first such failure: that task's entry is `error`, the tasks in flight drain and return as usual, every unstarted task is `blocked`, and `errors` holds one line opening `task <n>: worker agent type not loaded:`. That is one launch failure, not a failure of the tasks: the drain closes the run, drains what the workers in flight returned, and relaunches nothing, by [drain.md](drain.md), step 2. The carrier's pre-flight should have caught the missing type; the fix is the link script and a new session, both the user's.
 
-Reading the index, the notes, the drift and the replan is the drain's, in `drain.md`.
+Reading the index, the notes, the drift and the replan is the drain's, in `drain.md`, with the replan in `replan.md`.

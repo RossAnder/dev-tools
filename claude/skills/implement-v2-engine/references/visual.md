@@ -200,7 +200,7 @@ Report each disagreement the user decided with the `gate:` line [report.md](repo
 
 ## Fix tasks
 
-A defect is minted with `tasks add-many` in this milestone, in the row shape of [drain.md](drain.md), step 6, "New tasks", one task per separable defect across every failing state: two states failing the same way, such as one panel clipped in a narrow and an empty state, are one defect.
+A defect is minted with `tasks add-many` in this milestone, in the row shape of [replan.md](replan.md), "New tasks", one task per separable defect across every failing state: two states failing the same way, such as one panel clipped in a narrow and an empty state, are one defect.
 
 - `reason` opens `visual <id> round <r>: `, then the state, the defect's class and location, and the note path. That prefix is how a later invocation counts the rounds spent.
 - **Point at the note, never copy it.** What you copy into a fix row from a defect is its state, its class, its location cut to one line of at most 120 characters, and the inspector note's path. The defect's `detail` is never copied into a row: the worker reads it, and the location whole, in the note the row names. When the index's defect text reaches you cut or truncated, read the note for it; never write a script to parse the Workflow's output.
@@ -220,7 +220,7 @@ A defect is minted with `tasks add-many` in this milestone, in the row shape of 
 - `spec.outcome` states the defect gone from the state, and states the defect as the inspector located it: the state, the defect's class, its cut location and the inspector note's path, where the worker reads the detail. The `reason` holds the same facts, but a worker is never shown it. `spec.executor` is `lite` when the defect's location and detail name the fix, and `deep` when finding why the state looks wrong is part of the work.
 - `spec.design` is copied from the task the `files` came from, the look entry's task for a `look` defect, so the worker reads the chosen design. It is an array of design-relative anchors, such as `["design/ui-<id>.md#<section>"]`: a bare string is refused, and a file with no anchor fails `plan/design-anchor-dead`.
 
-Before the relaunch, check each new fix row against the decisions binding it, by "Check each fix row against the decisions" in [gate.md](gate.md): a visual fix can depart from a `look` decision as readily as a gate fix from any other, and one that does goes to the user before it runs.
+Before the relaunch, check each new fix row against the decisions binding it, by "Check each fix row against the decisions" in [gate-fix.md](gate-fix.md): a visual fix can depart from a `look` decision as readily as a gate fix from any other, and one that does goes to the user before it runs.
 
 **The worker's own capture.** Every fix task minted for a defect, a `look` defect or any other, also carries one `spec.means` entry that lets its worker capture its own states before it returns, so a fix that regresses a neighbouring look is caught inside the round. The entry needs the task's id `<n>`, which `add-many` prints in `rows[].id`, so mint the row first and then set the means with a `tasks update` naming that id:
 
@@ -257,7 +257,7 @@ run_by = "gate"
 
 A missing `geometry.json` key is not caught by that check's exit; the next pass's capture check (step 4) catches it again. When no file in the repo can be named, such as a `command` that runs an installed tool, mint nothing: leave the milestone uncommitted and report the capture failure in `needs_human`.
 
-Then relaunch through [run-milestone.md](run-milestone.md), step 3. **A visual fix round is not gated.** When every row is `done` again, skip the gate ([drain.md](drain.md), step 7), as the drain's "Relaunch or stop" (step 6) routes it by the round last minted, and run this pass again from step 1 under the next round: the gate passed before this pass, and the round's narrow list would hold nothing the next capture does not already run, since a visual fix row's only gate-owned check is a capture failure's. The full gate runs once, after the pass is done, by **The closing gate** (below).
+Then relaunch through [run-milestone.md](run-milestone.md), step 3. **A visual fix round is not gated.** When every row is `done` again, skip the gate ([drain.md](drain.md), step 7), as the drain's "When every row is done" (step 6) routes it by the round last minted, and run this pass again from step 1 under the next round: the gate passed before this pass, and the round's narrow list would hold nothing the next capture does not already run, since a visual fix row's only gate-owned check is a capture failure's. The full gate runs once, after the pass is done, by **The closing gate** (below).
 
 **The last pass mints nothing.** The cap is the one **The round cap** (step 2) states, apart from the gate's own fix rounds and the reproduce check's. A defect or a capture failure found on the last pass, pass `r` = 3, mints nothing.
 
@@ -275,7 +275,7 @@ tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-prefi
 ```
 
 - **No visual fix row was added after the latest full run**, by the two `at` values: the gate already covers every edit, so go to the commit ([drain.md](drain.md), step 10).
-- **Otherwise** run the full gate list once, by [gate.md](gate.md), as a full run after its last passed round. On a pass, go to the commit. On a fail, the gate's own fix rounds follow, narrow as [gate.md](gate.md) runs them, then its full run; once that passes, this pass runs again from step 1 under the same round, since the gate's fixes can change the look and no visual fix row was minted to raise `<r>`. A recaptured pass that is done reaches this section again and finds no visual fix row after the latest full run.
+- **Otherwise** run the full gate list once, by [gate.md](gate.md), as a full run after its last passed round. On a pass, go to the commit. On a fail, the gate's own fix rounds follow, narrow as [gate-fix.md](gate-fix.md) runs them, then its full run; once that passes, this pass runs again from step 1 under the same round, since the gate's fixes can change the look and no visual fix row was minted to raise `<r>`. A recaptured pass that is done reaches this section again and finds no visual fix row after the latest full run.
 
 A last pass the user accepted is not asked again when the closing gate sends the milestone back here: step 2 finds its `[[visual_accept]]` row and comes straight to this section.
 

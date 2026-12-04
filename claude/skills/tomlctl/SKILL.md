@@ -72,6 +72,8 @@ The highest-frequency patterns. Deeper treatment lives in the reference files li
 
 The per-verb flag tables, recipes, and contract prose live in the sibling files below. Each is self-contained and opens with its own `## Contents` list.
 
+- [references/output-options.md](references/output-options.md) — the global output flags (`--select` through `-q`): the flag table, path and wildcard syntax, rows versus header, combinations, unknown paths, truncation, text output, and the rows and header of each command's report.
+- [references/capabilities.md](references/capabilities.md) — `tomlctl capabilities`: `--require`, the feature table a carrier gates on, and the per-subcommand flag schema under `.commands`.
 - [references/query.md](references/query.md) — the read-only verbs: `get` / `parse` / `validate`, the full `items list` query surface (filters, projection, shaping, aggregation, output shapes), `items get`, `items find-duplicates`, `items orphans`, and the tree-walking `sweep`, `items sweep`, `items clusters`.
 - [references/write.md](references/write.md) — the mutating verbs: `set`, `set-json`, `array-append`, the `items` batch verbs, `integrity refresh`, plus auto-create, `--dry-run`, stdin payload handling, and the dedup fingerprint contract.
 - [references/flow.md](references/flow.md) — the cross-cutting surface: the `--verify-integrity` support matrix, what the `.sha256` sidecar does and does not promise, the `--error-format json` envelope, the two emitting `flow` verbs, and the infrastructure-only `blocks` verbs.
@@ -106,93 +108,13 @@ grep -n '^##' claude/skills/tomlctl/references/<file>.md
 
 ## Output options
 
-Global flags shape the output of every command, so no tomlctl output needs `python`, `node`, `jq`, `head`, `tr` or a shell loop — most of which a stock Windows install lacks. Each is accepted before or after the subcommand (`tomlctl --get id items get <f> R1` and `tomlctl items get <f> R1 --get id` are the same call).
+Global flags shape the output of every command, so no tomlctl output needs `python`, `node`, `jq`, `head`, `tr` or a shell loop. Each is accepted before or after the subcommand: `--select`, `--omit`, `--limit`, the `--where*` family, `--rows`, `--header`, `--max-chars`, `--text-view`, `--lines`, `--get`, `--template` and `-q`.
 
-| Flag | Value | Effect |
-|---|---|---|
-| `--select <P1,P2>` | comma-separated paths | Keep only these fields — of each row on a row report, of the object otherwise. A dotted path keys the result by the path string: `{"policy.checkpoints":"milestones"}`. |
-| `--omit <P1,P2>` | comma-separated paths | Drop these paths from every row and the header, or from the single object — the inverse of `--select`, for shedding one bulky field such as `body`. |
-| `--limit <N>` | integer | Keep at most N rows. Row reports only; on a single object it is a `kind=validation` error. |
-| `--where*` | `KEY=VAL`, repeatable | Filter the rows: the `--where` family of [query.md](references/query.md#filters-all-repeatable-all-and-combined) (`--where`, `-not`, `-in`, `-has`, `-missing`, `-gt`, `-gte`, `-lt`, `-lte`, `-contains`, `-prefix`, `-suffix`, `-regex`), on any row report. |
-| `--rows <PATH>` | one path | Treat the array at PATH of a single-object report as the row set; the rest of the object becomes its header, and every row option then applies per element. |
-| `--header` | — | Shape a row report's header — the report minus its rows — as a single object. |
-| `--max-chars <N>` | integer | Cut every string value longer than N characters to its first N, followed by `…(+K)` where K is the number cut. |
-| `--text-view` | — | Block view for reading prose: each object prints as `key: value` lines, a multi-line string as `key:` then its lines indented two spaces, scalar arrays comma-joined, nested objects as dotted keys. A row report prints its header block, then one block per row, separated by blank lines. |
-| `--lines` | — | Compact NDJSON: a header line, then one row per line; one compact line for a single object. |
-| `--get <PATH>` | one path | Bare values: one line per row on a row report; on a single object, the value itself, an array spread one element per line. Strings print unquoted. |
-| `--template <T>` | template | One text line per row, or one for a single object. `{path}` is a placeholder, `{path:N}` the same cut to N characters as `--max-chars`, `{{` / `}}` literal braces, and `\n`, `\t` and `\\` in the literal text are a newline, a tab and a backslash; strings print bare, numbers and bools as literals, arrays and objects as compact JSON, null or missing as empty. |
-| `-q` / `--quiet` | — | Print nothing on success; the exit code carries the result. Errors still go to stderr. |
-
-A path is dot-separated, with a numeric segment indexing an array (`policy.checkpoints`, `files.0`). A `*` segment matches every element of an array or every value of an object: `--select 'deps.*.ref'` keys an array of every match by the path string, `--get` prints each match on its own line, and a template placeholder renders them comma-joined. Branches that do not resolve drop out, and an empty match set is not an error. Quote a wildcard path, as you quote every template.
-
-`--get` and `--template` print a string value verbatim, so a value containing newlines spans several lines and a row is no longer one line; use `--lines` or `--select` when line-safety matters, and `--max-chars` when only the start of a long field is wanted. A value cut by `--max-chars` says how much is missing; re-run without it to read the full text.
-
-```bash
-tomlctl items get ledger.toml R22 --get symbol                 # old::fn
-tomlctl items list ledger.toml --where status=open --get id    # R1\nR3
-tomlctl tasks show 3 --slug auth-overhaul --select ref,status --lines  # {"ref":"…","status":"done"}
-tomlctl tasks show 3 --slug auth-overhaul --with deps --select 'deps.*.ref'  # {"deps.*.ref":["…"]}
-tomlctl tasks show 3 --slug auth-overhaul --with deps --rows deps --where status=done --get id
-tomlctl tasks show 3 --slug auth-overhaul --with body --omit detail --max-chars 80 --lines
-tomlctl tasks show 3 --slug auth-overhaul --with body --text-view
-tomlctl tasks list --slug auth-overhaul --where-contains files=output.rs --template '{id} {title:30}'
-tomlctl backlog check --summary '<summary>' --kind bug --area <area> --header --get verdict  # novel
-tomlctl items orphans ledger.toml --template '{id}: {class}'   # R7: symbol-missing
-tomlctl set .claude/flows/auth-overhaul/context.toml status review -q  # nothing; exit 0
-```
-
-**Rows versus header.** A report that holds a collection is a row report: either a bare array, or an object whose collection field carries the rows and whose other fields form its header. `--select`, `--omit`, `--get`, `--template`, `--where*` and `--limit` act on the rows; `--omit` and `--max-chars` reach the header too. A header field — `backlog check`'s `verdict`, `tasks check`'s `ok` — is read without `--header` when no row carries any of the requested paths, the header carries all of them, and no `--where*` or `--limit` is given: `tasks check --get ok` prints the header's `ok`. A path any row carries is always read from the rows, and under `--where*` or `--limit` a header path is refused with a hint naming `--header`, which shapes the header as a single object: `--header --get verdict`. Every other report is a single object, and the flags act on the object itself; `--rows <PATH>` turns one of its arrays into a row set (`tasks show <id> --with deps --rows deps`). `--rows <PATH>` on a row report whose row field is exactly PATH is a no-op; any other path is a `kind=validation` error naming that report's row field. `--header` on a single object returns the object. `--rows` excludes `--header`.
-
-**Filters on any row report.** The `--where*` family is global. On `items list`, `backlog list` and `tasks list` the query engine applies it as before; every other row report, including one re-rooted by `--rows`, filters its rows before `--limit`. On a single object without `--rows` it is a `kind=validation` error that names `--rows`. A field holding an array matches element by element — `--where files=<path>` keeps a row whose `files` holds that path, `--where-not` keeps a row where no element equals it, and the comparison and string predicates match when any element does; `--where-has` / `--where-missing` still test for a non-empty value. A key absent from the row but containing `.` is read as a dotted path (`--where meta.owner=ann`). Give every `--where*` on one side of the subcommand: when values sit on both sides, clap keeps only those after it, so tomlctl refuses the split with `kind=validation` rather than filtering on half the predicates.
-
-**Combinations.** `--get` excludes `--select`, `--omit` and `--template`; `--template` excludes `--omit`, and excludes `--select` unless every template path is covered by a `*`-free select path (the select applies first); `--omit` excludes `--select`; `--rows` excludes `--header`; `--text-view` excludes `--get`, `--template`, `--lines` and `-q`, and composes with `--select`, `--omit`, `--max-chars`, `--where*`, `--limit`, `--rows` and `--header`; `-q` excludes every other output flag. Each refusal, and each path failure, is a `kind=validation` error under `--error-format json`. Options apply in this order: `-q` → `--rows` / `--header` → path validation → `--where*` → `--limit` → `--omit` / `--select` → `--max-chars` → `--get` / `--template` → `--lines` or the default style.
-
-**Unknown paths.** When none of the `--select`, `--omit`, `--get` or template paths is present on any row of a non-empty row set, or on a single object, the call errors with the list of fields that do exist, plus `did you mean <path>?` for up to three matching paths one object level deeper — `backlog show <id> --get summary` suggests `item.summary`. A path no row carries passes beside one that matches and projects to absent (renders empty), so an optional field such as `promoted_to` can ride along in a `--select`; the cost is that a typo beside a valid path goes unflagged. A `--template` path is the exception: one that resolves on no row prints `tomlctl: --template path <path> matched nothing` on stderr, exit status unchanged, unless its first segment is an optional field a documented template names (`advisories`, `area`, `context`, `promoted_to`, `resolution`); `--error-format json` suppresses the line. A wildcard path is valid when the segments before its first `*` resolve on some row. The exception to both rules is a path that names a field of an array: it resolves nowhere, so when it matches on no row it is refused even beside a valid path — `flow doctor --select ok,checks.name` exits 1 with `did you mean checks.*.name?`. The suggestion is offered only when it resolves (or the array is empty); otherwise the error lists the fields the elements carry. Validation runs against the full row set before `--where*` and `--limit` cut it; a key missing from only some rows is omitted (or rendered empty) on those rows. An empty row set validates nothing and prints its empty result, so `tasks check --get class` on a clean store exits 0.
-
-**Truncation.** When `--limit` actually removes rows, the report records `"limited": {"shown": n, "total": N}` — in the header of an object report; as a header line `{"limited":{…}}` before the rows of a bare-array report under `--lines`; and by wrapping a bare-array report as `{"rows":[…],"limited":{…}}` in pretty mode. Under `--get` / `--template`, which have no header, `tomlctl: showing n of N rows` goes to stderr instead (suppressed under `--error-format json`). `items list`, `backlog list` and `tasks list` report it the same way — pretty `{"rows":[…],"limited":{…}}`, a leading `{"limited":{…}}` line under `--lines` — except that their `--ndjson`, `--pluck` and `--raw` streams stay header-free and take the stderr line, so `--ndjson` output still feeds `items add-many` unchanged ([output shapes](references/query.md#output-shapes---raw----lines----ndjson)). No `limited` appears when nothing was cut. The list verbs refuse `--rows` and `--header`: their rows are the listed items.
-
-**Write envelopes.** On a write's `{"ok":true,…}` envelope a shaping failure — an unknown path, `--limit` — prints the unshaped envelope, warns on stderr and exits 0: the write has landed, and an exit of 1 would invite a retry that applies it twice. `items add --id-prefix R … --get id` prints the minted id, and `flow record … --get id` the minted `E<n>`.
-
-**Text output.** `get --raw`, `json get --raw`, `items next-id`, `tasks render --stdout`, `flow render-progress-log --stdout`, `tasks edges --dot`, `plan view --for human|worker` and `plan probes --emit` print text, not JSON: they honour `-q` and refuse every other output flag with one shared message (`` `--lines` does not apply to this command's text output ``). `items sweep --update` prints a write envelope, so `--lines` there gives one compact line.
-
-**`-q` and payload verdicts.** Most commands signal failure through a non-zero exit, so `-q` loses nothing. These carry their verdict in the payload and exit 0 regardless, so under `-q` they report only that they ran — read the payload instead: `flow stale`, `flow doctor`, `backlog check`, `items find-duplicates`, `plan drift`, `plan stage`, and `backlog evidence audit` without `--strict`.
+The flag table, path syntax, combinations, unknown-path and truncation rules, and which commands print text: [references/output-options.md](references/output-options.md#output-options).
 
 ### Rows and header per command
 
-Under `--lines`, a report wrapped in an object emits its other fields as one header line first, then one row per line; the header is left out when the object has no other field. A bare-array report emits one element per line, so an empty one prints nothing. The header comes first so that a truncated read still sees the totals and the hazards. The same split decides what `--header` returns and what the row options act on.
-
-| Verb | One row per | Header fields |
-|---|---|---|
-| `items clusters` | cluster | `batches`, `dropped_deps` |
-| `items orphans` | orphan record | — |
-| `items find-duplicates` | duplicate group | — |
-| `items sweep` (read-only) | swept item | `skipped_items`, `files_scanned`, `coverage_complete`, `truncated` |
-| `sweep` | `file:line` hit | `files_scanned`, `skipped`, `truncated`, `coverage_complete` |
-| `inputs list` | input record | `path`, `revision` |
-| `tasks edges` | edge | — |
-| `tasks batches` | Kahn layer | — |
-| `tasks check` | finding | `ok` |
-| `plan check` | finding | `ok` |
-| `tasks snapshot` | task row | every other snapshot field |
-| `backlog check` | candidate | `verdict`, `dedup_id`, `thresholds` |
-| `backlog check --ndjson` | probe (`line`, `summary`, `verdict`, `dedup_id`, `candidates`) | `thresholds` |
-| `tasks train` | commit group (`ids`, `refs`, `files`, `checkpoints`, `shared_with_pending`) | `granularity` |
-| `tasks update <id>,<id>` | updated row (`id`, `ref`, `changed`) | `ok` |
-| `flow record --ndjson` | recorded entry | `ok`, `ids`, `path` |
-| `backlog add-many` | input line's outcome (`line`, `action`, `id`) | `ok`, `path`, `created`, `added`, `bumped`, `skipped`, `advisories` |
-| `backlog evidence audit` | finding | `root`, `counts` |
-| `flow list` | flow | `ok`, `skipped` |
-| `flow find-plans` | plan | — |
-| `agents list` | agent record | — |
-| `agents audit` | matching command (`agent`, `command`) | — || `blocks verify` | block | `ok` |
-| `review list` | finding, projected `--for` a role | `for`, `count`, `references` |
-| `review show` | finding or cell, projected `--for` a role | `for`, `references` |
-| `review run list` | run | `ok` |
-| `review run show` | signal | every other run field |
-
-`items list`, `backlog list` and `tasks list` run on the query engine, whose `--lines` / `--ndjson` is documented under [output shapes](references/query.md#output-shapes---raw----lines----ndjson). `tomlctl capabilities` lists every output flag under its root `global_flags` key, and advertises them as features: `output_options` for the original six, then `path_wildcard`, `rows_header`, `global_where`, `array_predicates`, `max_chars`, `omit`, `template_width`, `list_limited`, `template_escapes`, `text_view` and `relaxed_refusals`.
-
-`review digest`, `review stats`, `review catalogue` and `review export-v1` each print a single object, so `--rows` names the array to act on: `review digest --rows unverified` (or `contested`, `advisory`), `review stats --rows rows`, `review catalogue --rows entries`, `review export-v1 --rows exported`.
+A report holding a collection is a row report, whose other fields form its header; the row options act on the rows. Which field is the row set and which are header fields, verb by verb: [references/output-options.md](references/output-options.md#rows-and-header-per-command).
 
 ## Guidance canon
 
@@ -229,89 +151,13 @@ tomlctl --version
 
 ## Feature-gate with `tomlctl capabilities`
 
-`tomlctl capabilities` emits a stable JSON document with `version`, `features`, `subcommands`, and `commands` keys so downstream templates can feature-gate at boot without parsing `--help` prose. Features are stable within a minor release; new flags add new feature entries rather than being version-qualified. Example invocation (truncated):
-
-```bash
-tomlctl capabilities
-# {"version":"…","features":["raw","lines","dedupe_by","dry_run","agent_context","output_options",...],"global_flags":{...},"commands":{...}}
-```
-
-Check every name a carrier needs in one call with `--require`, a comma-delimited list matched against `features` and `subcommands`. All present prints `{"ok":true}` and exits 0; any missing exits 1 with one error naming every missing entry and `cargo install --path tomlctl`. A binary older than `capabilities_require` rejects the flag itself with clap's exit 2, which a carrier reads as stale too:
+`tomlctl capabilities` emits a stable JSON document with `version`, `features`, `subcommands`, and `commands` keys, so a carrier feature-gates at boot without parsing `--help` prose. Check every name a carrier needs in one call; any missing exits 1 naming each one and `cargo install --path tomlctl`:
 
 ```bash
 tomlctl capabilities --require plan_emit,plan_records_new,review  # {"ok":true}
 ```
 
-Representative entries:
-
-| Feature | What it enables |
-|---|---|
-| `count_distinct` | `--count-distinct <FIELD>` on `items list` |
-| `raw` / `lines` | `--raw` / `--lines` output shapes |
-| `dedupe_by` / `dedup_id_auto` | `--dedupe-by <FIELDS>` + auto-populate on every write |
-| `find_duplicates_across` | `items find-duplicates --across <other>` (tier A/B) |
-| `error_format_json` | `--error-format json` + `ErrorKind` taxonomy |
-| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on every write subcommand (`set`, `set-json`, `array-append`, `items add`, `items add-many`, `items update`, `items remove`, `items apply`, `items backfill-dedup-id`, `items sweep --update`) |
-| `backfill_dedup_id` / `integrity_refresh` | legacy upgrade + sidecar regen |
-| `sweep` | `tomlctl sweep -e <regex>` — sorted `file:line` hits over `git ls-files` with `skipped` counts and `coverage_complete` |
-| `items_sweep` | `items sweep` — per-item `new` / `gone` / `kept` / `unverified` diff of stored `sweep` strings against `instances`, plus `--update` |
-| `items_clusters` | `items clusters` — file-disjoint clusters, `depends_on` batches, per-cluster `lite_file_scope` |
-| `output_options` | the global `--select` / `--limit` / `--lines` / `--get` / `--template` / `-q` on every command ([Output options](#output-options)) |
-| `orphans_instances` | `items orphans` reports the `instance-missing` class (one row per unresolvable `instances` anchor, with `reason`) |
-| `next_id_bare` | `items next-id` prints the bare id |
-| `id_prefix` | `items add` / `items add-many --id-prefix <P>` mint the id inside the write lock |
-| `auto_last_updated` | CLI writes stamp an existing `last_updated` field |
-| `multi_id` | `tasks update`, `tasks show` and `backlog show` take lists of ids |
-| `text_view` / `template_escapes` / `relaxed_refusals` | `--text-view`; `\n` `\t` `\\` in templates; the redundant `--rows` / `--header` / `--template --select` refusals lifted |
-| `toml_records` / `items_get_multi` / `list_grep` / `backlog_get` | TOML record files on payload flags; `items get <ids>`; `--grep` on the list verbs; `backlog get` |
-| `tasks_update_batch` / `backlog_triage_batch` / `backlog_edit` / `owned_store_guard` | `tasks update --ndjson`; `backlog triage --ndjson`; `backlog edit`; `--raw-store` guard |
-| `path_wildcard` / `rows_header` / `global_where` / `array_predicates` | `*` path segments; `--rows` / `--header`; `--where*` on every row report; any-element matching on array fields |
-| `max_chars` / `omit` / `template_width` / `list_limited` | `--max-chars`; `--omit`; `{path:N}` placeholders; the `limited` header on the list verbs |
-| `field_flags` / `multi_set` / `context_updated_stamp` | `--set` / `--set-json` / `--set-file`; several pairs in one `set`; `updated` refreshed on `context.toml` writes |
-| `flow_record` / `tasks_train` | `flow record` execution-record writes; `tasks train` commit groups |
-| `apply_id_prefix` / `id_high_water` | `items apply --id-prefix <P>`; a removed top id is never minted again |
-| `show_absent` / `update_ref` / `backlog_check_batch` | `tasks show --with absent`; `ref` in `tasks update` envelopes; `backlog check --ndjson` |
-| `review_store` / `review_add` / `review_survey` / `review_catalogue` | the `review` group over the v2 review store, one feature per verb family ([references/review.md](references/review.md)) |
-| `tasks_finding_links` / `review_schedule` / `review_reconcile` / `review_anchor` / `review_reproduce` / `review_stats_apply` | review findings fixed through a v2 flow: `[[finding_links]]` on task rows; `review schedule`, `reconcile`, `anchor`, `reproduce` / `reproduce-status` and `stats --apply` ([references/review-apply.md](references/review-apply.md)) |
-| `review_blocked_on` / `review_settle` / `review_triage_answer` | findings blocked on what they lack: `blocked_on` replaces the `edits` / `needs-plan` shape field, `review list --blocked-on`, `verdict --unblocks`, `schedule --settle-checkpoint`, `review settle`, `triage --answer-file` ([references/review.md](references/review.md#store-shape), [references/review-apply.md](references/review-apply.md#tomlctl-review-settle)) |
-| `review_fix_files` / `review_schedule_tasks` / `review_addressed` / `review_digest_with` / `review_add_dry_run` / `review_reproduce_checker` | `fix_files` widening a scheduled fix task's files; `schedule --max-findings` and the `tasks` rows of its dry run; `triage --addressed` with `--targets` and `review recheck-targets`; `digest --with`; `add --dry-run` and the cut `cover` note; `by = "checker"` on a reproduction ([references/review.md](references/review.md), [references/review-apply.md](references/review-apply.md)) |
-| `accept_run_by` / `reproduce_status_milestone` / `gate_probes` / `plan_emit` / `agents_audit` / `plan_emit_lane_check` | `run_by` and `covered_by` on accept entries with the `Run by:` view line; `reproduce-status --flow --milestone` and the gate-owned check `schedule` mints; `--gate-probe` with `plan probes --gates`; `plan emit launch-args\|gate-list\|reproduce-units` and `plan run start --tasks`; `agents audit`; `plan emit lane-check` with `launch-args --max-compile-parallel` ([references/tasks-store.md](references/tasks-store.md), [references/review-apply.md](references/review-apply.md), [references/plan-probes.md](references/plan-probes.md), [references/plan-engine.md](references/plan-engine.md), [references/agents.md](references/agents.md)) |
-| `backlog_next` / `backlog_focus` / `backlog_tier` / `backlog_datetime_stamps` | `backlog next`; `backlog focus`; the `tier` field with `backlog edit --tier`; `Z` datetimes on new captures ([references/backlog-queue.md](references/backlog-queue.md)) |
-| `suggestions` | `did you mean` hints for a mistyped subcommand, flag or path |
-| `path_folder_entries` / `lane_check_preflight` / `gate_blocks_strict` | a folder entry in `files` owns every file beneath it across drift, lane-check, commit-paths, request holders and `plan check`; `plan emit lane-check --preflight` and out-of-lane flow docs; `plan run gate --blocks` refusing a line it cannot place or a missing command |
-| `plan_records_new` / `handover_reopen` / `run_report_include` | `--new` on `plan contract` and `plan handover set`; `plan handover reopen`; `plan run report --include audit,handovers,ignored`, replacing a re-recorded run's report |
-| `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
-| `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |
-| `review_same_as_advisory` / `review_schedule_constraint` | an advisory linked by `same_as` settling with its target; `review schedule --constraint <GLOB>=<RULE>` |
-| `capabilities_require` | `capabilities --require <name>[,<name>...]` |
-| `gate_metadata` / `gate_narrow` / `gate_reap` / `gate_base` | a gate run's recorded scope, rerun template and owed commands; narrow fix-round runs; `gate run` and `gate reap` ending everything a gate command started; `gate base add\|remove` provisioning and removing the base tree ([references/gate.md](references/gate.md)) |
-| `review_apply_digest_refresh` / `review_converted_from` / `review_apply_picks` | `review apply` refreshing the plan digest; `converted_from` on a finding converted from an advisory; `review apply` taking the last triage's picks |
-| `plan_request_writes` / `report_tracked_stores` / `plan_emit_commit_notes` / `plan_next` | the writes a granted `plan request` allowed; whether flow stores are tracked in git, in the run report; the run-note lines a commit body may claim; `plan next` printing the next step |
-| `agent_context` | `tomlctl capabilities` (the `.commands` field of the JSON output) emits a per-subcommand flag schema (type/required/default/values/repeatable + mutex_groups) for runtime introspection without parsing --help prose. |
-
-### Agent-context schema (`tomlctl capabilities` — `.commands` field)
-
-When `features` includes `agent_context`, the capabilities document also carries a `commands` key — a per-subcommand JSON tree that lets agents drive flag assembly programmatically instead of regex-matching `--help` text.
-
-Shape: `commands.<subcommand>` (recursively for nested subcommands like `items.subcommands.list`) carries:
-
-- `flags` — map of flag-name → entry. Each entry has `type` (`string` / `bool` / `enum`), `required` (bool), `repeatable` (bool), and optional `default` and `values` (allowed enum variants). Positional arguments appear with their angle-bracketed display name (e.g. `<file>`).
-- `mutex_groups` — list of clap `ArgGroup` mutex sets; an agent can refuse a combination locally without round-tripping through the binary. Note: mutex groups are assembled from two sources — clap's generated `ArgGroup` declarations AND a supplementary `MUTEX_GROUPS` const in `capabilities.rs`. If you extend the CLI, update both; omitting the const supplement will produce incomplete mutex data in the capabilities output.
-- `subcommands` — present only when the command has nested subcommands (e.g. `items`, `blocks`, `integrity`).
-
-The global flags — `--error-format` and the [output options](#output-options) — appear once, under the document's root `global_flags` key, in the same entry shape, and in no command's `flags`. A command accepts its `.commands` flags plus every `global_flags` entry.
-
-Feature-gate on its presence before driving flags from the schema:
-
-```
-# pseudocode
-caps = tomlctl_capabilities()
-if "agent_context" in caps.features:
-    schema = caps.commands["items"]["subcommands"]["update"]["flags"]
-    # build the invocation from schema
-else:
-    # fallback: parse `tomlctl items update --help`
-```
+The feature table and the per-subcommand flag schema under `.commands`: [references/capabilities.md](references/capabilities.md#feature-gate-with-tomlctl-capabilities).
 
 ## Constraints and gotchas
 

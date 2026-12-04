@@ -1,0 +1,94 @@
+# tomlctl — capabilities reference
+
+`tomlctl capabilities`: the feature list a carrier gates on at boot, `--require`, the feature table, and the per-subcommand flag schema under `.commands`.
+
+## Contents
+
+- [Feature-gate with `tomlctl capabilities`](#feature-gate-with-tomlctl-capabilities)
+- [Agent-context schema](#agent-context-schema-tomlctl-capabilities--commands-field)
+
+## Feature-gate with `tomlctl capabilities`
+
+`tomlctl capabilities` emits a stable JSON document with `version`, `features`, `subcommands`, and `commands` keys so downstream templates can feature-gate at boot without parsing `--help` prose. Features are stable within a minor release; new flags add new feature entries rather than being version-qualified. Example invocation (truncated):
+
+```bash
+tomlctl capabilities
+# {"version":"…","features":["raw","lines","dedupe_by","dry_run","agent_context","output_options",...],"global_flags":{...},"commands":{...}}
+```
+
+Check every name a carrier needs in one call with `--require`, a comma-delimited list matched against `features` and `subcommands`. All present prints `{"ok":true}` and exits 0; any missing exits 1 with one error naming every missing entry and `cargo install --path tomlctl`. A binary older than `capabilities_require` rejects the flag itself with clap's exit 2, which a carrier reads as stale too:
+
+```bash
+tomlctl capabilities --require plan_emit,plan_records_new,review  # {"ok":true}
+```
+
+Representative entries:
+
+| Feature | What it enables |
+|---|---|
+| `count_distinct` | `--count-distinct <FIELD>` on `items list` |
+| `raw` / `lines` | `--raw` / `--lines` output shapes |
+| `dedupe_by` / `dedup_id_auto` | `--dedupe-by <FIELDS>` + auto-populate on every write |
+| `find_duplicates_across` | `items find-duplicates --across <other>` (tier A/B) |
+| `error_format_json` | `--error-format json` + `ErrorKind` taxonomy |
+| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on every write subcommand (`set`, `set-json`, `array-append`, `items add`, `items add-many`, `items update`, `items remove`, `items apply`, `items backfill-dedup-id`, `items sweep --update`) |
+| `backfill_dedup_id` / `integrity_refresh` | legacy upgrade + sidecar regen |
+| `sweep` | `tomlctl sweep -e <regex>` — sorted `file:line` hits over `git ls-files` with `skipped` counts and `coverage_complete` |
+| `items_sweep` | `items sweep` — per-item `new` / `gone` / `kept` / `unverified` diff of stored `sweep` strings against `instances`, plus `--update` |
+| `items_clusters` | `items clusters` — file-disjoint clusters, `depends_on` batches, per-cluster `lite_file_scope` |
+| `output_options` | the global `--select` / `--limit` / `--lines` / `--get` / `--template` / `-q` on every command ([Output options](output-options.md#output-options)) |
+| `orphans_instances` | `items orphans` reports the `instance-missing` class (one row per unresolvable `instances` anchor, with `reason`) |
+| `next_id_bare` | `items next-id` prints the bare id |
+| `id_prefix` | `items add` / `items add-many --id-prefix <P>` mint the id inside the write lock |
+| `auto_last_updated` | CLI writes stamp an existing `last_updated` field |
+| `multi_id` | `tasks update`, `tasks show` and `backlog show` take lists of ids |
+| `text_view` / `template_escapes` / `relaxed_refusals` | `--text-view`; `\n` `\t` `\\` in templates; the redundant `--rows` / `--header` / `--template --select` refusals lifted |
+| `toml_records` / `items_get_multi` / `list_grep` / `backlog_get` | TOML record files on payload flags; `items get <ids>`; `--grep` on the list verbs; `backlog get` |
+| `tasks_update_batch` / `backlog_triage_batch` / `backlog_edit` / `owned_store_guard` | `tasks update --ndjson`; `backlog triage --ndjson`; `backlog edit`; `--raw-store` guard |
+| `path_wildcard` / `rows_header` / `global_where` / `array_predicates` | `*` path segments; `--rows` / `--header`; `--where*` on every row report; any-element matching on array fields |
+| `max_chars` / `omit` / `template_width` / `list_limited` | `--max-chars`; `--omit`; `{path:N}` placeholders; the `limited` header on the list verbs |
+| `field_flags` / `multi_set` / `context_updated_stamp` | `--set` / `--set-json` / `--set-file`; several pairs in one `set`; `updated` refreshed on `context.toml` writes |
+| `flow_record` / `tasks_train` | `flow record` execution-record writes; `tasks train` commit groups |
+| `apply_id_prefix` / `id_high_water` | `items apply --id-prefix <P>`; a removed top id is never minted again |
+| `show_absent` / `update_ref` / `backlog_check_batch` | `tasks show --with absent`; `ref` in `tasks update` envelopes; `backlog check --ndjson` |
+| `review_store` / `review_add` / `review_survey` / `review_catalogue` | the `review` group over the v2 review store, one feature per verb family ([references/review.md](review.md)) |
+| `tasks_finding_links` / `review_schedule` / `review_reconcile` / `review_anchor` / `review_reproduce` / `review_stats_apply` | review findings fixed through a v2 flow: `[[finding_links]]` on task rows; `review schedule`, `reconcile`, `anchor`, `reproduce` / `reproduce-status` and `stats --apply` ([references/review-apply.md](review-apply.md)) |
+| `review_blocked_on` / `review_settle` / `review_triage_answer` | findings blocked on what they lack: `blocked_on` replaces the `edits` / `needs-plan` shape field, `review list --blocked-on`, `verdict --unblocks`, `schedule --settle-checkpoint`, `review settle`, `triage --answer-file` ([references/review.md](review.md#store-shape), [references/review-apply.md](review-apply.md#tomlctl-review-settle)) |
+| `review_fix_files` / `review_schedule_tasks` / `review_addressed` / `review_digest_with` / `review_add_dry_run` / `review_reproduce_checker` | `fix_files` widening a scheduled fix task's files; `schedule --max-findings` and the `tasks` rows of its dry run; `triage --addressed` with `--targets` and `review recheck-targets`; `digest --with`; `add --dry-run` and the cut `cover` note; `by = "checker"` on a reproduction ([references/review.md](review.md), [references/review-apply.md](review-apply.md)) |
+| `accept_run_by` / `reproduce_status_milestone` / `gate_probes` / `plan_emit` / `agents_audit` / `plan_emit_lane_check` | `run_by` and `covered_by` on accept entries with the `Run by:` view line; `reproduce-status --flow --milestone` and the gate-owned check `schedule` mints; `--gate-probe` with `plan probes --gates`; `plan emit launch-args\|gate-list\|reproduce-units` and `plan run start --tasks`; `agents audit`; `plan emit lane-check` with `launch-args --max-compile-parallel` ([references/tasks-store.md](tasks-store.md), [references/review-apply.md](review-apply.md), [references/plan-probes.md](plan-probes.md), [references/plan-engine.md](plan-engine.md), [references/agents.md](agents.md)) |
+| `backlog_next` / `backlog_focus` / `backlog_tier` / `backlog_datetime_stamps` | `backlog next`; `backlog focus`; the `tier` field with `backlog edit --tier`; `Z` datetimes on new captures ([references/backlog-queue.md](backlog-queue.md)) |
+| `suggestions` | `did you mean` hints for a mistyped subcommand, flag or path |
+| `path_folder_entries` / `lane_check_preflight` / `gate_blocks_strict` | a folder entry in `files` owns every file beneath it across drift, lane-check, commit-paths, request holders and `plan check`; `plan emit lane-check --preflight` and out-of-lane flow docs; `plan run gate --blocks` refusing a line it cannot place or a missing command |
+| `plan_records_new` / `handover_reopen` / `run_report_include` | `--new` on `plan contract` and `plan handover set`; `plan handover reopen`; `plan run report --include audit,handovers,ignored`, replacing a re-recorded run's report |
+| `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
+| `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |
+| `review_same_as_advisory` / `review_schedule_constraint` | an advisory linked by `same_as` settling with its target; `review schedule --constraint <GLOB>=<RULE>` |
+| `capabilities_require` | `capabilities --require <name>[,<name>...]` |
+| `gate_metadata` / `gate_narrow` / `gate_reap` / `gate_base` | a gate run's recorded scope, rerun template and owed commands; narrow fix-round runs; `gate run` and `gate reap` ending everything a gate command started; `gate base add\|remove` provisioning and removing the base tree ([references/gate.md](gate.md)) |
+| `review_apply_digest_refresh` / `review_converted_from` / `review_apply_picks` | `review apply` refreshing the plan digest; `converted_from` on a finding converted from an advisory; `review apply` taking the last triage's picks |
+| `plan_request_writes` / `report_tracked_stores` / `plan_emit_commit_notes` / `plan_next` | the writes a granted `plan request` allowed; whether flow stores are tracked in git, in the run report; the run-note lines a commit body may claim; `plan next` printing the next step |
+| `agent_context` | `tomlctl capabilities` (the `.commands` field of the JSON output) emits a per-subcommand flag schema (type/required/default/values/repeatable + mutex_groups) for runtime introspection without parsing --help prose. |
+
+## Agent-context schema (`tomlctl capabilities` — `.commands` field)
+
+When `features` includes `agent_context`, the capabilities document also carries a `commands` key — a per-subcommand JSON tree that lets agents drive flag assembly programmatically instead of regex-matching `--help` text.
+
+Shape: `commands.<subcommand>` (recursively for nested subcommands like `items.subcommands.list`) carries:
+
+- `flags` — map of flag-name → entry. Each entry has `type` (`string` / `bool` / `enum`), `required` (bool), `repeatable` (bool), and optional `default` and `values` (allowed enum variants). Positional arguments appear with their angle-bracketed display name (e.g. `<file>`).
+- `mutex_groups` — list of clap `ArgGroup` mutex sets; an agent can refuse a combination locally without round-tripping through the binary. Note: mutex groups are assembled from two sources — clap's generated `ArgGroup` declarations AND a supplementary `MUTEX_GROUPS` const in `capabilities.rs`. If you extend the CLI, update both; omitting the const supplement will produce incomplete mutex data in the capabilities output.
+- `subcommands` — present only when the command has nested subcommands (e.g. `items`, `blocks`, `integrity`).
+
+The global flags — `--error-format` and the [output options](output-options.md#output-options) — appear once, under the document's root `global_flags` key, in the same entry shape, and in no command's `flags`. A command accepts its `.commands` flags plus every `global_flags` entry.
+
+Feature-gate on its presence before driving flags from the schema:
+
+```
+# pseudocode
+caps = tomlctl_capabilities()
+if "agent_context" in caps.features:
+    schema = caps.commands["items"]["subcommands"]["update"]["flags"]
+    # build the invocation from schema
+else:
+    # fallback: parse `tomlctl items update --help`
+```
