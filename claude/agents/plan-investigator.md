@@ -25,7 +25,7 @@ An answer of "no", "it does not matter" or "the code does not settle this" is a 
 
 ## Write the note and return
 
-The note opens with `Verdict: <one line>` on its first line, naming the answer and anchored to `file:line` where the code decides it, because a note that does not open that way is treated as never written. Then the answer in as few lines as carry it, a finding record for each fact a decision rests on, and the coverage line.
+The note opens with `Verdict: <one line>` on its first line, naming the answer and anchored to `file:line` where the code decides it, because a note that does not open that way is treated as never written. The note's order is fixed, so a reader finds the answer in one place: the `Verdict:` line, the sources block that **Writing your note** below places after it, then an `## Answer` heading holding the answer in as few lines as carry it, at most fifteen, then a finding record for each fact a decision rests on, and last the coverage line.
 
 Return only `{id, verdict, note}`: `id` is the lens, `verdict` is the verdict's one line without its `Verdict: ` prefix, and `note` is the path you wrote.
 
