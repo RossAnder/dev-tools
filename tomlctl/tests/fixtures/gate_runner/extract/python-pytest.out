@@ -1,0 +1,26 @@
+SUMMARY: ========================= 2 failed, 3 passed in 0.50s ==========================
+PASSED_ANY: yes
+FAILED_COUNT: 2
+FAILED_IDS: tests/test_a.py::TestG::test_p[2] tests/test_a.py::test_marked 
+FLAKY_MARKERS: 0
+--- tail ---
+>       assert n == 1
+E       assert 2 == 1
+
+tests/test_a.py:5: AssertionError
+_________________________________ test_marked __________________________________
+
+    @pytest.mark.slow
+    def test_marked():
+>       assert False
+E       assert False
+
+tests/test_a.py:10: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/sub/test_b.py::test_b
+PASSED tests/test_a.py::TestG::test_p[1]
+PASSED tests/test_a.py::test_ok
+FAILED tests/test_a.py::TestG::test_p[2] - assert 2 == 1
+FAILED tests/test_a.py::test_marked - assert False
+========================= 2 failed, 3 passed in 0.50s ==========================

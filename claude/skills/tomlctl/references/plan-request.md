@@ -107,7 +107,8 @@ matches, and leaves it `open` for `rule` otherwise; it never grants one:
 2. `path` is not a file beneath `.claude/`.
 3. `path` is a store only tomlctl writes: anything under `.claude/flows/`, `.claude/backlog.toml`,
    `.claude/inputs.toml`, `.claude/active-flow.toml`, a `.sha256` sidecar, or any file with a
-   `.sha256` sidecar beside it.
+   `.sha256` sidecar beside it except the three declared project configs, `.claude/ui-capture.toml`,
+   `.claude/generated.toml` and `.claude/gates.toml`.
 4. `path` is a Claude Code settings file, `.claude/settings.json` or `.claude/settings.local.json`.
 5. `path` is named neither by the task's `files` (an entry owning it, as for `paths`) nor by its row
    or spec text: the title, action, detail, acceptance, outcome, constraints, accept behaviours and
@@ -122,7 +123,9 @@ Paths compare by folded key, so a case variant of a forbidden file is denied too
 and refuses the batch, naming the line, when one now fails. Once every row of the batch has passed,
 `rule` copies each granted item's `from` to its `path` itself, through the same `.claude/`
 containment guard as tomlctl's other writes, creating missing parent directories, before it stores
-any ruling; a failed copy refuses the batch. A denial or `needs-user` copies nothing. A store holding
+any ruling; a failed copy refuses the batch. A copy over a target that has a `.sha256` sidecar
+rewrites the sidecar to the new bytes, and refuses the batch first when the content is a `.toml`
+holding CRLF; a target without one gains none. A denial or `needs-user` copies nothing. A store holding
 a `writes` item is stamped `schema_version = 8`, so an older binary refuses it rather than dropping
 the items.
 

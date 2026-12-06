@@ -113,7 +113,24 @@ tomlctl agents audit --transcripts <dir> --gate '<command>' --gate '<command>'
 command over 200 characters is cut to a 200-character window around its first match, each cut end
 marked `...`; a gate match is windowed over the whitespace-collapsed command. Each transcript line is read as JSON, and only `tool_use` entries named `Bash` in
 its `message.content` array count; a line that is not JSON, or has no such array, is skipped. A
-directory with no matching command prints `[]`. The default patterns cover builds and whole-suite test runs, plus a `bun -e`, `bun --eval`,
+transcript copies a call into later lines (an `api-request-blob` line replays the request that
+held it), so a call whose `id` and command a line of the same transcript already gave is read once;
+two calls of one command, each with its own `id`, are two rows. A directory with no matching
+command prints `[]`.
+
+With the default patterns, a match is not reported when the command from the match onwards is a
+worker's own run: a `tomlctl plan task-check` call, or a test run the runner module recognises as
+narrowed to named tests on any stack it knows (nextest, `cargo test`, vitest, jest, `bun test`,
+pytest, `dotnet test`). A run is narrowed when its selection names a test: a test-name filter or
+file (`-t`, `-k`, `--filter`, a node id, a file argument, names after `--`) or a nextest filterset
+holding `test(`; a selection that only picks a target, a shard or the tests to leave out
+(`--test`, `--skip`, `--shard`, `--exclude`, `-m`, `--filter-not-*`, a filterset with no `test(`)
+names none. A `cargo test` run must also hold `--lib`, and a pytest run may name a `.py` file
+instead. A wrapped command a `[[gate]]` entry of `.claude/gates.toml` declares, read from the
+repository root, is judged by the words after the entry's `match`, less a leading `--`, as its
+`runner`'s own arguments; with no file nothing is wrapped, and a malformed file is refused with
+`kind=validation`. A command whose every match is such a run prints no row; one that also runs a
+whole suite, a build or a kill is reported. Given `--pattern`s turn this off. The default patterns cover builds and whole-suite test runs, plus a `bun -e`, `bun --eval`,
 `node -e` or `node --eval` command that names a file under `scripts/` (a script run by evaluating
 an import of it; a direct `bun run scripts/x.ts` is not matched), and process kills by name,
 which reach processes the agent did not start. The default patterns and the `--gate` commands

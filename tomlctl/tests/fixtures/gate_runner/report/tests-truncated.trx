@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="0b0c4e86-1c33-4f0e-9a6c-0d1f0d4f9a11" name="ci" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult executionId="e1" testId="t1" testName="Shop.Tests.CartTests.AddsAnItem" outcome="Passed" />
+    <UnitTestResult executionId="e2" testId="t2" testName="Shop.Tests.Cart

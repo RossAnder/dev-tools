@@ -1,0 +1,32 @@
+   Compiling tomlctl v0.40.0 (/work/tomlctl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.31s
+────────────
+ Nextest run ID 0b1c2d3e-0000-4000-8000-000000000001 with nextest profile: default
+    Starting 8 tests across 2 binaries (1 test skipped)
+        PASS [   0.010s] (1/8) tomlctl::it plan_check::a_passing_case
+        PASS [   0.011s] (2/8) tomlctl::it plan_check::another_passing_case
+        PASS [   0.012s] (3/8) tomlctl gate::runner::cargo::tests::a_unit_case
+        PASS [   0.012s] (4/8) tomlctl plan::gate::list::tests::a_list_case
+        FAIL [   0.120s] (5/8) tomlctl::it plan_view::a_failing_case
+──── STDOUT:             tomlctl::it plan_view::a_failing_case
+
+running 1 test
+test plan_view::a_failing_case ... FAILED
+
+──── STDERR:             tomlctl::it plan_view::a_failing_case
+
+thread 'plan_view::a_failing_case' panicked at tomlctl/tests/plan_view.rs:42:9:
+assertion `left == right` failed
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+   TRY 1 FAIL [   0.100s] (6/8) tomlctl::it plan_emit::a_flaky_case
+  TRY 2 FLAKY 2/2 [   0.300s] (6/8) tomlctl::it plan_emit::a_flaky_case
+        PASS [   0.013s] (7/8) tomlctl::it plan_emit::a_steady_case
+     TIMEOUT [  60.001s] (8/8) tomlctl gate::runner::cargo::tests::a_slow_case
+────────────
+     Summary [  61.500s] 8 tests run: 6 passed (1 flaky), 2 failed, 1 skipped
+        FAIL [   0.120s] (5/8) tomlctl::it plan_view::a_failing_case
+     TIMEOUT [  60.001s] (8/8) tomlctl gate::runner::cargo::tests::a_slow_case
+error: test run failed

@@ -17,6 +17,7 @@ mod errors;
 mod fields;
 mod flow;
 mod gate;
+mod gates_config;
 mod generated;
 mod inputs;
 mod integrity;

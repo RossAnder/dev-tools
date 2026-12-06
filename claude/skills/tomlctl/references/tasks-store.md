@@ -25,7 +25,7 @@ re-render is a clean diff.
 
 | Key | Set by |
 |---|---|
-| `schema_version` | seeded to `1` by `flow init` and by the auto-create write path; every write re-stamps it `6` while a milestone holds a non-empty `gate_reruns`, `gate_locks`, `base_links` or `base_copies`, else `5` while a milestone holds `baseline_gates`, `baseline_proofs` or `ui`, else `4` while a milestone holds a non-empty `external_gates` or an accept entry holds `effect`, else `3` while a milestone holds `ui_states` or `ui_controls` or an accept entry holds `run_by = "look"` or `states`, else `2` while the store holds `audit`, `id_high_water`, `finding_links`, `specs`, `milestones` or `changes`, else `1`. A binary that knows only `1` refuses a `2` store, one that knows only `2` refuses a `3` store, and one that knows only `3` refuses a `4` store; each binary refuses a stamp above the newest it knows. |
+| `schema_version` | seeded to `1` by `flow init` and by the auto-create write path; every write re-stamps it `7` while a milestone holds a non-empty `base_overlays` or `base_cleanup`, else `6` while a milestone holds a non-empty `gate_reruns`, `gate_locks`, `base_links` or `base_copies`, else `5` while a milestone holds `baseline_gates`, `baseline_proofs` or `ui`, else `4` while a milestone holds a non-empty `external_gates` or an accept entry holds `effect`, else `3` while a milestone holds `ui_states` or `ui_controls` or an accept entry holds `run_by = "look"` or `states`, else `2` while the store holds `audit`, `id_high_water`, `finding_links`, `specs`, `milestones` or `changes`, else `1`. A binary that knows only `1` refuses a `2` store, one that knows only `2` refuses a `3` store, and one that knows only `3` refuses a `4` store; each binary refuses a stamp above the newest it knows. |
 | `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. Written between `last_import_refs` and `[policy]`. |
 | `id_high_water` | `tasks remove`, on a store in a flow with a `plan.toml` or already holding a v2 key: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
 | `last_updated` | a bare TOML date, restamped on every mutation |
@@ -159,6 +159,12 @@ lock file `gate` takes, which `tomlctl gate reap` may remove. `base_links` lists
 directories the base tree links from the main tree instead of installing, such as `node_modules`,
 and `base_copies` the repo-relative untracked or ignored files it copies in, such as `.env`. In all
 four, `gate` is one of the milestone's `gates` and a path is repo-relative.
+
+Two base keys follow them, set the same way and omitted while empty; either one raises
+`schema_version` to `7`. `base_overlays` lists the repo-relative directories whose git-ignored files
+the base tree takes from the main tree, for a folder that also holds tracked files, which a
+`base_links` entry cannot name. `base_cleanup` is one command, a string, run after a base rerun to
+clean up what it left behind.
 
 `[[changes]]`: the audit trail an audited store appends — `at`, `ref` (or `milestone:<id>`), `field`,
 `old`, `new`, `actor` and `reason`. `field` is a row field, `*` for an added or removed row,

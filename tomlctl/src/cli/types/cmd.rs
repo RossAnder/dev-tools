@@ -312,6 +312,13 @@ pub(crate) enum GateOp {
     /// End every gate command of a run directory still running, with all it
     /// started, and remove each declared lock whose holder is dead.
     Reap(GateReapArgs),
+    /// Print a gate log's summary, failed ids, flaky-marker count and tail
+    /// as text lines, and write its failed ids to `<log>.ids` and its passed
+    /// ids to `<log>.passed`, one per line in byte order.
+    Extract(GateExtractArgs),
+    /// Print a rerun template filled with the ids of an ids file; exits 1
+    /// when the ids cannot fill it.
+    Rerun(GateRerunArgs),
     /// The base tree: a detached worktree a base rerun checks out, with the
     /// main tree's dependency directories linked in rather than installed.
     Base {
@@ -355,10 +362,36 @@ pub(crate) struct GateReapArgs {
     pub(crate) grace_ms: u64,
 }
 
+#[derive(clap::Args)]
+pub(crate) struct GateExtractArgs {
+    /// The gate command's log; a relative path is taken from the current
+    /// directory, and a missing log is created empty.
+    #[arg(long = "log", value_name = "PATH")]
+    pub(crate) log: PathBuf,
+    /// The runner whose format the log is read in, such as `nextest`;
+    /// without it, or for one no adapter owns, every format is read.
+    #[arg(long = "runner", value_name = "ID")]
+    pub(crate) runner: Option<String>,
+}
+
+#[derive(clap::Args)]
+pub(crate) struct GateRerunArgs {
+    /// The rerun template, with `{ids}`, `{ids_regex}`, `{ids_each:<flag>}`,
+    /// `{ids_methods}` or `{ids_filter:<property>}` placeholders. Neither its
+    /// flag nor its field is `template`, the global output option's id.
+    #[arg(long = "form", value_name = "TEMPLATE")]
+    pub(crate) form: String,
+    /// A file of test ids, one per line, such as the `<log>.ids` that `gate
+    /// extract` writes; blank lines are skipped.
+    #[arg(long = "ids-file", value_name = "PATH")]
+    pub(crate) ids_file: PathBuf,
+}
+
 #[derive(Subcommand)]
 pub(crate) enum GateBaseOp {
     /// Check out a detached worktree of a revision with LF line endings and
-    /// long paths, link the main tree's directories into it and copy files.
+    /// long paths, link the main tree's directories into it, copy files and
+    /// overlay ignored files, every path checked against the revision first.
     Add(GateBaseAddArgs),
     /// Unlink every link in a base tree, then remove the worktree and any
     /// directory left; an absent tree succeeds.
@@ -368,9 +401,20 @@ pub(crate) enum GateBaseOp {
 #[derive(clap::Args)]
 pub(crate) struct GateBaseAddArgs {
     /// Where the tree goes; a relative path is taken from the repo root. It
-    /// must not exist yet, or be empty.
-    #[arg(long = "at", value_name = "DIR")]
-    pub(crate) at: PathBuf,
+    /// must not exist yet, or be empty. Without it the tree goes under the
+    /// user cache directory, and one already there is reused.
+    #[arg(long = "at", value_name = "DIR", conflicts_with = "name")]
+    pub(crate) at: Option<PathBuf>,
+    /// The tree's name under the default root, when `--at` is not given.
+    #[arg(long = "name", value_name = "NAME")]
+    pub(crate) name: Option<String>,
+    /// Remove a tree already at the path and create it again.
+    #[arg(long = "fresh")]
+    pub(crate) fresh: bool,
+    /// Check every path against the revision and the main tree, print what
+    /// would be made, and create nothing.
+    #[arg(long = "dry-run")]
+    pub(crate) dry_run: bool,
     /// The revision to check out.
     #[arg(long = "rev", value_name = "REV", default_value = "HEAD")]
     pub(crate) rev: String,
@@ -382,13 +426,22 @@ pub(crate) struct GateBaseAddArgs {
     /// the tree; repeatable.
     #[arg(long = "copy", value_name = "PATH")]
     pub(crate) copy: Vec<String>,
+    /// A repo-relative directory the revision holds, whose files git ignores
+    /// in the main tree are brought in: a wholly ignored directory linked, a
+    /// file copied; repeatable.
+    #[arg(long = "overlay", value_name = "PATH")]
+    pub(crate) overlay: Vec<String>,
 }
 
 #[derive(clap::Args)]
 pub(crate) struct GateBaseRemoveArgs {
     /// The tree to remove; a relative path is taken from the repo root.
-    #[arg(long = "at", value_name = "DIR")]
-    pub(crate) at: PathBuf,
+    /// Without it, the tree `--name` names under the default root.
+    #[arg(long = "at", value_name = "DIR", conflicts_with = "name")]
+    pub(crate) at: Option<PathBuf>,
+    /// The tree's name under the default root, when `--at` is not given.
+    #[arg(long = "name", value_name = "NAME")]
+    pub(crate) name: Option<String>,
 }
 
 /// JSON-document read/write surface — sibling of the TOML side's

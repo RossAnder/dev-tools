@@ -11,12 +11,11 @@ use toml::value::Datetime;
 
 use super::record::whitespace_digest;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gate::runner::fill_rerun;
 use crate::plan::emit::spec_of;
 use crate::plan::schema::{CommandOutcome, GateOutcome, GateRound, GateScope, PlanStore};
 use crate::tasks::schema::{RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, Store, TaskRow, normal_path};
 
-/// The regex metacharacters `{ids_regex}` escapes, beside the backslash.
-const REGEX_META: &str = "[].*^$+?(){}|";
 const EXTERNAL: &str = "external";
 
 /// Extensions whose whitespace can change what the file means, so a change
@@ -427,96 +426,4 @@ fn fix_rows<'a>(
 
 fn instant(at: &Datetime) -> Option<Timestamp> {
     at.to_string().parse().ok()
-}
-
-/// A rerun template with its placeholders filled by `ids`, or `None` when the
-/// command must run whole: no ids, or an id holding `'`, which the single
-/// quotes around each cannot carry. `{ids}` takes each id single-quoted and
-/// space-separated, `{ids_regex}` one single-quoted alternation of the escaped
-/// ids, and `{ids_each:<flag>}` each id single-quoted after its own `<flag>`.
-pub(in crate::plan) fn fill_rerun(template: &str, ids: &[String]) -> Option<String> {
-    if ids.is_empty() || ids.iter().any(|id| id.contains('\'')) {
-        return None;
-    }
-    let quoted: Vec<String> = ids.iter().map(|id| format!("'{id}'")).collect();
-    let mut out = String::with_capacity(template.len());
-    let mut rest = template;
-    while let Some(start) = rest.find('{') {
-        out.push_str(&rest[..start]);
-        let tail = &rest[start..];
-        if let Some(after) = tail.strip_prefix("{ids}") {
-            out.push_str(&quoted.join(" "));
-            rest = after;
-        } else if let Some(after) = tail.strip_prefix("{ids_regex}") {
-            let alternation: Vec<String> = ids.iter().map(|id| escape_regex(id)).collect();
-            out.push_str(&format!("'{}'", alternation.join("|")));
-            rest = after;
-        } else if let Some((flag, after)) = tail
-            .strip_prefix("{ids_each:")
-            .and_then(|after| after.split_once('}'))
-        {
-            let each: Vec<String> = quoted.iter().map(|id| format!("{flag} {id}")).collect();
-            out.push_str(&each.join(" "));
-            rest = after;
-        } else {
-            out.push('{');
-            rest = &tail[1..];
-        }
-    }
-    out.push_str(rest);
-    Some(out)
-}
-
-/// An id's ` > ` separators turned to single spaces and every regex
-/// metacharacter backslash-escaped, the same escape `ids_regex.sh` applies.
-fn escape_regex(id: &str) -> String {
-    let mut out = String::with_capacity(id.len());
-    for c in id.replace(" > ", " ").chars() {
-        if c == '\\' || REGEX_META.contains(c) {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn ids(list: &[&str]) -> Vec<String> {
-        list.iter().map(|id| (*id).to_string()).collect()
-    }
-
-    #[test]
-    fn fill_rerun_fills_each_placeholder() {
-        let two = ids(&["a::b", "c > d.e"]);
-        assert_eq!(
-            fill_rerun("cargo test {ids} --exact", &two).as_deref(),
-            Some("cargo test 'a::b' 'c > d.e' --exact")
-        );
-        assert_eq!(
-            fill_rerun("bun test -t {ids_regex}", &two).as_deref(),
-            Some(r"bun test -t 'a::b|c d\.e'")
-        );
-        assert_eq!(
-            fill_rerun("dotnet test {ids_each:--filter-method}", &two).as_deref(),
-            Some("dotnet test --filter-method 'a::b' --filter-method 'c > d.e'")
-        );
-        assert_eq!(
-            fill_rerun("x {other} {ids}", &ids(&["a"])).as_deref(),
-            Some("x {other} 'a'")
-        );
-    }
-
-    #[test]
-    fn fill_rerun_runs_whole_without_ids_or_with_a_quote() {
-        assert_eq!(fill_rerun("cargo test {ids}", &[]), None);
-        assert_eq!(fill_rerun("cargo test {ids}", &ids(&["a", "it's"])), None);
-    }
-
-    #[test]
-    fn escape_regex_escapes_metacharacters_and_backslashes() {
-        assert_eq!(escape_regex(r"a(b)[c]*\d"), r"a\(b\)\[c\]\*\\d");
-    }
 }

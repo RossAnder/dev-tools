@@ -1157,3 +1157,161 @@ fn a_task_bind_reaches_a_row_on_the_bound_tasks_files() {
     let other = flow.view(&["--for", "worker", "--task", "2"]);
     assert!(!other.contains("by-id-because"), "{other}");
 }
+
+const THROUGH_HEADING: &str = "## Decisions reaching this task through earlier work";
+
+fn row(id: u32, checkpoint: &str, files: &[&str]) -> String {
+    let files: Vec<String> = files.iter().map(|f| format!("\"{f}\"")).collect();
+    format!(
+        "\n[[items]]\nid = {id}\nref = \"row-{id}\"\ntitle = \"Row {id}\"\neffort = \"S\"\n\
+         status = \"pending\"\ncheckpoint = \"{checkpoint}\"\nfiles = [{}]\nneeds = []\n\
+         coupling = []\naction = \"Row-{id}-action.\"\n",
+        files.join(", ")
+    )
+}
+
+/// The standard flow plus rows 3 and 4 in milestone B, each holding `src/a.rs`,
+/// and a classed decision bound to row 3.
+fn holders_flow() -> Flow {
+    let tasks = format!(
+        "{TASKS}{}{}",
+        row(3, "B", &["src/a.rs"]),
+        row(4, "B", &["src/a.rs"])
+    );
+    let plan = format!(
+        "{PLAN}\n[[decision]]\nid = \"D5\"\ndecision = \"Latest-holder decision.\"\n\
+         provenance = \"agent-assumed\"\ndoor = \"two-way\"\nclass = \"architecture\"\n\
+         binds = [\"3\"]\nrejected = [{{ option = \"latest-option\", because = \"latest-because\" }}]\n"
+    );
+    Flow::seeded(Some(&tasks), &plan, Some(BRIEF.as_bytes()))
+}
+
+#[test]
+fn bind_latest_holder_older_holders_decision_is_listed_not_printed() {
+    let flow = holders_flow();
+    let worker = flow.view(&["--for", "worker", "--task", "4"]);
+
+    assert!(!worker.contains("by-id-because"), "{worker}");
+    assert!(!worker.contains("### D1:"), "{worker}");
+    let (_, listed) = worker
+        .split_once(THROUGH_HEADING)
+        .unwrap_or_else(|| panic!("no listed decisions:\n{worker}"));
+    assert!(
+        listed.contains("- D1, through task 1 and `src/a.rs`\n"),
+        "{worker}"
+    );
+}
+
+#[test]
+fn bind_latest_holder_decision_is_printed_in_full() {
+    let flow = holders_flow();
+    let worker = flow.view(&["--for", "worker", "--task", "4"]);
+    let (full, _) = worker
+        .split_once(THROUGH_HEADING)
+        .unwrap_or_else(|| panic!("no listed decisions:\n{worker}"));
+    assert!(full.contains("### D5: Latest-holder decision."), "{worker}");
+    assert!(full.contains("latest-because"), "{worker}");
+    assert!(!worker.contains("- D5"), "{worker}");
+
+    let between = flow.view(&["--for", "worker", "--task", "3"]);
+    assert!(between.contains("by-id-because"), "{between}");
+    assert!(!between.contains(THROUGH_HEADING), "{between}");
+}
+
+#[test]
+fn bind_latest_holder_keeps_a_fix_rows_decisions() {
+    let tasks = format!("{TASKS}{}", row(3, "B", &["src/a.rs", "src/b.rs"]));
+    let flow = Flow::seeded(Some(&tasks), PLAN, Some(BRIEF.as_bytes()));
+    let fix = flow.view(&["--for", "worker", "--task", "3"]);
+
+    for present in ["by-id-because", "unbound-because"] {
+        assert!(fix.contains(present), "{present}:\n{fix}");
+    }
+    assert!(!fix.contains(THROUGH_HEADING), "{fix}");
+}
+
+#[test]
+fn bind_latest_holder_leaves_the_human_view_whole() {
+    let flow = holders_flow();
+    let human = flow.view(&["--for", "human"]);
+    for present in ["by-id-because", "latest-because"] {
+        assert!(human.contains(present), "{present}:\n{human}");
+    }
+    assert!(!human.contains(THROUGH_HEADING), "{human}");
+}
+
+/// Twenty rows hold `src/hub.rs` across two milestones and a late row 21 holds it
+/// too; decision `k` binds row `(k - 1) % 20 + 1`, and `also_late` binds row 21 to
+/// every decision as well, which prints all of them in full.
+fn hub_flow(also_late: bool) -> Flow {
+    let mut tasks = String::from(
+        "schema_version = 2\nlast_updated = 2026-11-05\n\
+         plan_path = \"docs/flows/plan-view/brief.md\"\nlast_import_refs = []\n\n\
+         [[checkpoints]]\nid = \"A\"\nrationale = \"first\"\n\n\
+         [[checkpoints]]\nid = \"B\"\nrationale = \"second\"\n",
+    );
+    for id in 1..=21u32 {
+        let checkpoint = if id <= 10 { "A" } else { "B" };
+        let own = format!("src/f{id}.rs");
+        tasks.push_str(&row(id, checkpoint, &["src/hub.rs", &own]));
+    }
+    let mut plan = String::from("schema_version = 1\n");
+    for k in 1..=40u32 {
+        let target = (k - 1) % 20 + 1;
+        let binds = if also_late {
+            format!("\"{target}\", \"21\"")
+        } else {
+            format!("\"{target}\"")
+        };
+        plan.push_str(&format!(
+            "\n[[decision]]\nid = \"D{k}\"\ndecision = \"Hub decision {k} settles how the \
+             shared module treats its callers.\"\nwhy = \"The shared module is read by every \
+             row, so decision {k} records the reason its callers rely on the current \
+             behaviour and what a change would cost them.\"\nprovenance = \"agent-assumed\"\n\
+             door = \"two-way\"\nclass = \"architecture\"\nbinds = [{binds}]\n\
+             evidence = \"Read the shared module and its twenty callers for decision {k}.\"\n\
+             if_false = \"Decision {k} is reopened and each caller is checked again.\"\n\
+             rejected = [{{ option = \"Alternative {k}\", because = \"It would move the \
+             cost of decision {k} onto every caller.\" }}]\n"
+        ));
+    }
+    Flow::seeded(Some(&tasks), &plan, Some(BRIEF.as_bytes()))
+}
+
+#[test]
+fn size_hub_row() {
+    let narrowed = hub_flow(false).view(&["--for", "worker", "--task", "21"]);
+    let fanned = hub_flow(true).view(&["--for", "worker", "--task", "21"]);
+
+    let (full, listed) = narrowed
+        .split_once(THROUGH_HEADING)
+        .unwrap_or_else(|| panic!("no listed decisions:\n{narrowed}"));
+    let printed: Vec<&str> = full
+        .lines()
+        .filter(|line| line.starts_with("### D"))
+        .collect();
+    assert_eq!(
+        printed,
+        [
+            "### D20: Hub decision 20 settles how the shared module treats its callers.",
+            "### D40: Hub decision 40 settles how the shared module treats its callers.",
+        ],
+        "{narrowed}"
+    );
+    for k in (1..=40u32).filter(|k| k % 20 != 0) {
+        let target = (k - 1) % 20 + 1;
+        let line = format!("- D{k} (architecture), through task {target} and `src/hub.rs`\n");
+        assert!(listed.contains(&line), "{line}:\n{narrowed}");
+    }
+    assert_eq!(
+        fanned.lines().filter(|l| l.starts_with("### D")).count(),
+        40,
+        "{fanned}"
+    );
+    assert!(
+        narrowed.len() * 2 < fanned.len(),
+        "the narrowed view is {} bytes, the fully fanned-out view {} bytes",
+        narrowed.len(),
+        fanned.len()
+    );
+}

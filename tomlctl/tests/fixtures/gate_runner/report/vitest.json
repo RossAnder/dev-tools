@@ -1,0 +1,70 @@
+{
+  "numTotalTestSuites": 3,
+  "numPassedTestSuites": 1,
+  "numFailedTestSuites": 1,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 4,
+  "numPassedTests": 2,
+  "numFailedTests": 1,
+  "numPendingTests": 1,
+  "numTodoTests": 0,
+  "startTime": 1797328800000,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["cart", "totals"],
+          "fullName": "cart totals adds tax",
+          "status": "passed",
+          "title": "adds tax",
+          "duration": 2,
+          "failureMessages": [],
+          "location": { "line": 5, "column": 5 },
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["cart", "totals"],
+          "fullName": "cart totals rounds \"half\" <up>",
+          "status": "failed",
+          "title": "rounds \"half\" <up>",
+          "duration": 3,
+          "failureMessages": ["AssertionError: expected 2 to be 3 // Object.is equality"],
+          "location": { "line": 9, "column": 5 },
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["cart"],
+          "fullName": "cart later",
+          "status": "skipped",
+          "title": "later",
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1797328800100,
+      "endTime": 1797328800120,
+      "status": "failed",
+      "message": "",
+      "name": "/repo/src/cart.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "top level",
+          "status": "passed",
+          "title": "top level",
+          "duration": 1,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1797328800130,
+      "endTime": 1797328800140,
+      "status": "passed",
+      "message": "",
+      "name": "/repo/src/empty.test.ts"
+    }
+  ]
+}

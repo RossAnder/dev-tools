@@ -1,0 +1,29 @@
+running 26 tests
+test suite::case_01 ... FAILED
+test suite::case_02 ... FAILED
+test suite::case_03 ... FAILED
+test suite::case_04 ... FAILED
+test suite::case_05 ... FAILED
+test suite::case_06 ... FAILED
+test suite::case_07 ... FAILED
+test suite::case_08 ... FAILED
+test suite::case_09 ... FAILED
+test suite::case_10 ... FAILED
+test suite::case_11 ... FAILED
+test suite::case_12 ... FAILED
+test suite::case_13 ... FAILED
+test suite::case_14 ... FAILED
+test suite::case_15 ... FAILED
+test suite::case_16 ... FAILED
+test suite::case_17 ... FAILED
+test suite::case_18 ... FAILED
+test suite::case_19 ... FAILED
+test suite::case_20 ... FAILED
+test suite::case_21 ... FAILED
+test suite::case_22 ... FAILED
+test suite::case_23 ... FAILED
+test suite::case_24 ... FAILED
+test suite::case_25 ... FAILED
+test suite::case_ok ... ok
+
+test result: FAILED. 1 passed; 25 failed; 0 ignored

@@ -1,0 +1,43 @@
+
+ RUN  v5.1.2 /repo
+
+ ❯ src/cart.test.ts (4 tests | 2 failed | 1 skipped) 14ms
+   × cart > totals > rounds half up 3ms
+     → expected 2 to be 3 // Object.is equality
+   × cart > empties 1ms
+     → expected [ 1 ] to deeply equal []
+ ✓ src/util.test.ts (1 test) 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/cart.test.ts > cart > totals > rounds half up
+AssertionError: expected 2 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 2
+
+ ❯ src/cart.test.ts:11:24
+      9|   describe('totals', () => {
+     10|     it('rounds half up', () => {
+     11|       expect(round(2.5)).toBe(3)
+       |                        ^
+     12|     })
+     13|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/cart.test.ts > cart > empties
+AssertionError: expected [ 1 ] to deeply equal []
+ ❯ src/cart.test.ts:18:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 2 passed | 1 skipped (5)
+   Start at  10:00:00
+   Duration  420ms (transform 40ms, setup 0ms, import 60ms, tests 16ms, environment 0ms)
+

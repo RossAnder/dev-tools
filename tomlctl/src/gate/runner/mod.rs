@@ -1,0 +1,1440 @@
+//! What the tooling knows about a test runner or a format, lint or type-check
+//! tool: which one a command runs and how it is scoped and narrowed, the
+//! facts its log holds, and how a failed run is rerun narrowly. One file per
+//! family holds the facts; this file holds the types and the dispatch.
+//!
+//! The module runs no command and reads no flow store.
+
+// The gate list, the list runner and the audits call into this module one by
+// one; until each does, some of it has no caller.
+#![allow(dead_code)]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use std::path::Path;
+use std::sync::LazyLock;
+
+use globset::{Glob, GlobMatcher};
+use regex::Regex;
+
+use crate::gates_config::{GatesConfig, Tier};
+
+mod cargo;
+mod cheap;
+mod dotnet;
+mod js;
+mod python;
+mod report;
+mod rerun;
+
+pub(crate) use report::ReportError;
+pub(crate) use rerun::fill_rerun;
+
+use report::ReportCase;
+
+/// The adapters, in the order a log with no runner is read: the summary
+/// pieces of each come in this order, as the shell extractor printed them.
+static ADAPTERS: [&(dyn Adapter + Sync); 4] =
+    [&cargo::Cargo, &js::Js, &python::Python, &dotnet::Dotnet];
+
+/// What one family of runners knows. A stub family answers nothing.
+trait Adapter {
+    /// The runner ids this family owns.
+    fn runners(&self) -> &'static [&'static str];
+
+    fn recognise(&self, command: &Command) -> Option<Recognised>;
+
+    /// Whether `line`, trimmed of ASCII whitespace, only reports a passing
+    /// test.
+    fn is_pass_line(&self, line: &[u8]) -> bool;
+
+    /// The summary pieces of a log, in the order the extractor joins them.
+    fn summary(&self, _lines: &[&str]) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn failed_ids(&self, _lines: &[&str]) -> Vec<TestId> {
+        Vec::new()
+    }
+
+    fn passed_ids(&self, _lines: &[&str]) -> Vec<TestId> {
+        Vec::new()
+    }
+
+    fn is_flaky_marker(&self, _line: &str) -> bool {
+        false
+    }
+
+    /// Whether a run of `runner` takes a build lock other runs share.
+    fn shares_build_lock(&self, _runner: &str) -> bool {
+        false
+    }
+
+    /// The arguments that make `runner` write its ids to a report.
+    fn report(&self, _runner: &str) -> Option<ReportSpec> {
+        None
+    }
+
+    /// The ids of a `runner` report's cases, in the form the runner's log
+    /// names them; none when the family maps no report of that runner.
+    fn report_ids(
+        &self,
+        _runner: &str,
+        _cases: &[ReportCase],
+        _root: Option<&str>,
+    ) -> Option<ReportIds> {
+        None
+    }
+
+    /// The pattern over test ids that `check` selects as a narrowed run of
+    /// `gate`. `extra` is the check's words after the gate's text, when the
+    /// check is the gate followed by more words.
+    fn narrows(
+        &self,
+        _check: &Recognised,
+        _gate: &Recognised,
+        _extra: Option<&[String]>,
+    ) -> Option<Pattern> {
+        None
+    }
+
+    fn default_rerun(&self, _recognised: &Recognised) -> Option<String> {
+        None
+    }
+}
+
+fn adapter_for(runner: &str) -> Option<&'static (dyn Adapter + Sync)> {
+    ADAPTERS
+        .iter()
+        .copied()
+        .find(|adapter| adapter.runners().contains(&runner))
+}
+
+/// A command split into shell words, quotes removed.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Command {
+    /// The directory of a leading `cd <dir> &&`.
+    pub(crate) cd: Option<String>,
+    /// Leading `NAME=value` words.
+    pub(crate) env: Vec<String>,
+    /// The words after the `cd` prefix and the assignments, up to the first
+    /// operator or redirect.
+    pub(crate) words: Vec<String>,
+    /// No operator or redirect follows the `cd` prefix other than `2>&1`, and
+    /// no word holds an expansion, so the words are exactly what runs.
+    pub(crate) plain: bool,
+    /// The byte offset in the text where the words end.
+    run_end: usize,
+}
+
+/// The arguments a runner needs to write a report of its ids, and the format
+/// that report takes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ReportSpec {
+    pub(crate) args: String,
+    pub(crate) format: ReportFormat,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ReportFormat {
+    Junit,
+    Trx,
+    VitestJson,
+    /// The ids are in the runner's console log, which `parse_log` reads; no
+    /// report file is written.
+    Console,
+}
+
+impl ReportFormat {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            ReportFormat::Junit => "junit",
+            ReportFormat::Trx => "trx",
+            ReportFormat::VitestJson => "vitest-json",
+            ReportFormat::Console => "console",
+        }
+    }
+
+    /// The format `as_str` spells as `text`.
+    pub(crate) fn parse(text: &str) -> Option<ReportFormat> {
+        [
+            ReportFormat::Junit,
+            ReportFormat::Trx,
+            ReportFormat::VitestJson,
+            ReportFormat::Console,
+        ]
+        .into_iter()
+        .find(|format| format.as_str() == text)
+    }
+}
+
+/// The ids a report's cases give, each list sorted and unique; a skipped case
+/// is in neither.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ReportIds {
+    pub(crate) passed: Vec<String>,
+    pub(crate) failed: Vec<String>,
+}
+
+/// The passed and failed ids of the `format` report at `path`, mapped by the
+/// adapter that owns `runner`; `root` is the directory a report's absolute
+/// file paths are made relative to. None, with nothing read, for a console
+/// report or a runner no adapter owns, and none when the adapter maps no
+/// report of that runner. A report that cannot be read is an error.
+pub(crate) fn read_report_ids(
+    runner: &str,
+    path: &Path,
+    format: ReportFormat,
+    root: Option<&str>,
+) -> Result<Option<ReportIds>, ReportError> {
+    if format == ReportFormat::Console {
+        return Ok(None);
+    }
+    let Some(adapter) = adapter_for(runner) else {
+        return Ok(None);
+    };
+    let cases = report::read_report(path, format)?;
+    Ok(adapter.report_ids(runner, &cases, root))
+}
+
+/// A report spec's arguments with `{report}` filled by `path`, `{report_dir}`
+/// by its parent directory and `{report_name}` by its file name. A value is
+/// single-quoted where the arguments leave it unquoted, and written so the
+/// shell reads it back unchanged inside quotes; none when that cannot be
+/// done, or when `path` is not UTF-8 or lacks the part a placeholder names.
+pub(crate) fn fill_report_args(spec: &ReportSpec, path: &Path) -> Option<String> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Quote {
+        None,
+        Single,
+        Double,
+    }
+    let text = path.to_str();
+    let dir = || {
+        let parent = path.parent()?.to_str()?;
+        Some(if parent.is_empty() { "." } else { parent })
+    };
+    let name = || path.file_name()?.to_str();
+    let args = spec.args.as_str();
+    let mut out = String::with_capacity(args.len());
+    let mut quote = Quote::None;
+    let mut chars = args.char_indices();
+    while let Some((at, c)) = chars.next() {
+        let value = if c != '{' {
+            None
+        } else if args[at..].starts_with("{report}") {
+            Some(("{report}", text?))
+        } else if args[at..].starts_with("{report_dir}") {
+            Some(("{report_dir}", dir()?))
+        } else if args[at..].starts_with("{report_name}") {
+            Some(("{report_name}", name()?))
+        } else {
+            None
+        };
+        if let Some((placeholder, value)) = value {
+            match quote {
+                Quote::None => out.push_str(&format!("'{}'", value.replace('\'', r"'\''"))),
+                Quote::Single => out.push_str(&value.replace('\'', r"'\''")),
+                Quote::Double => {
+                    if value.contains(['$', '`', '"', '\\', '!']) {
+                        return None;
+                    }
+                    out.push_str(value);
+                }
+            }
+            for _ in 1..placeholder.len() {
+                chars.next();
+            }
+            continue;
+        }
+        out.push(c);
+        match (quote, c) {
+            (Quote::None, '\'') => quote = Quote::Single,
+            (Quote::None, '"') => quote = Quote::Double,
+            (Quote::Single, '\'') | (Quote::Double, '"') => quote = Quote::None,
+            (Quote::None | Quote::Double, '\\') => {
+                if let Some((_, next)) = chars.next() {
+                    out.push(next);
+                }
+            }
+            _ => {}
+        }
+    }
+    (quote == Quote::None).then_some(out)
+}
+
+/// Where a command runs and over what. Two runs of one runner with equal
+/// scopes run the same tests when neither narrows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Scope {
+    pub(crate) cd: Option<String>,
+    pub(crate) manifest_path: Option<String>,
+    /// `-p` and `--package` values, sorted.
+    pub(crate) packages: Vec<String>,
+    pub(crate) cwd: Option<String>,
+    pub(crate) paths: Vec<String>,
+    /// Any other argument that can change what runs, such as a feature or a
+    /// profile, as written.
+    pub(crate) other: Vec<String>,
+}
+
+/// The words of a command that narrow its run, in order, with any `--` kept.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Selection {
+    pub(crate) words: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Recognised {
+    /// A runner id such as `nextest`; none for a command that runs no test.
+    pub(crate) runner: Option<String>,
+    pub(crate) tier: Tier,
+    pub(crate) scope: Scope,
+    /// None for a whole run.
+    pub(crate) selection: Option<Selection>,
+    pub(crate) stops_early: bool,
+    /// The arguments that make the run continue past a failure; none where
+    /// the command carries an argument of its own that would conflict.
+    pub(crate) run_all: Option<String>,
+    /// False when the command shares a build lock with other runs.
+    pub(crate) parallel_safe: bool,
+    pub(crate) report: Option<ReportSpec>,
+    /// Whether a `[[gate]]` entry of the gates config matched.
+    pub(crate) configured: bool,
+    /// The parsed command, for a rerun built from it.
+    pub(crate) command: Command,
+}
+
+impl Recognised {
+    fn new(runner: Option<&str>, tier: Tier, command: &Command) -> Self {
+        Recognised {
+            runner: runner.map(str::to_string),
+            tier,
+            scope: Scope {
+                cd: command.cd.as_deref().map(normal_dir),
+                ..Scope::default()
+            },
+            selection: None,
+            stops_early: false,
+            run_all: None,
+            parallel_safe: true,
+            report: None,
+            configured: false,
+            command: command.clone(),
+        }
+    }
+}
+
+/// What a test's id is made of. `binary` is the binary id a runner names it
+/// under, when its log names one.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct TestId {
+    pub(crate) name: String,
+    pub(crate) binary: Option<String>,
+}
+
+impl TestId {
+    fn named(name: &str) -> Self {
+        TestId {
+            name: name.to_string(),
+            binary: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct LogFacts {
+    /// The summary pieces joined with `; `; empty when the log has none.
+    pub(crate) summary: String,
+    /// Failed ids, sorted and unique.
+    pub(crate) failed: Vec<String>,
+    /// Passed ids, sorted and unique.
+    pub(crate) passed: Vec<String>,
+    pub(crate) flaky_markers: usize,
+    /// Whether the summary counts at least one passed test.
+    pub(crate) passed_any: bool,
+    /// The repo-relative file paths the log names at a line, sorted.
+    pub(crate) paths: Vec<String>,
+    /// For each id the log names under a binary id, those binary ids.
+    pub(crate) binaries: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// The Playwright and Go lines the shell extractor read with no runner given.
+struct Generic;
+
+impl Generic {
+    fn summary(lines: &[&str]) -> Vec<String> {
+        static COUNT: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"^ +[0-9]+ (passed|failed|flaky|skipped|did not run|interrupted)")
+                .expect("valid regex")
+        });
+        lines
+            .iter()
+            .filter(|line| COUNT.is_match(line))
+            .map(|line| (*line).to_string())
+            .collect()
+    }
+
+    fn failed_ids(lines: &[&str]) -> Vec<TestId> {
+        static HEADER: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^ +[0-9]+ (failed|flaky) *$").expect("valid regex"));
+        static OTHER: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^ +[0-9]+ [a-z]").expect("valid regex"));
+        static AT: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"[^ ]+:[0-9]+:[0-9]+").expect("valid regex"));
+        static COLUMN: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r":[0-9]+$").expect("valid regex"));
+        static GO: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^ *--- FAIL: ").expect("valid regex"));
+        let mut ids = Vec::new();
+        let mut listing = false;
+        for line in lines {
+            if HEADER.is_match(line) {
+                listing = true;
+                continue;
+            }
+            if OTHER.is_match(line) {
+                listing = false;
+            }
+            if listing && let Some(found) = AT.find(line) {
+                ids.push(TestId::named(&COLUMN.replace(found.as_str(), "")));
+            }
+        }
+        ids.extend(
+            lines
+                .iter()
+                .filter(|line| GO.is_match(line))
+                .filter_map(|line| field(line, 2))
+                .map(TestId::named),
+        );
+        ids
+    }
+
+    fn is_flaky_marker(line: &str) -> bool {
+        static MARKER: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^ +[0-9]+ flaky *$|[0-9]+ rerun").expect("valid regex"));
+        MARKER.is_match(line)
+    }
+}
+
+/// The adapters a log of `runner` is read with: its own family, or every
+/// family when no runner is given or none owns it.
+fn readers(runner: Option<&str>) -> Vec<&'static (dyn Adapter + Sync)> {
+    match runner.and_then(adapter_for) {
+        Some(adapter) => vec![adapter],
+        None => ADAPTERS.to_vec(),
+    }
+}
+
+/// The facts a gate command's log holds. With no runner, or one no adapter
+/// owns, every format is tried and the Playwright and Go lines are read too.
+pub(crate) fn parse_log(bytes: &[u8], runner: Option<&str>) -> LogFacts {
+    let text = String::from_utf8_lossy(bytes);
+    let lines = log_lines(&text);
+    let every = runner.and_then(adapter_for).is_none();
+    let adapters = readers(runner);
+
+    let mut pieces: Vec<String> = Vec::new();
+    let mut failed: BTreeSet<TestId> = BTreeSet::new();
+    let mut passed: BTreeSet<TestId> = BTreeSet::new();
+    for (index, adapter) in adapters.iter().enumerate() {
+        pieces.extend(adapter.summary(&lines));
+        if every && index == 0 {
+            pieces.extend(Generic::summary(&lines));
+        }
+        failed.extend(adapter.failed_ids(&lines));
+        passed.extend(adapter.passed_ids(&lines));
+    }
+    if every {
+        failed.extend(Generic::failed_ids(&lines));
+    }
+    let flaky_markers = lines
+        .iter()
+        .filter(|line| {
+            adapters.iter().any(|adapter| adapter.is_flaky_marker(line))
+                || (every && Generic::is_flaky_marker(line))
+        })
+        .count();
+
+    let summary = pieces
+        .iter()
+        .map(|piece| piece.trim_start_matches(' '))
+        .collect::<Vec<_>>()
+        .join("; ");
+    let mut binaries: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for id in failed.iter().chain(&passed) {
+        if let Some(binary) = &id.binary {
+            binaries
+                .entry(id.name.clone())
+                .or_default()
+                .insert(binary.clone());
+        }
+    }
+    let names = |ids: &BTreeSet<TestId>| -> Vec<String> {
+        ids.iter()
+            .map(|id| id.name.clone())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    };
+    LogFacts {
+        passed_any: passed_any(&summary),
+        summary,
+        failed: names(&failed),
+        passed: names(&passed),
+        flaky_markers,
+        paths: log_paths(&lines),
+        binaries,
+    }
+}
+
+/// The lines of a log, each less its trailing carriage returns, with no empty
+/// line for a final newline.
+fn log_lines(text: &str) -> Vec<&str> {
+    let body = text.strip_suffix('\n').unwrap_or(text);
+    if body.is_empty() {
+        return Vec::new();
+    }
+    body.split('\n')
+        .map(|line| line.trim_end_matches('\r'))
+        .collect()
+}
+
+/// The whitespace-separated field at `index`, as awk numbers from 1 less one.
+fn field(line: &str, index: usize) -> Option<&str> {
+    line.split_whitespace().nth(index)
+}
+
+/// Whether a summary counts a passing test, by the shell extractor's rule.
+fn passed_any(summary: &str) -> bool {
+    static PASSED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(^|[^0-9])[1-9][0-9]* pass(ed)?([^a-z]|$)|succeeded: [1-9]")
+            .expect("valid regex")
+    });
+    PASSED.is_match(summary)
+}
+
+/// Each relative file path a line names as `<path>:<line>`, less any `..`
+/// component; absolute paths are outside the repository.
+fn log_paths(lines: &[&str]) -> Vec<String> {
+    static AT: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?:^|[\s'"(\[`])((?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.[A-Za-z0-9]+):[0-9]+"#)
+            .expect("valid regex")
+    });
+    let mut paths = BTreeSet::new();
+    for line in lines {
+        for capture in AT.captures_iter(line) {
+            let path = &capture[1];
+            if !path.split('/').any(|part| part == "..") {
+                paths.insert(path.to_string());
+            }
+        }
+    }
+    paths.into_iter().collect()
+}
+
+/// `bytes` less the lines that only report a passing test, by the adapter of
+/// `runner`, or by every adapter when none is given or none owns it. A suite's
+/// passes would otherwise fill a kept tail and push its failure detail out.
+pub(crate) fn without_passes(bytes: &[u8], runner: Option<&str>) -> Vec<u8> {
+    let adapters = readers(runner);
+    bytes
+        .split_inclusive(|byte| *byte == b'\n')
+        .filter(|line| {
+            let line = line.trim_ascii();
+            !adapters.iter().any(|adapter| adapter.is_pass_line(line))
+        })
+        .flatten()
+        .copied()
+        .collect()
+}
+
+/// What runs `command`: the gates config's first matching `[[gate]]` entry
+/// when there is one, otherwise a test runner or a cheap tool known by the
+/// command's words after any `cd <dir> &&` prefix.
+pub(crate) fn recognise(command: &str, config: &GatesConfig) -> Option<Recognised> {
+    let parsed = parse_command(command);
+    if let Some(entry) = config.lookup(command) {
+        let runner = entry.runner.as_deref();
+        let adapter = runner.and_then(adapter_for);
+        let tier = entry.tier.unwrap_or(if runner.is_some() {
+            Tier::Suite
+        } else {
+            Tier::Cheap
+        });
+        let mut recognised = Recognised::new(runner, tier, &parsed);
+        recognised.configured = true;
+        recognised.scope.cwd = flag_value(&parsed.words, "--cwd").map(normal_dir);
+        let shares = match (adapter, runner) {
+            (Some(adapter), Some(runner)) => adapter.shares_build_lock(runner),
+            _ => false,
+        };
+        recognised.parallel_safe = !entry.build_lock.unwrap_or(shares);
+        recognised.report = adapter.zip(runner).and_then(|(a, r)| a.report(r));
+        return Some(recognised);
+    }
+    ADAPTERS
+        .iter()
+        .find_map(|adapter| adapter.recognise(&parsed))
+        .or_else(|| cheap::recognise(&parsed))
+}
+
+/// The pattern over test ids that `check` selects when it is a narrowed run
+/// of `gate`: the same runner and scope, or `gate` followed by more words.
+/// None when either is not a recognised suite, when `check` holds a shell
+/// operator or an expansion past its `cd` prefix, or when its selection has
+/// no documented meaning.
+pub(crate) fn narrows(check: &str, gate: &str, config: &GatesConfig) -> Option<Pattern> {
+    let parsed = parse_command(check);
+    if !parsed.plain {
+        return None;
+    }
+    let check_rec = recognise(check, config)?;
+    let gate_rec = recognise(gate, config)?;
+    if check_rec.tier != Tier::Suite || gate_rec.tier != Tier::Suite {
+        return None;
+    }
+    let runner = check_rec.runner.as_deref()?;
+    if gate_rec.runner.as_deref() != Some(runner) {
+        return None;
+    }
+    let extra: Option<Vec<String>> = check
+        .strip_prefix(gate)
+        .filter(|rest| rest.starts_with(' '))
+        .map(|rest| parse_command(rest).words);
+    adapter_for(runner)?.narrows(&check_rec, &gate_rec, extra.as_deref())
+}
+
+/// The runner's own narrow rerun template for a recognised suite, in the
+/// placeholders `fill_rerun` fills.
+pub(crate) fn default_rerun(recognised: &Recognised) -> Option<String> {
+    let runner = recognised.runner.as_deref()?;
+    if !recognised.command.plain {
+        return None;
+    }
+    adapter_for(runner)?.default_rerun(recognised)
+}
+
+/// `command` with its runner's run-everything arguments inserted before any
+/// ` -- `, or at the end of its words; none when it does not stop early or
+/// its runner has no such arguments.
+pub(crate) fn with_run_all(command: &str, recognised: &Recognised) -> Option<String> {
+    if !recognised.stops_early {
+        return None;
+    }
+    let args = recognised.run_all.as_deref()?;
+    let parsed = parse_command(command);
+    let head = &command[..parsed.run_end];
+    let at = head.find(" -- ").unwrap_or(head.trim_end().len());
+    Some(format!("{} {args}{}", &command[..at], &command[at..]))
+}
+
+/// A set of test ids, as a nextest filterset spells one: a name matcher over
+/// a test's name, binary, package or file, joined by `&` and `|`.
+#[derive(Clone, Debug)]
+pub(crate) enum Pattern {
+    Leaf(Field, Matcher),
+    And(Box<Pattern>, Box<Pattern>),
+    Or(Box<Pattern>, Box<Pattern>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Field {
+    Name,
+    Binary,
+    Package,
+    File,
+}
+
+impl Field {
+    fn word(self) -> &'static str {
+        match self {
+            Field::Name => "test",
+            Field::Binary => "binary",
+            Field::Package => "package",
+            Field::File => "file",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum Matcher {
+    Equal(String),
+    Contains(String),
+    Regex(Regex),
+    Glob(String, GlobMatcher),
+}
+
+impl Matcher {
+    pub(crate) fn regex(source: &str) -> Option<Matcher> {
+        Regex::new(source).ok().map(Matcher::Regex)
+    }
+
+    pub(crate) fn glob(source: &str) -> Option<Matcher> {
+        let glob = Glob::new(source).ok()?.compile_matcher();
+        Some(Matcher::Glob(source.to_string(), glob))
+    }
+
+    fn is_match(&self, value: &str) -> bool {
+        match self {
+            Matcher::Equal(text) => value == text,
+            Matcher::Contains(text) => value.contains(text.as_str()),
+            Matcher::Regex(regex) => regex.is_match(value),
+            Matcher::Glob(_, glob) => glob.is_match(value),
+        }
+    }
+}
+
+impl Pattern {
+    pub(crate) fn and(self, other: Pattern) -> Pattern {
+        Pattern::And(Box::new(self), Box::new(other))
+    }
+
+    pub(crate) fn or(self, other: Pattern) -> Pattern {
+        Pattern::Or(Box::new(self), Box::new(other))
+    }
+
+    /// Whether `id` is in the set: none when the id lacks a field the pattern
+    /// needs, such as a binary its log did not name.
+    pub(crate) fn matches(&self, id: &TestId) -> Option<bool> {
+        match self {
+            Pattern::Leaf(field, matcher) => {
+                let value = match field {
+                    Field::Name => Some(id.name.clone()),
+                    Field::Binary => id.binary.as_deref().and_then(binary_name),
+                    Field::Package => id.binary.as_deref().map(package_name),
+                    Field::File => None,
+                }?;
+                Some(matcher.is_match(&value))
+            }
+            Pattern::And(left, right) => match (left.matches(id), right.matches(id)) {
+                (Some(false), _) | (_, Some(false)) => Some(false),
+                (Some(true), Some(true)) => Some(true),
+                _ => None,
+            },
+            Pattern::Or(left, right) => match (left.matches(id), right.matches(id)) {
+                (Some(true), _) | (_, Some(true)) => Some(true),
+                (Some(false), Some(false)) => Some(false),
+                _ => None,
+            },
+        }
+    }
+
+    /// Whether the id `name` of a log's facts is in the set, over every
+    /// binary the log ran it in: none when those binaries disagree or the
+    /// pattern needs one the log did not name.
+    pub(crate) fn matches_in(&self, name: &str, facts: &LogFacts) -> Option<bool> {
+        let Some(binaries) = facts.binaries.get(name).filter(|set| !set.is_empty()) else {
+            return self.matches(&TestId::named(name));
+        };
+        let mut answers = binaries.iter().map(|binary| {
+            self.matches(&TestId {
+                name: name.to_string(),
+                binary: Some(binary.clone()),
+            })
+        });
+        let first = answers.next()?;
+        answers.all(|answer| answer == first).then_some(first)?
+    }
+
+    /// The filterset this pattern was rendered as, read back.
+    pub(crate) fn parse(text: &str) -> Option<Pattern> {
+        cargo::parse_filterset(text)
+    }
+}
+
+impl PartialEq for Pattern {
+    fn eq(&self, other: &Self) -> bool {
+        self.to_string() == other.to_string()
+    }
+}
+
+impl fmt::Display for Pattern {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let operand = |f: &mut fmt::Formatter<'_>, pattern: &Pattern| match pattern {
+            Pattern::Leaf(..) => write!(f, "{pattern}"),
+            _ => write!(f, "({pattern})"),
+        };
+        match self {
+            Pattern::Leaf(field, matcher) => {
+                let word = field.word();
+                match matcher {
+                    Matcher::Equal(text) => write!(f, "{word}(={text})"),
+                    Matcher::Contains(text) => write!(f, "{word}(~{text})"),
+                    Matcher::Regex(regex) => {
+                        write!(f, "{word}(/{}/)", regex.as_str().replace('/', r"\/"))
+                    }
+                    Matcher::Glob(text, _) => write!(f, "{word}(#{text})"),
+                }
+            }
+            Pattern::And(left, right) => {
+                operand(f, left)?;
+                f.write_str(" & ")?;
+                operand(f, right)
+            }
+            Pattern::Or(left, right) => {
+                operand(f, left)?;
+                f.write_str(" | ")?;
+                operand(f, right)
+            }
+        }
+    }
+}
+
+/// The package of a nextest binary id: the text before its `::`.
+fn package_name(binary_id: &str) -> String {
+    binary_id
+        .split_once("::")
+        .map_or(binary_id, |(package, _)| package)
+        .to_string()
+}
+
+/// The binary name of a nextest binary id: the target after `::`, less any
+/// `<kind>/` prefix, or for a unit-test binary the crate name. A package name
+/// holding `-` gives no answer, since its crate name is not read from the log.
+fn binary_name(binary_id: &str) -> Option<String> {
+    match binary_id.split_once("::") {
+        Some((_, target)) => Some(
+            target
+                .split_once('/')
+                .map_or(target, |(_, name)| name)
+                .to_string(),
+        ),
+        None if binary_id.contains('-') => None,
+        None => Some(binary_id.to_string()),
+    }
+}
+
+/// A directory as written, with `\` as `/`, no leading `./` and no trailing
+/// `/`, so two spellings of one compare equal.
+fn normal_dir(dir: &str) -> String {
+    let dir = dir.replace('\\', "/");
+    let dir = dir.trim_start_matches("./");
+    let trimmed = dir.trim_end_matches('/');
+    if trimmed.is_empty() {
+        ".".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// The value of `flag` among `words`, as `--flag value` or `--flag=value`.
+fn flag_value<'a>(words: &'a [String], flag: &str) -> Option<&'a str> {
+    let mut iter = words.iter();
+    while let Some(word) = iter.next() {
+        if word == flag {
+            return iter.next().map(String::as_str);
+        }
+        if let Some(value) = word
+            .strip_prefix(flag)
+            .and_then(|rest| rest.strip_prefix('='))
+        {
+            return Some(value);
+        }
+    }
+    None
+}
+
+/// One lexed token: a word with its byte span and whether it held an
+/// expansion, or an operator or redirect with its start.
+enum Token {
+    Word {
+        text: String,
+        start: usize,
+        expands: bool,
+    },
+    Op {
+        text: String,
+        start: usize,
+    },
+}
+
+/// Splits `text` into shell words and operators. Quotes are removed; a `$`,
+/// a backquote, an unquoted glob character, `{` or a leading `~` marks the
+/// word as one the shell would expand. An unclosed quote reads as an
+/// expansion, so the command is never taken as plain.
+fn lex(text: &str) -> Vec<Token> {
+    let mut tokens = Vec::new();
+    let mut chars = text.char_indices().peekable();
+    let mut word = String::new();
+    let mut start: Option<usize> = None;
+    let mut expands = false;
+    let flush = |tokens: &mut Vec<Token>,
+                 word: &mut String,
+                 start: &mut Option<usize>,
+                 expands: &mut bool| {
+        if let Some(at) = start.take() {
+            tokens.push(Token::Word {
+                text: std::mem::take(word),
+                start: at,
+                expands: std::mem::take(expands),
+            });
+        }
+    };
+    while let Some((at, c)) = chars.next() {
+        match c {
+            ' ' | '\t' | '\n' | '\r' => flush(&mut tokens, &mut word, &mut start, &mut expands),
+            '\'' => {
+                start.get_or_insert(at);
+                let mut closed = false;
+                for (_, q) in chars.by_ref() {
+                    if q == '\'' {
+                        closed = true;
+                        break;
+                    }
+                    word.push(q);
+                }
+                expands |= !closed;
+            }
+            '"' => {
+                start.get_or_insert(at);
+                let mut closed = false;
+                while let Some((_, q)) = chars.next() {
+                    match q {
+                        '"' => {
+                            closed = true;
+                            break;
+                        }
+                        '\\' => match chars.peek() {
+                            Some((_, next @ ('"' | '\\' | '$' | '`'))) => {
+                                word.push(*next);
+                                chars.next();
+                            }
+                            _ => word.push('\\'),
+                        },
+                        '$' | '`' => {
+                            expands = true;
+                            word.push(q);
+                        }
+                        _ => word.push(q),
+                    }
+                }
+                expands |= !closed;
+            }
+            '\\' => {
+                start.get_or_insert(at);
+                if let Some((_, next)) = chars.next() {
+                    word.push(next);
+                }
+            }
+            '&' | '|' | ';' | '<' | '>' | '(' | ')' => {
+                let redirect_fd = matches!(c, '<' | '>')
+                    && start.is_some()
+                    && !word.is_empty()
+                    && word.chars().all(|d| d.is_ascii_digit());
+                if redirect_fd && word == "2" && text[at..].starts_with(">&1") {
+                    let op_start = start.take().unwrap_or(at);
+                    word.clear();
+                    expands = false;
+                    chars.next();
+                    chars.next();
+                    tokens.push(Token::Op {
+                        text: "2>&1".to_string(),
+                        start: op_start,
+                    });
+                    continue;
+                }
+                flush(&mut tokens, &mut word, &mut start, &mut expands);
+                let mut op = c.to_string();
+                if let Some((_, next)) = chars.peek()
+                    && ((c == '&' && *next == '&')
+                        || (c == '|' && *next == '|')
+                        || (c == '>' && matches!(*next, '>' | '&')))
+                {
+                    op.push(*next);
+                    chars.next();
+                }
+                tokens.push(Token::Op {
+                    text: op,
+                    start: at,
+                });
+            }
+            '#' if start.is_none() => {
+                tokens.push(Token::Op {
+                    text: "#".to_string(),
+                    start: at,
+                });
+                break;
+            }
+            _ => {
+                if start.is_none() && c == '~' {
+                    expands = true;
+                }
+                if matches!(c, '$' | '`' | '*' | '?' | '[' | '{') {
+                    expands = true;
+                }
+                start.get_or_insert(at);
+                word.push(c);
+            }
+        }
+    }
+    flush(&mut tokens, &mut word, &mut start, &mut expands);
+    tokens
+}
+
+pub(crate) fn parse_command(text: &str) -> Command {
+    let tokens = lex(text);
+    let mut rest = &tokens[..];
+    let mut cd = None;
+    if let [
+        Token::Word { text: verb, .. },
+        Token::Word {
+            text: dir,
+            expands: false,
+            ..
+        },
+        Token::Op { text: op, .. },
+        tail @ ..,
+    ] = rest
+        && verb == "cd"
+        && op == "&&"
+    {
+        cd = Some(dir.clone());
+        rest = tail;
+    }
+    let mut env = Vec::new();
+    let mut words = Vec::new();
+    let mut plain = true;
+    let mut run_end = text.len();
+    let mut in_words = false;
+    for token in rest {
+        match token {
+            Token::Word {
+                text: word,
+                expands,
+                ..
+            } => {
+                plain &= !expands;
+                if run_end != text.len() {
+                    continue;
+                }
+                if !in_words && is_assignment(word) {
+                    env.push(word.clone());
+                } else {
+                    in_words = true;
+                    words.push(word.clone());
+                }
+            }
+            Token::Op { text: op, start } => {
+                if run_end == text.len() {
+                    run_end = *start;
+                }
+                if op != "2>&1" {
+                    plain = false;
+                }
+            }
+        }
+    }
+    Command {
+        cd,
+        env,
+        words,
+        plain,
+        run_end,
+    }
+}
+
+fn is_assignment(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        !name.is_empty()
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && !name.starts_with(|c: char| c.is_ascii_digit())
+    })
+}
+
+/// A word as a shell reads it back: bare when it holds only characters no
+/// shell treats specially, else single-quoted.
+fn shell_word(word: &str) -> String {
+    let bare = !word.is_empty()
+        && word
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "_-./:=@%+,".contains(c));
+    if bare {
+        word.to_string()
+    } else {
+        format!("'{}'", word.replace('\'', r"'\''"))
+    }
+}
+
+/// The text of a rerun: the `cd` prefix, the assignments and `words`, each
+/// quoted as a shell needs, then `tail` as written.
+fn rerun_text(command: &Command, words: &[String], tail: &str) -> String {
+    let mut out = String::new();
+    if let Some(dir) = &command.cd {
+        out.push_str(&format!("cd {} && ", shell_word(dir)));
+    }
+    let body: Vec<String> = command
+        .env
+        .iter()
+        .chain(words)
+        .map(|word| shell_word(word))
+        .collect();
+    out.push_str(&body.join(" "));
+    out.push_str(tail);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GENERIC_LOG: &str = "Running 4 tests using 2 workers\n\n  \
+1) [chromium] › tests/login.spec.ts:12:5 › login › rejects a bad password ─\n\n    \
+Error: expect(received).toBe(expected)\n\n  2 failed\n    \
+[chromium] › tests/login.spec.ts:12:5 › login › rejects a bad password ─\n    \
+[firefox] › tests/cart.spec.ts:30:7 › cart › adds an item ─\n  1 flaky\n    \
+[chromium] › tests/nav.spec.ts:8:3 › nav › opens the menu ─\n  1 passed (4.2s)\n\
+--- FAIL: TestParse (0.00s)\n    parse_test.go:14: want 2, got 3\nFAIL\n";
+
+    fn words(command: &str) -> Vec<String> {
+        parse_command(command).words
+    }
+
+    #[test]
+    fn a_log_with_no_runner_reads_the_playwright_and_go_lines_as_the_shell_extractor_does() {
+        let facts = parse_log(GENERIC_LOG.as_bytes(), None);
+        assert_eq!(facts.summary, "2 failed; 1 flaky; 1 passed (4.2s)");
+        assert!(facts.passed_any);
+        assert_eq!(
+            facts.failed,
+            [
+                "TestParse",
+                "tests/cart.spec.ts:30",
+                "tests/login.spec.ts:12",
+                "tests/nav.spec.ts:8"
+            ]
+        );
+        assert_eq!(facts.flaky_markers, 1);
+        assert_eq!(
+            facts.paths,
+            [
+                "parse_test.go",
+                "tests/cart.spec.ts",
+                "tests/login.spec.ts",
+                "tests/nav.spec.ts"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_log_read_as_one_runner_skips_the_other_formats() {
+        let facts = parse_log(GENERIC_LOG.as_bytes(), Some("nextest"));
+        assert_eq!(facts.summary, "");
+        assert!(facts.failed.is_empty());
+        assert!(!facts.passed_any);
+    }
+
+    #[test]
+    fn an_empty_log_has_no_facts() {
+        assert_eq!(parse_log(b"", None), LogFacts::default());
+    }
+
+    #[test]
+    fn passed_any_follows_the_shell_rule() {
+        assert!(passed_any("6 tests run: 5 passed, 1 failed"));
+        assert!(passed_any("3 pass; 0 fail"));
+        assert!(passed_any("succeeded: 2"));
+        assert!(!passed_any("0 passed; 2 failed"));
+        assert!(!passed_any("10 passing"));
+    }
+
+    #[test]
+    fn absolute_and_parent_paths_are_not_repo_paths() {
+        let lines = [
+            "thread 'x' panicked at /rustc/abc/library/core/src/ops.rs:1:2:",
+            "   --> ../elsewhere/lib.rs:3:4",
+            "   --> src/main.rs:5:6",
+            "at C:/work/src/a.rs:7:8",
+        ];
+        assert_eq!(log_paths(&lines), ["src/main.rs"]);
+    }
+
+    #[test]
+    fn a_cd_prefix_and_assignments_are_split_from_the_words() {
+        let command = parse_command("cd web && CI=1 bun test 'a b' \"c$X\"");
+        assert_eq!(command.cd.as_deref(), Some("web"));
+        assert_eq!(command.env, ["CI=1"]);
+        assert_eq!(command.words, ["bun", "test", "a b", "c$X"]);
+        assert!(!command.plain, "a $ in double quotes expands");
+        assert!(parse_command("cargo test 2>&1").plain);
+    }
+
+    #[test]
+    fn an_operator_after_the_cd_prefix_ends_the_words_and_the_plain_form() {
+        for command in [
+            "cargo test && echo ok",
+            "cargo test || true",
+            "cargo test; echo",
+            "cargo test | grep ok",
+            "cargo test > out.log",
+            "cargo test 2>&1 | tail",
+        ] {
+            let parsed = parse_command(command);
+            assert!(!parsed.plain, "{command}");
+            assert_eq!(parsed.words, ["cargo", "test"], "{command}");
+        }
+        assert_eq!(
+            words("cargo test '|' \"a;b\""),
+            ["cargo", "test", "|", "a;b"]
+        );
+        assert!(parse_command("cargo test '|' \"a;b\"").plain);
+    }
+
+    #[test]
+    fn the_run_everything_argument_goes_before_the_double_dash_or_at_the_end_of_the_words() {
+        let config = GatesConfig::default();
+        let at = |command: &str| {
+            let recognised = recognise(command, &config).expect("recognised");
+            with_run_all(command, &recognised)
+        };
+        assert_eq!(
+            at("cargo nextest run -- --exact a").as_deref(),
+            Some("cargo nextest run --no-fail-fast -- --exact a")
+        );
+        assert_eq!(
+            at("cargo test --lib 2>&1 | tail -n 5").as_deref(),
+            Some("cargo test --lib --no-fail-fast 2>&1 | tail -n 5")
+        );
+        assert_eq!(at("cargo nextest run --no-fail-fast"), None);
+    }
+
+    #[test]
+    fn a_gates_config_entry_wins_over_the_adapters() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".claude")).unwrap();
+        std::fs::write(
+            dir.path().join(crate::gates_config::CONFIG),
+            "[[gate]]\nmatch = '^just test'\nrunner = \"nextest\"\n\n\
+             [[gate]]\nmatch = '^cargo test'\ntier = \"cheap\"\n",
+        )
+        .unwrap();
+        let config = crate::gates_config::load(dir.path()).unwrap();
+        let wrapped = recognise("just test --cwd web", &config).unwrap();
+        assert_eq!(wrapped.runner.as_deref(), Some("nextest"));
+        assert_eq!(wrapped.tier, Tier::Suite);
+        assert!(wrapped.configured);
+        assert!(!wrapped.parallel_safe, "nextest shares cargo's build lock");
+        assert_eq!(wrapped.scope.cwd.as_deref(), Some("web"));
+        let cheap = recognise("cargo test", &config).unwrap();
+        assert_eq!(cheap.runner, None);
+        assert_eq!(cheap.tier, Tier::Cheap);
+    }
+
+    #[test]
+    fn an_unknown_command_is_not_recognised() {
+        assert!(recognise("make all", &GatesConfig::default()).is_none());
+    }
+
+    #[test]
+    fn without_passes_drops_only_the_lines_the_adapter_reads_as_passes() {
+        let log = "        PASS [   0.010s] it a\ntest b ... ok\r\ntest c ... FAILED\n";
+        let kept = without_passes(log.as_bytes(), None);
+        assert_eq!(kept, b"test c ... FAILED\n");
+        assert_eq!(
+            without_passes(log.as_bytes(), Some("nextest")),
+            b"test c ... FAILED\n"
+        );
+    }
+
+    #[test]
+    fn a_pattern_renders_as_a_filterset_and_reads_back() {
+        let pattern = Pattern::Leaf(Field::Name, Matcher::Contains("a".into()))
+            .or(Pattern::Leaf(Field::Name, Matcher::Equal("b".into())))
+            .and(Pattern::Leaf(Field::Binary, Matcher::glob("it").unwrap()))
+            .or(Pattern::Leaf(Field::Name, Matcher::regex("x/y").unwrap()));
+        let text = pattern.to_string();
+        assert_eq!(
+            text,
+            r"((test(~a) | test(=b)) & binary(#it)) | test(/x\/y/)"
+        );
+        assert_eq!(Pattern::parse(&text), Some(pattern));
+    }
+
+    #[test]
+    fn a_binary_or_package_leaf_has_no_answer_without_a_binary() {
+        let package = Pattern::Leaf(Field::Package, Matcher::Equal("tomlctl".into()));
+        assert_eq!(package.matches(&TestId::named("a")), None);
+        let either = package.or(Pattern::Leaf(Field::Name, Matcher::Equal("a".into())));
+        assert_eq!(either.matches(&TestId::named("a")), Some(true));
+    }
+
+    fn fixture(family: &str, name: &str) -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/gate_runner")
+            .join(family)
+            .join(name)
+    }
+
+    fn ids(passed: &[&str], failed: &[&str]) -> ReportIds {
+        let owned = |list: &[&str]| list.iter().map(|id| (*id).to_string()).collect();
+        ReportIds {
+            passed: owned(passed),
+            failed: owned(failed),
+        }
+    }
+
+    /// The report spec `runner`'s adapter gives, as `recognise` carries it.
+    fn spec(runner: &str) -> ReportSpec {
+        adapter_for(runner)
+            .and_then(|adapter| adapter.report(runner))
+            .expect("a report spec")
+    }
+
+    #[test]
+    fn a_report_format_reads_back_from_its_text() {
+        for format in [
+            ReportFormat::Junit,
+            ReportFormat::Trx,
+            ReportFormat::VitestJson,
+            ReportFormat::Console,
+        ] {
+            assert_eq!(ReportFormat::parse(format.as_str()), Some(format));
+        }
+        assert_eq!(ReportFormat::parse("JUnit"), None);
+        assert_eq!(ReportFormat::parse(""), None);
+    }
+
+    #[test]
+    fn each_js_and_dotnet_report_maps_to_its_runners_ids() {
+        let read = |runner: &str, family: &str, name: &str, root: Option<&str>| {
+            let format = spec(runner).format;
+            read_report_ids(runner, &fixture(family, name), format, root)
+                .expect("the fixture reads")
+                .expect("the runner maps its report")
+        };
+        assert_eq!(
+            read("vitest", "js", "vitest.json", Some("/repo")),
+            ids(&["src/util.test.ts"], &["src/cart.test.ts"])
+        );
+        assert_eq!(
+            read("jest", "js", "jest.json", Some("/repo")),
+            ids(
+                &["src/price/format.test.js", "src/util.test.js"],
+                &["src/cart.test.js"]
+            )
+        );
+        let bun = read("bun", "js", "bun-junit.xml", None);
+        assert_eq!(bun.passed, ["add > returns the sum", "adds two"]);
+        assert_eq!(
+            bun.failed,
+            parse_log(
+                &std::fs::read(fixture("js", "bun.log")).unwrap(),
+                Some("bun")
+            )
+            .failed
+        );
+        let passed = [
+            "Ns.Calc.Adds(a: 2)",
+            "Ns.Calc.Subtracts",
+            "Ns.Parser.Accepts",
+        ];
+        assert_eq!(
+            read("vstest", "dotnet", "vstest.trx", None),
+            ids(&passed, &["Ns.Calc.Adds(a: 1)", "Ns.Parser.Rejects"])
+        );
+        assert_eq!(
+            read("mtp", "dotnet", "mtp.trx", None),
+            ids(&passed, &["Ns.Calc.Adds(a: 1)", "Ns.Net.Fetches"])
+        );
+    }
+
+    #[test]
+    fn a_console_report_or_an_unmapped_runner_has_no_report_ids() {
+        let missing = Path::new("no/such/report");
+        assert_eq!(
+            read_report_ids("pytest", missing, ReportFormat::Console, None).unwrap(),
+            None
+        );
+        assert_eq!(
+            read_report_ids("make", missing, ReportFormat::Junit, None).unwrap(),
+            None
+        );
+        let junit = fixture("js", "bun-junit.xml");
+        assert_eq!(
+            read_report_ids("nextest", &junit, ReportFormat::Junit, None).unwrap(),
+            None,
+            "the cargo adapter maps no report"
+        );
+        assert!(read_report_ids("bun", missing, ReportFormat::Junit, None).is_err());
+    }
+
+    #[test]
+    fn report_arguments_are_filled_for_a_path() {
+        let path = Path::new("/run/dir/vitest.report.json");
+        assert_eq!(
+            fill_report_args(&spec("vitest"), path).as_deref(),
+            Some(
+                "--reporter=default --reporter=json \
+                 --outputFile.json='/run/dir/vitest.report.json'"
+            )
+        );
+        assert_eq!(
+            fill_report_args(&spec("bun"), path).as_deref(),
+            Some("--reporter=junit --reporter-outfile='/run/dir/vitest.report.json'")
+        );
+        let trx = Path::new("/run/dir/a.trx");
+        assert_eq!(
+            fill_report_args(&spec("vstest"), trx).as_deref(),
+            Some("--results-directory '/run/dir' --logger 'trx;LogFileName=a.trx'")
+        );
+        assert_eq!(
+            fill_report_args(&spec("mtp"), trx).as_deref(),
+            Some(
+                "--results-directory '/run/dir' --report-xunit-trx \
+                 --report-xunit-trx-filename 'a.trx'"
+            )
+        );
+        let console = spec("pytest");
+        assert_eq!(fill_report_args(&console, path), Some(console.args.clone()));
+    }
+
+    #[test]
+    fn a_path_the_shell_would_split_or_expand_is_quoted_or_refused() {
+        let odd = Path::new("/run/it's a $HOME/r`x`.trx");
+        let filled = |args: &str| {
+            let spec = ReportSpec {
+                args: args.to_string(),
+                format: ReportFormat::Trx,
+            };
+            fill_report_args(&spec, odd)
+        };
+        assert_eq!(
+            filled("--out={report}").as_deref(),
+            Some(r"--out='/run/it'\''s a $HOME/r`x`.trx'")
+        );
+        assert_eq!(
+            filled("--logger 'trx;LogFileName={report_name}' --dir {report_dir}").as_deref(),
+            Some(r"--logger 'trx;LogFileName=r`x`.trx' --dir '/run/it'\''s a $HOME'")
+        );
+        assert_eq!(
+            filled("--out=\"{report}\""),
+            None,
+            "$ expands in double quotes"
+        );
+        assert_eq!(
+            filled("\\{report} {other}").as_deref(),
+            Some(r"\{report} {other}"),
+            "an escaped brace is no placeholder"
+        );
+        assert_eq!(filled("'{report}"), None, "an unclosed quote");
+        let plain = Path::new("/run/a b/r.trx");
+        let spec = ReportSpec {
+            args: "--out=\"{report}\"".to_string(),
+            format: ReportFormat::Trx,
+        };
+        assert_eq!(
+            fill_report_args(&spec, plain).as_deref(),
+            Some("--out=\"/run/a b/r.trx\"")
+        );
+    }
+
+    #[test]
+    fn a_binary_id_gives_its_package_and_binary_name() {
+        assert_eq!(package_name("tomlctl::it"), "tomlctl");
+        assert_eq!(package_name("tomlctl"), "tomlctl");
+        assert_eq!(binary_name("tomlctl::it").as_deref(), Some("it"));
+        assert_eq!(binary_name("my-crate::bin/tool").as_deref(), Some("tool"));
+        assert_eq!(binary_name("tomlctl").as_deref(), Some("tomlctl"));
+        assert_eq!(binary_name("my-crate"), None);
+    }
+}

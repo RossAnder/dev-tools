@@ -2,12 +2,18 @@
 //! a pattern, read from the `agent-*.jsonl` transcripts in one directory.
 //! Read-only: nothing is written and no subdirectory is entered.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result};
 use regex::Regex;
 use serde_json::{Value as JsonValue, json};
+
+use crate::errors::{ErrorKind, tagged_err};
+use crate::gate::runner::{self, Recognised};
+use crate::gates_config::{self, GatesConfig, Tier};
+use crate::io::repo_or_cwd_root;
 
 /// The patterns used when none is given: the build and whole-suite test runs
 /// of the common toolchains, which a milestone gate owns, and process kills by
@@ -33,15 +39,173 @@ pub(crate) const DEFAULT_PATTERNS: &[&str] = &[
 /// marking each end a longer command was cut at.
 pub(crate) const COMMAND_CAP: usize = 200;
 
+/// The words that start the per-task check a worker runs, which is never a
+/// breach.
+const TASK_CHECK: &[&str] = &["tomlctl", "plan", "task-check"];
+
+/// Valued flags whose value picks a target, a shard or the tests to leave
+/// out, so the value names no test the run is narrowed to.
+const NOT_NAMING_VALUED: &[&str] = &[
+    "--test",
+    "--bin",
+    "--example",
+    "--bench",
+    "--run-ignored",
+    "--partition",
+    "--skip",
+    "--shard",
+    "--exclude",
+    "--testPathIgnorePatterns",
+    "--changedSince",
+    "--selectProjects",
+    "-m",
+    "--deselect",
+    "--ignore",
+    "--ignore-glob",
+];
+
+/// nextest's filterset flags: the value names a test only through `test(`.
+const FILTERSETS: &[&str] = &["-E", "--filterset", "--filter-expr"];
+
 /// One `{agent, command}` row per matching Bash command, ordered by
 /// transcript file name and then by position in the transcript. A command
 /// also matches when it contains one of `gates`, whitespace runs collapsed.
+/// With the default patterns, a match that starts a worker's own run (see
+/// [`worker_run`]) is not reported; the gates config is read from the
+/// repository root for that.
 pub(crate) fn rows(dir: &Path, patterns: &[String], gates: &[String]) -> Result<JsonValue> {
-    let out = matching(dir, patterns, gates)?
+    let config = if patterns.is_empty() {
+        Some(load_config(&repo_or_cwd_root()?)?)
+    } else {
+        None
+    };
+    let out = matching(dir, patterns, gates, config.as_ref())?
         .into_iter()
         .map(|row| json!({"agent": row.agent, "command": row.shown}))
         .collect();
     Ok(JsonValue::Array(out))
+}
+
+/// The gates config under `root`: empty when the file is absent, an error
+/// naming the entry when it is malformed.
+pub(crate) fn load_config(root: &Path) -> Result<GatesConfig> {
+    gates_config::load(root).map_err(|message| {
+        tagged_err(
+            ErrorKind::Validation,
+            Some(root.join(gates_config::CONFIG)),
+            message,
+        )
+    })
+}
+
+/// Whether `command`, read from its first word, is a worker's own run: the
+/// per-task check call, or a test run the runner module recognises as
+/// narrowed to named tests.
+pub(crate) fn worker_run(command: &str, config: &GatesConfig) -> bool {
+    is_task_check(command) || narrowed_test(command, config)
+}
+
+fn is_task_check(command: &str) -> bool {
+    let words = runner::parse_command(command).words;
+    let mut words = words.iter();
+    let first = words.next().map(|word| {
+        let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
+        name.strip_suffix(".exe").unwrap_or(name).to_string()
+    });
+    first.as_deref() == Some(TASK_CHECK[0]) && words.take(2).eq(TASK_CHECK[1..].iter())
+}
+
+/// A recognised test run whose selection names tests. A libtest run must
+/// also hold `--lib`, so a filter never builds every test target; a pytest
+/// run may name a test file as a path instead. A run of a wrapped command a
+/// `[[gate]]` entry declares is judged by the words after the entry's match,
+/// read as its runner's own arguments.
+fn narrowed_test(command: &str, config: &GatesConfig) -> bool {
+    let Some(found) = runner::recognise(command, config) else {
+        return false;
+    };
+    if found.configured {
+        return unwrapped(command, config).is_some_and(|inner| selects_tests(&inner, true));
+    }
+    selects_tests(&found, false)
+}
+
+fn selects_tests(found: &Recognised, wrapped: bool) -> bool {
+    if found.tier != Tier::Suite {
+        return false;
+    }
+    let words: &[String] = found.selection.as_ref().map_or(&[], |s| &s.words);
+    match found.runner.as_deref() {
+        None => false,
+        Some("libtest") if !wrapped => words.iter().any(|w| w == "--lib") && names_tests(words),
+        Some("pytest") => {
+            names_tests(words) || found.scope.paths.iter().any(|path| path.ends_with(".py"))
+        }
+        Some(_) => names_tests(words),
+    }
+}
+
+/// The run a `[[gate]]` entry's runner makes of the words after the entry's
+/// match in `command`, recognised with no config.
+fn unwrapped(command: &str, config: &GatesConfig) -> Option<Recognised> {
+    let entry = config.lookup(command)?;
+    let end = Regex::new(&entry.pattern).ok()?.find(command)?.end();
+    let head = match entry.runner.as_deref()? {
+        "nextest" => "cargo nextest run",
+        "libtest" => "cargo test",
+        "vitest" => "vitest run",
+        "jest" => "jest",
+        "bun" => "bun test",
+        "pytest" => "pytest",
+        "vstest" => "DOTNET_TEST_RUNNER=VSTest dotnet test",
+        "mtp" => "DOTNET_TEST_RUNNER=Microsoft.Testing.Platform dotnet test",
+        _ => return None,
+    };
+    let rest = command[end..].trim_start();
+    let rest = match rest.strip_prefix("--") {
+        Some(after) if after.is_empty() || after.starts_with(char::is_whitespace) => {
+            after.trim_start()
+        }
+        _ => rest,
+    };
+    runner::recognise(&format!("{head} {rest}"), &GatesConfig::default())
+}
+
+/// Whether a selection's words name a test: a word that is no flag and no
+/// value of a flag in [`NOT_NAMING_VALUED`] or of a `--filter-not-` flag, or a
+/// filterset holding `test(`.
+fn names_tests(words: &[String]) -> bool {
+    let mut iter = words.iter();
+    let mut excluding = false;
+    while let Some(word) = iter.next() {
+        if word == "--" {
+            excluding = false;
+            continue;
+        }
+        if !word.starts_with('-') || word == "-" {
+            if !excluding {
+                return true;
+            }
+            continue;
+        }
+        let (name, inline) = match word.split_once('=') {
+            Some((name, value)) => (name, Some(value.to_string())),
+            None => match word.strip_prefix("-E").filter(|v| !v.is_empty()) {
+                Some(value) if !word.starts_with("--") => ("-E", Some(value.to_string())),
+                _ => (word.as_str(), None),
+            },
+        };
+        excluding = name.starts_with("--filter-not-");
+        if FILTERSETS.contains(&name) {
+            let value = inline.or_else(|| iter.next().cloned());
+            if value.is_some_and(|value| value.contains("test(")) {
+                return true;
+            }
+        } else if NOT_NAMING_VALUED.contains(&name) && inline.is_none() {
+            iter.next();
+        }
+    }
+    false
 }
 
 /// One matching Bash command from a transcript: the agent, the command whole,
@@ -52,8 +216,14 @@ pub(crate) struct Matched {
     pub(crate) shown: String,
 }
 
-/// The rows `rows` prints, in its order, each keeping its command whole.
-pub(crate) fn matching(dir: &Path, patterns: &[String], gates: &[String]) -> Result<Vec<Matched>> {
+/// The rows `rows` prints, in its order, each keeping its command whole. With
+/// `exempt`, a match that starts a [`worker_run`] under that config is skipped.
+pub(crate) fn matching(
+    dir: &Path,
+    patterns: &[String],
+    gates: &[String],
+    exempt: Option<&GatesConfig>,
+) -> Result<Vec<Matched>> {
     let regexes = compile(patterns)?;
     let gates: Vec<String> = gates
         .iter()
@@ -79,7 +249,7 @@ pub(crate) fn matching(dir: &Path, patterns: &[String], gates: &[String]) -> Res
             fs::read(&path).with_context(|| format!("agents audit: reading {}", path.display()))?;
         let text = String::from_utf8_lossy(&text);
         for command in bash_commands(&text) {
-            if let Some(shown) = matched(&command, &regexes, &gates) {
+            if let Some(shown) = matched(&command, &regexes, &gates, exempt) {
                 out.push(Matched {
                     agent: agent.clone(),
                     command,
@@ -104,10 +274,14 @@ fn compile(patterns: &[String]) -> Result<Vec<Regex>> {
         .collect()
 }
 
-/// Every Bash `tool_use` command in a transcript. A line that is not JSON, or
-/// has no `message.content` array, is skipped.
+/// Every Bash `tool_use` command in a transcript, once per call. A line that
+/// is not JSON, or has no `message.content` array, is skipped. A transcript
+/// copies a call into later lines, such as an `api-request-blob` line holding
+/// the request that replays it, so a call whose `id` and command were already
+/// read is skipped.
 fn bash_commands(text: &str) -> Vec<String> {
     let mut out = Vec::new();
+    let mut seen: HashSet<(String, String)> = HashSet::new();
     for line in text.lines() {
         let Ok(value) = serde_json::from_str::<JsonValue>(line) else {
             continue;
@@ -125,11 +299,18 @@ fn bash_commands(text: &str) -> Vec<String> {
             {
                 continue;
             }
-            if let Some(command) = entry
+            let Some(command) = entry
                 .get("input")
                 .and_then(|i| i.get("command"))
                 .and_then(JsonValue::as_str)
-            {
+            else {
+                continue;
+            };
+            let first = match entry.get("id").and_then(JsonValue::as_str) {
+                Some(id) => seen.insert((id.to_owned(), command.to_owned())),
+                None => true,
+            };
+            if first {
                 out.push(command.to_owned());
             }
         }
@@ -139,11 +320,19 @@ fn bash_commands(text: &str) -> Vec<String> {
 
 /// The row text for a command that matches a pattern or contains a gate, or
 /// `None` when it does neither. A gate is found in the whitespace-collapsed
-/// command, so a long gate-matched command is windowed over that form.
-fn matched(command: &str, regexes: &[Regex], gates: &[String]) -> Option<String> {
+/// command, so a long gate-matched command is windowed over that form. With
+/// `exempt`, a match whose text from its start is a [`worker_run`] is skipped.
+fn matched(
+    command: &str,
+    regexes: &[Regex],
+    gates: &[String],
+    exempt: Option<&GatesConfig>,
+) -> Option<String> {
+    let kept = |text: &str, start: usize| exempt.is_none_or(|c| !worker_run(&text[start..], c));
     if let Some(m) = regexes
         .iter()
-        .filter_map(|re| re.find(command))
+        .flat_map(|re| re.find_iter(command))
+        .filter(|m| kept(command, m.start()))
         .min_by_key(|m| m.start())
     {
         return Some(window(command, m.start(), m.end()));
@@ -151,7 +340,12 @@ fn matched(command: &str, regexes: &[Regex], gates: &[String]) -> Option<String>
     let collapsed = collapse(command);
     let (start, end) = gates
         .iter()
-        .filter_map(|g| collapsed.find(g.as_str()).map(|s| (s, s + g.len())))
+        .flat_map(|g| {
+            collapsed
+                .match_indices(g.as_str())
+                .map(|(s, _)| (s, s + g.len()))
+        })
+        .filter(|&(s, _)| kept(&collapsed, s))
         .min_by_key(|&(s, _)| s)?;
     if command.chars().count() <= COMMAND_CAP {
         return Some(command.to_owned());
@@ -246,7 +440,36 @@ mod tests {
 
     fn shown(command: &str, gates: &[&str]) -> Option<String> {
         let gates: Vec<String> = gates.iter().map(|g| collapse(g)).collect();
-        matched(command, &compile(&[]).unwrap(), &gates)
+        matched(command, &compile(&[]).unwrap(), &gates, None)
+    }
+
+    #[test]
+    fn a_narrowed_run_names_tests_and_a_whole_or_excluding_one_does_not() {
+        let config = GatesConfig::default();
+        for command in [
+            "cargo nextest run -E 'test(/^a::/)'",
+            "cargo nextest run '-Etest(x)'",
+            "cargo test --lib -- plan::target",
+            "npx vitest run src/a.test.ts",
+            "bun test -t adds",
+            "pytest tests/a.py",
+            "python -m pytest -k 'a or b'",
+            "dotnet test --filter FullyQualifiedName~A",
+            "tomlctl plan task-check --slug s --task 3",
+        ] {
+            assert!(worker_run(command, &config), "{command}");
+        }
+        for command in [
+            "cargo nextest run -E 'package(tomlctl)'",
+            "cargo test --lib -- --skip x",
+            "cargo test --test it",
+            "npx vitest run --shard 1/2",
+            "pytest tests -m unit",
+            "dotnet test --filter-not-class A",
+            "tomlctl plan check --slug s",
+        ] {
+            assert!(!worker_run(command, &config), "{command}");
+        }
     }
 
     #[test]

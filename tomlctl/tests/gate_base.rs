@@ -1,6 +1,8 @@
 //! `gate base add` and `gate base remove` against a real repository: the
-//! links and copies `add` makes, its LF checkout, and `remove` taking the
-//! whole tree away while leaving every link's target alone.
+//! links, copies and overlays `add` makes, its pre-flight refusals, its LF
+//! checkout, the default tree under the user cache directory and its reuse,
+//! and `remove` taking the whole tree away while leaving every link's target
+//! alone.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -277,6 +279,350 @@ fn add_refuses_a_non_empty_target() {
     let err = failed_stderr(&root, &["add", "--at", &at_arg(occupied.path())]);
     assert!(err.contains("gate base remove"), "{err}");
     assert!(occupied.path().join("x.txt").exists());
+    assert_eq!(worktree_count(&root), 1);
+}
+
+/// A repo whose commit holds `.gitignore` (`*.log`, `build/`, `target/`),
+/// `samples/a/t.txt` and `src/lib.rs`, with ignored and unignored untracked
+/// files under `samples/` in the main tree; `None` without git.
+fn samples_repo() -> Option<(tempfile::TempDir, PathBuf)> {
+    if !git_available() {
+        return None;
+    }
+    let (dir, root) = sandbox();
+    fs::write(root.join(".gitignore"), "*.log\nbuild/\ntarget/\n").unwrap();
+    fs::create_dir_all(root.join("samples/a")).unwrap();
+    fs::write(root.join("samples/a/t.txt"), "tracked\n").unwrap();
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(root.join("src/lib.rs"), "one\n").unwrap();
+    git(&root, &["add", "."]);
+    git(&root, &["commit", "-q", "-m", "base"]);
+    for (path, body) in [
+        ("samples/a/build/x/o.bin", "built\n"),
+        ("samples/a/run.log", "log\n"),
+        ("samples/a/untracked.txt", "new work\n"),
+        ("samples/new/keep.txt", "new work\n"),
+        ("samples/new/out.log", "log\n"),
+        ("samples/b/build/z.bin", "built\n"),
+    ] {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, body).unwrap();
+    }
+    Some((dir, root))
+}
+
+fn same_dir(a: &Path, b: &Path) -> bool {
+    fs::canonicalize(a).unwrap() == fs::canonicalize(b).unwrap()
+}
+
+#[test]
+fn overlay_brings_ignored_files_and_leaves_untracked_ones_out() {
+    let Some((_dir, root)) = samples_repo() else {
+        return;
+    };
+    let outside = tempfile::tempdir().unwrap();
+    let at = outside.path().join("base");
+    let out = gate(
+        &root,
+        &["add", "--at", &at_arg(&at), "--overlay", "samples"],
+    );
+    assert_eq!(
+        out["overlaid"],
+        json!([
+            "samples/a/build/",
+            "samples/a/run.log",
+            "samples/b/build/",
+            "samples/new/out.log"
+        ]),
+        "{out}"
+    );
+    assert_eq!(out["reused"], json!(false), "{out}");
+
+    assert!(same_dir(
+        &at.join("samples/a/build"),
+        &root.join("samples/a/build")
+    ));
+    assert_eq!(
+        fs::read(at.join("samples/a/build/x/o.bin")).unwrap(),
+        b"built\n"
+    );
+    assert_eq!(fs::read(at.join("samples/a/run.log")).unwrap(), b"log\n");
+    assert_eq!(fs::read(at.join("samples/new/out.log")).unwrap(), b"log\n");
+    assert_eq!(
+        fs::read(at.join("samples/b/build/z.bin")).unwrap(),
+        b"built\n"
+    );
+    assert!(
+        !same_dir(&at.join("samples/b"), &root.join("samples/b")),
+        "a directory git does not ignore itself must not be linked"
+    );
+    assert!(
+        fs::symlink_metadata(at.join("samples/a/run.log"))
+            .unwrap()
+            .file_type()
+            .is_file()
+    );
+    for unignored in ["samples/a/untracked.txt", "samples/new/keep.txt"] {
+        assert!(
+            !at.join(unignored).exists(),
+            "{unignored} is untracked and not ignored, so it must stay out"
+        );
+    }
+
+    let removed = gate(&root, &["remove", "--at", &at_arg(&at)]);
+    assert_eq!(removed["removed"], json!(true), "{removed}");
+    assert!(!at.exists());
+    assert_eq!(worktree_count(&root), 1);
+    assert!(root.join("samples/a/build/x/o.bin").exists());
+    assert!(root.join("samples/a/run.log").exists());
+}
+
+#[test]
+fn preflight_refuses_a_link_the_revision_holds_naming_overlay() {
+    let Some((_dir, root)) = samples_repo() else {
+        return;
+    };
+    let outside = tempfile::tempdir().unwrap();
+    let at = outside.path().join("base");
+    let err = failed_stderr(&root, &["add", "--at", &at_arg(&at), "--link", "samples"]);
+    assert!(err.contains("--overlay samples"), "{err}");
+    assert!(err.contains("is already a path of the checkout"), "{err}");
+    assert!(!at.exists(), "a refusal must create no tree");
+    assert_eq!(worktree_count(&root), 1, "a refusal must add no worktree");
+}
+
+#[test]
+fn preflight_refuses_an_overlay_the_revision_lacks_naming_link() {
+    let Some((_dir, root)) = repo() else { return };
+    let outside = tempfile::tempdir().unwrap();
+    let at = outside.path().join("base");
+    let err = failed_stderr(
+        &root,
+        &["add", "--at", &at_arg(&at), "--overlay", "node_modules"],
+    );
+    assert!(err.contains("--link node_modules"), "{err}");
+    assert!(!at.exists());
+    assert_eq!(worktree_count(&root), 1);
+}
+
+#[test]
+fn preflight_dry_run_reports_the_refusal_and_creates_nothing() {
+    let Some((_dir, root)) = samples_repo() else {
+        return;
+    };
+    let outside = tempfile::tempdir().unwrap();
+    let at = outside.path().join("base");
+    let out = cli(&root)
+        .args(["gate", "base", "add", "--dry-run", "--at"])
+        .arg(&at)
+        .args([
+            "--link",
+            "samples",
+            "--overlay",
+            "samples",
+            "--copy",
+            "absent.env",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "a refusal must exit 1");
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["refused"][0]["arg"], json!("link"), "{report}");
+    assert_eq!(report["refused"][0]["path"], json!("samples"), "{report}");
+    assert!(
+        report["refused"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("--overlay"),
+        "{report}"
+    );
+    assert_eq!(report["missing"], json!(["absent.env"]), "{report}");
+    assert_eq!(report["overlaid"].as_array().unwrap().len(), 4, "{report}");
+    assert!(!at.exists(), "a dry run must create nothing");
+    assert_eq!(worktree_count(&root), 1);
+}
+
+#[test]
+fn preflight_dry_run_without_a_refusal_exits_0() {
+    let Some((_dir, root)) = samples_repo() else {
+        return;
+    };
+    let out = gate(&root, &["add", "--dry-run", "--overlay", "samples"]);
+    assert_eq!(out["refused"], json!([]), "{out}");
+    assert_eq!(out["linked"], json!([]), "{out}");
+    assert_eq!(worktree_count(&root), 1);
+}
+
+/// `gate base` with the user cache directory pointed at `cache`.
+fn gate_cached(root: &Path, cache: &Path, args: &[&str]) -> Value {
+    let out = cli(root)
+        .env("XDG_CACHE_HOME", cache)
+        .env("LOCALAPPDATA", cache)
+        .args(["gate", "base"])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "gate base {args:?} exited {:?}: {}",
+        out.status.code(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+fn default_root(root: &Path, cache: &Path) -> PathBuf {
+    use sha2::{Digest, Sha256};
+    let canonical = fs::canonicalize(root).unwrap();
+    let canonical = canonical.to_string_lossy();
+    let canonical = canonical.strip_prefix(r"\\?\").unwrap_or(&canonical);
+    let digest = Sha256::digest(canonical.as_bytes());
+    let hex: String = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+    cache.join("tomlctl").join("base").join(hex)
+}
+
+#[test]
+fn default_root_places_the_tree_under_the_user_cache_directory() {
+    let Some((_dir, root)) = repo() else { return };
+    let cache = tempfile::tempdir().unwrap();
+    let out = gate_cached(&root, cache.path(), &["add"]);
+    let expected = default_root(&root, cache.path()).join("base");
+    assert_eq!(
+        out["at"],
+        json!(at_arg(&expected).replace('\\', "/")),
+        "{out}"
+    );
+    assert_eq!(out["reused"], json!(false), "{out}");
+    assert_eq!(
+        fs::read(expected.join("src/lib.rs")).unwrap(),
+        b"one\ntwo\n"
+    );
+
+    let named = gate_cached(&root, cache.path(), &["add", "--name", "other"]);
+    let other = default_root(&root, cache.path()).join("other");
+    assert_eq!(
+        named["at"],
+        json!(at_arg(&other).replace('\\', "/")),
+        "{named}"
+    );
+    assert_eq!(worktree_count(&root), 3);
+
+    gate_cached(&root, cache.path(), &["remove"]);
+    gate_cached(&root, cache.path(), &["remove", "--name", "other"]);
+}
+
+#[test]
+fn default_root_remove_without_at_takes_the_default_tree_away() {
+    let Some((_dir, root)) = repo() else { return };
+    let cache = tempfile::tempdir().unwrap();
+    let made = gate_cached(&root, cache.path(), &["add", "--link", "node_modules"]);
+    let removed = gate_cached(&root, cache.path(), &["remove"]);
+    assert_eq!(removed["at"], made["at"], "{removed}");
+    assert_eq!(removed["removed"], json!(true), "{removed}");
+    assert!(!default_root(&root, cache.path()).join("base").exists());
+    assert_eq!(worktree_count(&root), 1);
+    assert!(root.join("node_modules/pkg/index.js").exists());
+}
+
+#[test]
+fn default_root_refuses_a_name_that_is_not_one_segment() {
+    let Some((_dir, root)) = repo() else { return };
+    let err = failed_stderr(&root, &["add", "--name", "../escape"]);
+    assert!(err.contains("--name"), "{err}");
+    assert_eq!(worktree_count(&root), 1);
+}
+
+#[test]
+fn reuse_moves_the_revision_and_keeps_ignored_output() {
+    let Some((_dir, root)) = samples_repo() else {
+        return;
+    };
+    let cache = tempfile::tempdir().unwrap();
+    let first = gate_cached(&root, cache.path(), &["add", "--overlay", "samples"]);
+    let at = default_root(&root, cache.path()).join("base");
+    fs::create_dir_all(at.join("target/debug")).unwrap();
+    fs::write(at.join("target/debug/out.bin"), "incremental\n").unwrap();
+
+    fs::write(root.join("src/lib.rs"), "two\n").unwrap();
+    git(&root, &["commit", "-q", "-a", "-m", "next"]);
+    let head = git(&root, &["rev-parse", "HEAD"]);
+    assert_ne!(first["rev"], json!(head));
+
+    let second = gate_cached(&root, cache.path(), &["add", "--overlay", "samples"]);
+    assert_eq!(second["reused"], json!(true), "{second}");
+    assert_eq!(second["rev"], json!(head), "{second}");
+    assert_eq!(second["at"], first["at"], "{second}");
+    assert_eq!(fs::read(at.join("src/lib.rs")).unwrap(), b"two\n");
+    assert_eq!(
+        git(&at, &["rev-parse", "HEAD"]),
+        head,
+        "the tree must be moved to the revision"
+    );
+    assert_eq!(
+        fs::read(at.join("target/debug/out.bin")).unwrap(),
+        b"incremental\n",
+        "ignored build output must survive a reuse"
+    );
+    assert!(
+        same_dir(&at.join("samples/a/build"), &root.join("samples/a/build")),
+        "the overlay must be made again"
+    );
+    gate_cached(&root, cache.path(), &["remove"]);
+    assert_eq!(worktree_count(&root), 1);
+}
+
+#[test]
+fn reuse_discards_tracked_changes_and_unignored_leftovers() {
+    let Some((_dir, root)) = repo() else { return };
+    let cache = tempfile::tempdir().unwrap();
+    gate_cached(&root, cache.path(), &["add", "--link", "node_modules"]);
+    let at = default_root(&root, cache.path()).join("base");
+    fs::write(at.join("src/lib.rs"), "edited\n").unwrap();
+    fs::write(at.join("stray.txt"), "left over\n").unwrap();
+    fs::create_dir_all(at.join("src/stray")).unwrap();
+    fs::write(at.join("src/stray/x.rs"), "left over\n").unwrap();
+
+    let again = gate_cached(&root, cache.path(), &["add", "--link", "node_modules"]);
+    assert_eq!(again["reused"], json!(true), "{again}");
+    assert_eq!(again["linked"], json!(["node_modules"]), "{again}");
+    assert_eq!(fs::read(at.join("src/lib.rs")).unwrap(), b"one\ntwo\n");
+    assert!(
+        !at.join("stray.txt").exists(),
+        "an unignored leftover must go"
+    );
+    assert!(
+        !at.join("src/stray").exists(),
+        "an unignored directory must go"
+    );
+    assert!(same_dir(
+        &at.join("node_modules"),
+        &root.join("node_modules")
+    ));
+    assert!(root.join("node_modules/pkg/index.js").exists());
+    gate_cached(&root, cache.path(), &["remove"]);
+}
+
+#[test]
+fn reuse_fresh_recreates_the_tree() {
+    let Some((_dir, root)) = samples_repo() else {
+        return;
+    };
+    let cache = tempfile::tempdir().unwrap();
+    gate_cached(&root, cache.path(), &["add"]);
+    let at = default_root(&root, cache.path()).join("base");
+    fs::create_dir_all(at.join("target")).unwrap();
+    fs::write(at.join("target/out.bin"), "old\n").unwrap();
+
+    let fresh = gate_cached(&root, cache.path(), &["add", "--fresh"]);
+    assert_eq!(fresh["reused"], json!(false), "{fresh}");
+    assert!(
+        !at.join("target").exists(),
+        "--fresh must start from nothing"
+    );
+    assert_eq!(fs::read(at.join("src/lib.rs")).unwrap(), b"one\n");
+    assert_eq!(worktree_count(&root), 2);
+    gate_cached(&root, cache.path(), &["remove"]);
     assert_eq!(worktree_count(&root), 1);
 }
 

@@ -81,14 +81,23 @@ const TOMLCTL_STORES: &[&str] = &[
     ".claude/active-flow.toml",
 ];
 
+/// Project configs a task may be given though a `.sha256` sidecar sits beside
+/// them; the copy refreshes that sidecar. Every other sidecar-carrying target,
+/// such as a review or optimise ledger, stays refused.
+const DECLARED_CONFIGS: &[&str] = &[
+    ".claude/ui-capture.toml",
+    ".claude/generated.toml",
+    ".claude/gates.toml",
+];
+
 const SETTINGS_FILES: &[&str] = &[".claude/settings.json", ".claude/settings.local.json"];
 
 const SIDECAR_SUFFIX: &str = ".sha256";
 
 /// Why tomlctl may never copy a `writes` item to `path`, or `None` when it
 /// may: `path` must sit beneath `.claude/` and be neither a store tomlctl
-/// writes, a file carrying a `.sha256` sidecar under `root`, nor a Claude
-/// Code settings file.
+/// writes, a file carrying a `.sha256` sidecar under `root` other than a
+/// declared project config, nor a Claude Code settings file.
 pub(crate) fn unwritable(root: &Path, path: &str) -> Option<String> {
     let key = fold_key(path);
     if let Some(reason) = escapes(path, &key) {
@@ -103,9 +112,10 @@ pub(crate) fn unwritable(root: &Path, path: &str) -> Option<String> {
         .iter()
         .any(|store| claims::owns_folded(store, &key))
         || key.ends_with(SIDECAR_SUFFIX)
-        || root
-            .join(format!("{}{SIDECAR_SUFFIX}", canonical_path(path)))
-            .exists()
+        || (!DECLARED_CONFIGS.contains(&key.as_str())
+            && root
+                .join(format!("{}{SIDECAR_SUFFIX}", canonical_path(path)))
+                .exists())
     {
         return Some(format!("`{path}` is a store only tomlctl writes"));
     }

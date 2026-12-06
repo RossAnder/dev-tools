@@ -1896,6 +1896,91 @@ fn report_include_audit_row_override_flips_a_breach_to_allowed() {
     );
 }
 
+/// The text and `needs_person` of each recorded entry, in order.
+fn verdicts(out: &Value) -> Vec<(String, bool)> {
+    recorded(out)
+        .iter()
+        .map(|entry| {
+            (
+                entry["text"].as_str().unwrap().to_owned(),
+                entry["needs_person"].as_bool().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn narrow_test_on_every_stack_is_allowed_and_a_whole_run_is_a_breach() {
+    let (_dir, root) = report_flow();
+    let narrowed = [
+        "npx vitest run src/cart.test.ts 2>&1 | tail -20",
+        "bun test -t 'adds an item'",
+        "python -m pytest tests/test_cart.py",
+        "dotnet test --filter FullyQualifiedName~Cart.Tests",
+        "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::target",
+    ];
+    let whole = [
+        "npx vitest run",
+        "bun test",
+        "python -m pytest",
+        "dotnet test",
+        "cargo test --manifest-path tomlctl/Cargo.toml --lib",
+    ];
+    let task_check = "tomlctl plan task-check --slug s --task 1";
+    let mixed = format!("{task_check} && npx vitest run");
+    let mut ran: Vec<&str> = narrowed.iter().chain(&whole).copied().collect();
+    ran.extend([task_check, mixed.as_str()]);
+    let dir = transcripts(&root, &ran);
+    let out = stdout_json(
+        &report_with(&root, &["--include", "audit", "--transcripts", &dir], None).success(),
+    );
+
+    let mut expected: Vec<(String, bool)> = narrowed
+        .iter()
+        .map(|command| (audit_text(command, "allowed"), false))
+        .chain(
+            whole
+                .iter()
+                .map(|command| (audit_text(command, "breach"), true)),
+        )
+        .collect();
+    expected.push((audit_text(&mixed, "breach"), true));
+    assert_eq!(verdicts(&out), expected, "{out}");
+}
+
+#[test]
+fn narrow_test_of_a_wrapped_command_follows_the_gates_config() {
+    let (_dir, root) = report_flow();
+    let narrowed = "npm test -- src/cart.test.ts";
+    let dir = transcripts(&root, &[narrowed, "npm test"]);
+    let audited = |root: &Path| {
+        verdicts(&stdout_json(
+            &report_with(root, &["--include", "audit", "--transcripts", &dir], None).success(),
+        ))
+    };
+    assert_eq!(
+        audited(&root),
+        [
+            (audit_text(narrowed, "breach"), true),
+            (audit_text("npm test", "breach"), true)
+        ],
+        "with no gates config the wrapped command is unknown"
+    );
+
+    fs::write(
+        root.join(".claude/gates.toml"),
+        "[[gate]]\nmatch = '^npm test'\nrunner = \"vitest\"\n",
+    )
+    .unwrap();
+    assert_eq!(
+        audited(&root),
+        [
+            (audit_text(narrowed, "allowed"), false),
+            (audit_text("npm test", "breach"), true)
+        ]
+    );
+}
+
 #[test]
 fn report_include_audit_without_transcripts_says_the_run_was_not_audited() {
     let (_dir, root) = report_flow();

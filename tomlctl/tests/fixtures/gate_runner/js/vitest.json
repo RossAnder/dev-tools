@@ -1,0 +1,77 @@
+{
+  "numTotalTestSuites": 4,
+  "numPassedTestSuites": 2,
+  "numFailedTestSuites": 2,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 5,
+  "numPassedTests": 2,
+  "numFailedTests": 2,
+  "numPendingTests": 1,
+  "numTodoTests": 0,
+  "startTime": 1797328800000,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["cart", "totals"],
+          "fullName": "cart > totals > adds tax",
+          "status": "passed",
+          "title": "adds tax",
+          "duration": 2,
+          "failureMessages": [],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["cart", "totals"],
+          "fullName": "cart > totals > rounds half up",
+          "status": "failed",
+          "title": "rounds half up",
+          "duration": 3,
+          "failureMessages": ["AssertionError: expected 2 to be 3 // Object.is equality"],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["cart"],
+          "fullName": "cart > empties",
+          "status": "failed",
+          "title": "empties",
+          "duration": 1,
+          "failureMessages": ["AssertionError: expected [ 1 ] to deeply equal []"],
+          "meta": {}
+        },
+        {
+          "ancestorTitles": ["cart"],
+          "fullName": "cart > later",
+          "status": "skipped",
+          "title": "later",
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1797328800100,
+      "endTime": 1797328800114,
+      "status": "failed",
+      "message": "",
+      "name": "/repo/src/cart.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "formats a price",
+          "status": "passed",
+          "title": "formats a price",
+          "duration": 1,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1797328800120,
+      "endTime": 1797328800122,
+      "status": "passed",
+      "message": "",
+      "name": "/repo/src/util.test.ts"
+    }
+  ]
+}

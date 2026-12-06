@@ -1836,3 +1836,198 @@ fn gate_meta_an_old_row_without_the_fields_round_trips_with_its_old_stamp() {
         assert!(row.get(key).is_none(), "{key}: {doc}");
     }
 }
+
+#[test]
+fn base_overlay_and_cleanup_are_stored_and_stamp_version_7() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(
+        &root,
+        "add",
+        &[
+            "--id",
+            "A",
+            "--goal",
+            "g",
+            "--gate",
+            "x",
+            "--base-overlay",
+            "web",
+            "--base-overlay",
+            "tools/gen",
+            "--base-cleanup",
+            "rm -rf web/dist",
+        ],
+    )
+    .success();
+
+    let doc = read_store(&store);
+    assert_eq!(stamp(&doc), 7);
+    assert_eq!(
+        names_of(&doc, 0, "base_overlays"),
+        strings(&["web", "tools/gen"])
+    );
+    assert_eq!(
+        text(&table(&doc, "milestones")[0], "base_cleanup"),
+        "rm -rf web/dist"
+    );
+}
+
+#[test]
+fn base_overlay_update_replaces_the_list_and_an_empty_cleanup_clears_it() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
+    let before = fs::read_to_string(&store).unwrap();
+    assert!(before.starts_with("schema_version = 2\n"), "{before}");
+    assert!(!before.contains("base_"), "{before}");
+
+    milestone(
+        &root,
+        "update",
+        &[
+            "--id",
+            "A",
+            "--base-overlay",
+            "web",
+            "--base-cleanup",
+            "make clean",
+        ],
+    )
+    .success();
+    let doc = read_store(&store);
+    assert_eq!(stamp(&doc), 7);
+    assert_eq!(names_of(&doc, 0, "base_overlays"), strings(&["web"]));
+    assert_eq!(
+        text(&table(&doc, "milestones")[0], "base_cleanup"),
+        "make clean"
+    );
+
+    milestone(&root, "update", &["--id", "A", "--base-overlay", "site"]).success();
+    let doc = read_store(&store);
+    assert_eq!(names_of(&doc, 0, "base_overlays"), strings(&["site"]));
+    assert_eq!(
+        text(&table(&doc, "milestones")[0], "base_cleanup"),
+        "make clean"
+    );
+
+    milestone(&root, "update", &["--id", "A", "--base-cleanup", ""]).success();
+    let doc = read_store(&store);
+    assert!(
+        table(&doc, "milestones")[0].get("base_cleanup").is_none(),
+        "{doc}"
+    );
+}
+
+#[test]
+fn base_overlay_bad_path_is_refused_and_writes_nothing() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    let base = ["--id", "A", "--goal", "g", "--gate", "x"];
+    for bad in ["../web", "/abs", ""] {
+        let mut args = base.to_vec();
+        args.extend(["--base-overlay", bad]);
+        let err = refused(&root, "add", &args);
+        assert_eq!(err["kind"], json!("validation"), "{bad}: {err}");
+    }
+    let mut twice = base.to_vec();
+    twice.extend(["--base-overlay", "web", "--base-overlay", "web"]);
+    assert_eq!(refused(&root, "add", &twice)["kind"], json!("validation"));
+    assert!(table(&read_store(&store), "milestones").is_empty());
+}
+
+/// Stages `rel` so `git ls-files` lists it, or returns false when git is absent.
+fn track(root: &Path, rel: &str) -> bool {
+    if !common::git_available() {
+        eprintln!("skipping: no git found");
+        return false;
+    }
+    let path = root.join(rel);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, "{}\n").unwrap();
+    let out = common::git_command(root)
+        .args(["add", "--", rel])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    true
+}
+
+#[test]
+fn base_link_tracked_path_is_refused_naming_base_overlay() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    if !track(&root, "web/package.json") {
+        return;
+    }
+    fs::create_dir_all(root.join("node_modules")).unwrap();
+
+    let err = refused(
+        &root,
+        "add",
+        &[
+            "--id",
+            "A",
+            "--goal",
+            "g",
+            "--gate",
+            "x",
+            "--base-link",
+            "node_modules",
+            "--base-link",
+            "web",
+        ],
+    );
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    let message = err.to_string();
+    assert!(
+        message.contains("--base-link web") && message.contains("--base-overlay web"),
+        "{message}"
+    );
+    assert!(table(&read_store(&store), "milestones").is_empty());
+
+    milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
+    let before = fs::read(&store).unwrap();
+    let err = refused(&root, "update", &["--id", "A", "--base-link", "web"]);
+    assert!(err.to_string().contains("--base-overlay web"), "{err}");
+    assert_eq!(fs::read(&store).unwrap(), before);
+}
+
+#[test]
+fn base_link_tracked_check_passes_an_untracked_folder() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    if !track(&root, "web/package.json") {
+        return;
+    }
+    fs::create_dir_all(root.join("web/node_modules")).unwrap();
+    fs::write(root.join("web/node_modules/x.js"), "").unwrap();
+
+    milestone(
+        &root,
+        "add",
+        &[
+            "--id",
+            "A",
+            "--goal",
+            "g",
+            "--gate",
+            "x",
+            "--base-link",
+            "web/node_modules",
+            "--base-overlay",
+            "web",
+        ],
+    )
+    .success();
+    let doc = read_store(&store);
+    assert_eq!(
+        names_of(&doc, 0, "base_links"),
+        strings(&["web/node_modules"])
+    );
+    assert_eq!(names_of(&doc, 0, "base_overlays"), strings(&["web"]));
+}

@@ -1,0 +1,4 @@
+TestParse
+tests/cart.spec.ts:30
+tests/login.spec.ts:12
+tests/nav.spec.ts:8

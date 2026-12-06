@@ -244,8 +244,9 @@ fn handover_holds(plan: Option<&PlanStore>) -> BTreeMap<u32, String> {
 /// `external_gates`, or a gate-owned accept check whose `effect` is
 /// `external`, goes to `held` instead of `commands`, with the `source` it
 /// would have had there; `held` is printed only when it is not empty. Per-command
-/// options are the orchestrator's to add. A milestone with `base_links` or
-/// `base_copies` gets a `base` object holding both. A milestone with
+/// options are the orchestrator's to add. A milestone with `base_links`,
+/// `base_copies`, `base_overlays` or `base_cleanup` gets a `base` object
+/// holding the links and copies, and the overlays and cleanup when set. A milestone with
 /// `ui_states` also gets a `visual` object holding its look entries, which
 /// are judged rather than run and so never enter `commands` or `skipped`.
 /// With `--after-round`, a whitespace-only change since that round moves the
@@ -295,10 +296,20 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     if !held.is_empty() {
         out["held"] = json!(held);
     }
-    if let Some(spec) =
-        milestone_spec.filter(|spec| !spec.base_links.is_empty() || !spec.base_copies.is_empty())
-    {
-        out["base"] = json!({ "links": spec.base_links, "copies": spec.base_copies });
+    if let Some(spec) = milestone_spec.filter(|spec| {
+        !spec.base_links.is_empty()
+            || !spec.base_copies.is_empty()
+            || !spec.base_overlays.is_empty()
+            || !spec.base_cleanup.is_empty()
+    }) {
+        let mut base = json!({ "links": spec.base_links, "copies": spec.base_copies });
+        if !spec.base_overlays.is_empty() {
+            base["overlays"] = json!(spec.base_overlays);
+        }
+        if !spec.base_cleanup.is_empty() {
+            base["cleanup"] = json!(spec.base_cleanup);
+        }
+        out["base"] = base;
     }
     if let Some(spec) = milestone_spec.filter(|spec| !spec.ui_states.is_empty()) {
         out["visual"] = json!({

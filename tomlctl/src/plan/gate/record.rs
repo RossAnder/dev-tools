@@ -25,6 +25,7 @@ use super::blocks as gate_blocks;
 use super::list;
 use crate::cli::PlanRunGateArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gate::runner::{self, without_passes};
 use crate::integrity::hex_lower;
 use crate::io::{read_json_value_from_arg, read_ndjson_source, read_text_arg, repo_or_cwd_root};
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
@@ -128,6 +129,9 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     let gates = store::flow_dir(&plan_path).join(GATES_DIR);
     let relative_gates = format!(".claude/flows/{slug}/{GATES_DIR}");
     let at = crate::time::now_toml_datetime()?;
+    // The config only picks which pass lines leave a kept tail, so a
+    // malformed one reads as empty rather than refusing the record.
+    let gates_config = crate::gates_config::load(&root).unwrap_or_default();
 
     let (outcome, commands, unread, gate_passed) = store::mutate(&plan_path, &integrity, |plan| {
         let named: Vec<&str> = staged.iter().map(|s| s.command.command.as_str()).collect();
@@ -163,7 +167,9 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
             };
             if command.outcome != CommandOutcome::Pass && !source.is_empty() {
                 let name = format!("{milestone}-r{round}-s{seq}-c{}.log", position + 1);
-                if keep_tail(Path::new(&source), &root, &gates, &name)? {
+                let runner = runner::recognise(&command.command, &gates_config)
+                    .and_then(|recognised| recognised.runner);
+                if keep_tail(Path::new(&source), &root, &gates, &name, runner.as_deref())? {
                     command.log = format!("{relative_gates}/{name}");
                 } else {
                     unread.push(command.command.clone());
@@ -979,32 +985,21 @@ fn duration(value: &JsonValue) -> Option<u64> {
 /// cannot be read, is skipped: the kept tail is committed with the flow's
 /// stores, so the verb copies only what a gate run could have written.
 /// Only a failure to write the kept file is an error.
-fn keep_tail(source: &Path, root: &Path, gates: &Path, name: &str) -> Result<bool> {
+fn keep_tail(
+    source: &Path,
+    root: &Path,
+    gates: &Path,
+    name: &str,
+    runner: Option<&str>,
+) -> Result<bool> {
     let Some(bytes) = read_gate_log(source, root) else {
         return Ok(false);
     };
     fs::create_dir_all(gates).with_context(|| format!("creating {}", gates.display()))?;
     let kept: PathBuf = gates.join(name);
-    let failures = without_passes(&bytes);
+    let failures = without_passes(&bytes, runner);
     fs::write(&kept, tail(&failures)).with_context(|| format!("writing {}", kept.display()))?;
     Ok(true)
-}
-
-/// `bytes` less the lines that only report a passing test: nextest's `PASS [`
-/// and libtest's `test <name> ... ok`. A suite's passes would otherwise fill the
-/// whole tail and push its failure detail out.
-fn without_passes(bytes: &[u8]) -> Vec<u8> {
-    bytes
-        .split_inclusive(|byte| *byte == b'\n')
-        .filter(|line| {
-            let line = line.trim_ascii();
-            let pass = line.starts_with(b"PASS [")
-                || (line.starts_with(b"test ") && line.ends_with(b" ... ok"));
-            !pass
-        })
-        .flatten()
-        .copied()
-        .collect()
 }
 
 /// The bytes of `source` when it resolves to a file under the OS temp
@@ -1125,7 +1120,7 @@ mod tests {
         }
         log.push_str("     Summary [  12.000s] 3002 tests run: 3000 passed, 2 failed\n");
 
-        let kept = String::from_utf8(tail(&without_passes(log.as_bytes())).to_vec()).unwrap();
+        let kept = String::from_utf8(tail(&without_passes(log.as_bytes(), None)).to_vec()).unwrap();
         assert!(!kept.contains("PASS ["), "{kept}");
         assert!(!kept.contains(" ... ok"), "{kept}");
         for line in [

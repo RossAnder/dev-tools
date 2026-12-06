@@ -613,49 +613,79 @@ pub(super) fn rule(args: PlanRequestRuleArgs) -> Result<()> {
 }
 
 /// A granted `writes` item read and guarded, with the target's prior bytes
-/// (`None` when it did not exist) kept so a failed batch can be undone.
+/// (`None` when it did not exist) kept so a failed batch can be undone, and
+/// its sidecar's prior bytes when one exists, which the copy then refreshes.
 struct StagedWrite {
     target: std::path::PathBuf,
     bytes: Vec<u8>,
     prior: Option<Vec<u8>>,
+    sidecar_prior: Option<Vec<u8>>,
+}
+
+/// The bytes at `path`, or `None` when no file is there.
+fn read_if_present(path: &Path) -> Result<Option<Vec<u8>>> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
+    }
 }
 
 /// Reads a granted `writes` item's staged content and checks its target under
 /// the same `.claude/` containment guard every other tomlctl write passes.
+/// Content whose digest a sidecar could not hold is refused here, before any
+/// target of the batch is written.
 fn stage_write(root: &Path, write: &WriteItem) -> Result<StagedWrite> {
     let from = root.join(&write.from);
     let bytes =
         std::fs::read(&from).with_context(|| format!("reading staged {}", from.display()))?;
     let target = root.join(&write.path);
     guard_write_path(&target, false)?;
-    let prior = match std::fs::read(&target) {
-        Ok(prior) => Some(prior),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => {
-            return Err(e).with_context(|| format!("reading {}", target.display()));
-        }
-    };
+    let prior = read_if_present(&target)?;
+    let sidecar_prior = read_if_present(&crate::integrity::sidecar_path(&target))?;
+    if sidecar_prior.is_some() {
+        crate::integrity::refuse_crlf_stamp(&target, &bytes)?;
+    }
     Ok(StagedWrite {
         target,
         bytes,
         prior,
+        sidecar_prior,
     })
 }
 
-/// Writes every staged target; when one fails, the targets already written are
-/// restored from their prior bytes, or removed when they did not exist.
+/// Writes one staged target, then its sidecar when one was there before.
+fn write_staged(item: &StagedWrite) -> Result<()> {
+    atomic_write(&item.target, &item.bytes)?;
+    if item.sidecar_prior.is_some() {
+        crate::io::write_sidecar_for(&item.target, &item.bytes)?;
+    }
+    Ok(())
+}
+
+/// Puts one staged target and its sidecar back as they were before the batch.
+fn restore_staged(item: &StagedWrite) {
+    match &item.prior {
+        Some(prior) => {
+            let _ = atomic_write(&item.target, prior);
+        }
+        None => {
+            let _ = std::fs::remove_file(&item.target);
+        }
+    }
+    if let Some(prior) = &item.sidecar_prior {
+        let _ = atomic_write(&crate::integrity::sidecar_path(&item.target), prior);
+    }
+}
+
+/// Writes every staged target; when one fails, it and the targets already
+/// written are restored from their prior bytes, or removed when they did not
+/// exist.
 fn apply_staged(staged: &[StagedWrite]) -> Result<()> {
     for (n, item) in staged.iter().enumerate() {
-        if let Err(e) = atomic_write(&item.target, &item.bytes) {
-            for done in &staged[..n] {
-                match &done.prior {
-                    Some(prior) => {
-                        let _ = atomic_write(&done.target, prior);
-                    }
-                    None => {
-                        let _ = std::fs::remove_file(&done.target);
-                    }
-                }
+        if let Err(e) = write_staged(item) {
+            for done in &staged[..=n] {
+                restore_staged(done);
             }
             return Err(e).with_context(|| format!("writing {}", item.target.display()));
         }

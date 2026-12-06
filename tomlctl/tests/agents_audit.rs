@@ -13,18 +13,32 @@ use serde_json::{Value, json};
 /// One transcript line holding a Bash `tool_use` call, nested the way an agent
 /// transcript records it.
 fn bash_line(command: &str) -> String {
+    bash_call("assistant", "t1", command)
+}
+
+/// [`bash_line`] with the line's `type` and the call's `id` given.
+fn bash_call(kind: &str, id: &str, command: &str) -> String {
     json!({
-        "type": "assistant",
+        "type": kind,
         "message": {
             "role": "assistant",
             "content": [
                 {"type": "text", "text": "running"},
-                {"type": "tool_use", "id": "t1", "name": "Bash",
+                {"type": "tool_use", "id": id, "name": "Bash",
                  "input": {"command": command, "description": "d"}}
             ]
         }
     })
     .to_string()
+}
+
+/// The commands of `audit`'s rows, in order.
+fn commands(rows: &Value) -> Vec<String> {
+    rows.as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["command"].as_str().unwrap().to_owned())
+        .collect()
 }
 
 fn write_transcript(dir: &Path, name: &str, lines: &[String]) {
@@ -87,7 +101,9 @@ fn audit_reports_gate_owned_commands() {
 #[test]
 fn audit_reports_a_bun_suite_and_cuts_long_commands() {
     let tmp = tempfile::tempdir().unwrap();
-    let long = format!("bun test {}", "x".repeat(300));
+    // A word after `bun test` would narrow the run, so the long tail follows
+    // an operator.
+    let long = format!("bun test && echo {}", "x".repeat(300));
     write_transcript(
         tmp.path(),
         "agent-a1.jsonl",
@@ -181,5 +197,93 @@ fn audit_takes_custom_patterns() {
     assert_eq!(
         audit(tmp.path(), &[r"cargo\s+clippy"]),
         json!([{"agent": "agent-a1", "command": "cargo clippy --manifest-path tomlctl/Cargo.toml"}])
+    );
+}
+
+#[test]
+fn narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged() {
+    let tmp = tempfile::tempdir().unwrap();
+    let narrowed = [
+        "cd web && npx vitest run src/cart.test.ts 2>&1 | tail -20",
+        "pnpm exec vitest run -t 'adds an item'",
+        "python -m pytest tests/test_cart.py::test_adds -q",
+        "uv run pytest -k 'cart and not slow'",
+        "dotnet test --filter FullyQualifiedName~Cart.Tests",
+        "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^a::/)'",
+        "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::target",
+        "tomlctl plan task-check --slug s --task 3",
+    ];
+    let whole = [
+        "npx vitest run",
+        "pnpm exec vitest run --shard 1/2",
+        "python -m pytest tests",
+        "dotnet test",
+        "dotnet test --filter-not-class Cart.Slow",
+        "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+        "cargo test --manifest-path tomlctl/Cargo.toml --lib",
+    ];
+    let lines: Vec<String> = narrowed
+        .iter()
+        .chain(&whole)
+        .enumerate()
+        .map(|(i, command)| bash_call("assistant", &format!("t{i}"), command))
+        .collect();
+    write_transcript(tmp.path(), "agent-a1.jsonl", &lines);
+
+    assert_eq!(commands(&audit(tmp.path(), &[])), whole);
+}
+
+#[test]
+fn narrow_a_command_copied_into_later_transcript_lines_is_reported_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_transcript(
+        tmp.path(),
+        "agent-a1.jsonl",
+        &[
+            bash_call("assistant", "t1", "cargo build"),
+            bash_call("api-request-blob", "t1", "cargo build"),
+            bash_call("assistant", "t2", "npx vitest run"),
+            bash_call("api-request-blob", "t1", "cargo build"),
+            bash_call("api-request-blob", "t2", "npx vitest run"),
+            bash_call("assistant", "t3", "cargo build"),
+        ],
+    );
+
+    assert_eq!(
+        commands(&audit(tmp.path(), &[])),
+        ["cargo build", "npx vitest run", "cargo build"],
+        "each call once; a second call of the same command is its own row"
+    );
+}
+
+#[test]
+fn narrow_run_of_a_wrapped_command_a_gate_entry_declares_is_allowed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lines = [
+        bash_call("assistant", "t1", "npm test -- src/cart.test.ts"),
+        bash_call("assistant", "t2", "npm test"),
+        bash_call("assistant", "t3", "npm test -- --reporter verbose"),
+    ];
+    write_transcript(tmp.path(), "agent-a1.jsonl", &lines);
+    let every = [
+        "npm test -- src/cart.test.ts",
+        "npm test",
+        "npm test -- --reporter verbose",
+    ];
+    assert_eq!(
+        commands(&audit(tmp.path(), &[])),
+        every,
+        "with no gates config the wrapped command is unknown"
+    );
+
+    fs::create_dir_all(tmp.path().join(".claude")).unwrap();
+    fs::write(
+        tmp.path().join(".claude/gates.toml"),
+        "[[gate]]\nmatch = '^npm test'\nrunner = \"vitest\"\n",
+    )
+    .unwrap();
+    assert_eq!(
+        commands(&audit(tmp.path(), &[])),
+        ["npm test", "npm test -- --reporter verbose"]
     );
 }

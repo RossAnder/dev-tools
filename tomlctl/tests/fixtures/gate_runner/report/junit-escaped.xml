@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A pytest-style report whose attributes hold escaped text. -->
+<testsuites>
+  <testsuite name="parse" errors="1" failures="0" skipped="0" tests="2" time="0.031">
+    <testcase classname="tests.parse" file="tests/parse.py" name='test_quote[&quot;a&lt;b&gt;&quot; &amp; &apos;c&apos;] &#65;&#x42;' time="0.010">
+      <error message="boom &lt;here&gt;">Traceback: a &lt; b &amp;&amp; c > d</error>
+      <system-out><![CDATA[printed <stuff> & more]]></system-out>
+    </testcase>
+    <testcase classname="tests.parse" file="tests/parse.py" name="test_spaces
+joined" time="0.001"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,26 @@
+SUMMARY: Failed!  - Failed:     2, Passed:     3, Skipped:     0, Total:     5, Duration: 31 ms - App.Tests.dll (net8.0)
+PASSED_ANY: no
+FAILED_COUNT: 2
+FAILED_IDS: Ns.Calc.Adds(a: 1) Ns.Parser.Rejects 
+FLAKY_MARKERS: 0
+--- tail ---
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.41]     Ns.Calc.Adds(a: 1) [FAIL]
+[xUnit.net 00:00:00.43]     Ns.Parser.Rejects [FAIL]
+  Failed Ns.Calc.Adds(a: 1) [4 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 2
+Actual:   3
+  Stack Trace:
+     at Ns.Calc.Adds(Int32 a) in /src/tests/App.Tests/CalcTests.cs:line 14
+  Passed Ns.Calc.Adds(a: 2) [< 1 ms]
+  Passed Ns.Calc.Subtracts [1 ms]
+  Failed Ns.Parser.Rejects [1 ms]
+  Error Message:
+   Assert.Throws() Failure: No exception was thrown
+  Stack Trace:
+     at Ns.Parser.Rejects() in /src/tests/App.Tests/ParserTests.cs:line 22
+  Passed Ns.Parser.Accepts [2 ms]
+
+Failed!  - Failed:     2, Passed:     3, Skipped:     0, Total:     5, Duration: 31 ms - App.Tests.dll (net8.0)

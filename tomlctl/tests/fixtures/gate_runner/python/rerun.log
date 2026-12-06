@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: /work
+plugins: rerunfailures-16.1
+collected 3 items
+
+tests/test_net.py R.R.F                                                  [100%]
+
+=================================== FAILURES ===================================
+_________________________________ test_down ____________________________________
+
+    def test_down():
+>       raise ConnectionError("refused")
+E       ConnectionError: refused
+
+tests/test_net.py:9: ConnectionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_net.py::test_up
+PASSED tests/test_net.py::test_flaky_fetch
+RERUN tests/test_net.py::test_flaky_fetch
+RERUN tests/test_net.py::test_down
+FAILED tests/test_net.py::test_down - ConnectionError: refused
+=============== 1 failed, 2 passed, 2 rerun in 0.31s ===============

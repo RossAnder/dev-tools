@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="8a3e6b90-2f4d-4e1a-b0c7-61d2e5f4a923" name="ci@host 2026-12-07 10:00:00" runUser="ci" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-07T10:00:00.0000000+00:00" queuing="2026-12-07T10:00:00.0000000+00:00" start="2026-12-07T10:00:00.0000000+00:00" finish="2026-12-07T10:00:01.0000000+00:00" />
+  <Results>
+    <UnitTestResult executionId="e1" testId="t1" testName="Ns.Calc.Adds(a: 1)" computerName="host" duration="00:00:00.0040000" startTime="2026-12-07T10:00:00.0000000+00:00" endTime="2026-12-07T10:00:00.0040000+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="l1" relativeResultsDirectory="e1">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e2" testId="t2" testName="Ns.Calc.Adds(a: 2)" computerName="host" duration="00:00:00.0001000" startTime="2026-12-07T10:00:00.0000000+00:00" endTime="2026-12-07T10:00:00.0001000+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="l1" relativeResultsDirectory="e2" />
+    <UnitTestResult executionId="e3" testId="t3" testName="Ns.Calc.Subtracts" computerName="host" duration="00:00:00.0010000" startTime="2026-12-07T10:00:00.0000000+00:00" endTime="2026-12-07T10:00:00.0010000+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="l1" relativeResultsDirectory="e3" />
+    <UnitTestResult executionId="e4" testId="t4" testName="Ns.Net.Fetches" computerName="host" duration="00:00:00.1200000" startTime="2026-12-07T10:00:00.0000000+00:00" endTime="2026-12-07T10:00:00.1200000+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="l1" relativeResultsDirectory="e4" />
+    <UnitTestResult executionId="e5" testId="t5" testName="Ns.Parser.Accepts" computerName="host" duration="00:00:00.0020000" startTime="2026-12-07T10:00:00.0000000+00:00" endTime="2026-12-07T10:00:00.0020000+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="l1" relativeResultsDirectory="e5" />
+  </Results>
+  <ResultSummary outcome="Failed">
+    <Counters total="5" executed="5" passed="3" failed="2" />
+  </ResultSummary>
+</TestRun>

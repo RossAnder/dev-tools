@@ -1,0 +1,16 @@
+Running 4 tests using 2 workers
+
+  1) [chromium] › tests/login.spec.ts:12:5 › login › rejects a bad password
+
+    Error: expect(received).toBe(expected)
+
+  2 failed
+    [chromium] › tests/login.spec.ts:12:5 › login › rejects a bad password
+    [firefox] › tests/cart.spec.ts:30:7 › cart › adds an item
+  1 flaky
+    [chromium] › tests/nav.spec.ts:8:3 › nav › opens the menu
+  1 passed (4.2s)
+--- FAIL: TestParse (0.00s)
+    parse_test.go:14: want 2, got 3
+FAIL
+ok  	example.com/other	0.01s

@@ -2,10 +2,12 @@
 //! can raise, which read `plan.toml`, the task store's side tables, `brief.md`
 //! and the `design/` documents.
 //!
-//! Warnings are `plan/baseline-gate-unproved`, `plan/file-case-collision`,
+//! Warnings are `plan/base-link-tracked`, `plan/baseline-gate-unproved`,
+//! `plan/file-case-collision`, `plan/gate-stops-early`, `plan/gate-unrecognised`,
 //! `plan/generated-output-unheld`, `plan/handover-blocks-done`, `plan/milestone-no-gate`,
 //! `plan/milestone-order-unqualified`, `plan/needs-gate-effect`, `plan/probe-absent`,
-//! `plan/ui-accept-structural`, `plan/ui-capture-missing` and `plan/ui-milestone-no-states`,
+//! `plan/proof-unreadable`, `plan/ui-accept-structural`, `plan/ui-capture-missing` and
+//! `plan/ui-milestone-no-states`,
 //! and `plan/file-only-chain` and `plan/milestone-width` are info; every other class
 //! raised here, `plan/handover-blocks-unknown` among them, is an error.
 
@@ -21,6 +23,8 @@ use super::schema::{Bind, Contract, Decision, Handover, PlanStore, Provenance};
 use super::store::{self, BRIEF_FILE, brief_digest};
 use crate::cli::{PlanCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gate::runner;
+use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, Tier};
 use crate::generated::canonical_path;
 use crate::io::repo_or_cwd_root;
 use crate::output::{Rows, print_report};
@@ -33,8 +37,8 @@ use crate::tasks::markdown::FenceState;
 use crate::tasks::milestones;
 use crate::tasks::schema::{
     Accept, BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BINDING_REQUIRED, EFFECT_EXTERNAL,
-    MilestoneSpec, Premise, RUN_BY_GATE, RUN_BY_LOOK, Status, Store, TaskRow, TaskSpec,
-    VERDICT_HEALTHY, normal_path,
+    MilestoneSpec, Premise, RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, Status, Store, TaskRow,
+    TaskSpec, VERDICT_HEALTHY, normal_path,
 };
 use crate::tasks::slug::{dedupe_refs, derive_ref};
 use crate::tasks::{load_store, resolve_store_path};
@@ -200,6 +204,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     );
     found.extend(spec_findings(&tasks, &authored));
     found.extend(milestone_findings(&tasks));
+    found.extend(gate_findings(&tasks, &root));
     found.extend(baseline_findings(&tasks, &plan));
     found.extend(needs_gate_effect_findings(&tasks));
     found.extend(ui_findings(
@@ -943,6 +948,149 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
         }
     }
     findings
+}
+
+/// The warnings a milestone's gates raise against the runner module and the
+/// project's gates config, read from the working tree. A malformed config reads
+/// as empty, and each `plan/gate-unrecognised` names why. A deferred milestone
+/// is skipped, since its gates arrive when it is elaborated.
+fn gate_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
+    let (config, malformed) = match gates_config::load(root) {
+        Ok(config) => (config, String::new()),
+        Err(problem) => (
+            GatesConfig::default(),
+            format!("; `{GATES_CONFIG}` is malformed and was read as empty: {problem}"),
+        ),
+    };
+    let mut findings = Vec::new();
+    for milestone in tasks.milestones.iter().filter(|m| !m.is_deferred()) {
+        let members = milestone_members(tasks, &milestone.id);
+        for gate in milestone
+            .gates
+            .iter()
+            .filter(|gate| !gate.trim().is_empty())
+        {
+            match runner::recognise(gate, &config) {
+                Some(recognised) if recognised.tier == Tier::Suite && recognised.stops_early => {
+                    let fix = match &recognised.run_all {
+                        Some(args) => format!("add `{args}` to it"),
+                        None => "drop the argument that stops it".to_string(),
+                    };
+                    findings.push(Finding {
+                        class: "plan/gate-stops-early",
+                        severity: WARNING,
+                        ids: members.clone(),
+                        detail: format!(
+                            "milestone `{}`'s gate `{gate}` is a suite that stops at its first \
+                             failure as written, so it hides every later failure behind that \
+                             one; {fix}",
+                            milestone.id
+                        ),
+                    });
+                }
+                Some(_) => {}
+                // An external gate reaches outside the working tree and is no
+                // test runner or tool the module could know.
+                None if milestone.external_gates.contains(gate) => {}
+                None => findings.push(Finding {
+                    class: "plan/gate-unrecognised",
+                    severity: WARNING,
+                    ids: members.clone(),
+                    detail: format!(
+                        "milestone `{}`'s gate `{gate}` is no test runner or tool the runner \
+                         module recognises, and no `[[gate]]` entry of `{GATES_CONFIG}` names \
+                         it: declare a wrapped command or a tool the module does not know \
+                         there, with its `runner` or `tier`{malformed}",
+                        milestone.id
+                    ),
+                }),
+            }
+        }
+        for link in &milestone.base_links {
+            if tracked_under(root, link) {
+                findings.push(Finding {
+                    class: "plan/base-link-tracked",
+                    severity: WARNING,
+                    ids: members.clone(),
+                    detail: format!(
+                        "milestone `{}`'s `base_links` holds `{link}`, which has tracked files \
+                         under it, so a base tree's checkout already holds it and the link can \
+                         never be made: store it in `base_overlays` instead \
+                         (`--base-overlay {link}`)",
+                        milestone.id
+                    ),
+                });
+            }
+        }
+    }
+    findings.extend(proof_unreadable_findings(tasks, &config));
+    findings
+}
+
+/// Per `covered` accept check whose `covered_by` is a suite gate of its row's
+/// milestone and which is not that gate's own command, one the runner module
+/// cannot translate into a pattern over the gate's test ids: the gate cannot
+/// prove the test it names exists, so the check is trusted unproved.
+fn proof_unreadable_findings(tasks: &Store, config: &GatesConfig) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for spec in &tasks.specs {
+        let Some(row) = tasks.find_ref(&spec.r#ref) else {
+            continue;
+        };
+        let Some(milestone) = tasks.milestones.iter().find(|m| m.id == row.checkpoint) else {
+            continue;
+        };
+        if milestone.is_deferred() {
+            continue;
+        }
+        for (index, accept) in spec.accept.iter().enumerate() {
+            let gate = accept.covered_by.as_str();
+            let check = accept.check.trim();
+            if accept.run_by != RUN_BY_COVERED
+                || check.is_empty()
+                || !milestone.gates.iter().any(|g| g == gate)
+                || check == gate.trim()
+            {
+                continue;
+            }
+            let suite = runner::recognise(gate, config).is_some_and(|r| r.tier == Tier::Suite);
+            if !suite || runner::narrows(check, gate, config).is_some() {
+                continue;
+            }
+            findings.push(Finding {
+                class: "plan/proof-unreadable",
+                severity: WARNING,
+                ids: vec![row.id],
+                detail: format!(
+                    "task {}'s `accept[{index}]` `{check}` is covered by the suite gate `{gate}`, \
+                     and the runner module cannot read it as a selection of that gate's tests, \
+                     so it is trusted unproved: add a `[[gate]]` entry for its runner to \
+                     `{GATES_CONFIG}`, or make the check gate-owned",
+                    row.id
+                ),
+            });
+        }
+    }
+    findings
+}
+
+/// Whether `git ls-files` shows a file under `path` in the repository at
+/// `root`. Outside a git work tree, or when git cannot run, nothing is tracked.
+fn tracked_under(root: &Path, path: &str) -> bool {
+    if path.trim().is_empty() {
+        return false;
+    }
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .args(["--literal-pathspecs", "ls-files", "-z", "--", path.trim()])
+        .output();
+    out.is_ok_and(|out| out.status.success() && !out.stdout.is_empty())
 }
 
 /// Per milestone that is not deferred, the baseline gates with no standing proof.

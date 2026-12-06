@@ -22,6 +22,7 @@ use super::view::undone_handovers;
 use crate::agents::audit;
 use crate::cli::PlanRunReportArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gates_config::GatesConfig;
 use crate::io::{read_ndjson_source, repo_or_cwd_root};
 use crate::items::{parse_ndjson_batch, row_err, row_string};
 use crate::output::print_json_compact;
@@ -39,9 +40,9 @@ const ALLOWED: &str = "allowed";
 const BREACH: &str = "breach";
 const VERDICT_SEPARATOR: &str = " — ";
 
-/// The commands a worker may run besides its milestone's accept checks and a
-/// filtered `cargo test --lib` or nextest run: the dispatch-table tests and the compile
-/// checks. These stay allowed when a milestone gate runs the same command.
+/// The commands a worker may run besides its milestone's accept checks, a
+/// narrowed test run and its per-task check: the dispatch-table tests and the
+/// compile checks. These stay allowed when a milestone gate runs the same command.
 const WORKER_CHECKS: &[&str] = &[
     "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests",
     "cargo clippy",
@@ -225,10 +226,11 @@ fn audit_entries(
     transcripts: &[PathBuf],
 ) -> Result<Vec<ReportEntry>> {
     let gates = gate_commands(tasks, milestone, root)?;
-    let allowed = allowed_checks(tasks, milestone, &gates);
+    let config = audit::load_config(root)?;
+    let allowed = allowed_checks(tasks, milestone, &gates, config);
     let mut out = Vec::new();
     for dir in transcripts {
-        for row in audit::matching(dir, &[], &gates)? {
+        for row in audit::matching(dir, &[], &gates, None)? {
             let ok = allowed.command(&row.command);
             out.push(ReportEntry {
                 kind: ReportKind::Audit,
@@ -253,10 +255,16 @@ struct Allowed {
     accept: Vec<Vec<String>>,
     gates: Vec<String>,
     patterns: Vec<Regex>,
+    config: GatesConfig,
 }
 
 /// The worker checks, and the milestone's accept checks that are no gate.
-fn allowed_checks(tasks: &Store, milestone: &str, gates: &[String]) -> Allowed {
+fn allowed_checks(
+    tasks: &Store,
+    milestone: &str,
+    gates: &[String],
+    config: GatesConfig,
+) -> Allowed {
     let collapsed: Vec<String> = gates.iter().map(|gate| collapse(gate)).collect();
     let accept = tasks
         .items
@@ -265,11 +273,15 @@ fn allowed_checks(tasks: &Store, milestone: &str, gates: &[String]) -> Allowed {
         .filter_map(|row| tasks.spec_for(&row.r#ref))
         .flat_map(|spec| spec.accept.iter().map(|accept| accept.check.as_str()))
         .filter(|check| !collapsed.contains(&collapse(check)));
-    Allowed::new(accept, gates)
+    Allowed::new(accept, gates, config)
 }
 
 impl Allowed {
-    fn new<'a>(accept: impl IntoIterator<Item = &'a str>, gates: &[String]) -> Self {
+    fn new<'a>(
+        accept: impl IntoIterator<Item = &'a str>,
+        gates: &[String],
+        config: GatesConfig,
+    ) -> Self {
         Self {
             worker: WORKER_CHECKS
                 .iter()
@@ -285,6 +297,7 @@ impl Allowed {
                 .iter()
                 .map(|p| Regex::new(p).expect("default audit pattern compiles"))
                 .collect(),
+            config,
         }
     }
 
@@ -309,7 +322,7 @@ impl Allowed {
         if self.gates.iter().any(|gate| runs_verbatim(seg, gate)) {
             return worker;
         }
-        worker || narrow_test(seg) || self.accepts(seg)
+        worker || narrow_test(seg, &self.config) || self.accepts(seg)
     }
 
     /// The segment is one of an accept check's segments, its last free to
@@ -344,89 +357,10 @@ fn is_plumbing(word: &str) -> bool {
     word.starts_with('|') || word.contains(['>', '<'])
 }
 
-/// A worker's own narrow test: `cargo test ... --lib ... -- <filter>...`, or
-/// `cargo nextest run` with a filterset holding a `test(...)` predicate or
-/// with test names after `--`.
-fn narrow_test(seg: &str) -> bool {
-    let words = command_words(seg);
-    let words: Vec<&str> = words.iter().map(String::as_str).collect();
-    let sep = words.iter().position(|word| *word == "--");
-    let named = sep.is_some_and(|sep| names_a_test(&words[sep + 1..]));
-    let head = &words[..sep.unwrap_or(words.len())];
-    if words.starts_with(&["cargo", "test"]) {
-        return named && head.contains(&"--lib");
-    }
-    words.starts_with(&["cargo", "nextest", "run"]) && (named || filterset_names_a_test(head))
-}
-
-/// Whether the words after `--` hold a positional test filter, one that is
-/// neither an option nor the value of a value-taking libtest option.
-fn names_a_test(words: &[&str]) -> bool {
-    const VALUED: &[&str] = &[
-        "--test-threads",
-        "--skip",
-        "--format",
-        "--color",
-        "--logfile",
-        "--report-time",
-        "--shuffle-seed",
-        "-Z",
-    ];
-    let mut value_next = false;
-    for word in words {
-        if std::mem::take(&mut value_next) {
-            continue;
-        }
-        if word.starts_with('-') {
-            value_next = VALUED.contains(word);
-        } else {
-            return true;
-        }
-    }
-    false
-}
-
-fn filterset_names_a_test(words: &[&str]) -> bool {
-    const FLAGS: &[&str] = &["-E", "--filterset", "--filter-expr"];
-    words.iter().enumerate().any(|(i, word)| {
-        let value = if FLAGS.contains(word) {
-            words.get(i + 1).copied()
-        } else {
-            FLAGS
-                .iter()
-                .find_map(|flag| word.strip_prefix(flag)?.strip_prefix('='))
-        };
-        value.is_some_and(|value| value.contains("test("))
-    })
-}
-
-/// The segment's words up to its first pipe or redirection, a quoted run of
-/// words kept as one, so a `|` inside a quoted filterset ends nothing.
-fn command_words(seg: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut open: Option<char> = None;
-    for word in seg.split_whitespace() {
-        let toggles = |quote: char| word.matches(quote).count() % 2 == 1;
-        match open {
-            Some(quote) => {
-                let last = out.last_mut().expect("an open quote has a word");
-                last.push(' ');
-                last.push_str(word);
-                if toggles(quote) {
-                    open = None;
-                }
-            }
-            None if is_plumbing(word) && !word.contains(['\'', '"']) => break,
-            None => {
-                out.push(word.to_owned());
-                open = word
-                    .chars()
-                    .find(|c| matches!(c, '\'' | '"'))
-                    .filter(|&quote| toggles(quote));
-            }
-        }
-    }
-    out
+/// A worker's own narrow test on any stack the runner module knows, or its
+/// per-task check call, as `agents audit` reads one.
+fn narrow_test(seg: &str, config: &GatesConfig) -> bool {
+    audit::worker_run(seg, config)
 }
 
 /// The command split at `&&`, `||`, `;` and line breaks once file-content
@@ -714,7 +648,7 @@ mod tests {
 
     fn judge(accept: &[&str], gates: &[&str], ok: &[&str], bad: &[&str]) {
         let gates: Vec<String> = gates.iter().map(|gate| (*gate).to_string()).collect();
-        let allowed = Allowed::new(accept.iter().copied(), &gates);
+        let allowed = Allowed::new(accept.iter().copied(), &gates, GatesConfig::default());
         for command in ok {
             assert!(allowed.command(command), "allowed: {command}");
         }
@@ -787,7 +721,7 @@ mod tests {
             &[
                 "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^review_triage::converted_from_/) | test(/review::fields/)' 2>&1 | tail -15",
                 "cargo nextest run --manifest-path tomlctl/Cargo.toml -E \"test(/^a::/)\"",
-                "cargo nextest run --manifest-path tomlctl/Cargo.toml --filterset=test(x)",
+                "cargo nextest run --manifest-path tomlctl/Cargo.toml '--filterset=test(x)'",
                 "timeout 900 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -j 1 -- --exact 'output_options::every_case_honours_the_output_options::core' 2>&1 | tail -60",
                 "cargo nextest run --manifest-path tomlctl/Cargo.toml -- plan_next",
             ],

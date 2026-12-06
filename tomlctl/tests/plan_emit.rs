@@ -1262,6 +1262,52 @@ fn gate_meta_base_prints_links_and_copies() {
 }
 
 #[test]
+fn base_overlay_and_cleanup_print_under_base() {
+    let out = gate_meta_list(json!({
+        "base_links": ["node_modules"],
+        "base_overlays": ["web", "tools/gen"],
+        "base_cleanup": "rm -rf web/dist",
+    }));
+    assert_eq!(
+        out["base"],
+        json!({
+            "links": ["node_modules"],
+            "copies": [],
+            "overlays": ["web", "tools/gen"],
+            "cleanup": "rm -rf web/dist",
+        }),
+        "{out}"
+    );
+}
+
+#[test]
+fn base_overlay_alone_makes_a_base_object() {
+    let out = gate_meta_list(json!({ "base_overlays": ["web"] }));
+    assert_eq!(
+        out["base"],
+        json!({ "links": [], "copies": [], "overlays": ["web"] }),
+        "{out}"
+    );
+
+    let out = gate_meta_list(json!({ "base_cleanup": "make clean" }));
+    assert_eq!(
+        out["base"],
+        json!({ "links": [], "copies": [], "cleanup": "make clean" }),
+        "{out}"
+    );
+}
+
+#[test]
+fn base_overlay_absent_leaves_the_base_object_as_it_was() {
+    let out = gate_meta_list(json!({ "base_copies": [".env"] }));
+    assert_eq!(
+        out["base"],
+        json!({ "links": [], "copies": [".env"] }),
+        "no overlays or cleanup key without them: {out}"
+    );
+}
+
+#[test]
 fn gate_meta_absent_leaves_the_list_unchanged() {
     let out = gate_meta_list(json!({}));
 

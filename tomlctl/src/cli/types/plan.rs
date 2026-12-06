@@ -15,6 +15,7 @@ use super::{ReadIntegrityArgs, WriteIntegrityArgs};
 
 /// `plan` subcommand cluster.
 #[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)]
 pub(crate) enum PlanOp {
     /// Write the `docs/flows/<slug>/brief.md` skeleton, bootstrap the flow and
     /// hold its binding in `plan.toml`, leaving the draft out of the active-flow
@@ -672,6 +673,19 @@ pub(crate) struct PlanMilestoneAddArgs {
     )]
     pub(crate) base_copy: Vec<String>,
     #[arg(
+        long = "base-overlay",
+        value_name = "PATH",
+        help = "A repo-relative directory whose git-ignored files the base tree takes from the \
+                main tree, for a folder that also holds tracked files (repeatable)"
+    )]
+    pub(crate) base_overlay: Vec<String>,
+    #[arg(
+        long = "base-cleanup",
+        value_name = "CMD",
+        help = "The command run after a base rerun to clean up what it left behind"
+    )]
+    pub(crate) base_cleanup: Option<String>,
+    #[arg(
         long = "baseline-gate",
         value_name = "CMD",
         help = "A gate command proved by running it on the unchanged tree before approval (repeatable)"
@@ -788,6 +802,21 @@ pub(crate) struct PlanMilestoneUpdateArgs {
                 from the main tree (repeatable; the flags given replace the whole list)"
     )]
     pub(crate) base_copy: Vec<String>,
+    #[arg(
+        long = "base-overlay",
+        value_name = "PATH",
+        help = "A repo-relative directory whose git-ignored files the base tree takes from the \
+                main tree, for a folder that also holds tracked files (repeatable; the flags \
+                given replace the whole list)"
+    )]
+    pub(crate) base_overlay: Vec<String>,
+    #[arg(
+        long = "base-cleanup",
+        value_name = "CMD",
+        help = "The command run after a base rerun to clean up what it left behind; an empty \
+                value clears it"
+    )]
+    pub(crate) base_cleanup: Option<String>,
     #[arg(
         long = "baseline-gate",
         value_name = "CMD",

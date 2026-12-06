@@ -515,16 +515,35 @@ fn worker(view: &Plan<'_>, id: u32, integrity: &ReadIntegrityArgs) -> Result<Str
         }
     }
 
-    let bound: Vec<&Decision> = plan
-        .decisions
-        .iter()
-        .filter(|d| d.binds.iter().any(|entry| bind_names(entry, row, tasks)))
-        .collect();
+    let mut bound: Vec<&Decision> = Vec::new();
+    let mut through: Vec<(&Decision, u32, &str)> = Vec::new();
+    for decision in &plan.decisions {
+        match decision_reach(decision, row, tasks) {
+            Reach::Full => bound.push(decision),
+            Reach::Through { task, file } => through.push((decision, task, file)),
+            Reach::None => {}
+        }
+    }
     if !bound.is_empty() {
         out.push_str("## Decisions binding this task\n\n");
         for decision in bound {
             decision_block(&mut out, decision);
         }
+    }
+    if !through.is_empty() {
+        out.push_str("## Decisions reaching this task through earlier work\n\n");
+        for (decision, task, file) in through {
+            let class = decision
+                .class
+                .map(|class| format!(" ({})", class.as_str()))
+                .unwrap_or_default();
+            out.push_str(&format!(
+                "- {}{class}, through task {task} and {}\n",
+                decision.id,
+                code(file)
+            ));
+        }
+        out.push('\n');
     }
     let contracts: Vec<&Contract> = plan
         .contracts
@@ -645,26 +664,93 @@ fn findings_block(out: &mut String, tasks: &Store, row: &TaskRow, integrity: &Re
     }
 }
 
-/// A path naming a directory reaches every file under it, since `plan check`
-/// accepts any path under the repo root.
-/// A task-id bind also reaches every row holding a file of the bound task.
-fn bind_names(entry: &str, row: &TaskRow, tasks: &Store) -> bool {
-    match Bind::parse(entry) {
-        None => false,
-        Some(Bind::Task(id)) => {
-            id == row.id
-                || tasks.find(id).is_some_and(|bound| {
-                    bound
-                        .files
-                        .iter()
-                        .any(|f| row.files.iter().any(|g| normal_path(f) == normal_path(g)))
-                })
+/// How a decision reaches a worker's row: printed in full, named in one line
+/// through another task's shared file, or not at all.
+enum Reach<'a> {
+    Full,
+    Through { task: u32, file: &'a str },
+    None,
+}
+
+/// Full when any entry reaches the row in full; otherwise the first task and
+/// file a shared-file entry came through.
+fn decision_reach<'a>(decision: &Decision, row: &TaskRow, tasks: &'a Store) -> Reach<'a> {
+    let mut reach = Reach::None;
+    for entry in &decision.binds {
+        match bind_names(entry, row, tasks) {
+            Reach::Full => return Reach::Full,
+            through @ Reach::Through { .. } if matches!(reach, Reach::None) => reach = through,
+            _ => {}
         }
-        Some(Bind::Path(bound)) => row
-            .files
-            .iter()
-            .any(|file| claims::owns(&bound, file) || claims::owns(file, &bound)),
     }
+    reach
+}
+
+/// A path naming a directory reaches every file under it, since `plan check`
+/// accepts any path under the repo root. A task-id bind on another task reaches
+/// the row in full through a shared file only when that task is the file's latest
+/// earlier holder, so a fix row minted after binding inherits its last writer's
+/// decisions; through any other shared file it is named in one line.
+fn bind_names<'a>(entry: &str, row: &TaskRow, tasks: &'a Store) -> Reach<'a> {
+    match Bind::parse(entry) {
+        None => Reach::None,
+        Some(Bind::Task(id)) if id == row.id => Reach::Full,
+        Some(Bind::Task(id)) => {
+            let Some(bound) = tasks.find(id) else {
+                return Reach::None;
+            };
+            let mut reach = Reach::None;
+            for file in &bound.files {
+                if !row
+                    .files
+                    .iter()
+                    .any(|own| normal_path(own) == normal_path(file))
+                {
+                    continue;
+                }
+                if latest_earlier_holder(tasks, row, file) == Some(id) {
+                    return Reach::Full;
+                }
+                if matches!(reach, Reach::None) {
+                    reach = Reach::Through { task: id, file };
+                }
+            }
+            reach
+        }
+        Some(Bind::Path(bound)) => {
+            if row
+                .files
+                .iter()
+                .any(|file| claims::owns(&bound, file) || claims::owns(file, &bound))
+            {
+                Reach::Full
+            } else {
+                Reach::None
+            }
+        }
+    }
+}
+
+/// The last row before `row` holding `file`, by milestone order and then id; a
+/// row whose milestone has no `[[checkpoints]]` entry sorts after every milestone.
+fn latest_earlier_holder(tasks: &Store, row: &TaskRow, file: &str) -> Option<u32> {
+    let position = |r: &TaskRow| {
+        let milestone = tasks
+            .checkpoints
+            .iter()
+            .position(|checkpoint| checkpoint.id == r.checkpoint)
+            .unwrap_or(usize::MAX);
+        (milestone, r.id)
+    };
+    let wanted = normal_path(file);
+    let before = position(row);
+    tasks
+        .items
+        .iter()
+        .filter(|other| other.id != row.id && position(other) < before)
+        .filter(|other| other.files.iter().any(|f| normal_path(f) == wanted))
+        .max_by_key(|other| position(other))
+        .map(|other| other.id)
 }
 
 fn decision_block(out: &mut String, decision: &Decision) {

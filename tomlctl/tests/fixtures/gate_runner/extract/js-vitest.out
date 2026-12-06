@@ -1,0 +1,26 @@
+SUMMARY: Test Files  1 failed | 1 passed (2); Tests  2 failed | 2 passed | 1 skipped (5)
+PASSED_ANY: yes
+FAILED_COUNT: 1
+FAILED_IDS: src/cart.test.ts 
+FLAKY_MARKERS: 0
+--- tail ---
+     10|     it('rounds half up', () => {
+     11|       expect(round(2.5)).toBe(3)
+       |                        ^
+     12|     })
+     13|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/cart.test.ts > cart > empties
+AssertionError: expected [ 1 ] to deeply equal []
+ ❯ src/cart.test.ts:18:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  2 failed | 2 passed | 1 skipped (5)
+   Start at  10:00:00
+   Duration  420ms (transform 40ms, setup 0ms, import 60ms, tests 16ms, environment 0ms)
+

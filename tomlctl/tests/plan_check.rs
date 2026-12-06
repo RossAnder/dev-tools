@@ -52,7 +52,7 @@ design = ["design/store.md#locking"]
 
 [[milestones]]
 id = "A"
-gates = ["cargo test"]
+gates = ["cargo nextest run --no-fail-fast"]
 elaboration = "upfront"
 defer_reason = ""
 
@@ -673,10 +673,18 @@ fn a_deferred_milestone_needs_its_reason() {
 
 #[test]
 fn a_milestone_with_no_gate_only_warns() {
-    let empty = swap(TASKS, "gates = [\"cargo test\"]", "gates = []");
+    let empty = swap(
+        TASKS,
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        "gates = []",
+    );
     assert_reports_warning(&Flow::with_tasks(&empty), "plan/milestone-no-gate");
 
-    let blank = swap(TASKS, "gates = [\"cargo test\"]", "gates = [\" \"]");
+    let blank = swap(
+        TASKS,
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        "gates = [\" \"]",
+    );
     assert_reports_warning(&Flow::with_tasks(&blank), "plan/milestone-no-gate");
 
     let start = TASKS
@@ -749,7 +757,180 @@ fn check_reports_unknown_cover() {
         &Flow::with_tasks(&covered("cargo test other")),
         "plan/accept-cover-unknown",
     );
-    assert_clean(&Flow::with_tasks(&covered("cargo test")));
+    assert_clean(&Flow::with_tasks(&swap(
+        &covered(GATE),
+        "check = \"cargo test retry\"",
+        "check = \"cargo nextest run --no-fail-fast -E 'test(retry)'\"",
+    )));
+}
+
+/// The base fixture's gate: a suite the runner module recognises, run to the end.
+const GATE: &str = "cargo nextest run --no-fail-fast";
+
+/// The base fixture with its gate swapped for `gates`, each written as given.
+fn gated(gates: &[&str]) -> String {
+    let list: Vec<String> = gates.iter().map(|gate| format!("\"{gate}\"")).collect();
+    swap(
+        TASKS,
+        &format!("gates = [\"{GATE}\"]"),
+        &format!("gates = [{}]", list.join(", ")),
+    )
+}
+
+fn details(flow: &Flow, class: &str) -> Vec<String> {
+    let (_, report) = flow.run();
+    report["findings"]
+        .as_array()
+        .expect("a findings array")
+        .iter()
+        .filter(|finding| finding["class"] == class)
+        .map(|finding| finding["detail"].as_str().expect("a detail").to_string())
+        .collect()
+}
+
+#[test]
+fn gate_stops_early_fires_on_a_suite_that_stops_at_its_first_failure() {
+    let flow = Flow::with_tasks(&gated(&["cargo test"]));
+    assert_reports_warning(&flow, "plan/gate-stops-early");
+    assert_eq!(finding_ids(&flow, "plan/gate-stops-early"), vec![1]);
+    let detail = details(&flow, "plan/gate-stops-early").join("\n");
+    assert!(detail.contains("`--no-fail-fast`"), "{detail}");
+
+    let flow = Flow::with_tasks(&gated(&["cargo nextest run --fail-fast"]));
+    assert_reports_warning(&flow, "plan/gate-stops-early");
+}
+
+#[test]
+fn gate_stops_early_is_quiet_for_a_run_everything_suite_or_a_cheap_tool() {
+    assert_clean(&Flow::with_tasks(&gated(&[
+        GATE,
+        "cargo test --no-fail-fast",
+        "cargo clippy --all-targets",
+        "cargo fmt -- --check",
+    ])));
+}
+
+#[test]
+fn gate_unrecognised_fires_on_a_gate_no_module_or_entry_knows() {
+    let flow = Flow::with_tasks(&gated(&[GATE, "bun run --cwd web test"]));
+    assert_reports_warning(&flow, "plan/gate-unrecognised");
+    assert_eq!(finding_ids(&flow, "plan/gate-unrecognised"), vec![1]);
+    let detail = details(&flow, "plan/gate-unrecognised").join("\n");
+    assert!(detail.contains("`bun run --cwd web test`"), "{detail}");
+    assert!(detail.contains(".claude/gates.toml"), "{detail}");
+}
+
+#[test]
+fn gate_unrecognised_is_quiet_once_declared_or_marked_external() {
+    let flow = Flow::with_tasks(&gated(&[GATE, "bun run --cwd web test"]));
+    fs::write(
+        flow.root.join(".claude").join("gates.toml"),
+        "[[gate]]\nmatch = '^bun run --cwd web test$'\nrunner = \"vitest\"\n",
+    )
+    .expect("gates config");
+    assert_clean(&flow);
+
+    let external = swap(
+        &gated(&[GATE, "deploy-preview --wait"]),
+        "elaboration = \"upfront\"",
+        "external_gates = [\"deploy-preview --wait\"]\nelaboration = \"upfront\"",
+    );
+    assert_clean(&Flow::with_tasks(&external));
+}
+
+/// The base fixture with its accept entry covered by the gate and `check`
+/// as that entry's command.
+fn covered_check(check: &str) -> String {
+    swap(
+        &swap(
+            TASKS,
+            "writes_build = false",
+            &format!("writes_build = false, run_by = \"covered\", covered_by = \"{GATE}\""),
+        ),
+        "check = \"cargo test retry\"",
+        &format!("check = \"{check}\""),
+    )
+}
+
+#[test]
+fn proof_unreadable_fires_on_a_covered_check_the_runner_module_cannot_read() {
+    let flow = Flow::with_tasks(&covered_check("cargo test retry"));
+    assert_reports_warning(&flow, "plan/proof-unreadable");
+    assert_eq!(finding_ids(&flow, "plan/proof-unreadable"), vec![1]);
+    let detail = details(&flow, "plan/proof-unreadable").join("\n");
+    assert!(detail.contains("`[[gate]]`"), "{detail}");
+    assert!(detail.contains("gate-owned"), "{detail}");
+
+    let piped = covered_check("cargo nextest run --no-fail-fast -E 'test(retry)' | grep PASS");
+    assert_reports_warning(&Flow::with_tasks(&piped), "plan/proof-unreadable");
+}
+
+#[test]
+fn proof_unreadable_is_quiet_for_a_readable_check_or_the_gates_own_command() {
+    assert_clean(&Flow::with_tasks(&covered_check(
+        "cargo nextest run --no-fail-fast -E 'test(retry)'",
+    )));
+    assert_clean(&Flow::with_tasks(&covered_check(GATE)));
+
+    let gate_owned = swap(
+        TASKS,
+        "writes_build = false",
+        "writes_build = false, run_by = \"gate\"",
+    );
+    assert_clean(&Flow::with_tasks(&gate_owned));
+}
+
+/// The base fixture with `links` as its milestone's `base_links`, in a git
+/// repository tracking `web/index.ts` and holding an untracked `node_modules/`.
+fn linked(links: &[&str]) -> Option<Flow> {
+    if !common::git_available() {
+        return None;
+    }
+    let list: Vec<String> = links.iter().map(|link| format!("\"{link}\"")).collect();
+    let tasks = swap(
+        TASKS,
+        "elaboration = \"upfront\"",
+        &format!(
+            "base_links = [{}]\nelaboration = \"upfront\"",
+            list.join(", ")
+        ),
+    );
+    let flow = Flow::with_tasks(&tasks);
+    for (dir, file) in [("web", "index.ts"), ("node_modules", "pkg.js")] {
+        fs::create_dir_all(flow.root.join(dir)).expect("a directory");
+        fs::write(flow.root.join(dir).join(file), "x\n").expect("a file");
+    }
+    let git = |args: &[&str]| {
+        let status = common::git_command(&flow.root)
+            .args(args)
+            .status()
+            .expect("git runs");
+        assert!(status.success(), "git {args:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["add", "web/index.ts"]);
+    Some(flow)
+}
+
+#[test]
+fn base_link_tracked_fires_on_a_link_over_tracked_files() {
+    let Some(flow) = linked(&["node_modules", "web"]) else {
+        return;
+    };
+    assert_reports_warning(&flow, "plan/base-link-tracked");
+    assert_eq!(finding_ids(&flow, "plan/base-link-tracked"), vec![1]);
+    let detail = details(&flow, "plan/base-link-tracked").join("\n");
+    assert!(detail.contains("`web`"), "{detail}");
+    assert!(detail.contains("`base_overlays`"), "{detail}");
+    assert!(!detail.contains("node_modules"), "{detail}");
+}
+
+#[test]
+fn base_link_tracked_is_quiet_for_an_untracked_link() {
+    let Some(flow) = linked(&["node_modules"]) else {
+        return;
+    };
+    assert_clean(&flow);
 }
 
 #[test]
@@ -771,7 +952,7 @@ fn check_reports_an_unknown_owner_and_accepts_a_worker_building_check() {
     let stray = swap(
         TASKS,
         "writes_build = false",
-        "writes_build = false, covered_by = \"cargo test\"",
+        "writes_build = false, covered_by = \"cargo nextest run --no-fail-fast\"",
     );
     assert_reports_error(&Flow::with_tasks(&stray), "plan/accept-owner-invalid");
 }
@@ -978,7 +1159,7 @@ rationale = "the caller"
 
 [[milestones]]
 id = "B"
-gates = ["cargo test"]
+gates = ["cargo nextest run --no-fail-fast"]
 elaboration = "upfront"
 defer_reason = ""
 
@@ -1035,7 +1216,7 @@ fn milestone_width_names_a_row_whose_needs_sit_two_milestones_back() {
         "checkpoint = \"C\"",
     );
     let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"between\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo test\"]\nelaboration = \"upfront\"\n\
+                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\n";
     let flow = Flow::with_tasks(&format!("{TASKS}{middle}{third}needs = [1]\n"));
     let (code, report) = flow.run();
@@ -1073,7 +1254,7 @@ fn milestone_width_is_not_raised_for_a_deferred_milestone() {
 /// `TASKS`, then a deferred milestone `B` with no rows, then `LATER` as `C`.
 fn deferred_between(row_needs: &str) -> String {
     let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"later\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo test\"]\nelaboration = \"deferred\"\n\
+                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
                   defer_reason = \"depends on the guard\"\n";
     let third = swap(
         &swap(LATER, "id = \"B\"", "id = \"C\""),
@@ -1118,7 +1299,7 @@ fn milestone_width_moves_a_deferred_target_to_the_next_milestone() {
         "defer_reason = \"depends on the store\"",
     );
     let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"between\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo test\"]\nelaboration = \"upfront\"\n\
+                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\n";
     let third = swap(
         &swap(LATER, "id = \"B\"", "id = \"C\""),
@@ -1232,7 +1413,7 @@ fn milestone_order_counts_after_coupling_and_distant_needs() {
     );
 
     let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"between\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo test\"]\nelaboration = \"upfront\"\n\
+                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\nafter = [\"A\"]\n";
     let third = swap(
         &swap(LATER, "id = \"B\"", "id = \"C\""),
@@ -1295,7 +1476,7 @@ fn milestone_width_is_not_raised_on_a_one_milestone_plan() {
 fn every_defect_is_reported_in_one_run_sorted_by_class() {
     let tasks = swap(
         &swap(TASKS, "outcome = \"the guard holds\"", "outcome = \"\""),
-        "gates = [\"cargo test\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
         "gates = []",
     );
     let plan = swap(PLAN, "tasks = [1]", "tasks = [7]");
@@ -1314,7 +1495,7 @@ fn every_defect_is_reported_in_one_run_sorted_by_class() {
 /// `LATER` with `row_needs` appended to its row.
 fn half_written_between(row_needs: &str) -> String {
     let middle = "\n[[checkpoints]]\nid = \"D\"\nrationale = \"later\"\n\n[[milestones]]\n\
-                  id = \"D\"\ngates = [\"cargo test\"]\nelaboration = \"deferred\"\n\
+                  id = \"D\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
                   defer_reason = \"depends on the guard\"\n\n[[items]]\nid = 3\n\
                   ref = \"half-written\"\ntitle = \"Half written\"\neffort = \"S\"\n\
                   checkpoint = \"D\"\nfiles = [\"src/d.rs\"]\n";
@@ -1797,7 +1978,7 @@ needs = [1]
 }
 
 const MILESTONE_B: &str = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"the reader\"\n\n\
-                           [[milestones]]\nid = \"B\"\ngates = [\"cargo test\"]\n\
+                           [[milestones]]\nid = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\n\
                            elaboration = \"upfront\"\ndefer_reason = \"\"\n";
 
 #[test]
@@ -1853,15 +2034,15 @@ fn a_need_on_a_row_with_no_external_accept_does_not_warn() {
 fn an_external_gate_naming_no_gate_is_an_error() {
     let marked = swap(
         TASKS,
-        "gates = [\"cargo test\"]",
-        "gates = [\"cargo test\"]\nexternal_gates = [\"cargo test\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]\nexternal_gates = [\"cargo nextest run --no-fail-fast\"]",
     );
     assert_clean(&Flow::with_tasks(&marked));
 
     let stray = swap(
         TASKS,
-        "gates = [\"cargo test\"]",
-        "gates = [\"cargo test\"]\nexternal_gates = [\"cargo install --path .\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]\nexternal_gates = [\"cargo install --path .\"]",
     );
     assert_reports_error(&Flow::with_tasks(&stray), "plan/external-gate-unknown");
 }
@@ -1870,25 +2051,25 @@ fn an_external_gate_naming_no_gate_is_an_error() {
 fn gate_meta_unknown_is_an_error_for_a_rerun_or_lock_naming_no_gate() {
     let named = swap(
         TASKS,
-        "gates = [\"cargo test\"]",
-        "gates = [\"cargo test\"]\n\
-         gate_reruns = [{ gate = \"cargo test\", rerun = \"cargo test {ids}\" }]\n\
-         gate_locks = [{ gate = \"cargo test\", lock = \"target/.lock\" }]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]\n\
+         gate_reruns = [{ gate = \"cargo nextest run --no-fail-fast\", rerun = \"cargo test {ids}\" }]\n\
+         gate_locks = [{ gate = \"cargo nextest run --no-fail-fast\", lock = \"target/.lock\" }]",
     );
     assert_clean(&Flow::with_tasks(&named));
 
     let stray_rerun = swap(
         TASKS,
-        "gates = [\"cargo test\"]",
-        "gates = [\"cargo test\"]\n\
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]\n\
          gate_reruns = [{ gate = \"cargo nextest run\", rerun = \"cargo nextest run {ids}\" }]",
     );
     assert_reports_error(&Flow::with_tasks(&stray_rerun), "plan/gate-meta-unknown");
 
     let stray_lock = swap(
         TASKS,
-        "gates = [\"cargo test\"]",
-        "gates = [\"cargo test\"]\n\
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        "gates = [\"cargo nextest run --no-fail-fast\"]\n\
          gate_locks = [{ gate = \"bun test\", lock = \"bun.lock\" }]",
     );
     assert_reports_error(&Flow::with_tasks(&stray_lock), "plan/gate-meta-unknown");
@@ -1896,7 +2077,7 @@ fn gate_meta_unknown_is_an_error_for_a_rerun_or_lock_naming_no_gate() {
 
 const BASELINE_UNPROVED: &str = "plan/baseline-gate-unproved";
 
-/// The base fixture with `cargo test` marked a baseline gate and `proofs` as
+/// The base fixture with `cargo nextest run --no-fail-fast` marked a baseline gate and `proofs` as
 /// its inline `baseline_proofs` array, or none when empty.
 fn baseline_tasks(proofs: &str) -> String {
     let proofs = if proofs.is_empty() {
@@ -1906,13 +2087,15 @@ fn baseline_tasks(proofs: &str) -> String {
     };
     swap(
         TASKS,
-        "gates = [\"cargo test\"]",
-        &format!("gates = [\"cargo test\"]\nbaseline_gates = [\"cargo test\"]{proofs}"),
+        "gates = [\"cargo nextest run --no-fail-fast\"]",
+        &format!(
+            "gates = [\"cargo nextest run --no-fail-fast\"]\nbaseline_gates = [\"cargo nextest run --no-fail-fast\"]{proofs}"
+        ),
     )
 }
 
 const BASELINE_ACCEPT: &str = "\n[[decision]]\nid = \"D2\"\n\
-    decision = \"Accept `cargo test` failing on the unchanged tree.\"\n\
+    decision = \"Accept `cargo nextest run --no-fail-fast` failing on the unchanged tree.\"\n\
     provenance = \"user-confirmed\"\ndoor = \"two-way\"\nbinds = [\"1\"]\n";
 
 #[test]
@@ -1922,10 +2105,11 @@ fn a_baseline_gate_with_no_proof_or_a_failed_one_warns() {
     assert_eq!(finding_ids(&flow, BASELINE_UNPROVED), vec![1]);
 
     assert_clean(&Flow::with_tasks(&baseline_tasks(
-        "{ gate = \"cargo test\", verdict = \"pass\", at = 2026-11-21T10:00:00Z }",
+        "{ gate = \"cargo nextest run --no-fail-fast\", verdict = \"pass\", at = 2026-11-21T10:00:00Z }",
     )));
 
-    let failed = baseline_tasks("{ gate = \"cargo test\", verdict = \"fail\" }");
+    let failed =
+        baseline_tasks("{ gate = \"cargo nextest run --no-fail-fast\", verdict = \"fail\" }");
     assert_reports_warning(&Flow::with_tasks(&failed), BASELINE_UNPROVED);
 
     let deferred = swap(
@@ -1942,7 +2126,8 @@ fn a_baseline_gate_with_no_proof_or_a_failed_one_warns() {
 
 #[test]
 fn a_failed_baseline_proof_stands_once_a_user_decision_accepts_it() {
-    let failed = baseline_tasks("{ gate = \"cargo test\", verdict = \"fail\" }");
+    let failed =
+        baseline_tasks("{ gate = \"cargo nextest run --no-fail-fast\", verdict = \"fail\" }");
     let accepted = format!("{PLAN}{BASELINE_ACCEPT}");
     assert_clean(&Flow::seeded(&failed, &accepted, BRIEF.as_bytes()));
 
@@ -1950,7 +2135,11 @@ fn a_failed_baseline_proof_stands_once_a_user_decision_accepts_it() {
     let flow = Flow::seeded(&failed, &assumed, BRIEF.as_bytes());
     assert_reports_warning(&flow, BASELINE_UNPROVED);
 
-    let other_gate = swap(&accepted, "`cargo test`", "`cargo bench`");
+    let other_gate = swap(
+        &accepted,
+        "`cargo nextest run --no-fail-fast`",
+        "`cargo bench`",
+    );
     let flow = Flow::seeded(&failed, &other_gate, BRIEF.as_bytes());
     assert_reports_warning(&flow, BASELINE_UNPROVED);
 }
@@ -1959,7 +2148,7 @@ fn a_failed_baseline_proof_stands_once_a_user_decision_accepts_it() {
 fn a_null_control_proof_needs_a_milestone_task_with_an_accept() {
     let proof = |task: u32| {
         baseline_tasks(&format!(
-            "{{ gate = \"cargo test\", verdict = \"null-control\", task = {task} }}"
+            "{{ gate = \"cargo nextest run --no-fail-fast\", verdict = \"null-control\", task = {task} }}"
         ))
     };
     assert_clean(&Flow::with_tasks(&proof(1)));

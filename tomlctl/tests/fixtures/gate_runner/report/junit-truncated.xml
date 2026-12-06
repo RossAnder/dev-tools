@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="3" assertions="3" failures="0" skipped="0" time="0.004">
+  <testsuite name="src/math.test.ts" file="src/math.test.ts" tests="3" assertions="3" failures="0" skipped="0" time="0.004" hostname="ci">
+    <testcase name="returns the sum" classname="src/math.test.ts" time="0.001" file="src/math.test.ts" line="4" assertions="1" />
+    <testcase name="keeps the sign" classname="src/math.test.ts" time="0.001" file="src/math.test.ts" line="9" assertions="1" />

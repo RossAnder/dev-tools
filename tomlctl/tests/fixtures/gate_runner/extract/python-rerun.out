@@ -1,0 +1,26 @@
+SUMMARY: =============== 1 failed, 2 passed, 2 rerun in 0.31s ===============
+PASSED_ANY: yes
+FAILED_COUNT: 1
+FAILED_IDS: tests/test_net.py::test_down 
+FLAKY_MARKERS: 1
+--- tail ---
+collected 3 items
+
+tests/test_net.py R.R.F                                                  [100%]
+
+=================================== FAILURES ===================================
+_________________________________ test_down ____________________________________
+
+    def test_down():
+>       raise ConnectionError("refused")
+E       ConnectionError: refused
+
+tests/test_net.py:9: ConnectionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_net.py::test_up
+PASSED tests/test_net.py::test_flaky_fetch
+RERUN tests/test_net.py::test_flaky_fetch
+RERUN tests/test_net.py::test_down
+FAILED tests/test_net.py::test_down - ConnectionError: refused
+=============== 1 failed, 2 passed, 2 rerun in 0.31s ===============

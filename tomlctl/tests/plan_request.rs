@@ -643,6 +643,109 @@ fn writes_a_grant_is_refused_once_the_staged_file_is_gone() {
     assert_eq!(list(&root)[0]["writes"][0]["ruling"], "open");
 }
 
+const DECLARED_CONFIGS: [&str; 3] = [
+    ".claude/ui-capture.toml",
+    ".claude/generated.toml",
+    ".claude/gates.toml",
+];
+
+fn config_row() -> Row {
+    Row {
+        detail: "Declare `.claude/ui-capture.toml`, `.claude/generated.toml` and \
+                 `.claude/gates.toml`.",
+        ..row(1, &[], &["src/one.ts"])
+    }
+}
+
+/// The `<hex>  <basename>\n` text a sidecar over `bytes` at `path` holds.
+fn sidecar_text(path: &str, bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let hex: String = Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let name = Path::new(path).file_name().unwrap().to_string_lossy();
+    format!("{hex}  {name}\n")
+}
+
+#[test]
+fn writes_declared_config_with_a_sidecar_is_granted_and_its_sidecar_refreshed() {
+    let (_dir, root) = flow(&[config_row()], &[1]);
+    let mut writes = Vec::new();
+    for (n, path) in DECLARED_CONFIGS.iter().enumerate() {
+        fs::write(root.join(path), "old = 1\n").unwrap();
+        fs::write(root.join(format!("{path}.sha256")), "stale  x\n").unwrap();
+        writes.push((*path, stage(&root, &format!("c{n}.toml"), CAPTURE_TEXT)));
+    }
+    let pairs: Vec<(&str, &str)> = writes.iter().map(|(p, f)| (*p, f.as_str())).collect();
+    let out = stdout_json(&add_writes(&root, 1, &pairs).success());
+    for n in 1..=3 {
+        assert_eq!(item(&out, &format!("w{n}"))["ruling"], "open", "{out}");
+    }
+    let id = out["id"].as_str().unwrap().to_string();
+
+    let rows: Vec<Value> = (1..=3)
+        .map(|n| grant(&format!("w{n}"), "the task declares it"))
+        .collect();
+    let ruled = stdout_json(&rule(&root, &id, &rows).success());
+
+    assert_eq!(ruled["status"], "ruled", "{ruled}");
+    for path in DECLARED_CONFIGS {
+        assert_eq!(fs::read_to_string(root.join(path)).unwrap(), CAPTURE_TEXT);
+        assert_eq!(
+            fs::read_to_string(root.join(format!("{path}.sha256"))).unwrap(),
+            sidecar_text(path, CAPTURE_TEXT.as_bytes()),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn writes_declared_config_without_a_sidecar_gains_none() {
+    let (_dir, root) = flow(&[config_row()], &[1]);
+    let from = stage(&root, "gates.toml", CAPTURE_TEXT);
+    let out = stdout_json(&add_writes(&root, 1, &[(".claude/gates.toml", &from)]).success());
+    let id = out["id"].as_str().unwrap().to_string();
+
+    rule(&root, &id, &[grant("w1", "the task declares it")]).success();
+
+    assert_eq!(
+        fs::read_to_string(root.join(".claude/gates.toml")).unwrap(),
+        CAPTURE_TEXT
+    );
+    assert!(!root.join(".claude/gates.toml.sha256").exists());
+}
+
+#[test]
+fn writes_declared_config_leaves_every_other_sidecar_carrying_target_refused() {
+    let (_dir, root) = flow(&[config_row()], &[1]);
+    let from = stage(&root, "staged.toml", "x = 1\n");
+    let ledger = ".claude/review-v2/scope.toml";
+    fs::create_dir_all(root.join(".claude/review-v2")).unwrap();
+    fs::write(root.join(ledger), "").unwrap();
+    fs::write(root.join(format!("{ledger}.sha256")), "").unwrap();
+    fs::write(root.join(".claude/gates.toml"), "").unwrap();
+    fs::write(root.join(".claude/gates.toml.sha256"), "").unwrap();
+
+    let cases: [&str; 4] = [
+        ledger,
+        ".claude/gates.toml.sha256",
+        ".claude/flows/request-flow/tasks.toml",
+        ".claude/backlog.toml",
+    ];
+    let writes: Vec<(&str, &str)> = cases.iter().map(|p| (*p, from.as_str())).collect();
+    let out = stdout_json(&add_writes(&root, 1, &writes).success());
+
+    assert_eq!(out["status"], "ruled", "{out}");
+    for (index, path) in cases.iter().enumerate() {
+        let entry = item(&out, &format!("w{}", index + 1));
+        assert_eq!(entry["ruling"], "denied", "{path}: {out}");
+        let text = entry["reason"].as_str().unwrap();
+        assert!(text.contains("only tomlctl"), "{path}: {text}");
+    }
+    assert_eq!(fs::read_to_string(root.join(ledger)).unwrap(), "");
+}
+
 #[test]
 fn writes_the_store_reads_schema_version_8_after_a_writes_item() {
     let (_dir, root) = flow(&[ui_row()], &[1]);

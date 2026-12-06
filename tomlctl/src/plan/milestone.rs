@@ -152,6 +152,41 @@ fn base_paths(flag: &str, raw: &[String]) -> Result<Vec<String>> {
     Ok(raw.to_vec())
 }
 
+/// Refuses a `--base-link` path with tracked files under it in the repository
+/// the verb runs in: a checkout of the revision already holds that path, so the
+/// link could never be made. Outside a git work tree nothing is checked.
+fn check_links_untracked(links: &[String]) -> Result<()> {
+    if links.is_empty() {
+        return Ok(());
+    }
+    let root = crate::io::repo_or_cwd_root()?;
+    for link in links {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&root)
+            .args(["--literal-pathspecs", "ls-files", "-z", "--", link.trim()])
+            .output();
+        let Ok(out) = out else {
+            return Ok(());
+        };
+        if !out.status.success() {
+            return Ok(());
+        }
+        if !out.stdout.is_empty() {
+            return Err(refuse(format!(
+                "`--base-link {link}` has tracked files under it, so a base tree's checkout \
+                 already holds it and the link can never be made: pass `--base-overlay {link}` \
+                 to take in its ignored files instead"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn base_cleanup_value(raw: Option<&str>) -> Option<String> {
+    raw.map(|text| text.trim().to_string())
+}
+
 /// The stored rerun templates for `pairs`, at most one for each of `gates`.
 fn gate_reruns_for(
     id: &str,
@@ -463,6 +498,9 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     )?;
     let base_links = base_paths("--base-link", &args.base_link)?;
     let base_copies = base_paths("--base-copy", &args.base_copy)?;
+    let base_overlays = base_paths("--base-overlay", &args.base_overlay)?;
+    let base_cleanup = base_cleanup_value(args.base_cleanup.as_deref()).unwrap_or_default();
+    check_links_untracked(&base_links)?;
     let baseline_gates = baseline_gates_for(&id, &args.baseline_gate, &gates)?;
     let ui = parse_ui(args.ui.as_deref())?;
     check_ui_names("--ui-state", &args.ui_state)?;
@@ -513,6 +551,8 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             gate_locks: gate_locks.clone(),
             base_links: base_links.clone(),
             base_copies: base_copies.clone(),
+            base_overlays: base_overlays.clone(),
+            base_cleanup: base_cleanup.clone(),
         });
         if store.audit {
             store.changes.push(change(
@@ -540,6 +580,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         && args.gate_lock.is_empty()
         && args.base_link.is_empty()
         && args.base_copy.is_empty()
+        && args.base_overlay.is_empty()
+        && args.base_cleanup.is_none()
         && args.baseline_gate.is_empty()
         && args.baseline_proof.is_empty()
         && args.ui.is_none()
@@ -554,7 +596,7 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         return Err(refuse(
             "nothing to update: pass `--goal`, `--gate`, `--external-gate`, `--clear-gate`, \
              `--gate-probe`, `--gate-rerun`, `--gate-lock`, `--base-link`, `--base-copy`, \
-             `--baseline-gate`, `--baseline-proof`, `--ui`, \
+             `--base-overlay`, `--base-cleanup`, `--baseline-gate`, `--baseline-proof`, `--ui`, \
              `--ui-state`, `--ui-control`, `--clear-ui`, `--after`, `--clear-after`, \
              `--defer` or `--elaborated`"
                 .to_string(),
@@ -580,6 +622,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
     let gate_locks = parse_gate_pairs("--gate-lock", "path", &args.gate_lock)?;
     let base_links = base_paths("--base-link", &args.base_link)?;
     let base_copies = base_paths("--base-copy", &args.base_copy)?;
+    let base_overlays = base_paths("--base-overlay", &args.base_overlay)?;
+    check_links_untracked(&base_links)?;
     if args.clear_gate && !args.gate.is_empty() {
         return Err(refuse(
             "`--clear-gate` and `--gate` set the gate list two different ways".to_string(),
@@ -621,6 +665,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         gate_locks: (!gate_locks.is_empty()).then_some(gate_locks),
         base_links: (!base_links.is_empty()).then_some(base_links),
         base_copies: (!base_copies.is_empty()).then_some(base_copies),
+        base_overlays: (!base_overlays.is_empty()).then_some(base_overlays),
+        base_cleanup: base_cleanup_value(args.base_cleanup.as_deref()),
         baseline_gates: (!args.baseline_gate.is_empty()).then(|| args.baseline_gate.clone()),
         baseline_proofs,
         ui,
@@ -703,6 +749,9 @@ struct MilestonePatch {
     gate_locks: Option<Vec<(String, String)>>,
     base_links: Option<Vec<String>>,
     base_copies: Option<Vec<String>>,
+    base_overlays: Option<Vec<String>>,
+    /// `Some("")` clears the stored command.
+    base_cleanup: Option<String>,
     /// The baseline gates replacing the whole list, each checked against the
     /// gates the patch leaves. `None` with `gates` set keeps only the baseline
     /// gates still a gate.
@@ -774,6 +823,8 @@ fn patch_milestone(
                 gate_locks: Vec::new(),
                 base_links: Vec::new(),
                 base_copies: Vec::new(),
+                base_overlays: Vec::new(),
+                base_cleanup: String::new(),
             });
             store.milestones.len() - 1
         }
@@ -883,6 +934,18 @@ fn patch_milestone(
             json!(old).to_string(),
             json!(copies).to_string(),
         ));
+    }
+    if let Some(overlays) = &patch.base_overlays {
+        let old = std::mem::replace(&mut spec.base_overlays, overlays.clone());
+        changes.push((
+            "base_overlays",
+            json!(old).to_string(),
+            json!(overlays).to_string(),
+        ));
+    }
+    if let Some(cleanup) = &patch.base_cleanup {
+        let old = std::mem::replace(&mut spec.base_cleanup, cleanup.clone());
+        changes.push(("base_cleanup", old, cleanup.clone()));
     }
     let baseline = match (&patch.baseline_gates, &patch.gates) {
         (Some(named), _) => Some(baseline_gates_for(id, named, &spec.gates)?),

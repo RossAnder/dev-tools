@@ -3,13 +3,16 @@
 The `gate` group: the machinery a gate run stands on, shared by the orchestrator and the
 `verification` agent. It takes no `--slug` and reads or writes no flow store, so a v1 carrier can
 call it as well as a v2 one. Each leaf prints one JSON object, which the global output options
-shape like any other. Which step of a run calls which leaf is owned by the
+shape like any other, save `gate extract` and `gate rerun`, which print text lines and refuse the
+shaping options. Which step of a run calls which leaf is owned by the
 [`implement-v2-engine`](../../implement-v2-engine/SKILL.md) skill.
 
 ## Contents
 
 - [`gate run`](#gate-run)
 - [`gate reap`](#gate-reap)
+- [`gate extract`](#gate-extract)
+- [`gate rerun`](#gate-rerun)
 - [`gate base add`](#gate-base-add)
 - [`gate base remove`](#gate-base-remove)
 
@@ -100,56 +103,149 @@ and reported. It removes no file it was not given.
 
 Exit 0 when no survivor remains, 1 otherwise, after the report.
 
-## `gate base add`
+## `gate extract`
 
-Builds the base tree a base rerun runs in: a detached worktree of a revision, with the main tree's
-dependency directories linked in rather than installed, and the files the gate list names copied in.
+Reads a gate command's log with the runner module and prints what the `verification` agent's
+`extract.sh` printed for it, byte for byte. It runs no command.
 
 ```bash
-tomlctl gate base add --at <dir> [--rev <rev>] [--link <path>]... [--copy <path>]...
+tomlctl gate extract --log <path> [--runner <id>]
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--at` | path | Where the tree goes. A relative path is taken from the repo root. It must not exist, or be an empty directory. | required |
+| `--log` | path | The command's log. A relative path is taken from the current directory. A missing log is created empty, as `extract.sh` did. | required |
+| `--runner` | runner id | The runner whose format the log is in, one of `nextest`, `libtest`, `vitest`, `jest`, `bun`, `pytest`, `vstest` or `mtp`: only that runner family's lines are read. An id no family owns reads as none given. | every format, plus the Playwright and Go lines |
+
+It prints these lines, then the log's last 20 lines as they are, with no newline added after a last
+line that has none:
+
+```text
+SUMMARY: <the summary pieces joined with "; ", or none>
+PASSED_ANY: <yes or no>
+FAILED_COUNT: <n>
+FAILED_IDS: <the first 20 failed ids, each followed by one space>
+FLAKY_MARKERS: <the count of lines that mark a flaky run or a rerun>
+--- tail ---
+```
+
+`PASSED_ANY` is `yes` when the summary counts at least one passed test. It writes the failed ids to
+`<log>.ids` and the passed ids to `<log>.passed`, one per line, unique and sorted in byte order, the
+order `LC_ALL=C sort -u` gives. A file with no ids is written empty. Exit 0.
+
+## `gate rerun`
+
+Fills a rerun template with a run's failed ids and prints the command. It runs no command.
+
+```bash
+tomlctl gate rerun --form <template> --ids-file <path>
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--form` | text | The rerun template: the command with any of the placeholders below. It is not `--template`, which is the global output option. | required |
+| `--ids-file` | path | A file of ids, one per line, such as the `<log>.ids` that `gate extract` writes. A relative path is taken from the current directory; blank lines are skipped and a trailing carriage return dropped. | required |
+
+| Placeholder | Filled with |
+|---|---|
+| `{ids}` | Each id in single quotes, space-separated. |
+| `{ids_regex}` | One single-quoted alternation of the ids, each with its ` > ` separators turned to single spaces and every regex metacharacter backslash-escaped. |
+| `{ids_each:<flag>}` | `<flag> '<id>'` for each id, space-separated. |
+| `{ids_methods}` | Each id's method, less a .NET theory's argument list, single-quoted, space-separated, each named once. |
+| `{ids_filter:<property>}` | One single-quoted VSTest filter, `<property>=<method>` per method joined with `\|`, its operator characters escaped and a comma written `%2C`. |
+
+Any other `{…}` is kept as written. It prints the filled command on one line and exits 0. It exits 1
+with a message on stderr, printing nothing, when the file holds no id or an id holds a `'`, which the
+single quotes cannot carry: the command is then rerun whole, never narrowly.
+
+## `gate base add`
+
+Builds the base tree a base rerun runs in: a detached worktree of a revision, with the main tree's
+dependency directories linked in rather than installed, the files the gate list names copied in,
+and the ignored files of folders the checkout already holds overlaid.
+
+```bash
+tomlctl gate base add [--at <dir>] [--rev <rev>] [--link <path>]... [--copy <path>]... [--overlay <path>]... [--fresh] [--dry-run]
+tomlctl gate base add [--name <name>] [--rev <rev>] [--link <path>]... [--copy <path>]... [--overlay <path>]... [--fresh]
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--at` | path | Where the tree goes. A relative path is taken from the repo root. It must not exist, or be an empty directory. | the default root |
+| `--name` | name | The tree's name under the default root: one path segment of letters, digits, `-`, `_` and `.`. Refused with `--at`. | `base` |
 | `--rev` | revision | The commit to check out. | `HEAD` |
-| `--link` | repo-relative path, repeatable | A directory of the main tree, such as `node_modules`, linked at the same path inside the tree: a directory junction on Windows, a symlink elsewhere. | none |
+| `--link` | repo-relative path, repeatable | A directory of the main tree, such as `node_modules`, that the revision does not hold, linked at the same path inside the tree: a directory junction on Windows, a symlink elsewhere. | none |
 | `--copy` | repo-relative path, repeatable | A file of the main tree, such as `.env`, copied to the same path inside the tree. | none |
+| `--overlay` | repo-relative path, repeatable | A directory the revision holds, such as `samples`, whose files git ignores in the main tree are brought in: each wholly ignored directory linked like a `--link`, each other ignored file copied. A file that is untracked and not ignored is never taken. | none |
+| `--fresh` | flag | Remove a tree already at the path, as `gate base remove` would, and create it again. | off |
+| `--dry-run` | flag | Run only the pre-flight below and print what would be made; nothing is created. | off |
+
+**Where the tree goes.** With no `--at`, the tree is `<cache>/tomlctl/base/<h>/<name>`, where
+`<cache>` is `$XDG_CACHE_HOME`, else `$HOME/.cache`, and `%LOCALAPPDATA%` on Windows (a relative value
+is ignored), and `<h>` is the first 16 hex digits of the sha256 of the main root's canonical path,
+so each repository has its own. It sits outside the repository, so node and cargo walking up from
+the tree never find the main tree's `node_modules` or workspace. A tree already at that path is
+reused: its links are removed, its tracked changes discarded (`git reset --hard`), its untracked
+files that git does not ignore removed (`git clean -f -d`), it is moved to the revision detached,
+and its links, copies and overlays are made again. What git ignores stays, build output above all,
+so a build there is incremental. A directory at that path that is no worktree of this repository is
+refused, naming `--fresh`. One run uses a repository's default tree at a time. With `--at`, nothing
+is reused and an occupied path is refused, naming `gate base remove`.
+
+**Pre-flight.** Before `git worktree add`, every declaration is checked against the main tree and
+against the revision with one `git cat-file --batch-check`, so a refusal leaves nothing behind. A
+`--link` whose path the revision holds is refused, naming `--overlay`; an `--overlay` whose path
+the revision lacks is refused, naming `--link`, and one naming a file there is refused. An overlay
+lists its files with `git ls-files -z --others --ignored --exclude-standard --directory` in the
+main tree; a listed directory that `git check-ignore` does not itself ignore is dropped, since its
+ignored contents are listed one by one, and a listed path the revision holds is refused. A
+`--link` naming a file and a `--copy` naming a directory are refused too, and a path that is
+absolute or holds `..` is refused before anything else. A `--link`, `--copy` or `--overlay` path
+the main tree lacks is reported under `missing`, not an error. A failure once a new tree exists
+removes it; a failure in a reused tree leaves it, and `--fresh` recreates it.
 
 The checkout runs `git -c core.autocrlf=false -c core.longpaths=true worktree add --detach`, so
 files keep the line endings they are committed with whatever the system config says, and a tracked
-path past 260 characters checks out on Windows. Nothing walks the main tree's ignored paths and
-nothing is installed: a base test run uses the main tree's dependencies, so a milestone that changed
-them can pass or fail differently there than after a clean install.
-
-A `--link` or `--copy` path the main tree lacks is reported under `missing`, not an error. A path
-that is absolute or holds `..` is refused, as is a `--link` naming a file, a `--copy` naming a
-directory, and a `--link` whose path the checkout already holds. A refusal after the checkout leaves
-the tree in place; `gate base remove` takes it away.
+path past 260 characters checks out on Windows; a reuse runs its git steps with the same two
+settings. No file symbolic link is made: directories are linked, files are copied. Nothing is
+installed: a base test run uses the main tree's dependencies, so a milestone that changed them can
+pass or fail differently there than after a clean install.
 
 ```json
-{"at":"C:/work/base","rev":"3f1c…","linked":["node_modules"],"copied":[".env"],"missing":[]}
+{"at":"C:/work/base","rev":"3f1c…","reused":false,"linked":["node_modules"],"overlaid":["samples/a/build/","samples/a/run.log"],"copied":[".env"],"missing":[]}
 ```
 
 | Key | Meaning |
 |---|---|
-| `at` | The tree's absolute path, with forward slashes. |
+| `at` | The tree's absolute path, with forward slashes; the path `gate base remove --at` takes. |
 | `rev` | The full sha checked out. |
+| `reused` | `true` when an existing default tree was moved to the revision, `false` when the tree was created. |
 | `linked` | Each `--link` made, as given. |
+| `overlaid` | Each path an `--overlay` brought in, repo-relative: a linked directory ends in `/`, a copied file does not. |
 | `copied` | Each `--copy` made, as given. |
-| `missing` | Each `--link` or `--copy` path the main tree lacks. |
+| `missing` | Each `--link`, `--copy` or `--overlay` path the main tree lacks. |
+
+`--dry-run` prints `linked`, `overlaid`, `copied` and `missing` as above, as they would be, and
+`refused`, one `{arg, path, reason}` row per refusal, `arg` being `link`, `copy` or `overlay`. It
+exits 0 when `refused` is empty and 1 otherwise, so it can stand as a gate probe.
+
+```json
+{"linked":[],"overlaid":[],"copied":[],"missing":[],"refused":[{"arg":"link","path":"samples","reason":"`--link samples` is already a path of the checkout at 3f1c…; bring its ignored files in with `--overlay samples`"}]}
+```
 
 ## `gate base remove`
 
 Takes a base tree away and never touches what its links point at.
 
 ```bash
-tomlctl gate base remove --at <dir>
+tomlctl gate base remove [--at <dir>]
+tomlctl gate base remove [--name <name>]
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--at` | path | The tree to remove. A relative path is taken from the repo root. | required |
+| `--at` | path | The tree to remove. A relative path is taken from the repo root. | the default root |
+| `--name` | name | The tree's name under the default root, resolved as `gate base add` resolves it, so a default tree can be removed without its path having been kept. Refused with `--at`. | `base` |
 
 It records nothing from `add`: it walks `<dir>` without following links and removes every symlink or
 junction it meets as a link, so a link `add` did not make goes too. It then runs

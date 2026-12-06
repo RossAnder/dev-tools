@@ -1,150 +1,180 @@
 //! `gate base add` and `gate base remove`: the base tree a base rerun checks
-//! out, built from git and links alone. Nothing here walks the main tree's
-//! ignored paths or installs anything, and `remove` learns the links from the
-//! tree itself, so it needs no record of what `add` made.
+//! out, built from git, links and copies. Every declared path is checked
+//! against the revision before the worktree exists, so a refusal leaves
+//! nothing behind. `remove` learns the links from the tree itself, so it
+//! needs no record of what `add` made.
 
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 use anyhow::{Context, Result};
-use serde_json::json;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 
 use crate::cli::{GateBaseAddArgs, GateBaseRemoveArgs};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
+use crate::invocation::ExitWith;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 
+const DEFAULT_NAME: &str = "base";
+
+/// What `add` would make, as the pre-flight found it. An `overlaid` entry
+/// ending in `/` is a wholly ignored directory, linked; any other is a file,
+/// copied.
+#[derive(Default)]
+struct Provision {
+    linked: Vec<String>,
+    overlaid: Vec<String>,
+    copied: Vec<String>,
+    missing: Vec<String>,
+    refused: Vec<Refusal>,
+}
+
+struct Refusal {
+    arg: &'static str,
+    path: String,
+    reason: String,
+}
+
 pub(super) fn add(args: GateBaseAddArgs) -> Result<()> {
     let root = main_root()?;
-    let at = resolve_at(&root, &args.at);
-    let links = args
-        .link
-        .iter()
-        .map(|p| repo_relative(p, "link"))
-        .collect::<Result<Vec<_>>>()?;
-    let copies = args
-        .copy
-        .iter()
-        .map(|p| repo_relative(p, "copy"))
-        .collect::<Result<Vec<_>>>()?;
-    refuse_occupied(&at)?;
-
+    let links = repo_relatives(&args.link, "link")?;
+    let copies = repo_relatives(&args.copy, "copy")?;
+    let overlays = repo_relatives(&args.overlay, "overlay")?;
+    let target = match &args.at {
+        Some(at) => Some(resolve_at(&root, at)),
+        None if args.dry_run => None,
+        None => Some(default_tree(&root, args.name.as_deref())?),
+    };
     let rev = resolve_rev(&root, &args.rev)?;
-    let out = git(
-        &root,
-        &[
-            "-c",
-            "core.autocrlf=false",
-            "-c",
-            "core.longpaths=true",
-            "worktree",
-            "add",
-            "--detach",
-        ],
-        &[at.as_os_str(), OsStr::new(&rev)],
-    )?;
-    if !out.status.success() {
-        return Err(git_failed("git worktree add", &out));
+    let plan = preflight(&root, &rev, &links, &copies, &overlays)?;
+
+    if args.dry_run {
+        let refused = !plan.refused.is_empty();
+        print_json_compact(&json!({
+            "linked": plan.linked,
+            "overlaid": plan.overlaid,
+            "copied": plan.copied,
+            "missing": plan.missing,
+            "refused": refusals_json(&plan.refused),
+        }))?;
+        return if refused {
+            Err(ExitWith(1).into())
+        } else {
+            Ok(())
+        };
+    }
+    if let Some(first) = plan.refused.first() {
+        let all: Vec<&str> = plan.refused.iter().map(|r| r.reason.as_str()).collect();
+        return Err(tagged_arg_err(
+            ErrorKind::Validation,
+            first.arg,
+            all.join("; "),
+        ));
     }
 
-    let mut linked = Vec::new();
-    let mut copied = Vec::new();
-    let mut missing = Vec::new();
-    for rel in links {
-        let src = under(&root, &rel);
-        if !src.exists() {
-            missing.push(rel);
-            continue;
-        }
-        if !src.is_dir() {
-            return Err(tagged_arg_err(
-                ErrorKind::Validation,
-                "link",
-                format!("`--link {rel}` names a file of the main tree; copy it with `--copy`"),
-            ));
-        }
-        let dst = under(&at, &rel);
-        if fs::symlink_metadata(&dst).is_ok() {
-            return Err(tagged_arg_err(
-                ErrorKind::Validation,
-                "link",
-                format!(
-                    "`--link {rel}` is already a path of the checkout at {}",
-                    shown(&at)
-                ),
-            ));
-        }
-        ensure_parent(&dst)?;
-        link_dir(&src, &dst)?;
-        linked.push(rel);
+    let at = target.expect("a tree path is resolved for every run but a dry run");
+    if args.fresh && fs::symlink_metadata(&at).is_ok() {
+        remove_tree(&root, &at)?;
     }
-    for rel in copies {
-        let src = under(&root, &rel);
-        if !src.exists() {
-            missing.push(rel);
-            continue;
+    let reused = args.at.is_none() && fs::symlink_metadata(&at).is_ok() && !is_empty_dir(&at)?;
+    if reused {
+        reuse(&root, &at, &rev)?;
+        provision(&root, &at, &plan, true)?;
+    } else {
+        refuse_occupied(&at)?;
+        create(&root, &at, &rev)?;
+        if let Err(err) = provision(&root, &at, &plan, false) {
+            // The tree was made by this call, so nothing outside it is lost.
+            let _ = remove_tree(&root, &at);
+            return Err(err);
         }
-        if !src.is_file() {
-            return Err(tagged_arg_err(
-                ErrorKind::Validation,
-                "copy",
-                format!("`--copy {rel}` names a directory of the main tree; link it with `--link`"),
-            ));
-        }
-        let dst = under(&at, &rel);
-        ensure_parent(&dst)?;
-        fs::copy(&src, &dst)
-            .with_context(|| format!("copying {} to {}", src.display(), dst.display()))?;
-        copied.push(rel);
     }
     print_json_compact(&json!({
         "at": shown(&at),
         "rev": rev,
-        "linked": linked,
-        "copied": copied,
-        "missing": missing,
+        "reused": reused,
+        "linked": plan.linked,
+        "overlaid": plan.overlaid,
+        "copied": plan.copied,
+        "missing": plan.missing,
     }))
 }
 
 pub(super) fn remove(args: GateBaseRemoveArgs) -> Result<()> {
     let root = main_root()?;
-    let at = resolve_at(&root, &args.at);
-    let existed = fs::symlink_metadata(&at).is_ok();
-    let mut git_said = String::new();
-    if existed {
-        refuse_main_tree(&root, &at)?;
-        unlink_all(&at)?;
-        if at.exists() {
-            let out = git(
-                &root,
-                &["-c", "core.longpaths=true", "worktree", "remove", "--force"],
-                &[at.as_os_str()],
-            )?;
-            // A directory git never registered, or a half-made one, is
-            // still removed below; git's words only explain a failure there.
-            if !out.status.success() {
-                git_said = String::from_utf8_lossy(&out.stderr).trim().to_string();
-            }
-        }
-    }
-    if fs::symlink_metadata(&at).is_ok() {
-        fs::remove_dir_all(&at).with_context(|| {
-            let mut what = format!("removing {}", at.display());
-            if !git_said.is_empty() {
-                what.push_str(&format!(" (git worktree remove said: {git_said})"));
-            }
-            what
-        })?;
-    }
-    // After the directory is gone, so prune also drops a registration git
-    // could not remove itself.
-    let out = git(&root, &["worktree", "prune"], &[])?;
-    if !out.status.success() {
-        return Err(git_failed("git worktree prune", &out));
-    }
+    let at = match &args.at {
+        Some(at) => resolve_at(&root, at),
+        None => default_tree(&root, args.name.as_deref())?,
+    };
+    let existed = remove_tree(&root, &at)?;
     print_json_compact(&json!({ "at": shown(&at), "removed": existed }))
+}
+
+/// The directory default base trees go under:
+/// `<cache>/tomlctl/base/<h>`, `<h>` the first 16 hex digits of the sha256
+/// of the main root's canonical path, so each repository has its own.
+pub(crate) fn default_base_root(root: &Path) -> Result<PathBuf> {
+    let cache = user_cache_dir().ok_or_else(|| {
+        tagged_err(
+            ErrorKind::Validation,
+            None,
+            if cfg!(windows) {
+                "no user cache directory: LOCALAPPDATA is unset; pass `--at`".to_string()
+            } else {
+                "no user cache directory: neither XDG_CACHE_HOME nor HOME is set; pass `--at`"
+                    .to_string()
+            },
+        )
+    })?;
+    let canonical = root
+        .canonicalize()
+        .with_context(|| format!("resolving {}", root.display()))?;
+    let canonical = crate::strip_verbatim_drive(canonical);
+    let digest = Sha256::digest(canonical.to_string_lossy().as_bytes());
+    let hex: String = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+    Ok(cache.join("tomlctl").join("base").join(hex))
+}
+
+/// `$XDG_CACHE_HOME`, else `$HOME/.cache`; `%LOCALAPPDATA%` on Windows. A
+/// relative value is ignored, as the XDG spec says.
+fn user_cache_dir() -> Option<PathBuf> {
+    let absolute = |name: &str| {
+        std::env::var_os(name)
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    if cfg!(windows) {
+        absolute("LOCALAPPDATA")
+    } else {
+        absolute("XDG_CACHE_HOME").or_else(|| absolute("HOME").map(|home| home.join(".cache")))
+    }
+}
+
+fn default_tree(root: &Path, name: Option<&str>) -> Result<PathBuf> {
+    let name = name.unwrap_or(DEFAULT_NAME);
+    let valid = !name.is_empty()
+        && name != "."
+        && name != ".."
+        && name.len() <= 64
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+    if !valid {
+        return Err(tagged_arg_err(
+            ErrorKind::Validation,
+            "name",
+            format!(
+                "`--name {name}` must be one path segment of letters, digits, `-`, `_` and `.`"
+            ),
+        ));
+    }
+    Ok(default_base_root(root)?.join(name))
 }
 
 /// The repo root in the form git and `mklink` take, without the `\\?\`
@@ -165,6 +195,7 @@ pub(super) fn resolve_at(root: &Path, at: &Path) -> PathBuf {
 /// `rel` under `base`, one component at a time, so no `/` reaches `mklink`.
 fn under(base: &Path, rel: &str) -> PathBuf {
     rel.split('/')
+        .filter(|part| !part.is_empty())
         .fold(base.to_path_buf(), |path, part| path.join(part))
 }
 
@@ -172,8 +203,12 @@ pub(super) fn shown(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-/// A `--link` or `--copy` path, which names the same place in the main tree
-/// and in the base tree, so it may not leave either.
+fn repo_relatives(raws: &[String], arg: &'static str) -> Result<Vec<String>> {
+    raws.iter().map(|raw| repo_relative(raw, arg)).collect()
+}
+
+/// A `--link`, `--copy` or `--overlay` path, which names the same place in
+/// the main tree and in the base tree, so it may not leave either.
 fn repo_relative(raw: &str, arg: &'static str) -> Result<String> {
     let path = Path::new(raw);
     let mut parts = Vec::new();
@@ -200,16 +235,382 @@ fn repo_relative(raw: &str, arg: &'static str) -> Result<String> {
     Ok(parts.join("/"))
 }
 
-fn refuse_occupied(at: &Path) -> Result<()> {
-    let Ok(meta) = fs::symlink_metadata(at) else {
-        return Ok(());
+/// Checks every declaration against the main tree and the revision, and
+/// lists each overlay's ignored files, without creating anything.
+fn preflight(
+    root: &Path,
+    rev: &str,
+    links: &[String],
+    copies: &[String],
+    overlays: &[String],
+) -> Result<Provision> {
+    let mut plan = Provision::default();
+    let short = &rev[..rev.len().min(12)];
+    let asked: Vec<String> = links.iter().chain(overlays).cloned().collect();
+    let kinds = rev_kinds(root, rev, &asked)?;
+    let (link_kinds, overlay_kinds) = kinds.split_at(links.len());
+
+    for (rel, kind) in links.iter().zip(link_kinds) {
+        let src = under(root, rel);
+        if !src.exists() {
+            plan.missing.push(rel.clone());
+        } else if !src.is_dir() {
+            plan.refused.push(Refusal {
+                arg: "link",
+                path: rel.clone(),
+                reason: format!(
+                    "`--link {rel}` names a file of the main tree; copy it with `--copy`"
+                ),
+            });
+        } else if kind.is_some() {
+            plan.refused.push(Refusal {
+                arg: "link",
+                path: rel.clone(),
+                reason: format!(
+                    "`--link {rel}` is already a path of the checkout at {short}; bring its ignored files in with `--overlay {rel}`"
+                ),
+            });
+        } else {
+            plan.linked.push(rel.clone());
+        }
+    }
+    for rel in copies {
+        let src = under(root, rel);
+        if !src.exists() {
+            plan.missing.push(rel.clone());
+        } else if !src.is_file() {
+            plan.refused.push(Refusal {
+                arg: "copy",
+                path: rel.clone(),
+                reason: format!(
+                    "`--copy {rel}` names a directory of the main tree; link it with `--link`"
+                ),
+            });
+        } else {
+            plan.copied.push(rel.clone());
+        }
+    }
+
+    let mut entries = Vec::new();
+    for (rel, kind) in overlays.iter().zip(overlay_kinds) {
+        let refuse = |reason: String| Refusal {
+            arg: "overlay",
+            path: rel.clone(),
+            reason,
+        };
+        match kind.as_deref() {
+            None => plan.refused.push(refuse(format!(
+                "`--overlay {rel}` is no path of the checkout at {short}; link it with `--link {rel}`"
+            ))),
+            Some("tree") => {
+                let src = under(root, rel);
+                if !src.exists() {
+                    plan.missing.push(rel.clone());
+                } else if !src.is_dir() {
+                    plan.refused.push(refuse(format!(
+                        "`--overlay {rel}` names a file of the main tree; copy it with `--copy`"
+                    )));
+                } else {
+                    for entry in ignored_under(root, rel)? {
+                        entries.push((rel.clone(), entry));
+                    }
+                }
+            }
+            Some(_) => plan.refused.push(refuse(format!(
+                "`--overlay {rel}` names a file of the checkout at {short}; an overlay takes a directory"
+            ))),
+        }
+    }
+    let entry_paths: Vec<String> = entries
+        .iter()
+        .map(|(_, e)| e.trim_end_matches('/').to_string())
+        .collect();
+    let entry_kinds = rev_kinds(root, rev, &entry_paths)?;
+    let mut seen = HashSet::new();
+    for ((rel, entry), kind) in entries.into_iter().zip(entry_kinds) {
+        if kind.is_some() {
+            plan.refused.push(Refusal {
+                arg: "overlay",
+                path: rel.clone(),
+                reason: format!(
+                    "`--overlay {rel}` lists `{entry}`, ignored in the main tree but a path of the checkout at {short}"
+                ),
+            });
+        } else if seen.insert(entry.clone()) {
+            plan.overlaid.push(entry);
+        }
+    }
+    Ok(plan)
+}
+
+/// The paths under `rel` that git ignores in the main tree: each wholly
+/// ignored directory once, with a trailing `/`, and each other ignored file.
+/// An untracked directory git collapses but does not itself ignore is
+/// dropped, since its ignored contents are listed one by one beside it.
+fn ignored_under(root: &Path, rel: &str) -> Result<Vec<String>> {
+    let out = git(
+        root,
+        &[
+            "--literal-pathspecs",
+            "ls-files",
+            "-z",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--directory",
+            "--",
+        ],
+        &[OsStr::new(rel)],
+    )?;
+    if !out.status.success() {
+        return Err(git_failed("git ls-files", &out));
+    }
+    let listed: Vec<String> = nul_split(&out.stdout);
+    let dirs: Vec<&String> = listed.iter().filter(|e| e.ends_with('/')).collect();
+    let ignored_dirs: HashSet<String> = if dirs.is_empty() {
+        HashSet::new()
+    } else {
+        let mut input = Vec::new();
+        for dir in &dirs {
+            input.extend_from_slice(dir.as_bytes());
+            input.push(0);
+        }
+        let out = git_stdin(root, &["check-ignore", "-z", "--stdin"], &input)?;
+        // check-ignore exits 1 when it names nothing.
+        if !matches!(out.status.code(), Some(0 | 1)) {
+            return Err(git_failed("git check-ignore", &out));
+        }
+        nul_split(&out.stdout).into_iter().collect()
     };
-    let empty_dir = meta.is_dir()
+    let mut kept: Vec<String> = Vec::new();
+    for entry in listed {
+        if entry.ends_with('/') && !ignored_dirs.contains(&entry) {
+            continue;
+        }
+        if kept
+            .iter()
+            .any(|dir| dir.ends_with('/') && entry.starts_with(dir.as_str()))
+        {
+            continue;
+        }
+        kept.push(entry);
+    }
+    Ok(kept)
+}
+
+fn nul_split(bytes: &[u8]) -> Vec<String> {
+    bytes
+        .split(|b| *b == 0)
+        .filter(|part| !part.is_empty())
+        .map(|part| String::from_utf8_lossy(part).into_owned())
+        .collect()
+}
+
+/// The object type each path has at `rev` (`tree`, `blob`, ...), `None`
+/// where the revision lacks it, from one `git cat-file --batch-check`.
+fn rev_kinds(root: &Path, rev: &str, paths: &[String]) -> Result<Vec<Option<String>>> {
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    if let Some(bad) = paths.iter().find(|p| p.contains(['\n', '\r'])) {
+        return Err(tagged_err(
+            ErrorKind::Validation,
+            None,
+            format!("{bad:?} holds a line break, which a base tree path may not"),
+        ));
+    }
+    let mut input = String::new();
+    for path in paths {
+        input.push_str(&format!("{rev}:{path}\n"));
+    }
+    let out = git_stdin(root, &["cat-file", "--batch-check"], input.as_bytes())?;
+    if !out.status.success() {
+        return Err(git_failed("git cat-file --batch-check", &out));
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let kinds: Vec<Option<String>> = text
+        .lines()
+        .map(|line| {
+            let parts: Vec<&str> = line.split(' ').collect();
+            let present = parts.len() == 3
+                && parts[0].bytes().all(|b| b.is_ascii_hexdigit())
+                && parts[2].parse::<u64>().is_ok();
+            present.then(|| parts[1].to_string())
+        })
+        .collect();
+    if kinds.len() != paths.len() {
+        return Err(tagged_err(
+            ErrorKind::Other,
+            None,
+            format!(
+                "git cat-file --batch-check answered {} of {} paths",
+                kinds.len(),
+                paths.len()
+            ),
+        ));
+    }
+    Ok(kinds)
+}
+
+fn create(root: &Path, at: &Path, rev: &str) -> Result<()> {
+    ensure_parent(at)?;
+    let out = git(
+        root,
+        &[
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "core.longpaths=true",
+            "worktree",
+            "add",
+            "--detach",
+        ],
+        &[at.as_os_str(), OsStr::new(rev)],
+    )?;
+    if !out.status.success() {
+        return Err(git_failed("git worktree add", &out));
+    }
+    Ok(())
+}
+
+/// Moves an existing default tree to `rev`: its links go, its tracked
+/// changes and unignored untracked files are discarded, and what git ignores
+/// stays, so a build there is incremental.
+fn reuse(root: &Path, at: &Path, rev: &str) -> Result<()> {
+    if !is_registered_worktree(root, at)? {
+        return Err(tagged_arg_err(
+            ErrorKind::Validation,
+            "fresh",
+            format!(
+                "{} exists but is no worktree of this repository; recreate it with `--fresh`",
+                shown(at)
+            ),
+        ));
+    }
+    unlink_all(at)?;
+    let config = ["-c", "core.autocrlf=false", "-c", "core.longpaths=true"];
+    let steps: [&[&str]; 4] = [
+        &["reset", "--hard", "-q"],
+        &["clean", "-f", "-d", "-q"],
+        &["checkout", "-q", "--detach", rev],
+        // Again, for a path the old revision ignored and the new one does not.
+        &["clean", "-f", "-d", "-q"],
+    ];
+    for step in steps {
+        let args: Vec<&str> = config.iter().chain(step).copied().collect();
+        let out = git(at, &args, &[])?;
+        if !out.status.success() {
+            return Err(git_failed(&format!("git {}", step.join(" ")), &out));
+        }
+    }
+    Ok(())
+}
+
+/// Makes the links, copies and overlays the pre-flight planned. In a reused
+/// tree an ignored directory left at a link's path is refused rather than
+/// deleted.
+fn provision(root: &Path, at: &Path, plan: &Provision, reused: bool) -> Result<()> {
+    let make_link = |rel: &str, arg: &'static str| -> Result<()> {
+        let src = under(root, rel);
+        let dst = under(at, rel);
+        if fs::symlink_metadata(&dst).is_ok() {
+            let hint = if reused {
+                "; recreate the tree with `--fresh`"
+            } else {
+                ""
+            };
+            return Err(tagged_arg_err(
+                ErrorKind::Validation,
+                arg,
+                format!(
+                    "`--{arg}` path {rel} already exists in the tree at {}{hint}",
+                    shown(at)
+                ),
+            ));
+        }
+        ensure_parent(&dst)?;
+        link_dir(&src, &dst)
+    };
+    let copy_file = |rel: &str| -> Result<()> {
+        let src = under(root, rel);
+        let dst = under(at, rel);
+        ensure_parent(&dst)?;
+        fs::copy(&src, &dst)
+            .with_context(|| format!("copying {} to {}", src.display(), dst.display()))?;
+        Ok(())
+    };
+    for rel in &plan.linked {
+        make_link(rel, "link")?;
+    }
+    for entry in &plan.overlaid {
+        match entry.strip_suffix('/') {
+            Some(dir) => make_link(dir, "overlay")?,
+            None => copy_file(entry)?,
+        }
+    }
+    for rel in &plan.copied {
+        copy_file(rel)?;
+    }
+    Ok(())
+}
+
+fn refusals_json(refused: &[Refusal]) -> Value {
+    refused
+        .iter()
+        .map(|r| json!({ "arg": r.arg, "path": r.path, "reason": r.reason }))
+        .collect()
+}
+
+/// Unlinks every link under `at`, removes the worktree and whatever is left,
+/// and prunes; `false` when there was nothing at `at`.
+fn remove_tree(root: &Path, at: &Path) -> Result<bool> {
+    let existed = fs::symlink_metadata(at).is_ok();
+    let mut git_said = String::new();
+    if existed {
+        refuse_main_tree(root, at)?;
+        unlink_all(at)?;
+        if at.exists() {
+            let out = git(
+                root,
+                &["-c", "core.longpaths=true", "worktree", "remove", "--force"],
+                &[at.as_os_str()],
+            )?;
+            // A directory git never registered, or a half-made one, is
+            // still removed below; git's words only explain a failure there.
+            if !out.status.success() {
+                git_said = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            }
+        }
+    }
+    if fs::symlink_metadata(at).is_ok() {
+        fs::remove_dir_all(at).with_context(|| {
+            let mut what = format!("removing {}", at.display());
+            if !git_said.is_empty() {
+                what.push_str(&format!(" (git worktree remove said: {git_said})"));
+            }
+            what
+        })?;
+    }
+    // After the directory is gone, so prune also drops a registration git
+    // could not remove itself.
+    let out = git(root, &["worktree", "prune"], &[])?;
+    if !out.status.success() {
+        return Err(git_failed("git worktree prune", &out));
+    }
+    Ok(existed)
+}
+
+fn is_empty_dir(at: &Path) -> Result<bool> {
+    let meta = fs::symlink_metadata(at).with_context(|| format!("reading {}", at.display()))?;
+    Ok(meta.is_dir()
         && fs::read_dir(at)
             .with_context(|| format!("reading {}", at.display()))?
             .next()
-            .is_none();
-    if empty_dir {
+            .is_none())
+}
+
+fn refuse_occupied(at: &Path) -> Result<()> {
+    if fs::symlink_metadata(at).is_err() || is_empty_dir(at)? {
         return Ok(());
     }
     Err(tagged_arg_err(
@@ -247,24 +648,27 @@ fn refuse_main_tree(root: &Path, at: &Path) -> Result<()> {
     Ok(())
 }
 
+fn is_registered_worktree(root: &Path, at: &Path) -> Result<bool> {
+    let Ok(target) = at.canonicalize() else {
+        return Ok(false);
+    };
+    let listed = git(root, &["worktree", "list", "--porcelain"], &[])?;
+    if !listed.status.success() {
+        return Err(git_failed("git worktree list", &listed));
+    }
+    Ok(String::from_utf8_lossy(&listed.stdout)
+        .lines()
+        .filter_map(|line| line.strip_prefix("worktree "))
+        .any(|path| Path::new(path).canonicalize().is_ok_and(|p| p == target)))
+}
+
 /// True when `at` lies inside the main tree, is not a registered worktree,
 /// and git tracks files under it.
 fn holds_tracked_content(root: &Path, at: &Path) -> Result<bool> {
     let (Ok(main), Ok(target)) = (root.canonicalize(), at.canonicalize()) else {
         return Ok(false);
     };
-    if !target.starts_with(&main) {
-        return Ok(false);
-    }
-    let listed = git(root, &["worktree", "list", "--porcelain"], &[])?;
-    if !listed.status.success() {
-        return Err(git_failed("git worktree list", &listed));
-    }
-    let registered = String::from_utf8_lossy(&listed.stdout)
-        .lines()
-        .filter_map(|line| line.strip_prefix("worktree "))
-        .any(|path| Path::new(path).canonicalize().is_ok_and(|p| p == target));
-    if registered {
+    if !target.starts_with(&main) || is_registered_worktree(root, at)? {
         return Ok(false);
     }
     let tracked = git(root, &["ls-files", "--"], &[target.as_os_str()])?;
@@ -292,21 +696,47 @@ fn resolve_rev(root: &Path, rev: &str) -> Result<String> {
     Ok(sha)
 }
 
-/// git at the main tree, clear of any repository a calling git hook exported.
-fn git(root: &Path, args: &[&str], paths: &[&OsStr]) -> Result<Output> {
-    let what = format!("git {}", args.join(" "));
-    Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(args)
-        .args(paths)
+/// git at `dir`, clear of any repository a calling git hook exported.
+fn git_command(dir: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C")
+        .arg(dir)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_INDEX_FILE")
         .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_OBJECT_DIRECTORY")
+        .env_remove("GIT_OBJECT_DIRECTORY");
+    cmd
+}
+
+fn git(dir: &Path, args: &[&str], paths: &[&OsStr]) -> Result<Output> {
+    let what = format!("git {}", args.join(" "));
+    git_command(dir)
+        .args(args)
+        .args(paths)
         .output()
         .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))
+}
+
+/// git with `input` on its stdin, written from a thread so a large answer
+/// cannot stall the write.
+fn git_stdin(dir: &Path, args: &[&str], input: &[u8]) -> Result<Output> {
+    let what = format!("git {}", args.join(" "));
+    let fail = |e: std::io::Error| tagged_err(ErrorKind::Other, None, format!("{what}: {e}"));
+    let mut child = git_command(dir)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(fail)?;
+    let mut stdin = child.stdin.take().expect("stdin is piped");
+    let input = input.to_vec();
+    let writer = std::thread::spawn(move || stdin.write_all(&input));
+    let out = child.wait_with_output().map_err(fail)?;
+    // A write cut short by git exiting shows in its status and stderr.
+    let _ = writer.join();
+    Ok(out)
 }
 
 fn git_failed(what: &str, out: &Output) -> anyhow::Error {

@@ -312,6 +312,8 @@ mod tests {
             gate_locks: Vec::new(),
             base_links: Vec::new(),
             base_copies: Vec::new(),
+            base_overlays: Vec::new(),
+            base_cleanup: String::new(),
         }
     }
 

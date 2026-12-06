@@ -237,7 +237,7 @@ The commands the milestone gate runs, in order.
 | `--after-round` | n | Narrow the list to what round `n` did not pass when the milestone's files changed only in whitespace since it ran. | absent: the full list, with no `carried` or `narrowed` |
 | `--narrow` | n | Print the narrow list of the fix round after round `n` failed instead; see [Narrow lists](#narrow-lists). Conflicts with `--after-round`. | absent: the full list |
 
-Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command is marked external, `base` when the milestone has `base_links` or `base_copies`, `visual` when the milestone has `ui_states`, and `narrowed`, with `carried` when it is `true`, under `--after-round`. A milestone with none of the gate metadata prints exactly as before it existed.
+Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command is marked external, `base` when the milestone has `base_links`, `base_copies`, `base_overlays` or `base_cleanup`, `visual` when the milestone has `ui_states`, and `narrowed`, with `carried` when it is `true`, under `--after-round`. A milestone with none of the gate metadata prints exactly as before it existed.
 
 | Key | Holds |
 |---|---|
@@ -245,7 +245,7 @@ Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command i
 | `held` | Present only when not empty. `{command, source}` rows, in the order they would have had in `commands`, for each gate listed in the milestone's `external_gates` and each gate-owned accept check whose `effect` is `external`. A command marked anywhere is held and never also listed under `commands`. |
 | `rerun`, `locks` | Keys of a `commands`, `held` or `carried` entry, present only when the milestone's `gate_reruns` or `gate_locks` names that entry's `command`: `rerun` is the stored template that reruns only the failed tests (`{ids}`, `{ids_regex}` and `{ids_each:<flag>}` left unfilled), `locks` the list of every repo-relative lock file `gate_locks` names for the command, in stored order. |
 | `skipped` | Rows of `task`, `accept` and `reason`: `duplicate` for a command already listed, `covered_by <command>` for a `covered` entry. |
-| `base` | Present only when the milestone has `base_links` or `base_copies`: `{links, copies}`, each the stored list (`[]` when empty), the directories the base tree links from the main tree and the files it copies in. |
+| `base` | Present only when the milestone has `base_links`, `base_copies`, `base_overlays` or `base_cleanup`: `{links, copies}`, each the stored list (`[]` when empty), the directories the base tree links from the main tree and the files it copies in, plus `overlays`, the directories whose git-ignored files the base tree takes in, when `base_overlays` is not empty, and `cleanup`, the command run after a base rerun, when `base_cleanup` is set. |
 | `visual` | Present only when the milestone has `ui_states`. `states` holds the milestone's `ui_states`, `controls` its `ui_controls` (`[]` when none), and `looks` each `run_by = "look"` entry of its rows as `{task, accept, behaviour, states}`, in row then entry order, `accept` being the entry's index. A look entry never enters `commands` or `skipped`. |
 
 With `--after-round <n>`, the verb compares every path in the `files` of the milestone's rows now with

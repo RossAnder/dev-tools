@@ -1,0 +1,26 @@
+SUMMARY: Test Suites: 1 failed, 2 passed, 3 total; Tests:       1 failed, 4 passed, 5 total
+PASSED_ANY: yes
+FAILED_COUNT: 1
+FAILED_IDS: src/cart.test.js 
+FLAKY_MARKERS: 0
+--- tail ---
+
+    Expected: 3
+    Received: 2
+
+       8 |   describe('totals', () => {
+       9 |     test('rounds half up', () => {
+    > 10 |       expect(round(2.5)).toBe(3);
+         |                          ^
+      11 |     });
+      12 |   });
+
+      at Object.toBe (src/cart.test.js:10:26)
+
+PASS src/price/format.test.js
+
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       1 failed, 4 passed, 5 total
+Snapshots:   0 total
+Time:        0.812 s
+Ran all test suites.

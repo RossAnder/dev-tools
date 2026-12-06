@@ -25,10 +25,13 @@ use toml::map::Map;
 use toml::value::Datetime;
 
 /// The newest version this binary reads, stamped on a store whose milestones
-/// carry `gate_reruns`, `gate_locks`, `base_links` or `base_copies`. A binary
-/// that only knows an older version refuses that stamp rather than dropping
-/// those keys.
-pub(crate) const SCHEMA_VERSION: i64 = 6;
+/// carry `base_overlays` or `base_cleanup`. A binary that only knows an older
+/// version refuses that stamp rather than dropping those keys.
+pub(crate) const SCHEMA_VERSION: i64 = 7;
+
+/// The stamp on a store whose milestones carry `gate_reruns`, `gate_locks`,
+/// `base_links` or `base_copies`, and none of the newer keys.
+pub(crate) const V6_SCHEMA_VERSION: i64 = 6;
 
 /// The stamp on a store whose milestones carry `baseline_gates`,
 /// `baseline_proofs` or `ui`, and none of the newer keys.
@@ -458,6 +461,10 @@ pub(crate) struct MilestoneSpec {
     pub(crate) base_links: Vec<String>,
     /// Repo-relative untracked or ignored files the base tree copies in.
     pub(crate) base_copies: Vec<String>,
+    /// Repo-relative directories whose git-ignored files the base tree takes in.
+    pub(crate) base_overlays: Vec<String>,
+    /// The command run after a base rerun, `""` when the milestone sets none.
+    pub(crate) base_cleanup: String,
 }
 
 /// The template that reruns only the failed tests of `gate`, one of its
@@ -616,6 +623,15 @@ impl Store {
     }
 
     /// Whether the store holds any key that stamps it [`SCHEMA_VERSION`].
+    pub(crate) fn holds_v7_keys(&self) -> bool {
+        self.milestones.iter().any(|entry| {
+            !entry.id.is_empty()
+                && (!entry.base_overlays.is_empty() || !entry.base_cleanup.is_empty())
+        })
+    }
+
+    /// Whether the store holds any key that stamps it at least
+    /// [`V6_SCHEMA_VERSION`].
     pub(crate) fn holds_v6_keys(&self) -> bool {
         self.milestones.iter().any(|entry| {
             !entry.id.is_empty()
@@ -985,8 +1001,10 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
         .filter(|entry| !entry.r#ref.is_empty())
         .map(change_to_toml)
         .collect();
-    let stamp = if store.holds_v6_keys() {
+    let stamp = if store.holds_v7_keys() {
         SCHEMA_VERSION
+    } else if store.holds_v6_keys() {
+        V6_SCHEMA_VERSION
     } else if store.holds_v5_keys() {
         V5_SCHEMA_VERSION
     } else if store.holds_v4_keys() {
@@ -1560,6 +1578,8 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         gate_locks,
         base_links: lf_array(table, "base_links"),
         base_copies: lf_array(table, "base_copies"),
+        base_overlays: lf_array(table, "base_overlays"),
+        base_cleanup: lf(&str_or(table, "base_cleanup", "")),
     })
 }
 
@@ -1670,6 +1690,8 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
         gate_locks,
         base_links,
         base_copies,
+        base_overlays,
+        base_cleanup,
     } = entry;
     let mut table = Table::new();
     table.insert("id".to_string(), TomlValue::String(id.clone()));
@@ -1737,6 +1759,15 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
     }
     if !base_copies.is_empty() {
         table.insert("base_copies".to_string(), lf_arr_value(base_copies));
+    }
+    if !base_overlays.is_empty() {
+        table.insert("base_overlays".to_string(), lf_arr_value(base_overlays));
+    }
+    if !base_cleanup.is_empty() {
+        table.insert(
+            "base_cleanup".to_string(),
+            TomlValue::String(lf(base_cleanup)),
+        );
     }
     TomlValue::Table(table)
 }
@@ -2461,6 +2492,8 @@ mod tests {
                 gate_locks: Vec::new(),
                 base_links: Vec::new(),
                 base_copies: Vec::new(),
+                base_overlays: Vec::new(),
+                base_cleanup: String::new(),
             }],
             changes: vec![Change {
                 at: Some("2026-11-05".parse().expect("bare date parses")),
@@ -2960,7 +2993,7 @@ commit = ""
         for set in cases {
             let mut store = v2_fixture();
             set(&mut store.milestones[0], &gate);
-            store.schema_version = SCHEMA_VERSION;
+            store.schema_version = V6_SCHEMA_VERSION;
             let text = toml::to_string(&to_toml(&store)).expect("serialises");
             assert!(text.starts_with("schema_version = 6\n"), "{text}");
             let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
@@ -2973,6 +3006,24 @@ commit = ""
                 && !plain.contains("base_"),
             "{plain}"
         );
+    }
+
+    /// Base overlays and a base cleanup each stamp version 7 and round-trip.
+    #[test]
+    fn milestone_base_overlays_and_cleanup_raise_the_stamp_to_version_7() {
+        let cases: [fn(&mut MilestoneSpec); 2] = [
+            |spec| spec.base_overlays = vec!["web".to_string()],
+            |spec| spec.base_cleanup = "rm -rf web/dist".to_string(),
+        ];
+        for set in cases {
+            let mut store = v2_fixture();
+            set(&mut store.milestones[0]);
+            store.schema_version = SCHEMA_VERSION;
+            let text = toml::to_string(&to_toml(&store)).expect("serialises");
+            assert!(text.starts_with("schema_version = 7\n"), "{text}");
+            let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
+            assert_eq!(from_toml(&reparsed).expect("parses"), store, "{text}");
+        }
     }
 
     /// Baseline gates, their proofs and the ui call each stamp version 5 and

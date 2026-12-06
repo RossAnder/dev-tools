@@ -1,0 +1,26 @@
+SUMMARY: libtest x2: 3 passed; 1 failed
+PASSED_ANY: yes
+FAILED_COUNT: 1
+FAILED_IDS: gate::runner::rerun::tests::a_broken_template 
+FLAKY_MARKERS: 0
+--- tail ---
+thread 'gate::runner::rerun::tests::a_broken_template' panicked at tomlctl/src/gate/runner/rerun.rs:10:5:
+assertion failed: filled.is_some()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gate::runner::rerun::tests::a_broken_template
+
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/it.rs (target/debug/deps/it-fedcba9876543210)
+
+running 2 tests
+test plan_check::a_checked_plan ... ok
+test plan_check::another_checked_plan ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+
+error: 1 target failed:
+    `-p tomlctl --lib`

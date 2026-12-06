@@ -422,7 +422,7 @@ fn a_plan_runs_from_open_to_drift() {
         "--goal",
         "The guard",
         "--gate",
-        "cargo test",
+        "cargo test --no-fail-fast",
     ]);
     flow.assert_stage("design", "tasks add-many");
     flow.plan(&[
@@ -569,7 +569,7 @@ fn a_plan_runs_from_open_to_drift() {
     );
     assert_eq!(
         gate["stops"],
-        json!([{ "kind": "gate", "milestone": "A", "command": "cargo test" }])
+        json!([{ "kind": "gate", "milestone": "A", "command": "cargo test --no-fail-fast" }])
     );
     assert_eq!(
         gate["handovers"],
@@ -722,7 +722,7 @@ fn a_plan_runs_from_open_to_drift() {
     let gate = flow.plan(&["gate"]);
     assert_eq!(
         gate["stops"],
-        json!([{ "kind": "gate", "milestone": "A", "command": "cargo test" }])
+        json!([{ "kind": "gate", "milestone": "A", "command": "cargo test --no-fail-fast" }])
     );
     assert_eq!(gate["handovers"], json!([]));
     for id in 1..=3 {

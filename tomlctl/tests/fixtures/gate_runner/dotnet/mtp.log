@@ -1,0 +1,22 @@
+Restore complete (0.4s)
+  App.Tests succeeded (1.2s) → tests/App.Tests/bin/Debug/net10.0/App.Tests.dll
+Running tests from tests/App.Tests/bin/Debug/net10.0/App.Tests.dll (net10.0|x64)
+failed Ns.Calc.Adds(a: 1) (4ms)
+  Assert.Equal() Failure: Values differ
+  Expected: 2
+  Actual:   3
+    at Ns.Calc.Adds(Int32 a) in /src/tests/App.Tests/CalcTests.cs:14
+passed Ns.Calc.Adds(a: 2) (< 1ms)
+passed Ns.Calc.Subtracts (1ms)
+failed (try 2) Ns.Net.Fetches (120ms)
+  System.TimeoutException: The operation has timed out.
+passed Ns.Parser.Accepts (2ms)
+tests/App.Tests/bin/Debug/net10.0/App.Tests.dll (net10.0|x64) failed with 2 error(s) (1s 020ms)
+Exit code: 2
+
+Test run summary: Failed! - tests/App.Tests/bin/Debug/net10.0/App.Tests.dll (net10.0|x64)
+  total: 5
+  failed: 2
+  succeeded: 3
+  skipped: 0
+  duration: 1s 108ms
