@@ -1,0 +1,18 @@
+slug = "v2-verify-early"
+plan_path = "docs/flows/v2-verify-early/brief.md"
+status = "draft"
+created = 2026-12-06
+updated = 2026-12-06
+scope = []
+
+[tasks]
+total = 0
+completed = 0
+in_progress = 0
+
+[artifacts]
+review_ledger = ".claude/flows/v2-verify-early/review-ledger.toml"
+optimise_findings = ".claude/flows/v2-verify-early/optimise-findings.toml"
+execution_record = ".claude/flows/v2-verify-early/execution-record.toml"
+plan_review_findings = ".claude/flows/v2-verify-early/plan-review-findings.toml"
+tasks = ".claude/flows/v2-verify-early/tasks.toml"

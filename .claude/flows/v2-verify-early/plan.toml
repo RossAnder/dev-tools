@@ -1,0 +1,816 @@
+schema_version = 4
+last_updated = 2026-12-06
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+C = 5
+D = 26
+
+[[decision]]
+id = "D1"
+decision = "Run a v2 gate's command list through a deterministic runner in the tomlctl gate group, launched by the orchestrator in the background and read back as a compact result; the verification agent keeps its loop for the v1 carriers only."
+why = "Every per-command step of the agent's loop is mechanical, and the loop cost 4 to 6 seconds a command and drifted in the private project's run."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/gate/run.rs",
+    "claude/agents/verification.md",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "14",
+    "22",
+]
+rejected = []
+evidence = "notes/gate-runner.md and notes/structure-challenge.md; read claude/agents/verification.md Step 0 and tomlctl/src/plan/probes.rs, whose header says tomlctl never runs a stored command: the runner executes only the script files written into its run directory, as gate run does today one command at a time. CLAUDE.md says the orchestrator runs no build or suite in its own conversation, a rule about log output flooding its context."
+if_false = "A slim agent launches the runner and returns its result, which keeps the orchestrator rule as written and costs one dispatch per gate run."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D2"
+decision = "Take the direction 'worker checks itself, with a pre-gate backstop': each task's worker runs format and lint on its own files and the tests it wrote or changed before it returns done, through a tool-run check path that records the results; a sweep before the gate reruns only the checks still not passed; the gate then runs cheap commands first and each suite once, proves named tests from the suite's own results, settles a flake by a narrow rerun, and is run by a deterministic runner."
+why = "The worker that made a slip fixes it with the code still in context, and the long run is left with failures of behaviour."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "docs/flows/v2-verify-early/brief.md",
+    "13",
+    "16",
+    "20",
+]
+evidence = "notes/early-checks.md, notes/gate-runner.md, notes/flake-cost.md, notes/structure-challenge.md; read plan-worker-deep.md Checks, tomlctl/src/plan/emit.rs builds flag, claude/workflows/implement-v2-milestone.js canStart and tomlctl/src/plan/gate/list.rs gate_sets."
+if_false = "The per-task check path is dropped and tests that build run in the pre-gate sweep alone."
+revisit_if = "Per-task test runs on a lock-sharing stack produce more sibling-noise failures than real ones."
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Quiet-tree sweep: workers run only lock-free checks and tests that build run once after the pool drains"
+because = "on a lock-sharing stack the fix is made by a fresh worker reading a failure note, and plan 2's builder capture would still need a per-task path"
+
+[[decision.rejected]]
+option = "Rules and checks only: rewrite the worker and planner rules, add plan checks, keep the agent-stepped gate"
+because = "the exclusive build slot holds the whole pool for a task's entire run, a covered test is no longer proved to exist, and existing plans gain nothing until rewritten"
+
+[[decision]]
+id = "D3"
+decision = "Keep command execution inside the pre-approved tomlctl gate group: the list runner and the per-task check path execute only script files in the run directory they are given, tomlctl writing those scripts from the approved plan's stored checks, and the code and the gate reference state that as the stance in place of 'tomlctl never runs a stored command'."
+why = "The gate launcher already executes any command under the Bash(tomlctl *) allow rule, a prompt per gate launch or per worker check would stall an attended run, and the approved plan is the boundary that decides what runs."
+provenance = "user-confirmed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/src/gate/run.rs",
+    ".claude/settings.json",
+    "claude/skills/tomlctl/references/gate.md",
+    "14",
+    "16",
+    "19",
+]
+rejected = []
+evidence = "read .claude/settings.json (allow Bash(tomlctl *), deny only --allow-outside), tomlctl/src/gate/run.rs (runs the argv after --) and the header of tomlctl/src/plan/probes.rs, which says a verb executing stored strings would widen that approval to arbitrary commands."
+if_false = "The executing verbs (gate run, the list runner, the task check path) get ask rules in the shipped settings, so each goes through the session's permission mode, and workers' checks may prompt."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D4"
+decision = "Adopt the structure challenge's restructure: put everything the tooling knows about a test runner or a format or lint tool in one slug-free module, tomlctl/src/gate/runner/, and have the gate list, the gate record, the run-report audit, the agents audit, plan check and the verification agent call it."
+why = "That knowledge sits in seven places in two languages today, half of it untested shell in an agent prompt, and this work would add to every one."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/src/gate/mod.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "claude/agents/verification.md",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "11",
+    "12",
+]
+evidence = "notes/structure-challenge.md; read claude/agents/verification.md lines 40-60, the escape_regex comment in tomlctl/src/plan/gate/list.rs, narrow_test in tomlctl/src/plan/run_report.rs and the header of tomlctl/src/gate/mod.rs."
+if_false = "The adapters move back beside their callers and the verification agent keeps its own parser."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Add passed ids to the extract.sh heredoc and a reader in blocks.rs"
+because = "one set of log formats would be parsed in shell and in Rust, and the new parser would have no test"
+
+[[decision.rejected]]
+option = "Keep the present structure and extend each site"
+because = "each success criterion would edit two to four of the seven sites"
+
+[[decision]]
+id = "D5"
+decision = "Derive a narrowed accept check's coverage from its command text: the gate list turns a gate-owned or covered accept check into a proof when the runner module can translate its selection into a pattern over a suite gate's test ids, and leaves any other check exactly as it is handled today."
+why = "An opt-in mark was used 0 times in 299 checks in the private project's plan, and a plan written before this work must benefit as it stands."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "13",
+    "15",
+    "24",
+]
+evidence = "the postmortem report 01-gates.md section 3 as digested in notes/postmortem-digest.md; read gate_sets in tomlctl/src/plan/gate/list.rs and Accept::owner in tomlctl/src/tasks/schema.rs."
+if_false = "Narrowed checks stay commands, run cheaply by the list runner after their suite."
+revisit_if = "A runner's filter forms prove too varied to translate and most checks fall back to commands."
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A new expect_tests field on accept entries, written by the planner"
+because = "every existing plan would need re-authoring and the planner would have one more field to forget"
+
+[[decision.rejected]]
+option = "One union filter per runner per milestone"
+because = "it loses the per-entry proof that a matching test exists and needs each runner's filter language parsed and rebuilt"
+
+[[decision.rejected]]
+option = "A plan check that refuses a subsumed check and points at run_by covered"
+because = "covered drops the proof that the named test exists"
+
+[[decision]]
+id = "D6"
+decision = "Give projects one optional config, .claude/gates.toml, that maps a wrapped command to its runner, gives a format or lint gate its named-files form and its apply form, and holds the transient-failure patterns and time budgets; plan check names a gate that is neither recognised nor declared."
+why = "A command such as 'bun run --cwd web test' cannot be recognised from its text, and facts a project states once should not be restated in every plan."
+provenance = "user-confirmed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "tomlctl/src/generated.rs",
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "1",
+    "11",
+    "24",
+    "26",
+]
+evidence = "notes/runner-adapters.md; .claude/generated.toml and .claude/ui-capture.toml are the precedent, read tomlctl/src/generated.rs; shown to the user as NEW in the second read-back, answered 'Still matches'."
+if_false = "The same facts become flags on plan milestone add and update."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Per-milestone gate metadata flags for the runner and the per-file form"
+because = "the planner would restate them in every milestone of every plan, and the private project's planner stored no gate metadata at all"
+
+[[decision]]
+id = "D7"
+decision = "Let a formatter apply its changes directly: a project declares the apply form of a format gate, and the per-task check and the tier before the gate run it over the task's own files when the check fails, then check again; a worker never edits formatting by hand."
+why = "The user asked for it, and in the private project's run four workers ran a formatter in write mode over a whole crate, one of them causing a gate failure."
+provenance = "user-stated"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "CLAUDE.md",
+    "14",
+    "16",
+    "20",
+    "26",
+]
+evidence = "the user's message during Design; notes/postmortem-digest.md row W3; CLAUDE.md Build discipline, which allows rustfmt on a file only when it declares no mod children."
+if_false = "The apply form is dropped and a failing format check is fixed by hand as today."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Check, then edit by hand"
+because = "it is what the worker rules say today and what the user asked to stop"
+
+[[decision.rejected]]
+option = "Apply the formatter over the whole tree at the gate"
+because = "it would rewrite files outside the milestone and files other rows hold"
+
+[[decision]]
+id = "D8"
+decision = "Run the per-task check as one worker call, tomlctl plan task-check, which builds the task's list, runs it through the list runner, classes a failure that names only other rows' files as noise, and records the outcomes in the flow's run directory; the tier before the gate reruns what is missing, not passed or stale."
+why = "Results recorded by the tool cannot be mis-reported, and one call is one thing for a worker to remember."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/view.rs",
+    "claude/workflows/implement-v2-milestone.js",
+    "16",
+    "17",
+    "20",
+    "23",
+]
+evidence = "notes/early-checks.md; read the builds flag in tomlctl/src/plan/emit.rs and canStart in claude/workflows/implement-v2-milestone.js."
+if_false = "Workers go back to running listed commands by hand and the tier before the gate carries every test check."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Give every row that writes a test the existing exclusive build slot"
+because = "canStart holds the whole pool for that worker's entire run, about 4.5 minutes, for a check of seconds"
+
+[[decision.rejected]]
+option = "Print the commands in the view and let the worker run each by hand"
+because = "The private project's workers recorded 57 test checks as not run, and a self-report is what failed"
+
+[[decision]]
+id = "D9"
+decision = "Order a gate in tiers, task checks still pending, then cheap commands, then suites, and stop before a later tier when an earlier one fails; a round whose failures are all in the first two tiers mints its fix rows without counting against the two-round cap, up to two such rounds a milestone."
+why = "The user wants the long run to start only after the cheap checks pass, and a format slip should not spend one of two fix rounds."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "tomlctl/src/plan/gate/record.rs",
+    "13",
+    "14",
+    "15",
+    "22",
+]
+evidence = "brief success criterion 3; read keep_going in claude/skills/implement-v2-engine/references/gate.md as cited by notes/gate-runner.md."
+if_false = "The list keeps its order but every tier always runs."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Run every command whatever the others return, as today"
+because = "a suite then runs for minutes over a tree a formatter is about to change, and its failures arrive mixed with trivial ones"
+
+[[decision]]
+id = "D10"
+decision = "Settle a flake inside the gate run: every recognised suite gate carries a narrow rerun form, the stored one or else the runner's default, and the list runner reruns 1 to 10 failed ids once; a pass there is recorded flaky, counts as a pass and is reported for a backlog row."
+why = "No plan in dev-tools or the private project ever stored a rerun template, so every flake so far has depended on the orchestrator judging one, and a miss costs a counted fix round."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/gate/list.rs",
+    "claude/agents/verification.md",
+    "13",
+    "14",
+]
+rejected = []
+evidence = "notes/flake-cost.md; CLAUDE.md already says a flaky block is a pass that costs no fix cycle."
+if_false = "A gate with no stored template reruns nothing and its flake becomes a fix round."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D11"
+decision = "Bring ignored files into a base tree by overlay, check every link, copy and overlay against the revision before the worktree exists, default the tree to the user cache directory, let a milestone declare a cleanup command, and skip a base rerun only for a failure whose every named file is absent at HEAD."
+why = "A link over a path the checkout holds can never be made, the scratch tmpfs cannot hold a cold build, and a failure in a file new in the milestone cannot predate it."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "7",
+    "8",
+    "15",
+    "22",
+]
+evidence = "notes/base-tree.md; read the refusal in tomlctl/src/gate/base.rs as cited there."
+if_false = "Base declarations stay links and copies and the engine keeps skipping by judgement."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Take every untracked file under the folder"
+because = "a file that is untracked and not ignored is probably the milestone's own new work and must not reach the base"
+
+[[decision.rejected]]
+option = "Skip the base rerun when the failing file is new or modified"
+because = "a failure in a file the milestone only modified can predate the milestone"
+
+[[decision.rejected]]
+option = "Put the tree under the repo's run directory"
+because = "node and cargo walk up parent directories and would find the main tree's node_modules and workspace"
+
+[[decision]]
+id = "D12"
+decision = "Let a granted writes item target the three declared project configs under .claude/ (ui-capture.toml, generated.toml, gates.toml) though a sidecar sits beside them, refreshing the sidecar on the copy, and keep refusing every other target that has one."
+why = "The plan's own layout step assigns a worker the capture declaration's controls list, and the refusal parked two tasks and stalled a milestone overnight."
+provenance = "agent-assumed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/request.rs",
+    "9",
+    "23",
+]
+evidence = "read unwritable, TOMLCTL_STORES and SIDECAR_SUFFIX in tomlctl/src/plan/holders.rs."
+if_false = "The orchestrator keeps writing those files itself after asking the user."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Drop the sidecar clause"
+because = "it is the only thing keeping a worker's write off the review and optimise ledgers under .claude/, which are not in the verb-owned store list"
+
+[[decision.rejected]]
+option = "Make the controls list an orchestrator write declared at plan time"
+because = "plan 2 reworks controls, and the generated and gates configs would still need a route"
+
+[[decision]]
+id = "D13"
+decision = "In the worker view, let a decision bound to another task reach a row through a shared file only when that task is the latest earlier holder of the file, and list each decision this drops as one line."
+why = "The fan-out across every row sharing any file brought 33 of 48 decisions into one the private project view, and 23 workers skipped the decision bodies of views too long to read."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_view.rs",
+    "10",
+]
+evidence = "notes/view-binding.md, whose simulation over 114 the private project's rows takes printed decisions from 2628 to 1097; read worker and bind_names in tomlctl/src/plan/view.rs."
+if_false = "The fan-out returns and the listed lines become full decision blocks again."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Bind by the row's own id and by path only"
+because = "a gate-fix row is minted after binding and would receive no decision at all"
+
+[[decision.rejected]]
+option = "Also require the other task to be in the same milestone"
+because = "it fails the pinned fix-row test and drops cross-milestone fix rows"
+
+[[decision]]
+id = "D14"
+decision = "Leave the verification agent its loop for the v1 carriers, replace its extract.sh and ids_regex.sh heredocs with calls to tomlctl gate extract and tomlctl gate rerun that print the same lines, and dispatch no agent for a v2 gate."
+why = "One parser must exist, and the v1 carriers are a non-goal whose behaviour must not change."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/verification.md",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "6",
+    "21",
+    "22",
+]
+rejected = []
+evidence = "notes/gate-runner.md and notes/structure-challenge.md; the agent already depends on tomlctl gate run for every command."
+if_false = "The heredocs stay and the module's parser is used by the v2 path alone."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D15"
+decision = "Prove the replay criterion on an invented fixture with the shapes of the private project's plan, committed under tomlctl/tests/fixtures/, and commit nothing copied from the private project; leave gate roots, launch ceremony and output-flag friction out of this plan."
+why = "This repository is public and the source project is private; the three left-out items do not serve a success criterion once fix rounds are rare."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "docs/flows/v2-verify-early/brief.md",
+    "18",
+]
+rejected = []
+evidence = "brief success criterion 11 as reworded with the user; notes/postmortem-digest.md rows G9, O2 and O3."
+if_false = "A copy of the real stores becomes the fixture, and the three items return as tasks."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D16"
+decision = "No milestone of this plan adds or reshapes a UI surface."
+why = "Every row edits a CLI, a library, a script or prose; glimpse is not touched beyond compiling against the library."
+provenance = "agent-assumed"
+door = "two-way"
+class = "look"
+binds = ["docs/flows/v2-verify-early/brief.md"]
+rejected = []
+evidence = "the milestone list in design/direction.md"
+if_false = "The milestone that does goes through the layout step."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D17"
+decision = "Read JUnit and TRX reports with a small reader inside the runner module, limited to the elements and attributes those two formats need and refusing what it cannot follow, and add no XML crate."
+why = "The module needs test names and outcomes from two fixed report shapes, and a new third-party crate would be a supply-chain surface in a tool that is pre-approved to run."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/Cargo.toml",
+    "28",
+    "3",
+    "5",
+]
+evidence = "notes/cold-read-A.md point 1; notes/runner-adapters.md; tomlctl/Cargo.toml lists no XML crate."
+if_false = "An XML crate is added through an investigated dependency card, and the reader is replaced."
+revisit_if = "A runner's report uses XML features the small reader refuses."
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Add an XML parsing crate"
+because = "it needs a dependency card and widens the lockfile both workspace crates share, for two element kinds"
+
+[[decision.rejected]]
+option = "Parse console output for every runner"
+because = "vitest, bun test and dotnet do not print passed test names in a non-TTY log"
+
+[[decision]]
+id = "D18"
+decision = "Have a project declare its own narrow check for a kind of file as the files form of a gate in .claude/gates.toml, run by the per-task check under the build lock when its runner needs one, in place of a sentence in CLAUDE.md that a worker follows by hand."
+why = "The worker rule that nothing is run by hand and this repository's rule to run the dispatch tests after editing a skill file would otherwise contradict each other."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "CLAUDE.md",
+    "16",
+    "20",
+    "26",
+    "27",
+]
+evidence = "notes/cold-read-C.md points 2 and 5; CLAUDE.md Build discipline names cli::dispatch::tests as that check for claude/**/*.md."
+if_false = "The worker text keeps a hand-run exception for a check the project's CLAUDE.md names."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep the CLAUDE.md-named narrow check as a hand-run exception"
+because = "it is the kind of self-reported check that workers skipped, and it keeps a second path beside the tool"
+
+[[decision]]
+id = "D19"
+decision = "A milestone never sets the rules of its own gate: when one of its tasks holds .claude/gates.toml, its gate list and task checks read the file as committed at HEAD, and the new entries apply from the next milestone."
+why = "Own-milestone edits wait"
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    ".claude/gates.toml",
+    "1",
+    "13",
+    "16",
+    "26",
+]
+evidence = "Review finding F2 of run U1; design/verify.md#project-gates-config."
+if_false = "The gate reads the working tree's file for every milestone, as first designed."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep it worker-writable with the gate reading the working tree"
+because = "the file holds shell the gate runs and decides what counts as flaky or pre-gate, so a worker could set the rules of the gate that judges it"
+
+[[decision.rejected]]
+option = "Let only the user edit it"
+because = "this plan's own task that writes the repository's gates file would become a hand step"
+
+[[decision]]
+id = "D20"
+decision = "Keep one base tree per repository under the cache folder and move it to each base revision, keeping its ignored build output, and remove it when the flow ends."
+why = "Reuse one base tree"
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "7",
+    "22",
+    "tomlctl/src/gate/base.rs",
+]
+evidence = "Review finding F37 of run U1; design/verify.md#base-tree."
+if_false = "gate base add --fresh at every base rerun and gate base remove after it."
+revisit_if = "A reused tree gives a base result that a fresh tree does not."
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "A fresh tree per milestone and round, removed afterwards"
+because = "every base rerun is then a cold build of several minutes, paid exactly when a gate has already failed"
+
+[[decision]]
+id = "D21"
+decision = "Run a lint that cannot be narrowed to files as a whole, once per task that touches its paths, declared as a placeholder-free files form in .claude/gates.toml and serialised by the build lock; this repository declares cargo clippy that way."
+why = "Keep, add per-task clippy"
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "2",
+    "16",
+    "26",
+    "CLAUDE.md",
+]
+evidence = "Review findings F22, F35 and F38 of run U1."
+if_false = "Criterion 1 is narrowed and the lint is caught by the cheap tier in an uncounted round."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Narrow criterion 1 and leave such a lint to the cheap tier before the long run"
+because = "a lint slip would still cost a round, which is what the user asked to stop"
+
+[[decision]]
+id = "D22"
+decision = "Have the gate add a recognised suite's run-everything argument to the script it runs, leaving the stored command as written, and keep the planning warning for every suite that stops early."
+why = "Narrow criterion 7"
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "2",
+    "3",
+    "4",
+    "5",
+    "13",
+    "18",
+]
+evidence = "Review findings F21 and F40 of run U1; design/verify.md#gate-list."
+if_false = "The script is the stored command and only the warning remains."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Rely on the planning warning alone"
+because = "a plan written before this work would still hide failures behind the first one"
+
+[[decision]]
+id = "D23"
+decision = "Never turn a check that holds a shell operator (&&, ||, ;, a pipe, or a redirect other than 2>&1) into a proof: it stays a command, even when the operator is a pipe into grep that a proof would subsume."
+why = "A proof drops everything after the selection, and the tooling cannot tell an assertion that the test ran from one about something else."
+provenance = "agent-assumed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "2",
+    "13",
+    "18",
+    "25",
+]
+evidence = "Review finding F13 of run U1; design/verify.md#runner-module."
+if_false = "narrows recognises the did-it-run grep idiom and drops it, so older plans' piped checks become proofs too."
+revisit_if = "Plans written before the planner rule changes keep long gate lists because of piped checks."
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Drop a trailing pipe into grep when narrowing"
+because = "the pattern may assert output the proof does not cover, and dropping it on a guess breaks the rule that nothing is skipped on a guess"
+
+[[decision]]
+id = "D24"
+decision = "Bound a worker's task-check call: a check that waits 240 s for the build lock, or has not finished 570 s after the call started, is recorded not run and left to the tier before the gate, and the call still exits 0."
+why = "A worker's tool call cannot outlast 600 s, and an unbounded wait on the build lock behind sibling workers would lose the whole result."
+provenance = "agent-assumed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "14",
+    "16",
+    "20",
+]
+evidence = "Review finding F34 of run U1; design/verify.md#task-check."
+if_false = "The bounds are raised or removed through --lock-wait-s and --budget-s."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Wait without bound and let the harness move the call to the background"
+because = "a worker has no dependable way to wait for a backgrounded call"
+
+[[decision.rejected]]
+option = "A 60 s lock wait, as the review proposed"
+because = "a single cargo build ahead in the queue routinely takes longer, so most checks would be skipped on a busy milestone"
+
+[[decision]]
+id = "D25"
+decision = "Give plan emit gate-list the flags that let the orchestrator do without an agent what the verification agent did by hand: --hold and --held for commands that must wait, --base for the base rerun's list with the cleanup command as an always-run last entry, and --cwd on gate run-list to run it in the base tree."
+why = "With no agent running the gate, the base rerun and held commands had no tool path, and the execution stance forbids running a stored string any other way."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "13",
+    "14",
+    "22",
+]
+evidence = "Review findings F9, F27, F28 and F29 of run U1; design/verify.md#gate-list and #list-runner."
+if_false = "The verification agent keeps the base rerun and the gate procedure says so."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep the verification agent for base reruns and held commands"
+because = "it keeps the per-command agent loop this plan removes, for the rounds that are already the slowest"
+
+[[decision]]
+id = "D26"
+decision = "A worker still runs by hand, narrowly, a test it wrote or changed that none of its task's accept checks selects; the ban on hand-run checks covers only what the per-task check runs, a whole suite and a formatter in write mode."
+why = "Worker runs it narrowly"
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "20",
+    "16",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+evidence = "Review finding F61 of run U2; design/verify.md#harness-text."
+if_false = "The per-task check gains a test-file selection per runner and the worker runs nothing by hand."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Have the per-task check run every test in each test file the task holds"
+because = "cargo cannot map a file to its tests reliably, and it adds time under the build lock"
+
+[[decision.rejected]]
+option = "A planning warning for a test file no accept check selects"
+because = "a test changed outside the plan's foresight would still reach the gate"
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "tomlctl/src/gate/runner/ answers recognise, narrows, parse_log and default_rerun in the shapes design/verify.md gives under Runner module, and every caller takes its runner facts from there."
+check = "grep -q 'fn recognise' tomlctl/src/gate/runner/mod.rs && grep -q 'fn narrows' tomlctl/src/gate/runner/mod.rs && grep -q 'fn parse_log' tomlctl/src/gate/runner/mod.rs && grep -q 'fn default_rerun' tomlctl/src/gate/runner/mod.rs"
+tasks = [
+    2,
+    3,
+    4,
+    5,
+    6,
+    11,
+    12,
+    13,
+    14,
+    15,
+    28,
+    29,
+]
+provides = "gate::runner"
+consumes = "the adapters, gate extract, plan check, the audits, the gate list, the list runner and the gate record"
+
+[[contract]]
+id = "C2"
+kind = "interface"
+claim = "The list.toml and <id>.sh files the run-directory writer produces are exactly what gate run-list reads, in the shape design/verify.md gives under Gate list."
+check = "grep -q 'list.toml' tomlctl/src/plan/gate/run_dir.rs && grep -q 'list.toml' tomlctl/src/gate/run_list.rs"
+tasks = [
+    14,
+    16,
+    29,
+]
+provides = "the run-directory writer of plan emit gate-list"
+consumes = "gate run-list and plan task-check"
+
+[[contract]]
+id = "C3"
+kind = "interface"
+claim = "The blocks.txt the list runner writes is read by plan run gate --blocks with no change to the reader, and its .log.ids and .log.passed files are what the record evaluates proofs against."
+check = "grep -q 'fn blocks_' tomlctl/tests/gate_run_list.rs && grep -q 'log.passed' tomlctl/src/gate/run_list.rs && grep -q 'log.passed' tomlctl/src/plan/gate/record.rs"
+tasks = [
+    14,
+    15,
+]
+provides = "gate run-list"
+consumes = "plan run gate"
+
+[[contract]]
+id = "C4"
+kind = "interface"
+claim = "The result.json plan task-check writes under the flow's run directory, in the shape design/verify.md gives under Task check, is what the gate list's task tier and plan run notes read."
+check = "grep -q 'result.json' tomlctl/src/plan/task_check.rs && grep -q 'result.json' tomlctl/src/plan/gate/list.rs && grep -q 'result.json' tomlctl/src/plan/run_notes.rs"
+tasks = [
+    16,
+    17,
+]
+provides = "plan task-check"
+consumes = "plan emit gate-list and plan run notes"
+
+[[contract]]
+id = "C5"
+kind = "invariant"
+claim = "Runner knowledge exists once: the rerun escape is defined in one place and the verification agent carries no extractor of its own."
+check = """test "$(grep -rl 'fn escape_regex' tomlctl/src | wc -l)" = 1 && ! grep -q 'EXTRACT_EOF' claude/agents/verification.md"""
+tasks = [
+    2,
+    21,
+]
+provides = ""
+consumes = ""
+
+[[run]]
+step = "investigate"
+workflow = "plan-v2-investigate"
+args_hash = "ecfb3b4b18b2449dec4ec2efdd4b8e745a8bb960ad5e6b7301f582a371376511"
+run_id = "wf_aabab326-5d4"
+session = "862fb22c-7244-49b9-85a8-8815d618c48e"
+started = 2026-12-06T20:17:42Z
+finished = 2026-12-06T20:22:14Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "862fb22c-7244-49b9-85a8-8815d618c48e"
+started = 2026-12-06T20:22:25Z
+finished = 2026-12-06T20:27:44Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "862fb22c-7244-49b9-85a8-8815d618c48e"
+started = 2026-12-06T20:31:23Z
+finished = 2026-12-06T20:31:23Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-v2-prove"
+args_hash = "38f436025badbd30741393fb1c04a0adee25dc55dc93659d9d90ba14443f729a"
+run_id = "wf_c57f9fb8-97c"
+session = "862fb22c-7244-49b9-85a8-8815d618c48e"
+started = 2026-12-06T20:50:36Z
+finished = 2026-12-06T20:54:04Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-v2-review"
+run_id = "wf_14058d85-09b"
+session = "862fb22c-7244-49b9-85a8-8815d618c48e"
+started = 2026-12-06T20:57:52Z
+finished = 2026-12-06T21:51:11Z
+skip_reason = ""
+outcome = "ok"
