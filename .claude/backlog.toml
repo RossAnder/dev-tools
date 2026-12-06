@@ -16019,7 +16019,7 @@ tags = [
     "workers",
     "ui-capture",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-06T20:05:30Z
 last_seen = 2026-12-06T20:05:30Z
 seen_count = 1
@@ -16028,6 +16028,8 @@ origin = "claude"
 context = "Seen in a private project's flow (2026-12-05/06, its backlog row B-c4509b12): two UI tasks parked on the controls list in .claude/ui-capture.toml and milestone D stalled about six hours overnight. holders.rs treats any file with a sidecar as tomlctl-only; plan-v2-engine references/ui-layout.md and implement-v2-engine references/requests.md hand that write to a worker, and both plan-worker bodies name the file as their example of a write to ask for. Workaround: the orchestrator sets the controls key itself with tomlctl set-json after asking the user, then relaunches the task; that rewrites the sidecar, so the refusal recurs. Fix either by making the controls list an orchestrator write declared at plan time, or by letting a granted writes target through when the grant names it."
 base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
 evidence = ["tomlctl/src/plan/holders.rs:102"]
+promoted = 2026-12-06
+promoted_to = "v2-verify-early"
 
 [[backlog]]
 id = "B-17e650ab"
@@ -16038,7 +16040,7 @@ tags = [
     "v2",
     "gate",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-06T20:05:30Z
 last_seen = 2026-12-06T20:05:30Z
 seen_count = 1
@@ -16047,6 +16049,8 @@ origin = "claude"
 context = "Seen in a private project's flow (its backlog row B-290dbe25): the plan's base declaration linked samples/, whose subfolders hold tracked config beside git-ignored statement files, so provisioning was refused in milestones B and D and D's failures were recorded as its own with no base run. Nothing checks a base declaration at plan time. The same runs also hit the scratch tmpfs quota on a cold build in the base tree and left nine test databases behind. Workaround: none short of copying the ignored files by hand. Fix options: overlay only the ignored files under a declared folder (per-file links), check the declaration against git ls-files at plan check, and keep the base tree off tmpfs."
 base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
 evidence = ["tomlctl/src/gate/base.rs:68"]
+promoted = 2026-12-06
+promoted_to = "v2-verify-early"
 
 [[backlog]]
 id = "B-1d8b0259"

@@ -1095,3 +1095,10 @@ last_used = "2026-12-03T10:03:16.0822447Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "v2-verify-early"
+last_used = "2026-12-06T21:55:46.580131954Z"
+
+[active.binding]
+branch = "main"

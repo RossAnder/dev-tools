@@ -2,6 +2,7 @@ schema_version = 6
 last_updated = 2026-12-06
 plan_path = ""
 last_import_refs = []
+audit = true
 
 [policy]
 checkpoints = "milestones"
