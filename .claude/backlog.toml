@@ -16019,7 +16019,7 @@ tags = [
     "workers",
     "ui-capture",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T20:05:30Z
 last_seen = 2026-12-06T20:05:30Z
 seen_count = 1
@@ -16030,6 +16030,11 @@ base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
 evidence = ["tomlctl/src/plan/holders.rs:102"]
 promoted = 2026-12-06
 promoted_to = "v2-verify-early"
+resolved = 2026-12-06
+resolution = "resolved by flow `v2-verify-early` (tasks let-a-granted-write-reach-a-declared-project-config)"
+resolved_flow = "v2-verify-early"
+resolved_tasks = ["let-a-granted-write-reach-a-declared-project-config"]
+resolved_commits = ["780dffb0deaa35b8338f3a8be8d52bd23625ceff"]
 
 [[backlog]]
 id = "B-17e650ab"
@@ -16040,7 +16045,7 @@ tags = [
     "v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T20:05:30Z
 last_seen = 2026-12-06T20:05:30Z
 seen_count = 1
@@ -16051,6 +16056,11 @@ base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
 evidence = ["tomlctl/src/gate/base.rs:68"]
 promoted = 2026-12-06
 promoted_to = "v2-verify-early"
+resolved = 2026-12-06
+resolution = "resolved by flow `v2-verify-early` (tasks store-a-milestones-base-overlays-and-cleanup-and-refuse-a-tracked-base-link)"
+resolved_flow = "v2-verify-early"
+resolved_tasks = ["store-a-milestones-base-overlays-and-cleanup-and-refuse-a-tracked-base-link"]
+resolved_commits = ["780dffb0deaa35b8338f3a8be8d52bd23625ceff"]
 
 [[backlog]]
 id = "B-1d8b0259"
@@ -16071,3 +16081,131 @@ origin = "claude"
 context = "Seen in a private project's flow (its backlog rows B-e17628cb and B-d5855721): 10 of 43 inspectors opened web/scripts/capture.ts or .claude/ui-capture.toml to learn what a state shows, and so saw the controls list and the CSS planted for each control. All 21 controls were still failed, but the plants were 60 to 92 px where the real defects that round were 1 to 16 px, so the controls proved little. Fix options: give each inspector a state manifest (what the state shows, its route and fixture) so it has no reason to open the script; keep the planted change outside any file the manifest points at; forbid the declaration in the inspector brief; size plants like real defects or drop controls for a cheaper proof."
 base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
 evidence = ["claude/workflows/implement-v2-visual.js:178"]
+
+[[backlog]]
+id = "B-ffa53c1a"
+kind = "debt"
+summary = "cargo clippy reports needless_bool on the PermissionDenied / Interrupted if guard in tomlctl/src/io.rs"
+area = "tomlctl/src/io.rs"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "ffa53c1a4efd2312"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Three workers of v2-verify-early milestone A saw it on every clippy run of the crate. It is a warning, not a failure, but it is noise on each per-task clippy and would fail a gate that denies warnings. Collapse the guard into the boolean expression clippy suggests."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-f473ca1c"
+kind = "question"
+summary = "parse_log lists nextest FLAKY lines among the failed ids, so a test that passed on retry counts as a failed id against a proof"
+area = "tomlctl/src/gate/runner"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "f473ca1c7ef94fbf"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Ported as is from the verification agent's shell extractor by v2-verify-early task 2. The gate treats a flaky block as a pass, so the proof rule (no failed id matches) may want to drop ids whose final status is FLAKY; LogFacts already carries flaky_markers. Decide it where the gate record evaluates proofs."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-32cd80f6"
+kind = "bug"
+summary = "parse_log never reads pytest's ERROR <node id> short-summary lines, so a test that errors in setup is in neither the failed nor the passed ids"
+area = "tomlctl/src/gate/runner/python.rs"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "32cd80f695f7d86e"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "The shell extractor had the same gap and the pytest adapter ported it faithfully (v2-verify-early task 4). A proof, at least one passed id matches and no failed id does, can then pass while a test the check selects errored in setup. Read the ERROR lines as failed ids and add a fixture with a failing fixture function."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-4e3b545e"
+kind = "debt"
+summary = "pytest node ids are relative to pytest's rootdir while path and node-id arguments resolve from the directory the command runs in, so narrows' patterns and the default rerun's ids do not line up when the two differ"
+area = "tomlctl/src/gate/runner/python.rs"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "4e3b545ebe2cdb6a"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 4. When rootdir and the working directory differ, a narrowed proof fails with no passed test matching and the rerun names ids pytest cannot find, costing a gate round. Workaround: run pytest gates from the rootdir, or declare the gate in .claude/gates.toml with its own rerun."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-1ec37af9"
+kind = "question"
+summary = "a DOTNET_TEST_RUNNER set in the gate's process environment, rather than in the command's own assignments, is not seen when telling VSTest from Microsoft.Testing.Platform"
+area = "tomlctl/src/gate/runner/dotnet.rs"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "1ec37af97b1db03d"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 5: recognition reads only the command and global.json. A project that selects the platform through the environment would run one platform while the adapter assumes the other. Workaround: put the assignment in the gate command itself, or declare the gate in .claude/gates.toml."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-2714a6ae"
+kind = "debt"
+summary = "the gate_runner fixture logs and extract goldens have no eol pin in .gitattributes, unlike tests/fixtures/render and tests/fixtures/tasks"
+area = "tomlctl/tests/fixtures/gate_runner"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "2714a6ae8e896f63"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 6. A core.autocrlf checkout on Windows would write CRLF: the gate_runner integration tests drop CRs before comparing, but the adapter unit tests that read the fixtures directly may not. Add the same eol=lf rule the render and tasks fixtures carry."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-0ffbc325"
+kind = "debt"
+summary = "whether a recognised run's selection names tests is decided by a flag list in agents/audit.rs names_tests rather than by each runner adapter"
+area = "tomlctl/src/agents/audit.rs"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "0ffbc325aad8b5ff"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 12: gate::runner exposes no such predicate, since Recognised.selection is also set for a target, a shard or an exclusion and narrows is too strict for libtest and vitest -t. The plan keeps runner flag lists beside each adapter, so an adapter method such as names_tests would remove the duplicated lists in audit.rs."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-88ece404"
+kind = "annoyance"
+summary = "parallel plan workers of one session share one scratchpad directory, so private build copies under a fixed name collide and a multi-gigabyte target dir can hit the /tmp quota"
+area = "claude/agents"
+tags = []
+status = "open"
+created = 2026-12-06T23:12:36Z
+last_seen = 2026-12-06T23:12:36Z
+seen_count = 1
+dedup_id = "88ece404b599e9e1"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Seen 2026-12-06 on v2-verify-early milestone A: while the shared tree did not compile, several workers copied the crate into the session scratchpad to run their narrow tests; two used the same directory name and one deleted the other's target dir, and a 3 GB target hit the /tmp quota. Others built under the user cache directory instead and left those directories behind. A worker making an isolated build copy needs a unique directory and must remove it; better, the worker contract should say whether such copies are allowed at all."
+base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"

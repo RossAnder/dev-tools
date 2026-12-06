@@ -216,7 +216,7 @@ check = "grep -q 'pub(crate) fn load' tomlctl/src/generated.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -273,7 +273,7 @@ check = "grep -q 'fn escape_regex' tomlctl/src/plan/gate/list.rs && grep -q 'fn 
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -283,7 +283,7 @@ check = "grep -q 'fn without_passes' tomlctl/src/plan/gate/record.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -293,7 +293,7 @@ check = "grep -q 'EXTRACT_EOF' claude/agents/verification.md"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -486,7 +486,7 @@ check = "grep -q 'is already a path of the checkout' tomlctl/src/gate/base.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -530,7 +530,7 @@ check = "grep -q 'base_links' tomlctl/src/tasks/schema.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -569,7 +569,7 @@ check = "grep -q 'SIDECAR_SUFFIX' tomlctl/src/plan/holders.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -604,7 +604,7 @@ check = "grep -q 'fn bind_names' tomlctl/src/plan/view.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -700,7 +700,7 @@ check = "grep -q 'fn narrow_test' tomlctl/src/plan/run_report.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
 neg_rc = 0
 verdict = "holds"
 
@@ -1490,6 +1490,65 @@ claim = "the gate list derives tiers and the gate record defines the base skip k
 check = "grep -q 'pre_gate' tomlctl/src/plan/schema.rs && grep -q 'tier' tomlctl/src/plan/gate/list.rs"
 at = "after:15"
 
+[[specs]]
+ref = "make-the-report-seam-whole-refuse-a-console-report-and-give-one-entry-for-report-ids-and-report-arguments"
+outcome = "tomlctl compiles again, a console-format report is refused by the report reader, and a caller outside gate::runner turns a command's report into its runner's passed and failed test ids, and fills a runner's report arguments for a report path, through one function each."
+constraints = [
+    "read_report refuses the console format with a reason; it never returns an empty list for it.",
+    "The ids js::report_ids and dotnet::report_ids give for their existing fixtures do not change.",
+    "A report path the shell would split or expand, such as one holding a space, a single quote or a dollar sign, is quoted wherever the arguments leave its placeholder unquoted, or the fill answers none; it never yields arguments a POSIX shell reads differently.",
+    "No crate is added to tomlctl/Cargo.toml.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+design = [
+    "design/verify.md#runner-module",
+    "design/verify.md#list-runner",
+]
+precedent = ["tomlctl/src/gate/runner/rerun.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the crate compiles; read_report refuses a console report; the vitest, jest, bun and dotnet fixture reports map to their passed and failed ids through the one runner-module function; and report arguments holding {report}, {report_dir} and {report_name} come back filled for a path"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Name the two functions gate::runner::read_report_ids and gate::runner::fill_report_args, and the inverse of as_str ReportFormat::parse"
+binding = "required"
+detail = "Two pending tasks of the next milestone are told these names before this task's note exists"
+
+[[specs.means]]
+text = "Quote a path as rerun.rs quotes an id it substitutes into a template"
+binding = "suggested"
+detail = "fill_rerun already single-quotes what it substitutes, and one quoting rule in the module is easier to keep right than two"
+
+[[specs]]
+ref = "make-the-output-options-group-test-compare-a-gate-run-directory-without-its-process-ids"
+outcome = "The core group of the output-options table test passes on Linux, and still fails when a failed --get on a write leaves different files than the plain write."
+constraints = [
+    "Mask only values that differ by process in a gate run directory's pid file; a file present in one root only, a different line count or any other byte difference still fails the comparison.",
+    "Change no case of the table and nothing under tomlctl/src.",
+    "What the comparison masks on Windows today stays masked.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the core group test passes on this machine"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -- --exact 'output_options::every_case_honours_the_output_options::core'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -1552,12 +1611,75 @@ ui = false
 gate = "bash scripts/gate-stamp.sh run dispatch-tests"
 rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
 
+[[changes]]
+at = 2026-12-06T23:01:38Z
+ref = "add-the-pytest-adapter"
+field = "files"
+old = '["tomlctl/src/gate/runner/python.rs","tomlctl/tests/fixtures/gate_runner/python/"]'
+new = '["tomlctl/src/gate/runner/python.rs","tomlctl/tests/fixtures/gate_runner/python/","tomlctl/src/gate/runner/mod.rs"]'
+actor = "orchestrator"
+reason = """granted scope Q1: add a Console variant to ReportFormat (as_str "console"), which the pytest adapter's -rA report names as the task detail asks; ReportFormat holds only Junit, Trx and VitestJson"""
+
+[[changes]]
+at = 2026-12-06T23:01:38Z
+ref = "add-the-dotnet-test-adapters"
+field = "files"
+old = '["tomlctl/src/gate/runner/dotnet.rs","tomlctl/tests/fixtures/gate_runner/dotnet/"]'
+new = '["tomlctl/src/gate/runner/dotnet.rs","tomlctl/tests/fixtures/gate_runner/dotnet/","tomlctl/src/gate/runner/rerun.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q2: add the {ids_filter:<property>} placeholder the VSTest default rerun needs and {ids_methods} for the MTP rerun, each naming a theory's method without its argument list, as the task detail says to add by request"
+
+[[changes]]
+at = 2026-12-06T23:01:38Z
+ref = "add-the-vitest-jest-and-bun-test-adapters"
+field = "files"
+old = '["tomlctl/src/gate/runner/js.rs","tomlctl/tests/fixtures/gate_runner/js/"]'
+new = '["tomlctl/src/gate/runner/js.rs","tomlctl/tests/fixtures/gate_runner/js/","tomlctl/src/gate/runner/cheap.rs"]'
+actor = "orchestrator"
+reason = """granted scope Q3: its test other_commands_are_not_cheap_tools lists "npx vitest run", which the vitest adapter now recognises as a suite, so the test's helper asserts tier Cheap and fails; replace that entry with a JS command no adapter runs, such as "npm run test""""
+
+[[changes]]
+at = 2026-12-06T23:01:38Z
+ref = "report-gates-that-stop-early-are-unrecognised-or-link-a-tracked-path"
+field = "files"
+old = '["tomlctl/src/plan/check.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md"]'
+new = '["tomlctl/src/plan/check.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md","tomlctl/tests/plan_lifecycle.rs","tomlctl/tests/plan_probes.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q4: a_plan_runs_from_open_to_drift stores milestone A's gate as `cargo test`, which now raises plan/gate-stops-early and breaks its two exact plan check class lists; re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean asserts plan check reports nothing, but its fixture's gates are `true`, which now raises plan/gate-unrecognised"
+
+[[changes]]
+at = 2026-12-06T23:03:10Z
+ref = "make-the-report-seam-whole-refuse-a-console-report-and-give-one-entry-for-report-ids-and-report-arguments"
+field = "*"
+old = ""
+new = "Make the report seam whole: refuse a console report and give one entry for report ids and report arguments"
+actor = "orchestrator"
+reason = "drain A round 1: the notes of tasks 4, 5, 6, 11 and 12 report that tomlctl does not compile, E0004 in tomlctl/src/gate/runner/report.rs, because parse_report has no arm for the ReportFormat::Console variant request Q1 added; the notes of tasks 3 and 5 report that js::report_ids and dotnet::report_ids are free functions private to the runner module with different shapes, and that their report arguments use different placeholders, so the list runner and the run-directory writer of milestone B cannot reach either"
+
+[[changes]]
+at = 2026-12-06T23:11:01Z
+ref = "make-the-output-options-group-test-compare-a-gate-run-directory-without-its-process-ids"
+field = "*"
+old = ""
+new = "Make the output-options group test compare a gate run directory without its process ids"
+actor = "orchestrator"
+reason = """base A: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails output_options::every_case_honours_the_output_options::core at the milestone's base commit too, on its gate run case: "a failed --get on a write left different files than the plain write"; fixed here rather than waived, because that one test runs every case of the core group, the cases this milestone and the next add included, and a standing failure would hide them"""
+
+[[changes]]
+at = 2026-12-06T23:11:19Z
+ref = "add-the-gate-list-runner"
+field = "needs"
+old = "[6]"
+new = "[6,31]"
+actor = "orchestrator"
+reason = "task 31, minted in milestone A for a base failure, edits tomlctl/tests/output_options.rs, which this task also holds; this task now runs after it so the two claims are ordered"
+
 [[items]]
 id = 1
 ref = "load-the-project-gates-config"
 title = "Load the project gates config"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1574,15 +1696,15 @@ deps_note = ""
 action = "Add a loader for the optional .claude/gates.toml, shaped as design/verify.md#project-gates-config gives it, and its reference page."
 detail = "Model the loader on tomlctl/src/generated.rs: a load(root) that returns an empty config for an absent file and refuses an unknown key, a bad regex in match, a tier outside cheap and suite, or a files or fix form given without paths, naming the entry. Expose the entries and a lookup that returns the first [[gate]] whose match fits a command. A [[gate]] entry also takes an optional build_lock boolean, for a wrapped form whose need for the build lock the runner module cannot see. Beside load(root) expose load_at_head(root), which reads the file as committed at HEAD through git and gives an empty config when HEAD has none; design/verify.md#project-gates-config says who calls which. Unit tests live in the module, named gates_config::tests::*. Write references/gates-config.md and add it to the References list of the tomlctl SKILL.md. Before returning run your own narrow test, cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gates_config::/)', and rustfmt --edition 2024 --check on each .rs file you edited; CLAUDE.md names both as yours."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 2
 ref = "create-the-runner-module-with-the-cargo-family-and-cheap-tools"
 title = "Create the runner module with the cargo family and cheap tools"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1607,15 +1729,15 @@ deps_note = ""
 action = "Create tomlctl/src/gate/runner/ as design/verify.md#runner-module describes: the types, recognise, narrows, parse_log, read_report and default_rerun, with the nextest and libtest adapters and the cheap-tool recognition, and move fill_rerun, escape_regex and without_passes into it."
 detail = "Port the nextest and libtest parts of the extract.sh heredoc in claude/agents/verification.md line for line into parse_log, and add passed ids (nextest PASS lines, libtest 'test <name> ... ok' lines) and the repo-relative paths a failing log names. recognise handles a 'cd <dir> &&' prefix, --manifest-path, -p and --cwd, and consults the gates config first. narrows translates only the nextest forms notes/runner-adapters.md documents and its sources back (test() with its contains, = and regex matchers, binary(), package(), -p, and & and | of those, and names after --), returning none for anything else; cite the source for each matcher's default in a test name or assertion message, not a comment. stops_early is true for cargo test and cargo nextest run without --no-fail-fast, a nextest run that names a profile included, since a profile's fail-fast defaults to true and --no-fail-fast overrides it. cheap.rs recognises format, lint and type-check tools by their words (cargo fmt, rustfmt, cargo clippy, oxfmt, oxlint, eslint, prettier, biome, tsc, svelte-check, ruff, black, mypy, dotnet format) as tier cheap with no runner. Create js.rs, python.rs and dotnet.rs as adapters that recognise nothing yet, each registered in mod.rs, so the three tasks that fill them hold one file each. list.rs and record.rs keep their behaviour and call the moved functions. Unit tests live beside the code, named gate::runner::*; fixture logs go under tests/fixtures/gate_runner/cargo/. Declare the module pub(crate) in gate/mod.rs, since the plan group calls it. Every part of the heredoc that the js, python and dotnet tasks do not own is yours: the Playwright-style summary and its path:line:col failures and Go's '--- FAIL:' lines go into the path parse_log takes when no runner is given. The report readers are another task's: create report.rs as a stub, declare 'mod report;' in mod.rs and leave the rest to that task. Every test of narrows carries narrows in its name. A check that holds a shell operator outside quotes after a leading 'cd <dir> &&' (&&, ||, ;, |, or a redirect other than 2>&1) is never narrowed: narrows returns none, since a proof would drop whatever the operator adds. Recognised carries run_all, the arguments that make the run continue past a failure, inserted before any ' -- ': --no-fail-fast for cargo test and cargo nextest run, and none where stopping early comes from an argument the command itself carries. cheap.rs gives cargo clippy and cargo check parallel_safe false, since they take cargo's build lock. without_passes asks the command's adapter whether a line reports a passing test, through one method of the adapter trait that the three stub adapters answer no to until their tasks fill them. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::/) | test(/plan::gate::/)' and the rustfmt check on your .rs files."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 3
 ref = "add-the-vitest-jest-and-bun-test-adapters"
 title = "Add the vitest, jest and bun test adapters"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1623,6 +1745,7 @@ heading_depth = 3
 files = [
     "tomlctl/src/gate/runner/js.rs",
     "tomlctl/tests/fixtures/gate_runner/js/",
+    "tomlctl/src/gate/runner/cheap.rs",
 ]
 needs = [
     2,
@@ -1633,15 +1756,15 @@ deps_note = ""
 action = "Fill tomlctl/src/gate/runner/js.rs with the vitest, jest and bun test adapters: recognition, selection and its pattern, stops_early, report arguments and format, log and report reading, and the default rerun."
 detail = "Take every fact from notes/runner-adapters.md and the sources it lists; where a fact you need is not there, fetch it under the research-methods source hierarchy and add it to your note's sources. Port the bun, vitest and jest parts of the extract.sh heredoc in claude/agents/verification.md into parse_log so the summary, failed ids and flaky count match it on the same log. vitest and bun print no passed ids in a non-TTY log, so report gives the arguments that add a report beside the default reporter, vitest JSON for vitest and jest and JUnit for bun test, and the readers in runner/report.rs, which another task owns, read them. A selection is a set of files with an optional -t pattern; narrows turns it into a pattern over the report's ids and returns none for a form it does not know. stops_early is true when --bail is given. Fixtures go under tests/fixtures/gate_runner/js/. Tests are named gate::runner::js::*. Implement the adapter's pass-line method that without_passes calls, and give run_all where the runner has an argument that makes a run continue past a failure. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::js::/)' and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 4
 ref = "add-the-pytest-adapter"
 title = "Add the pytest adapter"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1649,6 +1772,7 @@ heading_depth = 3
 files = [
     "tomlctl/src/gate/runner/python.rs",
     "tomlctl/tests/fixtures/gate_runner/python/",
+    "tomlctl/src/gate/runner/mod.rs",
 ]
 needs = [2]
 coupling = []
@@ -1656,15 +1780,15 @@ deps_note = ""
 action = "Fill tomlctl/src/gate/runner/python.rs with the pytest adapter: recognition (pytest, python -m pytest, uv run pytest), selection by node id and -k, stops_early for -x and --maxfail, the -rA report argument, log reading, and the default rerun by node id."
 detail = "Take every fact from notes/runner-adapters.md and its sources. Port the pytest part of the extract.sh heredoc in claude/agents/verification.md so the summary and failed ids match it. Passed ids come from the PASSED lines that -rA prints, so report names that argument with format console. Fixtures go under tests/fixtures/gate_runner/python/. Tests are named gate::runner::python::*. The pytest-rerunfailures 'N rerun' count in the heredoc's flaky markers is yours to port. Implement the adapter's pass-line method that without_passes calls, and give run_all where the runner has an argument that makes a run continue past a failure. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::python::/)' and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 5
 ref = "add-the-dotnet-test-adapters"
 title = "Add the dotnet test adapters"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1672,6 +1796,7 @@ heading_depth = 3
 files = [
     "tomlctl/src/gate/runner/dotnet.rs",
     "tomlctl/tests/fixtures/gate_runner/dotnet/",
+    "tomlctl/src/gate/runner/rerun.rs",
 ]
 needs = [
     2,
@@ -1682,15 +1807,15 @@ deps_note = ""
 action = "Fill tomlctl/src/gate/runner/dotnet.rs with the VSTest and Microsoft.Testing.Platform adapters: recognition, selection, report arguments (TRX for VSTest, JUnit for Microsoft.Testing.Platform), stops_early, and the default rerun of each."
 detail = "Take every fact from notes/runner-adapters.md and its sources, including how the two platforms are told apart (the test.runner key of global.json, which recognise may read from the scope's directory, or a [[gate]] entry). VSTest does have a narrow rerun, --filter with FullyQualifiedName terms joined by |, which needs a new template placeholder beside {ids}, {ids_regex} and {ids_each:<flag>}; add it in rerun.rs only by request, since that file is another task's. Microsoft.Testing.Platform reruns with one --filter-method per id. Port the dotnet parts of the extract.sh heredoc so the summary and failed ids match it. Backlog row B-23a29303 records that the --filter-method form was never checked against a real run with an xUnit v3 theory id such as Ns.Calc.Adds(a: 1): no dotnet SDK is assumed here, so pin the id handling with a fixture and say in your note what stays unverified. Fixtures go under tests/fixtures/gate_runner/dotnet/. Tests are named gate::runner::dotnet::*. The report readers are another task's, in runner/report.rs: map what they return onto each platform's test ids here. Implement the adapter's pass-line method that without_passes calls, and give run_all where the runner has an argument that makes a run continue past a failure. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::dotnet::/)' and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 6
 ref = "add-gate-extract-and-gate-rerun"
 title = "Add gate extract and gate rerun"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1719,15 +1844,15 @@ deps_note = ""
 action = "Add the leaf verbs tomlctl gate extract and tomlctl gate rerun over the runner module, as design/verify.md#extract-and-rerun-verbs gives them."
 detail = "gate extract prints, for a log, exactly the lines the extract.sh heredoc in claude/agents/verification.md prints, and writes <log>.ids and <log>.passed. Prove the parity with golden files: run today's heredoc script once over each runner's fixture log (the fixtures the adapter tasks left under tests/fixtures/gate_runner/), commit its output under tests/fixtures/gate_runner/extract/, and assert the verb's output equals it byte for byte. gate rerun fills a template from an ids file with the module's fill and exits 1 when it cannot. Register both in GateOp and gate/mod.rs, give each its case in tests/output_options.rs and its section in references/gate.md, where a fenced tomlctl command takes single-token placeholders. tests/gate_runner.rs is a new module of the it binary and needs its mod line in tests/it.rs; name its tests gate_runner::*. Produce the golden files with LC_ALL=C, since the heredoc ends in sort -u and the module sorts by byte; say in references/gate.md that the ids come out in byte order. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^gate_runner::/)', cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 7
 ref = "overlay-ignored-files-into-a-base-tree-and-check-before-creating-it"
 title = "Overlay ignored files into a base tree and check before creating it"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1744,15 +1869,15 @@ deps_note = ""
 action = "Give gate base add an --overlay mode, a check of every link, copy and overlay against the revision before the worktree is created, a --dry-run, and a default location under the user cache directory, as design/verify.md#base-tree describes."
 detail = "Read notes/base-tree.md first; it holds the probed git commands and the Windows constraints. An overlay takes only what git ignores, never a file that is merely untracked. A wholly ignored directory is linked with the existing directory link, which is a junction on Windows; a file is copied. The pre-flight runs before git worktree add, so a refusal leaves nothing behind; a failure after the worktree exists removes it. With no --at the tree goes to the cache root, resolved without a new crate. gate base remove must still remove a tree that holds overlaid files and links. Extend tests/gate_base.rs with tests named gate_base::overlay_*, gate_base::preflight_* and gate_base::default_root_*, and update the gate base add section of references/gate.md. --at becomes optional and a new --name <name> (default 'base') names the tree under the default root, which is <cache>/tomlctl/base/<h>/<name> with <h> the first 16 hex digits of the sha256 of the main root's canonical path; expose the root as a pub(crate) function so other verbs can name it. The printed object carries the path, which is what gate base remove --at takes. With no --at, a tree that already exists at the default path is reused, not refused: discard its tracked changes, remove its untracked files that git does not ignore, move it to the revision detached, and refresh its links, copies and overlays; what git ignores, build output above all, stays, so the next build there is incremental. The printed object carries reused. --fresh removes the tree and creates it again. Add tests named gate_base::reuse_*: ignored output kept, a tracked change discarded, an unignored leftover removed, the revision moved, --fresh recreating. gate base remove also works with no --at, resolving the default root and --name as gate base add does, so the tree can be removed without its path having been kept; add a test named gate_base::default_root_remove_*. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^gate_base::/)', cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 8
 ref = "store-a-milestones-base-overlays-and-cleanup-and-refuse-a-tracked-base-link"
 title = "Store a milestone's base overlays and cleanup and refuse a tracked base link"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1779,15 +1904,15 @@ deps_note = ""
 action = "Add base_overlays and base_cleanup to a milestone, set by --base-overlay and --base-cleanup on plan milestone add and update, print them under base in plan emit gate-list, and make --base-link refuse a path with tracked files under it, naming --base-overlay."
 detail = "Follow how base_links and base_copies are stored, validated and printed: the two new keys are optional and absent on every existing store. The base object is built in gate_list in tomlctl/src/plan/emit.rs, beside links and copies. A store that holds either key is stamped with a new schema version, the way the current version is stamped for a store holding base_links or base_copies, so a binary that does not know the keys refuses the store and never drops them; a store without them keeps its stamp. Two test helpers build a MilestoneSpec literally, in tomlctl/src/plan/lane.rs and tomlctl/src/tasks/milestones.rs: give them the new fields. The tracked-path refusal asks git ls-files for the path in the repository the verb runs in. Document the flags in the plan milestone add and update tables of references/plan.md, the base keys under plan emit gate-list in references/plan-engine.md, and the keys in references/tasks-store.md. Tests: plan_milestone::base_overlay_* and plan_milestone::base_link_tracked_* in tests/plan_milestone.rs, plan_emit::base_overlay_* in tests/plan_emit.rs. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_milestone::base_/) | test(/^plan_emit::base_overlay_/)', cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 9
 ref = "let-a-granted-write-reach-a-declared-project-config"
 title = "Let a granted write reach a declared project config"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1804,15 +1929,15 @@ deps_note = ""
 action = "Make unwritable allow a writes item whose target is .claude/ui-capture.toml, .claude/generated.toml or .claude/gates.toml even when a .sha256 sidecar sits beside it, and make the step that copies a granted item refresh that target's sidecar, as design/verify.md#protected-writes says."
 detail = "The sidecar clause stays for every other target: it is what keeps a worker's write off the review and optimise ledgers under .claude/, which are not in the verb-owned store list. Keep the three names in one const beside TOMLCTL_STORES. Find the copy in request.rs (the path that returns the copied targets) and refresh the sidecar there with the integrity helper the other writers use, only when one already exists. Tests in tests/plan_request.rs named plan_request::writes_declared_config_*: a target among the three with a sidecar is accepted and its sidecar matches after the copy; a ledger-shaped file with a sidecar is still refused; a store path is still refused. Update the denial list in references/plan-request.md. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_request::writes_/)', cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 10
 ref = "bind-a-worker-views-decisions-through-the-latest-earlier-holder"
 title = "Bind a worker view's decisions through the latest earlier holder"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1828,15 +1953,15 @@ deps_note = ""
 action = "Change the worker view so a decision bound to another task reaches a row through a shared file only when that task is the latest earlier row holding the file, and list each decision the old rule would have printed as one line, as design/verify.md#view-binding gives it."
 detail = "Read notes/view-binding.md: it explains the three ways a bind reaches a row today, why the fan-out through a shared file exists (a gate-fix row is minted after binding), and the rule simulated over a real plan. 'Earlier' is by milestone order, then id. Binds by the row's own id and by path do not change. The existing test that pins the fan-out for a fix row must still pass unchanged. The one-line entries go under their own heading after the full blocks, each with the decision's id, its class, and the task and file it came through. Add tests named plan_view::bind_latest_holder_* covering: a decision of an older holder listed, not printed; the latest holder's decision printed in full; a fix row keeping its decisions. Update the plan view section of references/plan.md. Add a test named plan_view::size_hub_row: on a fixture plan of forty decisions where a hub file is held by many rows, the view of a late row that holds the hub file prints in full only the decisions the new rule binds, and is under half the bytes the same row's view has when every fan-out decision is printed in full; the assertion message carries both sizes. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_view::/)', cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 11
 ref = "report-gates-that-stop-early-are-unrecognised-or-link-a-tracked-path"
 title = "Report gates that stop early, are unrecognised, or link a tracked path"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1845,6 +1970,8 @@ files = [
     "tomlctl/src/plan/check.rs",
     "tomlctl/tests/plan_check.rs",
     "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/tests/plan_lifecycle.rs",
+    "tomlctl/tests/plan_probes.rs",
 ]
 needs = [
     3,
@@ -1857,15 +1984,15 @@ deps_note = ""
 action = "Add the three plan check warning classes of design/verify.md#plan-checks: plan/gate-stops-early, plan/gate-unrecognised and plan/base-link-tracked. Also warn on a covered accept check whose test the runner module cannot read."
 detail = "Each class is a string literal on its class: field, never a const, with its row in the check classes table of references/plan.md. gate-stops-early fires on a milestone gate the runner module recognises as a suite that stops at its first failure as written. gate-unrecognised fires on a gate the module does not recognise and no [[gate]] entry of the project config names; its message says a wrapped command or a tool the module does not know is declared in .claude/gates.toml. base-link-tracked fires on a stored base_links path with tracked files under it and names base_overlays. proof-unreadable fires on a covered accept check whose covered_by is a suite gate of its milestone, whose command is not that gate's command, and for which gate::runner::narrows gives no pattern: such a check is trusted unproved, as it is today, and the message says to add a [[gate]] entry for its runner or make the check gate-owned. All four are warnings. Tests in tests/plan_check.rs named plan_check::gate_stops_early_*, plan_check::gate_unrecognised_*, plan_check::proof_unreadable_* and plan_check::base_link_tracked_*, each with a case that fires and one that does not. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_check::gate_/) | test(/^plan_check::proof_unreadable_/) | test(/^plan_check::base_link_/)', cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 12
 ref = "recognise-a-workers-narrow-test-on-every-stack-in-the-audits"
 title = "Recognise a worker's narrow test on every stack in the audits"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -1888,8 +2015,8 @@ deps_note = ""
 action = "Make narrow_test in run_report.rs and the default patterns of agents/audit.rs ask the runner module whether a command is a narrowed test run, treat a tomlctl plan task-check call as allowed, and report a command once however many transcript copies hold it, as design/verify.md#audit says."
 detail = "Today narrow_test knows cargo alone and the default audit patterns flag any bun, npm, vitest, pytest or dotnet test run as the gate's, so a worker's own narrow test on those stacks is a breach. A whole-suite run stays a breach on every stack. The postmortem found 65 of 173 audit lines in one flow's reports were exact duplicates and attributes them to copies of a command inside a transcript; confirm the cause in agents/audit.rs before you change it, and say in your note what it was. Tests: agents_audit::narrow_* in tests/agents_audit.rs (a narrowed vitest, pytest and dotnet run allowed, a whole run flagged, a duplicated command reported once) and plan_run_records::narrow_test_* in tests/plan_run_records.rs. Update the agents audit section of references/agents.md. Both audits load the project gates config from the repository root with the gates config loader, which gives an empty config when the file is absent, and pass it to recognise; add an agents_audit::narrow_ case for a narrowed run of a wrapped command that a [[gate]] entry declares. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^agents_audit::/) | test(/^plan_run_records::narrow_test_/)', cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 13
@@ -1938,7 +2065,10 @@ files = [
     "tomlctl/tests/output_options.rs",
     "claude/skills/tomlctl/references/gate.md",
 ]
-needs = [6]
+needs = [
+    6,
+    31,
+]
 coupling = []
 deps_note = ""
 action = "Add tomlctl gate run-list, which executes the scripts of a run directory in list order through the launcher gate run uses, with tiers, the build lock, the transient retry, the narrow rerun, the fix step and the result files of design/verify.md#list-runner."
@@ -2296,7 +2426,7 @@ id = 28
 ref = "read-junit-trx-and-vitest-json-reports"
 title = "Read JUnit, TRX and vitest JSON reports"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2311,8 +2441,8 @@ deps_note = ""
 action = "Fill tomlctl/src/gate/runner/report.rs with read_report(path, format), which returns the test ids of a report with each one's outcome, for JUnit XML, TRX and vitest JSON."
 detail = "The crate has no XML dependency and gains none: JUnit and TRX are read by a small reader of this module that handles only what the two formats need, the testsuite and testcase elements with their name, classname and file attributes and their failure, error and skipped children for JUnit, and the UnitTestResult elements with testName and outcome for TRX, with the five predefined XML entities and character references unescaped in attribute values, and anything else skipped. A report the reader cannot follow is an error naming the path and the byte offset, never a partial list. vitest JSON is read with serde_json. The reader returns raw fields; turning them into a runner's test id is each adapter's own, so return for every case the file, the suite names and the test name as separate fields. Fixtures go under tests/fixtures/gate_runner/report/ and include a nested-suite JUnit file as bun writes it, an attribute holding escaped quotes and angle brackets, and a truncated file. Tests are named gate::runner::report::*. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::report::/)' and rustfmt --edition 2024 --check on the file."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
 
 [[items]]
 id = 29
@@ -2344,3 +2474,53 @@ detail = "plan emit gate-list --run-dir <D> writes <D>/list.toml in the shape of
 acceptance = ""
 agent = ""
 commit = ""
+
+[[items]]
+id = 30
+ref = "make-the-report-seam-whole-refuse-a-console-report-and-give-one-entry-for-report-ids-and-report-arguments"
+title = "Make the report seam whole: refuse a console report and give one entry for report ids and report arguments"
+effort = "M"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/runner/report.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gate/runner/js.rs",
+    "tomlctl/src/gate/runner/dotnet.rs",
+]
+needs = [
+    3,
+    4,
+    5,
+    28,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = "The crate does not compile today: parse_report in report.rs matches ReportFormat exhaustively and has no arm for Console, the variant the pytest adapter returns from report(). Fix that first. A console report has no report file: its passed ids are the lines the runner prints to its log, which parse_log already reads, so read_report refuses that format with a reason saying so. Then close the two gaps the adapter tasks left between them. First, js::report_ids(runner, cases, root) and dotnet::report_ids(cases) are pub(super) free functions with different signatures and return types, so nothing outside gate::runner can map a report to test ids, yet design/verify.md, under List runner, has the list runner take a [command.report] entry's ids 'from read_report over that report, mapped to ids by the adapter the entry's runner key names'. Give the Adapter trait one method for that mapping with a default of none, implement it for the js and dotnet adapters over their existing functions without changing what those return for their fixtures, and expose one pub(crate) function in mod.rs that takes the runner id, the report path, the format and an optional root, and answers with the passed and failed ids, or with none when the format is console or the runner maps no report. list.toml stores the format as the text as_str prints, so add the inverse, ReportFormat::parse. Second, ReportSpec.args carries the placeholder {report} for vitest, jest and bun, and {report_dir} with {report_name} for both dotnet platforms. Expose one pub(crate) function in mod.rs that fills a ReportSpec's args for one report path, so the run-directory writer never names a placeholder: {report} is the path, {report_dir} its parent directory and {report_name} its file name. The writer passes an absolute path under the run directory. A console spec has no placeholder and comes back as its args unchanged. Tests sit beside the code they cover, under gate::runner::, and use the fixtures already under tests/fixtures/gate_runner/. Say in your note the exact name and signature of each function you exposed, since two tasks of the next milestone are told to call them. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::/)' and the rustfmt check on each file you edited, through stdin for mod.rs, which has mod children."
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"
+
+[[items]]
+id = 31
+ref = "make-the-output-options-group-test-compare-a-gate-run-directory-without-its-process-ids"
+title = "Make the output-options group test compare a gate run directory without its process ids"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/tests/output_options.rs"]
+needs = [6]
+coupling = []
+deps_note = ""
+action = ""
+detail = """The test output_options::every_case_honours_the_output_options::core fails on Linux, at this milestone's base commit as well as with its work, with the message "`gate run --run-dir gate-run --id c1 --timeout-s 60 -- git check-ref-format refs/heads/main`: a failed --get on a write left different files than the plain write". The check runs the case twice in two copies of the fixture, once plain and once with --get of an absent field, and compares snapshot() of the two roots. snapshot() masks datetimes, the copy's own root path and the Windows job name `tomlctl-gate-<16 hex>-`, and nothing else. The likely cause, read from the code and not yet confirmed by a run: on POSIX, gate/os_unix.rs has the child write its pid file as two lines, the launcher's own pid and then the new session's id, which is the command's pid, so the two runs' gate-run/c1.pid always differ; on Windows the second line is the job name the snapshot already masks. Confirm the cause first by finding which file's bytes differ between the two roots, then make the comparison ignore exactly the per-process values. If the two runs differ in anything else, such as a file present in one root only or a different exit line, that is a real difference in what gate run leaves behind and not this task's to hide: return failed and say what differs. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -- --exact 'output_options::every_case_honours_the_output_options::core' and rustfmt --edition 2024 --check tomlctl/tests/output_options.rs."""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "780dffb0deaa35b8338f3a8be8d52bd23625ceff"

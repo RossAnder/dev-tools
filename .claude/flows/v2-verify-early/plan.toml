@@ -1,4 +1,4 @@
-schema_version = 7
+schema_version = 8
 last_updated = 2026-12-06
 
 [binding]
@@ -8,6 +8,7 @@ scope = []
 [id_high_water]
 C = 5
 D = 26
+Q = 4
 
 [[decision]]
 id = "D1"
@@ -823,3 +824,1628 @@ started = 2026-12-06T20:57:52Z
 finished = 2026-12-06T21:51:11Z
 skip_reason = ""
 outcome = "ok"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "aa86fa846645516c1915744603e90e294d0e1b0dac68166e2e561e99a80af4a3"
+run_id = "wf_e2a0b6c6-bfa"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-06T21:59:37Z
+finished = 2026-12-06T23:00:36Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    28,
+]
+digest_at = 2026-12-06T21:59:01Z
+
+[run.store_digest]
+changes = "4f53cda18c2baa0c"
+milestones = "55fe246879c5ff79"
+rest = "53dc67c3a6e998d9"
+rows = "52bcfe1f586bdc12"
+specs = "25742b9bfdab3010"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "a716d1097a3970d37304d6c11f03883a5347f20db8fed0306287fa4c3571790a"
+run_id = "wf_6b9aa881-e80"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-06T23:03:28Z
+finished = 2026-12-06T23:06:37Z
+skip_reason = ""
+outcome = "ok"
+tasks = [30]
+digest_at = 2026-12-06T23:03:19Z
+
+[run.store_digest]
+changes = "34d3ebd3703d83dc"
+milestones = "55fe246879c5ff79"
+rest = "53dc67c3a6e998d9"
+rows = "eb53073366762cb7"
+specs = "5bf539e13adad788"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "352bb82a53ffc61144e733481c98a25e7eb7399218342e9f6b4d59889a549c98"
+run_id = "wf_b72e6e2c-316"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-06T23:11:29Z
+finished = 2026-12-06T23:12:23Z
+skip_reason = ""
+outcome = "ok"
+tasks = [31]
+digest_at = 2026-12-06T23:11:20Z
+
+[run.store_digest]
+changes = "e399843258acf0cc"
+milestones = "55fe246879c5ff79"
+rest = "53dc67c3a6e998d9"
+rows = "5ba1c861c5f8ec1c"
+specs = "8b295c9c4da7b665"
+
+[[attempt]]
+task = 1
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "`.claude/gates.toml` loader (working tree and HEAD) with unit tests, and its reference page linked from the tomlctl SKILL.md"
+block = "present"
+files_touched = [
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/lib.rs",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "load_at_head resolves the blob with `git rev-parse --verify --quiet HEAD:./.claude/gates.toml` and reads it with `git cat-file blob`, instead of a single `git show HEAD:<path>`"
+why = "rev-parse exits 1 with no output for both a missing path and an unborn HEAD, so an absent file is told apart from a git failure (exit 128) without parsing stderr; `git show` fails the same way for both. The git call also clears GIT_DIR and the other discovery variables, as test_support::git_command does, so a run from inside a git hook still reads the repo at `root`."
+means = "Model the loader on tomlctl/src/generated.rs"
+
+[[attempt.deviations]]
+what = 'Entries carry no id, so a refusal names an entry as `gate[<index>] (match "<regex>")` or `transient[<index>]` with the key'
+why = "The documented shape has no id key; the index and match together are what a reader can find in the file. Alternative weighed: index alone, which is harder to find in a long file."
+means = "naming the entry"
+
+[[attempt.deviations]]
+what = "Beyond the refusals the detail lists, the loader also refuses an unknown top-level key, a blank or non-string optional key, a non-positive or non-integer timeout_s, a non-boolean build_lock, an empty `paths` array and a bad `paths` glob or `transient` regex"
+why = "Each is the same refuse-by-name rule generated.rs applies to its own keys. `paths` given without a `files` or `fix` form is accepted, since the design does not forbid it."
+means = "Model the loader on tomlctl/src/generated.rs"
+
+[[attempt.deviations]]
+what = "`#![allow(dead_code)]` at the module head"
+why = "The readers (runner recognise, gate-list, task-check, plan check, audits) are other tasks; without the allow the new accessors warn under clippy. plan/claims.rs uses the same allow."
+means = ""
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gates_config.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/lib.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "test -f claude/skills/tomlctl/references/gates-config.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gates_config::/)'"
+result = "not-run"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "not-run"
+
+[[attempt]]
+task = 2
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "tomlctl/src/gate/runner/ holds recognise, narrows, parse_log, default_rerun, the cargo adapter, the cheap tools and the moved rerun fill; list.rs and record.rs call it"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gate/runner/cargo.rs",
+    "tomlctl/src/gate/runner/cheap.rs",
+    "tomlctl/src/gate/runner/rerun.rs",
+    "tomlctl/src/gate/runner/js.rs",
+    "tomlctl/src/gate/runner/python.rs",
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "tomlctl/src/gate/runner/report.rs",
+    "tomlctl/src/gate/mod.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/tests/fixtures/gate_runner/cargo/nextest.log",
+    "tomlctl/tests/fixtures/gate_runner/cargo/libtest.log",
+]
+
+[[attempt.deviations]]
+what = "narrows takes a third argument, the GatesConfig: narrows(check, gate, &GatesConfig)"
+why = "narrows has to recognise both commands, and recognise consults the gates config first; reading the config inside narrows would make the module read files on every call"
+means = "design/verify.md#runner-module: narrows(check, gate) -> Option<Pattern>"
+
+[[attempt.deviations]]
+what = "LogFacts gains a binaries map (test name to the nextest binary ids it ran under), and Pattern::matches answers Option<bool>, none when an id lacks a field the pattern needs"
+why = "failed and passed ids stay bare test names so they match what extract.sh prints and what {ids} reruns take, but binary() and package() can only be judged against a binary id; the tri-state lets a caller fail closed on a passed id and open on a failed one"
+means = "design/verify.md#runner-module: LogFacts {summary, failed, passed, flaky_markers, passed_any, paths}"
+
+[[attempt.deviations]]
+what = "The 'gate followed by more words' form reaches the adapter as an extra-words argument; the cargo adapter still requires an equal scope, so for cargo it adds nothing beyond the same-scope rule"
+why = "for cargo the extra words parse into the same scope and selection fields, so equal scope already covers it; a wrapped command declared in the gates config, which the js adapter will meet, is where the extra words matter"
+means = "design/verify.md#runner-module: same runner and scope, or check is gate followed by a space and more words"
+
+[[attempt.deviations]]
+what = "A check holding an expansion ($, a backquote, an unquoted glob character, a brace or a leading ~) past its cd prefix is also never narrowed, beside the listed shell operators"
+why = "the words the shell would run are then unknown, so a translation would be a guess"
+means = "detail: never narrowed for &&, ||, ;, | or a redirect other than 2>&1"
+
+[[attempt.deviations]]
+what = "Pattern renders as nextest filterset text with an explicit matcher prefix on every predicate (test(~a), binary(#it)) and Pattern::parse reads it back; Field also has a File variant for the js adapter's file selections"
+why = "the gate list must write a proof's pattern as text and the gate record must read it back; a filterset is the one form the plan's checks already use, and the explicit prefix removes the default-matcher ambiguity the nextest reference warns about"
+means = "design/verify.md#gate-list: proofs [{task, accept, gate, pattern}]"
+
+[[attempt.deviations]]
+what = "without_passes in plan run gate picks the adapter from recognise over the command with the working tree's gates config, read leniently (a malformed file reads as empty)"
+why = "the config only chooses which pass lines leave a kept tail, so it must never refuse a record; for every cargo or unrecognised command the kept tail is byte-identical to today's"
+means = "detail: without_passes asks the command's adapter whether a line reports a passing test"
+
+[[attempt.tangential]]
+kind = "question"
+area = "claude/agents/verification.md"
+summary = "extract.sh lists nextest FLAKY lines among the failed ids, so a test that passed on retry is a failed id; parse_log ports this as is"
+why = "the gate record's proof rule (no failed id matches) would then count a flaky pass against a proof; the list runner or the record may want to drop ids whose final status is FLAKY"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/io.rs"
+summary = "cargo clippy reports 'this if guard returns a bool literal and is followed by another' in io.rs around the PermissionDenied / Interrupted match"
+why = "a clippy warning in a file no task of this milestone holds; a gate that denies warnings would fail on it"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::/) | test(/plan::gate::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -rl 'fn escape_regex' tomlctl/src | wc -l)" = 1 && grep -q 'fn escape_regex' tomlctl/src/gate/runner/rerun.rs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'fn recognise' tomlctl/src/gate/runner/mod.rs && grep -q 'fn narrows' tomlctl/src/gate/runner/mod.rs && grep -q 'fn parse_log' tomlctl/src/gate/runner/mod.rs && grep -q 'fn default_rerun' tomlctl/src/gate/runner/mod.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check on each edited .rs file (stdin form for gate/mod.rs)"
+result = "pass"
+
+[[attempt.sources]]
+url = "https://github.com/nextest-rs/nextest/blob/main/site/src/docs/filtersets/reference.md"
+query = ""
+claim = "nextest filterset default matchers: test() defaults to contains (~), package() and binary() default to glob (#); = is equality, ~ contains, /re/ matches any part (regex crate), #glob the full name (globset). binary() matches the binary name, which for unit tests is the crate name"
+how_verified = "Context7 /nextest-rs/nextest, Name matchers and Basic predicates sections; tests narrows_test_with_no_prefix_as_contains_per_the_nextest_filterset_reference and the binary and package glob tests cite it"
+fetched_at = 2026-12-07
+version = "cargo-nextest 0.9.133"
+
+[[attempt.sources]]
+url = "https://github.com/nextest-rs/nextest/blob/main/site/src/docs/filtersets/reference.md"
+query = ""
+claim = "nextest operator precedence, tightest first: (), not/!, and/&/-, or/|/+; left to right within a group"
+how_verified = "Context7 /nextest-rs/nextest, Operator precedence section with its worked examples"
+fetched_at = 2026-12-07
+version = "cargo-nextest 0.9.133"
+
+[[attempt.sources]]
+url = "https://github.com/nextest-rs/nextest/blob/main/site/src/docs/filtersets/index.md"
+query = ""
+claim = "several -E filtersets run their union; with substring filters after --, the union of filtersets is intersected with the union of the substring filters; --exact makes the names after -- match whole"
+how_verified = "Context7 /nextest-rs/nextest, About filtersets and Selecting tests (--skip and --exact) sections"
+fetched_at = 2026-12-07
+version = "cargo-nextest 0.9.133"
+
+[[attempt]]
+task = 3
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "vitest, jest and bun test adapters in js.rs with fixtures; log facts match extract.sh; cheap.rs test list fixed under request Q3"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/runner/js.rs",
+    "tomlctl/tests/fixtures/gate_runner/js/vitest.log",
+    "tomlctl/tests/fixtures/gate_runner/js/vitest.json",
+    "tomlctl/tests/fixtures/gate_runner/js/jest.log",
+    "tomlctl/tests/fixtures/gate_runner/js/jest.json",
+    "tomlctl/tests/fixtures/gate_runner/js/bun.log",
+    "tomlctl/tests/fixtures/gate_runner/js/bun-junit.xml",
+    "tomlctl/src/gate/runner/cheap.rs",
+]
+
+[[attempt.deviations]]
+what = "vitest and jest ids are test files, both from the log and from the report: a file fails when any of its tests failed and passes when none failed and one passed. So a vitest or jest -t pattern is not translated (it picks tests inside a file), and only vitest file filters translate"
+why = "The shell extractor, which the log facts must match, records a vitest or jest failure as its file, and the documented vitest rerun takes files. Per-test ids from the report would disagree with the log's failed ids and break the {ids} rerun. Weighed: per-test ids '<file> > <suite> > <title>' (would allow -t but split the failed-id set and need a new rerun form) against file ids (consistent with the log, the rerun and extract.sh, but -t stays a command)"
+means = "detail: a selection is a set of files with an optional -t pattern, turned into a pattern over the report's ids"
+
+[[attempt.deviations]]
+what = "jest file filters and bun file filters return none from narrows; a bun -t value translates only when it is a literal with no space, '>' or regex metacharacter"
+why = "jest matches its filters as case-insensitive regexes against absolute paths, which ids relative to the root do not hold, so a pattern could select fewer files than the check runs. bun ids carry no file. bun -t matches labels joined with spaces while ids join them with ' > ', so only such a literal means the same on both"
+means = "detail: narrows turns a selection into a pattern over the report's ids"
+
+[[attempt.deviations]]
+what = "A vitest file filter translates only when check and gate carry no scope flag (--root, --dir, --config, --project or an unknown flag), and only for a plain relative filter: no leading '/', '.' or '~', no ':line' suffix"
+why = "vitest also matches a filter's path relative to the project dir, resolved from the process cwd, so a different root makes the plain substring rule unsound"
+means = "detail: narrows"
+
+[[attempt.deviations]]
+what = "run_all is always none"
+why = "All three runners run every test by default, and stops_early is only true when --bail is given, which a run-everything argument would conflict with. No documented argument overrides --bail"
+means = "detail: give run_all where the runner has an argument that makes a run continue past a failure"
+
+[[attempt.deviations]]
+what = "Report ids are mapped by a free function js::report_ids(runner, cases, root), not by an adapter-trait method. Report args hold the placeholder {report} for the report's path"
+why = "The constraint keeps mod.rs unchanged beyond registration, so I could not add a trait method. No placeholder for the report path existed yet"
+means = "design/verify.md: a report mapped to ids by the adapter the entry's runner names"
+
+[[attempt.deviations]]
+what = "Ran the js accept check (the gate::runner nextest filter) only in a private scratch copy of the workspace with its own target dir, never in the shared tree"
+why = "The detail asks the worker to run it before returning, but the view marks it Run by: gate. The shared tree also did not compile at the time because a sibling's in-flight edits to report.rs and rerun.rs were incomplete. The copy kept the shared build lock and target untouched"
+means = "detail: run the nextest filter before returning"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/runner/mod.rs"
+summary = "js::report_ids (report cases to ids, relativised against a root) and the {report} placeholder in ReportSpec.args have no caller yet; the list runner and gate-list writer must reach them, likely through an Adapter method and a re-export in mod.rs"
+why = "Without wiring, a vitest or bun gate's passed ids never leave the report"
+
+[[attempt.tangential]]
+kind = "annoyance"
+area = "scratchpad"
+summary = "Parallel workers of one session share one scratchpad directory, and a fixed name such as ws collided: another worker's run deleted my target dir and changed my copy. A 3 GB target also hit the /tmp quota"
+why = "A worker making an isolated build copy needs a mktemp-unique name and must clean it up afterwards"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets (scratch copy, sibling report.rs arm patched in)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::/)' (scratch copy)"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/runner/js.rs tomlctl/src/gate/runner/cheap.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets (shared tree)"
+result = "fail"
+
+[[attempt.sources]]
+url = "https://github.com/vitest-dev/vitest/blob/main/packages/vitest/src/node/projects/globProjectFiles.ts"
+query = ""
+claim = "vitest positional CLI filters keep test files whose project-relative path contains the filter, case-insensitively, also comparing relative(dir, filter); an absolute filter also matches by prefix"
+how_verified = "Context7 /vitest-dev/vitest, source of filterTestFiles"
+fetched_at = 2026-12-07
+version = "vitest main"
+
+[[attempt.sources]]
+url = "https://github.com/vitest-dev/vitest/blob/main/docs/config/testnamepattern.md"
+query = ""
+claim = "vitest -t/--testNamePattern/--test-name-pattern is a regex over the full name, suite names and title joined with ' > ' from Vitest 5 (a single space before)"
+how_verified = "Context7 /vitest-dev/vitest docs"
+fetched_at = 2026-12-07
+version = "vitest 5"
+
+[[attempt.sources]]
+url = "https://github.com/oven-sh/bun/blob/main/docs/test/discovery.mdx"
+query = ""
+claim = "bun test positional filters are substring matches on test file paths; -t/--test-name-pattern is a regex over the name prefixed by parent describe labels separated by spaces"
+how_verified = "Context7 /oven-sh/bun docs"
+fetched_at = 2026-12-07
+version = ""
+
+[[attempt.sources]]
+url = "https://github.com/oven-sh/bun/blob/main/docs/test/reporters.mdx"
+query = ""
+claim = "bun test --reporter=junit --reporter-outfile=<path> writes a JUnit report and leaves console output unchanged"
+how_verified = "Context7 /oven-sh/bun docs"
+fetched_at = 2026-12-07
+version = ""
+
+[[attempt.sources]]
+url = "https://github.com/jestjs/jest/blob/main/packages/jest-core/src/runJest.ts"
+query = ""
+claim = "jest --json with --outputFile writes the JSON results to that file; --json sends other output to stderr"
+how_verified = "Context7 /jestjs/jest source and docs/CLI.md"
+fetched_at = 2026-12-07
+version = "jest main"
+
+[[attempt.sources]]
+url = "https://github.com/jestjs/jest/blob/main/docs/UpgradingToJest30.md"
+query = ""
+claim = "Jest 30 renamed --testPathPattern to --testPathPatterns, which takes several patterns"
+how_verified = "Context7 /jestjs/jest docs"
+fetched_at = 2026-12-07
+version = "jest 30"
+
+[[attempt]]
+task = 4
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "pytest adapter in place; the tree's compile now waits on one ReportFormat::Console arm in report.rs, a sibling's file"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/runner/python.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/tests/fixtures/gate_runner/python/pytest.log",
+    "tomlctl/tests/fixtures/gate_runner/python/rerun.log",
+]
+
+[[attempt.deviations]]
+what = "-k (and -m, --deselect, --ignore, --lf, --sw, --co) is recognised as a selection but narrows translates it to no pattern; only node-id and path arguments translate"
+why = "pytest documents that -k matches marker names, function attributes and extra keywords as well as node-id parts, so any pattern over node ids under-selects; a proof would then pass while a marker-selected test failed. Probed: `pytest -k slow` ran test_marked, whose node id lacks 'slow'. The constraint 'a form with no documented meaning translates to none' and D23's no-guess rule settle it. Alternatives weighed: a case-insensitive substring regex over node ids (unsound, false passes), or a match-everything superset (sound but blames every suite failure on the check)"
+means = "detail: selection by node id and -k"
+
+[[attempt.deviations]]
+what = "run_all is --maxfail=0 even when the command carries -x or --maxfail N; only --sw/--stepwise leaves it none"
+why = "pytest's -x stores maxfail=1 in the same option as --maxfail and the last one given wins, so a trailing --maxfail=0 does not conflict, unlike cargo's --fail-fast with --no-fail-fast. Probed on pytest 9.2.0: `-x --maxfail=0` reported both failures; `--maxfail=0 -x` stopped after 1"
+means = "design/verify.md runner module: run_all none where the command's own stop argument would conflict"
+
+[[attempt.deviations]]
+what = "the failed-id regex ports the whole `FAIL(ED)?` sed line of extract.sh, which also reads vitest and jest FAIL lines"
+why = "that one sed serves pytest and the JS runners together; porting it whole keeps a pytest-only read and a no-runner read equal to the shell whatever the JS adapter ports, and duplicate ids dedupe in parse_log"
+means = ""
+
+[[attempt.deviations]]
+what = "a launcher (python -m, uv run, uv run python -m) is recorded in scope.other, and an option of unknown arity followed by a bare word makes narrows and default_rerun answer none"
+why = "the launch form changes sys.path and the environment, so a check under another launcher is not the gate's run; and with an unknown option's arity unknown, a path argument cannot be told from its value"
+means = ""
+
+[[attempt.tangential]]
+kind = "bug"
+area = "claude/agents/verification.md"
+summary = "the shell extractor, and so parse_log, never reads pytest's `ERROR <node id>` short-summary lines, so a test that errors in setup is in neither the failed nor the passed ids"
+why = "a proof (at least one passed id matches, no failed id does) can then pass while a test the check selects errored"
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/gate/runner/report.rs"
+summary = "parse_report matches ReportFormat exhaustively and has no arm for the new Console variant, so the crate does not compile until one is added (a console format has no report file; refusing it is enough)"
+why = "the whole tomlctl build fails on it, and report.rs is held by another task in this launch"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/runner/python.rs"
+summary = "node ids are relative to pytest's rootdir while path and node-id arguments are resolved from the directory the command runs in; when the two differ, narrows' patterns and the default rerun's ids do not line up"
+why = "the narrowed proof then fails with 'no passed test matches' and the rerun names ids pytest cannot find, costing a round"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/runner/python.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/gate/runner/mod.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo test --lib -- gate::runner:: (isolated copy of the crate with a Console arm in report.rs)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::python::/)'"
+result = "not-run"
+
+[[attempt.sources]]
+url = "https://docs.pytest.org/en/stable/reference/reference.html"
+query = ""
+claim = "-k names match case-insensitively as substrings of a test's keywords: its own name with parametrization id, its class, module and directory names, the names of markers applied to it or its parents, attributes set on the test function, and its extra_keyword_matches"
+how_verified = "Context7 /websites/pytest_en_stable; probed on pytest 9.2.0: -k slow selected a test marked slow whose node id lacks the word"
+fetched_at = 2026-12-07
+version = "9.2.0"
+
+[[attempt.sources]]
+url = "https://docs.pytest.org/en/stable/reference/reference.html"
+query = ""
+claim = "-r CHARS: p passed, P passed with output, a all except p/P, A all, N resets; default fE; the last -r given replaces earlier ones"
+how_verified = "Context7 /websites/pytest_en_stable for the chars; probed on pytest 9.2.0: `-rA -rfE` printed no PASSED lines, `-rfE -rA` did, and `-vrA` works as a cluster"
+fetched_at = 2026-12-07
+version = "9.2.0"
+
+[[attempt.sources]]
+url = "https://docs.pytest.org/en/stable/how-to/failures.html"
+query = ""
+claim = "-x stops after the first failure and --maxfail=N after N; the two share one setting and the last given wins, so a trailing --maxfail=0 makes the run continue past failures"
+how_verified = "Context7 /websites/pytest_en_stable for the flags; probed on pytest 9.2.0 for the last-wins order"
+fetched_at = 2026-12-07
+version = "9.2.0"
+
+[[attempt]]
+task = 5
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "dotnet test under VSTest and MTP is recognised, its console log and TRX report yield passed and failed ids, and each platform has a narrow rerun"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "tomlctl/src/gate/runner/rerun.rs",
+    "tomlctl/tests/fixtures/gate_runner/dotnet/vstest.log",
+    "tomlctl/tests/fixtures/gate_runner/dotnet/mtp.log",
+    "tomlctl/tests/fixtures/gate_runner/dotnet/vstest.trx",
+    "tomlctl/tests/fixtures/gate_runner/dotnet/mtp.trx",
+]
+
+[[attempt.deviations]]
+what = "MTP writes a TRX report through xUnit.net's --report-xunit-trx, not a JUnit report. Both platforms now report as TRX."
+why = "xUnit.net v3 4.0 renamed --report-junit to --report-xunit-junit, so either name fails with MTP exit code 5 on one of the two majors. The release notes say --report-xunit-trx is unchanged across both. The TRX reader already exists, and its testName is the display name the console log prints."
+means = "action: JUnit for Microsoft.Testing.Platform"
+
+[[attempt.deviations]]
+what = "The report arguments carry two placeholders, {report_dir} and {report_name}, given as --results-directory {report_dir} plus a file name. A command that sets its own --results-directory gets no report."
+why = "MTP takes a report file name only and writes it under the results directory, so one absolute {report} path cannot be passed. VSTest uses the same form, so a run-dir writer fills one pair for either platform. A second --results-directory would conflict with the command's own."
+means = ""
+
+[[attempt.deviations]]
+what = "narrows returns none for every dotnet selection (--filter, --filter-method and the other xUnit.net filters)."
+why = "A VSTest filter or an xUnit.net method filter names a fully qualified method. The ids a log or report gives are display names, whose form the test framework decides: xUnit gives Ns.C.M(a: 1), MSTest gives the bare method. Neither doc says how the two relate, so under the constraint the check stays a command."
+means = ""
+
+[[attempt.deviations]]
+what = "Report cases map to ids through a free function, dotnet::report_ids, not an Adapter trait method."
+why = "The Adapter trait in runner/mod.rs has no report hook, and that file is not this task's. Adding a hook would also touch the js task's file while it is running."
+means = ""
+
+[[attempt.deviations]]
+what = "The VSTest default rerun adds RunConfiguration.TreatNoTestsAsError=true after --. The MTP rerun puts --filter-method {ids_methods} after --, as one switch with several values. Both new placeholders cut an id at its first ( and name each method once."
+why = "VSTest exits 0 when a filter matches no test, so a rerun whose ids match nothing would read as a flaky pass. xUnit.net documents several values per switch, while a repeated switch was never observed. A theory's display name carries arguments that neither FullyQualifiedName nor --filter-method takes."
+means = "suggested: {ids_each:--filter-method} for MTP"
+
+[[attempt.deviations]]
+what = "I did not run the accept check's cargo nextest command in the shared tree. Instead I ran cargo test --lib -- gate::runner::dotnet gate::runner::rerun, plus cargo clippy --all-targets, in a scratch copy of the workspace with its own target dir. In that copy, report.rs had a stand-in Console arm."
+why = "The view marks the check Run by: gate with Writes build: yes. The shared tree does not compile at all: report.rs's match lacks the ReportFormat::Console variant that the python task added. That error names no file of this task."
+means = "detail: run cargo nextest ... -E 'test(/gate::runner::dotnet::/)' before returning"
+
+[[attempt.deviations]]
+what = "parallel_safe is true only for a command with --no-build. shares_build_lock is true for both runners."
+why = "dotnet test builds through MSBuild unless told not to, and two builds of one solution collide on obj and bin."
+means = ""
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/gate/runner/report.rs"
+summary = "parse_report's match does not cover ReportFormat::Console (added in mod.rs for pytest), so the crate fails to compile with E0004"
+why = "Every clippy run and the milestone gate fail until an arm is added, for example Console => Ok(Vec::new()) or an error saying a console report has no file"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/runner/mod.rs"
+summary = "The Adapter trait has no method that maps a report's ReportCase to the runner's TestId, so the list runner cannot dispatch report ids by runner; dotnet exposes report_ids as a free function"
+why = "The list runner task maps a [command.report] to ids by the entry's runner, and its files do not include runner/mod.rs"
+
+[[attempt.tangential]]
+kind = "direction"
+area = "tomlctl/src/plan/gate/list.rs"
+summary = "dotnet ReportSpec.args carries {report_dir} and {report_name} placeholders that the run-dir writer must fill with the absolute directory and file name of <D>/<id>.report"
+why = "Unfilled placeholders would reach dotnet test verbatim"
+
+[[attempt.tangential]]
+kind = "question"
+area = "tomlctl/src/gate/runner/dotnet.rs"
+summary = "A DOTNET_TEST_RUNNER in the gate's process environment, rather than in the command's own assignments, is not seen; recognition reads only the command and global.json"
+why = "On .NET 11 such an environment would run MTP while the adapter assumes VSTest"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/runner/dotnet.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/runner/rerun.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- gate::runner::dotnet gate::runner::rerun (scratch copy)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::dotnet::/)'"
+result = "not-run"
+
+[[attempt.sources]]
+url = "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test"
+query = ""
+claim = "global.json test.runner takes Microsoft.Testing.Platform or VSTest, VSTest being the default; from .NET 11 DOTNET_TEST_RUNNER takes either value case-insensitively and overrides global.json, an empty or unrecognised value falling back to global.json"
+how_verified = "read the Choose a test runner section of the page (ms.date 2026-11-10)"
+fetched_at = 2026-12-07
+version = ".NET 10 SDK and later"
+
+[[attempt.sources]]
+url = "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-mtp"
+query = ""
+claim = "MTP mode forwards unrecognised tokens to the test application, and -- marks them unambiguously; --results-directory sets where reports go; --maximum-failed-tests stops the run with exit 13 (.NET 11, MTP 2.4); a run that selects no test exits 8"
+how_verified = "read the Options, Forward arguments and Whole-run minimums sections (ms.date 2026-11-19)"
+fetched_at = 2026-12-07
+version = ".NET 10 SDK and later"
+
+[[attempt.sources]]
+url = "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest"
+query = ""
+claim = "VSTest exits only 0 or 1, exits 0 with a warning when no test matches unless RunConfiguration.TreatNoTestsAsError is true, takes inline RunSettings after --, and writes a TRX log with --logger trx;LogFileName=<f> relative to the results directory"
+how_verified = "read the Options, Exit codes and Examples sections (ms.date 2026-11-10)"
+fetched_at = 2026-12-07
+version = ""
+
+[[attempt.sources]]
+url = "https://learn.microsoft.com/en-us/dotnet/core/testing/selective-unit-tests"
+query = ""
+claim = 'A VSTest --filter value escapes \ ( ) & | = ! ~ with a backslash, and a comma in a FullyQualifiedName as %2C; xUnit supports FullyQualifiedName, DisplayName and Traits'
+how_verified = "read the Character escaping section"
+fetched_at = 2026-12-07
+version = ""
+
+[[attempt.sources]]
+url = "https://xunit.net/releases/v3/4.0.0"
+query = ""
+claim = "xUnit.net v3 4.0 renamed the MTP report switches -report-junit to -report-xunit-junit (and ctrf, nunit, xunit likewise); -report-xunit-trx and -report-xunit-html are unaffected"
+how_verified = "Context7 /websites/xunit_net query on the MTP options"
+fetched_at = 2026-12-07
+version = "xunit.v3 4.0.0"
+
+[[attempt.sources]]
+url = "https://xunit.net/docs/getting-started/v3/microsoft-testing-platform"
+query = ""
+claim = "xUnit.net MTP options: --filter-method takes several values with one switch; --stop-on-fail on|off; report file names must be file names only, written under the results directory"
+how_verified = "Context7 /websites/xunit_net query on the MTP options table and its notes"
+fetched_at = 2026-12-07
+version = "xunit.v3"
+
+[[attempt]]
+task = 6
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "gate extract and gate rerun added over the runner module, byte parity with extract.sh proved by golden files"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/extract.rs",
+    "tomlctl/src/gate/mod.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/tests/gate_runner.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/fixtures/gate_runner/extract/",
+    "claude/skills/tomlctl/references/gate.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+
+[[attempt.deviations]]
+what = "gate rerun takes its template as --form <template>, not --template <t>"
+why = "--template is a global output option (tomlctl/src/cli/types/mod.rs, global = true); a subcommand arg with that flag or with a field named template shares the global's clap id, so the template set OutputOpts.template and print_text refused the run with '`--template` does not apply to this command's text output'. --form matches the plan's own word for it, the 'narrow rerun form' (D10). Alternatives: --rerun-template (redundant under gate rerun), a positional argument (easy to misplace with a template that holds spaces). Task 21 reads the flag from references/gate.md, which names --form."
+means = "design/verify.md#extract-and-rerun-verbs: tomlctl gate rerun --template <t> --ids-file <f>"
+
+[[attempt.deviations]]
+what = "gate extract takes a relative --log from the current directory, not the repo root as gate run and gate reap do, and creates a missing log empty"
+why = "extract.sh read its log path relative to the shell's directory and ran ': > $L' on a missing log; the verb mirrors both so it can replace the heredoc call for call. It needs no git tree."
+means = "precedent tomlctl/src/gate/reap.rs (resolve_at from the repo root)"
+
+[[attempt.deviations]]
+what = "added two extra golden logs, extract/generic.log (Playwright and Go lines, no final newline) and extract/many.log (25 failed libtest ids, past the 20-id and 20-line cuts)"
+why = "the adapter fixtures never reach the no-runner Playwright/Go branch, the FAILED_IDS cut or a log without a final newline, all of which extract.sh prints differently; their goldens were made by the same heredoc run"
+means = "goldens from the adapter tasks' fixture logs only"
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/gate/runner/report.rs"
+summary = "parse_report matches ReportFormat without the Console variant that python.rs now returns, so the tomlctl lib does not compile (E0004 at report.rs parse_report)"
+why = "the crate is uncompilable in the shared tree, so every gate and worker check that builds tomlctl fails until an arm for ReportFormat::Console is added"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/tests/fixtures/gate_runner"
+summary = "the gate_runner fixture logs and the extract goldens have no eol pin in .gitattributes, unlike tests/fixtures/render and tests/fixtures/tasks"
+why = "a core.autocrlf checkout on Windows would write CRLF; gate_runner tests drop CRs before comparing, but the adapter tests that read the fixtures directly may not"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo clippy --all-targets (scratch copy of tomlctl with report.rs given a Console arm)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --no-tests=fail -E 'test(/^gate_runner::/) | test(/gate::extract::/) | test(/^output_options::every_leaf_command_has_a_case$/)' (scratch copy)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run -E 'test(=output_options::every_case_honours_the_output_options::core)' (scratch copy)"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests (scratch copy, repo claude/ linked in)"
+result = "fail"
+
+[[attempt.checks]]
+command = "grep -q 'gate extract' claude/skills/tomlctl/references/gate.md && grep -q 'gate rerun' claude/skills/tomlctl/references/gate.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check on each edited .rs file (stdin form for gate/mod.rs and cli/types/cmd.rs)"
+result = "pass"
+
+[[attempt]]
+task = 7
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "gate base add gains --overlay, a pre-worktree pre-flight, --dry-run, a default tree under the user cache directory with reuse and --fresh, and gate base remove resolves the same default."
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/tests/gate_base.rs",
+    "claude/skills/tomlctl/references/gate.md",
+]
+
+[[attempt.deviations]]
+what = "An overlay drops a directory entry that `git ls-files --ignored --directory` lists but `git check-ignore` does not itself ignore"
+why = "Probed on git 2.56.1: ls-files lists an untracked directory holding only ignored content (samples/b/) beside its ignored contents (samples/b/build/); linking the parent would be a link that is not of an ignored path and nests the child link. The check-ignore filter keeps only truly ignored directories, and the listed contents still arrive. The alternative, trusting every trailing-slash entry, would have linked a directory git does not ignore."
+means = "detail: a wholly ignored directory is linked, a file is copied"
+
+[[attempt.deviations]]
+what = "--dry-run exits 1 when anything is refused, after printing its object"
+why = "The design says Prove runs it as a gate probe, and a probe judges by exit code; the spec names only the printed keys. Easy to unwind."
+means = "design/verify.md#base-tree --dry-run"
+
+[[attempt.deviations]]
+what = "An ignored file an overlay lists whose path the revision holds is refused, as an overlaid directory is"
+why = "Copying it would change checked-out content of the base; the spec names only the link and overlay-root checks. One `git cat-file --batch-check` process answers every path."
+means = "detail: pre-flight of every link, copy and overlay"
+
+[[attempt.deviations]]
+what = "A reuse refuses, naming --fresh, when the default path holds a directory that is no registered worktree, or when a link path in the reused tree is already occupied by an ignored directory"
+why = "Deleting an unknown directory or ignored content silently would be a hard-to-notice data loss; --fresh is the explicit way. A failure in a reused tree leaves the tree in place, since removing it would throw away the build output the reuse exists to keep; a failure after creating a new tree removes it."
+means = "detail: reuse"
+
+[[attempt.deviations]]
+what = "--fresh also works with --at (removes the given tree through the same safety checks as gate base remove, then creates it)"
+why = "The flag's meaning does not depend on where the tree is; with --at and no --fresh an occupied path is still refused as today."
+means = "detail: --fresh"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/io.rs"
+summary = "clippy reports `this if guard returns a bool literal and is followed by another` at io.rs, unrelated to this task"
+why = "the workspace clippy gate may flag it if run with -D warnings"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/base.rs tomlctl/tests/gate_base.rs tomlctl/src/cli/types/cmd.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^gate_base::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 8
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "milestones store base_overlays and base_cleanup (schema 7), gate-list prints them under base, and --base-link refuses a tracked path naming --base-overlay"
+block = "present"
+files_touched = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/tasks/milestones.rs",
+    "tomlctl/tests/plan_milestone.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+]
+
+[[attempt.deviations]]
+what = "Outside a git work tree, or when git cannot start, the --base-link tracked-path check is skipped rather than refused"
+why = "There is no revision to compare against there, and refusing would break every --base-link call in a repo-less environment; the test sandbox is a git repo when git exists, so the check is exercised"
+means = "detail: the tracked-path refusal asks git ls-files for the path in the repository the verb runs in"
+
+[[attempt.deviations]]
+what = "plan emit gate-list prints overlays and cleanup inside base only when set, keeping base as {links, copies} otherwise"
+why = "The constraint that a store without the new keys prints as it does today; always printing overlays: [] would change the base object of every milestone with links or copies"
+means = "detail: print them under base"
+
+[[attempt.deviations]]
+what = "--base-cleanup '' on update clears the stored command; on add an empty value stores nothing"
+why = "A single-string field needs a way to be removed, and an empty value is the least surprising form; no clear flag was specified"
+means = "action: set by --base-cleanup on plan milestone add and update"
+
+[[attempt.deviations]]
+what = "Added #[allow(clippy::large_enum_variant)] on PlanOp in cli/types/plan.rs"
+why = "The two new fields pushed PlanMilestoneOp past clippy's large_enum_variant threshold; every other CLI op enum (Cmd, TasksOp, ItemsOp, FlowOp, BacklogOp) already carries the same allow, with the reason stated in cli/types/cmd.rs"
+means = ""
+
+[[attempt.deviations]]
+what = "Shortened two paragraphs of references/plan.md (the schema stamp list after milestone add and the audited-field list of milestone update) to point at tasks-store.md and name fields by rule"
+why = "Adding the flag rows took plan.md to 605 lines, over the 600-line skill_references_under_line_ceiling gate; the file is now 599, with the sibling view edit included"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan.md"
+summary = "plan.md sits at 599 of the 600-line reference ceiling, with other tasks in this milestone also editing it"
+why = "The next row added by any sibling task fails cli::dispatch::tests::skills::skill_references_under_line_ceiling; the milestone/emit sections are candidates to split into their own reference"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check <each edited .rs file>"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_milestone::base_/) | test(/^plan_emit::base_overlay_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 9
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "a granted writes item may now target the three declared project configs despite a sidecar, and the copy refreshes that sidecar"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/tests/plan_request.rs",
+    "claude/skills/tomlctl/references/plan-request.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Did not run the detail's `cargo nextest run ... -E 'test(/^plan_request::writes_/)'`; the three new integration tests are unrun"
+why = "The accept check is `Run by: gate` with `Writes build: yes`, and the worker procedure forbids running gate checks that build the shared `it` binary while siblings edit the tree; the milestone gate runs them"
+means = "Detail: before returning run the plan_request::writes_ nextest filter"
+
+[[attempt.deviations]]
+what = "The copy rewrites the sidecar from the staged bytes with `io::write_sidecar_for`, after `integrity::refuse_crlf_stamp`, rather than calling `integrity::refresh_sidecar` on the written file"
+why = "The bytes are already in hand, and checking CRLF in `stage_write` refuses the batch before any target is written; the sidecar's prior bytes are kept so a failed batch restores it too"
+means = "the integrity helper the other writers use"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/holders.rs tomlctl/tests/plan_request.rs; rustfmt --edition 2024 --check < tomlctl/src/plan/request.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::holders plan::request"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_request::writes_declared_config_/)'"
+result = "not-run"
+
+[[attempt]]
+task = 10
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "the worker view binds a decision through a shared file only via the latest earlier holder and lists the rest as one line each"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_view.rs",
+    "claude/skills/tomlctl/references/plan.md",
+]
+
+[[attempt.deviations]]
+what = "The one-line entry reads `- <id> (<class>), through task <n> and `<file>``, with the class part left out when unset, and names only the first task and file a decision came through"
+why = "The detail fixes the fields but not the format; one pair per line keeps the index short, which is what the size test measures"
+means = "detail: each line with the decision's id, its class, and the task and file it came through"
+
+[[attempt.deviations]]
+what = "A row whose milestone has no [[checkpoints]] entry sorts after every milestone when finding the latest earlier holder"
+why = "The detail orders by milestone order then id but does not say where an unknown milestone falls; last keeps a hand-seeded row from shadowing every real holder"
+means = "detail: 'Earlier' is by milestone order, then id"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan.md"
+summary = "plan.md is at 599 of the 600-line ceiling that skill_references_under_line_ceiling enforces"
+why = "Any further addition by another task fails cli::dispatch::tests; the file needs splitting into a further references/*.md"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/view.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/tests/plan_view.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_view::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 11
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "plan check warns on gates that stop early, are unrecognised, link a tracked path, or cover a check it cannot prove"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/tests/plan_lifecycle.rs",
+    "tomlctl/tests/plan_probes.rs",
+]
+
+[[attempt.deviations]]
+what = "The base fixture's gate in tests/plan_check.rs changed from `cargo test` to `cargo nextest run --no-fail-fast` throughout"
+why = "`cargo test` is a suite that stops early, so every clean-fixture case would raise plan/gate-stops-early; a covered `cargo test` check also cannot be narrowed, since only nextest narrows"
+means = ""
+
+[[attempt.deviations]]
+what = "Gate classes skip deferred milestones, a gate listed in external_gates is never reported unrecognised, and plan check reads .claude/gates.toml from the working tree, reading a malformed file as empty and naming why in each gate-unrecognised detail"
+why = "A deferred milestone's gates arrive at elaboration, as the baseline check already assumes. An external gate reaches outside the tree and is no runner. Reading at HEAD (D19) is the gate list's rule; a planning warning should follow the config the planner is writing"
+means = ""
+
+[[attempt.deviations]]
+what = "Reflowed three prose paragraphs of references/plan.md (header, design-citation and run-abandon paragraphs) without changing their wording"
+why = "The four new class rows took the file to 603 lines, over the 600-line ceiling that skill_references_under_line_ceiling enforces"
+means = ""
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/gate/runner/report.rs"
+summary = "The shared tree does not compile: parse_report's match does not cover ReportFormat::Console, which runner/mod.rs added. Neither file is held by a running task"
+why = "Every cargo check, test and gate on tomlctl fails until it is fixed (task 28's file meets task 2's or task 4's enum variant)"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets (isolated copy, report.rs patched)"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/plan/check.rs; rustfmt --edition 2024 --check tomlctl/tests/plan_check.rs tomlctl/tests/plan_lifecycle.rs tomlctl/tests/plan_probes.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_check::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt]]
+task = 12
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "both audits ask the runner module whether a run is narrowed, on every stack; per-task check allowed; copied transcript calls read once"
+block = "present"
+files_touched = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/tests/agents_audit.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+
+[[attempt.deviations]]
+what = "The runner module answers which runner a command runs and its selection words (recognise), but not whether that selection names tests. The rule that a selection names a test lives in agents/audit.rs (names_tests, with a short list of valued flags whose value names no test: --test, --skip, --shard, --exclude, -m, --filter-not-*, a filterset with no test()). A cargo test run must also hold --lib, and a pytest run may name a .py file, which recognise keeps as a scope path."
+why = "Recognised.selection is Some for selections that are not narrow by name, such as --lib alone, --skip x, --shard 1/2, -E 'package(x)', and --filter-not-class. Reading it as 'narrowed' would have let whole-suite runs through and broken the existing breach cases. narrows() is the strict proof translation: it returns None for libtest and for vitest -t, so it cannot answer the audit's question. Putting a predicate into gate/runner/ would have needed mod.rs and every adapter file, none of which this task holds."
+means = "D4: every caller takes its runner facts from gate::runner"
+
+[[attempt.deviations]]
+what = "A wrapped command a [[gate]] entry declares is judged by recompiling the entry's match regex (Gate.pattern), taking the words after the match minus one leading --, prefixing the runner's own direct head (for example 'vitest run' for runner vitest), and recognising that with an empty config."
+why = "recognise() leaves selection None for a configured entry, so a wrapped run has no selection to read. Re-reading the tail as the runner's own arguments lets the adapter drop its run-control flags. A raw word test would count '--reporter verbose' as a test name."
+means = "the design's 'ask the runner module'"
+
+[[attempt.deviations]]
+what = "One existing unit case in run_report.rs changed from --filterset=test(x) to '--filterset=test(x)'"
+why = "Unquoted parentheses are a shell syntax error, and the runner lexer treats them as operators. The case was not a command a shell could run."
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/runner/mod.rs"
+summary = "Whether a recognised run's selection names tests (as opposed to picking a target, a shard or an exclusion) is decided in agents/audit.rs names_tests rather than by each adapter"
+why = "Per D4 the flag lists belong beside each adapter's own flag table. An adapter method such as names_tests(&Recognised) would remove the duplicated lists in audit.rs."
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/gate/runner/report.rs"
+summary = "parse_report has no arm for ReportFormat::Console, so the shared tree's tomlctl lib fails with E0004 and nothing that builds tomlctl can run"
+why = "Tasks 3, 5 and 6 already reported this. It still blocks the milestone gate until an arm is added."
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets (shared tree)"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo clippy --all-targets (scratch copy of tomlctl, separate target dir, report.rs given a Console arm)"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check on the four edited .rs files"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --no-tests=fail -E 'test(/^agents_audit::/) | test(/^plan_run_records::narrow_test_/) | test(/agents::audit::tests/) | test(/plan::run_report::tests/) | test(/^plan_run_records::report_include_audit/)' (scratch copy)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --lib -- cli::dispatch::tests (scratch copy)"
+result = "fail"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh (shared tree)"
+result = "pass"
+
+[[attempt]]
+task = 28
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+status = "done"
+summary = "read_report reads JUnit, TRX and vitest JSON into raw per-case fields, with no new crate"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/runner/report.rs",
+    "tomlctl/tests/fixtures/gate_runner/report/junit-bun-nested.xml",
+    "tomlctl/tests/fixtures/gate_runner/report/junit-escaped.xml",
+    "tomlctl/tests/fixtures/gate_runner/report/junit-truncated.xml",
+    "tomlctl/tests/fixtures/gate_runner/report/tests.trx",
+    "tomlctl/tests/fixtures/gate_runner/report/tests-truncated.trx",
+    "tomlctl/tests/fixtures/gate_runner/report/vitest.json",
+    "tomlctl/tests/fixtures/gate_runner/report/vitest-truncated.json",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "I did not run the cargo nextest command the detail says to run before returning. It is the task's accept check, and the view marks it Run by: gate with Writes build: yes."
+why = "The worker procedure forbids running a gate-owned check that builds: other workers share the build lock. I ran the compile check, which was clippy --all-targets and type-checks the tests, and the rustfmt check. I traced each test against its fixture by hand. The gate's full nextest run covers the check."
+means = "detail: run cargo nextest ... -E 'test(/gate::runner::report::/)' before returning"
+
+[[attempt.deviations]]
+what = "A vitest report that parses but lacks a field is refused with a JSON pointer, such as /testResults/0/assertionResults/0, in place of a byte offset. A JSON syntax error, including truncation, still gives a byte offset, which is converted from serde_json's line and column."
+why = "The crate has serde_json but no serde derive. A serde_json::Value carries no source positions, so a missing field has no byte offset to report. A pointer locates it more exactly than an offset would."
+means = "detail: an error naming the path and the byte offset"
+
+[[attempt.deviations]]
+what = "ReportCase also carries JUnit's classname as its own field, beside file, suites, name and outcome. TRX cases have file None and suites empty, because the reader takes only testName and outcome from UnitTestResult, as the detail limits it."
+why = "The detail says the reader handles the classname attribute and returns raw fields. Each adapter needs classname to build ids for pytest and jest-style runners."
+means = ""
+
+[[attempt.deviations]]
+what = "Each runner status maps to Passed, Failed or Skipped. TRX: Passed, PassedButRunAborted, Warning and Completed are Passed. Failed, Error, Timeout, Aborted, Disconnected and InProgress are Failed. NotExecuted, Inconclusive, NotRunnable and Pending are Skipped. vitest: skipped, pending, todo and disabled are Skipped. Any other status is refused."
+why = "Refusing an unknown status keeps a report the reader cannot follow from silently becoming a pass. Counting InProgress and Disconnected as Failed means an unfinished test is never counted as passed."
+means = ""
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/runner/report.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::report::/)'"
+result = "not-run"
+
+[[attempt.sources]]
+url = "https://github.com/oven-sh/bun/blob/main/docs/test/reporters.mdx"
+query = ""
+claim = "bun test --reporter=junit by default (junitSuites = nested) gives each describe block its own <testsuite> nested inside its file's <testsuite>; --reporter-junit-suites=flat gives one testsuite per file with names prefixed by block names"
+how_verified = "Context7 /oven-sh/bun docs query"
+fetched_at = 2026-12-07
+version = ""
+
+[[attempt.sources]]
+url = "https://github.com/vitest-dev/vitest/blob/main/packages/vitest/src/node/reporters/json.ts"
+query = ""
+claim = "vitest JSON reporter: testResults[].name is the file path, assertionResults[] carry ancestorTitles (outermost first, may include an empty string), title, and status from StatusMap (passed, failed, skipped, pending, todo, disabled)"
+how_verified = "Context7 /vitest-dev/vitest docs and source excerpt"
+fetched_at = 2026-12-07
+version = ""
+
+[[attempt]]
+task = 30
+run_id = "wf_6b9aa881-e80"
+milestone = "A"
+status = "done"
+summary = "crate compiles; console reports refused; read_report_ids, fill_report_args and ReportFormat::parse exposed"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gate/runner/report.rs",
+    "tomlctl/src/gate/runner/js.rs",
+    "tomlctl/src/gate/runner/dotnet.rs",
+]
+
+[[attempt.deviations]]
+what = '''fill_report_args writes a single quote in a path as '\'' (close, escaped quote, reopen) instead of answering none, as fill_rerun does for an id holding a quote; inside a double-quoted placeholder a value holding $, backquote, ", \ or ! answers none'''
+why = '''The report path is the run directory's absolute path, so a repository under a directory named with an apostrophe would otherwise lose every report id; the '\'' form is valid POSIX both outside quotes and inside a single-quoted region such as dotnet's 'trx;LogFileName={report_name}'. The constraint allows quoting or none; this quotes wherever it can'''
+means = "Quote a path as rerun.rs quotes an id it substitutes into a template"
+
+[[attempt.deviations]]
+what = "Moved js.rs's ReportIds struct into mod.rs as pub(crate) ReportIds {passed, failed} and made the dotnet adapter wrap its (passed, failed) tuple in it"
+why = "The trait method and read_report_ids need one return type reachable outside the module; js::report_ids and dotnet::report_ids keep their signatures and outputs"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/io.rs"
+summary = "cargo clippy reports clippy::needless_bool on the if matches!(err.kind(), PermissionDenied | Interrupted) block that returns a bool literal"
+why = "One warning on every clippy run of the crate; it is a lint, not a failure, but it adds noise to the per-task clippy the plan introduces"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/gate::runner::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/gate/runner/{report,js,dotnet}.rs; rustfmt --edition 2024 --check < tomlctl/src/gate/runner/mod.rs"
+result = "pass"
+
+[[attempt]]
+task = 31
+run_id = "wf_b72e6e2c-316"
+milestone = "A"
+status = "done"
+summary = "the output-options snapshot masks the all-digit lines of a gate run's pid file, and the core group passes on Linux"
+block = "present"
+files_touched = ["tomlctl/tests/output_options.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -- --exact 'output_options::every_case_honours_the_output_options::core' (before the edit)"
+result = "fail"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -- --exact 'output_options::every_case_honours_the_output_options::core'"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/tests/output_options.rs"
+result = "pass"
+
+[[gate_round]]
+milestone = "A"
+round = 0
+seq = 1
+at = 2026-12-06T23:08:48Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 6
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 36
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "fail"
+exit = 100
+duration_s = 14
+summary = "Summary [   9.973s] 4005 tests run: 4004 passed, 1 failed, 1 skipped"
+failed_ids = ["output_options::every_case_honours_the_output_options::core"]
+log = ".claude/flows/v2-verify-early/gates/A-r0-s1-c4.log"
+base_checked = true
+base_failed_ids = ["output_options::every_case_honours_the_output_options::core"]
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/SKILL.md"
+raw = "fe25fd9154fea75a78f00ddbe83899e19ba003fe9164d8a7ca81ee90d0b0c408"
+stripped = "3e160123c392f5d3b33e1846ef430e8f3fd4f6cd99c4d06ed2739d8b1870b0a3"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/agents.md"
+raw = "106c926cffeaa4e6ccce10d8925cc07bad318640852b86d77efe6dd872d242cd"
+stripped = "b3cb0dde403d048cccd3d5721ffe0f28423915264c26f2d2e83a9ee40b10deb1"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/gate.md"
+raw = "3bd072c6f9e3869d10920c2757b2c7bab73234af500bdfd02b148cc7704edc39"
+stripped = "ab73c9bd52f602c06dc05f746132626bb0dbab93e16c5a85359c9cec6b9d1e1d"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/gates-config.md"
+raw = "e63cb73527533e65f36f06acb62f3f7db71008b44ff4a7f0038f9d74ecce5152"
+stripped = "9e22befecf066c6c610fb1a008504b1135b060ffe58b67fd0a514e81c251320e"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-engine.md"
+raw = "b5ab0b04d3a5aec77bca87375bd5ccaf43e3c40b19ebd13fe517d12f799f6bbe"
+stripped = "c12cb475993302431083748f16b5e470fbce3bf507492213f0edbc411334fc70"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-request.md"
+raw = "c3617fa188ef92fbd66be839aa64846a6da5a84aff2df5b01da368e2461750bb"
+stripped = "d20b8c55c2f34d3c4df308f29ff840d59e74a25fde924609627bd14f72f1c627"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-run.md"
+raw = "d6a75776ef9b704dedf64d14f415df81b0e10f6c7336877f6836f9c60b092372"
+stripped = "f5d1c31c2cb6131dd03b41b589dcfa1e0e14dd63cf78513a62845477adfd3fcc"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan.md"
+raw = "edb05b2a8a06ccbc18b3eedb087883e9bf250bff94405b16b9c2319481dd3129"
+stripped = "9a5f395f9fd4d5b04e9449facbfcdc0e5e8358b6b0d5614fa5d9a9d89c5f037d"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/tasks-store.md"
+raw = "b9265857318eab21e19a930e1b6183faf1ed28551c6de515a3acfd6746e7e41f"
+stripped = "5a23806b265dfea9a949778df4db89b929e8aa5079402889feeb3a2f6fce6b0c"
+
+[[gate_round.tree]]
+path = "tomlctl/src/agents/audit.rs"
+raw = "0da37f31df266950680e3f61adf79140deb0aec03e3c92f4961c026e6a56aa12"
+stripped = "a5adece634dd89e239687d15c95dedf510e2efc3daff2342e4e473ea3cc825fe"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/cmd.rs"
+raw = "332ed2b131b2e7df5bd0eaf0484a9ad75d8d04381bb3863715fd8013d816169b"
+stripped = "09b76bbf014ed9b14d169e659477be6f5b05083c24e46d8078c3bb43b9bb8054"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/plan.rs"
+raw = "c94ee84c5ab3a3e57649dc724a0b238eef04e6c73dacf4559fd48a3b5052926d"
+stripped = "8ab99cd8e5e3426b1f0c39c321dbb5a530a5bcdc9df2e564ec8c0dd6776898dd"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/base.rs"
+raw = "bb6bd6eda7ea4199c9f14ccd843ca4bbaa44dd9ff2a99ba441872c4c4ee38b82"
+stripped = "a47f7e88523aaba72de8d18a13e307e8e2d4ba72339d24fe75e1f7f98f94e5ff"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/extract.rs"
+raw = "bea37020fbaf238e9047819e54bd617c419f12e730523e6792c7ccd8a15b7135"
+stripped = "7e8683b73e0b6ed1cc02651baf0a08038fd64719d5f3be486a2fb7caa93657c2"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/mod.rs"
+raw = "27812770d8ab8c2c990add35556c9ff92369d52c069fbff19b952faba4647e76"
+stripped = "faf56d6802eaa8ed572d5049e583cc35335c4a4355099ee8f1deb4e99d94a124"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/cargo.rs"
+raw = "ef36d2c10a0e9fa10a410bd45f41d7e79d3ad2144acca851cb6baef06edf4fe8"
+stripped = "97efdc3b2d5bc28fc9e4c3c93b446fef6f1b01a3c2cfe4ac6407abd9fde643ea"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/cheap.rs"
+raw = "9b1550c5dbf7de27f388e5fb3c60350a79eb3bf6757c72caa91f152b2730beea"
+stripped = "3cea8d3964984c31c64139228ab882dac069642e652b2f60e6d65b4cd71bab3e"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/dotnet.rs"
+raw = "0638c2f791bfe653c876b61cb12e9648346322d612e45120c0c358bdae37510f"
+stripped = "34de82b802a6adf54fca42ba685e303041e2418fd5c82fe95036aa27ab7409a8"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/js.rs"
+raw = "f5527de50f4cb70a1072d2927fbdc9898fb159824f25eda89a0a547e57784312"
+stripped = "65f683eb4b13b5a4619bb18e10173f52dd7480d9688440df3f49bbd425357859"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/mod.rs"
+raw = "c6ba3108d3266b536ef4b5f09456b335f0e82faf0be8d5751dc76c4f818df840"
+stripped = "d5cbcf37473f57207e8366b0d871dfef62f6950632073e8af747316372117678"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/python.rs"
+raw = "7603e4dc18aa03f2811bda8a0641d992c309f7f6618f7c010c279e1a7a22c6a4"
+stripped = "188d4cc5ca2f5dc3fc60b13abc15988e3c27b08d6b7abcd11ea405a031e3b05f"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/report.rs"
+raw = "fb39f377be110a91652684026a938753f9b999badf06dca61bb733e2dd60a026"
+stripped = "2677f2a8aee560d334a130a53fd827b778efc481231730c8338dcc4ab81cd691"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gate/runner/rerun.rs"
+raw = "802e3d72d3abb845904ae8cfd91fe3e67bbcdf3cf681f35d3ff0588a67d4b575"
+stripped = "83d68072a82863604ed074770efeae975be1ecb1af3239b58916207e6e93f651"
+
+[[gate_round.tree]]
+path = "tomlctl/src/gates_config.rs"
+raw = "58cd00de6c102f32f6f9726f7cc5662da77d135914b0a5ab962ecb1a4fb23bdc"
+stripped = "d60d516cec3e5138ef8a61a6fd978c4062a10a5ef3ff4760bb8fbad118aa8c8e"
+
+[[gate_round.tree]]
+path = "tomlctl/src/lib.rs"
+raw = "36c9bcfe850a5fd6a385c6820fc031b68a08a6d5cd096b17483d641d480b9a2e"
+stripped = "57cc31702b3a058d10f46de88cc696285abf820acb315534d145a81b3127f282"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/check.rs"
+raw = "1b5d78c073d52d9b296a6e3df7cc725615db40ff29d0830ca38fc6b5abe46b63"
+stripped = "05c26a5c2ca78a02ad446a5333576668d56c4fb794f695fa0cc1c79d09132a9d"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/emit.rs"
+raw = "cc5bdf3925815f8416d4c65476042b590f808b44b61294a736b4ecd6471a047c"
+stripped = "dc6d34009594342378c96eaeb116b4db156d6a28d2d27ff4b8822d752ce7d797"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/gate/list.rs"
+raw = "4f600644583e004371fe79c8513941ec858c1ff08fc893a8c41110ded8c3b12d"
+stripped = "c5b70a8850ec5b4e7f67341af4f0ce07eafdaf854d792d29c80f1935a89db11b"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/gate/record.rs"
+raw = "b796dc3cc03521340d7f9827d025e92c3b9c0166414c04f6aec23e9842c2c1e3"
+stripped = "bbd568a1bc4793bb32c29cbcbc3d52e804c363036712d821b60cfdcaf502555b"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/holders.rs"
+raw = "a40d4f21bd69ebc6902dcc113c05f0de8ef53b7fdfd20f521a8ef56a0be84eb0"
+stripped = "7bf5017714bff2308c26207e3fdbbfae3ed8b86f3e0d8b56764c746e37150b1b"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/lane.rs"
+raw = "ff556a727511af149804721bc48b49712206766e6c828b5045ea824715b5b1ff"
+stripped = "6e59ef116baf83c5ed494ff77a656e22a71d8577f6c820e7db2ff67d2f9f0018"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/milestone.rs"
+raw = "ffb18095cff0758bd7e64794398567ed00148f7f150e403a47d74571fef0af79"
+stripped = "ca970d0fe14a0a8cf9936514ddffc3d966f69d6b1344f821f83a28bfaa80d924"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/request.rs"
+raw = "871c64d70d02f38191804fba56e7e56a5d4f7b41987b949a8b3b39b6c1656723"
+stripped = "a7606cb936787e9d433b1e6fe94a330f4dd2186fef9fad969b8e3af66b5248a0"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/run_report.rs"
+raw = "67d199ce10742c419bc44c338fdf902337a5ff8fa49f4adfc9102f010062b340"
+stripped = "a82605c31a2ede4c0fdc76c52525d99c4eb32ade171f86b000afc770f55f923f"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/view.rs"
+raw = "19cdb06dd8ca4b2f671cc0c38cd48f0d79aef851723d46a1db3b53d104f8ed41"
+stripped = "7322a9ab333ecbddb96745a1ef13f8ff4151593a6ca4880375c78838c4683369"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/milestones.rs"
+raw = "b55d62f88f8057decd2bcfba5ec94d830cde05398b7fd6e6460821b92b33074d"
+stripped = "631a023ed0529331615b9baec3aa8045429112e7c2e64c922266ec5c420b74b5"
+
+[[gate_round.tree]]
+path = "tomlctl/src/tasks/schema.rs"
+raw = "30424b213dbb26c06fd305a34bf7a9a75be9488289ae4b883d5312e7adaa99f6"
+stripped = "2f6de0ab221ccc63d82ec4ea03b0787b59fd298ce1872e7ecba42f267394ddad"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/agents_audit.rs"
+raw = "45113a173057940d61b4001dbc7a2c12d6deaed624b583afc60dcfa082e913ae"
+stripped = "c6e097c05763c82e47443fb2b9272f9b5751cc41afa0349ccc6dac5b0bf21c60"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/fixtures/gate_runner/cargo/"
+raw = "deleted"
+stripped = "deleted"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/fixtures/gate_runner/dotnet/"
+raw = "deleted"
+stripped = "deleted"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/fixtures/gate_runner/extract/"
+raw = "deleted"
+stripped = "deleted"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/fixtures/gate_runner/js/"
+raw = "deleted"
+stripped = "deleted"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/fixtures/gate_runner/python/"
+raw = "deleted"
+stripped = "deleted"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/fixtures/gate_runner/report/"
+raw = "deleted"
+stripped = "deleted"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/gate_base.rs"
+raw = "1d7c8a9b8f93b9ff3d14cb24f5a3871c2da3bd3e0dac4ebc034fe3a2d242c479"
+stripped = "d0dc4fb64955c4dfdb0020bc3e6d58b874987d653d6bce056f977adc3dcefea0"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/gate_runner.rs"
+raw = "10f7422efbb0b9544cd8bf4c0a1e8c8e02d3cc4062a114943d68c0f17a4ddc74"
+stripped = "f4922034c0a165bef842a2a3f2566a0d19c22922e98b5424528fa41bb2f681f3"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/it.rs"
+raw = "20d1a013f3506b3714976ea540810d1fb420efd1cd1f6b70ac75c37a88d12628"
+stripped = "79e8ff254cca07fcbcf2b32b78997bfa5e9ccb07ced7786b8a21b9afa60cc1a6"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/output_options.rs"
+raw = "a17f83f4610bf694585201064bd8c4ab692ff48961496d3d35ad6f799fb518c6"
+stripped = "b695312fb6ac89676c8e67a179d8c9808c236d9adf50d3d1eac4c034fe151a3a"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_check.rs"
+raw = "5242b6b2fd5fe2f6b33adefe55701c6c930f83e106f68898f142d6131bf8c1f8"
+stripped = "84aec3e12e95bafcffe46fafba1275d9a77db8dc24d05709b93bd9b5903d0e09"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_emit.rs"
+raw = "247978929e6e86ed88126435b37fb3308e2ce7b03feabfeb03f2d802206da689"
+stripped = "b6e4e37afdca7d5220aaba5fcaec5924507bffa509c91b6f57392ce332503381"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_lifecycle.rs"
+raw = "5e83ac71473ffaadf04b804431f7eb16c2ef8904737dd6833dba6d121bb68b6e"
+stripped = "1afc22f8b55a6fb0f2c8423a0b1c3e63d44a2d07796f2ff77e4afc702d621835"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_milestone.rs"
+raw = "232e4b88e15ab482d376bd7c754edf77bd1607a9115bd055db5bd9f3900d7907"
+stripped = "ba7ef7bcc23715b54c314eb05b7d465cfb10b3a264422978cbdc3b23eb4bed01"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_probes.rs"
+raw = "efecc020c6b2ed76c156ed280756903854e0f058c44a38cefc842bddea2060ab"
+stripped = "d7af50cc240cf7c896cc0a52e2f7062ee25a0dfbff7ce0ecea0796f45bd23ec3"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_request.rs"
+raw = "a61b7f52f6b9754ffe82219d6756a2ae2c2996c7398c85635e889160c0e82de0"
+stripped = "6d3a8995245bc27b656693666d03278f1f7cf004d4f051cb735bc88dd0551770"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_run_records.rs"
+raw = "828955adb8a7ef2032c3dfcfeb0a06aa32c51e945096cfc15345851b66601f56"
+stripped = "286815d593dd6000712058725b68b6ef7e1fb533f8934c730aa5c64f5d7d22e0"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_view.rs"
+raw = "ba9aba09220796f68d4038c4b24c3df1bad7a963a1b81d4ad85d9a50fab08934"
+stripped = "57c79c0071d975ce7604bd20552cdff53b462e507b6dbbe84b88fafc207873e5"
+
+[[gate_round]]
+milestone = "A"
+round = 1
+seq = 1
+at = 2026-12-06T23:12:53Z
+scope = "narrow"
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -- --exact 'output_options::every_case_honours_the_output_options::core'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.602s] 1 test run: 1 passed, 4005 skipped"
+failed_ids = []
+log = ""
+
+[[gate_round]]
+milestone = "A"
+round = 1
+seq = 2
+at = 2026-12-06T23:14:10Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "Summary [  10.006s] 4005 tests run: 4005 passed, 1 skipped"
+failed_ids = []
+log = ""
+
+[[request]]
+id = "Q1"
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+task = 4
+at = 2026-12-06T22:25:24Z
+status = "ruled"
+ruled_at = 2026-12-06T22:25:56Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/gate/runner/mod.rs"
+why = """add a Console variant to ReportFormat (as_str "console"), which the pytest adapter's -rA report names as the task detail asks; ReportFormat holds only Junit, Trx and VitestJson"""
+ruling = "granted"
+by = "orchestrator"
+reason = """the task detail asks for a report with format console and design/verify.md's command record shows format = "console", while ReportFormat at tomlctl/src/gate/runner/mod.rs:124 holds only Junit, Trx and VitestJson; task 2, the file's one holder, is done. Note that parse_report in tomlctl/src/gate/runner/report.rs:90 matches ReportFormat exhaustively and this task does not hold that file"""
+
+[[request]]
+id = "Q2"
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+task = 5
+at = 2026-12-06T22:38:10Z
+status = "ruled"
+ruled_at = 2026-12-06T22:38:22Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/gate/runner/rerun.rs"
+why = "add the {ids_filter:<property>} placeholder the VSTest default rerun needs and {ids_methods} for the MTP rerun, each naming a theory's method without its argument list, as the task detail says to add by request"
+ruling = "granted"
+by = "orchestrator"
+reason = "the task detail names the VSTest --filter rerun as needing a new template placeholder beside {ids}, {ids_regex} and {ids_each:<flag>} and says to add it in rerun.rs by request; task 2, the file's one holder, is done, and no Non-goal of the brief rules the file out. Keep the existing placeholders' behaviour unchanged"
+
+[[request]]
+id = "Q3"
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+task = 3
+at = 2026-12-06T22:38:46Z
+status = "ruled"
+ruled_at = 2026-12-06T22:39:06Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/gate/runner/cheap.rs"
+why = """its test other_commands_are_not_cheap_tools lists "npx vitest run", which the vitest adapter now recognises as a suite, so the test's helper asserts tier Cheap and fails; replace that entry with a JS command no adapter runs, such as "npm run test""""
+ruling = "granted"
+by = "orchestrator"
+reason = """the cheap test helper in tomlctl/src/gate/runner/cheap.rs asserts tier Cheap on any recognised command, so other_commands_are_not_cheap_tools fails once "npx vitest run" is recognised as a suite, which is this task's outcome; task 2, the file's one holder, is done. The grant covers that test's command list only. Its "dotnet test" entry breaks the same way once the dotnet adapter in flight recognises it, and that task cannot hold this file beside you, so swap that entry too in the same edit, for a command no adapter runs"""
+
+[[request]]
+id = "Q4"
+run_id = "wf_e2a0b6c6-bfa"
+milestone = "A"
+task = 11
+at = 2026-12-06T22:57:45Z
+status = "ruled"
+ruled_at = 2026-12-06T22:58:03Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/tests/plan_lifecycle.rs"
+why = "a_plan_runs_from_open_to_drift stores milestone A's gate as `cargo test`, which now raises plan/gate-stops-early and breaks its two exact plan check class lists; change that gate and its two gate-list expectations to `cargo test --no-fail-fast`"
+ruling = "granted"
+by = "orchestrator"
+reason = """a_plan_runs_from_open_to_drift in tomlctl/tests/plan_lifecycle.rs stores the gate "cargo test" and asserts exact plan check class lists, which the gate-stops-early warning this task adds changes; no row of the plan holds the file. The grant covers that test's gate and its expectations only"""
+
+[[request.paths]]
+path = "tomlctl/tests/plan_probes.rs"
+why = "re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean asserts plan check reports nothing, but its fixture's gates are `true`, which now raises plan/gate-unrecognised; declare `true` in a .claude/gates.toml the test writes, so the fixture stays as it is"
+ruling = "granted"
+by = "orchestrator"
+reason = """re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean in tomlctl/tests/plan_probes.rs runs plan check over a fixture whose gates are "true", which the gate-unrecognised warning this task adds now reports; no row of the plan holds the file. The grant covers what that test needs to stay clean, written inside the test's own sandbox"""

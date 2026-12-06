@@ -1,0 +1,28 @@
+   Compiling tomlctl v0.29.0 (/home/ross/Dev/dev-tools/tomlctl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.81s
+────────────
+ Nextest run ID 226cdbd2-fb02-4a8d-965c-c58545b05289 with nextest profile: default
+    Starting 4005 tests across 4 binaries (1 test skipped)
+        FAIL [   1.140s] (2798/4005) tomlctl::it output_options::every_case_honours_the_output_options::core
+  stdout ───
+
+    running 1 test
+    test output_options::every_case_honours_the_output_options::core ... FAILED
+
+    failures:
+
+    failures:
+        output_options::every_case_honours_the_output_options::core
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2078 filtered out; finished in 1.13s
+
+  stderr ───
+
+    thread 'output_options::every_case_honours_the_output_options::core' (2131827) panicked at tomlctl/tests/output_options.rs:2842:5:
+    `gate run --run-dir gate-run --id c1 --timeout-s 60 -- git check-ref-format refs/heads/main`: a failed --get on a write left different files than the plain write
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [   9.973s] 4005 tests run: 4004 passed, 1 failed, 1 skipped
+        FAIL [   1.140s] (2798/4005) tomlctl::it output_options::every_case_honours_the_output_options::core
+error: test run failed
