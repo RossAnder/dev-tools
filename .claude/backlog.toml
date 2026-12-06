@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-04
+last_updated = 2026-12-06
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -16008,3 +16008,62 @@ Alternative: One home for the implement engine's required set: a dispatch test e
 Adoption cost: Small: a cli::dispatch test that parses both carriers' --require lists and asserts apply-v2 is a superset of implement-v2; or larger, a named requirement set in tomlctl (e.g. a profile the engine owns) that both carriers require by one name."""
 base_sha = "b6a8ed251fc139f0ff81986829dd021bd98433db"
 evidence = ["claude/commands/apply-v2.md:33"]
+
+[[backlog]]
+id = "B-44dc96b7"
+kind = "bug"
+summary = "the plan lane check refuses any worker write target that has a .sha256 sidecar beside it, so a worker cannot be granted .claude/ui-capture.toml even though the UI layout step assigns it that write"
+area = "tomlctl/src/plan/holders.rs"
+tags = [
+    "v2",
+    "workers",
+    "ui-capture",
+]
+status = "open"
+created = 2026-12-06T20:05:30Z
+last_seen = 2026-12-06T20:05:30Z
+seen_count = 1
+dedup_id = "44dc96b725d07cbd"
+origin = "claude"
+context = "Seen in a private project's flow (2026-12-05/06, its backlog row B-c4509b12): two UI tasks parked on the controls list in .claude/ui-capture.toml and milestone D stalled about six hours overnight. holders.rs treats any file with a sidecar as tomlctl-only; plan-v2-engine references/ui-layout.md and implement-v2-engine references/requests.md hand that write to a worker, and both plan-worker bodies name the file as their example of a write to ask for. Workaround: the orchestrator sets the controls key itself with tomlctl set-json after asking the user, then relaunches the task; that rewrites the sidecar, so the refusal recurs. Fix either by making the controls list an orchestrator write declared at plan time, or by letting a granted writes target through when the grant names it."
+base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+evidence = ["tomlctl/src/plan/holders.rs:102"]
+
+[[backlog]]
+id = "B-17e650ab"
+kind = "bug"
+summary = "gate base add refuses to link a folder the clean checkout already holds, so a base tree cannot receive ignored files that live beside tracked ones and the base rerun is skipped"
+area = "tomlctl/src/gate/base.rs"
+tags = [
+    "v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-06T20:05:30Z
+last_seen = 2026-12-06T20:05:30Z
+seen_count = 1
+dedup_id = "17e650ab50b96d54"
+origin = "claude"
+context = "Seen in a private project's flow (its backlog row B-290dbe25): the plan's base declaration linked samples/, whose subfolders hold tracked config beside git-ignored statement files, so provisioning was refused in milestones B and D and D's failures were recorded as its own with no base run. Nothing checks a base declaration at plan time. The same runs also hit the scratch tmpfs quota on a cold build in the base tree and left nine test databases behind. Workaround: none short of copying the ignored files by hand. Fix options: overlay only the ignored files under a declared folder (per-file links), check the declaration against git ls-files at plan check, and keep the base tree off tmpfs."
+base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+evidence = ["tomlctl/src/gate/base.rs:68"]
+
+[[backlog]]
+id = "B-1d8b0259"
+kind = "debt"
+summary = "visual inspectors are given only opaque state names, so they open the project's capture script and capture declaration, which name each control's planted defect, and the controls are no longer judged blind"
+area = "claude/workflows/implement-v2-visual.js"
+tags = [
+    "v2",
+    "ui-capture",
+    "visual-pass",
+]
+status = "open"
+created = 2026-12-06T20:05:30Z
+last_seen = 2026-12-06T20:05:30Z
+seen_count = 1
+dedup_id = "1d8b02593b898b55"
+origin = "claude"
+context = "Seen in a private project's flow (its backlog rows B-e17628cb and B-d5855721): 10 of 43 inspectors opened web/scripts/capture.ts or .claude/ui-capture.toml to learn what a state shows, and so saw the controls list and the CSS planted for each control. All 21 controls were still failed, but the plants were 60 to 92 px where the real defects that round were 1 to 16 px, so the controls proved little. Fix options: give each inspector a state manifest (what the state shows, its route and fixture) so it has no reason to open the script; keep the planted change outside any file the manifest points at; forbid the declaration in the inspector brief; size plants like real defects or drop controls for a cheaper proof."
+base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+evidence = ["claude/workflows/implement-v2-visual.js:178"]
