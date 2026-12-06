@@ -1,0 +1,6 @@
+schema_version = 2
+last_updated = 2026-12-06
+
+[binding]
+branch = "main"
+scope = []
