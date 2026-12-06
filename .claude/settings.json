@@ -26,5 +26,8 @@
   "enabledPlugins": {
     "lumina@dev-tools-local": false
   },
-  "plansDirectory": "docs/plans/"
+  "plansDirectory": "docs/plans/",
+  "tomlctl": {
+    "flowStoresTracked": true
+  }
 }
