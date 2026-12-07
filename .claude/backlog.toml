@@ -16280,3 +16280,35 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 context = "Reported by v2-verify-early task 16, which could not edit record.rs. The base-rerun skip and the task check must resolve a log path against the same scope; one shared helper inside the plan group would keep them from drifting."
 base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
+
+[[backlog]]
+id = "B-25aad6c7"
+kind = "bug"
+summary = "plan next routes a full gate run recorded with a --hold command still pending to the fix rounds, though nothing failed"
+area = "tomlctl/src/plan/next.rs"
+tags = []
+status = "open"
+created = 2026-12-07T00:42:20Z
+last_seen = 2026-12-07T00:42:20Z
+seen_count = 1
+dedup_id = "25aad6c7c1ac2200"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Found by v2-verify-early while letting plan run gate record a run with a held command: that record stores the held command as not_run and prints outcome fail until the held directory is merged with --rerun. A session that ends between the two records re-enters at the fix rounds with nothing to fix. Only a command the orchestrator holds by judgement is affected; a command the plan marks external is not owed by the first record. Workaround on re-entry: write and run the held directory and record it with --rerun before following plan next. A fix needs plan next to tell a not_run held row from a failure, or the record to keep the run's own outcome and withhold only gate_passed."
+base_sha = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
+
+[[backlog]]
+id = "B-355b2d50"
+kind = "bug"
+summary = "a command held with --hold and then left as a handover can never be settled: the round stays failed with a not_run row and an acceptance needs a failing command to name"
+area = "tomlctl/src/plan/gate/record.rs"
+tags = []
+status = "open"
+created = 2026-12-07T00:42:20Z
+last_seen = 2026-12-07T00:42:20Z
+seen_count = 1
+dedup_id = "355b2d50af0de5a3"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Found by v2-verify-early. A plan-marked external gate is not owed at all, so deferring it never blocks the gate, while a command held by the orchestrator's judgement is owed: if the user defers it, the milestone cannot commit and plan run gate --accept has no failing command to name. Workaround: mark such a command external in the plan (plan milestone update --external-gate) rather than holding it by judgement. The two kinds of held command should be settled the same way."
+base_sha = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"

@@ -8,7 +8,7 @@ scope = []
 [id_high_water]
 C = 5
 D = 26
-Q = 7
+Q = 8
 
 [[decision]]
 id = "D1"
@@ -948,6 +948,75 @@ milestones = "55fe246879c5ff79"
 rest = "dc369c3975f4073e"
 rows = "8981384906931264"
 specs = "f6b8d832e47f5701"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "bf5d71eeef1231de926196a96d2fabd90aa76745657dd89b209e74f6d15b272f"
+run_id = "wf_ff3b87a9-c26"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-07T00:27:04Z
+finished = 2026-12-07T00:32:32Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+]
+digest_at = 2026-12-07T00:26:51Z
+
+[run.store_digest]
+changes = "f19cc0922eb7fcd6"
+milestones = "55fe246879c5ff79"
+rest = "dc369c3975f4073e"
+rows = "d224ef2aff4963cb"
+specs = "6025e8c48b8db6dc"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "51138c325b31ecbaeb2bcd1f802675690f78cbf68eafc6533e23a7babfcbb4b5"
+run_id = "wf_89ace9a2-828"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-07T00:34:24Z
+finished = 2026-12-07T00:41:16Z
+skip_reason = ""
+outcome = "ok"
+tasks = [34]
+digest_at = 2026-12-07T00:34:15Z
+
+[run.store_digest]
+changes = "a988c2198766cb0d"
+milestones = "55fe246879c5ff79"
+rest = "dc369c3975f4073e"
+rows = "3f615c49d717e84c"
+specs = "273a9d48527eb9ca"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "e8d4e78b7d6125ea7883093f54faf756c9f04e81bb8450c17b755606e57ff914"
+run_id = "wf_9d400c3a-5a8"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-07T00:42:07Z
+finished = 2026-12-07T00:43:07Z
+skip_reason = ""
+outcome = "ok"
+tasks = [35]
+digest_at = 2026-12-07T00:41:56Z
+
+[run.store_digest]
+changes = "f44a43116f174bb0"
+milestones = "55fe246879c5ff79"
+rest = "dc369c3975f4073e"
+rows = "e664ba05bf81b00d"
+specs = "31200bba19a277fe"
 
 [[attempt]]
 task = 1
@@ -2635,6 +2704,331 @@ result = "pass"
 command = "rustfmt --edition 2024 --check on io.rs and gate/mod.rs (stdin)"
 result = "pass"
 
+[[attempt]]
+task = 20
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = "both worker agents' Checks now run through tomlctl plan task-check, with the block kept byte-identical"
+block = "present"
+files_touched = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The hand-run compile-check fallback is keyed to whether `tomlctl plan task-check --list` shows a check of kind lint or narrow over the worker's files, since the call's own output names only checks that did not pass"
+why = "The detail keys the fallback on the call's output, but the compact result object lists no passing check; --list prints every check with its kind and runs none"
+means = "detail: when the call's output lists no check of kind lint or narrow"
+
+[[attempt.deviations]]
+what = "The note's [[checks]] rule records the task check once, as its command with pass or fail, plus any hand-run compile check and narrow test, never the call's checks one by one"
+why = "The call records each outcome under the run directory and plan run notes reads them from there; listing them again in the note would duplicate the record"
+means = "detail: edit the note's checks rule so the block agrees with itself"
+
+[[attempt.checks]]
+command = "grep -q 'tomlctl plan task-check' claude/agents/plan-worker-deep.md && grep -q 'tomlctl plan task-check' claude/agents/plan-worker-lite.md && ! grep -q 'never one marked .Run by: gate.' claude/agents/plan-worker-deep.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt]]
+task = 21
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = "the verification agent reads logs through tomlctl gate extract and fills reruns through tomlctl gate rerun; VSTest gains its rerun form"
+block = "present"
+files_touched = ["claude/agents/verification.md"]
+tangential = []
+
+[[attempt.deviations]]
+what = 'Step 3.4.2 writes the rerun template to <D>/cNr.form with a quoted heredoc and passes it as --form "$(cat …)", and gate rerun writes the filled command straight to <D>/cNr.sh; the rerun then runs through Step 1 without its own heredoc'
+why = "A rerun template may hold quotes or $ that an inline --form '<template>' would break, and writing cNr.sh from the verb's output spares the agent copying a long filled command by hand. The alternative, printing the command and having the agent paste it into Step 1's heredoc, keeps Step 1 unchanged but adds a transcription step a haiku agent can get wrong"
+means = ""
+
+[[attempt.checks]]
+command = "grep -q 'tomlctl gate extract' claude/agents/verification.md && grep -q 'tomlctl gate rerun' claude/agents/verification.md && ! grep -q 'EXTRACT_EOF' claude/agents/verification.md"
+result = "pass"
+
+[[attempt]]
+task = 22
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = "the implement engine's gate is now three orchestrator calls through the list runner, with pre-gate rounds, base skips and the reused base tree"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "claude/skills/implement-v2-engine/references/replan.md",
+]
+
+[[attempt.deviations]]
+what = "Dropped the judgement that turned a whole-command base rerun which never reached its tests into a hand-written skip line"
+why = "The task says the orchestrator writes no blocks file by hand, and the base list's blocks.txt answers the failing commands one for one; there is no tool path left for that judgement, so a provisioning failure at base now records as a base result"
+means = "detail: the base rerun is four calls and the orchestrator writes no blocks file"
+
+[[attempt.deviations]]
+what = "A timeout is rerun by writing the same list again with a larger --timeout-s into the next directory and recording it as a new run of the round, not by rerunning the one command and merging with --rerun"
+why = "gate-list has no flag that writes one command alone, and --hold/--held would also pull in the plan's external rows; a new full run satisfies the record's completeness check. --timeout-s reaches only a command whose gates.toml entry sets no timeout_s, which the text says"
+means = "none stated; the old procedure redispatched the one command with a larger timeout:"
+
+[[attempt.deviations]]
+what = "The flaky-test backlog candidate's kind, area, summary and why are built by the orchestrator from the runner's flaky outcomes (or result.json), since no agent writes a TANGENTIAL line any more"
+why = "finish.md step 8 needed the four fields backlog check takes; the runner prints only id, source, summary, failed_ids, paths and tail"
+means = "detail: its flaky-test step reads the flaky outcomes of the gate result"
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/plan/gate/record.rs"
+summary = "plan run gate refuses a full round whose later tier the list runner left not_run, or that omits a --hold command"
+why = "check_complete compares the staged rows with owed_commands (every full-list command), but blocks.rs turns the runner's `not_run:` line into no row and a --hold command is never in the first directory, so the record of a tier-stopped (pre_gate) run or of a run with a judged hold should be refused with 'the round has no row for ...'; read from the code, not run"
+
+[[attempt.checks]]
+command = "grep -q 'gate run-list' claude/skills/implement-v2-engine/references/gate.md && ! grep -q 'Never run a gate in this conversation' claude/skills/implement-v2-engine/references/gate.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'pre_gate' claude/skills/implement-v2-engine/references/gate-fix.md && grep -q -- '--cwd' claude/skills/implement-v2-engine/references/gate-fix.md && grep -Eq -- 'gate-list.*--base' claude/skills/implement-v2-engine/references/gate-fix.md"
+result = "pass"
+
+[[attempt]]
+task = 23
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = "drain, request rules, report and run-milestone now describe the task-check call, the declared-config writes and tool-recorded check outcomes"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/requests.md",
+    "claude/skills/implement-v2-engine/references/report.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "report.md's reconcile row in the stored-text table gains the line form `task <n>: returned done with a failed check: <command>`"
+why = "drain.md now mints that reconcile line, and the report's table enumerates every stored reconcile text; leaving it out would make the two files disagree. Alternative weighed: keep the form only in drain.md, at the cost of an incomplete table"
+means = "detail: change nothing else in these files"
+
+[[attempt.deviations]]
+what = "The done-row-with-failed-check rule reads the attempt's `checks` (where `plan run notes` maps fail and timeout to `fail`) rather than result.json directly, and sits as a new subsection after the attempts are recorded"
+why = "plan-run.md says attempt checks come from result.json when it exists, so the attempt is the recorded result in store form and needs no file read; placing it after the attempts keeps the drain's rule that nothing but step 4's resets writes before the lane check. Alternative weighed: Read result.json per task, which duplicates what the verb already folds"
+means = ""
+
+[[attempt.checks]]
+command = "grep -q 'task-check' claude/skills/implement-v2-engine/references/drain.md && grep -q 'gates.toml' claude/skills/implement-v2-engine/references/requests.md"
+result = "pass"
+
+[[attempt]]
+task = 24
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = "the planner's references teach the derived proof, the run-everything gate, the gates config, the base dry run and the gate list sizes; the two stale worker-build refusals are gone"
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/references/write-and-prove.md",
+    "claude/skills/plan-v2-engine/references/prove.md",
+    "claude/skills/plan-v2-engine/references/approve.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/plan.md",
+]
+
+[[attempt.deviations]]
+what = "Also reworded one sentence of plan.md's worker view description, 'A worker runs the worker checks and no other', to point at the accept owner table"
+why = "With plan task-check a worker also runs gate-owned test checks, so the sentence contradicted the corrected owner table; the rule is stated once, in tasks-store.md"
+means = ""
+
+[[attempt.deviations]]
+what = "The proof-unreadable guidance names the plan/proof-unreadable class, which plan check raises only for run_by covered entries"
+why = "The task detail says 'a test check the plan check reports as unreadable'; plan.md's class table shows the class is covered-only, so the rule is phrased against the class itself, and a plain gate-owned check the module cannot read simply stays a command"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/tasks/schema.rs"
+summary = "The doc comment on Accept::owner_problem still says 'A worker never runs a check that builds', though the function accepts that pairing and a unit test asserts it may"
+why = "A stale comment beside the code the corrected references now describe; the next reader of owner_problem gets the old rule"
+
+[[attempt.checks]]
+command = """grep -q 'gates.toml' claude/skills/plan-v2-engine/references/write-and-prove.md && grep -q 'dry-run' claude/skills/plan-v2-engine/references/prove.md && ! grep -q "a worker's own narrow run of such a test is named in" claude/skills/plan-v2-engine/references/write-and-prove.md"""
+result = "pass"
+
+[[attempt]]
+task = 25
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = "both review checks now say the fix for a vacuous test check is a narrower selection, never a pipe into grep"
+block = "present"
+files_touched = [
+    "claude/skills/review-v2-lenses/checks/falsifiability.md",
+    "claude/skills/review-v2-lenses/checks/two-control-probe.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep -q 'pipe into' falsifiability.md && grep -q 'pipe into' two-control-probe.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 26
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = ".claude/gates.toml declares this repository's gate-stamp steps and hook verifiers, written through a granted write request"
+block = "present"
+files_touched = [".claude/gates.toml"]
+tangential = []
+
+[[attempt.deviations]]
+what = "The two libtest rerun forms keep the step's cargo command up to its `--` and append `--exact {ids}` after it (dispatch-tests drops its `cli::dispatch::tests` filter; plan-corpus keeps `--ignored`), rather than appending a second `-- --exact {ids}` after the whole raw command."
+why = "libtest's option parser ends options at `--`, so a second `--` would turn `--exact` into a name filter. The form matches the cargo adapter's own default rerun (`default_rerun` in tomlctl/src/gate/runner/cargo.rs appends ` -- --exact {ids}` once)."
+means = "detail: rerun override is the step's raw cargo command followed by '-- --exact {ids}'"
+
+[[attempt.deviations]]
+what = "Added a cheap-tier entry matching `bash scripts/verify-shared-blocks.sh` and `bash scripts/verify-plan-story-blocks.sh`, which the detail does not list."
+why = "Milestone C's gates include `bash scripts/verify-shared-blocks.sh`, and the task's check requires plan check to report no plan/gate-unrecognised finding for this plan's gates."
+means = "detail's list of entries"
+
+[[attempt.deviations]]
+what = "Set `build_lock = true` on the workspace-clippy entry."
+why = "The cargo adapter would already put the clippy files form under the lock; stating it keeps the gate itself serialised too, since `gate-stamp.sh run workspace-clippy` compiles but is not recognisable as cargo from its text. Easy to unwind."
+means = ""
+
+[[attempt.checks]]
+command = "test -f .claude/gates.toml && grep -q 'fmt-tomlctl' .claude/gates.toml && grep -q '^fix = ' .claude/gates.toml && grep -q 'cli::dispatch::tests' .claude/gates.toml && grep -q 'cargo clippy --workspace --locked' .claude/gates.toml"
+result = "pass"
+
+[[attempt]]
+task = 27
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+status = "done"
+summary = "the three v2 carriers require the new capabilities and CLAUDE.md describes the task check, the list runner and .claude/gates.toml"
+block = "present"
+files_touched = [
+    "claude/commands/implement-v2.md",
+    "claude/commands/apply-v2.md",
+    "claude/commands/plan-v2.md",
+    "CLAUDE.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Kept the sentence that a gate's rerun: keeps the raw cargo command with --exact {ids}, attached to the replacement for the covered_by sentence"
+why = "The detail replaces only the covered_by sentence; the rerun field is still part of a gate declaration, so dropping it would lose a live rule"
+means = ""
+
+[[attempt.checks]]
+command = "grep -q 'plan_task_check' claude/commands/implement-v2.md && grep -q 'plan_task_check' claude/commands/apply-v2.md && grep -q 'gates_config' claude/commands/plan-v2.md && grep -q 'plan task-check' CLAUDE.md && grep -q 'gates.toml' CLAUDE.md"
+result = "pass"
+
+[[attempt]]
+task = 34
+run_id = "wf_89ace9a2-828"
+milestone = "C"
+status = "done"
+summary = "plan run gate records a tier-stopped full run and a run with a held command, and neither passes the gate early"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/gate/blocks.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/tests/gate_replay.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+
+[[attempt.deviations]]
+what = "Did not make the task check call before the first edit; wrote the failing tests first, then confirmed them red with one narrow nextest run before touching record.rs"
+why = "The reproducer's accept check selects the plan_run_records and gate_replay modules, which pass on the untouched tree: the failure is shown only by tests the task itself had to write, as its detail asks"
+means = "reproducer confirmation before the first edit"
+
+[[attempt.deviations]]
+what = "blocks.rs gains only a header comment; the `not_run:` line is still parsed as no rows"
+why = "Its commands are joined with `; `, which a command can itself hold, so splitting it would guess. The record reads result.json from the run directory instead, as the detail requires"
+means = "edit blocks.rs to read the not_run line"
+
+[[attempt.deviations]]
+what = "A run with a command still unrun, held or left after an earlier tier, records outcome `fail` (or `timeout` when a timeout left it), never a new outcome value"
+why = "GateOutcome lives in plan/schema.rs, outside this task, and gate_passed (list.rs) and plan next (next.rs) read only `outcome == pass`; `fail` is the one existing value that keeps both from reading the run as passed"
+means = ""
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/plan/next.rs"
+summary = "A full run recorded while a --hold command is still pending now has outcome fail with no failing command; plan next would route that to gate-fix rather than to the held run if a session stopped between the two records"
+why = "Re-entry after an interruption between the first record and the held --rerun would open a fix round with nothing to fix"
+
+[[attempt.tangential]]
+kind = "question"
+area = "claude/skills/implement-v2-engine/references/gate.md"
+summary = "gate.md says to run the held directory when the first run passes; the record of that first run now prints outcome fail and gate_passed false with the held command not_run, so the engine must judge 'passes' from the runner's result or from every non-held command passing, and the text could say so"
+why = "An orchestrator reading the record's outcome alone would send a clean first run to gate-fix.md"
+
+[[attempt.tangential]]
+kind = "bug"
+area = "tomlctl/src/plan/gate/record.rs"
+summary = "A held command (--hold) left as a handover can never be settled: the round stays fail with a not_run row, and --accept needs at least one failing command to name. Plan-marked external gates are not owed at all, so they never block the gate the same way"
+why = "The two kinds of held command are treated differently, and a held install the user defers leaves the milestone unable to commit"
+
+[[attempt.tangential]]
+kind = "bug"
+area = "claude/skills/implement-v2-engine/references/gate.md"
+summary = "When the full list's commands are empty after --hold, gate.md records the held directory with --rerun, which is refused because the round has no run yet"
+why = "That edge would stop the gate step"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_run_records::/) | test(/^gate_replay::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+result = "pass"
+
+[[attempt]]
+task = 35
+run_id = "wf_9d400c3a-5a8"
+milestone = "C"
+status = "done"
+summary = "the gate procedure says how a run with a judged hold reads before its held run, and how to record when every command is held"
+block = "present"
+files_touched = ["claude/skills/implement-v2-engine/references/gate.md"]
+tangential = []
+
+[[attempt.deviations]]
+what = "The all-held case writes the held rows into the next directory rather than naming a fixed directory number"
+why = "The first gate-list call of the round may already have written a directory with no commands, and the verb refuses a directory that already holds files"
+means = "the detail's suggestion to record the held directory as the round's run"
+
+[[attempt.checks]]
+command = "grep -q 'not_run' claude/skills/implement-v2-engine/references/gate.md && grep -Eq 'held[^.]*(merged|--rerun)' claude/skills/implement-v2-engine/references/gate.md"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -3081,6 +3475,456 @@ summary = ""
 failed_ids = []
 log = ""
 
+[[gate_round]]
+milestone = "C"
+round = 0
+seq = 1
+at = 2026-12-07T00:50:15Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "grep -q 'gate run-list' claude/skills/implement-v2-engine/references/gate.md && ! grep -q 'Never run a gate in this conversation' claude/skills/implement-v2-engine/references/gate.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "grep -q 'pre_gate' claude/skills/implement-v2-engine/references/gate-fix.md && grep -q -- '--cwd' claude/skills/implement-v2-engine/references/gate-fix.md && grep -Eq -- 'gate-list.*--base' claude/skills/implement-v2-engine/references/gate-fix.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "grep -q 'pipe into' claude/skills/review-v2-lenses/checks/falsifiability.md && grep -q 'pipe into' claude/skills/review-v2-lenses/checks/two-control-probe.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "Summary [   9.789s] 4091 tests run: 4091 passed, 1 skipped"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo install --path tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 146
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo install --path glimpse"
+outcome = "pass"
+exit = 0
+duration_s = 157
+summary = ""
+failed_ids = []
+log = ""
+
+[[report]]
+at = 2026-12-07T00:51:40Z
+milestone = "C"
+why = "Milestones A, B and C of v2-verify-early are committed and every task of the plan is done."
+
+[[report.entries]]
+kind = "gate"
+task = 0
+text = "milestone A base failure: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast output_options::every_case_honours_the_output_options::core, fixed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 0
+text = "milestone A did not run 21 accept checks of tasks 1 to 12 and 28: covered_by cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 0
+text = "milestone B did not run its tasks' narrow accept checks: covered_by cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast and bash scripts/gate-stamp.sh run dispatch-tests"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 0
+text = "milestone C did not run task 20 accept 2, task 21 accept 1, task 22 accept 2, task 23 accept 1, task 24 accept 1, task 25 accept 1, task 27 accept 1 and task 35 accept 1: covered_by bash scripts/gate-stamp.sh run dispatch-tests"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 11
+text = 'ab71d0ca876c05caf: pkill -f "until pgrep -f" (milestone A, task 11, ending its own wait loop by name pattern) — breach'
+path = "docs/flows/v2-verify-early/notes/run/task-11.md"
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 3
+text = "ae9a46f8e8a15c75b: cargo test --manifest-path tomlctl/Cargo.toml --lib --no-run (milestone A, task 3, an unfiltered test build in a private copy of the crate) — breach"
+path = "docs/flows/v2-verify-early/notes/run/task-3.md"
+needs_person = true
+
+[[report.entries]]
+kind = "reconcile"
+task = 8
+text = "task 8 escalated: references/plan.md is at 599 of 600 lines; sibling tasks that also edit it will fail cli::dispatch::tests (task 10 said the same). Became task 32, which moved the plan milestone verbs into their own reference"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 4
+text = "task 4 escalated: tomlctl no longer compiles, parse_report in report.rs has no arm for ReportFormat::Console (tasks 3, 5, 6, 11 and 12 said the same). Became task 30"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 3
+text = "task 3 escalated: js::report_ids and the {report} placeholder have no caller yet; the list-runner and gate-list tasks must wire them. Became task 30, which gave the runner module one entry for report ids and one for report arguments, and required means on tasks 14 and 29"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 22
+text = "task 22 escalated: plan run gate probably refuses a full run that stopped at a tier or left out a --hold command. Borne out by the code; became task 34"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 34
+text = "task 34 escalated: gate.md tells the engine to run the held directory when the first run passes, but that record now prints fail with the held command not_run, and plan next would send such a round to gate-fix on re-entry. The text became task 35; the re-entry routing is backlog B-25aad6c7"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 4
+text = "task 4 Q1 p1 granted: tomlctl/src/gate/runner/mod.rs, for the console report format the task detail and design name"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 5
+text = "task 5 Q2 p1 granted: tomlctl/src/gate/runner/rerun.rs, for the rerun placeholder the task detail says to add by request"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 3
+text = "task 3 Q3 p1 granted: tomlctl/src/gate/runner/cheap.rs, a test list naming a command the new adapters recognise"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 11
+text = "task 11 Q4 p1 granted: tomlctl/tests/plan_lifecycle.rs, a test asserting exact plan check classes the new warnings change"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 11
+text = "task 11 Q4 p2 granted: tomlctl/tests/plan_probes.rs, a test asserting a clean plan check over gates the new warning reports"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 13
+text = "task 13 Q5 p1 granted: tomlctl/tests/plan_approve.rs, a test asserting plan gate's exact key list"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 14
+text = "task 14 Q6 p1 granted: tomlctl/src/gate/reap.rs, visibility of clear_lock for the list runner"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 17
+text = "task 17 Q7 p1 granted: tomlctl/src/plan/task_check.rs, visibility of the check list builder for the gate list's pending tier"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 17
+text = "task 17 Q7 p2 granted: tomlctl/src/plan/emit.rs, the call that adds pending task checks with the slug"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 17
+text = "task 17 Q7 p3 granted: tomlctl/src/plan/gate/run_dir.rs, reading an entry's fix key"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 26
+text = "task 26 Q8 w1 granted: .claude/gates.toml written from the staged copy, which holds what the task specifies and no hook or permission"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-a1bd5b5a568430c79: rg -n 'extract\.sh|ids_regex\.sh|EXTRACT_EOF' claude/agents/verification.md; grep -q 'tomlctl gate extract' claude/agents/verification.md && grep -q 'tomlctl gate rerun' claude/agents/verification.md && ! grep -q 'EXTRACT_EOF' claude/agents/verification.md && echo ACCEPT_PASS; test "$(grep -rl 'fn escape_regex' tomlctl/src | wc -l)" = 1 && echo C5_PASS; bash scripts/verify-shared-blocks.sh >/dev/null && echo SB_PASS — allowed'''
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-a1bd5b5a568430c79: cd /home/ross/Dev/dev-tools && rg -n 'extract\.sh|ids_regex\.sh|EXTRACT_EOF' claude/agents/verification.md; grep -q 'tomlctl gate extract' claude/agents/verification.md && grep -q 'tomlctl gate rerun' claude/agents/verification.md && ! grep -q 'EXTRACT_EOF' claude/agents/verification.md && echo ACCEPT_PASS; test "$(grep -rl 'fn escape_regex' tomlctl/src | wc -l)" = 1 && echo C5_PASS; bash scripts/verify-shared-blocks.sh >/dev/null && echo SB_PASS — allowed'''
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''
+agent-a1bd5b5a568430c79: D=/tmp/claude-1000/s/940501906312/scratchpad/vt; rm -rf $D; mkdir -p $D; printf 'test a::b ... FAILED\ntest a::c ... ok\ntest result: FAILED. 1 passed; 1 failed; 0 ignored\n' > $D/c1.log; tomlctl gate extract --log $D/c1.log; echo; cat $D/c1.log.ids
+cat > "$D/c1r.form" <<'RERUN_FORM_EOF'
+bun test -t {ids_regex} && dotnet test --filter {ids_filter:FullyQualifiedName}
+RERUN_FORM_EOF
+tomlctl gate rerun --form "$(cat "$D/c1r.form")" --ids-file "$D/c1.log.ids" > "$D/c1r.sh" && echo FILLED || echo NO_RERUN; cat $D/c1r.sh — allowed'''
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a1bd5b5a568430c79: timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a1bd5b5a568430c79: cd /home/ross/Dev/dev-tools && timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a66d64ccf85066039: grep -q 'pipe into' claude/skills/review-v2-lenses/checks/falsifiability.md && grep -q 'pipe into' claude/skills/review-v2-lenses/checks/two-control-probe.md && echo ok; timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a66d64ccf85066039: cd /home/ross/Dev/dev-tools && grep -q 'pipe into' claude/skills/review-v2-lenses/checks/falsifiability.md && grep -q 'pipe into' claude/skills/review-v2-lenses/checks/two-control-probe.md && echo ok; timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a8bc484fba17051e3: timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a8bc484fba17051e3: cd /home/ross/Dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a910a7fb76f628eb3: grep -q 'plan_task_check' claude/commands/implement-v2.md && grep -q 'plan_task_check' claude/commands/apply-v2.md && grep -q 'gates_config' claude/commands/plan-v2.md && grep -q 'plan task-check' CLAUDE.md && grep -q 'gates.toml' CLAUDE.md; echo accept=$?; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a910a7fb76f628eb3: cd /home/ross/Dev/dev-tools && grep -q 'plan_task_check' claude/commands/implement-v2.md && grep -q 'plan_task_check' claude/commands/apply-v2.md && grep -q 'gates_config' claude/commands/plan-v2.md && grep -q 'plan task-check' CLAUDE.md && grep -q 'gates.toml' CLAUDE.md; echo accept=$?; cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac03a58e7fc15053f: rg -n 'Run by: gate|compile check|CLAUDE.md|reproduc|format' claude/agents/plan-worker-lite.md claude/agents/plan-worker-deep.md | cut -c1-220; bash scripts/verify-shared-blocks.sh; echo vsb=$? — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac03a58e7fc15053f: cd /home/ross/Dev/dev-tools && rg -n 'Run by: gate|compile check|CLAUDE.md|reproduc|format' claude/agents/plan-worker-lite.md claude/agents/plan-worker-deep.md | cut -c1-220; bash scripts/verify-shared-blocks.sh; echo vsb=$? — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac03a58e7fc15053f: timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac03a58e7fc15053f: cd /home/ross/Dev/dev-tools && timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -15 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad8972efc732d7c38: grep -q 'task-check' claude/skills/implement-v2-engine/references/drain.md && grep -q 'gates.toml' claude/skills/implement-v2-engine/references/requests.md && echo ACCEPT_OK; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad8972efc732d7c38: cd /home/ross/Dev/dev-tools && grep -q 'task-check' claude/skills/implement-v2-engine/references/drain.md && grep -q 'gates.toml' claude/skills/implement-v2-engine/references/requests.md && echo ACCEPT_OK; timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-af6b3ff85276556a1: timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-af6b3ff85276556a1: cd /home/ross/Dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -25 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae5e4090fde3f0b71: timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::pre_gate_/) | test(/^gate_replay::(tier_stop|held)_/)' 2>&1 | tail -40 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae5e4090fde3f0b71: cd /home/ross/Dev/dev-tools && timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::pre_gate_/) | test(/^gate_replay::(tier_stop|held)_/)' 2>&1 | tail -40 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae5e4090fde3f0b71: timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::/) | test(/^gate_replay::/) | test(/plan::gate::record::/)' 2>&1 | tail -30 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae5e4090fde3f0b71: cd /home/ross/Dev/dev-tools && timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_run_records::/) | test(/^gate_replay::/) | test(/plan::gate::record::/)' 2>&1 | tail -30 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae5e4090fde3f0b71: timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -4; rustfmt --edition 2024 --check tomlctl/src/plan/gate/record.rs tomlctl/src/plan/gate/blocks.rs tomlctl/tests/gate_replay.rs tomlctl/tests/plan_run_records.rs && echo fmt-ok — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ae5e4090fde3f0b71: cd /home/ross/Dev/dev-tools && timeout 590 cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -4; rustfmt --edition 2024 --check tomlctl/src/plan/gate/record.rs tomlctl/src/plan/gate/blocks.rs tomlctl/tests/gate_replay.rs tomlctl/tests/plan_run_records.rs && echo fmt-ok — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac63093cb53e07155: cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac63093cb53e07155: cd /home/ross/Dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests 2>&1 | tail -8 — allowed"
+path = ""
+needs_person = false
+
 [[request]]
 id = "Q1"
 run_id = "wf_e2a0b6c6-bfa"
@@ -3220,3 +4064,20 @@ why = "RunEntry::from_list must read the entry's fix key, so a pending task chec
 ruling = "granted"
 by = "orchestrator"
 reason = "the task detail has a pending entry carry the same fix its task-check entry would, and RunEntry::from_list in tomlctl/src/plan/gate/run_dir.rs sets fix to none whatever the entry holds; task 29, the file's one holder, is done. The grant covers reading the entry's fix key there"
+
+[[request]]
+id = "Q8"
+run_id = "wf_ff3b87a9-c26"
+milestone = "C"
+task = 26
+at = 2026-12-07T00:30:35Z
+status = "ruled"
+ruled_at = 2026-12-07T00:30:54Z
+applied = true
+
+[[request.writes]]
+path = ".claude/gates.toml"
+from = ".implement-v2-runs/v2-verify-early/gates.toml"
+ruling = "granted"
+by = "orchestrator"
+reason = "the task's one file is .claude/gates.toml and the staged copy holds what its spec asks and nothing else: the two format gates as cheap entries with per-file check and fix forms that read the file on standard input, the clippy form under the build lock, the dispatch-tests and plan-corpus entries as libtest with a rerun, the dispatch-tests narrow check on the paths the hook gates it on, the two hook verifiers as cheap entries so this plan's gates are all recognised, and the one transient pattern. It runs only rustfmt, cargo clippy and cargo test, each named by the task detail, and carries no hook or permission"

@@ -1130,7 +1130,7 @@ check = "grep -q 'never one marked .Run by: gate.' claude/agents/plan-worker-dee
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
 neg_rc = 0
 verdict = "holds"
 
@@ -1176,7 +1176,7 @@ check = "grep -q 'EXTRACT_EOF' claude/agents/verification.md && grep -q 'ids_reg
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
 neg_rc = 0
 verdict = "holds"
 
@@ -1242,7 +1242,7 @@ check = "grep -q 'Never run a gate in this conversation' claude/skills/implement
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
 neg_rc = 0
 verdict = "holds"
 
@@ -1290,7 +1290,7 @@ check = "grep -q 'store only tomlctl writes' claude/skills/implement-v2-engine/r
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
 neg_rc = 0
 verdict = "holds"
 
@@ -1340,7 +1340,7 @@ check = """grep -q "a worker's own narrow run of such a test is named in" claude
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
 neg_rc = 0
 verdict = "holds"
 
@@ -1452,7 +1452,7 @@ check = "grep -q 'covered_by' CLAUDE.md"
 at = "base"
 
 [specs.premises.probe]
-at = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
+at = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
 neg_rc = 0
 verdict = "holds"
 
@@ -1649,6 +1649,106 @@ run_by = "worker"
 [[specs.accept]]
 behaviour = "the carrier, flag-table, skill and reference gates still pass"
 check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs]]
+ref = "let-plan-run-gate-record-a-run-the-list-runner-stopped-at-a-tier-or-ran-with-a-command-held"
+outcome = "plan run gate records a full gate run the list runner stopped at a tier, as a failed round marked pre-gate where the design's rule says so, and a full run written with a command held, and neither ever reads as a passed gate before every command of the list has run and passed."
+constraints = [
+    "A full record whose blocks file sits in no list-runner run directory is checked exactly as today: every command of the gate list needs a row.",
+    "A round that lacks the row of a command the list owes never sets the gate passed, whatever the reason the row is missing.",
+    "No command the runner did not run is stored as failed, and none is stored as passed.",
+    "No key the plan store holds today is renamed or removed, and a store written before this change loads unchanged.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = [
+    "design/verify.md#list-runner",
+    "design/verify.md#gate-record",
+]
+precedent = ["tomlctl/tests/gate_replay.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a tier-stopped full run and a full run with a held command are each recorded, the first as a failed pre-gate round, and neither reads as a passed gate; the existing gate record and replay tests still pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_run_records::/) | test(/^gate_replay::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the crate's formatting holds"
+check = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+kind = "guard"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the workspace compiles and lints clean of errors"
+check = "bash scripts/gate-stamp.sh run workspace-clippy"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the whole tomlctl suite passes with the change"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the installed tomlctl carries the change"
+check = "cargo install --path tomlctl"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+effect = "external"
+
+[[specs.accept]]
+behaviour = "the installed glimpse links the changed library"
+check = "cargo install --path glimpse"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+effect = "external"
+
+[[specs]]
+ref = "say-in-the-gate-procedure-how-a-run-with-a-judged-hold-reads-before-its-held-commands-have-run"
+outcome = "An orchestrator following the gate procedure runs the held directory after a clean first run that carried a judged hold, instead of opening a fix round, and has a call sequence that works when every listed command is held."
+constraints = [
+    "State only what tomlctl/src/plan/gate/record.rs and the references bear out; name only verbs and flags the installed tomlctl has.",
+    "Change only the Held commands bullet and the paragraphs of step 3 that these two cases touch.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the procedure says a run recorded with a held command unrun reads as not passed until the held run is merged"
+check = "grep -q 'not_run' claude/skills/implement-v2-engine/references/gate.md && grep -Eq 'held[^.]*(merged|--rerun)' claude/skills/implement-v2-engine/references/gate.md"
+kind = "guard"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the carrier, flag-table, skill and reference gates still pass"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
 kind = "guard"
 positive = ""
 writes_build = true
@@ -1896,6 +1996,24 @@ old = ""
 new = "Document the gate record's new keys in the plan store reference and clear two leftovers"
 actor = "orchestrator"
 reason = "drain B round 1: task 15's note reports that claude/skills/tomlctl/references/plan-store.md, which plan-run.md cites for the gate_round keys, lists none of the keys that task added, a file no row held; task 16's note reports a stale allow(unused_imports) on the run_list re-export in tomlctl/src/gate/mod.rs; and tasks 18 and 29, like three workers of milestone A, report the clippy warning in tomlctl/src/io.rs that backlog item B-ffa53c1a records"
+
+[[changes]]
+at = 2026-12-07T00:33:58Z
+ref = "let-plan-run-gate-record-a-run-the-list-runner-stopped-at-a-tier-or-ran-with-a-command-held"
+field = "*"
+old = ""
+new = "Let plan run gate record a run the list runner stopped at a tier or ran with a command held"
+actor = "orchestrator"
+reason = "drain C round 1: task 22 escalated that plan run gate would refuse the record of a full run the list runner stopped at a tier, the pre-gate case its rewritten gate procedure relies on, and of a run with a command held; the code bears it out: gate run-list writes every command it did not run on one not_run: line, plan/gate/blocks.rs makes no row of that line, and check_complete in plan/gate/record.rs then refuses the round for having no row for those commands. Task 24's note adds a stale doc comment in tomlctl/src/tasks/schema.rs"
+
+[[changes]]
+at = 2026-12-07T00:41:55Z
+ref = "say-in-the-gate-procedure-how-a-run-with-a-judged-hold-reads-before-its-held-commands-have-run"
+field = "*"
+old = ""
+new = "Say in the gate procedure how a run with a judged hold reads before its held commands have run"
+actor = "orchestrator"
+reason = """drain C round 2: task 34's note reports that the record of a full run with a --hold command now prints outcome fail and gate_passed false, holding the held command not_run, until the held directory is merged with --rerun, while gate.md tells the orchestrator to run the held directory "when the first run passes" and so would send a clean first run to the fix rounds; and that when every listed command is held, gate.md records the held directory with --rerun though the round has no run yet to merge into"""
 
 [[items]]
 id = 1
@@ -2463,7 +2581,7 @@ id = 20
 ref = "rewrite-the-workers-checks-around-plan-task-check"
 title = "Rewrite the workers' checks around plan task-check"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2478,15 +2596,15 @@ deps_note = ""
 action = "Rewrite the Checks section of the plan-worker-procedure block, identically in both worker agents, to the procedure the Workers entry of design/verify.md#harness-text states."
 detail = "The section sits inside the shared block plan-worker-procedure, which scripts/verify-shared-blocks.sh holds byte-identical across the two files: make the same edit in both. Keep what the section says about a failure that names only siblings' files, about transient failures, and about a fix task the visual pass minted running its named capture command; those are not this plan's to change. Remove the rules the call replaces: the per-file format check taken from CLAUDE.md, the list of which accept checks to run by owner, and the fix-row reproducer paragraph, whose two runs become two task-check calls, before the first edit and after the last. State that the call applies formatting itself and that a formatter is never run in write mode by hand. In the request rule, keep .claude/ui-capture.toml as the example of a write to ask for, and make the clause that refuses a store only tomlctl writes except the three declared project configs of design/verify.md#protected-writes. Edit every line of the block that states the compile check, the reproducer runs or which checks the note lists, so the block agrees with itself: the done bullet, the procedure step that sends a reproducer row to Checks, and the note's checks rule among them. The paragraph telling a worker to run the narrow check the project's CLAUDE.md names for a kind of file is replaced too: a project declares such a check as the files form of a gate in .claude/gates.toml and the task check runs it, so the worker runs nothing by hand. A fenced tomlctl command takes single-token placeholders. The hand-run compile check stays only as a fallback: when the call's output lists no check of kind lint or narrow over the worker's files, a non-trivial edit is still confirmed to compile as the block says today; otherwise that paragraph does not apply. State that the call is made with a 600 second tool timeout, and that a check it reports not run for the lock or the budget is put in the note and left, the row still returning done when the call exits 0. Where the block tells the worker to read its view, add that a view whose output was cut is read whole from the file the harness saved it to, before any edit. The ban on running a test by hand covers what the call runs. A worker still runs, narrowly, a test it wrote or changed that none of its task's accept checks selects, as the block's rule for a task's own narrow test says today, and lists it in the note's checks; it never runs a whole suite, a formatter in write mode, or a check the call already ran. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests and bash scripts/verify-shared-blocks.sh."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 21
 ref = "point-the-verification-agent-at-gate-extract-and-gate-rerun"
 title = "Point the verification agent at gate extract and gate rerun"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2498,15 +2616,15 @@ deps_note = ""
 action = "Replace the extract.sh and ids_regex.sh heredocs of the verification agent's Step 0 with calls to tomlctl gate extract and tomlctl gate rerun, give VSTest its rerun form, and leave everything the agent prints and returns as it is."
 detail = "The agent keeps its loop: the v1 carriers dispatch it and must see the same blocks and the same reply. Every place that ran $D/extract.sh on a log runs tomlctl gate extract --log on it and reads the same lines; every place that built a regex with ids_regex.sh uses tomlctl gate rerun. If removing the heredocs leaves a shared block of this file without its content, or the file no longer needs the awk resolver block, stop and ask for scripts/shared-blocks.toml, since that manifest is not this task's. Correct the sentence that says a dotnet test under VSTest has no narrow form: it reruns with a --filter of FullyQualifiedName terms. Add one sentence saying a v2 gate is run by tomlctl gate run-list and dispatches this agent no longer. The VSTest placeholder's name is in references/gate.md under gate rerun. A fenced tomlctl command takes single-token placeholders. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests and bash scripts/verify-shared-blocks.sh."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 22
 ref = "rewrite-the-implement-engines-gate-procedure-for-the-list-runner"
 title = "Rewrite the implement engine's gate procedure for the list runner"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2525,15 +2643,15 @@ deps_note = ""
 action = "Rewrite gate.md and gate-fix.md, and every statement of the engine's SKILL.md that says the verification agent runs a v2 gate, to the procedure the Gate procedure entry of design/verify.md#harness-text states."
 detail = "Read both references whole first, and notes/gate-runner.md for what stays the orchestrator's. The gate step becomes three calls: plan emit gate-list with --run-dir into the flow's run directory, tomlctl gate run-list on it launched in the background with the turn ended until the notification, and plan run gate recording the blocks. No verification agent is dispatched for a v2 gate, and the rule 'Never run a gate in this conversation' is restated as the user confirmed it: the orchestrator runs no build or suite except through the list runner, whose standard output is the compact result. The orchestrator no longer judges a rerun template, since the list carries one; a command it judges must wait is named with --hold on the gate-list call and the held ones are written later with --held into a second run directory and run the same way; it still makes the Windows process check, and still reaps after a stopped runner on POSIX. In gate-fix.md: a round the record marks pre_gate mints its fix rows as any round does and is not counted against the two-round cap, and a third pre_gate round in one milestone is counted; a failed command marked base = skip gets no base rerun; the base rerun is four calls: gate base add with no --at, which creates the repository's one base tree or moves it to the revision, with the milestone's links, copies and overlays; plan emit gate-list with --narrow, --base and --run-dir, whose list holds every failing command of the round in order, the ones not rerun at base as skip entries, and the milestone's cleanup command as an entry that always runs last; gate run-list on that directory with --cwd naming the tree, launched in the background like the gate; and plan run gate with --base and --blocks naming that directory's blocks.txt, which answers the failing commands one for one, so the orchestrator writes no blocks file by hand. The tree is not removed after the run, so the next base rerun builds incrementally; a proof that failed mints a fix row as a failed accept check does. In replan.md, under New tasks, replace the sentence saying an accept entry without writes_build = false is not run by the worker, which runs only checks that build nothing, with: the worker's plan task-check call runs each accept entry its task owns as worker and, under the build lock, each test check the gate list turns into a proof or keeps as a command, and the gate runs or proves every gate-owned check again; the run_by = worker reproducer sentence stays, its runs being the fix worker's task-check calls. In visual.md the capture step dispatches the verification agent 'as the gate does': it still dispatches that agent once for the capture command, so restate the dispatch there in its own words, since the gate now dispatches none. Keep every rule about minting, the user's questions and the round cap that this does not touch. In SKILL.md that is the role bullet that gives the gates to the verification agent, the rule calling that agent the one Agent dispatch, which no longer holds for a v2 gate, and the references index line that names the verification dispatch. finish.md gains the step that removes the base tree with gate base remove and no --at once the flow's last milestone is committed, and its flaky-test step reads the flaky outcomes of the gate result in place of a verification block. This milestone edits the engine that runs it: the engine's self-edit rule governs how, and a rule that waits for a fresh session is not worked around. A fenced tomlctl command takes single-token placeholders. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 23
 ref = "bring-the-drain-the-request-rules-and-the-report-in-line-with-the-per-task-check"
 title = "Bring the drain, the request rules and the report in line with the per-task check"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2550,15 +2668,15 @@ deps_note = ""
 action = "Update the drain, the request rules, the report and the milestone run reference so they describe a worker that ends with plan task-check, a writes item that may target a declared project config, and attempts whose check outcomes come from the tool."
 detail = "drain.md: the audit of what workers ran allows the task-check call and a narrowed test on any stack and still flags a whole-suite run; an attempt's checks come from the recorded result; a row that returned done while its recorded result holds a check that failed or timed out is set failed with tomlctl tasks update and goes to the replan as a failed row does, with a reconcile line naming the check; a check recorded as noise or not run is left to the tier before the gate. The required-checks section keeps minting its fix row, but reads a check that CLAUDE.md or AGENTS.md requires for a row's files as not run when the row's recorded task-check result holds no check with that command; a check .claude/gates.toml declares needs nothing there, since the gate list's task tier carries it. requests.md: the denial list for a writes item now excepts the three declared project configs, with the sidecar refreshed by the tool, so the orchestrator no longer writes the capture declaration by hand after a park. report.md: the report as printed to the user gives a count of allowed commands and lists only breaches, and drain.md's audit sentence that lists every row under audit: with allowed or breach says the same; what plan run report records is unchanged. run-milestone.md: where the pre-flight or the launch names what a worker may run, say the one call. run-milestone.md also repeats, where it describes premises, that tomlctl never runs a stored command: restate that sentence as the stance of design/direction.md#overarching gives it, since the list runner now executes a run directory's scripts. Change nothing else in these files. A fenced tomlctl command takes single-token placeholders. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 24
 ref = "teach-the-planner-the-derived-proof-the-run-everything-gate-and-the-gates-config"
 title = "Teach the planner the derived proof, the run-everything gate and the gates config"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2581,15 +2699,15 @@ deps_note = ""
 action = "Rewrite the planner's rules to the Planner entry of design/verify.md#harness-text, and correct the two tomlctl reference sentences that say a worker-run check that builds is refused."
 detail = "write-and-prove.md: the run_by rule says a test accept check is written as its narrow command and nothing more, because the gate list derives a proof for it and the worker's task check runs it; a test check the plan check reports as unreadable gets a .claude/gates.toml entry for its runner or is left gate-owned, so that it runs as its own command, and covered is kept for a check whose command is a milestone gate itself; the sentence telling the planner to name a worker's narrow run in detail goes. The worked example keeps its narrow nextest check and says why it is right as written. Gate metadata: a suite gate is written in its runner's run-everything form, though the gate adds the argument itself for a runner it recognises, a rerun template is needed only to override the runner's default, and base overlays and a cleanup command sit beside base links and copies. CI parity: for each wrapped test command and each format or lint gate with no named-files form, propose a .claude/gates.toml entry to the user, with the formatter's apply form, as the step already proposes gates. A row never tells a worker to run a build, a suite or a formatter. prove.md: Prove dry-runs each milestone's base declaration with gate base add --dry-run and reads each milestone's command and proof counts from plan gate, which prints them. approve.md: the approval screen shows those counts per milestone. tasks-store.md: the accept owner section says what the gate list and the task check do with each owner. tasks-write.md and plan.md each hold one sentence saying the pairing of run_by worker with a check that builds is refused; notes/early-checks.md shows the schema accepts it, so correct both. prove.md repeats twice, for the accept probes and for the gate probes, that tomlctl never runs a stored command: restate both as the stance of design/direction.md#overarching gives it, keeping the rule that the planner reads a probe script before running it. prove.md also tells the planner to drop writes_build = false from a probe that hangs so that the check 'runs only at the milestone's gate': correct that clause, since a worker's task check now runs a gate-owned test check too. A fenced tomlctl command takes single-token placeholders. write-and-prove.md also says that an entry a milestone's own task adds to .claude/gates.toml takes effect from the next milestone, since a milestone that holds the file is gated against the committed one. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 25
 ref = "tell-the-plan-review-checks-what-a-fix-for-a-vacuous-check-looks-like"
 title = "Tell the plan review checks what a fix for a vacuous check looks like"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2604,15 +2722,15 @@ deps_note = ""
 action = "Add to the falsifiability and two-control-probe checks the rule the Review checks entry of design/verify.md#harness-text states."
 detail = "In the private project's plan review these two checks rightly found accept commands that pass with no test run, and each fix they led to was a longer command list or a pipe of the runner's summary into grep, which leaves an empty log. Add, in each file's own form and at the place it describes what a finding should propose: the gate proves a named test from the suite's results and fails an accept entry whose selection matches no passed test, so the fix for a check that can pass with no test run is a selection narrow enough to name the test, and never a pipe into grep or a second command for the same test; use the words 'pipe into' where you say so. Keep the catalogue entry format; run the catalogue gate. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 26
 ref = "declare-this-repositorys-gates"
 title = "Declare this repository's gates"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2624,15 +2742,15 @@ deps_note = ""
 action = "Write .claude/gates.toml for this repository: the gate-stamp steps mapped to their tier and runner, the named-files and apply forms of the two Rust format gates, and the transient link failure CLAUDE.md names."
 detail = "Entries, each a [[gate]] with a match regex over the whole command: 'gate-stamp.sh run fmt-tomlctl' and 'gate-stamp.sh run fmt-glimpse' are tier cheap with paths tomlctl/**/*.rs and glimpse/**/*.rs; 'gate-stamp.sh run workspace-clippy' is tier cheap and carries the files form 'cargo clippy --workspace --locked', which has no placeholder and so runs once for a task that touches its paths (tomlctl/**/*.rs, glimpse/**/*.rs, Cargo.toml, Cargo.lock), under the build lock; 'gate-stamp.sh run dispatch-tests' and 'gate-stamp.sh run plan-corpus' are runner libtest, each with a rerun override that is the step's raw cargo command from scripts/gate-stamp.sh followed by '-- --exact {ids}', since gate-stamp.sh takes no further arguments; the dispatch-tests entry also carries the files form 'cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests' with the paths the pre-commit hook gates that step on (claude/**/*.md, claude/**/*.toml, claude/workflows/**/*.js, claude/workflows/**/*.mjs, .claude/review-lenses/**, tomlctl/src/**), which is the narrow check CLAUDE.md names for those files. The format gates' files and fix forms must check and format one file without following its mod children, as the Build tuning section of CLAUDE.md explains: write per-file forms with {file} that feed the file to rustfmt --edition 2024 on standard input, the check form failing when the output holds 'Diff in', the fix form replacing the file with the formatted text. transient holds the rust-lld permission-denied pattern. The file is under .claude/, which you cannot write directly: stage it under the flow's run directory and post a writes request for it, as your procedure says. Check your work with the installed binary: tomlctl plan check --slug v2-verify-early must report no plan/gate-unrecognised finding for this plan's gates, and must refuse nothing in the file. This milestone holds the file, so its own gate and task checks read the committed config, which has no such file yet: the entries take effect from the next flow, and tomlctl plan task-check --list will not show them here."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 27
 ref = "update-the-carriers-required-capabilities-and-claudemd"
 title = "Update the carriers' required capabilities and CLAUDE.md"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -2649,8 +2767,8 @@ deps_note = ""
 action = "Add this plan's capability names to the pre-flight --require lists of the implement-v2, apply-v2 and plan-v2 carriers, and bring CLAUDE.md's Build discipline, Implement v2 and Developer setup text in line with the per-task check, the list runner and .claude/gates.toml."
 detail = "implement-v2.md and apply-v2.md each keep a --require list that must stay a superset pair: add gates_config, gate_runner, gate_run_list, gate_base_overlay, plan_gate_proofs, plan_task_check, plan_view_latest_holder and plan_request_declared_configs to both. plan-v2.md needs gates_config and plan_gate_proofs, since its Design and Prove steps now read the config and the counts. CLAUDE.md: in Build discipline, a v2 worker ends its task with tomlctl plan task-check, which runs the format and lint forms of the milestone's gates over its files, applies formatting, and runs its own tests under a short build lock; the sentences that tell a v2 worker which checks to run by hand, and that a worker-run check that builds needs the pool to itself, are replaced, the one saying a v2 worker runs the dispatch tests itself among them: that check is declared in .claude/gates.toml and the task check runs it. The rustfmt guidance for other sub-agents stays. In Implement v2, Gate and commit: the orchestrator runs the gate through tomlctl gate run-list, the list is tiered with proofs, and the verification agent serves the v1 carriers. In Implement v2, Deploy: the pre-flight's list gains the new names. Say once, where the hook's gate steps are described or under Build and test, that .claude/gates.toml declares this repository's gates for the v2 engines. The sentence that a v2 plan here writes an accept check its gate covers with covered_by is replaced: the check is written as its narrow command and the gate list derives its proof. Keep the documentation rules: no finding id or plan reference in the text. A fenced tomlctl command takes single-token placeholders. CLAUDE.md also says that a v2 worker's compile and lint check is the clippy form .claude/gates.toml declares, run by the task check under the build lock, and that a milestone's own edit to .claude/gates.toml applies from the next milestone. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
 
 [[items]]
 id = 28
@@ -2809,3 +2927,57 @@ detail = """Three small, separate edits. One: claude/skills/tomlctl/references/p
 acceptance = ""
 agent = "plan-worker-lite"
 commit = "9623d3fed34f8fa63e2e1e74cfbd062b80c4c13f"
+
+[[items]]
+id = 34
+ref = "let-plan-run-gate-record-a-run-the-list-runner-stopped-at-a-tier-or-ran-with-a-command-held"
+title = "Let plan run gate record a run the list runner stopped at a tier or ran with a command held"
+effort = "M"
+status = "done"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/gate/blocks.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/gate_replay.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "tomlctl/src/tasks/schema.rs",
+]
+needs = [
+    17,
+    18,
+    22,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = "Read first: design/verify.md, sections List runner and Gate record; claude/skills/implement-v2-engine/references/gate.md and gate-fix.md as they now stand, which are the caller's procedure; and claude/skills/tomlctl/references/plan-run.md. The gap, read from the code and not yet shown by a run: when a tier ends with a failure, gate run-list leaves every command of a later tier not_run with reason tier and writes them to blocks.txt on a single line, `not_run: <command>; <command>`. parse in plan/gate/blocks.rs treats that line only as the end of the entry before it, so those commands get no row, and a full, non-rerun record then fails check_complete in plan/gate/record.rs with 'the round has no row for ...'. The round the design calls pre_gate, a failure in the task or cheap tier with the suites never started, therefore cannot be recorded at all. The existing tests named plan_run_records::pre_gate_* hand the recorder a row for every command, which a real tier stop never produces, and no gate_replay test records a tier-stopped run. The same refusal meets a full run written with --hold <command>: the held command is in no first directory, so its row is owed and missing until the second directory, written with --held, is recorded with --rerun. Start by proving both refusals with failing tests that drive the real path: a run directory as plan emit gate-list --run-dir writes it, run by gate run-list, recorded by plan run gate --blocks. Then make the record accept them. What the store must say afterwards: a tier-stopped round is recorded with the rows of the commands that ran, is marked pre_gate under the design's rule, has outcome fail, and never reads as a passed gate; a command the runner did not run for reason tier holds no failure, so the next round's narrow list does not name it and the full list after the fix round runs it; a round recorded while a command is held never reads as a passed gate until that command's row arrives through --rerun and passes. A command the runner left not_run for a lock wait or a budget is not the tier case: keep refusing a full record that lacks its row, or record it so the round cannot pass, and say which you chose in your note. A blocks file with no list.toml beside it, the verification agent's, is checked exactly as today. Use the run directory's own list.toml and result.json to tell a command the runner never ran from one that is simply missing; never accept a full record on the word of the blocks text alone when the directory can confirm it. Document the behaviour in plan-run.md where it describes run directories. Last, a separate one-line repair: the doc comment on Accept::owner_problem in tomlctl/src/tasks/schema.rs still says a worker never runs a check that builds, though the function accepts that pairing and a unit test asserts it may; make the comment say what the function does. Before returning run cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_run_records::/) | test(/^gate_replay::/)', cargo clippy --workspace --locked from the repository root, cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests, and the rustfmt check on each .rs file you edited."
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
+
+[[items]]
+id = 35
+ref = "say-in-the-gate-procedure-how-a-run-with-a-judged-hold-reads-before-its-held-commands-have-run"
+title = "Say in the gate procedure how a run with a judged hold reads before its held commands have run"
+effort = "S"
+status = "done"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["claude/skills/implement-v2-engine/references/gate.md"]
+needs = [
+    22,
+    34,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = """Two paragraphs of claude/skills/implement-v2-engine/references/gate.md no longer match what plan run gate does, after the change that lets it record a run with a command held. Read the Held commands bullet and step 3, Record the gate run, of that file; claude/skills/tomlctl/references/plan-run.md on run directories and --rerun; and tomlctl/src/plan/gate/record.rs where a record reads a list runner's run directory, to confirm each fact below before you write it. One: a full run recorded while a command named with --hold has not run stores that command as not_run and prints outcome fail and gate_passed false, although nothing failed; the held directory, written with --held and recorded with --rerun, replaces that row, and the gate passes when it passes. So "when the first run passes" cannot be read from the record's outcome for such a run: say that the first run passes when every command its directory held passed, as the runner's own result says (it exits 0 and its compact object lists no failed, timed-out or unrun command), and that the record of that run reads fail until the held run is merged, which is not a failure to send to the fix rounds. Plan-marked external commands, the list's held rows, are not owed by the first record and need no such note; keep the two cases apart in the text. Two: when --hold leaves the first directory with no command at all, there is no first run for --rerun to merge into; find in record.rs what the verb accepts there and write the procedure that works, most likely recording the held directory as the round's run without --rerun; if no call sequence works, do not invent one: return failed and say what the verb refuses. Change nothing else in the file and keep its voice. Before returning run cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests."""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "788b1b3543a336dedbf2428a2e22bb4db01af8f1"
