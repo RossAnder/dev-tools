@@ -128,7 +128,7 @@ Every settled handover is committed in the same turn by rule 7, before step 3 ru
 
 ## 3. Premises
 
-A premise is a code fact a task stands on, with a `check` that exits 0 while the fact holds. Premises run before every launch, the first and every relaunch, because the code under a task moves as earlier tasks land and as commits arrive since approval. tomlctl never runs a stored command; you run the emitted script, with your own rights.
+A premise is a code fact a task stands on, with a `check` that exits 0 while the fact holds. Premises run before every launch, the first and every relaunch, because the code under a task moves as earlier tasks land and as commits arrive since approval. tomlctl executes only the script files in the run directory a gate or task-check call is given, written from the approved plan's stored checks and the forms the project's `.claude/gates.toml` declares, and no stored command anywhere else, a premise included: it emits the premise script, and you run it, with your own rights.
 
 **Emit** the milestone's premise script:
 
@@ -187,7 +187,7 @@ The args come from one call, made after step 3 has recorded the premises:
 tomlctl plan emit launch-args --slug <slug> --milestone <id> --max-parallel <n> [--max-compile-parallel <c>] > <scratch>/implement-<id>-<round>-launch.json
 ```
 
-`<round>` counts the launches of this milestone in the session, starting at 1, so a relaunch never overwrites the launch output or args a drain still needs. `--max-parallel` is an integer from 1 to 8 and defaults to 4, which suits a typical milestone; keep it. When the milestone's tasks are mostly `deep` or share one crate, where parallel compile checks contend on the build lock, bound those with `--max-compile-parallel` instead, an integer from 1 to 8: it caps only the running tasks whose `files` hold a `.rs` path or a `Cargo.toml`, within `--max-parallel` overall, so a row that compiles nothing still starts beside them. Without it, `--max-parallel` alone caps them.
+`<round>` counts the launches of this milestone in the session, starting at 1, so a relaunch never overwrites the launch output or args a drain still needs. `--max-parallel` is an integer from 1 to 8 and defaults to 4, which suits a typical milestone; keep it. A worker checks its task with one call, `tomlctl plan task-check`, which formats, lints and runs the task's own checks and records what passed; a worker never runs by hand a check that call runs. When the milestone's tasks are mostly `deep` or share one crate, where those calls contend on the build lock, bound those with `--max-compile-parallel` instead, an integer from 1 to 8: it caps only the running tasks whose `files` hold a `.rs` path or a `Cargo.toml`, within `--max-parallel` overall, so a row that compiles nothing still starts beside them. Without it, `--max-parallel` alone caps them.
 
 It prints `{args, args_sha256, store_digest, digest_at, after_checks, dropped}` and writes nothing. `args` is the object the Workflow takes, built from the milestone's membership rather than the frontier: every `pending` member that survives the drops below, with `executor` from its spec, `needs` narrowed to ids inside the set, `after` naming the tasks its released `after:` premises wait on, and `files` from its row. `args_sha256` is the SHA-256 of `args` as compact JSON, `max_compile_parallel` included, the digest `plan run start` records. `store_digest` is the task store's digest for the tasks in `args`, taken before the launch, and `digest_at` when it was taken; both go to `plan run start` unchanged. Never edit `args` by hand: anything wrong in `args` is fixed in the store, or in the flags, and emitted again.
 
@@ -268,7 +268,7 @@ Workflow({name: "implement-v2-milestone", args: <the args object written above>}
 
 A launch result carrying `error` stops the engine: report it, and do not fall back to the Agent tool, which this engine never uses for workers. Otherwise, in the same turn:
 
-1. Keep the path on the `Transcript dir:` line of the launch result: write it with the Write tool to `<runs>/transcripts-<runId>.txt`, `<runId>` being the result's run id. The drain's audit of what the workers ran reads that directory, and nothing else reports it: the Workflow's index does not carry it. Keyed on the run id rather than `<round>`, which restarts in each session, the file is found again by a drain in a later session, through the run id the lane check prints.
+1. Keep the path on the `Transcript dir:` line of the launch result: write it with the Write tool to `<runs>/transcripts-<runId>.txt`, `<runId>` being the result's run id. The drain's audit of what the workers ran, which allows each worker's one check call, reads that directory, and nothing else reports it: the Workflow's index does not carry it. Keyed on the run id rather than `<round>`, which restarts in each session, the file is found again by a drain in a later session, through the run id the lane check prints.
 2. Record the launch with the emitted `args_sha256`, `store_digest` and `digest_at`, read from `<scratch>/implement-<id>-<round>-launch.json`, the result's run id and the ids of `args.tasks`, comma-separated:
 
 ```bash

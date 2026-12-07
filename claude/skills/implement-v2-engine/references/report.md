@@ -60,7 +60,7 @@ For the record
 
 **Next.** `/implement-v2 <slug>` once the parked rows have an answer; the schedule's pick when there is one, and each deferred milestone with `/plan-v2 <slug> --elaborate <id>`; and when every milestone is committed, that the flow's status is still to be moved, which this engine does not do.
 
-**For the record.** Every recorded entry with `needs_person = false`, its ids moved to a trailing reference: allowed commands, a run not audited, a check a gate covered, each gate exception and visual round the user decided, every request ruling, and each worker escalation that became a replan input or backlog candidate.
+**For the record.** Every recorded entry with `needs_person = false`, its ids moved to a trailing reference, save the allowed commands, which print as one line counting them, never one line each: a run not audited, a check a gate covered, each gate exception and visual round the user decided, every request ruling, and each worker escalation that became a replan input or backlog candidate.
 
 Word each printed line for the user. Name no store field, verb, kind or tier in it: a label of the record, such as `executor` or `covered_by`, becomes what it means.
 
@@ -98,7 +98,7 @@ Each kind's stored `text`, the form glimpse shows, and the part its printed line
 | `audit` | `<agent id>: <command> — <allowed\|breach>`, or `run <run_id> not audited: no transcript directory was kept` | Needs you for a breach, For the record otherwise |
 | `out-of-lane` | `<path> — <the task whose note accounts for it, or "no task">` | Needs you |
 | `store-change` | `task <n>: <field> <old> → <new>, written during run <run_id>` | Needs you |
-| `reconcile` | `task <n>: <the problem plan run notes printed>`, or the ignored-path line the verb builds, or `task <n> escalated: <text>` for a worker escalation (`needs_person` true when it went to `needs_human`, false when it became a replan input or backlog candidate) | Needs you, or For the record for an escalation that needs no person |
+| `reconcile` | `task <n>: <the problem plan run notes printed>`, or `task <n>: returned done with a failed check: <command>` for a row the drain set failed, or the ignored-path line the verb builds, or `task <n> escalated: <text>` for a worker escalation (`needs_person` true when it went to `needs_human`, false when it became a replan input or backlog candidate) | Needs you, or For the record for an escalation that needs no person |
 | `request` | `task <n> <request-id> <p\|c\|w><k> granted\|denied\|needs-user: <reason>` | For the record |
 
 A `gate` entry's `text` is one of:
@@ -125,6 +125,6 @@ The `request` entries list every item the drain's Granted requests step settled 
 tomlctl plan run report --slug <slug> --milestone <id> --why <why> --include audit,handovers,ignored --transcripts <dir> --transcripts <dir> --ndjson <scratch>/implement-<id>-report.toml
 ```
 
-With no line to stage, leave out `--ndjson`; an invocation with nothing to report still records a report, with no entries or only the built ones. The milestone is the one the opener names. Print the audit, handover and ignored-path lines from the `recorded` entries the call returns, each reworded from its entry as "The printed shape" says.
+With no line to stage, leave out `--ndjson`; an invocation with nothing to report still records a report, with no entries or only the built ones. The milestone is the one the opener names. Print the audit, handover and ignored-path lines from the `recorded` entries the call returns, each reworded from its entry as "The printed shape" says: of the audit entries, each breach gets its own line under Needs you and the allowed ones one count under For the record. The store keeps every audit entry, allowed and breach alike; only the printed report folds the allowed ones.
 
 Recording again replaces the report: when the newest report names the same milestone and no `implement:<id>` run started at or after it, the call is a re-record of this invocation and replaces it, printing `replaced: true`, so a corrected report leaves no stale duplicate behind.

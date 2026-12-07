@@ -36,6 +36,8 @@ Pitfalls that change a verdict:
 - A probe the reviewer's own environment cannot run — a tool installed only on CI, a platform-specific binary — is not evidence about the command.
 - A criterion that names a working directory needs `cd <dir> &&` inside its probe; the subshell discards any other.
 
+The gate proves a named test from the suite's results and fails an accept entry whose selection matches no passed test. So the fix for a check that can pass with no test run is a selection narrow enough to name the test, never a pipe into `grep` and never a second command for the same test.
+
 Also check that each runnable Success Criterion is repeated as a `success:` key under `## Verification Commands`, and that each criterion that cannot be probed read-only is labelled **predicted, unverified**.
 
 ## v2 flow

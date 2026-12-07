@@ -340,8 +340,8 @@ impl Accept {
     }
 
     /// Why `run_by`, `covered_by`, `states` and `effect` cannot stand together
-    /// with `writes_build` and `check`, `None` when they can. A worker never
-    /// runs a check that builds, a `look` entry is judged, never run, and only
+    /// with `writes_build` and `check`, `None` when they can. A worker may
+    /// own a check that builds, a `look` entry is judged, never run, and only
     /// the gate runs a command with an external effect, so no probe ever does.
     pub(crate) fn owner_problem(&self) -> Option<String> {
         if !self.run_by.is_empty() && !RUN_BY_OWNERS.contains(&self.run_by.as_str()) {

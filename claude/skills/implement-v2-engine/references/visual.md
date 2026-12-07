@@ -44,7 +44,7 @@ A row for the current round means the user accepted its failure (**Accepting a f
 
 ## 3. Capture
 
-Dispatch the `verification` agent once, one-shot, with no `name:` and no `model:`, as the gate does ([drain.md](drain.md), step 7). The one command is the declaration's `command` with `--out <dir>` and one `--only` per state and per control, states first, each in the order `visual` printed:
+Dispatch the `verification` agent once, through the Agent tool with `subagent_type: "verification"`, one-shot as [SKILL.md](../SKILL.md), rule 4, requires; the gate runs through the list runner and dispatches no agent, so this capture is the pass's own dispatch. The one command is the declaration's `command` with `--out <dir>` and one `--only` per state and per control, states first, each in the order `visual` printed:
 
 ```
 commands:

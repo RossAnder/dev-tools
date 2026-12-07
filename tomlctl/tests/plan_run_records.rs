@@ -3234,6 +3234,126 @@ fn pre_gate_proof_only_failure_is_never_marked() {
     assert!(gate_rounds(&root)[0].get("pre_gate").is_none());
 }
 
+/// A list runner's run directory where the lint ran as `lint` and the suite
+/// was left `not_run` for `reason`, which `result.json` records unless it is
+/// `None`; `list.toml` only when `with_list`. Records its `blocks.txt`.
+fn stopped_gate(
+    root: &Path,
+    lint: &Ran<'_>,
+    reason: Option<&str>,
+    with_list: bool,
+) -> assert_cmd::assert::Assert {
+    let dir = root
+        .join(".implement-v2-runs")
+        .join(TASKS_SLUG)
+        .join("gate-M-0-1");
+    fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("c1.log");
+    fs::write(&log, lint.log).unwrap();
+    fs::write(dir.join("c1.log.passed"), "").unwrap();
+    fs::write(dir.join("c1.log.ids"), "").unwrap();
+    let blocks = format!(
+        "{}not_run: {PROOF_SUITE}\n",
+        ran_block(PROOF_LINT, lint, &log.to_string_lossy())
+    );
+    if with_list {
+        fs::write(
+            dir.join("list.toml"),
+            format!(
+                "[[command]]\nid = \"c1\"\ncommand = \"{PROOF_LINT}\"\nsource = \"gate\"\ntier = \"cheap\"\n\n\
+                 [[command]]\nid = \"c2\"\ncommand = \"{PROOF_SUITE}\"\nsource = \"gate\"\n\
+                 runner = \"nextest\"\ntier = \"suite\"\n"
+            ),
+        )
+        .unwrap();
+    }
+    if let Some(reason) = reason {
+        let result = json!({
+            "counts": {},
+            "stopped_after_tier": if reason == "tier" { json!("cheap") } else { json!(null) },
+            "commands": [
+                { "id": "c1", "command": PROOF_LINT, "tier": "cheap", "outcome": lint.outcome, "reason": null },
+                { "id": "c2", "command": PROOF_SUITE, "tier": "suite", "outcome": "not_run", "reason": reason },
+            ],
+        });
+        fs::write(dir.join("result.json"), result.to_string()).unwrap();
+    }
+    let file = dir.join("blocks.txt");
+    fs::write(&file, blocks).unwrap();
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--round", "0", "--blocks"])
+        .arg(&file)
+        .assert()
+}
+
+#[test]
+fn pre_gate_tier_stopped_run_records_its_suite_not_run_and_never_passes() {
+    let (_dir, root) = proof_flow();
+
+    let out = stdout_json(
+        &stopped_gate(
+            &root,
+            &lint_failing("error: unused import\n"),
+            Some("tier"),
+            true,
+        )
+        .success(),
+    );
+
+    assert_eq!(out["outcome"], json!("fail"), "{out}");
+    assert_eq!(out["pre_gate"], json!(true), "{out}");
+    assert_eq!(out["gate_passed"], json!(false), "{out}");
+    let round = &gate_rounds(&root)[0];
+    let suite = round["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["command"].as_str() == Some(PROOF_SUITE))
+        .unwrap_or_else(|| panic!("no suite row in {round:?}"));
+    assert_eq!(suite["outcome"].as_str(), Some("not_run"), "{suite:?}");
+    assert_eq!(suite["tier"].as_str(), Some("suite"), "{suite:?}");
+    assert_eq!(proof_row(&root)["outcome"].as_str(), Some("not_run"));
+}
+
+#[test]
+fn pre_gate_command_left_for_a_lock_wait_or_a_budget_is_still_owed() {
+    for reason in ["lock", "budget", "stopped"] {
+        let (_dir, root) = proof_flow();
+
+        let message =
+            validation_message(&stopped_gate(&root, &LINT_PASSED, Some(reason), true).failure());
+
+        assert!(message.contains("no row for"), "{reason}: {message}");
+        assert!(message.contains(PROOF_SUITE), "{reason}: {message}");
+        assert!(
+            gate_rounds(&root).is_empty(),
+            "{reason}: nothing is written"
+        );
+    }
+}
+
+#[test]
+fn pre_gate_command_the_run_directory_cannot_account_for_is_still_owed() {
+    for (reason, with_list) in [(Some("tier"), false), (None, true)] {
+        let (_dir, root) = proof_flow();
+
+        let message = validation_message(
+            &stopped_gate(
+                &root,
+                &lint_failing("error: unused import\n"),
+                reason,
+                with_list,
+            )
+            .failure(),
+        );
+
+        assert!(message.contains("no row for"), "{reason:?}: {message}");
+        assert!(gate_rounds(&root).is_empty(), "{reason:?}");
+    }
+}
+
 fn commit_all(root: &Path) {
     for args in [
         &["add", "-A"][..],

@@ -14,7 +14,7 @@ Your prompt carries:
 
 - `commands:` — an ordered list, one command per `- ` item. An item may carry indented option lines:
   - `timeout: <seconds>` — the command's budget. Default `540`.
-  - `rerun: <template>` — a narrow rerun of the command's failed tests. `{ids}` marks where the failed test ids go as separate arguments; `{ids_regex}` marks where they go as one name pattern; `{ids_each:<flag>}` marks where they go each after its own `<flag>` (Step 3.4.2).
+  - `rerun: <template>` — a narrow rerun of the command's failed tests. `{ids}` marks where the failed test ids go as separate arguments; `{ids_regex}` marks where they go as one name pattern; `{ids_each:<flag>}` marks where they go each after its own `<flag>`; `{ids_filter:<property>}` marks where they go as one VSTest filter of `<property>` terms (Step 3.4.2).
   - `lock: <path>` — a lock file the command's tool may leave behind when it is ended. Repeatable. Step 3's reap removes it only when the pid it holds is dead.
 
   A prompt carrying `command:` instead of `commands:` is a one-item list. A command, or a `rerun:`, that must run in another directory carries its own `cd <dir> && ` prefix; it runs inside that command's own shell, so it moves nothing else.
@@ -40,7 +40,9 @@ transient:
 - rust-lld: failed to write output.*[Pp]ermission denied
 ```
 
-Pick the rerun form by how the runner selects tests. nextest and libtest take exact names, `{ids}`. `bun test -t` matches one regex against each test's name prefixed by its `describe` labels, so it takes `{ids_regex}`. The extractor records a vitest failure as its test file's path, which `vitest run` takes as a filter and `-t` would not match, so vitest takes `{ids}` with no `-t`. `dotnet test` under Microsoft.Testing.Platform takes one `--filter-method` per test, so it reruns as `dotnet test <same args> {ids_each:--filter-method}`. A `dotnet test` under VSTest has no narrow form: it gets no `rerun:`, and a failure there is rerun whole by the caller, never by you.
+Pick the rerun form by how the runner selects tests. nextest and libtest take exact names, `{ids}`. `bun test -t` matches one regex against each test's name prefixed by its `describe` labels, so it takes `{ids_regex}`. The extractor records a vitest failure as its test file's path, which `vitest run` takes as a filter and `-t` would not match, so vitest takes `{ids}` with no `-t`. `dotnet test` under Microsoft.Testing.Platform takes one `--filter-method` per test, so it reruns as `dotnet test <same args> {ids_each:--filter-method}`. A `dotnet test` under VSTest reruns with one `--filter` of `FullyQualifiedName` terms, `dotnet test <same args> --filter {ids_filter:FullyQualifiedName}`.
+
+A v2 gate is run by `tomlctl gate run-list` and no longer dispatches this agent; the v1 carriers do.
 
 You have no wall-clock limit of your own; the budgets are the only limits. **Every Bash call passes `timeout: 600000`** — the tool's default of 120 s kills a build mid-run. No call may wait longer than 170 s: the tool moves a call still running at 180 s to the background, whatever its `timeout`. Never use `run_in_background`.
 
@@ -51,38 +53,6 @@ You have no wall-clock limit of your own; the budgets are the only limits. **Eve
 ```bash
 D=$(mktemp -d) && { command -v cygpath >/dev/null && cygpath -m "$D" || echo "$D"; }
 S=$(command -v bash) && { command -v cygpath >/dev/null && cygpath -m "$S" || echo "$S"; } | sed 's/^/SH=/'
-cat > "$D/extract.sh" <<'EXTRACT_EOF'
-L=$1; [ -f "$L" ] || : > "$L"
-S=$( { grep -E '^ *Summary \[' "$L" | tail -n 1
-  awk '/^test result:/{n++; for(i=2;i<=NF;i++){if($i~/^passed/)p+=$(i-1); if($i~/^failed/)f+=$(i-1)}} END{if(n)print "libtest x" n ": " p " passed; " f " failed"}' "$L"
-  grep -E '^ +[0-9]+ (passed|failed|flaky|skipped|did not run|interrupted)' "$L"
-  grep -E '^ +(Test Files|Tests) +[0-9]' "$L"
-  grep -E '^ *[0-9]+ (pass|fail|skip|todo) *$' "$L"
-  grep -E '^(Test Suites|Tests): |^Ran [0-9]+ tests? across' "$L"
-  grep -E '^=+ .*[0-9]+ (passed|failed|errors?)' "$L" | tail -n 1
-  awk '/^Test run summary:/{s=1; print; next} s && /^ +(total|failed|succeeded|skipped): [0-9]+/{print; next} {s=0}' "$L"
-  grep -E '^(Passed|Failed)! +- Failed:' "$L"
-} | awk '{sub(/^ +/, ""); s = s (NR > 1 ? "; " : "") $0} END{print s}')
-echo "SUMMARY: ${S:-none}"
-echo "$S" | grep -qE '(^|[^0-9])[1-9][0-9]* pass(ed)?([^a-z]|$)|succeeded: [1-9]' && echo "PASSED_ANY: yes" || echo "PASSED_ANY: no"
-{ grep -E '^ *(TRY [0-9]+ )?(FAIL|FLAKY|TIMEOUT|ABORT|SIG[A-Z]+|LEAK-FAIL)( [0-9]+/[0-9]+)? +\[' "$L" | awk '{print $NF}'
-  grep -E '^test .+ \.\.\. FAILED$' "$L" | awk '{print $2}'
-  awk '/^ +[0-9]+ (failed|flaky) *$/{s=1; next} /^ +[0-9]+ [a-z]/{s=0} s && match($0, /[^ ]+:[0-9]+:[0-9]+/){x=substr($0, RSTART, RLENGTH); sub(/:[0-9]+$/, "", x); print x}' "$L"
-  sed -nE 's/^ *FAIL(ED)? +(\|[^|]*\| +)?([^ [|][^ ]*).*$/\3/p' "$L"
-  grep -E '^ *--- FAIL: ' "$L" | awk '{print $3}'
-  sed -nE 's/^ *\(fail\) (.+)$/\1/p' "$L" | sed -E 's/ \[[0-9.]+ ?m?s\]$//'
-  grep -qE '^Test run summary:' "$L" && sed -nE 's/^failed (\(try [0-9]+\) )?(.+) \([^()]*\)$/\2/p' "$L"
-  grep -qE '^(Passed|Failed)! +- Failed:' "$L" && sed -nE 's/^ +Failed (.+) \[[^]]*\]$/\1/p' "$L"
-} | sort -u > "$L.ids"
-echo "FAILED_COUNT: $(wc -l < "$L.ids" | tr -d ' ')"
-echo "FAILED_IDS: $(head -n 20 "$L.ids" | tr '\n' ' ')"
-echo "FLAKY_MARKERS: $(grep -cE '^ *FLAKY |^ +[0-9]+ flaky *$|[0-9]+ rerun' "$L")"
-echo "--- tail ---"
-tail -n 20 "$L"
-EXTRACT_EOF
-cat > "$D/ids_regex.sh" <<'IDS_REGEX_EOF'
-awk 'BEGIN{b=sprintf("%c",92)} {gsub(/ > /, " "); o=""; for(i=1;i<=length($0);i++){c=substr($0,i,1); if(index("[].*^$+?(){}|",c) || c==b) c=b c; o=o c} printf "%s%s", (NR>1?"|":""), o} END{print ""}' "$1"
-IDS_REGEX_EOF
 cat > "$D/entry.sh" <<'ENTRY_EOF'
 D=$(dirname "$0"); N=$1; O=$2; shift 2
 E=; U=; L="$D/c$N.log"; R=; X=
@@ -100,7 +70,7 @@ F="${L%.log}.exit"
 E=${E:-none}; U=${U:-0}
 clean() { if command -v iconv >/dev/null 2>&1; then iconv -c -f UTF-8 -t UTF-8; else tr -cd '\11\12\15\40-\176'; fi; }
 C=$(cat "$D/c$N.sh")
-XO=$(bash "$D/extract.sh" "$L")
+XO=$(tomlctl gate extract --log "$L")
 xf() { printf '%s\n' "$XO" | sed -n "s/^$1: //p" | head -n 1; }
 S=$(xf SUMMARY | clean); FC=$(xf FAILED_COUNT); FI=$(xf FAILED_IDS); FI=${FI% }
 {
@@ -113,7 +83,7 @@ else
   [ -n "$R" ] && echo 'retried: transient'
   if [ -n "$X" ]; then
     RE=$(sed -n 's/.*EXIT=\([0-9]*\).*/\1/p' "$D/c${N}r.exit" 2>/dev/null)
-    RS=$(bash "$D/extract.sh" "$D/c${N}r.log" | sed -n 's/^SUMMARY: //p' | head -n 1 | clean)
+    RS=$(tomlctl gate extract --log "$D/c${N}r.log" | sed -n 's/^SUMMARY: //p' | head -n 1 | clean)
     printf 'rerun: %s → exit %s; %s\n' "$(cat "$D/c${N}r.sh")" "${RE:-none}" "$RS"
   fi
   case $O in fail|timeout) echo 'tail:'; printf '%s\n' "$XO" | awk 'f; /^--- tail ---$/{f=1}' | clean;; esac
@@ -125,7 +95,7 @@ ENTRY_EOF
 
 The first line it prints is the scratch directory, `<D>` below. Shell state does not survive between Bash calls, so write `<D>` out literally in every later call. The `SH=` line names the shell every command runs under, by its full path, `<SH>` below: on Windows a bare `bash` launched by `tomlctl` can resolve to a different shell that cannot read `<D>`. `<D>` is the only place you write, save the lock files Step 3's reap removes.
 
-`entry.sh` appends one command's entry to `<D>/blocks.txt` in the Output format below, building it from the command's own files: the command byte for byte from `cN.sh`, `exit:` and the duration from `cN.exit`, the log path `cN.log`, and the summary, failed ids and tail from `extract.sh` run on that log. Never write an entry into `blocks.txt` any other way, except the two the Procedure spells out. Its flags override those sources:
+`entry.sh` appends one command's entry to `<D>/blocks.txt` in the Output format below, building it from the command's own files: the command byte for byte from `cN.sh`, `exit:` and the duration from `cN.exit`, the log path `cN.log`, and the summary, failed ids and tail from `tomlctl gate extract` run on that log. Never write an entry into `blocks.txt` any other way, except the two the Procedure spells out. Its flags override those sources:
 
 - `--exit <code|none>` and `--duration <s>` — for a timeout or a launch failure, which leave no `cN.exit`: `--exit none --duration <B>`.
 - `--log <path>` — after a Step 3.4.1 retry, `<D>/cNt.log`; the exit and duration then come from `cNt.exit` beside it, and the summary, ids and tail from that log.
@@ -166,7 +136,7 @@ for i in $(seq 80); do [ -f '<D>/cN.exit' ] && break; sleep 2; done; cat '<D>/cN
 
 `NO_EXIT`, `LAUNCH_FAILED`, or `PENDING` on the last poll, means no `EXIT=` line.
 
-**Step 2 — extract.** Run `bash '<D>/extract.sh' '<D>/cN.log'`. Its lines are the only thing you take from the log; never read the log any other way.
+**Step 2 — extract.** Run `tomlctl gate extract --log '<D>/cN.log'`. It prints the `SUMMARY:`, `PASSED_ANY:`, `FAILED_COUNT:`, `FAILED_IDS:` and `FLAKY_MARKERS:` lines and the log's tail after `--- tail ---`, and writes the failed ids to `<D>/cN.log.ids`. Its lines are the only thing you take from the log; never read the log any other way.
 
 **Step 3 — classify.** The first rule that matches decides:
 
@@ -175,7 +145,16 @@ for i in $(seq 80); do [ -f '<D>/cN.exit' ] && break; sleep 2; done; cat '<D>/cN
 3. `EXIT=0` → `pass`.
 4. Anything else → `fail`, then in order:
    1. **Transient.** If `transient:` was supplied and `grep -Eq '<pattern>' '<D>/cN.log'` matches any pattern, rerun this command once through Steps 1–3 as `cNt` (files `cNt.sh`, `cNt.log`) and take its outcome instead. Report `retried: transient`. Never a second time.
-   2. **Narrow rerun.** If the command has a `rerun:` and `FAILED_COUNT` is 1 to 10, replace `{ids}` with every line of the classified log's `.ids` file (`<D>/cN.log.ids`, or `<D>/cNt.log.ids` after a transient retry), each in single quotes, space-separated. Replace `{ids_regex}` with the one line `bash '<D>/ids_regex.sh' '<that .ids file>'` prints, in single quotes: each id with its ` > ` separators turned to single spaces and every regex metacharacter backslash-escaped, the ids joined with `|`. Replace `{ids_each:<flag>}` with `<flag> '<id>'` for every line, space-separated: ids `A` and `B` under `{ids_each:--filter-method}` give `--filter-method 'A' --filter-method 'B'`. Skip this step if an id contains `'`. Run the result through Steps 1–2 as `cNr`, same budget. Its `EXIT=0` with `PASSED_ANY: yes` → `flaky`; anything else stays `fail`.
+   2. **Narrow rerun.** If the command has a `rerun:` and `FAILED_COUNT` is 1 to 10, fill the template with the classified log's `.ids` file (`<D>/cN.log.ids`, or `<D>/cNt.log.ids` after a transient retry), `<ids-file>` below, in one call, the `rerun:` value written byte for byte and the closing `RERUN_FORM_EOF` flush-left:
+
+      ```bash
+      cat > '<D>/cNr.form' <<'RERUN_FORM_EOF'
+      <the rerun: template, byte-for-byte>
+      RERUN_FORM_EOF
+      tomlctl gate rerun --form "$(cat '<D>/cNr.form')" --ids-file '<ids-file>' > '<D>/cNr.sh' && echo FILLED || echo NO_RERUN
+      ```
+
+      It writes the filled command to `<D>/cNr.sh`: `{ids}` becomes each id in single quotes, space-separated; `{ids_regex}` one single-quoted alternation of the ids, each with its ` > ` separators turned to single spaces and every regex metacharacter backslash-escaped; `{ids_each:<flag>}` `<flag> '<id>'` for every id, so ids `A` and `B` under `{ids_each:--filter-method}` give `--filter-method 'A' --filter-method 'B'`; and `{ids_filter:<property>}` one single-quoted VSTest filter with a `<property>=<method>` term per id. `NO_RERUN`, which it prints when an id contains `'`, skips this step. After `FILLED`, run `<D>/cNr.sh` through Steps 1–2 as `cNr`, same budget, leaving out Step 1's `cat > … VERIFY_CMD_EOF` lines, since the file is already written. Its `EXIT=0` with `PASSED_ANY: yes` → `flaky`; anything else stays `fail`.
 
 **Reap after a timeout.** Whenever a run of this command (`cN`, `cNt` or `cNr`) ends with no `EXIT=` line or with `EXIT=124`, run this before going on, with one `--lock '<path>'` for each `lock:` line the command carries and none when it carries none:
 

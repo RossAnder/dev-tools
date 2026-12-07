@@ -356,8 +356,8 @@ tomlctl plan view --slug <slug> --for worker --task <id>
   with a recorded probe ends ``(Probe: <verdict> at `<sha>`)``. An `accept` entry with a check
   follows its `Check:` line with `Writes build: yes` or `Writes build: no`: `no` only when the entry
   sets `writes_build = false`. A `Run by:` line follows with the entry's [effective owner](tasks-store.md#accept-owner):
-  `worker`, `gate`, or ``gate (covered by `<command>`)``. A worker runs the `worker` checks and no
-  other. `human` prints the same accept lines. A last `## Handovers the plan holds` section lists
+  `worker`, `gate`, or ``gate (covered by `<command>`)``; what each owner's check runs under is the
+  accept owner's table. `human` prints the same accept lines. A last `## Handovers the plan holds` section lists
   every undone handover, the task's own first, and is left out when there is none.
 - **`digest`**: one JSON object for an orchestrator re-entering a plan. Works with no `tasks.toml`,
   which reads as empty.
@@ -516,7 +516,7 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 | `plan/ui-controls-missing` | error | A milestone declares `ui_states` and no `ui_controls`, so nothing shows its inspector fails a planted defect. `ids` names the milestone's rows. |
 | `plan/look-without-states` | error | A task's `look` accept entry sits in a milestone that declares no `ui_states`. |
 | `plan/look-state-unknown` | error | A `look` entry's `states` names a state the milestone's `ui_states` does not list. A name that is a `ui_controls` state is called out, since a control is the inspector's to fail and never a `look` entry's. |
-| `plan/accept-owner-invalid` | error | An `accept` entry's `run_by` is not `worker`, `gate`, `covered` or `look`; is `worker` on a check whose `writes_build` is not `false`; is `covered` with no `covered_by`; or a `covered_by` is set without `covered`. |
+| `plan/accept-owner-invalid` | error | An `accept` entry's `run_by` is not `worker`, `gate`, `covered` or `look`; is `covered` with no `covered_by`; or a `covered_by` is set without `covered`. |
 | `plan/accept-cover-unknown` | error | An `accept` entry's `covered_by` equals no gate of its row's checkpoint milestone. |
 | `plan/gate-probe-unknown` | error | A milestone's stored gate probe names a gate that is no longer one of the milestone's gates. |
 | `plan/gate-meta-unknown` | error | A milestone's `gate_reruns` or `gate_locks` entry names a gate that is not one of the milestone's gates, as a hand edit or a later gate change can leave it. `plan milestone update --id <id>` restating `--gate-rerun` and `--gate-lock` against the current gates clears it. |

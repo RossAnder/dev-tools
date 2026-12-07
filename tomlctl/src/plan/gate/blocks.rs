@@ -8,6 +8,9 @@
 //! may hold ` | `, so the pass line is read on its known keys, never split.
 //! A base rerun's text may also hold `skip: <command>` lines, each holding the
 //! place of a command not rerun at base; they are read only when asked for.
+//! A list runner's `not_run:` line ends the entry before it and yields no
+//! row: its commands are joined with `; `, which a command may itself hold,
+//! so the record reads them from the run directory's `result.json` instead.
 
 use std::path::Path;
 

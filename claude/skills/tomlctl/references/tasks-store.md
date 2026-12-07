@@ -122,9 +122,9 @@ otherwise; `writes_build` keeps its one meaning, whether running the check build
 
 | Owner | Who runs the check |
 |---|---|
-| `worker` | The task's worker. A worker-owned check may build (`writes_build = true`): the worker runs it before returning `done`, `gate-list` does not list it, and probes skip a building one. |
-| `gate` | The milestone's gate, through [`plan emit gate-list`](plan-engine.md#plan-emit-gate-list). |
-| `covered` | Nobody separately: the gate `covered_by` names already runs it. `gate-list` skips it. |
+| `worker` | The task's worker, through [`plan task-check`](plan-task-check.md), which runs it as kind `accept` whether or not it builds. [`plan emit gate-list`](plan-engine.md#plan-emit-gate-list) lists it only as a [pending task check](plan-engine.md#pending-task-checks), when the row's task-check result does not hold it passed. Probes skip a building one. |
+| `gate` | The milestone's gate. `gate-list` turns it into a proof, under `proofs`, when the runner module reads it as a narrowed run of a suite gate of the milestone, so the suite's results prove it and it is not run again; otherwise it stays a command. Either way `plan task-check` runs it too, in its stored form, as kind `test`; one marked `effect = "external"` is held, never proved, and only the gate runs it. |
+| `covered` | Nobody separately: the gate `covered_by` names runs it. `gate-list` proves it as for `gate` when the runner module reads it, and `plan task-check` then runs it as kind `test`; otherwise `gate-list` skips it, trusted unproved, and neither runs it. |
 | `look` | The visual inspector, never a command: the entry carries `states`, the milestone's capture states it is judged on, its `behaviour` is the criterion and its `check` stays empty. Probes skip it, and it never counts as discriminating beside a guard. |
 
 `states` is allowed only with `run_by = "look"`, which needs a non-empty `states` and an empty `check`; a store holding either raises `schema_version` to `3`.

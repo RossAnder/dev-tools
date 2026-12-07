@@ -38,7 +38,7 @@ The cold read runs here, between the premises and the probes, by [cold-read.md](
 
 ### 4d. Probes
 
-Probes run last. They cover pending rows' `accept` entries marked `writes_build = false`, each `check` as the negative control and its `positive`, when set, as the positive control. tomlctl never runs a stored command; you do, with your own rights.
+Probes run last. They cover pending rows' `accept` entries marked `writes_build = false`, each `check` as the negative control and its `positive`, when set, as the positive control. tomlctl runs no probe: it executes only the scripts of a gate or task-check run directory, written from an approved plan's stored checks and the project's `.claude/gates.toml`, so you run each probe, with your own rights.
 
 ```bash
 tomlctl plan probes --slug <slug> --emit > <scratch>/probes.sh
@@ -53,7 +53,7 @@ timeout 540 bash <scratch>/probes.sh > <scratch>/probes.out
 tomlctl plan probes --slug <slug> --record <scratch>/probes.out
 ```
 
-540 seconds stays under the Bash tool's 600-second ceiling. Exit 124 means the limit cut the run short: the last row in the capture names the last control to finish, and the script line after it is the one that hung. `--record` refuses a capture that does not cover every probeable control, so record nothing from a cut run. Make the hung check narrow, or drop its `writes_build = false` so it runs only at the milestone's gate, and emit again. A large plan can be probed a milestone at a time with `--milestone <id>` on both `--emit` and `--record`.
+540 seconds stays under the Bash tool's 600-second ceiling. Exit 124 means the limit cut the run short: the last row in the capture names the last control to finish, and the script line after it is the one that hung. `--record` refuses a capture that does not cover every probeable control, so record nothing from a cut run. Make the hung check narrow, or drop its `writes_build = false` so that no probe runs it and it becomes gate-owned, run by the worker's task check and the milestone's gate, and emit again. A large plan can be probed a milestone at a time with `--milestone <id>` on both `--emit` and `--record`.
 
 `plan probes --record` stores each entry's verdict and prints `{"ok":true,"recorded":[{"task","accept","verdict","reason"}]}`, where `reason` names the control and the rule an unhealthy entry hit. Act on each verdict:
 
@@ -68,7 +68,7 @@ tomlctl plan probes --slug <slug> --record <scratch>/probes.out
 
 Every fix is a `tasks update --ndjson` re-issuing the task's `accept` list, as in [4c](cold-read.md#4c-cold-read), followed by `--emit`, run and `--record` again. `plan check` reports any recorded verdict but `healthy` as `plan/probe-unhealthy`, an error that blocks approval.
 
-After the accept probes, run the gate probes stored at Design. They cover each milestone's `--gate-probe` entries, and the same rule holds: tomlctl never runs a stored command, you do.
+After the accept probes, run the gate probes stored at Design. They cover each milestone's `--gate-probe` entries, and, as for the accept probes, you run them, never tomlctl.
 
 ```bash
 tomlctl plan probes --slug <slug> --emit --gates > <scratch>/gates.sh
@@ -82,6 +82,23 @@ tomlctl plan probes --slug <slug> --record <scratch>/gates.out --gates
 ```
 
 A `fails` or `broken` verdict names a gate that cannot pass in this environment. Fix the environment, change the gate, or record a handover; do not leave it to the milestone's drain to find.
+
+**Base declarations.** Then dry-run the base tree of every milestone that is not deferred and declares base links, copies or overlays, so a declaration the checkout cannot take is found now and not at the drain's first base rerun:
+
+```bash
+tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --select id,elaboration,base_links,base_copies,base_overlays --lines
+tomlctl gate base add --dry-run --link <path> --copy <path> --overlay <path>
+```
+
+Give the second call one flag per stored path of the milestone, and leave out a kind it has none of. It creates nothing, and exits 1 with a `refused` row for each declaration the checkout cannot take, such as a link over a folder the revision holds, which the row's `reason` says to store as an overlay. Fix each refusal with `plan milestone update` and its `--base-link`, `--base-copy` or `--base-overlay` list restated whole, and dry-run again. A path under `missing` is one the main tree lacks today, such as a dependency directory no install has made yet; confirm a step before the gate makes it.
+
+**Gate list sizes.** Read how many commands each milestone's gate list runs and how many accept checks its suite results prove instead:
+
+```bash
+tomlctl plan gate --slug <slug> --select gate_lists
+```
+
+A milestone whose narrow test checks show as commands rather than proofs has checks the runner module cannot read against its suite gate: a `plan/gate-unrecognised` or `plan/proof-unreadable` warning from 4a names the gate or check, and a `.claude/gates.toml` entry for the runner, proposed by [CI parity](write-and-prove.md#1-design), is the fix. The approval screen shows these counts.
 
 **Baseline proofs.** Last, prove each baseline gate of every milestone that is not deferred, from Design's `--baseline-gate` marks:
 

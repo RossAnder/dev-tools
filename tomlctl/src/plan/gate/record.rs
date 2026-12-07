@@ -14,7 +14,10 @@
 //! latest run as a `[[gate_accept]]`, checked against that run's commands.
 //! A `--blocks` file beside a list runner's `list.toml` and `.log.passed`
 //! files also gives each command its tier and `base` mark, and has a full run
-//! evaluate the gate list's proofs, each recorded as a row of its own.
+//! evaluate the gate list's proofs, each recorded as a row of its own. There
+//! an owed command with no block is recorded `not_run` when `list.toml` does
+//! not hold it or `result.json` left it for an earlier tier's failure, and
+//! such a row keeps the run from passing until a `--rerun` replaces it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -166,16 +169,32 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     let gates_config = crate::gates_config::load(&root).unwrap_or_default();
 
     let (outcome, commands, unread, gate_passed) = store::mutate(&plan_path, &integrity, |plan| {
-        let named: Vec<&str> = staged.iter().map(|s| s.command.command.as_str()).collect();
-        if narrow && !rerun {
+        let owed = if rerun {
+            None
+        } else if narrow {
             let owed: Vec<String> = list::narrow_list(plan, &tasks, &milestone, round - 1, &root)?
                 .iter()
                 .filter_map(|entry| entry["command"].as_str().map(str::to_string))
                 .collect();
-            check_exact(&owed, &named, round - 1)?;
-        } else if !rerun {
+            Some((owed, Some(round - 1)))
+        } else {
             let owed = list::owed_commands(plan, &tasks, &milestone, round, &root)?;
-            check_complete(&owed, &named)?;
+            Some((owed, None))
+        };
+        if let Some((owed, after)) = owed {
+            if let Some(run_dir) = &run_dir {
+                let unrun: Vec<Staged> = owed
+                    .iter()
+                    .filter(|command| !staged.iter().any(|s| s.command.command == **command))
+                    .filter_map(|command| run_dir.unrun(command, &root))
+                    .collect();
+                staged.extend(unrun);
+            }
+            let named: Vec<&str> = staged.iter().map(|s| s.command.command.as_str()).collect();
+            match after {
+                Some(after) => check_exact(&owed, &named, after)?,
+                None => check_complete(&owed, &named)?,
+            }
         }
         let index = target_round(plan, &milestone, round, scope, rerun, at)?;
         let gate = &mut plan.gate_rounds[index];
@@ -254,11 +273,14 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     print_rows_compact(&printed, Rows::Field("commands"))
 }
 
-/// A recorded command as the leaf prints it; `source` and `base` only when set.
+/// A recorded command as the leaf prints it; `source` and `base` only when
+/// set, and `summary` for a proof or a command left `not_run`.
 fn printed_command(c: &GateCommand) -> JsonValue {
     let mut printed = json!({"command": c.command, "outcome": c.outcome.as_str(), "log": c.log});
     if !c.source.is_empty() {
         printed["source"] = json!(c.source);
+    }
+    if !c.source.is_empty() || c.outcome == CommandOutcome::NotRun {
         printed["summary"] = json!(c.summary);
     }
     if !c.base.is_empty() {
@@ -337,6 +359,53 @@ impl RunDir {
     /// `<id>.<suffix>` of the directory, read as `read_gate_log` reads a log.
     fn read(&self, id: &str, suffix: &str, root: &Path) -> Option<Vec<u8>> {
         read_gate_log(&self.dir.join(format!("{id}.{suffix}")), root)
+    }
+
+    /// The `not_run` row of an owed command the blocks file gives no row:
+    /// one `list.toml` does not hold was held out of this directory, and one
+    /// whose `result.json` row is `not_run` with reason `tier` waited on an
+    /// earlier tier's failure. None for any other, which stays owed.
+    fn unrun(&self, command: &str, root: &Path) -> Option<Staged> {
+        let (tier, summary) = match self.entry(command) {
+            None => (String::new(), "not run: held out of this run".to_string()),
+            Some(entry) => {
+                let result: JsonValue =
+                    serde_json::from_slice(&read_gate_log(&self.dir.join("result.json"), root)?)
+                        .ok()?;
+                let ran = result["commands"]
+                    .as_array()?
+                    .iter()
+                    .find(|ran| ran["id"].as_str() == Some(entry.id.as_str()))?;
+                if ran["outcome"].as_str() != Some("not_run")
+                    || ran["reason"].as_str() != Some("tier")
+                {
+                    return None;
+                }
+                let summary = match result["stopped_after_tier"].as_str() {
+                    Some(stopped) => format!("not run: tier {stopped} failed first"),
+                    None => "not run: an earlier tier failed".to_string(),
+                };
+                (entry.tier.clone(), summary)
+            }
+        };
+        Some(Staged {
+            command: GateCommand {
+                command: command.to_string(),
+                outcome: CommandOutcome::NotRun,
+                exit: None,
+                duration_s: 0,
+                summary,
+                failed_ids: Vec::new(),
+                log: String::new(),
+                base_checked: false,
+                base_failed_ids: Vec::new(),
+                base_whole_failed: false,
+                source: String::new(),
+                tier,
+                base: String::new(),
+            },
+            source: String::new(),
+        })
     }
 
     /// Gives a recorded command its list tier and, for a failure whose log
@@ -583,7 +652,8 @@ fn judge(ids: &GateIds, pattern: &Pattern, text: &str) -> (CommandOutcome, Strin
     }
 }
 
-/// A normal round must carry a row for every command the gate list owes it.
+/// A normal round must carry a row for every command the gate list owes it,
+/// a `not_run` row from the run directory included.
 fn check_complete(owed: &[String], named: &[&str]) -> Result<()> {
     let missing: Vec<&str> = owed
         .iter()
@@ -1233,20 +1303,25 @@ pub(super) fn whitespace_digest(path: &Path) -> (String, String) {
 }
 
 /// Pass when every command passed, was flaky or is a proof whose gate did not
-/// run; timeout when every other command timed out; fail otherwise.
+/// run; timeout when every other command timed out or was left `not_run`
+/// after one did; fail otherwise. A command left `not_run` that is not a
+/// proof keeps the round from passing.
 fn round_outcome(commands: &[GateCommand]) -> GateOutcome {
-    let mut rest = commands
+    let rest: Vec<&GateCommand> = commands
         .iter()
-        .filter(|c| {
-            !matches!(
-                c.outcome,
-                CommandOutcome::Pass | CommandOutcome::Flaky | CommandOutcome::NotRun
-            )
+        .filter(|c| match c.outcome {
+            CommandOutcome::Pass | CommandOutcome::Flaky => false,
+            CommandOutcome::NotRun => c.source.is_empty(),
+            CommandOutcome::Fail | CommandOutcome::Timeout => true,
         })
-        .peekable();
-    if rest.peek().is_none() {
+        .collect();
+    if rest.is_empty() {
         GateOutcome::Pass
-    } else if rest.all(|c| c.outcome == CommandOutcome::Timeout) {
+    } else if rest.iter().any(|c| c.outcome == CommandOutcome::Timeout)
+        && rest
+            .iter()
+            .all(|c| matches!(c.outcome, CommandOutcome::Timeout | CommandOutcome::NotRun))
+    {
         GateOutcome::Timeout
     } else {
         GateOutcome::Fail
@@ -1477,6 +1552,11 @@ mod tests {
         assert_eq!(outcome(&[Pass, Flaky]), GateOutcome::Pass);
         assert_eq!(outcome(&[Pass, Timeout]), GateOutcome::Timeout);
         assert_eq!(outcome(&[Timeout, Fail]), GateOutcome::Fail);
+        assert_eq!(outcome(&[Pass, NotRun]), GateOutcome::Fail);
+        assert_eq!(outcome(&[Timeout, NotRun]), GateOutcome::Timeout);
+        let mut proof = command(NotRun);
+        proof.source = "accept:1:0".to_string();
+        assert_eq!(round_outcome(&[command(Pass), proof]), GateOutcome::Pass);
     }
 
     #[test]

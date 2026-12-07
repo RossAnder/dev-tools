@@ -1,0 +1,54 @@
+# This repository's gates: the steps of scripts/gate-stamp.sh and the two hook
+# verifiers. A rustfmt form reads the file on stdin, so it formats that file
+# alone and never follows its `mod` children; on stdin `--check` exits 0 even
+# on a diff, so the check form fails on a `Diff in` line instead.
+
+transient = ["rust-lld: failed to write output.*[Pp]ermission denied"]
+
+[[gate]]
+match = '^bash scripts/gate-stamp\.sh run fmt-tomlctl$'
+tier = "cheap"
+files = "out=$(rustfmt --edition 2024 --check < {file}) && ! printf '%s' \"$out\" | grep -q 'Diff in'"
+fix = "out=$(rustfmt --edition 2024 < {file}) && printf '%s\\n' \"$out\" > {file}"
+paths = ["tomlctl/**/*.rs"]
+
+[[gate]]
+match = '^bash scripts/gate-stamp\.sh run fmt-glimpse$'
+tier = "cheap"
+files = "out=$(rustfmt --edition 2024 --check < {file}) && ! printf '%s' \"$out\" | grep -q 'Diff in'"
+fix = "out=$(rustfmt --edition 2024 < {file}) && printf '%s\\n' \"$out\" > {file}"
+paths = ["glimpse/**/*.rs"]
+
+# Clippy cannot be narrowed to files, so it runs whole, once per task that
+# touches its paths.
+[[gate]]
+match = '^bash scripts/gate-stamp\.sh run workspace-clippy$'
+tier = "cheap"
+files = "cargo clippy --workspace --locked"
+paths = ["tomlctl/**/*.rs", "glimpse/**/*.rs", "Cargo.toml", "Cargo.lock"]
+build_lock = true
+
+# gate-stamp.sh takes no further arguments, so a rerun names the step's own
+# cargo command.
+[[gate]]
+match = '^bash scripts/gate-stamp\.sh run dispatch-tests$'
+runner = "libtest"
+rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
+files = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+paths = [
+    "claude/**/*.md",
+    "claude/**/*.toml",
+    "claude/workflows/**/*.js",
+    "claude/workflows/**/*.mjs",
+    ".claude/review-lenses/**",
+    "tomlctl/src/**",
+]
+
+[[gate]]
+match = '^bash scripts/gate-stamp\.sh run plan-corpus$'
+runner = "libtest"
+rerun = "cargo test --manifest-path tomlctl/Cargo.toml --test tasks_corpus -- --ignored --exact {ids}"
+
+[[gate]]
+match = '^bash scripts/verify-(shared|plan-story)-blocks\.sh$'
+tier = "cheap"

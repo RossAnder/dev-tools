@@ -219,6 +219,10 @@ impl Replay {
     }
 
     fn record(&self, extra: &[&str]) -> Value {
+        self.record_in("R", extra)
+    }
+
+    fn record_in(&self, milestone: &str, extra: &[&str]) -> Value {
         let mut args = vec![
             "plan",
             "run",
@@ -226,12 +230,22 @@ impl Replay {
             "--slug",
             SLUG,
             "--milestone",
-            "R",
+            milestone,
             "--round",
             "0",
         ];
         args.extend(extra);
         self.run(&args, false).ok()
+    }
+
+    /// The `[[gate_round]]` tables of the flow's plan store.
+    fn gate_rounds(&self) -> Vec<toml::Value> {
+        let plan: toml::Value =
+            toml::from_str(&self.read(".claude/flows/gate-replay/plan.toml")).unwrap();
+        plan.get("gate_round")
+            .and_then(toml::Value::as_array)
+            .cloned()
+            .unwrap_or_default()
     }
 
     fn read(&self, rel: &str) -> String {
@@ -744,6 +758,136 @@ fn suite_a_fail_fast_gate_runs_whole_and_shows_every_failure_in_one_run() {
         .filter(|call| call.starts_with("cargo ") && !call.contains("--exact"))
         .collect();
     assert_eq!(whole.len(), 1, "one run of the suite: {whole:?}");
+}
+
+/// Each recorded command of `out` as `(command, outcome)`.
+fn outcomes(out: &Value) -> Vec<(String, String)> {
+    out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            (
+                c["command"].as_str().unwrap().to_string(),
+                c["outcome"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn tier_stop_a_cheap_failure_is_recorded_as_a_failed_pre_gate_round_with_its_suites_not_run() {
+    let Some(bash) = git_bash() else {
+        return;
+    };
+    let replay = replay();
+    pass_every_row(&replay, None);
+    let run = format!("{RUNS}/b0");
+    replay.gate_list("B", &["--run-dir", &run]);
+    let done = replay.run_list(&run, &bash, &[], false);
+    assert_eq!(done.code, Some(1), "{}{}", done.stdout, done.stderr);
+    assert_eq!(
+        done.json()["stopped_after_tier"],
+        "cheap",
+        "{}",
+        done.stdout
+    );
+
+    let recorded = replay.record_in("B", &["--blocks", &format!("{run}/blocks.txt")]);
+
+    assert_eq!(recorded["outcome"], "fail", "{recorded}");
+    assert_eq!(recorded["pre_gate"], true, "{recorded}");
+    assert_eq!(recorded["gate_passed"], false, "{recorded}");
+    let ran = outcomes(&recorded);
+    for suite in [SUITE, DOC, WEB_TEST] {
+        assert!(
+            ran.contains(&(suite.to_string(), "not_run".to_string())),
+            "{suite} was never run: {recorded}"
+        );
+    }
+    for cheap in [FMT, CLIPPY, WEB_LINT, WEB_TYPES] {
+        assert!(
+            ran.iter()
+                .any(|(command, outcome)| command == cheap && outcome != "not_run"),
+            "{cheap} ran: {recorded}"
+        );
+    }
+    let rounds = replay.gate_rounds();
+    assert_eq!(rounds.len(), 1, "{rounds:?}");
+    let stored = rounds[0]["commands"].as_array().unwrap();
+    let suite = stored
+        .iter()
+        .find(|c| c["command"].as_str() == Some(SUITE))
+        .unwrap();
+    assert_eq!(suite["outcome"].as_str(), Some("not_run"), "{suite:?}");
+    assert_eq!(suite["tier"].as_str(), Some("suite"), "{suite:?}");
+    assert!(
+        suite
+            .get("failed_ids")
+            .and_then(toml::Value::as_array)
+            .is_none_or(Vec::is_empty),
+        "{suite:?}"
+    );
+
+    let narrow = replay.gate_list("B", &["--narrow", "0"]);
+    let named: Vec<&str> = narrow["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["narrows"].as_str())
+        .collect();
+    for suite in [SUITE, DOC, WEB_TEST] {
+        assert!(
+            !named.contains(&suite),
+            "a command never run holds no failure: {narrow}"
+        );
+    }
+}
+
+#[test]
+fn held_a_full_run_with_a_held_command_passes_the_gate_only_once_its_held_run_passes() {
+    let Some(bash) = git_bash() else {
+        return;
+    };
+    let replay = replay();
+    let run = format!("{RUNS}/h0-1");
+    let listed = replay.gate_list("R", &["--run-dir", &run, "--hold", SMOKE]);
+    assert_eq!(
+        listed["held"][0]["command"], SMOKE,
+        "the smoke check is held: {listed}"
+    );
+    let done = replay.run_list(&run, &bash, &[], false);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+
+    let recorded = replay.record(&["--blocks", &format!("{run}/blocks.txt")]);
+
+    assert_ne!(recorded["outcome"], "pass", "{recorded}");
+    assert_eq!(recorded["gate_passed"], false, "{recorded}");
+    assert!(recorded.get("pre_gate").is_none(), "{recorded}");
+    let ran = outcomes(&recorded);
+    assert!(
+        ran.contains(&(SUITE.to_string(), "pass".to_string())),
+        "{recorded}"
+    );
+    assert!(
+        ran.contains(&(SMOKE.to_string(), "not_run".to_string())),
+        "{recorded}"
+    );
+
+    let held = format!("{RUNS}/h0-2");
+    replay.gate_list("R", &["--run-dir", &held, "--hold", SMOKE, "--held"]);
+    let done = replay.run_list(&held, &bash, &[], true);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+
+    let merged = replay.record(&["--blocks", &format!("{held}/blocks.txt"), "--rerun"]);
+
+    assert_eq!(merged["outcome"], "pass", "{merged}");
+    assert_eq!(merged["gate_passed"], true, "{merged}");
+    assert_eq!(
+        outcomes(&merged),
+        pairs(&[(SUITE, "pass"), (SMOKE, "pass")]),
+        "{merged}"
+    );
 }
 
 /// Commits the milestone's base: the tools, an all-passing case list and the

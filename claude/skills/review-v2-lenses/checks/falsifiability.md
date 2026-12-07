@@ -35,6 +35,8 @@ An acceptance passes this check when you can name both a failing input that a mi
 
 A break-set prediction passes when every precondition holds. **Never diff the baseline's output against the prediction.** A break set describes the tree after its task lands, which does not exist yet; that comparison would fire on every forward-looking prediction in every correct plan. Read the baseline only for what the tool sees today and whether it is red today.
 
+The gate proves a named test from the suite's results and fails an accept entry whose selection matches no passed test. So the fix for a check that can pass with no test run is a selection narrow enough to name the test, never a pipe into `grep` and never a second command for the same test.
+
 Defer to `two-control-probe` where it ran: a read-only command whose controls it observed takes its verdict from that probe, and this check adds a row only for a shape the two controls cannot see, such as a wrong implementation that would also pass.
 
 ## v2 flow

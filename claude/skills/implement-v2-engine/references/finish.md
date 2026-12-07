@@ -6,7 +6,7 @@ The drain's steps 8 to 11 and the parked re-ask: tangential discoveries, handove
 
 ## 8. Tangential discoveries
 
-The candidates are the `tangential` entries of the attempts [drain.md](drain.md), step 3, recorded for this run, each `{kind, area, summary, why}`, and the `TANGENTIAL: <kind> | <area> | <summary> | <why it matters>` lines of the verification blocks ([gate.md](gate.md), step 7), such as a `flaky` block's `TANGENTIAL: flaky-test` line, which are not notes and so are never recorded as attempts; `TANGENTIAL: none` carries nothing. A tangential entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input ([replan.md](replan.md)) and not a candidate. Each other one is a backlog candidate, and the `backlog-capture` skill owns what earns a row. Never mint blind: stage one JSON object per candidate (`summary`, `kind`, `area`) in `<scratch>/implement-<id>-<round>-tangential.ndjson` with the Write tool, then check them against the store in one read:
+The candidates are the `tangential` entries of the attempts [drain.md](drain.md), step 3, recorded for this run, each `{kind, area, summary, why}`, and one `flaky-test` candidate for each command whose outcome is `flaky` in the list runner's compact result of each gate run this milestone recorded ([gate.md](gate.md), step 7), or in that run directory's `result.json` when the result is no longer in this conversation, which is not a note and so is never recorded as an attempt: its `area` is the path the failed test lives in when its id names one, else the command's crate or package, its `summary` names the command and its `failed_ids`, and its `why` says the test failed and then passed on a narrow rerun or a retry. A tangential entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input ([replan.md](replan.md)) and not a candidate. Each other one is a backlog candidate, and the `backlog-capture` skill owns what earns a row. Never mint blind: stage one JSON object per candidate (`summary`, `kind`, `area`) in `<scratch>/implement-<id>-<round>-tangential.ndjson` with the Write tool, then check them against the store in one read:
 
 ```bash
 tomlctl backlog check --ndjson <scratch>/implement-<id>-<round>-tangential.ndjson --template '{line} {verdict} {summary}'
@@ -111,6 +111,16 @@ The verb never prints `docs/references/`, so add each reference file step 8 prom
 ### Stamping on re-entry
 
 A milestone whose rows are all `done` with an empty `commit` is one whose run ended between the commit and the stamp, or before the gate. When `HEAD` is a milestone commit holding the rows' files, so that `tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths` prints nothing and `git -c core.quotePath=false show --name-only --format= HEAD` lists them, stamp `HEAD`'s sha as above, then, when the milestone holds an apply row, run [apply-rows.md](apply-rows.md) **Reconcile** before the flow-store commit, and make the flow-store commit. A milestone whose plan store holds a `[[gate_accept]]` row of kind `accept` for its last gate round, read as the visual acceptance is read (`tomlctl items list .claude/flows/<slug>/plan.toml --array gate_accept --where milestone=<id> --where kind=accept --select round --lines`, against the highest round its `[[gate_round]]` rows hold), is never gated again: it goes on as a gate that passed, to the visual pass or the commit. Otherwise a milestone holding no apply row runs the gate again from [gate.md](gate.md), step 7, and one holding an apply row goes back through [drain.md](drain.md), step 6, "When every row is done", first: the **Reproduce check** when a row fixes a finding, then the **Settle drain** when a row settles one, then the gate. Running the settle drain again is safe: it skips a finding an earlier pass recorded. On a milestone with `ui_states`, a gate that passes here runs the visual pass again before the commit, by [visual.md](visual.md), its round counted from the `visual <id> round ` reasons already minted; when the user accepted that round, its step 2 finds the `[[visual_accept]]` row, captures nothing and goes straight to the commit.
+
+### Remove the base tree
+
+Once the flow-store commit of the flow's last milestone has landed, `plan emit schedule` reporting every milestone `done` or `empty`, remove the repository's one base tree that the base reruns of [gate-fix.md](gate-fix.md) kept between milestones:
+
+```bash
+tomlctl gate base remove
+```
+
+With no `--at` it removes the default tree, unlinking every link inside it before removing it and never touching what a link points at; it succeeds when there is no tree, so it is never skipped.
 
 ### Next
 

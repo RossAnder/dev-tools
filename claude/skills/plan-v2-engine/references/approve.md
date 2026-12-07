@@ -91,7 +91,7 @@ tomlctl plan gate --slug <slug>
 Show one screen in the report shape of the `v2-dialogue` skill, mapping the gate's arrays onto it. Say each item in the user's terms: a decision by what it settles, a finding by what it would change, a record by what it is, with ids only as trailing references in parentheses and no array, field or tier name in the prose.
 
 1. **Opener.** One line saying the plan is ready for approval, then what the user must do: "Nothing." when **Needs you** below is empty, or a numbered list of its items.
-2. **Built.** The plan: its milestones, the task count, and each milestone's gate commands from `stops`.
+2. **Built.** The plan: its milestones, the task count, and each milestone's gate commands from `stops`, with the size of its gate list from `gate_lists`: how many commands the gate runs and how many accept checks a suite's results prove instead.
 3. **Needs you.** In this order, because it puts what needs thought first:
    - each one-way door from `one_way_doors`, with how it was settled and what would reopen it (`revisit_if`);
    - from `risks`: each skip reason; each review finding left open, a critical or major defect or an open re-check finding, by its severity, the record it targets and what it says, for the user to approve past or act on; and the records changed since the last review that covered them, from the `review-delta` row, which approving waives;

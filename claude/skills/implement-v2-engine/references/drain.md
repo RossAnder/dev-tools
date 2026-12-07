@@ -101,6 +101,24 @@ tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id
 
 A task with deviations or a handover proposal is still read by step 2's rule; the attempt gives what step 6 and [finish.md](finish.md), steps 8 and 9, work from.
 
+An attempt's `checks` are the tool's, not the worker's, whenever the worker made its one check call, `tomlctl plan task-check`: `plan run notes` takes them from the `result.json` that call left in `<runs>/checks/task-<n>/`, reading `pass`, `fixed` and `flaky` as `pass`, `fail` and `timeout` as `fail`, and `noise` and `not_run` as `not-run`, and falls back to the note's block only for a task with no such file. Every other key of the attempt still comes from the note.
+
+### Done rows whose check failed
+
+A worker returns `done` only when its check call passed, so a `done` row whose attempt holds a check `fail`, a check the tool recorded as failed or timed out, was reported wrongly. List the run's attempts with their checks:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --where status=done --select task,checks
+```
+
+For each attempt holding a check whose `result` is `fail`, set its row failed, where `<agent>` is `plan-worker-lite` or `plan-worker-deep` by the row's `executor`:
+
+```bash
+tomlctl tasks update <n> --slug <slug> --status failed --agent <agent>
+```
+
+It then goes to the replan (step 6) as any `failed` row does, and the report gets one `reconcile` line naming the check, `task <n>: returned done with a failed check: <command>`. A check recorded `not-run`, the tool's `noise` and `not_run` both, is no reason to fail the row: the gate list's task tier, which runs before the long gate run, reruns every check of a task's call that is missing, not passed, or stale against the task's files.
+
 ### Required checks left not run
 
 A check the project requires, which the repository's `CLAUDE.md`, or its `AGENTS.md` when it has no `CLAUDE.md`, tells an agent to run after a kind of edit and which is not one of the milestone's gate commands, is a proof the gate will not supply. A worker that records it `not-run` leaves the milestone without it, and a commit body may claim only what the attempts record ([finish.md](finish.md), step 10). Find each one once the attempts are recorded:
@@ -110,7 +128,15 @@ tomlctl plan emit commit-notes --slug <slug> --milestone <id>
 tomlctl plan emit gate-list --slug <slug> --milestone <id>
 ```
 
-The first prints each row with its newest attempt's `summary` and `not_run`, the commands that attempt records as not run. For each command in a `not_run`, decide whether the project requires it for that row's edits: the project file names it, or a narrower form of it, for a kind of file the row's `files` hold, such as a test subset to run after editing a documentation file. A command the gate list prints, under `commands` or `held`, is the gate's and needs nothing here; neither does a command no project rule names. For each required one, read the line of the row's note that says why it was not run:
+The first prints each row with its newest attempt's `summary` and `not_run`, the commands that attempt records as not run. For each command in a `not_run`, decide whether the project requires it for that row's edits: the project file names it, or a narrower form of it, for a kind of file the row's `files` hold, such as a test subset to run after editing a documentation file. A command the gate list prints, under `commands` or `held`, is the gate's and needs nothing here, its task tier, the checks of each task's call left missing, not passed or stale, included; neither does a command no project rule names, nor one `.claude/gates.toml` declares, since the gate list's task tier carries it.
+
+A row whose worker made its check call has a `result.json` in `<runs>/checks/task-<n>/`, and its attempt's checks are that call's list. A command the project file requires for such a row's edits counts as not run when the attempt's `checks` hold no check with that command, though `not_run` cannot name it: the call never listed it. Read the row's checks from its attempt:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --where task=<n> --select task,checks
+```
+
+For each required one, read the line of the row's note that says why it was not run, or, for a command the call never listed, take that as the reason:
 
 - **A reason only a person can lift**, such as a live system or credentials the run may not use: list it in `needs_human` with the row and the command, and mint nothing.
 - **Any other reason**, such as a sibling's in-flight edit breaking the build or a check the worker skipped: mint one fix task in this milestone before the gate, by "New tasks" in [replan.md](replan.md). It holds the row's `files`, needs the row, and its `outcome` is that the command passes over that row's edits, fixing what it reports in those files. Its one `accept` entry is the command, `kind = "forward"`, with `run_by = "worker"` and `writes_build = true` when the command builds, which makes it the row's reproducer, or `writes_build = false` when it builds nothing. Its `reason` names the row, the command and the project file that requires it.
@@ -125,15 +151,16 @@ The build discipline lets a worker compile-check and run narrow checks, never a 
 tomlctl agents audit --transcripts <dir> --gate <gate-command> --gate <gate-command>
 ```
 
-Pass one `--gate` for each `command` that `tomlctl plan emit gate-list --slug <slug> --milestone <id>` prints, under `commands` and under `held` alike, so a worker that ran the milestone's own gate is caught whatever its toolchain. It prints an array of `{agent, command}` rows, one per Bash command an agent ran that contains one of those gate commands or invokes a build or test-suite run of a common toolchain (`cargo build`, `test` or `nextest`, `bun test`, `npm run build`, `docker build` and the like) or kills a process by name (`taskkill /IM`, `pkill`, `killall`, `Stop-Process -Name`; [agents.md](../../tomlctl/references/agents.md#agents-audit) lists them). Compile checks and reading commands, a recursive `grep` among them, are not reported. The verb reads the transcripts and prints only matching commands; you still never read a transcript yourself. A row names a transcript agent, not a task, so judge each row against the whole milestone. Split its command at `&&`, `||`, `;` and line breaks, leaving out a heredoc body that no shell reads, and judge only the segments that run a build, a test suite or a gate command; reading segments such as `grep`, `rustfmt --check` or a `tomlctl` call are neither allowed nor a breach. A leading `timeout <N>` is ignored. A row is allowed when each judged segment:
+Pass one `--gate` for each `command` that `tomlctl plan emit gate-list --slug <slug> --milestone <id>` prints, under `commands` and under `held` alike, so a worker that ran the milestone's own gate is caught whatever its toolchain. It prints an array of `{agent, command}` rows, one per Bash command an agent ran that contains one of those gate commands or invokes a build or test-suite run of a common toolchain (`cargo build`, `test` or `nextest`, `bun test`, `npm run build`, `docker build` and the like) or kills a process by name (`taskkill /IM`, `pkill`, `killall`, `Stop-Process -Name`; [agents.md](../../tomlctl/references/agents.md#agents-audit) lists them). Compile checks and reading commands, a recursive `grep` among them, are not reported, and neither is a worker's own run: its `tomlctl plan task-check` call, or a test run narrowed to named tests on any stack the verb knows, a wrapped command `.claude/gates.toml` declares included. A whole-suite run is still reported. The verb reads the transcripts and prints only matching commands; you still never read a transcript yourself. A row names a transcript agent, not a task, so judge each row against the whole milestone. Split its command at `&&`, `||`, `;` and line breaks, leaving out a heredoc body that no shell reads, and judge only the segments that run a build, a test suite or a gate command; reading segments such as `grep`, `rustfmt --check` or a `tomlctl` call are neither allowed nor a breach. A leading `timeout <N>` is ignored. A row is allowed when each judged segment:
 
 - equals, or is a narrower form of, an `accept` check of any row of the milestone, an amended one step 5a wrote included, or a check any row's `detail` names, such as the same `cargo test` with a test filter or `--test <name>` added;
 - or is the `cli::dispatch::tests` subset, `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, which a worker runs after editing a `claude/**/*.md` file or adding a `tomlctl` verb;
-- or is a worker's own narrow test: `cargo test --lib -- <filter>` with at least one test-name filter, or `cargo nextest run` with an `-E` filterset holding a `test(...)` predicate or with test names after `--`;
+- or is the worker's check call, `tomlctl plan task-check --slug <slug> --task <n>`, with or without its `--list`, `--lock-wait-s` and `--budget-s` flags;
+- or is a worker's own narrow test on any stack: a test run whose selection names a test, such as `cargo test --lib -- <filter>` with at least one test-name filter, `cargo nextest run` with an `-E` filterset holding a `test(...)` predicate or with test names after `--`, or a vitest, jest, `bun test`, pytest or `dotnet test` run given a test-name filter, a node id or a test file. A selection that only picks a target, a shard or the tests to leave out names no test, so the run is a suite;
 - or is a compile check the build discipline lets a worker run, `cargo clippy` or `bun run type-check`, reported only because the milestone's gates hold the same command;
 - or is a narrower form of one of the milestone's gate commands that names only test files some row of the milestone holds, such as the gate's test runner given one spec file. A fix row minted by `review schedule` needs this clause: its accept check is the gate-owned `review reproduce-status` command, which no test run narrows, so a fix worker's run of the test file it edited matches neither clause above.
 
-Every other row is a breach, an unfiltered suite run and a milestone gate command run as written among them. List every row under `audit:` in the report to the user ([report.md](report.md)), each with its agent id, its command and `allowed` or `breach`. A breach changes no task's status and no row: the work it checked is judged by its note and the gate like any other.
+Every other row is a breach, an unfiltered suite run and a milestone gate command run as written among them. The report records every row, each with its agent id, its command and `allowed` or `breach`; the report as printed to the user ([report.md](report.md)) gives one count of the allowed commands and lists only the breaches, each with its agent id and command. A breach changes no task's status and no row: the work it checked is judged by its note and the gate like any other.
 
 ## 4. Rows left in progress
 
