@@ -14,6 +14,7 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::check::{self, CLASS_BRIEF_CHANGED};
+use super::gate::list::{gate_sets_with, milestone_config};
 use super::schema::{
     Approval, Decision, DecisionClass, Door, PlanStore, Provenance, ReviewOutcome,
 };
@@ -54,7 +55,29 @@ pub(super) fn gate(args: PlanGateArgs) -> Result<()> {
     let plan = store::load(&plan_path, &args.integrity)?;
     let tasks = load_store(&resolve_store_path(Some(slug), None)?, &args.integrity)?;
     let review = store::plan_review_state(store::flow_dir(&plan_path))?;
-    print_json_line(&gate_report(&plan, &tasks, &review))
+    let lists = gate_lists(&plan, &tasks, &repo_or_cwd_root()?)?;
+    let mut report = gate_report(&plan, &tasks, &review);
+    report["gate_lists"] = json!(lists);
+    print_json_line(&report)
+}
+
+/// Each milestone's gate list size: how many commands it runs and how many
+/// accept checks a suite gate's results prove instead, from the list
+/// `plan emit gate-list` prints.
+fn gate_lists(plan: &PlanStore, tasks: &Store, root: &Path) -> Result<Vec<JsonValue>> {
+    tasks
+        .milestones
+        .iter()
+        .map(|milestone| {
+            let config = milestone_config(tasks, &plan.requests, &milestone.id, root)?;
+            let sets = gate_sets_with(tasks, &milestone.id, root, &config)?;
+            Ok(json!({
+                "milestone": milestone.id,
+                "commands": sets.commands.len(),
+                "proofs": sets.proofs.len(),
+            }))
+        })
+        .collect()
 }
 
 fn gate_report(plan: &PlanStore, tasks: &Store, review: &PlanReviewState) -> JsonValue {

@@ -824,6 +824,27 @@ fn an_accept_check_shows_whether_it_writes_the_build() {
 }
 
 #[test]
+fn task_check_line_closes_the_workers_checks_and_names_its_task() {
+    let flow = Flow::standard();
+    let worker = flow.view(&["--for", "worker", "--task", "1"]);
+    let call = "`tomlctl plan task-check --slug plan-view --task 1`";
+    let at = worker
+        .find(call)
+        .unwrap_or_else(|| panic!("no task-check call:\n{worker}"));
+    let accept = worker.find("**Accept:**").expect("an accept block");
+    let premises = worker.find("**Premises:**").expect("a premises block");
+    assert!(accept < at && at < premises, "{worker}");
+
+    let other = flow.view(&["--for", "worker", "--task", "2"]);
+    assert!(
+        other.contains("`tomlctl plan task-check --slug plan-view --task 2`"),
+        "a row with no spec still names its call:\n{other}"
+    );
+    let human = flow.view(&["--for", "human"]);
+    assert!(!human.contains("plan task-check"), "{human}");
+}
+
+#[test]
 fn worker_view_prints_run_by() {
     let worker = Flow::standard().view(&["--for", "worker", "--task", "1"]);
     assert!(

@@ -279,6 +279,18 @@ pub(crate) const FEATURES: &[&str] = &[
     "report_tracked_stores",
     "plan_emit_commit_notes",
     "plan_next",
+    // The gates config, the runner module and the verbs built on it: log
+    // extraction, the list runner, base-tree overlays, gate proofs, the
+    // per-task check, the latest-holder view line and declared-config grants.
+    "gates_config",
+    "gate_runner",
+    "gate_extract",
+    "gate_run_list",
+    "gate_base_overlay",
+    "plan_gate_proofs",
+    "plan_task_check",
+    "plan_view_latest_holder",
+    "plan_request_declared_configs",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

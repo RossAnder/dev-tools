@@ -14,11 +14,16 @@ mod extract;
 mod os;
 mod reap;
 mod run;
+mod run_list;
 pub(crate) mod runner;
+
+// The plan group runs a task's checks through the list runner.
+pub(crate) use run_list::{CommandResult, RunListOpts, run_list};
 
 pub(crate) fn dispatch(op: GateOp) -> Result<()> {
     match op {
         GateOp::Run(args) => run::run(args),
+        GateOp::RunList(args) => run_list::run_list_verb(args),
         GateOp::Reap(args) => reap::reap(args),
         GateOp::Extract(args) => extract::extract(args),
         GateOp::Rerun(args) => extract::rerun(args),

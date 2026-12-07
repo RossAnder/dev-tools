@@ -309,6 +309,11 @@ pub(crate) enum GateOp {
     /// elsewhere), enforce its timeout, and write its `.pid` and `.exit`
     /// files in the run directory.
     Run(GateRunArgs),
+    /// Run every command of a run directory's `list.toml` in tier order
+    /// through the `gate run` launcher, with its retries, narrow reruns and
+    /// fixes, write the logs, ids, `blocks.txt` and `result.json`, and print
+    /// one compact result.
+    RunList(GateRunListArgs),
     /// End every gate command of a run directory still running, with all it
     /// started, and remove each declared lock whose holder is dead.
     Reap(GateReapArgs),
@@ -344,6 +349,30 @@ pub(crate) struct GateRunArgs {
     /// The command and its arguments, after `--`.
     #[arg(last = true, required = true, value_name = "COMMAND")]
     pub(crate) command: Vec<std::ffi::OsString>,
+}
+
+#[derive(clap::Args)]
+pub(crate) struct GateRunListArgs {
+    /// The run directory holding `list.toml` and one `<id>.sh` per command;
+    /// a relative path is taken from the repo root.
+    #[arg(long = "run-dir", value_name = "DIR")]
+    pub(crate) run_dir: PathBuf,
+    /// The shell each script runs under; without it, `bash` from PATH, never
+    /// the WSL launcher on Windows.
+    #[arg(long = "shell", value_name = "PATH")]
+    pub(crate) shell: Option<PathBuf>,
+    /// The working directory every script runs in, such as a base tree; a
+    /// relative path is taken from the repo root.
+    #[arg(long = "cwd", value_name = "DIR")]
+    pub(crate) cwd: Option<PathBuf>,
+    /// Seconds a command may wait for the build lock before it is recorded
+    /// not run with reason `lock`.
+    #[arg(long = "lock-wait-s", value_name = "SECONDS")]
+    pub(crate) lock_wait_s: Option<u64>,
+    /// Seconds from the call's start past which no command runs; one cut
+    /// short is recorded not run with reason `budget`.
+    #[arg(long = "budget-s", value_name = "SECONDS")]
+    pub(crate) budget_s: Option<u64>,
 }
 
 #[derive(clap::Args)]

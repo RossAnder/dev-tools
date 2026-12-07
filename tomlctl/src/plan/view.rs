@@ -155,7 +155,7 @@ fn human(view: &Plan<'_>) -> String {
         out.push_str("## Tasks\n\n");
         for row in &tasks.items {
             out.push_str(&format!("### Task {}: {}\n\n", row.id, row.title));
-            task_block(&mut out, tasks, row);
+            task_block(&mut out, tasks, row, None);
         }
     }
     let orphans: Vec<&TaskSpec> = tasks
@@ -167,7 +167,7 @@ fn human(view: &Plan<'_>) -> String {
         out.push_str("## Specs with no task\n\n");
         for spec in orphans {
             out.push_str(&format!("### {}\n\n", code(&spec.r#ref)));
-            spec_block(&mut out, spec);
+            spec_block(&mut out, spec, None);
         }
     }
     let mut seen = BTreeSet::new();
@@ -558,7 +558,14 @@ fn worker(view: &Plan<'_>, id: u32, integrity: &ReadIntegrityArgs) -> Result<Str
     }
 
     out.push_str("## Task\n\n");
-    task_block(&mut out, tasks, row);
+    let check_line = format!(
+        "**Task check:** {} formats, lints and runs this task's checks and records the outcomes; run it before you return.\n\n",
+        code(&format!(
+            "tomlctl plan task-check --slug {} --task {id}",
+            view.slug
+        ))
+    );
+    task_block(&mut out, tasks, row, Some(&check_line));
     findings_block(&mut out, tasks, row, integrity);
     if let Some(spec) = tasks.spec_for(&row.r#ref) {
         let cited: Vec<&str> = spec.design.iter().map(String::as_str).collect();
@@ -810,7 +817,8 @@ fn contract_block(out: &mut String, contract: &Contract) {
     field(out, "Consumes", &contract.consumes);
 }
 
-fn task_block(out: &mut String, tasks: &Store, row: &TaskRow) {
+/// `check_line`, the worker's task-check call, closes the row's checks.
+fn task_block(out: &mut String, tasks: &Store, row: &TaskRow, check_line: Option<&str>) {
     field(out, "Ref", &code(&row.r#ref));
     field(out, "Effort", row.effort.as_str());
     field(out, "Status", row.status.as_str());
@@ -832,8 +840,11 @@ fn task_block(out: &mut String, tasks: &Store, row: &TaskRow) {
     bullets(out, "Files", &file_lines(tasks, row));
     bullets(out, "Generators", &generator_lines(row));
     match tasks.spec_for(&row.r#ref) {
-        Some(spec) => spec_block(out, spec),
-        None => out.push_str("_No spec._\n\n"),
+        Some(spec) => spec_block(out, spec, check_line),
+        None => {
+            out.push_str("_No spec._\n\n");
+            out.push_str(check_line.unwrap_or_default());
+        }
     }
 }
 
@@ -904,7 +915,7 @@ fn run_by(accept: &Accept) -> String {
     }
 }
 
-fn spec_block(out: &mut String, spec: &TaskSpec) {
+fn spec_block(out: &mut String, spec: &TaskSpec, check_line: Option<&str>) {
     field(out, "Outcome", &spec.outcome);
     bullets(out, "Constraints", &spec.constraints);
     if !spec.accept.is_empty() {
@@ -935,6 +946,7 @@ fn spec_block(out: &mut String, spec: &TaskSpec) {
         }
         out.push('\n');
     }
+    out.push_str(check_line.unwrap_or_default());
     let premises: Vec<String> = spec
         .premises
         .iter()

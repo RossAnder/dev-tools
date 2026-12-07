@@ -99,7 +99,7 @@ fn pending_ids(dir: &Path) -> Result<Vec<String>> {
 
 /// Removes `path` only when its first integer is a pid that names no running
 /// process; a live holder, no integer, or no file leaves it as it is.
-fn clear_lock(path: &Path, given: &Path) -> Result<Value> {
+pub(super) fn clear_lock(path: &Path, given: &Path) -> Result<Value> {
     let report = |removed: bool, reason: &str| {
         json!({
             "path": given.to_string_lossy(),

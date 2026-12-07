@@ -1,0 +1,390 @@
+# An invented task store for the gate replay tests. Milestone B has seven
+# gates and fifty narrow nextest checks in four filter forms; W extends a
+# wrapped web test command; R is the milestone whose gate rounds are replayed.
+schema_version = 2
+last_updated = 2026-12-01
+plan_path = "docs/flows/gate-replay/brief.md"
+last_import_refs = []
+
+[[checkpoints]]
+id = "B"
+rationale = "the core work, about fifty narrow test checks under seven gates"
+
+[[checkpoints]]
+id = "W"
+rationale = "the web work, whose checks extend a wrapped test command"
+
+[[checkpoints]]
+id = "R"
+rationale = "the replayed gate rounds"
+
+[[specs]]
+ref = "post-entries"
+outcome = "Post entries works."
+constraints = []
+accept = [
+  { behaviour = "rejects unbalanced", check = "cargo nextest run --no-tests=fail -E 'binary(core_it) & test(posting::rejects_unbalanced)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "accepts balanced", check = "cargo nextest run -p ledger-core --no-tests=fail -E 'test(posting::accepts_balanced)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "keeps entry order", check = "cargo nextest run --no-tests=fail -E 'package(ledger-core) & test(posting::keeps_entry_order)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "splits by account", check = "cargo nextest run --no-tests=fail -E 'test(=posting::splits_by_account) | test(=posting::rounds_half_even)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "rounds half even", check = "cargo nextest run --no-tests=fail -E 'binary(core_it) & test(posting::rounds_half_even)'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "balance-accounts"
+outcome = "Balance accounts works."
+constraints = []
+accept = [
+  { behaviour = "sums debits", check = "cargo nextest run -p ledger-core --no-tests=fail -E 'test(balance::sums_debits)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "sums credits", check = "cargo nextest run --no-tests=fail -E 'package(ledger-core) & test(balance::sums_credits)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "nets to zero", check = "cargo nextest run --no-tests=fail -E 'test(=balance::nets_to_zero) | test(=balance::carries_forward)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "carries forward", check = "cargo nextest run --no-tests=fail -E 'binary(core_it) & test(balance::carries_forward)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "reports overdraft", check = "cargo nextest run -p ledger-core --no-tests=fail -E 'test(balance::reports_overdraft)'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "currency-rates"
+outcome = "Currency rates works."
+constraints = []
+accept = [
+  { behaviour = "converts at spot", check = "cargo nextest run --no-tests=fail -E 'package(ledger-core) & test(rates::converts_at_spot)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "refuses stale rate", check = "cargo nextest run --no-tests=fail -E 'test(=rates::refuses_stale_rate) | test(=rates::rounds_minor_units)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "rounds minor units", check = "cargo nextest run --no-tests=fail -E 'binary(core_it) & test(rates::rounds_minor_units)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "caches lookup", check = "cargo nextest run -p ledger-core --no-tests=fail -E 'test(rates::caches_lookup)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "reads rate file", check = "cargo nextest run --no-tests=fail -E 'package(ledger-core) & test(rates::reads_rate_file)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "journal-store"
+outcome = "Journal store works."
+constraints = []
+accept = [
+  { behaviour = "appends record", check = "cargo nextest run --no-tests=fail -E 'test(=journal::appends_record) | test(=journal::reopens_after_crash)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "reopens after crash", check = "cargo nextest run --no-tests=fail -E 'binary(store_it) & test(journal::reopens_after_crash)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "rejects torn tail", check = "cargo nextest run -p ledger-store --no-tests=fail -E 'test(journal::rejects_torn_tail)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "compacts segments", check = "cargo nextest run --no-tests=fail -E 'package(ledger-store) & test(journal::compacts_segments)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "lists in order", check = "cargo nextest run --no-tests=fail -E 'test(=journal::lists_in_order) | test(=journal::appends_record)'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "snapshot-store"
+outcome = "Snapshot store works."
+constraints = []
+accept = [
+  { behaviour = "writes atomically", check = "cargo nextest run --no-tests=fail -E 'binary(store_it) & test(snapshot::writes_atomically)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "restores latest", check = "cargo nextest run -p ledger-store --no-tests=fail -E 'test(snapshot::restores_latest)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "prunes old", check = "cargo nextest run --no-tests=fail -E 'package(ledger-store) & test(snapshot::prunes_old)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "verifies digest", check = "cargo nextest run --no-tests=fail -E 'test(=snapshot::verifies_digest) | test(=snapshot::skips_empty)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "skips empty", check = "cargo nextest run --no-tests=fail -E 'binary(store_it) & test(snapshot::skips_empty)'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "import-csv"
+outcome = "Import CSV works."
+constraints = []
+accept = [
+  { behaviour = "reads header", check = "cargo nextest run -p ledger-cli --no-tests=fail -E 'test(import::reads_header)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "maps columns", check = "cargo nextest run --no-tests=fail -E 'package(ledger-cli) & test(import::maps_columns)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "reports bad row", check = "cargo nextest run --no-tests=fail -E 'test(=import::reports_bad_row) | test(=import::skips_blank_lines)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "skips blank lines", check = "cargo nextest run --no-tests=fail -E 'binary(cli_it) & test(import::skips_blank_lines)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "detects delimiter", check = "cargo nextest run -p ledger-cli --no-tests=fail -E 'test(import::detects_delimiter)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "export-report"
+outcome = "Export report works."
+constraints = []
+accept = [
+  { behaviour = "writes totals", check = "cargo nextest run --no-tests=fail -E 'package(ledger-cli) & test(export::writes_totals)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "pads columns", check = "cargo nextest run --no-tests=fail -E 'test(=export::pads_columns) | test(=export::escapes_quotes)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "escapes quotes", check = "cargo nextest run --no-tests=fail -E 'binary(cli_it) & test(export::escapes_quotes)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "orders accounts", check = "cargo nextest run -p ledger-cli --no-tests=fail -E 'test(export::orders_accounts)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "names period", check = "cargo nextest run --no-tests=fail -E 'package(ledger-cli) & test(export::names_period)'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "period-close"
+outcome = "Period close works."
+constraints = []
+accept = [
+  { behaviour = "locks period", check = "cargo nextest run --no-tests=fail -E 'test(=close::locks_period) | test(=close::moves_retained)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "moves retained", check = "cargo nextest run --no-tests=fail -E 'binary(core_it) & test(close::moves_retained)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "refuses open drafts", check = "cargo nextest run -p ledger-core --no-tests=fail -E 'test(close::refuses_open_drafts)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "reopens with flag", check = "cargo nextest run --no-tests=fail -E 'package(ledger-core) & test(close::reopens_with_flag)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "stamps closer", check = "cargo nextest run --no-tests=fail -E 'test(=close::stamps_closer) | test(=close::locks_period)'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "audit-trail"
+outcome = "Audit trail works."
+constraints = []
+accept = [
+  { behaviour = "records actor", check = "cargo nextest run --no-tests=fail -E 'binary(store_it) & test(audit::records_actor)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "chains hashes", check = "cargo nextest run -p ledger-store --no-tests=fail -E 'test(audit::chains_hashes)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "detects gap", check = "cargo nextest run --no-tests=fail -E 'package(ledger-store) & test(audit::detects_gap)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "exports range", check = "cargo nextest run --no-tests=fail -E 'test(=audit::exports_range) | test(=audit::redacts_notes)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "redacts notes", check = "cargo nextest run --no-tests=fail -E 'binary(store_it) & test(audit::redacts_notes)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "cli-commands"
+outcome = "CLI commands works."
+constraints = []
+accept = [
+  { behaviour = "prints help", check = "cargo nextest run -p ledger-cli --no-tests=fail -E 'test(cli::prints_help)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "exits nonzero on error", check = "cargo nextest run --no-tests=fail -E 'package(ledger-cli) & test(cli::exits_nonzero_on_error)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "reads config", check = "cargo nextest run --no-tests=fail -E 'test(=cli::reads_config) | test(=cli::lists_accounts)'", kind = "forward", positive = "", writes_build = true, run_by = "covered", covered_by = "cargo nextest run" },
+  { behaviour = "lists accounts", check = "cargo nextest run --no-tests=fail -E 'binary(cli_it) & test(cli::lists_accounts)'", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "shows version", check = "cargo nextest run -p ledger-cli --no-tests=fail -E 'test(cli::shows_version)'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs]]
+ref = "cart-total"
+outcome = "The cart shows its total."
+constraints = []
+accept = [
+  { behaviour = "the total test file passes", check = "bun run --cwd web test src/cart/total.test.ts", kind = "forward", positive = "", writes_build = true },
+  { behaviour = "the cart total test ran and passed", check = "bun run --cwd web test -t 'cart total' 2>&1 | grep -Eq 'Tests +[0-9]+ passed'", kind = "forward", positive = "", writes_build = true },
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs]]
+ref = "replayed-round"
+outcome = "The balance work lands."
+constraints = []
+accept = []
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[milestones]]
+id = "B"
+gates = [
+  "cargo fmt --all -- --check",
+  "cargo clippy --workspace --all-targets -- -D warnings",
+  "cargo nextest run",
+  "cargo test --doc",
+  "bun run --cwd web test",
+  "bun run --cwd web lint",
+  "bun run --cwd web typecheck",
+]
+elaboration = "upfront"
+defer_reason = ""
+
+[[milestones]]
+id = "W"
+gates = [
+  "bun run --cwd web lint",
+  "bun run --cwd web test",
+]
+elaboration = "upfront"
+defer_reason = ""
+
+[[milestones]]
+id = "R"
+gates = [
+  "cargo nextest run",
+  "sh tools/smoke.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+
+[[items]]
+id = 1
+ref = "post-entries"
+title = "Post entries"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-core/src/posting.rs", "crates/ledger-core/tests/posting.rs"]
+needs = []
+coupling = []
+action = "Post entries."
+
+[[items]]
+id = 2
+ref = "balance-accounts"
+title = "Balance accounts"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-core/src/balance.rs", "crates/ledger-core/tests/balance.rs"]
+needs = []
+coupling = []
+action = "Balance accounts."
+
+[[items]]
+id = 3
+ref = "currency-rates"
+title = "Currency rates"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-core/src/rates.rs"]
+needs = []
+coupling = []
+action = "Currency rates."
+
+[[items]]
+id = 4
+ref = "journal-store"
+title = "Journal store"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-store/src/journal.rs", "crates/ledger-store/tests/journal.rs"]
+needs = []
+coupling = []
+action = "Journal store."
+
+[[items]]
+id = 5
+ref = "snapshot-store"
+title = "Snapshot store"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-store/src/snapshot.rs"]
+needs = []
+coupling = []
+action = "Snapshot store."
+
+[[items]]
+id = 6
+ref = "import-csv"
+title = "Import CSV"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-cli/src/import.rs", "crates/ledger-cli/tests/import.rs"]
+needs = []
+coupling = []
+action = "Import CSV."
+
+[[items]]
+id = 7
+ref = "export-report"
+title = "Export report"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-cli/src/export.rs"]
+needs = []
+coupling = []
+action = "Export report."
+
+[[items]]
+id = 8
+ref = "period-close"
+title = "Period close"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-core/src/close.rs"]
+needs = []
+coupling = []
+action = "Period close."
+
+[[items]]
+id = 9
+ref = "audit-trail"
+title = "Audit trail"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-store/src/audit.rs"]
+needs = []
+coupling = []
+action = "Audit trail."
+
+[[items]]
+id = 10
+ref = "cli-commands"
+title = "CLI commands"
+effort = "S"
+status = "done"
+checkpoint = "B"
+files = ["crates/ledger-cli/src/main.rs", "crates/ledger-cli/tests/cli.rs"]
+needs = []
+coupling = []
+action = "CLI commands."
+
+[[items]]
+id = 11
+ref = "cart-total"
+title = "Cart total"
+effort = "S"
+status = "done"
+checkpoint = "W"
+files = ["web/src/cart/total.ts", "web/src/cart/total.test.ts"]
+needs = []
+coupling = []
+action = "Show the cart total."
+
+[[items]]
+id = 12
+ref = "replayed-round"
+title = "Replayed round"
+effort = "S"
+status = "done"
+checkpoint = "R"
+files = ["crates/ledger-core/src/balance.rs", "crates/ledger-core/src/fresh.rs", "cases.txt"]
+needs = []
+coupling = []
+action = "Rework the balance."

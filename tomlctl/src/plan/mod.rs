@@ -26,6 +26,7 @@ mod run_visual;
 mod schedule;
 mod stage;
 pub(crate) mod target;
+mod task_check;
 mod view;
 mod worktree;
 

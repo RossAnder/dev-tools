@@ -392,6 +392,129 @@ fn a_milestone_with_no_run_is_refused_naming_it() {
     assert_eq!(plan_text(&root), "schema_version = 2\n");
 }
 
+/// Writes the `result.json` `plan task-check` leaves for `task`, one check per
+/// `(command, outcome)`.
+fn write_task_result(root: &Path, task: u32, checks: &[(&str, &str)]) {
+    let dir = root
+        .join(".implement-v2-runs")
+        .join(TASKS_SLUG)
+        .join("checks")
+        .join(format!("task-{task}"));
+    fs::create_dir_all(&dir).unwrap();
+    let checks: Vec<Value> = checks
+        .iter()
+        .enumerate()
+        .map(|(index, (command, outcome))| {
+            json!({
+                "id": format!("c{}", index + 1),
+                "kind": "accept",
+                "accept": index,
+                "command": command,
+                "outcome": outcome,
+                "summary": "",
+                "failed_ids": [],
+                "paths": [],
+                "tail": "",
+            })
+        })
+        .collect();
+    let record = json!({ "task": task, "digest": "0", "checks": checks });
+    fs::write(dir.join("result.json"), record.to_string()).unwrap();
+}
+
+/// Each `(command, result)` of an attempt's checks.
+fn attempt_checks(attempt: &toml::Value) -> Vec<(String, String)> {
+    attempt["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|check| {
+            (
+                check["command"].as_str().unwrap().to_string(),
+                check["result"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn attempt_checks_come_from_the_task_result_and_map_each_outcome() {
+    let (_dir, root) = flow(&["done"]);
+    write_note(&root, 1, BLOCK_NOTE);
+    let outcomes = [
+        ("a", "pass"),
+        ("b", "fixed"),
+        ("c", "flaky"),
+        ("d", "fail"),
+        ("e", "timeout"),
+        ("f", "noise"),
+        ("g", "not_run"),
+    ];
+    write_task_result(&root, 1, &outcomes);
+
+    notes(&root).success();
+
+    let attempt = attempt_of(&attempts(&root), 1, RUN_ID);
+    let expected: Vec<(String, String)> = [
+        ("a", "pass"),
+        ("b", "pass"),
+        ("c", "pass"),
+        ("d", "fail"),
+        ("e", "fail"),
+        ("f", "not-run"),
+        ("g", "not-run"),
+    ]
+    .iter()
+    .map(|(command, result)| ((*command).to_string(), (*result).to_string()))
+    .collect();
+    assert_eq!(
+        attempt_checks(&attempt),
+        expected,
+        "the recorded outcomes replace the note's checks: {attempt:?}"
+    );
+    assert_eq!(
+        attempt["deviations"][0]["means"].as_str(),
+        Some("one file"),
+        "every other field still comes from the note"
+    );
+}
+
+#[test]
+fn attempt_checks_come_from_the_note_without_a_task_result() {
+    let (_dir, root) = flow(&["done", "done"]);
+    write_note(&root, 1, BLOCK_NOTE);
+    write_note(&root, 2, &BLOCK_NOTE.replace("src/row1.rs", "src/row2.rs"));
+    write_task_result(&root, 2, &[("cargo test", "fail")]);
+
+    notes(&root).success();
+
+    let attempts = attempts(&root);
+    assert_eq!(
+        attempt_checks(&attempt_of(&attempts, 1, RUN_ID)),
+        [("cargo clippy".to_string(), "pass".to_string())],
+        "a task with no result keeps its note's checks"
+    );
+    assert_eq!(
+        attempt_checks(&attempt_of(&attempts, 2, RUN_ID)),
+        [("cargo test".to_string(), "fail".to_string())],
+        "another task's result is not read for it"
+    );
+}
+
+#[test]
+fn attempt_checks_come_from_the_task_result_when_the_note_is_missing() {
+    let (_dir, root) = flow(&["done"]);
+    write_task_result(&root, 1, &[("cargo clippy", "pass")]);
+
+    let out = stdout_json(&notes(&root).success());
+
+    assert_eq!(rows(&out)[0]["block"], json!("absent"), "{out}");
+    assert_eq!(
+        attempt_checks(&attempt_of(&attempts(&root), 1, RUN_ID)),
+        [("cargo clippy".to_string(), "pass".to_string())]
+    );
+}
+
 fn gate(root: &Path, round: u32, rerun: bool, rows: &[Value]) -> assert_cmd::assert::Assert {
     let stdin: String = rows.iter().map(|row| format!("{row}\n")).collect();
     let round = round.to_string();
@@ -2806,4 +2929,401 @@ fn a_base_skip_on_a_narrow_run_names_the_narrowed_or_the_full_command() {
         "{message}"
     );
     assert_eq!(plan_text(&root), before, "a refused skip writes nothing");
+}
+
+const PROOF_SUITE: &str = "cargo nextest run --manifest-path x/Cargo.toml";
+const PROOF_LINT: &str = "cargo clippy --manifest-path x/Cargo.toml";
+const PROOF_CHECK: &str = "cargo nextest run --manifest-path x/Cargo.toml -E 'test(/^one::/)'";
+const PROOF_PATTERN: &str = "test(/^one::/)";
+
+/// A milestone gating [`PROOF_LINT`] and [`PROOF_SUITE`], whose row 1 owns
+/// the gate check [`PROOF_CHECK`], which the gate list turns into a proof.
+fn proof_flow() -> (tempfile::TempDir, PathBuf) {
+    let (dir, root) = sandbox();
+    let doc = json!({
+        "schema_version": 6,
+        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "milestones": [{ "id": MILESTONE, "gates": [PROOF_SUITE, PROOF_LINT] }],
+        "items": [row(1, "done")],
+        "specs": [{
+            "ref": "row-1",
+            "outcome": "it holds",
+            "executor": "lite",
+            "accept": [{
+                "behaviour": "it holds",
+                "check": PROOF_CHECK,
+                "kind": "forward",
+                "writes_build": true,
+            }],
+        }],
+    });
+    seed_tasks(&root, &toml::to_string(&doc).unwrap());
+    fs::write(flow_dir(&root).join("plan.toml"), "schema_version = 2\n").unwrap();
+    (dir, root)
+}
+
+/// How one command of a list runner's run ended, and the files it left.
+struct Ran<'a> {
+    outcome: &'a str,
+    log: &'a str,
+    passed: &'a [&'a str],
+    failed: &'a [&'a str],
+}
+
+const LINT_PASSED: Ran<'static> = Ran {
+    outcome: "pass",
+    log: "Finished\n",
+    passed: &[],
+    failed: &[],
+};
+
+fn suite_passing(passed: &'static [&'static str]) -> Ran<'static> {
+    Ran {
+        outcome: "pass",
+        log: "Summary 3 tests run: 3 passed\n",
+        passed,
+        failed: &[],
+    }
+}
+
+/// The block the list runner writes for `ran`.
+fn ran_block(command: &str, ran: &Ran<'_>, log: &str) -> String {
+    if ran.outcome == "pass" {
+        return format!(
+            "outcome: pass | command: {command} | duration: 1 | summary: none | log: {log}\n"
+        );
+    }
+    let exit = if ran.outcome == "timeout" {
+        "none"
+    } else {
+        "1"
+    };
+    let mut block = format!(
+        "command: {command}\noutcome: {}\nexit: {exit}\nduration_s: 2\nlog: {log}\nsummary: none\n",
+        ran.outcome
+    );
+    if matches!(ran.outcome, "fail" | "timeout") {
+        block.push_str("tail:\nx\n");
+    }
+    block
+}
+
+/// Writes a list runner's run directory for the lint and the suite, with
+/// `list.toml` when `with_list`, and records its `blocks.txt` as round 0.
+fn proof_gate(
+    root: &Path,
+    lint: &Ran<'_>,
+    suite: &Ran<'_>,
+    with_list: bool,
+) -> assert_cmd::assert::Assert {
+    let dir = root
+        .join(".implement-v2-runs")
+        .join(TASKS_SLUG)
+        .join("gate-M-0-1");
+    fs::create_dir_all(&dir).unwrap();
+    let mut blocks = Vec::new();
+    for (id, command, ran) in [("c1", PROOF_LINT, lint), ("c2", PROOF_SUITE, suite)] {
+        let log = dir.join(format!("{id}.log"));
+        fs::write(&log, ran.log).unwrap();
+        let lines = |ids: &[&str]| ids.iter().map(|id| format!("{id}\n")).collect::<String>();
+        fs::write(dir.join(format!("{id}.log.passed")), lines(ran.passed)).unwrap();
+        fs::write(dir.join(format!("{id}.log.ids")), lines(ran.failed)).unwrap();
+        blocks.push(ran_block(command, ran, &log.to_string_lossy()));
+    }
+    if with_list {
+        fs::write(
+            dir.join("list.toml"),
+            format!(
+                "[[command]]\nid = \"c1\"\ncommand = \"{PROOF_LINT}\"\nsource = \"gate\"\ntier = \"cheap\"\n\n\
+                 [[command]]\nid = \"c2\"\ncommand = \"{PROOF_SUITE}\"\nsource = \"gate\"\n\
+                 runner = \"nextest\"\ntier = \"suite\"\n"
+            ),
+        )
+        .unwrap();
+    }
+    let file = dir.join("blocks.txt");
+    fs::write(&file, blocks.join("\n")).unwrap();
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--round", "0", "--blocks"])
+        .arg(&file)
+        .assert()
+}
+
+fn proof_row(root: &Path) -> toml::Value {
+    let rounds = gate_rounds(root);
+    rounds[0]["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c.get("source").and_then(toml::Value::as_str) == Some("accept:1:0"))
+        .unwrap_or_else(|| panic!("no proof row in {rounds:?}"))
+        .clone()
+}
+
+#[test]
+fn proof_with_a_matching_passed_id_passes() {
+    let (_dir, root) = proof_flow();
+
+    let out = stdout_json(
+        &proof_gate(
+            &root,
+            &LINT_PASSED,
+            &suite_passing(&["one::a", "two::b"]),
+            true,
+        )
+        .success(),
+    );
+
+    assert_eq!(out["outcome"], json!("pass"), "{out}");
+    assert_eq!(out["gate_passed"], json!(true), "{out}");
+    let proof = proof_row(&root);
+    assert_eq!(proof["command"].as_str(), Some(PROOF_CHECK));
+    assert_eq!(proof["outcome"].as_str(), Some("pass"), "{proof:?}");
+    assert!(plan_text(&root).starts_with("schema_version = 9\n"));
+}
+
+#[test]
+fn proof_with_no_matching_passed_id_fails_naming_its_pattern() {
+    let (_dir, root) = proof_flow();
+
+    let out =
+        stdout_json(&proof_gate(&root, &LINT_PASSED, &suite_passing(&["two::b"]), true).success());
+
+    assert_eq!(out["outcome"], json!("fail"), "{out}");
+    let proof = proof_row(&root);
+    assert_eq!(proof["outcome"].as_str(), Some("fail"), "{proof:?}");
+    assert_eq!(
+        proof["summary"].as_str(),
+        Some(format!("no passed test matches {PROOF_PATTERN}").as_str())
+    );
+}
+
+#[test]
+fn proof_with_a_matching_failed_id_fails_listing_it() {
+    let (_dir, root) = proof_flow();
+    let suite = Ran {
+        outcome: "fail",
+        log: "Summary 2 tests run: 1 passed, 1 failed\n",
+        passed: &["one::a"],
+        failed: &["one::c"],
+    };
+
+    proof_gate(&root, &LINT_PASSED, &suite, true).success();
+
+    let proof = proof_row(&root);
+    assert_eq!(proof["outcome"].as_str(), Some("fail"), "{proof:?}");
+    assert_eq!(strings(proof.get("failed_ids")), ["one::c"]);
+    assert!(
+        proof["summary"].as_str().unwrap().contains(PROOF_PATTERN),
+        "{proof:?}"
+    );
+}
+
+#[test]
+fn proof_whose_gate_did_not_run_is_not_run() {
+    let (_dir, root) = proof_flow();
+    let suite = Ran {
+        outcome: "timeout",
+        log: "",
+        passed: &[],
+        failed: &[],
+    };
+
+    let out = stdout_json(&proof_gate(&root, &LINT_PASSED, &suite, true).success());
+
+    assert_eq!(out["outcome"], json!("timeout"), "{out}");
+    assert_eq!(proof_row(&root)["outcome"].as_str(), Some("not_run"));
+}
+
+#[test]
+fn proof_flaky_test_that_passed_on_its_rerun_proves_its_entry() {
+    let (_dir, root) = proof_flow();
+    let suite = Ran {
+        outcome: "flaky",
+        log: "Summary 2 tests run: 1 passed, 1 failed\n",
+        passed: &["one::a", "two::b"],
+        failed: &[],
+    };
+
+    let out = stdout_json(&proof_gate(&root, &LINT_PASSED, &suite, true).success());
+
+    assert_eq!(out["outcome"], json!("pass"), "{out}");
+    assert_eq!(proof_row(&root)["outcome"].as_str(), Some("pass"));
+}
+
+#[test]
+fn proof_run_directory_with_no_list_file_records_as_before() {
+    let (_dir, root) = proof_flow();
+
+    let out =
+        stdout_json(&proof_gate(&root, &LINT_PASSED, &suite_passing(&["two::b"]), false).success());
+
+    assert_eq!(out["outcome"], json!("pass"), "{out}");
+    assert!(out.get("pre_gate").is_none(), "{out}");
+    let round = &gate_rounds(&root)[0];
+    let commands = round["commands"].as_array().unwrap();
+    assert_eq!(commands.len(), 2, "{round:?}");
+    for command in commands {
+        for key in ["source", "tier", "base"] {
+            assert!(command.get(key).is_none(), "{key}: {round:?}");
+        }
+    }
+    assert!(plan_text(&root).starts_with("schema_version = 3\n"));
+}
+
+fn lint_failing(log: &'static str) -> Ran<'static> {
+    Ran {
+        outcome: "fail",
+        log,
+        passed: &[],
+        failed: &[],
+    }
+}
+
+#[test]
+fn pre_gate_round_failing_only_in_the_cheap_tier_is_marked() {
+    let (_dir, root) = proof_flow();
+
+    let out = stdout_json(
+        &proof_gate(
+            &root,
+            &lint_failing("error: unused import\n"),
+            &suite_passing(&["one::a"]),
+            true,
+        )
+        .success(),
+    );
+
+    assert_eq!(out["outcome"], json!("fail"), "{out}");
+    assert_eq!(out["pre_gate"], json!(true), "{out}");
+    let round = &gate_rounds(&root)[0];
+    assert_eq!(round["pre_gate"].as_bool(), Some(true), "{round:?}");
+    assert_eq!(round["commands"][0]["tier"].as_str(), Some("cheap"));
+}
+
+#[test]
+fn pre_gate_round_with_a_suite_failure_is_not_marked() {
+    let (_dir, root) = proof_flow();
+    let suite = Ran {
+        outcome: "fail",
+        log: "Summary 2 tests run: 1 passed, 1 failed\n",
+        passed: &["one::a"],
+        failed: &["two::b"],
+    };
+
+    let out = stdout_json(
+        &proof_gate(&root, &lint_failing("error: unused import\n"), &suite, true).success(),
+    );
+
+    assert_eq!(out["outcome"], json!("fail"), "{out}");
+    assert!(out.get("pre_gate").is_none(), "{out}");
+    assert!(gate_rounds(&root)[0].get("pre_gate").is_none());
+}
+
+#[test]
+fn pre_gate_proof_only_failure_is_never_marked() {
+    let (_dir, root) = proof_flow();
+
+    let out =
+        stdout_json(&proof_gate(&root, &LINT_PASSED, &suite_passing(&["two::b"]), true).success());
+
+    assert_eq!(out["outcome"], json!("fail"), "{out}");
+    assert!(out.get("pre_gate").is_none(), "{out}");
+    assert!(gate_rounds(&root)[0].get("pre_gate").is_none());
+}
+
+fn commit_all(root: &Path) {
+    for args in [
+        &["add", "-A"][..],
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-q",
+            "-m",
+            "fixture",
+        ][..],
+    ] {
+        let out = common::git_command(root).args(args).output().unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+/// A committed `x/src/old.rs`, then an uncommitted `x/src/new.rs`.
+fn old_and_new_files(root: &Path) {
+    let src = root.join("x").join("src");
+    fs::create_dir_all(&src).unwrap();
+    fs::write(src.join("old.rs"), "fn a() {}\n").unwrap();
+    commit_all(root);
+    fs::write(src.join("new.rs"), "fn b() {}\n").unwrap();
+}
+
+fn lint_command(root: &Path) -> toml::Value {
+    gate_rounds(root)[0]["commands"][0].clone()
+}
+
+#[test]
+fn base_skip_failure_naming_only_files_absent_at_head_is_marked() {
+    if !common::git_available() {
+        return;
+    }
+    let (_dir, root) = proof_flow();
+    old_and_new_files(&root);
+
+    let out = stdout_json(
+        &proof_gate(
+            &root,
+            &lint_failing("error: unused import\n  --> src/new.rs:1:4\n"),
+            &suite_passing(&["one::a"]),
+            true,
+        )
+        .success(),
+    );
+
+    assert_eq!(lint_command(&root)["base"].as_str(), Some("skip"));
+    assert_eq!(out["commands"][0]["base"], json!("skip"), "{out}");
+}
+
+#[test]
+fn base_skip_failure_naming_a_file_at_head_keeps_its_base_rerun() {
+    if !common::git_available() {
+        return;
+    }
+    let (_dir, root) = proof_flow();
+    old_and_new_files(&root);
+
+    proof_gate(
+        &root,
+        &lint_failing("  --> src/new.rs:1:4\n  --> src/old.rs:1:4\n"),
+        &suite_passing(&["one::a"]),
+        true,
+    )
+    .success();
+
+    assert!(lint_command(&root).get("base").is_none());
+}
+
+#[test]
+fn base_skip_no_path_named_keeps_its_base_rerun() {
+    let (_dir, root) = proof_flow();
+
+    proof_gate(
+        &root,
+        &lint_failing("error: could not compile\n"),
+        &suite_passing(&["one::a"]),
+        true,
+    )
+    .success();
+
+    assert!(lint_command(&root).get("base").is_none());
 }

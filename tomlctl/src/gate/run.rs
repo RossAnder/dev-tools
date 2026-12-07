@@ -31,11 +31,61 @@ pub(super) fn run(args: GateRunArgs) -> Result<()> {
     check_id(&args.id)?;
     let root = main_root()?;
     let dir = resolve_at(&root, &args.run_dir);
-    fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
-    let name = job_name(&dir, &args.id)?;
-    let pid_path = dir.join(format!("{}.pid", args.id));
-    let exit_path = dir.join(format!("{}.exit", args.id));
-    let reaped_path = dir.join(format!("{}.reaped", args.id));
+    let mut cmd = Command::new(&args.command[0]);
+    cmd.args(&args.command[1..]);
+    let launched = launch(
+        &dir,
+        &args.id,
+        &mut cmd,
+        Duration::from_secs(args.timeout_s),
+        &|| false,
+    )?;
+    let code = launched.code;
+    print_json_compact(&json!({
+        "id": args.id,
+        "exit": code,
+        "duration_s": launched.duration_s,
+        "timed_out": launched.ended.is_some(),
+    }))?;
+    match code {
+        0 => Ok(()),
+        1..=255 => Err(ExitWith(code as i32).into()),
+        // A Windows status such as 0xC000013A has no faithful u8 form.
+        _ => Err(ExitWith(1).into()),
+    }
+}
+
+/// Why a launched command was ended before it exited.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Ended {
+    Timeout,
+    /// `stop` answered true.
+    Stopped,
+}
+
+pub(super) struct Launched {
+    /// The code written to `<id>.exit`: 124 for a command that was ended.
+    pub(super) code: i64,
+    pub(super) duration_s: u64,
+    pub(super) ended: Option<Ended>,
+}
+
+/// Runs `cmd` under the container `gate reap` can end, writing `<id>.pid`
+/// before it starts and `<id>.exit` when it ends, in `dir`, made when absent.
+/// It is ended once `timeout` passes or `stop` answers true; the stdio set on
+/// `cmd` is kept. A launch that never starts records `EXIT=127` and fails.
+pub(super) fn launch(
+    dir: &Path,
+    id: &str,
+    cmd: &mut Command,
+    timeout: Duration,
+    stop: &dyn Fn() -> bool,
+) -> Result<Launched> {
+    fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+    let name = job_name(dir, id)?;
+    let pid_path = dir.join(format!("{id}.pid"));
+    let exit_path = dir.join(format!("{id}.exit"));
+    let reaped_path = dir.join(format!("{id}.reaped"));
     // A run of the same id still going owns these files: touching any of
     // them would hide it from `gate reap` or record an exit it never made.
     if let Some(tag) = live_run(&pid_path, &exit_path, &reaped_path)? {
@@ -48,9 +98,7 @@ pub(super) fn run(args: GateRunArgs) -> Result<()> {
     }
 
     let started = Instant::now();
-    let mut cmd = Command::new(&args.command[0]);
-    cmd.args(&args.command[1..]);
-    let (mut child, container) = match os::spawn(&mut cmd, &name, &pid_path, std::process::id()) {
+    let (mut child, container) = match os::spawn(cmd, &name, &pid_path, std::process::id()) {
         Ok(launched) => launched,
         Err(err) => {
             // A job of this name that started after the check above is a
@@ -62,14 +110,20 @@ pub(super) fn run(args: GateRunArgs) -> Result<()> {
         }
     };
 
-    let timeout = Duration::from_secs(args.timeout_s);
-    let mut timed_out = false;
+    let mut ended = None;
     let status = loop {
         if let Some(status) = child.try_wait().context("waiting for the gate command")? {
             break Some(status);
         }
-        if started.elapsed() >= timeout {
-            timed_out = true;
+        let reason = if started.elapsed() >= timeout {
+            Some(Ended::Timeout)
+        } else if stop() {
+            Some(Ended::Stopped)
+        } else {
+            None
+        };
+        if reason.is_some() {
+            ended = reason;
             container.end(&mut child, TIMEOUT_GRACE)?;
             let _ = child.wait();
             break None;
@@ -81,20 +135,13 @@ pub(super) fn run(args: GateRunArgs) -> Result<()> {
         Some(status) => exit_code(status),
         None => TIMED_OUT,
     };
-    let duration = started.elapsed().as_secs();
-    write_exit(&exit_path, code, duration)?;
-    print_json_compact(&json!({
-        "id": args.id,
-        "exit": code,
-        "duration_s": duration,
-        "timed_out": timed_out,
-    }))?;
-    match code {
-        0 => Ok(()),
-        1..=255 => Err(ExitWith(code as i32).into()),
-        // A Windows status such as 0xC000013A has no faithful u8 form.
-        _ => Err(ExitWith(1).into()),
-    }
+    let duration_s = started.elapsed().as_secs();
+    write_exit(&exit_path, code, duration_s)?;
+    Ok(Launched {
+        code,
+        duration_s,
+        ended,
+    })
 }
 
 /// The job a run's command is ended through, named from the run directory

@@ -8,10 +8,12 @@
 //! milestone's stored gate probes by the same verdict rules. `--milestone` and
 //! `--task` narrow any mode to the rows they name; `--gates` takes no `--task`.
 //!
-//! tomlctl never runs a stored command: `Bash(tomlctl *)` is pre-approved, so a
-//! verb executing stored strings would widen that approval to arbitrary
-//! commands. A row's `check` and `positive` reach the script only as one
-//! single-quoted word, and a skipped row's strings do not reach it at all.
+//! It executes nothing: the caller runs the script, in which a row's `check` and
+//! `positive` are each one single-quoted word and a skipped row's strings never
+//! appear. tomlctl runs a stored command only as a script it wrote into a gate
+//! call's run directory, from the approved plan's checks and the forms in
+//! `.claude/gates.toml`, read at `HEAD` by a milestone that changes it; the
+//! approved plan is the boundary of what `Bash(tomlctl *)` lets run.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

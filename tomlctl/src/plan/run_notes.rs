@@ -2,7 +2,9 @@
 //! `implement:<id>` run dispatched and upserts one `[[attempt]]` per task,
 //! keyed on `(task, run_id)`. A missing note, a note without a block and a
 //! malformed block each still record an attempt, so the command never fails on
-//! a note; it reports what was wrong in each row's `problem`.
+//! a note; it reports what was wrong in each row's `problem`. An attempt's
+//! checks come from the task's `plan task-check` `result.json` when there is
+//! one, and from the note otherwise.
 
 use std::fs;
 use std::io::ErrorKind as IoErrorKind;
@@ -13,14 +15,17 @@ use serde_json::{Value as JsonValue, json};
 
 use super::emit::load_milestone_store;
 use super::run_note;
-use super::schema::{Attempt, NoteBlock, PlanStore, RunState};
+use super::schema::{Attempt, CheckResult, CheckRun, NoteBlock, PlanStore, RunState};
 use super::store;
 use crate::cli::PlanRunNotesArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::io::repo_or_cwd_root;
 use crate::output::{Rows, print_rows_compact};
 use crate::tasks::schema::Store;
 
 const STEP_PREFIX: &str = "implement:";
+const RUNS_DIR: &str = ".implement-v2-runs";
+const TASK_RESULT: &str = "result.json";
 
 /// What reading one task's note found.
 enum NoteRead {
@@ -39,13 +44,17 @@ pub(super) fn run(args: PlanRunNotesArgs) -> Result<()> {
     let slug = target.slug.as_str();
     let tasks = load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
     let authored = store::authored_dir(slug)?;
+    let root = crate::strip_verbatim_drive(repo_or_cwd_root()?);
     let step = format!("{STEP_PREFIX}{milestone}");
 
     let (run_id, rows) = store::mutate(&store::resolve(slug)?, &integrity, |plan| {
         let (run_id, dispatched) = latest_run(plan, &step)?;
         let mut rows = Vec::with_capacity(dispatched.len());
         for task in dispatched {
-            let attempt = read_attempt(&authored, &tasks, task, &run_id, &milestone)?;
+            let mut attempt = read_attempt(&authored, &tasks, task, &run_id, &milestone)?;
+            if let Some(checks) = recorded_checks(&root, slug, task) {
+                attempt.checks = checks;
+            }
             rows.push(row(&attempt));
             upsert(plan, attempt);
         }
@@ -169,6 +178,38 @@ fn read_attempt(
     attempt.sources = note.sources;
     attempt.handover = note.handover;
     Ok(attempt)
+}
+
+/// The check outcomes `plan task-check` recorded for `task` in its
+/// `result.json`, or none when the file is absent, resolves outside the run
+/// directory or holds no `checks` array, so the note's own are kept.
+fn recorded_checks(root: &Path, slug: &str, task: u32) -> Option<Vec<CheckRun>> {
+    let runs = root.join(RUNS_DIR);
+    let path = runs
+        .join(slug)
+        .join("checks")
+        .join(format!("task-{task}"))
+        .join(TASK_RESULT);
+    let resolved = path.canonicalize().ok()?;
+    if !resolved.starts_with(runs.canonicalize().ok()?) {
+        return None;
+    }
+    let text = fs::read_to_string(&resolved).ok()?;
+    let record: JsonValue = serde_json::from_str(&text).ok()?;
+    let checks = record["checks"].as_array()?;
+    Some(
+        checks
+            .iter()
+            .map(|check| CheckRun {
+                command: check["command"].as_str().unwrap_or_default().to_string(),
+                result: match check["outcome"].as_str() {
+                    Some("pass" | "fixed" | "flaky") => CheckResult::Pass,
+                    Some("fail" | "timeout") => CheckResult::Fail,
+                    _ => CheckResult::NotRun,
+                },
+            })
+            .collect(),
+    )
 }
 
 /// The note's text, held inside the authored anchor so that a symlink cannot

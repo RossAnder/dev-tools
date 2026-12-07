@@ -1930,6 +1930,16 @@ fn capabilities_features_contains_every_plan_feature() {
         "report_tracked_stores",
         "plan_emit_commit_notes",
         "plan_next",
+        // The gates config, the runner module and the verbs built on it.
+        "gates_config",
+        "gate_runner",
+        "gate_extract",
+        "gate_run_list",
+        "gate_base_overlay",
+        "plan_gate_proofs",
+        "plan_task_check",
+        "plan_view_latest_holder",
+        "plan_request_declared_configs",
     ];
     for name in expected {
         assert!(
@@ -1964,8 +1974,8 @@ fn capabilities_version_matches_cargo_toml() {
         .and_then(|s| s.as_str())
         .expect("`version` must be a string");
     assert_eq!(
-        version, "0.29.0",
-        "expected version `0.29.0` (the minor bump for the gate group, narrow gate rounds and the run-loop verbs); got `{version}`"
+        version, "0.30.0",
+        "expected version `0.30.0` (the minor bump for the gates config, the gate runner module, the list runner and the per-task check); got `{version}`"
     );
 }
 

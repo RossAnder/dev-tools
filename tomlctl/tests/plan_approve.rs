@@ -1345,6 +1345,7 @@ fn gate_reports_each_item_in_the_screens_order() {
             "deferred_milestones",
             "stops",
             "handovers",
+            "gate_lists",
         ]
     );
 
@@ -1381,6 +1382,13 @@ fn gate_reports_each_item_in_the_screens_order() {
     assert_eq!(
         report["stops"],
         serde_json::json!([{ "kind": "gate", "milestone": "A", "command": "cargo test" }])
+    );
+    assert_eq!(
+        report["gate_lists"],
+        serde_json::json!([
+            { "milestone": "A", "commands": 1, "proofs": 0 },
+            { "milestone": "B", "commands": 0, "proofs": 0 },
+        ])
     );
     assert_eq!(
         report["handovers"],

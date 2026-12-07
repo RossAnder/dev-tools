@@ -1,0 +1,92 @@
+# tomlctl — plan milestone reference
+
+The two `plan milestone` verbs that write a v2 flow's milestones into its task store: `plan milestone
+add` (a new `[[checkpoints]]` and `[[milestones]]` row) and `plan milestone update` (a change to one),
+with the gates, gate metadata, base-tree declarations, ordering, UI states and deferral each milestone
+carries. Each takes the required `--slug` and the write bundle described in [plan.md](plan.md), which
+also holds every other `plan` verb and the check classes that read these keys. Where the keys sit in
+`tasks.toml`, and which of them raise its `schema_version`, is [tasks-store.md](tasks-store.md).
+
+## Contents
+
+- [`plan milestone add`](#plan-milestone-add)
+- [`plan milestone update`](#plan-milestone-update)
+
+## `plan milestone add`
+
+Writes a `[[checkpoints]]` row, with the goal as its `rationale`, and a `[[milestones]]` row in one
+lock, so the id `tasks add --checkpoint` validates against always has both. An id already in either
+table is refused. On an audited store `--reason` is required, blank is refused, and the call appends a
+`[[changes]]` row with `field = "*"` carrying that reason.
+
+```bash
+tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--ui-state <name>]... [--ui-control <name>]... [--defer --reason '<text>']
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--id` | id | The milestone's id; blank is refused. | required |
+| `--goal` | text | What the milestone delivers. | required |
+| `--gate` | command, repeatable | Command that must pass at the milestone's drain. | none |
+| `--external-gate` | command, repeatable | A gate whose effect reaches outside the working tree, such as a deploy or an install. Appended to `gates` after the `--gate` commands, in the order given, and recorded in `external_gates`; a command given both as `--gate` and `--external-gate` is stored once, marked. [`plan emit gate-list`](plan-engine.md#plan-emit-gate-list) prints marked commands under `held`. | none |
+| `--gate-probe` | `<gate> :: <probe>`, repeatable | Stores a [gate probe](plan-probes.md#gate-probes), split at the first ` :: `. `<gate>` must equal one of the milestone's gates; no separator, an empty side, or a probe equal to its gate is refused. | none |
+| `--gate-rerun` | `<gate> :: <template>`, repeatable | Stores in `gate_reruns` the command that reruns only the named failed tests of `<gate>`, split at the first ` :: `. The template takes `{ids}` (the ids single-quoted and space-separated), `{ids_regex}` (the ids as one escaped, single-quoted `\|`-joined regex) and `{ids_each:<flag>}` (each id single-quoted after its own `<flag>`). `<gate>` must equal one of the milestone's gates, as `--gate-probe` requires; no separator, an empty side, or a second template for the same gate is refused. | none |
+| `--gate-lock` | `<gate> :: <path>`, repeatable | Stores in `gate_locks` a repo-relative lock file `<gate>` takes, which `tomlctl gate reap` may remove once its recorded holder is dead. `<gate>` must equal one of the milestone's gates; an absolute path, one with a `..` part, or a pair given twice is refused. A gate may take several locks: give one pair per lock, and `plan emit gate-list` prints them all, in this order, as that gate's `locks`. | none |
+| `--base-link` | path, repeatable | Stores in `base_links` a repo-relative directory, such as `node_modules`, that the base tree links from the main tree instead of installing. An absolute path, one with a `..` part, or one given twice is refused. A path `git ls-files` shows tracked files under, in the repository the verb runs in, is refused with `kind=validation` naming `--base-overlay`, since the base tree's checkout already holds it; outside a git work tree that check is skipped. | none |
+| `--base-copy` | path, repeatable | Stores in `base_copies` a repo-relative untracked or ignored file, such as `.env`, that the base tree copies from the main tree, under the `--base-link` path rule. | none |
+| `--base-overlay` | path, repeatable | Stores in `base_overlays` a repo-relative directory whose git-ignored files the base tree takes from the main tree, for a folder that also holds tracked files, under the `--base-link` path rule. | none |
+| `--base-cleanup` | command | Stores in `base_cleanup` the command run after a base rerun to clean up what it left behind, trimmed; an empty value stores nothing. | none |
+| `--baseline-gate` | command, repeatable | A gate proved by running it on the unchanged tree before approval, stored in `baseline_gates`. It must equal one of the milestone's gates, or the call is refused. `plan check` reports `plan/baseline-gate-unproved` until a proof stands for it. | none |
+| `--ui` | `yes` \| `no` | The milestone's UI call, `yes` when it adds or reshapes a UI surface. A `yes` milestone with no `--ui-state` is reported as `plan/ui-capture-missing`. | unset |
+| `--after` | id, repeatable | An earlier milestone this one must run after, stored as `after`. It must name a checkpoint stored before this one, or `plan check` reports `plan/milestone-after-unknown` or `plan/milestone-after-forward`. | none |
+| `--ui-state` | name, repeatable | A capture state the milestone's visual pass judges, stored in `ui_states`. A name is lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters; a malformed or repeated name is refused. | none |
+| `--ui-control` | name, repeatable | A planted-defect state the inspector must fail, stored in `ui_controls`, under the same name rule. A name that is also a `--ui-state` is refused. | none |
+| `--defer` | — | Sets `elaboration = "deferred"`, so the milestone's tasks are elaborated just before it runs. Needs `--reason`. | `upfront` |
+| `--reason` | text | Why it is deferred, and why it was added on an audited store, which requires it. | `""` |
+
+Prints `{"ok":true,"id":"A"}`.
+
+Several of these keys raise `tasks.toml`'s `schema_version`, each as [tasks-store.md](tasks-store.md)
+lists, from `3` for `ui_states` to `7` for `base_overlays` and `base_cleanup`, so a binary
+predating a key refuses the store.
+
+## `plan milestone update`
+
+Changes a milestone named in `[[checkpoints]]`, creating its `[[milestones]]` row if it has none. An
+unknown id is `kind=not_found`, and a call changing none of goal, gates, gate probes, gate metadata,
+after, UI states or controls, deferral or elaboration is refused. On an audited store it needs
+`--reason`, and appends one `[[changes]]` row per changed field with `ref = "milestone:<id>"`,
+`field` being `goal` or the stored key the flag sets, such as `base_overlays` or `defer_reason`. A
+list field's `old` and `new` are compact JSON, such as `["a","b"]`.
+
+```bash
+tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--clear-ui] [--defer] [--elaborated] [--reason '<text>']
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--id` | id | The milestone's id. | required |
+| `--goal` | text | Replaces the goal, stored as the milestone's `[[checkpoints]].rationale`; this flag is how that rationale is edited. | keeps it |
+| `--gate` | command, repeatable | Replaces the whole gate list and the whole `external_gates` list with what this call gives, so `--gate` alone leaves no gate marked. Without `--external-gate`, refused with `kind=validation` when a stored external gate is not among the commands given, naming each as an `--external-gate` to repeat; a command given here that was external is kept, unmarked. | keeps it |
+| `--external-gate` | command, repeatable | A gate marked external, stored as on `plan milestone add`. With or without `--gate`, replaces the whole gate list and the whole `external_gates` list. Without `--gate`, refused with `kind=validation` when a stored unmarked gate is not among the commands given, naming each as a `--gate` to repeat. To change one kind of gate, restate the other kind beside it. | keeps it |
+| `--clear-gate` | — | Empties the gate list and `external_gates`; `plan check` then reports `plan/milestone-no-gate`. Refused with `kind=validation` alongside `--gate` or `--external-gate`. | keeps it |
+| `--gate-probe` | `<gate> :: <probe>`, repeatable | Replaces the whole probe list, checked against the gates this call leaves; a pair already stored keeps its verdict. | keeps it |
+| `--gate-rerun` | `<gate> :: <template>`, repeatable | Replaces the whole `gate_reruns` list, each entry checked against the gates this call leaves, under the rules of `plan milestone add`. | keeps it |
+| `--gate-lock` | `<gate> :: <path>`, repeatable | Replaces the whole `gate_locks` list, each entry checked against the gates this call leaves. | keeps it |
+| `--base-link` | path, repeatable | Replaces the whole `base_links` list, under the tracked-path refusal of `plan milestone add`. | keeps it |
+| `--base-copy` | path, repeatable | Replaces the whole `base_copies` list. | keeps it |
+| `--base-overlay` | path, repeatable | Replaces the whole `base_overlays` list. | keeps it |
+| `--base-cleanup` | command | Replaces `base_cleanup`; an empty value clears it. | keeps it |
+| `--baseline-gate` | command, repeatable | Replaces the whole `baseline_gates` list, each entry checked against the gates this call leaves. | keeps it |
+| `--baseline-proof` | `<gate> :: <verdict>`, repeatable | Records the verdict of a baseline gate's proof run on the unchanged tree, split at the first ` :: `, upserted by gate. The verdict is `pass`, `fail`, or `null-control :: <task id>` (the whole value `<gate> :: null-control :: <task id>`), which names a task of the milestone holding an accept entry. A gate that is no baseline gate of the milestone is refused. A `fail` proof stands for `plan check` only once a user-stated or confirmed decision names the gate's command. | keeps them |
+| `--ui` | `yes` \| `no` | Sets the milestone's UI call, as on `plan milestone add`. | keeps it |
+| `--after` | id, repeatable | Replaces the whole `after` list with the ids given, each a checkpoint stored before this one. | keeps it |
+| `--clear-after` | — | Empties the `after` list. Refused with `kind=validation` alongside `--after`. | keeps it |
+| `--ui-state` | name, repeatable | Replaces the whole `ui_states` list, under the name rule of `plan milestone add`. | keeps it |
+| `--ui-control` | name, repeatable | Replaces the whole `ui_controls` list. A name that is also a state the call leaves is refused. | keeps it |
+| `--clear-ui` | — | Empties both lists. Refused alongside `--ui-state` or `--ui-control`. | keeps them |
+| `--defer` | — | Sets `elaboration = "deferred"` and `defer_reason`. Needs `--reason`. No flag moves a milestone back to `upfront`. | keeps it |
+| `--elaborated` | — | Sets `elaboration = "elaborated"` on a milestone currently `deferred`, keeping `defer_reason`. Needs `--reason`. Refused on an `upfront` or already `elaborated` milestone, and alongside `--defer`. | keeps it |
+| `--reason` | text | Why it is deferred or elaborated, and why it changed on an audited store. | `""` |
+
+Prints `{"ok":true,"id":"A"}`.

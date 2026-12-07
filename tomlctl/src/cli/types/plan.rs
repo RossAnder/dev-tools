@@ -60,6 +60,11 @@ pub(crate) enum PlanOp {
     /// Print the plan through a projection; nothing is written to disk.
     View(PlanViewArgs),
 
+    /// Run one task's own checks: the files forms of its milestone's gates
+    /// over its files, its worker checks and the accept checks it narrows,
+    /// recorded under the flow's run directory. Writes no flow store.
+    TaskCheck(PlanTaskCheckArgs),
+
     /// Print the acceptance probe script, or record its captured results.
     Probes(PlanProbesArgs),
 
@@ -917,6 +922,41 @@ pub(crate) struct PlanViewArgs {
 }
 
 #[derive(Args)]
+pub(crate) struct PlanTaskCheckArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(long = "task", value_name = "ID", help = "The task whose checks run")]
+    pub(crate) task: u32,
+    #[arg(
+        long = "list",
+        help = "Print the checks the call would run and run none"
+    )]
+    pub(crate) list: bool,
+    #[arg(
+        long = "lock-wait-s",
+        value_name = "SECONDS",
+        default_value_t = 240,
+        help = "Seconds a check may wait for the build lock before it is recorded not run"
+    )]
+    pub(crate) lock_wait_s: u64,
+    #[arg(
+        long = "budget-s",
+        value_name = "SECONDS",
+        default_value_t = 570,
+        help = "Seconds from the call's start past which no check runs; one still running is stopped and recorded not run"
+    )]
+    pub(crate) budget_s: u64,
+    #[arg(
+        long = "shell",
+        value_name = "PATH",
+        help = "The shell every check runs under [default: bash from PATH]"
+    )]
+    pub(crate) shell: Option<PathBuf>,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
 #[command(group(clap::ArgGroup::new("probes_mode").required(true).multiple(false).args(["emit", "record"])))]
 pub(crate) struct PlanProbesArgs {
     #[command(flatten)]
@@ -1127,6 +1167,40 @@ pub(crate) struct PlanEmitGateListArgs {
         help = "The fix round's narrow list after round N failed: each failed command's rerun with its failed ids, then the gate-owned accept checks of the rows minted from that failure"
     )]
     pub(crate) narrow: Option<u32>,
+    #[arg(
+        long = "run-dir",
+        value_name = "DIR",
+        help = "Also write the list as a run directory for `gate run-list`: list.toml and one <id>.sh per command, in a new or empty directory inside the repository"
+    )]
+    pub(crate) run_dir: Option<PathBuf>,
+    #[arg(
+        long = "timeout-s",
+        value_name = "N",
+        requires = "run_dir",
+        value_parser = clap::value_parser!(u64).range(1..),
+        help = "The budget, in seconds, of a run-directory command whose gate sets none [default: 900]"
+    )]
+    pub(crate) timeout_s: Option<u64>,
+    #[arg(
+        long = "hold",
+        value_name = "COMMAND",
+        requires = "run_dir",
+        help = "Move a listed command, matched byte for byte, into `held`; repeatable"
+    )]
+    pub(crate) hold: Vec<String>,
+    #[arg(
+        long = "held",
+        requires = "run_dir",
+        conflicts_with = "base",
+        help = "Write the held rows, not the commands, to the run directory"
+    )]
+    pub(crate) held: bool,
+    #[arg(
+        long = "base",
+        requires_all = ["run_dir", "narrow"],
+        help = "Write the base rerun's list for round N of `--narrow`: one entry per failing command, a skip entry for one not rerun at base, then the milestone's cleanup command"
+    )]
+    pub(crate) base: bool,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }

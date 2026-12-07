@@ -215,7 +215,7 @@ Keys are written in that order, each root key but `schema_version` omitted while
 restamps `last_updated`, re-emits the store from this shape, so an unknown key is dropped, and
 LF-normalises free text. A `schema_version` newer than the binary's is refused rather than read.
 
-The stamp is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
+The stamp is `9` while the store holds a `[[gate_round]]` with `pre_gate`, or a gate command with a `source`, `tier` or `base` mark or the outcome `not_run`. Otherwise it is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
 `[[attempt]]`, `[[gate_round]]` or `[[report]]`, and `2` while it holds none of those. A binary that
 predates those keys or arrays therefore refuses such a store rather than rewriting it without them,
 and a store that holds none reads and writes as it did before they existed. Removing what raised the
@@ -329,14 +329,18 @@ commands it names.
 | `seq` | `1` for the round's first gate run, one more for each later run of it. Required. |
 | `at` | When the run was recorded. Required. |
 | `scope` | `narrow` for a fix round's narrow run (`plan run gate --narrow`), which never passes the milestone's gate. Written only as `narrow`; an absent `scope` reads as `full`, so a store written before the key existed reads unchanged. |
-| `outcome` | `pass` when every command is `pass` or `flaky`, `timeout` when a timeout is the only non-pass, otherwise `fail`. |
-| `commands` | Each command's `{command, outcome, exit, duration_s, summary, failed_ids, log}`, plus the base-rerun keys below. `outcome` is `pass`, `flaky`, `fail` or `timeout`; `exit` is absent when the agent reported none; `log` names the kept log, `<milestone>-r<round>-s<seq>-c<n>.log`, or `""` when none was kept. |
+| `outcome` | `pass` when every command is `pass`, `flaky` or a `not_run` proof, `timeout` when a timeout is the only non-pass, otherwise `fail`. |
+| `pre_gate` | `true` when at least one command is `fail` or `timeout` and every such command has tier `task` or `cheap`; recomputed after every merge. Written only when `true`. |
+| `commands` | Each command's `{command, outcome, exit, duration_s, summary, failed_ids, log}`, plus the base-rerun keys below. `outcome` is `pass`, `flaky`, `fail` or `timeout`, or `not_run`, stored only for a proof; `exit` is absent when the agent reported none; `log` names the kept log, `<milestone>-r<round>-s<seq>-c<n>.log`, or `""` when none was kept. |
 | `tree` | Written when a full run's outcome is `fail`: each `{path, raw, stripped}`, one per path in the `files` of every row of the milestone at record time, changed or not, read from disk with no git call. `raw` is the SHA-256 of the file's bytes and `stripped` the SHA-256 of its bytes with every ASCII whitespace byte removed; a path that does not exist reads `"deleted"` in both. Absent while empty. |
 
-A gate command's base-rerun keys, each absent while unset:
+A gate command's further keys, each absent while unset:
 
 | `[[gate_round.commands]]` key | Meaning |
 |---|---|
+| `source` | `accept:<task>:<n>` for a proof's row, the accept check it evaluates; absent for a command. |
+| `tier` | `task`, `cheap` or `suite`, as the list runner's `list.toml` names it. |
+| `base` | `skip` on a `fail` command whose log names repo paths that all exist in the working tree and are absent at `HEAD`; its base rerun is skipped. |
 | `base_checked` | `true` once the command's failed tests were rerun at the milestone's base. |
 | `base_failed_ids` | The subset of `failed_ids` that also failed at base. |
 | `base_whole_failed` | `true` when a whole-command base rerun failed. |

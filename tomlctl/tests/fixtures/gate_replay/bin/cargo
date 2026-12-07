@@ -1,0 +1,42 @@
+#!/bin/sh
+# Stands in for `cargo nextest run`. Each line of ./cases.txt is a test name,
+# its verdict (pass or fail) and, for a failure, the source line it names.
+# Without --no-fail-fast it stops at the first failure, as nextest does; with
+# --exact it runs only the names that follow. Each call is appended to
+# $REPLAY_CALLS when that is set.
+[ -n "$REPLAY_CALLS" ] && echo "cargo $PWD $*" >> "$REPLAY_CALLS"
+if [ "$1 $2" != "nextest run" ]; then
+  echo "error: no such command: $*" >&2
+  exit 101
+fi
+all=no
+exact=no
+only=" "
+for arg; do
+  case $arg in
+    --no-fail-fast) all=yes ;;
+    --exact) exact=yes ;;
+    *) [ $exact = yes ] && only="$only$arg " ;;
+  esac
+done
+run=0
+passed=0
+failed=0
+while read -r name verdict at; do
+  [ -z "$name" ] && continue
+  if [ $exact = yes ]; then
+    case "$only" in *" $name "*) ;; *) continue ;; esac
+  fi
+  run=$((run + 1))
+  if [ "$verdict" = pass ]; then
+    echo "        PASS [   0.004s] ledger-core::it $name"
+    passed=$((passed + 1))
+  else
+    echo "        FAIL [   0.004s] ledger-core::it $name"
+    [ -n "$at" ] && echo "thread '$name' panicked at $at:"
+    failed=$((failed + 1))
+    [ $all = yes ] || break
+  fi
+done < cases.txt
+echo "     Summary [   0.050s] $run tests run: $passed passed, $failed failed"
+[ $failed -eq 0 ]

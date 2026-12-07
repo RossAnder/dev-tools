@@ -943,6 +943,34 @@ fn gate_list(root: &Path) -> Value {
     )
 }
 
+/// `entries` less the runner facts each command carries, for a test about
+/// which commands a list holds.
+fn without_facts(entries: &Value) -> Value {
+    let mut entries = entries.clone();
+    for entry in entries.as_array_mut().unwrap() {
+        let map = entry.as_object_mut().unwrap();
+        for key in ["tier", "rerun", "report", "timeout_s", "build_lock"] {
+            map.remove(key);
+        }
+    }
+    entries
+}
+
+/// Each entry's `(command, tier)`.
+fn tiers(entries: &Value) -> Vec<(String, String)> {
+    entries
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            (
+                entry["command"].as_str().unwrap().to_string(),
+                entry["tier"].as_str().unwrap_or_default().to_string(),
+            )
+        })
+        .collect()
+}
+
 #[test]
 fn gate_list_orders_gates_then_gate_owned_checks() {
     let (_dir, root) = sandbox();
@@ -974,16 +1002,19 @@ fn gate_list_orders_gates_then_gate_owned_checks() {
     let out = gate_list(&root);
 
     assert_eq!(
-        out["commands"],
+        without_facts(&out["commands"]),
         json!([
-            { "command": SUITE, "source": "gate" },
+            { "command": "grep -q one src/one.rs", "source": "task:1:c1", "kind": "accept" },
+            { "command": "grep -q three src/three.rs", "source": "task:3:c1", "kind": "accept" },
             { "command": LINT, "source": "gate" },
+            { "command": SUITE, "source": "gate" },
             { "command": "cargo test --test one", "source": "accept:1:1" },
             { "command": "cargo test --test three", "source": "accept:3:0" },
             { "command": "tomlctl review reproduce-status", "source": "accept:3:2" },
         ]),
-        "gates first, then gate-owned checks by row id and entry, worker checks and other \
-         milestones left out: {out}"
+        "worker checks no task check recorded first, then the cheap gate, then within the \
+         suite tier gates before gate-owned checks by row id and entry, other milestones left \
+         out: {out}"
     );
     assert_eq!(out["skipped"], json!([]));
     let keys: Vec<&str> = out
@@ -1020,11 +1051,13 @@ fn gate_list_skips_a_covered_check() {
         .iter()
         .map(|entry| entry["command"].as_str().unwrap())
         .collect();
-    assert_eq!(commands, [SUITE, LINT, "cargo test --test two"], "{out}");
+    assert_eq!(commands, [LINT, SUITE, "cargo test --test two"], "{out}");
     assert_eq!(
         out["skipped"],
-        json!([{ "task": 1, "accept": 0, "reason": format!("covered_by {SUITE}") }])
+        json!([{ "task": 1, "accept": 0, "reason": format!("covered_by {SUITE}") }]),
+        "a covered check the runner module cannot translate stays skipped"
     );
+    assert!(out.get("proofs").is_none(), "{out}");
 }
 
 #[test]
@@ -1050,10 +1083,10 @@ fn gate_list_skips_a_duplicate_command() {
     let out = gate_list(&root);
 
     assert_eq!(
-        out["commands"],
+        without_facts(&out["commands"]),
         json!([
-            { "command": SUITE, "source": "gate" },
             { "command": LINT, "source": "gate" },
+            { "command": SUITE, "source": "gate" },
             { "command": reproduce, "source": "accept:1:0" },
         ]),
         "{out}"
@@ -1114,7 +1147,7 @@ fn gate_list_visual_holds_states_controls_and_looks() {
     let out = gate_list(&root);
 
     assert_eq!(
-        out["commands"],
+        without_facts(&out["commands"]),
         json!([
             { "command": SUITE, "source": "gate" },
             { "command": "cargo test --test two", "source": "accept:2:1" },
@@ -1168,7 +1201,7 @@ fn gate_list_holds_marked_gates_and_checks() {
     let out = gate_list(&root);
 
     assert_eq!(
-        out["commands"],
+        without_facts(&out["commands"]),
         json!([
             { "command": SUITE, "source": "gate" },
             { "command": "cargo test --test one", "source": "accept:1:0" },
@@ -1176,7 +1209,7 @@ fn gate_list_holds_marked_gates_and_checks() {
         "{out}"
     );
     assert_eq!(
-        out["held"],
+        without_facts(&out["held"]),
         json!([
             { "command": LINT, "source": "gate" },
             { "command": "bun run preview:deploy", "source": "accept:1:1" },
@@ -1231,14 +1264,28 @@ fn gate_meta_rerun_and_lock_are_copied_onto_the_entry_they_name() {
                 "source": "gate",
                 "rerun": "cargo nextest run -E {ids_regex}",
                 "locks": ["target/.suite.lock", "target/.cache.lock"],
+                "tier": "suite",
+                "build_lock": true,
             },
-            { "command": "cargo test --test one", "source": "accept:1:0" },
+            {
+                "command": "cargo test --test one",
+                "source": "accept:1:0",
+                "tier": "suite",
+                "rerun": "cargo test -- --exact {ids}",
+                "build_lock": true,
+            },
         ]),
-        "every lock a gate declares is copied, in store order: {out}"
+        "every lock a gate declares is copied, in store order, and a stored rerun wins: {out}"
     );
     assert_eq!(
         out["held"],
-        json!([{ "command": LINT, "source": "gate", "locks": ["target/.lint.lock"] }]),
+        json!([{
+            "command": LINT,
+            "source": "gate",
+            "locks": ["target/.lint.lock"],
+            "tier": "cheap",
+            "build_lock": true,
+        }]),
         "a held gate carries its lock too: {out}"
     );
     assert!(out.get("base").is_none(), "{out}");
@@ -1315,13 +1362,30 @@ fn gate_meta_absent_leaves_the_list_unchanged() {
         out,
         json!({
             "commands": [
-                { "command": SUITE, "source": "gate" },
-                { "command": "cargo test --test one", "source": "accept:1:0" },
+                {
+                    "command": SUITE,
+                    "source": "gate",
+                    "tier": "suite",
+                    "rerun": format!("{SUITE} -- --exact {{ids}}"),
+                    "build_lock": true,
+                },
+                {
+                    "command": "cargo test --test one",
+                    "source": "accept:1:0",
+                    "tier": "suite",
+                    "rerun": "cargo test -- --exact {ids}",
+                    "build_lock": true,
+                },
             ],
             "skipped": [],
-            "held": [{ "command": LINT, "source": "gate" }],
+            "held": [{
+                "command": LINT,
+                "source": "gate",
+                "tier": "cheap",
+                "build_lock": true,
+            }],
         }),
-        "no rerun, lock or base key without metadata: {out}"
+        "no stored rerun, lock or base key without metadata, only the runner's facts: {out}"
     );
 }
 
@@ -1345,6 +1409,517 @@ fn gate_list_visual_is_absent_without_ui_states() {
         .map(String::as_str)
         .collect();
     assert_eq!(keys, ["commands", "skipped"], "{out}");
+}
+
+const PROOF_CHECK: &str = "cargo nextest run --manifest-path x/Cargo.toml -E 'test(/^one::/)'";
+const PROOF_COVERED: &str =
+    "cargo nextest run --manifest-path x/Cargo.toml --no-tests=fail -- --exact two::a";
+
+#[test]
+fn proof_replaces_a_narrowed_gate_owned_or_covered_check() {
+    let (_dir, root) = sandbox();
+    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
+    let specs = vec![accept_spec(
+        1,
+        vec![
+            accept(PROOF_CHECK, true, None),
+            accept(PROOF_COVERED, true, Some(("covered", SUITE))),
+            accept("cargo test --test one", true, None),
+            accept("cargo test --test two", true, Some(("covered", SUITE))),
+        ],
+    )];
+    seed_tasks(&root, &gate_store(items, specs));
+
+    let out = gate_list(&root);
+
+    assert_eq!(
+        out["proofs"],
+        json!([
+            { "task": 1, "accept": 0, "gate": SUITE, "pattern": "test(/^one::/)" },
+            { "task": 1, "accept": 1, "gate": SUITE, "pattern": "test(=two::a)" },
+        ]),
+        "{out}"
+    );
+    let commands: Vec<&str> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entry| entry["tier"] != "task")
+        .map(|entry| entry["command"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        commands,
+        [LINT, SUITE, "cargo test --test one"],
+        "a proved check is no command outside the pending task tier, an untranslatable one \
+         stays: {out}"
+    );
+    assert_eq!(
+        out["skipped"],
+        json!([{ "task": 1, "accept": 3, "reason": format!("covered_by {SUITE}") }]),
+        "an untranslatable covered check stays skipped: {out}"
+    );
+}
+
+#[test]
+fn proof_needs_a_suite_gate_of_the_same_runner_and_scope() {
+    let (_dir, root) = sandbox();
+    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
+    let other_scope = "cargo nextest run --manifest-path y/Cargo.toml -E 'test(/^one::/)'";
+    let specs = vec![accept_spec(1, vec![accept(other_scope, true, None)])];
+    seed_tasks(&root, &gate_store(items, specs));
+
+    let out = gate_list(&root);
+
+    assert!(out.get("proofs").is_none(), "{out}");
+    assert!(
+        out["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["command"] == other_scope),
+        "{out}"
+    );
+}
+
+#[test]
+fn proof_trailing_operator_keeps_the_check_a_command() {
+    let (_dir, root) = sandbox();
+    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
+    let and = format!("{PROOF_CHECK} &&");
+    let piped = format!("{PROOF_CHECK} | grep -q PASS");
+    let specs = vec![accept_spec(
+        1,
+        vec![accept(&and, true, None), accept(&piped, true, None)],
+    )];
+    seed_tasks(&root, &gate_store(items, specs));
+
+    let out = gate_list(&root);
+
+    assert!(out.get("proofs").is_none(), "{out}");
+    let sources: Vec<(&str, &str)> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            (
+                entry["command"].as_str().unwrap(),
+                entry["source"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sources,
+        [
+            (LINT, "gate"),
+            (SUITE, "gate"),
+            (and.as_str(), "accept:1:0"),
+            (piped.as_str(), "accept:1:1"),
+        ],
+        "{out}"
+    );
+}
+
+#[test]
+fn tier_orders_cheap_commands_before_suites_keeping_stored_order() {
+    let (_dir, root) = sandbox();
+    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
+    let specs = vec![accept_spec(
+        1,
+        vec![
+            accept("make check", true, None),
+            accept(
+                "cargo fmt --manifest-path x/Cargo.toml -- --check",
+                true,
+                None,
+            ),
+        ],
+    )];
+    let doc = store(
+        items,
+        specs,
+        json!({ "milestones": [{ "id": MILESTONE, "gates": [SUITE, LINT, "cargo test"] }] }),
+    );
+    seed_tasks(&root, &doc);
+
+    let out = gate_list(&root);
+
+    let expected: Vec<(String, String)> = [
+        (LINT, "cheap"),
+        ("cargo fmt --manifest-path x/Cargo.toml -- --check", "cheap"),
+        (SUITE, "suite"),
+        ("cargo test", "suite"),
+        ("make check", "suite"),
+    ]
+    .iter()
+    .map(|(command, tier)| ((*command).to_string(), (*tier).to_string()))
+    .collect();
+    assert_eq!(
+        tiers(&out["commands"]),
+        expected,
+        "an unrecognised command is a suite: {out}"
+    );
+    let fmt = &out["commands"][1];
+    assert!(
+        fmt.get("build_lock").is_none() && fmt.get("rerun").is_none(),
+        "cargo fmt takes no build lock and has no rerun: {out}"
+    );
+    assert_eq!(out["commands"][0]["build_lock"], true, "{out}");
+}
+
+#[test]
+fn rerun_default_comes_from_the_runner_unless_stored_or_declared() {
+    let (_dir, root) = sandbox();
+    fs::write(
+        root.join(".claude/gates.toml"),
+        "[[gate]]\nmatch = '^just test'\nrunner = \"nextest\"\ntimeout_s = 600\n\n\
+         [[gate]]\nmatch = '^just web'\nrunner = \"vitest\"\nrerun = \"just web -- {ids}\"\n",
+    )
+    .unwrap();
+    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
+    let doc = store(
+        items,
+        vec![accept_spec(1, vec![])],
+        json!({
+            "schema_version": 6,
+            "milestones": [{
+                "id": MILESTONE,
+                "gates": [SUITE, "cargo test --no-fail-fast", "just test", "just web"],
+                "gate_reruns": [{ "gate": "cargo test --no-fail-fast", "rerun": "cargo test {ids}" }],
+            }],
+        }),
+    );
+    seed_tasks(&root, &doc);
+
+    let out = gate_list(&root);
+
+    let commands = out["commands"].as_array().unwrap();
+    assert_eq!(
+        commands[0]["rerun"],
+        json!(format!("{SUITE} -- --exact {{ids}}")),
+        "a suite with no stored rerun carries its runner's default: {out}"
+    );
+    assert_eq!(
+        commands[1]["rerun"], "cargo test {ids}",
+        "a stored rerun wins: {out}"
+    );
+    assert!(
+        commands[2].get("rerun").is_none(),
+        "a declared command gets no default rerun of its own: {out}"
+    );
+    assert_eq!(commands[2]["timeout_s"], 600, "{out}");
+    assert_eq!(commands[2]["build_lock"], true, "{out}");
+    assert_eq!(
+        commands[3]["rerun"], "just web -- {ids}",
+        "the declared entry's rerun: {out}"
+    );
+    assert_eq!(commands[3]["report"]["format"], "vitest-json", "{out}");
+}
+
+/// Seeds a milestone gating `just test` whose row 1 holds `files`, with a
+/// committed gates config declaring it a suite and a working-tree one
+/// declaring it cheap.
+fn gates_head_fixture(root: &Path, files: &[&str]) -> bool {
+    if !git_available() {
+        eprintln!("skipping: no git found");
+        return false;
+    }
+    let config = root.join(".claude/gates.toml");
+    fs::write(
+        &config,
+        "[[gate]]\nmatch = '^just test'\nrunner = \"nextest\"\n",
+    )
+    .unwrap();
+    let add = git_command(root)
+        .args(["add", "-f", ".claude/gates.toml"])
+        .output()
+        .unwrap();
+    assert!(
+        add.status.success(),
+        "{}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    committed(root).expect("git is available");
+    fs::write(
+        &config,
+        "[[gate]]\nmatch = '^just test'\ntier = \"cheap\"\n",
+    )
+    .unwrap();
+    let items = vec![
+        row(1, "pending", MILESTONE, &[], files),
+        row(2, "pending", OTHER, &[], &[".claude/gates.toml"]),
+    ];
+    let doc = store(
+        items,
+        vec![],
+        json!({ "milestones": [
+            { "id": MILESTONE, "gates": ["just test", LINT] },
+            { "id": OTHER, "gates": ["just test"] },
+        ]}),
+    );
+    seed_tasks(root, &doc);
+    true
+}
+
+#[test]
+fn gates_head_is_read_for_a_milestone_whose_row_holds_the_config() {
+    let (_dir, root) = sandbox();
+    if !gates_head_fixture(&root, &["src/one.rs", ".claude/gates.toml"]) {
+        return;
+    }
+
+    let out = gate_list(&root);
+
+    assert_eq!(out["gates_config"], "head", "{out}");
+    assert_eq!(
+        tiers(&out["commands"]),
+        [
+            (LINT.to_string(), "cheap".to_string()),
+            ("just test".to_string(), "suite".to_string()),
+        ],
+        "the committed entry, not the working tree's, decides the tier: {out}"
+    );
+}
+
+#[test]
+fn gates_head_is_not_read_for_any_other_milestone() {
+    let (_dir, root) = sandbox();
+    if !gates_head_fixture(&root, &["src/one.rs"]) {
+        return;
+    }
+
+    let out = gate_list(&root);
+
+    assert!(out.get("gates_config").is_none(), "{out}");
+    assert_eq!(
+        tiers(&out["commands"]),
+        [
+            ("just test".to_string(), "cheap".to_string()),
+            (LINT.to_string(), "cheap".to_string()),
+        ],
+        "the working tree's entry decides the tier, stored order kept inside it: {out}"
+    );
+}
+
+const WORKER_ONE: &str = "grep -q one src/one.rs";
+const WORKER_TWO: &str = "grep -q two src/one.rs";
+const ONE_TEXT: &str = "one two\n";
+
+/// Row 1 holds `src/one.rs` and owns two worker checks, its task-check's
+/// `c1` and `c2`.
+fn pending_fixture(root: &Path) {
+    write(root, "src/one.rs", ONE_TEXT);
+    let items = vec![row(1, "done", MILESTONE, &[], &["src/one.rs"])];
+    let specs = vec![accept_spec(
+        1,
+        vec![
+            accept(WORKER_ONE, false, None),
+            accept(WORKER_TWO, false, None),
+        ],
+    )];
+    seed_tasks(root, &gate_store(items, specs));
+}
+
+/// The digest `plan task-check` takes over row 1's one file holding `text`.
+fn one_digest(text: &str) -> String {
+    hex_digest(format!("src/one.rs\0{text}\0").as_bytes())
+}
+
+/// Writes task `task`'s `result.json` with one worker check per
+/// `(command, outcome)`.
+fn write_task_result(root: &Path, task: u32, digest: &str, checks: &[(&str, &str)]) {
+    let checks: Vec<Value> = checks
+        .iter()
+        .enumerate()
+        .map(|(index, (command, outcome))| {
+            json!({
+                "id": format!("c{}", index + 1),
+                "kind": "accept",
+                "accept": index,
+                "command": command,
+                "outcome": outcome,
+                "summary": "",
+                "failed_ids": [],
+                "paths": [],
+                "tail": "",
+            })
+        })
+        .collect();
+    write(
+        root,
+        &format!(".implement-v2-runs/{TASKS_SLUG}/checks/task-{task}/result.json"),
+        &json!({ "task": task, "digest": digest, "checks": checks }).to_string(),
+    );
+}
+
+/// Each tier `task` entry's `(command, source)`.
+fn task_tier(out: &Value) -> Vec<(String, String)> {
+    out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entry| entry["tier"] == "task")
+        .map(|entry| {
+            (
+                entry["command"].as_str().unwrap().to_string(),
+                entry["source"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
+    items
+        .iter()
+        .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+        .collect()
+}
+
+#[test]
+fn pending_missing_result_lists_every_check_first() {
+    let (_dir, root) = sandbox();
+    pending_fixture(&root);
+
+    let out = gate_list(&root);
+
+    assert_eq!(
+        task_tier(&out),
+        pairs(&[(WORKER_ONE, "task:1:c1"), (WORKER_TWO, "task:1:c2")]),
+        "a row whose worker never made the call has every check pending: {out}"
+    );
+    assert_eq!(out["commands"][0]["kind"], "accept", "{out}");
+    assert_eq!(
+        tiers(&out["commands"])[2..],
+        pairs(&[(LINT, "cheap"), (SUITE, "suite")]),
+        "the task tier runs before every other: {out}"
+    );
+}
+
+#[test]
+fn pending_failed_check_is_listed_and_a_passed_fresh_one_is_not() {
+    let (_dir, root) = sandbox();
+    pending_fixture(&root);
+    write_task_result(
+        &root,
+        1,
+        &one_digest(ONE_TEXT),
+        &[(WORKER_ONE, "pass"), (WORKER_TWO, "fail")],
+    );
+
+    let out = gate_list(&root);
+
+    assert_eq!(
+        task_tier(&out),
+        pairs(&[(WORKER_TWO, "task:1:c2")]),
+        "{out}"
+    );
+}
+
+#[test]
+fn pending_noise_check_is_listed() {
+    let (_dir, root) = sandbox();
+    pending_fixture(&root);
+    write_task_result(
+        &root,
+        1,
+        &one_digest(ONE_TEXT),
+        &[(WORKER_ONE, "noise"), (WORKER_TWO, "flaky")],
+    );
+
+    let out = gate_list(&root);
+
+    assert_eq!(
+        task_tier(&out),
+        pairs(&[(WORKER_ONE, "task:1:c1")]),
+        "a check that failed on another row's file still runs; a flaky pass does not: {out}"
+    );
+}
+
+#[test]
+fn pending_stale_result_lists_every_check() {
+    let (_dir, root) = sandbox();
+    pending_fixture(&root);
+    write_task_result(
+        &root,
+        1,
+        &one_digest(ONE_TEXT),
+        &[(WORKER_ONE, "pass"), (WORKER_TWO, "pass")],
+    );
+    write(&root, "src/one.rs", "one two three\n");
+
+    let out = gate_list(&root);
+
+    assert_eq!(
+        task_tier(&out),
+        pairs(&[(WORKER_ONE, "task:1:c1"), (WORKER_TWO, "task:1:c2")]),
+        "a pass taken before a later edit runs again: {out}"
+    );
+}
+
+#[test]
+fn pending_passed_and_fresh_checks_are_left_out() {
+    let (_dir, root) = sandbox();
+    pending_fixture(&root);
+    write_task_result(
+        &root,
+        1,
+        &one_digest(ONE_TEXT),
+        &[(WORKER_ONE, "pass"), (WORKER_TWO, "fixed")],
+    );
+
+    let out = gate_list(&root);
+
+    assert!(task_tier(&out).is_empty(), "{out}");
+    assert_eq!(
+        tiers(&out["commands"]),
+        pairs(&[(LINT, "cheap"), (SUITE, "suite")]),
+        "{out}"
+    );
+}
+
+#[test]
+fn pending_files_form_carries_its_fix_and_a_listed_command_is_not_repeated() {
+    let (_dir, root) = sandbox();
+    write(
+        &root,
+        ".claude/gates.toml",
+        "[[gate]]\nmatch = '^sh fmt\\.sh --all$'\ntier = \"cheap\"\n\
+         files = \"sh fmt.sh --check {files}\"\nfix = \"sh fmt.sh --apply {files}\"\n\
+         paths = [\"src/*.rs\"]\n",
+    );
+    write(&root, "src/one.rs", ONE_TEXT);
+    let items = vec![row(1, "done", MILESTONE, &[], &["src/one.rs"])];
+    let specs = vec![accept_spec(
+        1,
+        vec![accept("cargo test --test one", true, None)],
+    )];
+    let doc = store(
+        items,
+        specs,
+        json!({ "milestones": [{ "id": MILESTONE, "gates": ["sh fmt.sh --all", SUITE] }] }),
+    );
+    seed_tasks(&root, &doc);
+
+    let out = gate_list(&root);
+
+    let first = &out["commands"][0];
+    assert_eq!(first["command"], "sh fmt.sh --check src/one.rs", "{out}");
+    assert_eq!(first["source"], "task:1:c1", "{out}");
+    assert_eq!(first["kind"], "format", "{out}");
+    assert_eq!(first["fix"], "sh fmt.sh --apply src/one.rs", "{out}");
+    let commands: Vec<&str> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["command"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        commands
+            .iter()
+            .filter(|command| **command == "cargo test --test one")
+            .count(),
+        1,
+        "a gate-owned check the list already runs is not added to the task tier: {out}"
+    );
 }
 
 const SCOPE: &str = "fixture";
@@ -2012,10 +2587,10 @@ fn gate_list_appends_a_touched_generators_check() {
     let out = gate_list(&root);
 
     assert_eq!(
-        out["commands"],
+        without_facts(&out["commands"]),
         json!([
-            { "command": SUITE, "source": "gate" },
             { "command": LINT, "source": "gate" },
+            { "command": SUITE, "source": "gate" },
             { "command": "bun run tokens --check", "source": "generated:tokens" },
         ]),
         "{out}"
@@ -2030,14 +2605,7 @@ fn gate_list_omits_an_untouched_generators_check() {
 
     let out = gate_list(&root);
 
-    assert_eq!(
-        out["commands"],
-        json!([
-            { "command": SUITE, "source": "gate" },
-            { "command": LINT, "source": "gate" },
-        ]),
-        "{out}"
-    );
+    assert_eq!(without_facts(&out["commands"]), full_list(), "{out}");
 }
 
 fn plan_path(root: &Path) -> std::path::PathBuf {
@@ -2094,10 +2662,11 @@ fn gate_list_after_round(root: &Path) -> Value {
     )
 }
 
+/// The gate list of [`gate_store`]'s milestone, less its runner facts.
 fn full_list() -> Value {
     json!([
-        { "command": SUITE, "source": "gate" },
         { "command": LINT, "source": "gate" },
+        { "command": SUITE, "source": "gate" },
     ])
 }
 
@@ -2114,12 +2683,12 @@ fn gate_list_after_a_whitespace_only_round_runs_only_what_failed() {
     let out = gate_list_after_round(&root);
 
     assert_eq!(
-        out["commands"],
+        without_facts(&out["commands"]),
         json!([{ "command": SUITE, "source": "gate" }]),
         "{out}"
     );
     assert_eq!(
-        out["carried"],
+        without_facts(&out["carried"]),
         json!([{ "command": LINT, "source": "gate" }]),
         "{out}"
     );
@@ -2169,7 +2738,11 @@ fn gate_list_after_round_keeps_the_full_list_on_any_other_change() {
 
         let out = gate_list_after_round(&root);
 
-        assert_eq!(out["commands"], full_list(), "{case}: {out}");
+        assert_eq!(
+            without_facts(&out["commands"]),
+            full_list(),
+            "{case}: {out}"
+        );
         assert!(out.get("carried").is_none(), "{case}: {out}");
         assert_eq!(out["narrowed"], false, "{case}: {out}");
     }
@@ -2190,7 +2763,11 @@ fn carry_folder_entry_keeps_the_full_list_when_a_file_beneath_it_changed() {
 
         let out = gate_list_after_round(&root);
 
-        assert_eq!(out["commands"], full_list(), "{entry}: {out}");
+        assert_eq!(
+            without_facts(&out["commands"]),
+            full_list(),
+            "{entry}: {out}"
+        );
         assert!(out.get("carried").is_none(), "{entry}: {out}");
         assert_eq!(out["narrowed"], false, "{entry}: {out}");
     }
@@ -2293,14 +2870,7 @@ fn gate_list_does_not_repeat_a_generator_check_equal_to_a_gate() {
 
     let out = gate_list(&root);
 
-    assert_eq!(
-        out["commands"],
-        json!([
-            { "command": SUITE, "source": "gate" },
-            { "command": LINT, "source": "gate" },
-        ]),
-        "{out}"
-    );
+    assert_eq!(without_facts(&out["commands"]), full_list(), "{out}");
 }
 
 const RUN_AT: &str = "2026-11-20T10:00:00Z";
@@ -2555,7 +3125,12 @@ fn narrow_includes_the_gate_owned_checks_of_the_rounds_fix_rows_only() {
     assert_eq!(
         out["commands"],
         json!([
-            { "command": SUITE, "source": "gate", "narrows": SUITE },
+            {
+                "command": format!("{SUITE} -- --exact 'a'"),
+                "source": "gate",
+                "narrows": SUITE,
+                "rerun": format!("{SUITE} -- --exact {{ids}}"),
+            },
             { "command": "check 2", "source": "accept:2:0", "narrows": "check 2" },
             { "command": "check 3", "source": "accept:3:0", "narrows": "check 3" },
         ]),
@@ -2797,4 +3372,438 @@ fn commit_notes_without_a_plan_store_list_every_row_empty() {
             .all(|task| task["summary"] == json!("") && task["not_run"] == json!([])),
         "{tasks:?}"
     );
+}
+
+const RUN_DIR: &str = ".implement-v2-runs/fixture/gate-1";
+
+fn emit_run_dir(root: &Path, flags: &[&str]) -> assert_cmd::assert::Assert {
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["plan", "emit", "gate-list", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--run-dir", RUN_DIR])
+        .args(flags)
+        .assert()
+}
+
+fn run_dir_out(root: &Path, flags: &[&str]) -> Value {
+    stdout_json(&emit_run_dir(root, flags).success())
+}
+
+/// The `[[command]]` rows of the run directory's `list.toml`.
+fn list_rows(root: &Path) -> Vec<toml::Value> {
+    let text = fs::read_to_string(root.join(RUN_DIR).join("list.toml")).unwrap();
+    let doc: toml::Value = toml::from_str(&text).unwrap();
+    doc.get("command")
+        .and_then(toml::Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+fn list_text(row: &toml::Value, key: &str) -> String {
+    row.get(key)
+        .and_then(toml::Value::as_str)
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn script(root: &Path, name: &str) -> String {
+    fs::read_to_string(root.join(RUN_DIR).join(name)).unwrap()
+}
+
+fn seed_gates_config(root: &Path, text: &str) {
+    fs::write(root.join(".claude/gates.toml"), text).unwrap();
+}
+
+/// A milestone gating `gates`, with row 1 holding one forward accept check
+/// the gate owns.
+fn run_dir_store(root: &Path, gates: &[&str]) {
+    let doc = gate_store_with(gates, json!({}));
+    seed_tasks(root, &doc);
+}
+
+fn gate_store_with(gates: &[&str], meta: Value) -> String {
+    let mut milestone = json!({ "id": MILESTONE, "gates": gates });
+    if let Value::Object(meta) = meta {
+        milestone.as_object_mut().unwrap().extend(meta);
+    }
+    store(
+        one_row(),
+        vec![accept_spec(1, vec![accept("make check-one", true, None)])],
+        json!({ "schema_version": 6, "milestones": [milestone] }),
+    )
+}
+
+#[test]
+fn run_dir_writes_the_list_and_one_script_per_command() {
+    let (_dir, root) = sandbox();
+    run_dir_store(&root, &[LINT, "make check"]);
+
+    let out = run_dir_out(&root, &[]);
+
+    let ids: Vec<&str> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["c1", "c2", "c3"], "{out}");
+    let dir = out["run_dir"].as_str().unwrap();
+    assert!(
+        Path::new(dir).is_absolute() && dir.ends_with(RUN_DIR),
+        "{out}"
+    );
+    let rows = list_rows(&root);
+    let stored: Vec<(String, String, String)> = rows
+        .iter()
+        .map(|row| {
+            (
+                list_text(row, "id"),
+                list_text(row, "command"),
+                list_text(row, "source"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        stored,
+        [
+            ("c1".into(), LINT.into(), "gate".into()),
+            ("c2".into(), "make check".into(), "gate".into()),
+            ("c3".into(), "make check-one".into(), "accept:1:0".into()),
+        ],
+        "the stored commands are written unchanged, in list order"
+    );
+    assert_eq!(list_text(&rows[0], "tier"), "cheap");
+    assert_eq!(rows[0]["timeout_s"].as_integer(), Some(900));
+    assert_eq!(rows[0]["build_lock"].as_bool(), Some(true));
+    assert_eq!(script(&root, "c1.sh"), format!("{LINT}\n"));
+    assert_eq!(script(&root, "c2.sh"), "make check\n");
+    assert_eq!(script(&root, "c3.sh"), "make check-one\n");
+    assert!(!root.join(RUN_DIR).join("c1.fix.sh").exists());
+    assert!(rows.iter().all(|row| row.get("fix").is_none()));
+}
+
+#[test]
+fn run_dir_timeout_s_sets_the_default_budget() {
+    let (_dir, root) = sandbox();
+    run_dir_store(&root, &["make check"]);
+
+    run_dir_out(&root, &["--timeout-s", "60"]);
+
+    assert_eq!(list_rows(&root)[0]["timeout_s"].as_integer(), Some(60));
+}
+
+#[test]
+fn run_dir_report_path_is_absolute_under_the_directory() {
+    let (_dir, root) = sandbox();
+    run_dir_store(&root, &["cd web && vitest run"]);
+
+    run_dir_out(&root, &[]);
+
+    let rows = list_rows(&root);
+    let report = rows[0]["report"].as_table().expect("a report table");
+    let path = report["path"].as_str().unwrap();
+    assert!(Path::new(path).is_absolute(), "{path}");
+    assert!(path.ends_with(&format!("{RUN_DIR}/c1.report")), "{path}");
+    assert_eq!(report["format"].as_str(), Some("vitest-json"));
+    assert_eq!(list_text(&rows[0], "runner"), "vitest");
+    assert_eq!(list_text(&rows[0], "command"), "cd web && vitest run");
+    let text = script(&root, "c1.sh");
+    assert!(
+        text.starts_with("cd web && vitest run ") && text.contains(&format!("'{path}'")),
+        "the report argument names the absolute path, quoted: {text}"
+    );
+}
+
+#[test]
+fn run_dir_refuses_a_directory_outside_the_repository_or_already_used() {
+    let (_dir, root) = sandbox();
+    run_dir_store(&root, &["make check"]);
+    let outside = cli(&root)
+        .args(["--error-format", "json"])
+        .args(["plan", "emit", "gate-list", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--run-dir", "../elsewhere"])
+        .assert()
+        .failure();
+    let err = parse_json_error_envelope(&String::from_utf8_lossy(&outside.get_output().stderr));
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    assert!(!root.parent().unwrap().join("elsewhere").exists());
+
+    run_dir_out(&root, &[]);
+    let again = emit_run_dir(&root, &[]).failure();
+    let err = parse_json_error_envelope(&String::from_utf8_lossy(&again.get_output().stderr));
+    assert!(
+        err["message"].as_str().unwrap().contains("already holds"),
+        "{err}"
+    );
+}
+
+#[test]
+fn run_dir_run_all_a_fail_fast_nextest_gate_runs_everything() {
+    let (_dir, root) = sandbox();
+    let profile = "cargo nextest run --manifest-path x/Cargo.toml --profile ci";
+    let whole = "cargo nextest run --manifest-path y/Cargo.toml --no-fail-fast";
+    run_dir_store(&root, &[SUITE, profile, whole]);
+
+    let out = run_dir_out(&root, &[]);
+
+    assert_eq!(script(&root, "c1.sh"), format!("{SUITE} --no-fail-fast\n"));
+    assert_eq!(
+        script(&root, "c2.sh"),
+        format!("{profile} --no-fail-fast\n")
+    );
+    assert_eq!(script(&root, "c3.sh"), format!("{whole}\n"));
+    let printed: Vec<&str> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["command"].as_str())
+        .collect();
+    assert_eq!(
+        printed[..3],
+        [SUITE, profile, whole],
+        "the printed command never changes"
+    );
+    assert_eq!(list_text(&list_rows(&root)[0], "command"), SUITE);
+}
+
+#[test]
+fn run_dir_run_all_a_wrapped_gate_changes_only_through_extra_args() {
+    let (_dir, root) = sandbox();
+    run_dir_store(&root, &[SUITE]);
+    seed_gates_config(
+        &root,
+        "[[gate]]\nmatch = '^cargo nextest run'\nrunner = \"nextest\"\nextra_args = \"{args}\"\n",
+    );
+
+    run_dir_out(&root, &[]);
+
+    assert_eq!(script(&root, "c1.sh"), format!("{SUITE} --no-fail-fast\n"));
+    assert_eq!(list_text(&list_rows(&root)[0], "runner"), "nextest");
+}
+
+#[test]
+fn run_dir_run_all_a_wrapped_gate_with_no_extra_args_runs_as_stored() {
+    let (_dir, root) = sandbox();
+    run_dir_store(&root, &[SUITE]);
+    seed_gates_config(
+        &root,
+        "[[gate]]\nmatch = '^cargo nextest run'\nrunner = \"nextest\"\n",
+    );
+
+    run_dir_out(&root, &[]);
+
+    assert_eq!(script(&root, "c1.sh"), format!("{SUITE}\n"));
+}
+
+#[test]
+fn run_dir_narrow_writes_the_fix_rounds_list_with_filled_commands() {
+    let (_dir, root) = sandbox();
+    narrow_store(
+        &root,
+        &[
+            (LINT, None),
+            (BY_IDS, Some("cargo nextest run --exact {ids}")),
+        ],
+        one_row(),
+        vec![],
+        vec![],
+    );
+    seed_gate_runs(
+        &root,
+        vec![gate_run(
+            0,
+            1,
+            false,
+            &[(LINT, "fail", &[]), (BY_IDS, "fail", &["a::b"])],
+        )],
+    );
+
+    let out = run_dir_out(&root, &["--narrow", "0"]);
+
+    assert_eq!(out["scope"], json!("narrow"), "{out}");
+    let rows = list_rows(&root);
+    let stored: Vec<(String, String)> = rows
+        .iter()
+        .map(|row| (list_text(row, "command"), list_text(row, "tier")))
+        .collect();
+    assert_eq!(
+        stored,
+        [
+            (LINT.to_string(), "cheap".to_string()),
+            (
+                "cargo nextest run --exact 'a::b'".to_string(),
+                "suite".to_string()
+            ),
+        ],
+        "{out}"
+    );
+    assert_eq!(list_text(&rows[1], "runner"), "nextest");
+    assert_eq!(
+        out["commands"][1]["command"],
+        json!("cargo nextest run --exact 'a::b'")
+    );
+    assert_eq!(out["commands"][1]["id"], json!("c2"));
+}
+
+/// A milestone whose `LINT` gate is marked external, so the list holds it.
+fn held_store(root: &Path) {
+    let doc = gate_store_with(&[SUITE, LINT], json!({ "external_gates": [LINT] }));
+    seed_tasks(root, &doc);
+}
+
+#[test]
+fn run_dir_held_rows_are_never_written_with_the_commands() {
+    let (_dir, root) = sandbox();
+    held_store(&root);
+
+    let out = run_dir_out(&root, &[]);
+
+    let commands: Vec<String> = list_rows(&root)
+        .iter()
+        .map(|row| list_text(row, "command"))
+        .collect();
+    assert_eq!(commands, [SUITE, "make check-one"], "{out}");
+    assert_eq!(out["held"][0]["command"], json!(LINT), "{out}");
+    assert!(out["held"][0].get("id").is_none(), "{out}");
+}
+
+#[test]
+fn run_dir_held_writes_the_held_rows_instead() {
+    let (_dir, root) = sandbox();
+    held_store(&root);
+
+    let out = run_dir_out(&root, &["--held", "--hold", "make check-one"]);
+
+    let commands: Vec<String> = list_rows(&root)
+        .iter()
+        .map(|row| list_text(row, "command"))
+        .collect();
+    assert_eq!(commands, [LINT, "make check-one"], "{out}");
+    assert_eq!(
+        without_facts(&out["commands"]),
+        json!([{ "command": SUITE, "source": "gate" }])
+    );
+    assert_eq!(out["held"][1]["id"], json!("c2"), "{out}");
+}
+
+#[test]
+fn run_dir_held_hold_moves_a_listed_command_and_refuses_any_other() {
+    let (_dir, root) = sandbox();
+    held_store(&root);
+
+    let out = run_dir_out(&root, &["--hold", "make check-one"]);
+
+    let commands: Vec<String> = list_rows(&root)
+        .iter()
+        .map(|row| list_text(row, "command"))
+        .collect();
+    assert_eq!(commands, [SUITE], "{out}");
+    assert_eq!(out["held"][1]["command"], json!("make check-one"), "{out}");
+
+    fs::remove_dir_all(root.join(RUN_DIR)).unwrap();
+    let refused = emit_run_dir(&root, &["--hold", "make check-one "]).failure();
+    let err = parse_json_error_envelope(&String::from_utf8_lossy(&refused.get_output().stderr));
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    assert!(!root.join(RUN_DIR).join("list.toml").exists());
+}
+
+/// Round 0 failed `SUITE` on one id, `LINT` whole with `base = "skip"`, and
+/// row 1's forward check; `make check` timed out.
+fn base_fixture(root: &Path, cleanup: Option<&str>) {
+    let mut meta =
+        json!({ "gate_reruns": [{ "gate": SUITE, "rerun": "cargo nextest run --exact {ids}" }] });
+    if let Some(cleanup) = cleanup {
+        meta["base_cleanup"] = json!(cleanup);
+    }
+    let doc = gate_store_with(&[SUITE, LINT, "make check"], meta);
+    seed_tasks(root, &doc);
+    let mut run = gate_run(
+        0,
+        1,
+        false,
+        &[
+            (SUITE, "fail", &["a::b"]),
+            (LINT, "fail", &[]),
+            ("make check", "timeout", &[]),
+            ("make check-one", "fail", &[]),
+        ],
+    );
+    run["commands"].as_array_mut().unwrap()[1]
+        .as_table_mut()
+        .unwrap()
+        .insert("base".into(), "skip".into());
+    seed_gate_runs(root, vec![run]);
+}
+
+fn base_rows(root: &Path) -> Vec<(String, bool, String)> {
+    list_rows(root)
+        .iter()
+        .map(|row| {
+            (
+                list_text(row, "command"),
+                row.get("skip")
+                    .and_then(toml::Value::as_bool)
+                    .unwrap_or(false),
+                list_text(row, "source"),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn run_dir_base_holds_each_failing_commands_place_and_runs_the_cleanup_last() {
+    let (_dir, root) = sandbox();
+    base_fixture(&root, Some("rm -rf web/dist"));
+
+    let out = run_dir_out(&root, &["--narrow", "0", "--base"]);
+
+    assert_eq!(
+        base_rows(&root),
+        [
+            (
+                "cargo nextest run --exact 'a::b'".to_string(),
+                false,
+                "gate".to_string()
+            ),
+            (LINT.to_string(), true, "gate".to_string()),
+            ("make check-one".to_string(), true, "accept:1:0".to_string()),
+            (
+                "rm -rf web/dist".to_string(),
+                false,
+                "base-cleanup".to_string()
+            ),
+        ],
+        "one entry per failing command in run order, the timed-out one left out: {out}"
+    );
+    let rows = list_rows(&root);
+    assert_eq!(list_text(&rows[3], "tier"), "cleanup");
+    assert!(
+        rows[0].get("tier").is_none(),
+        "every base entry runs: {out}"
+    );
+    assert!(root.join(RUN_DIR).join("c1.sh").exists());
+    assert!(!root.join(RUN_DIR).join("c2.sh").exists());
+    assert_eq!(script(&root, "c4.sh"), "rm -rf web/dist\n");
+    assert_eq!(out["base"], json!(true), "{out}");
+}
+
+#[test]
+fn run_dir_base_skips_a_held_command_and_writes_no_cleanup_without_one() {
+    let (_dir, root) = sandbox();
+    base_fixture(&root, None);
+
+    run_dir_out(
+        &root,
+        &[
+            "--narrow",
+            "0",
+            "--base",
+            "--hold",
+            "cargo nextest run --exact 'a::b'",
+        ],
+    );
+
+    let rows = base_rows(&root);
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert_eq!(rows[0], (SUITE.to_string(), true, "gate".to_string()));
 }

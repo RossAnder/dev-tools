@@ -44,9 +44,12 @@ tomlctl plan probes --slug <slug> --record <capture> --gates --milestone <id>
 Record with the same `--premises`, `--gates`, `--milestone` and `--task` the script was emitted with: the scope
 decides which controls the capture must cover.
 
-tomlctl never runs a stored command: `Bash(tomlctl *)` is pre-approved, so a verb executing stored
-strings would widen that approval to arbitrary commands. The caller runs the script, and the commands
-in it are repo code run with the caller's rights.
+`plan probes` executes nothing: the caller runs the script, and the commands in it are repo code run
+with the caller's rights. Where tomlctl does run a stored command, it runs only a script file it wrote
+into the run directory a gate call is given, from the approved plan's stored checks and the `files`,
+`fix`, `rerun` and `extra_args` forms of the project's `.claude/gates.toml`, read as last committed by
+a milestone that changes it. The approved plan is the boundary, so the `Bash(tomlctl *)` allow rule
+covers running a gate's scripts ([gate.md](gate.md#what-tomlctl-executes)).
 
 Every script opens with `head<TAB><sha>` and changes to the repo root, so stored commands are
 repo-root-relative. Each command reaches the script as one single-quoted word, and a NUL in one

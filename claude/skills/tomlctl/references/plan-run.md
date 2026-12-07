@@ -35,6 +35,13 @@ make the block malformed: that check is left out, the rest of the block is recor
 `problem` names it. None of these fails the command, and each row's `problem` is also stored on its
 attempt. A second call over unchanged notes writes the same store.
 
+An attempt's `checks` come from the `result.json` that [`plan task-check`](plan-task-check.md) left
+under `.implement-v2-runs/<slug>/checks/task-<n>/` when it exists and holds a `checks` array, one
+check per entry with its `command`: an `outcome` of `pass`, `fixed` or `flaky` reads as `pass`,
+`fail` or `timeout` as `fail`, and `noise`, `not_run` or any other as `not-run`. Every other key of
+the attempt still comes from the note, missing or not. A task with no such file, or one that resolves
+outside `.implement-v2-runs/`, keeps the note's checks.
+
 ```bash
 tomlctl plan run notes --slug <slug> --milestone <id>
 ```
@@ -63,7 +70,7 @@ splits on `rows`:
 ## `plan run gate`
 
 Records one run of a milestone's gate as a `[[gate_round]]` keyed on (`milestone`, `round`, `seq`), from one row per command; it runs nothing and writes only that array and files under `.claude/flows/<slug>/gates/`.
-`at` is the time of the call; the round's `outcome` is `pass` when every command is `pass` or `flaky`, `timeout` when every other one timed out, and `fail` otherwise; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit).
+`at` is the time of the call; the round's `outcome` is `pass` when every command is `pass`, `flaky` or a `not_run` proof, `timeout` when every other one timed out, and `fail` otherwise; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit). A `--blocks` file the list runner left in its run directory also records each command's tier, its proofs and its `base` mark; see [Run directories](#run-directories).
 
 For a row whose outcome is not `pass`, the verb drops the pass lines of its `log` (nextest's `PASS [`, libtest's `test <name> ... ok`), then keeps the last 200, cut to the last 64 KiB, as `.claude/flows/<slug>/gates/<milestone>-r<round>-s<seq>-c<n>.log`, `n` being the command's 1-based position in the round after the merge, and stores that repo-relative path as `log`; a `pass` row, or one with no `log`, stores `""`.
 A relative `log` resolves against the current directory. The verb reads a log only when its real path lies under the OS temp directory, where the verification agent's `mktemp -d` puts it, or under `.implement-v2-runs/` at the repository root, where implement-v2 points a gate run's `run_dir`, since the kept tail is committed with the flow's stores; a log outside both, or one that cannot be read, stores `""` and is listed in `unread`, and never fails the record.
@@ -81,7 +88,7 @@ tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --accept --json
 |---|---|---|---|
 | `--milestone` | id | The milestone whose gate ran. | required |
 | `--round` | integer | `0` for the milestone's first gate run, the fix round's number after that. | required |
-| `--ndjson` | source | One row per command, `-` for stdin or a file path (a leading `@` is accepted, and a `.toml` path is a [record file](write.md)). `command` and `outcome` (`pass`, `flaky`, `fail`, `timeout`) are required; an absent or `null` `exit` is omitted from the store; `duration_s` (whole seconds, a fraction rounded), `summary`, `failed_ids` and `log` default to empty. An unknown key or outcome, a blank `command` or a command named twice refuses the batch before any write, naming the line. | one of `--ndjson` and `--blocks` |
+| `--ndjson` | source | One row per command, `-` for stdin or a file path (a leading `@` is accepted, and a `.toml` path is a [record file](write.md)). `command` and `outcome` (`pass`, `flaky`, `fail`, `timeout`; `not_run` is refused, since only a proof is recorded so) are required; an absent or `null` `exit` is omitted from the store; `duration_s` (whole seconds, a fraction rounded), `summary`, `failed_ids` and `log` default to empty. An unknown key or outcome, a blank `command` or a command named twice refuses the batch before any write, naming the line. | one of `--ndjson` and `--blocks` |
 | `--blocks` | source | The `verification` agent's returned text as it was returned, `-` for stdin or a file path; excludes `--ndjson`. Each pass line and each block becomes one of the rows `--ndjson` takes, with the same refusals; see [Reading the verification agent's text](#reading-the-verification-agents-text). | one of `--ndjson` and `--blocks` |
 | `--rerun` | flag | Merge into the round's latest run, replacing the commands named by `command`, appending new ones and keeping the rest; refused with `kind=validation` when the round has no run, or when `--narrow` is given and that run is full or omitted and it is narrow. Without it the call records a new run, `seq` one past the round's highest, so a later gate run never overwrites an earlier one. | off |
 | `--narrow` | flag | Record a fix round's narrow run, stored with `scope = "narrow"`; see [Narrow runs](#narrow-runs). Excludes `--base` and `--accept`. | off: a full run, which stores no `scope` |
@@ -89,7 +96,18 @@ tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --accept --json
 | `--accept` | flag | Record the user's settling of the round's latest run as a `[[gate_accept]]` instead of a run; takes `--json` and excludes `--ndjson`, `--blocks`, `--rerun` and `--base`. See [Gate acceptances](#gate-acceptances). | off |
 | `--json` | source | The acceptance payload, `-` for stdin or a file path (a leading `@` is accepted, and a `.toml` path is a [record file](write.md)). Only with `--accept`, which refuses a call without it. | none |
 
-Prints `{"ok":true,"milestone":"A","round":0,"scope":"full","outcome":"fail","gate_passed":false,"commands":[{"command":"cargo test","outcome":"fail","log":".claude/flows/<slug>/gates/A-r0-s1-c1.log"}],"unread":[]}`: `scope` is `full` or `narrow`, `outcome` the recorded run's, `gate_passed` whether the milestone's gate now stands passed, `commands` the round's stored commands after the merge, `unread` the commands of this call whose log was not read; `--lines` splits on `commands`.
+Prints `{"ok":true,"milestone":"A","round":0,"scope":"full","outcome":"fail","gate_passed":false,"commands":[{"command":"cargo test","outcome":"fail","log":".claude/flows/<slug>/gates/A-r0-s1-c1.log"}],"unread":[]}`: `scope` is `full` or `narrow`, `outcome` the recorded run's, `gate_passed` whether the milestone's gate now stands passed, `commands` the round's stored commands after the merge, `unread` the commands of this call whose log was not read; `--lines` splits on `commands`. A command entry adds `source` and `summary` for a proof's row and `base` when it is marked, and the object adds `"pre_gate":true` when the run is marked so; none of these keys is printed otherwise.
+
+### Run directories
+
+When `--blocks` names a file, not `-`, whose directory holds a `list.toml` and at least one `<id>.log.passed`, which only [`gate run-list`](gate.md) leaves, the record reads that directory too. A directory without either, `--ndjson`, stdin and `--base` record as above and write none of the keys below.
+
+- **Tier.** Each command of the call that `list.toml` lists stores its `tier` (`task`, `cheap` or `suite`; `suite` when the entry names none).
+- **Proofs.** A full run, not `--narrow`, evaluates each proof [`plan emit gate-list`](plan-engine.md#plan-emit) prints for the milestone against `<id>.log.passed` and `<id>.log.ids` of its covering gate's entry, as the list runner leaves them after its last attempt, so a test that failed and then passed on the narrow rerun or the transient retry is a passed id. A proof is `pass` when at least one passed id matches its pattern and no failed id does; otherwise `fail`, with the summary `no passed test matches <pattern>`, or `<n> failed tests match <pattern>` with those ids as `failed_ids`. A proof whose gate is not in the call, timed out, or left no `.log.passed` is `not_run`. Each proof is a command row of its own: `command` the accept check as the spec stores it, `source = "accept:<task>:<n>"`, no `log`. A failed proof fails the round as any failed accept check does and is answered the same way; a `not_run` one does not. Under `--rerun`, a proof whose gate the call does not name keeps the row the run holds.
+- **`pre_gate`.** The round stores `pre_gate = true` when at least one command is `fail` or `timeout` and every such command has tier `task` or `cheap`. A proof's row carries no tier, so a round whose failures include a proof, or are only proofs, is never `pre_gate`. It is recomputed after every merge.
+- **`base = "skip"`.** A `fail` command of the call stores `base = "skip"` when its log names at least one repo path at a line and every such path, resolved against the command's scope (its `cd` or `--cwd` directory, else the nearest directory holding a `[workspace]` `Cargo.toml` from its `--manifest-path` up, else that manifest's directory, else the repository root), exists in the working tree and is absent at `HEAD` (`git cat-file -e HEAD:<path>` fails). A failure whose log names no path keeps its base rerun. The record only marks the command; the run directory writer's `--base` list reads the mark.
+
+A store holding any of these keys, or a `not_run` row, is stamped `9`.
 
 ### Narrow runs
 

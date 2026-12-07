@@ -2399,17 +2399,10 @@ const PERSIST_RETRY: std::time::Duration = std::time::Duration::from_millis(50);
 /// `ERROR_LOCK_VIOLATION` (33) with no `ErrorKind` of their own, so those two
 /// are matched on the raw code.
 fn is_transient_rename_error(err: &std::io::Error) -> bool {
-    if matches!(
+    matches!(
         err.kind(),
         std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::Interrupted
-    ) {
-        return true;
-    }
-    #[cfg(windows)]
-    if matches!(err.raw_os_error(), Some(32 | 33)) {
-        return true;
-    }
-    false
+    ) || (cfg!(windows) && matches!(err.raw_os_error(), Some(32 | 33)))
 }
 
 /// Atomic-replace pattern: write `bytes` to a staged file in the same

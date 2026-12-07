@@ -1,7 +1,8 @@
 //! `plan emit`: what the execution engine passes on, computed from the stores
 //! rather than assembled by hand from row reads. Each leaf prints one JSON
-//! object and writes nothing. As in `plan probes`, no stored command is run: an
-//! `after:` premise's check is printed for the orchestrator to read.
+//! object and writes nothing, save `gate-list --run-dir`, which writes the
+//! scripts `gate run-list` executes. As in `plan probes`, no stored command is
+//! run: an `after:` premise's check is printed for the orchestrator to read.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -12,7 +13,11 @@ use serde_json::{Value as JsonValue, json};
 use sha2::{Digest, Sha256};
 
 use super::claims;
-use super::gate::list::{GateSets, gate_sets, narrow_list, split_carried, whitespace_round};
+use super::gate::list::{
+    GateSets, add_pending, base_list, gate_sets, gate_sets_with, milestone_config, narrow_list,
+    narrow_run_entry, split_carried, whitespace_round,
+};
+use super::gate::run_dir::{self, RunEntry};
 use super::schema::{CheckResult, PlanStore, RunState};
 use super::store;
 use crate::cli::{
@@ -20,6 +25,7 @@ use crate::cli::{
     PlanEmitReproduceUnitsArgs, ReadIntegrityArgs,
 };
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gates_config::GatesConfig;
 use crate::integrity::hex_lower;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
@@ -243,50 +249,171 @@ fn handover_holds(plan: Option<&PlanStore>) -> BTreeMap<u32, String> {
 /// its rows by row id and entry. A gate named in the milestone's
 /// `external_gates`, or a gate-owned accept check whose `effect` is
 /// `external`, goes to `held` instead of `commands`, with the `source` it
-/// would have had there; `held` is printed only when it is not empty. Per-command
-/// options are the orchestrator's to add. A milestone with `base_links`,
+/// would have had there; `held` is printed only when it is not empty. Each
+/// command carries its runner facts, `commands` run task, cheap, then suite,
+/// and a check a suite gate proves is printed under `proofs` instead. A
+/// milestone whose row holds the gates config reads it at `HEAD` and prints
+/// `gates_config = "head"`. A milestone with `base_links`,
 /// `base_copies`, `base_overlays` or `base_cleanup` gets a `base` object
 /// holding the links and copies, and the overlays and cleanup when set. A milestone with
 /// `ui_states` also gets a `visual` object holding its look entries, which
 /// are judged rather than run and so never enter `commands` or `skipped`.
 /// With `--after-round`, a whitespace-only change since that round moves the
 /// commands it passed to `carried`. With `--narrow`, the list is the fix
-/// round's narrow list instead, and only it and `scope` are printed.
+/// round's narrow list instead, and only it and `scope` are printed. With
+/// `--run-dir`, the commands, or with `--held` the held rows, or with `--base`
+/// the base rerun's list, are also written there, each printed with its `id`.
 fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     let PlanEmitGateListArgs {
         target,
         milestone,
         after_round,
         narrow,
+        run_dir,
+        timeout_s,
+        hold,
+        held: write_held,
+        base,
         integrity,
     } = args;
     let tasks = load_milestone_store(&target.slug, &milestone, integrity.verify_integrity)?;
     let milestone_spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
     let root = repo_or_cwd_root()?;
+    let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
+    let requests = plan
+        .as_ref()
+        .map_or(&[][..], |plan| plan.requests.as_slice());
+    let config = milestone_config(&tasks, requests, &milestone, &root)?;
+    let writer = run_dir.map(|dir| RunDirCall {
+        dir,
+        config: &config.config,
+        timeout_s: timeout_s.unwrap_or(run_dir::DEFAULT_TIMEOUT_S),
+        root: &root,
+    });
     if let Some(round) = narrow {
-        let plan = optional_plan(&target.slug, integrity.verify_integrity)?.unwrap_or_default();
-        let commands = narrow_list(&plan, &tasks, &milestone, round, &root)?;
-        return print_json_line(&json!({ "commands": commands, "scope": "narrow" }));
+        let plan = plan.unwrap_or_default();
+        let mut commands = narrow_list(&plan, &tasks, &milestone, round, &root)?;
+        let Some(writer) = writer else {
+            return print_json_line(&json!({ "commands": commands, "scope": "narrow" }));
+        };
+        refuse_unlisted_holds(&hold, &commands)?;
+        let full = gate_sets(&tasks, &milestone, &root)?;
+        if base {
+            let mut held: BTreeSet<String> = full
+                .held
+                .iter()
+                .filter_map(|entry| entry["command"].as_str().map(str::to_string))
+                .collect();
+            held.extend(hold);
+            let entries = base_list(
+                &plan,
+                &tasks,
+                &milestone,
+                round,
+                &root,
+                &held,
+                &config.config,
+            )?;
+            let (dir, ids) = writer.write(&entries)?;
+            let printed: Vec<JsonValue> = entries
+                .iter()
+                .zip(&ids)
+                .map(|(entry, id)| {
+                    let mut row =
+                        json!({ "id": id, "command": entry.command, "source": entry.source });
+                    if entry.skip {
+                        row["skip"] = json!(true);
+                    }
+                    if let Some(tier) = &entry.tier {
+                        row["tier"] = json!(tier);
+                    }
+                    row
+                })
+                .collect();
+            return print_json_line(&json!({
+                "commands": printed,
+                "scope": "narrow",
+                "base": true,
+                "run_dir": dir,
+            }));
+        }
+        let held_full: Vec<&str> = full
+            .held
+            .iter()
+            .filter_map(|entry| entry["command"].as_str())
+            .collect();
+        let (mut held, listed): (Vec<JsonValue>, Vec<JsonValue>) =
+            commands.into_iter().partition(|entry| {
+                entry["narrows"]
+                    .as_str()
+                    .is_some_and(|full| held_full.contains(&full))
+                    || entry["command"]
+                        .as_str()
+                        .is_some_and(|command| hold.iter().any(|held| held == command))
+            });
+        commands = listed;
+        let known: Vec<JsonValue> = full.commands.iter().chain(&full.held).cloned().collect();
+        let written = if write_held { &mut held } else { &mut commands };
+        let entries: Vec<RunEntry> = written
+            .iter()
+            .map(|entry| narrow_run_entry(entry, &known, &config.config))
+            .collect();
+        let (dir, ids) = writer.write(&entries)?;
+        stamp_ids(written, &ids);
+        let mut out = json!({ "commands": commands, "scope": "narrow", "run_dir": dir });
+        if !held.is_empty() {
+            out["held"] = json!(held);
+        }
+        return print_json_line(&out);
     }
+    let mut sets = gate_sets_with(&tasks, &milestone, &root, &config)?;
+    add_pending(
+        &mut sets,
+        &tasks,
+        &milestone,
+        &target.slug,
+        &root,
+        &config.config,
+    );
     let GateSets {
         mut commands,
-        held,
+        mut held,
         skipped,
         looks,
-    } = gate_sets(&tasks, &milestone, &root)?;
+        proofs,
+        config_at_head,
+    } = sets;
     let mut carried: Option<Vec<JsonValue>> = None;
-    if let Some(round) = after_round {
-        let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
-        if let Some(run) = plan
+    if let Some(round) = after_round
+        && let Some(run) = plan
             .as_ref()
             .and_then(|plan| whitespace_round(plan, &tasks, &milestone, round, &root))
-        {
-            let (pass, owed) = split_carried(commands, run);
-            commands = owed;
-            carried = Some(pass);
-        }
+    {
+        let (pass, owed) = split_carried(commands, run);
+        commands = owed;
+        carried = Some(pass);
+    }
+    let mut written_to: Option<String> = None;
+    if let Some(writer) = writer {
+        refuse_unlisted_holds(&hold, &commands)?;
+        let (moved, kept): (Vec<JsonValue>, Vec<JsonValue>) =
+            commands.into_iter().partition(|entry| {
+                entry["command"]
+                    .as_str()
+                    .is_some_and(|command| hold.iter().any(|held| held == command))
+            });
+        commands = kept;
+        held.extend(moved);
+        let written = if write_held { &mut held } else { &mut commands };
+        let entries: Vec<RunEntry> = written.iter().map(RunEntry::from_list).collect();
+        let (dir, ids) = writer.write(&entries)?;
+        stamp_ids(written, &ids);
+        written_to = Some(dir);
     }
     let mut out = json!({ "commands": commands, "skipped": skipped });
+    if let Some(dir) = written_to {
+        out["run_dir"] = json!(dir);
+    }
     if after_round.is_some() {
         if let Some(carried) = &carried {
             out["carried"] = json!(carried);
@@ -295,6 +422,12 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     }
     if !held.is_empty() {
         out["held"] = json!(held);
+    }
+    if !proofs.is_empty() {
+        out["proofs"] = json!(proofs);
+    }
+    if config_at_head {
+        out["gates_config"] = json!("head");
     }
     if let Some(spec) = milestone_spec.filter(|spec| {
         !spec.base_links.is_empty()
@@ -319,6 +452,52 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         });
     }
     print_json_line(&out)
+}
+
+/// Where and how `plan emit gate-list --run-dir` writes its directory.
+struct RunDirCall<'a> {
+    dir: std::path::PathBuf,
+    config: &'a GatesConfig,
+    timeout_s: u64,
+    root: &'a Path,
+}
+
+impl RunDirCall<'_> {
+    /// Writes `entries` and returns the directory, absolute with `/`, and
+    /// each entry's id.
+    fn write(&self, entries: &[RunEntry]) -> Result<(String, Vec<String>)> {
+        let dir = run_dir::prepare(self.root, &self.dir)?;
+        let ids = run_dir::write(
+            &dir,
+            entries,
+            self.config,
+            &self.config.transient_patterns,
+            self.timeout_s,
+        )?;
+        Ok((dir.to_string_lossy().replace('\\', "/"), ids))
+    }
+}
+
+/// Refuses a `--hold` that is not, byte for byte, one of `listed`'s commands.
+fn refuse_unlisted_holds(hold: &[String], listed: &[JsonValue]) -> Result<()> {
+    for command in hold {
+        if !listed
+            .iter()
+            .any(|entry| entry["command"].as_str() == Some(command.as_str()))
+        {
+            return Err(refuse(format!(
+                "`--hold {command}` names no listed command: give one exactly as the list \
+                 prints it"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn stamp_ids(entries: &mut [JsonValue], ids: &[String]) {
+    for (entry, id) in entries.iter_mut().zip(ids) {
+        entry["id"] = json!(id);
+    }
 }
 
 /// Every command the milestone's gate list names, `commands` then `held`.

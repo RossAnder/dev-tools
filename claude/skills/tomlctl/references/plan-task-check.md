@@ -1,0 +1,87 @@
+# tomlctl — plan task-check reference
+
+`tomlctl plan task-check`, the one call a v2 worker makes to check its own task: it builds the task's
+check list, runs it through the list runner [`gate run-list`](gate.md#gate-run-list) uses, classes
+noise, and records the outcomes in the flow's run directory. The other `plan` verbs are
+[plan.md](plan.md); the gates config it reads is [gates-config.md](gates-config.md).
+
+## Contents
+
+- [`plan task-check`](#plan-task-check)
+- [The list](#the-list)
+- [Outcomes and exit](#outcomes-and-exit)
+- [`result.json`](#resultjson)
+
+## `plan task-check`
+
+```bash
+tomlctl plan task-check --slug <slug> --task <id>
+tomlctl plan task-check --slug <slug> --task <id> --list
+tomlctl plan task-check --slug <slug> --task <id> --lock-wait-s <seconds> --budget-s <seconds>
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--task` | id | The task whose checks run. An id no row carries is `kind=not_found`. | required |
+| `--list` | — | Print `{task, checks}`, each check's `id`, `kind`, `accept`, `command`, `build_lock` and any `fix`, and run nothing. | off |
+| `--lock-wait-s` | integer | Seconds a check may wait for the build lock before it is `not_run` with reason `lock`. | `240` |
+| `--budget-s` | integer | Seconds from the call's start past which no check runs; one still running is stopped and recorded `not_run` with reason `budget`. | `570` |
+| `--shell` | path | The shell every check runs under. | as `gate run-list` finds it |
+
+The defaults return inside a 600 second tool timeout. The verb carries the read bundle and writes no
+flow store, so a worker may call it. It clears and rewrites
+`.implement-v2-runs/<slug>/checks/task-<id>/`, a run directory as
+[`plan emit gate-list --run-dir`](plan-engine.md#plan-emit-gate-list) writes one, and changes no other
+file save what a fix form changes in the task's own files. Every script runs from the repo root.
+
+## The list
+
+The gates config is the one the milestone's gate list reads, so a task of a milestone that holds
+`.claude/gates.toml` is checked against the file as committed at `HEAD`. Every entry carries tier
+`task`, so no check's failure leaves another `not_run`. In order:
+
+1. The `files` form of each of the milestone's gates whose `[[gate]]` entry has one, over the task's
+   files its `paths` match, a directory entry standing for the files under it git does not ignore.
+   `{files}` takes them all, `{file}` makes one check per file, and a form with neither runs once when
+   any file matches. Kind `format` when the entry has a `fix` form, `lint` when the gate is tier
+   `cheap`, `narrow` otherwise. The `fix` form is filled with those same files, and one with neither
+   placeholder is left off, so a fix form is never given a file the task does not hold. The check
+   takes the build lock when the entry sets `build_lock = true` or the runner module gives the form's
+   own command `parallel_safe = false`.
+2. Each accept check the task owns as `worker`, kind `accept`, taking the build lock when its runner is
+   not `parallel_safe`.
+3. Each accept check of the task the gate list turns into a proof, in its stored narrow form, and each
+   gate-owned accept check of the task it keeps as a command, in its stored form: kind `test`, by entry,
+   taking the build lock when its runner is unknown or not `parallel_safe`.
+
+A task with no check of any kind exits `0` with an empty list.
+
+## Outcomes and exit
+
+Each check's outcome is the list runner's (`pass`, `fixed`, `flaky`, `fail`, `timeout`, `not_run`),
+save that a `fail` is `noise` when its log names repo paths, none of them among the task's files once
+each is resolved against the check's scope (its `cd` or `--cwd` directory, or the workspace root of
+its `--manifest-path`), and it shows no failed test id.
+
+Standard output is one compact object: `task`, `counts` with one key per outcome and `noise`,
+`stopped_after_tier`, `commands` holding each check that did not pass outright (`id`, `kind`,
+`accept`, `outcome`, `reason` when not run, `summary`, at most 10 `failed_ids`, `paths`, `tail`), and
+`run_dir`. The call exits `0` when every check is `pass`, `fixed`, `flaky`, `noise`, or `not_run` with
+reason `lock` or `budget`, and `1` otherwise. A check left `not_run` is picked up by the gate's tier
+before the long run.
+
+## `result.json`
+
+Written to the run directory after the list has run:
+
+```json
+{"task": 7, "digest": "<sha256 over the task's files>", "checks": [
+  {"id": "c1", "kind": "format", "accept": null, "command": "...", "outcome": "pass",
+   "summary": "", "failed_ids": [], "paths": [], "tail": ""}]}
+```
+
+`accept` is the accept entry's index, `null` for a files form; a `not_run` check also carries
+`reason`. `digest` is taken over the files as any fix form left them: a sha256, lowercase hex, over each
+of the task's files in sorted order, its repo-relative path, a NUL, its bytes and a NUL, where a
+directory entry stands for every file under it git does not ignore and a missing file contributes its
+path and a NUL alone. The gate list's pending tier computes the same digest to tell a stale result.

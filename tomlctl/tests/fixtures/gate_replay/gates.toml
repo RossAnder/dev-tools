@@ -1,0 +1,20 @@
+# The fixture's gates config: per-file forms of the format and lint gates,
+# run by small shell scripts, and the wrapped web lint and type check as cheap.
+transient = ["failed to write output.*[Pp]ermission denied"]
+
+[[gate]]
+match = '^cargo fmt --all -- --check$'
+tier = "cheap"
+files = "sh tools/fmt.sh --check {files}"
+fix = "sh tools/fmt.sh --apply {files}"
+paths = ["crates/**/*.rs"]
+
+[[gate]]
+match = '^cargo clippy --workspace'
+tier = "cheap"
+files = "sh tools/lint.sh {files}"
+paths = ["crates/**/*.rs"]
+
+[[gate]]
+match = '^bun run --cwd web (lint|typecheck)$'
+tier = "cheap"

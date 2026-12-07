@@ -337,7 +337,7 @@ downstream flow-command templates can feature-gate at boot without parsing
 
 ```json
 {
-  "version": "0.29.0",
+  "version": "0.30.0",
   "features": ["count_distinct", "raw", "lines", "infer_prefix",
                "dedupe_by", "dedup_id_auto", "find_duplicates_across",
                "fingerprint", "capabilities", "error_format_json",
@@ -421,7 +421,10 @@ downstream flow-command templates can feature-gate at boot without parsing
                "tasks_show_auto_with", "header_fallback",
                "tasks_update_echo", "tasks_update_dry_run",
                "review_same_as_advisory", "review_schedule_constraint",
-               "tasks_show_ref", "capabilities_require", "gate_metadata", "gate_narrow", "gate_reap", "gate_base", "review_apply_digest_refresh", "review_converted_from", "review_apply_picks", "plan_request_writes", "report_tracked_stores", "plan_emit_commit_notes", "plan_next"],
+               "tasks_show_ref", "capabilities_require", "gate_metadata", "gate_narrow", "gate_reap", "gate_base", "review_apply_digest_refresh", "review_converted_from", "review_apply_picks", "plan_request_writes", "report_tracked_stores", "plan_emit_commit_notes", "plan_next",
+               "gates_config", "gate_runner", "gate_extract", "gate_run_list",
+               "gate_base_overlay", "plan_gate_proofs", "plan_task_check",
+               "plan_view_latest_holder", "plan_request_declared_configs"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
@@ -685,3 +688,12 @@ Feature meanings:
 | `report_tracked_stores` | a run report records whether the project tracks its flow stores in git |
 | `plan_emit_commit_notes` | `plan emit` prints the run-note lines a commit body may claim |
 | `plan_next` | `plan next` prints the orchestrator's next step for the flow |
+| `gates_config` | `.claude/gates.toml` maps a wrapped gate command to its runner and declares a gate's tier, named-files and fix forms, rerun template and transient patterns |
+| `gate_runner` | one runner module recognises each test, format and lint command and gives its narrow and rerun forms and its log and report readers |
+| `gate_extract` | `gate extract` reads a gate log's summary, failed and passed ids, and `gate rerun` fills a rerun template with them |
+| `gate_run_list` | `gate run-list` runs a whole gate's run directory in tier order, with transient retries, narrow reruns of failed ids and fix forms |
+| `gate_base_overlay` | `gate base add --overlay` brings ignored files into the base tree, checks every declaration before the worktree exists, and reuses one tree per repository under the cache directory |
+| `plan_gate_proofs` | `plan emit gate-list` proves accept checks from a suite gate's passed ids instead of running them, and orders the list by tier |
+| `plan_task_check` | `plan task-check` runs one task's own checks through the list runner and records what passed |
+| `plan_view_latest_holder` | the worker view shows a task's spec in full through a shared file only when that task is the file's latest earlier holder |
+| `plan_request_declared_configs` | a `plan request` writes item may target a declared project config, such as `.claude/gates.toml`, though a `.sha256` sidecar sits beside it |

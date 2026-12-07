@@ -35,6 +35,8 @@ const BASE_TREE: &str = "base-tree";
 /// The run directory `gate run` makes and `gate reap` reads, absent from the
 /// fixture.
 const GATE_RUN_DIR: &str = "gate-run";
+/// A run directory `gate run-list` runs: one command that passes.
+const GATE_LIST_DIR: &str = "gate-list-run";
 /// A libtest log `gate extract` reads, and the ids file `gate rerun` fills
 /// its template from.
 const GATE_LOG: &str = "gate.log";
@@ -925,6 +927,7 @@ fn cases() -> Vec<Case> {
         )
         .git(),
         write(&["gate", "reap", "--run-dir", GATE_RUN_DIR], "reaped"),
+        write(&["gate", "run-list", "--run-dir", GATE_LIST_DIR], "counts"),
         // `extract` writes its `.ids` and `.passed` files beside the log.
         text(&["gate", "extract", "--log", GATE_LOG]).isolated(),
         text(&[
@@ -1398,6 +1401,19 @@ fn cases() -> Vec<Case> {
         text(&[
             "plan", "view", "--slug", PLAN_SLUG, "--for", "worker", "--task", "1",
         ]),
+        read(
+            &[
+                "plan",
+                "task-check",
+                "--slug",
+                PLAN_SLUG,
+                "--task",
+                "1",
+                "--list",
+            ],
+            One,
+            "checks",
+        ),
         text(&["plan", "probes", "--slug", PLAN_SLUG, "--emit"]),
         write(
             &[
@@ -1880,6 +1896,12 @@ fn fixture() -> Fixture {
     put(&root, GATE_IDS, "a::b\n");
     put(
         &root,
+        &format!("{GATE_LIST_DIR}/list.toml"),
+        "[[command]]\nid = \"c1\"\ncommand = \"true\"\n",
+    );
+    put(&root, &format!("{GATE_LIST_DIR}/c1.sh"), "exit 0\n");
+    put(
+        &root,
         &format!("{BUILTIN}/vocabulary.toml"),
         REVIEW_VOCABULARY,
     );
@@ -2066,7 +2088,9 @@ fn snapshot(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
     // run; each all-digit line is masked, so its line count still compares.
     let pid_line = regex::bytes::Regex::new(r"(?m)^[0-9]+(\r?)$").unwrap();
     for (rel, bytes) in out.iter_mut() {
-        if rel.starts_with(GATE_RUN_DIR) && rel.extension().is_some_and(|ext| ext == "pid") {
+        if (rel.starts_with(GATE_RUN_DIR) || rel.starts_with(GATE_LIST_DIR))
+            && rel.extension().is_some_and(|ext| ext == "pid")
+        {
             *bytes = pid_line.replace_all(bytes, &b"<pid>$1"[..]).into_owned();
         }
     }
@@ -2093,6 +2117,7 @@ const PATH_ARGS: &[&str] = &[
     REVIEW_REPORT,
     BASE_TREE,
     GATE_RUN_DIR,
+    GATE_LIST_DIR,
     GATE_LOG,
     GATE_IDS,
 ];

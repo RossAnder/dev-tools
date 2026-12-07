@@ -1,0 +1,6 @@
+# Appended to gates.toml: the wrapped web test command declared a vitest run.
+
+[[gate]]
+match = '^bun run --cwd web test\b'
+runner = "vitest"
+extra_args = "{args}"

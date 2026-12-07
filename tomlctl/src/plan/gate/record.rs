@@ -12,10 +12,14 @@
 //! them by order, and only the commands' `base_*` fields are written. With
 //! `--accept`, a JSON payload records the user's settling of the round's
 //! latest run as a `[[gate_accept]]`, checked against that run's commands.
+//! A `--blocks` file beside a list runner's `list.toml` and `.log.passed`
+//! files also gives each command its tier and `base` mark, and has a full run
+//! evaluate the gate list's proofs, each recorded as a row of its own.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
@@ -25,12 +29,14 @@ use super::blocks as gate_blocks;
 use super::list;
 use crate::cli::PlanRunGateArgs;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::gate::runner::{self, without_passes};
+use crate::gate::runner::{self, LogFacts, Pattern, parse_log, without_passes};
+use crate::gates_config::GatesConfig;
 use crate::integrity::hex_lower;
 use crate::io::{read_json_value_from_arg, read_ndjson_source, read_text_arg, repo_or_cwd_root};
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 use crate::output::{Rows, print_json_compact, print_rows_compact};
 use crate::plan::emit::load_milestone_store;
+use crate::plan::emit::spec_of;
 use crate::plan::schema::{
     AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
     GateRound, GateScope, PlanStore, TreeEntry,
@@ -99,6 +105,10 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
         ));
     }
     let root = repo_or_cwd_root()?;
+    let run_dir = match blocks.as_deref() {
+        Some(src) if src != "-" && !base => RunDir::load(Path::new(src), &root),
+        _ => None,
+    };
     let rows = match (ndjson, blocks) {
         (_, Some(blocks)) => gate_blocks::parse(
             &read_blocks_source(&blocks)?,
@@ -124,7 +134,29 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
             rows: &rows,
         });
     }
-    let staged = parse_rows(&rows)?;
+    let mut staged = parse_rows(&rows)?;
+    let proofs = match &run_dir {
+        Some(run_dir) => {
+            let gates = list::milestone_config(&tasks, &[], &milestone, &root)?;
+            for row in &mut staged {
+                run_dir.mark(row, &gates.config, &root);
+            }
+            if scope == GateScope::Full {
+                evaluate_proofs(&ProofCall {
+                    tasks: &tasks,
+                    milestone: &milestone,
+                    root: &root,
+                    gates: &gates,
+                    run_dir,
+                    staged: &staged,
+                    rerun,
+                })?
+            } else {
+                Vec::new()
+            }
+        }
+        None => Vec::new(),
+    };
     let files = milestone_files(&tasks, &milestone);
     let gates = store::flow_dir(&plan_path).join(GATES_DIR);
     let relative_gates = format!(".claude/flows/{slug}/{GATES_DIR}");
@@ -177,40 +209,378 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
             }
             gate.commands[position] = command;
         }
+        for proof in proofs {
+            match gate
+                .commands
+                .iter()
+                .position(|c| c.command == proof.command && c.source == proof.source)
+            {
+                Some(position) => gate.commands[position] = proof,
+                None => gate.commands.push(proof),
+            }
+        }
         gate.at = at;
         gate.outcome = round_outcome(&gate.commands);
+        gate.pre_gate = pre_gate(&gate.commands);
         gate.tree = if gate.outcome == GateOutcome::Fail && gate.scope == GateScope::Full {
             tree(&root, &files)
         } else {
             Vec::new()
         };
-        let commands: Vec<JsonValue> = gate
-            .commands
-            .iter()
-            .map(|c| json!({"command": c.command, "outcome": c.outcome.as_str(), "log": c.log}))
-            .collect();
+        let commands: Vec<JsonValue> = gate.commands.iter().map(printed_command).collect();
         let outcome = gate.outcome;
         Ok((
-            outcome,
+            (outcome, gate.pre_gate),
             commands,
             unread,
             list::gate_passed(plan, &milestone),
         ))
     })?;
+    let (outcome, trivial_only) = outcome;
 
-    print_rows_compact(
-        &json!({
-            "ok": true,
-            "milestone": milestone,
-            "round": round,
-            "scope": scope.as_str(),
-            "outcome": outcome.as_str(),
-            "gate_passed": gate_passed,
-            "commands": commands,
-            "unread": unread,
-        }),
-        Rows::Field("commands"),
-    )
+    let mut printed = json!({
+        "ok": true,
+        "milestone": milestone,
+        "round": round,
+        "scope": scope.as_str(),
+        "outcome": outcome.as_str(),
+        "gate_passed": gate_passed,
+        "commands": commands,
+        "unread": unread,
+    });
+    if trivial_only {
+        printed["pre_gate"] = json!(true);
+    }
+    print_rows_compact(&printed, Rows::Field("commands"))
+}
+
+/// A recorded command as the leaf prints it; `source` and `base` only when set.
+fn printed_command(c: &GateCommand) -> JsonValue {
+    let mut printed = json!({"command": c.command, "outcome": c.outcome.as_str(), "log": c.log});
+    if !c.source.is_empty() {
+        printed["source"] = json!(c.source);
+        printed["summary"] = json!(c.summary);
+    }
+    if !c.base.is_empty() {
+        printed["base"] = json!(c.base);
+    }
+    printed
+}
+
+const TIER_TASK: &str = "task";
+const TIER_CHEAP: &str = "cheap";
+const BASE_SKIP: &str = "skip";
+
+/// At least one command failed or timed out, and every such command carries
+/// tier `task` or `cheap`; a proof's row carries no tier, so never qualifies.
+fn pre_gate(commands: &[GateCommand]) -> bool {
+    let mut failing = commands
+        .iter()
+        .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
+        .peekable();
+    failing.peek().is_some() && failing.all(|c| c.tier == TIER_TASK || c.tier == TIER_CHEAP)
+}
+
+/// One `[[command]]` of a list runner's `list.toml`.
+struct ListEntry {
+    id: String,
+    command: String,
+    tier: String,
+    runner: Option<String>,
+}
+
+/// The run directory a `--blocks` file sits in, when it holds a `list.toml`
+/// and at least one `.log.passed` file, which only the list runner writes.
+struct RunDir {
+    dir: PathBuf,
+    entries: Vec<ListEntry>,
+}
+
+impl RunDir {
+    /// None for a directory a list runner did not leave, or a `list.toml`
+    /// that does not parse: such a run records as one with no list.
+    fn load(blocks: &Path, root: &Path) -> Option<RunDir> {
+        let dir = match blocks.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+            _ => PathBuf::from("."),
+        };
+        let table: toml::Table = fs::read_to_string(dir.join("list.toml"))
+            .ok()?
+            .parse()
+            .ok()?;
+        let entries: Vec<ListEntry> = table
+            .get("command")
+            .and_then(toml::Value::as_array)?
+            .iter()
+            .filter_map(|row| {
+                let text = |key: &str| row.get(key).and_then(toml::Value::as_str);
+                Some(ListEntry {
+                    id: text("id")?.to_string(),
+                    command: text("command")?.to_string(),
+                    tier: text("tier").unwrap_or("suite").to_string(),
+                    runner: text("runner").map(str::to_string),
+                })
+            })
+            .collect();
+        let run_dir = RunDir { dir, entries };
+        run_dir
+            .entries
+            .iter()
+            .any(|entry| run_dir.read(&entry.id, "log.passed", root).is_some())
+            .then_some(run_dir)
+    }
+
+    fn entry(&self, command: &str) -> Option<&ListEntry> {
+        self.entries.iter().find(|entry| entry.command == command)
+    }
+
+    /// `<id>.<suffix>` of the directory, read as `read_gate_log` reads a log.
+    fn read(&self, id: &str, suffix: &str, root: &Path) -> Option<Vec<u8>> {
+        read_gate_log(&self.dir.join(format!("{id}.{suffix}")), root)
+    }
+
+    /// Gives a recorded command its list tier and, for a failure whose log
+    /// names only repo paths new in the working tree, `base = "skip"`.
+    fn mark(&self, staged: &mut Staged, config: &GatesConfig, root: &Path) {
+        let entry = self.entry(&staged.command.command);
+        if let Some(entry) = entry {
+            staged.command.tier = entry.tier.clone();
+        }
+        if staged.command.outcome != CommandOutcome::Fail || staged.source.is_empty() {
+            return;
+        }
+        let Some(bytes) = read_gate_log(Path::new(&staged.source), root) else {
+            return;
+        };
+        let runner = entry.and_then(|entry| entry.runner.clone()).or_else(|| {
+            runner::recognise(&staged.command.command, config).and_then(|rec| rec.runner)
+        });
+        let paths = parse_log(&bytes, runner.as_deref()).paths;
+        let scope = scope_dir(&staged.command.command, config, root);
+        let new = |path: &String| {
+            join_rel(&scope, path)
+                .is_some_and(|rel| root.join(&rel).is_file() && !at_head(root, &rel))
+        };
+        if !paths.is_empty() && paths.iter().all(new) {
+            staged.command.base = BASE_SKIP.to_string();
+        }
+    }
+
+    /// The passed and failed ids the list runner left for `gate`, with the
+    /// facts of its log for the binaries a pattern may name; none when the
+    /// gate has no entry or no `.log.passed` file.
+    fn ids(&self, gate: &str, root: &Path) -> Option<GateIds> {
+        let entry = self.entry(gate)?;
+        let lines = |bytes: Vec<u8>| -> Vec<String> {
+            String::from_utf8_lossy(&bytes)
+                .lines()
+                .map(|id| id.trim_end_matches('\r'))
+                .filter(|id| !id.trim().is_empty())
+                .map(str::to_string)
+                .collect()
+        };
+        let passed = lines(self.read(&entry.id, "log.passed", root)?);
+        let failed = lines(self.read(&entry.id, "log.ids", root).unwrap_or_default());
+        let log = self.read(&entry.id, "log", root).unwrap_or_default();
+        Some(GateIds {
+            passed,
+            failed,
+            facts: parse_log(&log, entry.runner.as_deref()),
+        })
+    }
+}
+
+struct GateIds {
+    passed: Vec<String>,
+    failed: Vec<String>,
+    facts: LogFacts,
+}
+
+/// The repo-relative directory a command's relative paths resolve against:
+/// its `cd` or `--cwd` directory, then the workspace root of its
+/// `--manifest-path`, else the repository root, written `""`.
+fn scope_dir(command: &str, config: &GatesConfig, root: &Path) -> String {
+    let Some(recognised) = runner::recognise(command, config) else {
+        return String::new();
+    };
+    let scope = recognised.scope;
+    let base = scope
+        .cd
+        .or(scope.cwd)
+        .and_then(|dir| join_rel("", &dir))
+        .unwrap_or_default();
+    let Some(manifest) = scope.manifest_path else {
+        return base;
+    };
+    let package = match manifest.rsplit_once('/') {
+        Some((dir, _)) => join_rel(&base, dir),
+        None => Some(base.clone()),
+    };
+    let Some(package) = package else {
+        return base;
+    };
+    workspace_root(root, &package).unwrap_or(package)
+}
+
+/// The nearest directory from `package` up to the root whose `Cargo.toml`
+/// declares a `[workspace]`.
+fn workspace_root(root: &Path, package: &str) -> Option<String> {
+    let mut dir = package.to_string();
+    loop {
+        let declares = fs::read_to_string(root.join(&dir).join("Cargo.toml"))
+            .is_ok_and(|text| text.lines().any(|line| line.trim() == "[workspace]"));
+        if declares {
+            return Some(dir);
+        }
+        if dir.is_empty() {
+            return None;
+        }
+        dir = dir
+            .rsplit_once('/')
+            .map_or(String::new(), |(up, _)| up.to_string());
+    }
+}
+
+/// `path` joined under the repo-relative `dir`, `.` and `..` resolved; none
+/// for an absolute path or one that leaves the repository.
+fn join_rel(dir: &str, path: &str) -> Option<String> {
+    let path = path.replace('\\', "/");
+    if path.starts_with('/') || path.get(1..2) == Some(":") {
+        return None;
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for part in dir.split('/').chain(path.split('/')) {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            part => parts.push(part),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+/// Whether `HEAD` holds `rel`; false when git cannot say, as in a repository
+/// with no commit.
+fn at_head(root: &Path, rel: &str) -> bool {
+    Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .args(["cat-file", "-e", "--end-of-options", &format!("HEAD:{rel}")])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
+struct ProofCall<'a> {
+    tasks: &'a Store,
+    milestone: &'a str,
+    root: &'a Path,
+    gates: &'a list::MilestoneConfig,
+    run_dir: &'a RunDir,
+    staged: &'a [Staged],
+    rerun: bool,
+}
+
+/// One row per proof of the milestone's gate list: `pass` when a passed id
+/// of its covering gate matches the pattern and no failed id does, `fail`
+/// otherwise, and `not_run` when that gate did not run to an end in this
+/// call. Under `--rerun` a proof whose gate this call does not name is left
+/// as the run holds it.
+fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
+    let sets = list::gate_sets_with(call.tasks, call.milestone, call.root, call.gates)?;
+    let mut rows = Vec::new();
+    for proof in &sets.proofs {
+        let (Some(task), Some(index), Some(gate), Some(pattern_text)) = (
+            proof["task"].as_u64().and_then(|n| u32::try_from(n).ok()),
+            proof["accept"]
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok()),
+            proof["gate"].as_str(),
+            proof["pattern"].as_str(),
+        ) else {
+            continue;
+        };
+        let Some(check) = call
+            .tasks
+            .items
+            .iter()
+            .find(|row| row.id == task)
+            .and_then(|row| spec_of(call.tasks, row))
+            .and_then(|spec| spec.accept.get(index))
+            .map(|accept| accept.check.clone())
+        else {
+            continue;
+        };
+        let ran = call.staged.iter().find(|s| s.command.command == gate);
+        if ran.is_none() && call.rerun {
+            continue;
+        }
+        let finished = ran.filter(|s| {
+            matches!(
+                s.command.outcome,
+                CommandOutcome::Pass | CommandOutcome::Flaky | CommandOutcome::Fail
+            )
+        });
+        let pattern = runner::narrows(&check, gate, &call.gates.config)
+            .or_else(|| Pattern::parse(pattern_text));
+        let ids = finished.and_then(|_| call.run_dir.ids(gate, call.root));
+        let (outcome, summary, failed_ids) = match (ids, pattern) {
+            (Some(ids), Some(pattern)) => judge(&ids, &pattern, pattern_text),
+            _ => (
+                CommandOutcome::NotRun,
+                format!("its covering gate `{gate}` did not run"),
+                Vec::new(),
+            ),
+        };
+        rows.push(GateCommand {
+            command: check,
+            outcome,
+            exit: None,
+            duration_s: 0,
+            summary,
+            failed_ids,
+            log: String::new(),
+            base_checked: false,
+            base_failed_ids: Vec::new(),
+            base_whole_failed: false,
+            source: format!("accept:{task}:{index}"),
+            tier: String::new(),
+            base: String::new(),
+        });
+    }
+    Ok(rows)
+}
+
+/// A proof's outcome, summary and the failed ids its pattern matches.
+fn judge(ids: &GateIds, pattern: &Pattern, text: &str) -> (CommandOutcome, String, Vec<String>) {
+    let matching = |list: &[String]| -> Vec<String> {
+        list.iter()
+            .filter(|id| pattern.matches_in(id, &ids.facts) == Some(true))
+            .cloned()
+            .collect()
+    };
+    let passed = matching(&ids.passed);
+    let failed = matching(&ids.failed);
+    if !failed.is_empty() {
+        let summary = format!("{} failed tests match {text}", failed.len());
+        (CommandOutcome::Fail, summary, failed)
+    } else if passed.is_empty() {
+        (
+            CommandOutcome::Fail,
+            format!("no passed test matches {text}"),
+            Vec::new(),
+        )
+    } else {
+        let summary = format!("{} passed tests match {text}", passed.len());
+        (CommandOutcome::Pass, summary, Vec::new())
+    }
 }
 
 /// A normal round must carry a row for every command the gate list owes it.
@@ -326,6 +696,7 @@ fn target_round(
         outcome: GateOutcome::Pass,
         commands: Vec::new(),
         tree: Vec::new(),
+        pre_gate: false,
     });
     Ok(plan.gate_rounds.len() - 1)
 }
@@ -496,7 +867,7 @@ fn apply_base(command: &mut GateCommand, base_row: &BaseRow, is_gate: bool) {
         return;
     };
     match result.outcome {
-        CommandOutcome::Timeout => {}
+        CommandOutcome::Timeout | CommandOutcome::NotRun => {}
         CommandOutcome::Pass | CommandOutcome::Flaky => command.base_checked = true,
         CommandOutcome::Fail if result.failed_ids.is_empty() => {
             command.base_checked = true;
@@ -861,12 +1232,17 @@ pub(super) fn whitespace_digest(path: &Path) -> (String, String) {
     }
 }
 
-/// Pass when every command passed or was flaky; timeout when every other
-/// command timed out; fail otherwise.
+/// Pass when every command passed, was flaky or is a proof whose gate did not
+/// run; timeout when every other command timed out; fail otherwise.
 fn round_outcome(commands: &[GateCommand]) -> GateOutcome {
     let mut rest = commands
         .iter()
-        .filter(|c| !matches!(c.outcome, CommandOutcome::Pass | CommandOutcome::Flaky))
+        .filter(|c| {
+            !matches!(
+                c.outcome,
+                CommandOutcome::Pass | CommandOutcome::Flaky | CommandOutcome::NotRun
+            )
+        })
         .peekable();
     if rest.peek().is_none() {
         GateOutcome::Pass
@@ -926,15 +1302,17 @@ fn parse_row(line: usize, row: &Row) -> Result<Staged> {
         .ok_or_else(|| row_err(line, "a row needs a non-empty `command`"))?;
     let raw = row_string(line, "outcome", row.get("outcome"))?
         .ok_or_else(|| row_err(line, "a row needs `outcome`"))?;
-    let outcome = CommandOutcome::parse(&raw).ok_or_else(|| {
-        row_err(
-            line,
-            format!(
-                "unknown outcome `{raw}` — expected one of {}",
-                CommandOutcome::VOCABULARY.join(", ")
-            ),
-        )
-    })?;
+    let outcome = CommandOutcome::parse(&raw)
+        .filter(|outcome| *outcome != CommandOutcome::NotRun)
+        .ok_or_else(|| {
+            row_err(
+                line,
+                format!(
+                    "unknown outcome `{raw}` — expected one of pass, flaky, fail, timeout; \
+                     `not_run` is written only for a proof"
+                ),
+            )
+        })?;
     let exit = match row.get("exit") {
         None | Some(JsonValue::Null) => None,
         Some(value) => Some(
@@ -961,6 +1339,9 @@ fn parse_row(line: usize, row: &Row) -> Result<Staged> {
             base_checked: false,
             base_failed_ids: Vec::new(),
             base_whole_failed: false,
+            source: String::new(),
+            tier: String::new(),
+            base: String::new(),
         },
         source,
     })
@@ -1058,6 +1439,9 @@ mod tests {
             base_checked: false,
             base_failed_ids: Vec::new(),
             base_whole_failed: false,
+            source: String::new(),
+            tier: String::new(),
+            base: String::new(),
         }
     }
 

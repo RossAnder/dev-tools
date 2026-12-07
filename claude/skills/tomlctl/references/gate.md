@@ -9,12 +9,26 @@ shaping options. Which step of a run calls which leaf is owned by the
 
 ## Contents
 
+- [What tomlctl executes](#what-tomlctl-executes)
 - [`gate run`](#gate-run)
+- [`gate run-list`](#gate-run-list)
 - [`gate reap`](#gate-reap)
 - [`gate extract`](#gate-extract)
 - [`gate rerun`](#gate-rerun)
 - [`gate base add`](#gate-base-add)
 - [`gate base remove`](#gate-base-remove)
+
+## What tomlctl executes
+
+tomlctl executes a stored command only as a script file in the run directory a gate call is given:
+`gate run-list` and `plan task-check` run the `<id>.sh` and `<id>.fix.sh` scripts that
+`plan emit gate-list --run-dir` or `plan task-check` wrote there, and the `<id>.rerun.sh` the runner
+writes itself. Those scripts are written from the approved plan's stored checks and from the
+`files`, `fix`, `rerun` and `extra_args` forms of the project's `.claude/gates.toml`, which a
+milestone that changes it reads as last committed. `gate run` runs only the command its caller writes
+after `--`, on the caller's own command line. The approved plan is the boundary of what runs, so the
+`Bash(tomlctl *)` allow rule covers running a gate's scripts. No verb executes a string from anywhere
+else, and [`plan probes`](plan-probes.md) executes nothing: its caller runs the script it prints.
 
 ## `gate run`
 
@@ -61,6 +75,103 @@ exit status is the command's: 124 on a timeout, and 1 for a Windows status past 
 | `exit` | The command's exit code, as written to `<id>.exit`: unsigned on Windows, `128 + signal` for a POSIX command a signal ended. |
 | `duration_s` | Whole seconds from start to end. |
 | `timed_out` | `true` when `--timeout-s` passed and the command was ended. |
+
+## `gate run-list`
+
+Runs a whole gate in one call: every command of a run directory, in tier order, through the launcher
+`gate run` uses, with no agent stepping through the list.
+
+```bash
+tomlctl gate run-list --run-dir <dir> [--shell <path>] [--cwd <dir>] [--lock-wait-s <seconds>] [--budget-s <seconds>]
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--run-dir` | path | The directory holding `list.toml` and one `<id>.sh` per command, as `plan emit gate-list --run-dir` writes it. A relative path is taken from the repo root. | required |
+| `--shell` | path | The shell every script runs under. | `bash` from `PATH`; on Windows a `bash.exe` under `System32` or `WindowsApps`, the WSL launcher, is passed over, and Git for Windows' default install is the fallback |
+| `--cwd` | path | The working directory every script runs in, such as the base tree of a base rerun. A relative path is taken from the repo root. | the caller's |
+| `--lock-wait-s` | integer | Seconds a command may wait for the build lock; past it the command is `not_run` with reason `lock`. | no bound |
+| `--budget-s` | integer | Seconds from the call's start past which no command runs: one not yet started is `not_run` with reason `budget`, and one still running is ended, reaped and recorded the same way. | no bound |
+
+It executes only `<dir>/<id>.sh`, `<dir>/<id>.fix.sh` and the `<dir>/<id>.rerun.sh` it writes itself,
+and reads no flow store. `list.toml` holds an optional `transient` array of regexes and one
+`[[command]]` per command:
+
+| Key | Meaning | Default |
+|---|---|---|
+| `id` | The command's id, 1 to 64 letters, digits, `-` or `_`, unique in the list. It names the command's files. | required |
+| `command` | The command as the gate list stores it, which is what its block names. The script is what runs. | required |
+| `source` | Where the command came from, such as `gate` or `task:<id>:<check>`. | `""` |
+| `runner` | The runner id its log and report are read as, such as `nextest`. | every format |
+| `tier` | `task`, `cheap`, `suite` or `cleanup`. | `suite` |
+| `timeout_s` | Seconds before the command is ended. | `900` |
+| `rerun` | The narrow rerun template, with the placeholders `gate rerun` fills. | none |
+| `locks` | Lock files a timed-out command's tools may leave, each removed when its holder is dead, as `gate reap --lock` does. | `[]` |
+| `build_lock` | Take the repository's build lock for the command's whole run. | `false` |
+| `fix` | The command's fix form; its presence lets `<id>.fix.sh` run. | none |
+| `skip` | A base list's placeholder: nothing runs. | `false` |
+| `[command.report]` | `path`, relative to `<dir>` unless absolute, and `format` (`junit`, `trx`, `vitest-json` or `console`): the report the script writes, whose ids replace the log's. | none |
+
+**Order.** Commands run in list order. Inside a tier every command runs. Once a command fails or
+times out, every later command of another tier is `not_run` with reason `tier`, and
+`stopped_after_tier` names the tier. Entries of tier `cleanup` run last whatever happened before
+them, and their outcome changes no other command's. An entry with `skip = true` runs nothing and is
+`not_run` with reason `skip`.
+
+**One command.** With `build_lock`, the command first takes an exclusive lock on
+`.implement-v2-runs/build.lock` under the repo root, held until its last retry ends; its timeout
+starts once the lock is held, and two runners of one repository never run such commands at once.
+The script runs as `<shell> <dir>/<id>.sh`, stdin empty, stdout and stderr to `<dir>/<id>.log`,
+leaving the `<id>.pid` and `<id>.exit` files `gate run` leaves. Its outcome is `timeout` when it ran
+past `timeout_s` or exited 124, `flaky` when it exited 0 with a flaky marker in its log, `pass` when
+it exited 0, and `fail` otherwise, a script that is missing or could not start included. A failure
+then goes, each step at most once:
+
+1. **Transient retry.** When a `transient` pattern matches its log, the first log moves to
+   `<id>.first.log` and the script runs again; its result stands.
+2. **Narrow rerun.** When the entry has a `rerun` and the run failed 1 to 10 ids, none holding a
+   `'`, the filled command is written to `<id>.rerun.sh` and run with its log in `<id>.rerun.log`.
+   An exit 0 with a passed test counted makes the outcome `flaky`.
+3. **Fix.** When the entry has a `fix` and it still fails, `<id>.fix.sh` runs with its log in
+   `<id>.fix.log`, the failed log moves to `<id>.unfixed.log` and the script runs again. A pass makes
+   the outcome `fixed`, with `paths` naming the files the fix changed, as git's modified and
+   untracked files show them before and after it.
+
+A timed-out command is ended with everything it started, and each of its `locks` whose holder is
+dead is removed, before the next command starts.
+
+**Files.** Per command, beside the log, `<id>.log.ids` and `<id>.log.passed` hold the failed and
+passed ids after the last attempt, one per line, sorted: an id that failed and then passed on the
+narrow rerun is in `.passed` only. They come from the runner module's reading of the log, or for an
+entry with a non-console report, from that report mapped by the entry's runner. For the run,
+`blocks.txt` holds the entries `plan run gate --blocks` reads: a pass line for `pass` and `fixed`, a
+block for `flaky`, `fail` and `timeout`, a `skip: <command>` line in a skipped entry's place, and one
+last `not_run:` line naming every other command not run; a cleanup entry writes nothing. So a base
+list's blocks answer the round's failing commands one for one. `result.json` holds every command
+with its real outcome, `reason`, `exit`, `duration_s`, `summary`, every `failed_id`, `paths`,
+`tail`, `retried`, `rerun` and `log`.
+
+It prints one object. `commands` holds each command whose outcome is not `pass`, with at most 10
+`failed_ids` and a `tail` of at most 20 lines for a `fail` or `timeout`; no passing command's log is
+printed. Outcomes are `pass`, `fixed`, `flaky`, `fail`, `timeout` and `not_run`, and `fixed` and
+`flaky` count as passes.
+
+```json
+{"counts":{"pass":4,"fixed":0,"flaky":1,"fail":1,"timeout":0,"not_run":2},"stopped_after_tier":"cheap","commands":[{"id":"c2","source":"gate","outcome":"fail","summary":"","failed_ids":[],"paths":["src/a.rs"],"tail":"Diff in src/a.rs:3:\n"}]}
+```
+
+| Key | Meaning |
+|---|---|
+| `counts` | The number of commands with each outcome. |
+| `stopped_after_tier` | The tier whose failure left a later tier not run, or `null`. |
+| `commands` | Each command not passed outright: `id`, `source`, `outcome`, `reason` for a `not_run` (`tier`, `lock`, `budget`, `skip` or `stopped`), `summary`, `failed_ids`, `paths` and `tail`. |
+
+Exit 0 when every command other than a cleanup entry passed, counting `fixed`, `flaky` and a `skip`
+placeholder, and 1 otherwise, after the report. A `list.toml` that does not parse, a key of the wrong
+type, an id named twice and a transient pattern that does not compile are refused before anything
+runs. On POSIX, a `SIGTERM`, `SIGINT` or `SIGHUP` ends the running command, records the rest
+`not_run` with reason `stopped` and writes the files; a killed runner leaves its command to
+`gate reap`. On Windows, closing the runner ends its command through the job.
 
 ## `gate reap`
 
