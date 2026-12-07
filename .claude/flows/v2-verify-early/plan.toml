@@ -1,5 +1,5 @@
 schema_version = 8
-last_updated = 2026-12-06
+last_updated = 2026-12-07
 
 [binding]
 branch = "main"
@@ -8,7 +8,7 @@ scope = []
 [id_high_water]
 C = 5
 D = 26
-Q = 4
+Q = 7
 
 [[decision]]
 id = "D1"
@@ -898,6 +898,56 @@ milestones = "55fe246879c5ff79"
 rest = "53dc67c3a6e998d9"
 rows = "5ba1c861c5f8ec1c"
 specs = "8b295c9c4da7b665"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-v2-milestone"
+args_hash = "d3b6d9fd16edcbbf321ce0ca58e6d479ee91ea7d081a1fa444be3a4ec2913aa5"
+run_id = "wf_4fa4b37a-fc4"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-06T23:16:52Z
+finished = 2026-12-07T00:15:59Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    29,
+    32,
+]
+digest_at = 2026-12-06T23:16:33Z
+
+[run.store_digest]
+changes = "43e42e345be2acb3"
+milestones = "55fe246879c5ff79"
+rest = "53dc67c3a6e998d9"
+rows = "2c1e5127a9cc32de"
+specs = "f4d4797a09fef2c3"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-v2-milestone"
+args_hash = "2fd38e572d5feb0d88b688068011d2da7fcf037bd90537a3d8754775e16cfd8d"
+run_id = "wf_4956fab5-f6f"
+session = "b6a58d72-9fea-4492-94fd-d8d9cc31b4d9"
+started = 2026-12-07T00:17:32Z
+finished = 2026-12-07T00:18:39Z
+skip_reason = ""
+outcome = "ok"
+tasks = [33]
+digest_at = 2026-12-07T00:17:23Z
+
+[run.store_digest]
+changes = "f19cc0922eb7fcd6"
+milestones = "55fe246879c5ff79"
+rest = "dc369c3975f4073e"
+rows = "8981384906931264"
+specs = "f6b8d832e47f5701"
 
 [[attempt]]
 task = 1
@@ -1990,6 +2040,601 @@ result = "pass"
 command = "rustfmt --edition 2024 --check tomlctl/tests/output_options.rs"
 result = "pass"
 
+[[attempt]]
+task = 13
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "the gate list derives proofs, tiers, reruns and runner facts, reads the gates config at HEAD for a milestone holding it, and plan gate prints per-milestone counts"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/plan_approve.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan.md",
+]
+
+[[attempt.deviations]]
+what = "A command a [[gate]] entry matches gets a rerun only from the entry's own rerun key; no default rerun is built from the entry's extra_args"
+why = "The runner module exposes no runner's id-argument tail apart from a whole default rerun built from a direct command's words, so composing one through extra_args would restate runner facts in list.rs, which D4 forbids. The run-directory task, which applies extra_args to scripts, is the natural owner"
+means = "detail: a default rerun exists only through the entry's rerun or extra_args"
+
+[[attempt.deviations]]
+what = "A command the runner module does not recognise is tier suite"
+why = "The design leaves the tier of an unrecognised command open. Suite keeps a failing grep or wrapped check from stopping the suites or opening an uncounted pre-gate round; the cost is only that it runs after the cheap tier"
+means = ""
+
+[[attempt.deviations]]
+what = "plan gate's counts are a new top-level key gate_lists, one {milestone, commands, proofs} row per milestone; tomlctl/tests/plan_approve.rs was granted to update its exact key-list test"
+why = "stops rows are per gate command and the counts are per milestone; the existing test asserts the screen's exact key list"
+means = ""
+
+[[attempt.deviations]]
+what = "plan emit gate-list now loads plan.toml on every full-list call, not only under --after-round"
+why = "milestone_config takes the plan's requests so a granted write of .claude/gates.toml also selects the committed config"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/runner/mod.rs"
+summary = "The runner module has no accessor for a runner's rerun-by-ids arguments on their own, so a [[gate]] entry's extra_args cannot carry a default rerun without restating per-runner facts outside the module"
+why = "The run-directory writer and the gate list both need it for wrapped suite commands to get a flake rerun"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (list.rs, emit.rs, approve.rs, plan_emit.rs, plan_approve.rs)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_emit::proof_/) | test(/^plan_emit::tier_/) | test(/^plan_emit::rerun_default_/) | test(/^plan_emit::gates_head_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_emit::/) | test(/^plan_approve::/) | test(/^plan_run_records::/) | test(/^plan_next::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 14
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "tomlctl gate run-list runs a run directory's list in tier order with retries, narrow reruns, fixes, the build lock, lock wait and budget"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/gate/run.rs",
+    "tomlctl/src/gate/mod.rs",
+    "tomlctl/src/gate/reap.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/tests/gate_run_list.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/gate.md",
+]
+
+[[attempt.deviations]]
+what = "The build lock is an OS file lock (std File::try_lock) on <root>/.implement-v2-runs/build.lock, polled every 100 ms"
+why = "The spec names a repo-scoped file lock but no path; the git-ignored runs directory under the main root is shared by every runner of the repository, including one run with --cwd in the base tree, and the OS lock is released when its holder dies"
+means = ""
+
+[[attempt.deviations]]
+what = "Attempts of one command reuse its launch id: the first log moves to <id>.first.log before a transient retry and to <id>.unfixed.log before the re-run after a fix; the fix runs as launch id <id>-fix (log <id>.fix.log) and the narrow rerun as <id>-rerun (script <id>.rerun.sh, log <id>.rerun.log)"
+why = "So <id>.log, <id>.exit, <id>.log.ids and <id>.log.passed always describe the last full attempt, which is what the gate record reads proofs from and what a block's log line points at"
+means = ""
+
+[[attempt.deviations]]
+what = "list.toml is read as a toml::Table with each key's type checked, not through serde; unknown keys such as keep_going are left unread, and a missing tier reads as suite"
+why = "The crate has no serde derive dependency, and gates_config.rs reads its file the same way"
+means = ""
+
+[[attempt.deviations]]
+what = "The verb exits 1 when any command other than a cleanup entry is neither passed (pass, fixed, flaky) nor a skip placeholder; the printed object lists every command whose outcome is not pass, flaky and fixed included, without a tail for those"
+why = "The spec fixes the printed object but not the exit code; fixed rows carry the paths the fix changed, and flaky rows feed the backlog step"
+means = ""
+
+[[attempt.deviations]]
+what = "On POSIX the runner installs SIGTERM, SIGINT and SIGHUP handlers that set a flag; the launch poll then ends the running command, the rest are not_run with reason stopped, and the files are written"
+why = "The detail asks that a stopped runner leave nothing running on POSIX; a SIGKILL still leaves the session to gate reap, as the reference says"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/extract.rs"
+summary = "tail() and write_ids() are duplicated between gate extract and the list runner"
+why = "Both write <log>.ids/.passed and a 20-line tail; one helper in the gate module would keep the two forms from drifting"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (each edited file; stdin form for files with mod children)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^gate_run_list::/) | test(/^gate_reap::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^output_options::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 15
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = """plan run gate evaluates proofs, marks pre_gate rounds and base = "skip" commands from a list runner's run directory"""
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+
+[[attempt.deviations]]
+what = "A proof's verdict is stored as a command row of the gate round (command = the accept check, source = accept:<task>:<n>, no log), and `not_run` was added to the CommandOutcome vocabulary for it; round_outcome treats a not_run row as non-failing, and a caller row giving not_run is refused"
+why = "The design names the outcome and the source but not the record shape. A row in commands lets the fix round, check_accept and the narrow list treat a failed proof exactly as a failed gate-owned accept check with no change to list.rs; a separate proofs array would have needed every reader taught about it. Alternative weighed: a [[gate_round.proofs]] array (cleaner separation, but narrow_list and the accept check would ignore failed proofs)."
+means = "design/verify.md#gate-record leaves the representation open"
+
+[[attempt.deviations]]
+what = "The new keys bump the plan store's stamp to 9 (PROOF_SCHEMA_VERSION), written only when a store holds pre_gate, a not_run row, or a command with source, tier or base"
+why = "The schema module's rule is that a binary predating a key refuses the store rather than dropping it; a schema 8 binary would also refuse the not_run outcome outright. Stores without the keys keep their old stamp."
+means = ""
+
+[[attempt.deviations]]
+what = "Each command of a run-directory call also stores its `tier`, so pre_gate is recomputed correctly after a --rerun merge"
+why = "pre_gate is defined over every failing command of the run, and a --rerun call's list.toml need not list the commands it does not name"
+means = ""
+
+[[attempt.deviations]]
+what = "A proof whose covering gate timed out is not_run, not fail"
+why = "A timed-out suite's .log.passed is partial, so a missing id there proves nothing; the round is already timeout or fail on the gate itself"
+means = ""
+
+[[attempt.deviations]]
+what = "tomlctl/src/plan/gate/blocks.rs is unchanged; the run-directory reader lives in record.rs"
+why = "blocks.rs parses the text into rows and needs nothing new; the list.toml, .log.passed and .log.ids reading belongs with the record that consumes it"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan-store.md"
+summary = "plan-store.md, which plan-run.md cites for the gate_round keys, does not yet list pre_gate, the command keys source, tier and base, the not_run outcome or the stamp 9"
+why = "A reader of the store's key reference misses the new optional keys; this task did not hold that file"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/gate/list.rs"
+summary = "narrow_list labels a failed proof row's entry `source = round:<n>` because the proof is not in the full list's commands; it could read the row's stored source (accept:<task>:<n>) instead"
+why = "The fix round's narrow list would then name the accept entry the failure came from, as it does for a gate-owned accept check that is a command"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path glimpse/Cargo.toml"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/gate/record.rs tomlctl/tests/plan_run_records.rs tomlctl/src/plan/schema.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_run_records::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests plan::schema::tests plan::gate::record::tests"
+result = "pass"
+
+[[attempt]]
+task = 16
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "`tomlctl plan task-check` builds, runs and records a task's own checks, and the worker view names the call"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan.md",
+]
+
+[[attempt.deviations]]
+what = "Added a `--shell <path>` flag beside --list, --lock-wait-s and --budget-s, passed to the list runner's RunListOpts.shell"
+why = "gate run-list's own tests pass --shell because a bare bash on Windows resolves to the WSL launcher; the task-check tests need the same handle, and the default stays bash from PATH as gate run-list finds it"
+means = "the flags the detail names"
+
+[[attempt.deviations]]
+what = "A files form's kind is `format` when its [[gate]] entry has a fix form, `lint` when the gate command is tier cheap, `narrow` otherwise"
+why = "The spec names the three kinds but no rule; this follows the entry's own facts. Alternative weighed: kind from the form command's own recognition, which is None for most project-declared tools"
+means = "detail: kind format, lint or narrow"
+
+[[attempt.deviations]]
+what = "A fix form with neither {files} nor {file} is left off its check"
+why = "Such a form would act on files the task does not hold, which the constraint forbids; filling is the only way to bound it"
+means = "detail: the gate's fix form over those same files"
+
+[[attempt.deviations]]
+what = "result.json check rows carry `reason` when not_run; stdout also carries `task` and `run_dir`; noise is classed only from a `fail`, not a `timeout`"
+why = "The pending tier needs the not-run reason to tell lock and budget from others; extra keys are optional. A timeout's log is cut short, so its paths say nothing about whose failure it is"
+means = "design/verify.md#task-check result shape"
+
+[[attempt.deviations]]
+what = "The scope resolution (cd or --cwd, else the workspace root of --manifest-path) is a copy of the private scope_dir, workspace_root and join_rel in plan/gate/record.rs, falling back to parse_command's cd for a command the runner module does not recognise"
+why = "record.rs is outside this task's files; the fallback is what lets an unrecognised `cd sub && ...` check resolve its paths"
+means = "detail: resolved against the check's recognised scope"
+
+[[attempt.deviations]]
+what = "files_digest(root, &[String]) gives a missing file its path and a NUL"
+why = "The detail says the path alone; the trailing NUL keeps a missing file distinct from a path prefix of the next entry, and the reference states the exact byte form"
+means = "detail: a missing file contributes its path alone"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/gate/record.rs"
+summary = "scope_dir, workspace_root and join_rel now exist twice, in plan/gate/record.rs and plan/task_check.rs"
+why = "The base-rerun skip and the task check must resolve a log path against the same scope; one shared pub(in crate::plan) helper would keep them from drifting"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/mod.rs"
+summary = "The #[allow(unused_imports)] on the run_list re-export can go now that plan task-check calls run_list"
+why = "A stale allow hides a real unused import later"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (each edited leaf file; plan/mod.rs and tests/it.rs through stdin)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_task_check::/) | test(/^plan_view::/) | test(/^output_options::/) | test(/task_check::tests/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 17
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "the gate list opens with a task tier of unpassed or stale task checks, and attempts take their checks from result.json"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A recorded check counts as passed when its outcome is pass, fixed or flaky, not only pass"
+why = "fixed and flaky both end in a passing run over the files the digest was taken after, and the constraint says a check that passed against the row's current files is not run again; the attempt mapping reads the same three as pass"
+means = "design/verify.md#gate-list: each check that is missing, not pass, or stale"
+
+[[attempt.deviations]]
+what = "The pending tier is added by a new list::add_pending, called from plan emit gate-list's full path, rather than inside gate_sets_with"
+why = "gate_sets_with takes no slug, so it cannot find .implement-v2-runs/<slug>/checks/; it also feeds plan approve's counts, plan run gate's owed commands, the narrow and base lists and plan task-check itself, none of which should carry the tier. Alternatives weighed: a slug parameter on gate_sets_with (touches six callers and makes task-check recompute every row's list) or deriving the slug from the store (it holds none)"
+means = "detail: make plan emit gate-list put, in tier task, each pending check"
+
+[[attempt.deviations]]
+what = "A pending check whose command the list already names is not added a second time"
+why = "plan run gate keys a round's commands by text, so a duplicate would collapse; a gate-owned check kept as a command is also a task-check test entry and already runs in its own tier"
+means = "design/verify.md#gate-list tier task entries"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check (each edited .rs file)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_emit::pending_/) | test(/^plan_run_records::attempt_checks_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'result.json' over task_check.rs, gate/list.rs and run_notes.rs (contract C4)"
+result = "pass"
+
+[[attempt]]
+task = 18
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "the replay criterion is proved on an invented fixture by nine gate_replay tests, all passing"
+block = "present"
+files_touched = [
+    "tomlctl/tests/gate_replay.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/fixtures/gate_replay/tasks.toml",
+    "tomlctl/tests/fixtures/gate_replay/gates.toml",
+    "tomlctl/tests/fixtures/gate_replay/gates-web-test.toml",
+    "tomlctl/tests/fixtures/gate_replay/bin/cargo",
+    "tomlctl/tests/fixtures/gate_replay/tools/fmt.sh",
+    "tomlctl/tests/fixtures/gate_replay/tools/lint.sh",
+    "tomlctl/tests/fixtures/gate_replay/tools/smoke.sh",
+]
+
+[[attempt.deviations]]
+what = "Ran the module's narrow nextest filter (test(/^gate_replay::/)) myself, although both accept entries are marked Run by: gate"
+why = "The task detail requires that run and the rustfmt check before returning; it is the same filter the two accept entries split, it builds only the test binary, and the compile was clean of sibling noise"
+means = "Checks: never run an accept check marked Run by: gate"
+
+[[attempt.deviations]]
+what = "The replayed gate rounds (suite, base-skip and base-rerun cases) run on a third fixture milestone R, gated by cargo nextest run and sh tools/smoke.sh, rather than on the fifty-check milestone B"
+why = "Recording a round needs every owed command in the blocks; B's seven gates include cargo fmt, clippy and bun commands no shell stand-in should fake, while R holds exactly one suite in its fail-fast form and one environmental command"
+means = "design/verify.md#replay-fixture"
+
+[[attempt.deviations]]
+what = 'cargo is a shell stand-in placed first on PATH (fixtures/gate_replay/bin/cargo) reading ./cases.txt; the wrapped web gate entry uses extra_args = "{args}" and the file-adding check passes the file without a --'
+why = "No real crate can build in a temporary repository; and js.rs parse_args marks a -- untranslatable, so a check of the form `bun run --cwd web test -- <file>` would never become a proof"
+means = "design/verify.md#replay-fixture"
+
+[[attempt.deviations]]
+what = "The base-rerun case calls gate base add and gate base remove with --at under a temporary directory, not the default tree under the user cache"
+why = "A test must not create or reuse a tree in the user's cache directory; --at exercises the same add path"
+means = "design/verify.md#replay-fixture"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/io.rs"
+summary = "cargo clippy reports clippy::needless_bool-style warning `this if guard returns a bool literal and is followed by another` at the matches!(err.kind(), PermissionDenied | Interrupted) guard"
+why = "The crate-wide clippy gate with -D warnings would fail on it; io.rs is not in this flow's working-tree changes, so it predates this milestone or comes from a newer toolchain lint"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^gate_replay::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/tests/gate_replay.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --test it"
+result = "pass"
+
+[[attempt]]
+task = 19
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "execution stance restated in probes.rs, gate.md and plan-probes.md; nine capabilities added; tomlctl bumped to 0.30.0 with the root Cargo.lock refreshed"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "tomlctl/Cargo.toml",
+    "Cargo.lock",
+    "claude/skills/tomlctl/references/gate.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The stance text in gate.md adds that `gate run` runs only the command its caller writes after `--`, on the caller's own command line, beside the user's confirmed wording."
+why = "The constraint says the stance claims nothing the code does not do; tomlctl/src/gate/run.rs runs the argv after `--`, which is no script in a run directory, so the bare sentence 'tomlctl executes only script files in the run directory' would overclaim for that verb."
+means = "the detail's stance wording"
+
+[[attempt.deviations]]
+what = "Did not run the capabilities nextest the detail lists before returning."
+why = "Its accept entry is marked Run by: gate with Writes build: yes, and the worker procedure forbids running a gate-owned check that builds; the milestone gate's full suite covers it."
+means = "detail: run cargo nextest ... test(/^capabilities::/) before returning"
+
+[[attempt.deviations]]
+what = "Bumped the version pin in tests/capabilities.rs (capabilities_version_matches_cargo_toml) and the README sample block's version from 0.29.0 to 0.30.0."
+why = "The pin is a literal that must move with tomlctl/Cargo.toml or the capabilities tests fail; both files are this task's."
+means = ""
+
+[[attempt.checks]]
+command = "! grep -q 'never runs a stored command' tomlctl/src/plan/probes.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q '"plan_task_check"' tomlctl/src/cli/types/mod.rs && grep -q '"gate_run_list"' tomlctl/src/cli/types/mod.rs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/probes.rs tomlctl/tests/capabilities.rs; rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^capabilities::/)'"
+result = "not-run"
+
+[[attempt]]
+task = 29
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "plan emit gate-list --run-dir writes list.toml and one script per command, with --timeout-s, --hold, --held and --base"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "tomlctl/src/plan/gate/mod.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+
+[[attempt.deviations]]
+what = "A base list gives a timed-out command no entry at all, not a skip entry"
+why = "plan run gate --base (record_base in tomlctl/src/plan/gate/record.rs) answers only the commands whose outcome is fail, and plan-run.md Base reruns says the same; a skip entry for a timeout would make the row count differ and the record refuse the call. gate-fix.md also says a timeout is not among the base rerun's commands. The outcome, blocks answering the failing commands one for one as the record reads them, is met."
+means = "detail: one that timed out is written as an entry with skip = true"
+
+[[attempt.deviations]]
+what = "The fix-script case is a lib unit test, plan::gate::run_dir::tests::run_dir_a_fix_is_written_to_the_list_and_its_own_script, not a plan_emit::run_dir_* test"
+why = "No CLI path sets a fix yet (a gate's own command never carries one; plan task-check, which will, is not built), so a black-box test cannot reach it."
+means = "detail: tests in tests/plan_emit.rs named plan_emit::run_dir_* (... a fix script)"
+
+[[attempt.deviations]]
+what = "A wrapped command's run-everything argument comes from recognise(command, &GatesConfig::default()), used only when that runner equals the [[gate]] entry's runner and the run stops early; no default rerun is added through extra_args"
+why = "recognise leaves stops_early false and run_all none for a configured match, so the module answers the native run_all only without the config. A default rerun template is a whole command built from the parsed words, with no argument part that could go into {args}; the list's rerun key stays what the gate list's annotate gives (the entry's own rerun or none). Alternatives were a new runner-module accessor (outside this task's files) or parsing run_all by hand (against D4)."
+means = ""
+
+[[attempt.deviations]]
+what = "Report arguments are inserted by with_run_all on a clone of the Recognised whose run_all is the filled report arguments"
+why = "The insertion point (before any ` -- `, else after the words) depends on Command::run_end, which is private to gate::runner; reusing with_run_all keeps one implementation of the insertion point and needs no edit outside this task's files."
+means = "required: add run-everything arguments through gate::runner::with_run_all (kept); report arguments are not placed by any named function"
+
+[[attempt.deviations]]
+what = "--run-dir refuses a directory that already holds files"
+why = "record.rs RunDir::load reads <id>.log.passed files from the blocks file's directory, so a leftover log would be read as this run's. A new or empty directory is accepted and created when absent."
+means = ""
+
+[[attempt.deviations]]
+what = "Base entries carry no tier; a narrow --run-dir entry takes the tier, budget and build lock of the full command its narrows names, and a fix row's check the runner module's tier for its own text"
+why = "gate run-list stops a later tier after a failing one, and a base rerun must answer every failing command; a narrow round still runs cheap checks before suites."
+means = ""
+
+[[attempt.deviations]]
+what = "--timeout-s is an Option<u64>, the 900 default applied in code, requiring --run-dir"
+why = "A clap default value would not trigger requires = run_dir, and the flag means nothing without a directory."
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/io.rs"
+summary = "cargo clippy reports one needless_bool-style warning (an if guard returning a bool literal) in io.rs around the PermissionDenied/Interrupted check"
+why = "It shows in every worker's compile check and is not from this flow's tasks."
+
+[[attempt.checks]]
+command = "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check tomlctl/src/plan/gate/run_dir.rs tomlctl/src/plan/gate/list.rs tomlctl/src/plan/emit.rs tomlctl/src/cli/types/plan.rs tomlctl/tests/plan_emit.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check < tomlctl/src/plan/gate/mod.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_emit::run_dir_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-tests=fail -E 'test(/^plan_emit::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::gate::run_dir"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 32
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+status = "done"
+summary = "plan milestone add and update moved whole into references/plan-milestone.md; plan.md is 534 lines"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """test "$(wc -l < claude/skills/tomlctl/references/plan.md)" -le 545 && test -f claude/skills/tomlctl/references/plan-milestone.md && grep -q 'plan-milestone.md' claude/skills/tomlctl/SKILL.md && grep -q '^## `plan milestone add`' claude/skills/tomlctl/references/plan.md"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "diff of plan.md lines 301-378 (before the edit) against plan-milestone.md lines 15-92"
+result = "pass"
+
+[[attempt]]
+task = 33
+run_id = "wf_4956fab5-f6f"
+milestone = "B"
+status = "done"
+summary = "plan store reference lists the new gate keys and stamp 9; stale allow and io.rs clippy item cleared"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/plan-store.md",
+    "tomlctl/src/gate/mod.rs",
+    "tomlctl/src/io.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "grep accept check for pre_gate, not_run, `9`, no allow(unused_imports)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked (no output for io.rs or gate/mod.rs)"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "rustfmt --edition 2024 --check on io.rs and gate/mod.rs (stdin)"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -2375,6 +3020,67 @@ summary = "Summary [  10.006s] 4005 tests run: 4005 passed, 1 skipped"
 failed_ids = []
 log = ""
 
+[[gate_round]]
+milestone = "B"
+round = 0
+seq = 1
+at = 2026-12-07T00:25:57Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 6
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 40
+summary = "Summary [   9.754s] 4086 tests run: 4086 passed, 1 skipped"
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo install --path tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 146
+summary = ""
+failed_ids = []
+log = ""
+
+[[gate_round.commands]]
+command = "cargo install --path glimpse"
+outcome = "pass"
+exit = 0
+duration_s = 158
+summary = ""
+failed_ids = []
+log = ""
+
 [[request]]
 id = "Q1"
 run_id = "wf_e2a0b6c6-bfa"
@@ -2449,3 +3155,68 @@ why = "re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean a
 ruling = "granted"
 by = "orchestrator"
 reason = """re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean in tomlctl/tests/plan_probes.rs runs plan check over a fixture whose gates are "true", which the gate-unrecognised warning this task adds now reports; no row of the plan holds the file. The grant covers what that test needs to stay clean, written inside the test's own sandbox"""
+
+[[request]]
+id = "Q5"
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+task = 13
+at = 2026-12-06T23:26:18Z
+status = "ruled"
+ruled_at = 2026-12-06T23:26:30Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/tests/plan_approve.rs"
+why = "gate_reports_each_item_in_the_screens_order asserts the exact key list of plan gate; add the new gate_lists key after handovers and assert its per-milestone command and proof counts"
+ruling = "granted"
+by = "orchestrator"
+reason = "the task detail has plan gate print the command and proof counts, and gate_reports_each_item_in_the_screens_order in tomlctl/tests/plan_approve.rs asserts plan gate's exact key list, so the new key fails it; no row of the plan holds the file. The grant covers that test's key list and assertions for the new key only"
+
+[[request]]
+id = "Q6"
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+task = 14
+at = 2026-12-06T23:26:41Z
+status = "ruled"
+ruled_at = 2026-12-06T23:26:54Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/gate/reap.rs"
+why = "make clear_lock pub(super) so the list runner removes a timed-out command's dead-holder locks with gate reap's own function instead of a copy"
+ruling = "granted"
+by = "orchestrator"
+reason = "the design has the list runner reap a timed-out command with its locks before the next starts, and clear_lock in tomlctl/src/gate/reap.rs is the one place that rule lives, private to its file; no row of the plan holds the file. The grant covers the visibility of what the list runner reuses and nothing else: gate reap behaves as it does today"
+
+[[request]]
+id = "Q7"
+run_id = "wf_4fa4b37a-fc4"
+milestone = "B"
+task = 17
+at = 2026-12-07T00:01:17Z
+status = "ruled"
+ruled_at = 2026-12-07T00:01:38Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/plan/task_check.rs"
+why = "make build() and the Check struct with its kind and entry fields pub(in crate::plan), so the gate list's pending tier rebuilds the exact list a task-check runs instead of a second copy of it"
+ruling = "granted"
+by = "orchestrator"
+reason = "the task detail has a row with no result contribute every check its task-check would run, and build and Check in tomlctl/src/plan/task_check.rs are private to that file, so the pending tier could only copy them; task 16, the file's one holder, is done. The grant covers their visibility inside the plan group only: plan task-check behaves as it does today"
+
+[[request.paths]]
+path = "tomlctl/src/plan/emit.rs"
+why = "call gate::list::add_pending with the slug in the full gate-list path; gate_sets_with has no slug, so it cannot find .implement-v2-runs/<slug>/checks/"
+ruling = "granted"
+by = "orchestrator"
+reason = "the pending tier reads a flow's check results under its run directory, which needs the slug, and gate_sets_with in tomlctl/src/plan/gate/list.rs takes none; tasks 13 and 29, the uncommitted holders of tomlctl/src/plan/emit.rs, are done. The grant covers the call that adds the pending entries on the full gate-list path"
+
+[[request.paths]]
+path = "tomlctl/src/plan/gate/run_dir.rs"
+why = "RunEntry::from_list must read the entry's fix key, so a pending task check's fix reaches the run directory as <id>.fix.sh"
+ruling = "granted"
+by = "orchestrator"
+reason = "the task detail has a pending entry carry the same fix its task-check entry would, and RunEntry::from_list in tomlctl/src/plan/gate/run_dir.rs sets fix to none whatever the entry holds; task 29, the file's one holder, is done. The grant covers reading the entry's fix key there"

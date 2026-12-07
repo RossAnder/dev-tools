@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-06
+last_updated = 2026-12-07
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -16088,7 +16088,7 @@ kind = "debt"
 summary = "cargo clippy reports needless_bool on the PermissionDenied / Interrupted if guard in tomlctl/src/io.rs"
 area = "tomlctl/src/io.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16097,6 +16097,13 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 context = "Three workers of v2-verify-early milestone A saw it on every clippy run of the crate. It is a warning, not a failure, but it is noise on each per-task clippy and would fail a gate that denies warnings. Collapse the guard into the boolean expression clippy suggests."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+promoted = 2026-12-07
+promoted_to = "v2-verify-early"
+resolved = 2026-12-07
+resolution = "resolved by flow `v2-verify-early` (tasks document-the-gate-records-new-keys-in-the-plan-store-reference-and-clear-two-leftovers)"
+resolved_flow = "v2-verify-early"
+resolved_tasks = ["document-the-gate-records-new-keys-in-the-plan-store-reference-and-clear-two-leftovers"]
+resolved_commits = ["9623d3fed34f8fa63e2e1e74cfbd062b80c4c13f"]
 
 [[backlog]]
 id = "B-f473ca1c"
@@ -16209,3 +16216,67 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 context = "Seen 2026-12-06 on v2-verify-early milestone A: while the shared tree did not compile, several workers copied the crate into the session scratchpad to run their narrow tests; two used the same directory name and one deleted the other's target dir, and a 3 GB target hit the /tmp quota. Others built under the user cache directory instead and left those directories behind. A worker making an isolated build copy needs a unique directory and must remove it; better, the worker contract should say whether such copies are allowed at all."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+
+[[backlog]]
+id = "B-55d0371b"
+kind = "debt"
+summary = "the runner module has no accessor for a runner's rerun-by-ids arguments on their own, so a [[gate]] entry's extra_args cannot carry a default rerun"
+area = "tomlctl/src/gate/runner/mod.rs"
+tags = []
+status = "open"
+created = 2026-12-07T00:25:57Z
+last_seen = 2026-12-07T00:25:57Z
+seen_count = 1
+dedup_id = "55d0371b9ab7f23c"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 13, and the run-directory writer met the same limit. A command a [[gate]] entry matches therefore gets a narrow rerun only from the entry's own rerun key, so a wrapped suite gate with no rerun key gets no flake rerun. Workaround: give every wrapped suite entry in .claude/gates.toml an explicit rerun."
+base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
+
+[[backlog]]
+id = "B-6fe29245"
+kind = "debt"
+summary = "tail() and write_ids() are duplicated between gate extract and the list runner"
+area = "tomlctl/src/gate/extract.rs"
+tags = []
+status = "open"
+created = 2026-12-07T00:25:57Z
+last_seen = 2026-12-07T00:25:57Z
+seen_count = 1
+dedup_id = "6fe292456ed5602a"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 14: both write a log's .ids and .passed files and a 20-line tail. One helper in the gate module would keep the two forms from drifting."
+base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
+
+[[backlog]]
+id = "B-9e7154f5"
+kind = "debt"
+summary = "narrow_list labels a failed proof row's entry source = round:<n> instead of the accept entry the proof came from"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = []
+status = "open"
+created = 2026-12-07T00:25:57Z
+last_seen = 2026-12-07T00:25:57Z
+seen_count = 1
+dedup_id = "9e7154f5cbf17d50"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 15: a proof is not in the full list's commands, so a fix round's narrow list cannot find it there and falls back to the round label. Reading the row's stored source (accept:<task>:<n>) would name the accept entry, as the list does for a gate-owned accept check that is a command."
+base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
+
+[[backlog]]
+id = "B-41a0dcac"
+kind = "debt"
+summary = "scope_dir, workspace_root and join_rel exist twice, in plan/gate/record.rs and plan/task_check.rs"
+area = "tomlctl/src/plan/gate/record.rs"
+tags = []
+status = "open"
+created = 2026-12-07T00:25:57Z
+last_seen = 2026-12-07T00:25:57Z
+seen_count = 1
+dedup_id = "41a0dcacbbcefee9"
+origin = "implement-v2"
+flow = "v2-verify-early"
+context = "Reported by v2-verify-early task 16, which could not edit record.rs. The base-rerun skip and the task check must resolve a log path against the same scope; one shared helper inside the plan group would keep them from drifting."
+base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
