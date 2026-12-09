@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-07
+last_updated = 2026-12-09
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -16312,3 +16312,971 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 context = "Found by v2-verify-early. A plan-marked external gate is not owed at all, so deferring it never blocks the gate, while a command held by the orchestrator's judgement is owed: if the user defers it, the milestone cannot commit and plan run gate --accept has no failing command to name. Workaround: mark such a command external in the plan (plan milestone update --external-gate) rather than holding it by judgement. The two kinds of held command should be settled the same way."
 base_sha = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
+
+[[backlog]]
+id = "B-994ab6a1"
+kind = "bug"
+summary = "Base rerun records a failure as predating the milestone when the command fails at base only because its test project does not exist there"
+area = "tomlctl/src/plan/gate/record.rs"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "994ab6a19b2b98da"
+origin = "implement-v2"
+context = "Seen 2026-12-09 in a .NET consumer repo: a milestone added tests/X.Archive.Tests and its gate command `dotnet test --project tests/X.Archive.Tests/...csproj` failed. The round's latest run did not mark it base = skip although every path of the failing test was new in the milestone. At base, dotnet printed 'The provided file path does not exist' and exited non-zero, and `plan run gate --base` stored base_failure = true with the failed test id in base_failed_ids, so gate-fix.md routes the milestone's own failure to the user as a base failure. Workaround: judge it by hand and mint the fix as the milestone's own. Fix: classify a base run whose command target (project, manifest, test file) is missing at base as base = skip, or treat a whole-command failure with no test results as unchecked rather than base-failed."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-d998e516"
+kind = "bug"
+summary = "plan emit commit-paths --for work lists already-staged deletions and never-tracked paths, which git add and git commit pathspecs refuse"
+area = "tomlctl/src/plan/commit_paths.rs"
+tags = [
+    "implement-v2",
+    "commit",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "d998e5167d27eb98"
+origin = "implement-v2"
+context = "Seen 2026-12-09 committing a milestone that renamed a project (git index already held the renames from an earlier session). finish.md's `git --literal-pathspecs add --pathspec-from-file=-` failed with 'pathspec ... did not match any files' on each old path whose deletion was already staged. The following `git commit --pathspec-from-file` then failed with 'did not match any file(s) known to git' on 3 paths that were created and deleted within the milestone and never tracked. commit-paths reported unmatched = [] for all of them. Workaround: stage only paths present in the worktree or index, and commit only paths in the index or HEAD. Fix: drop never-tracked absent paths from the list (or report them in unmatched), and either emit staged deletions separately or have finish.md use `git add -A --pathspec-from-file`."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-4bb877d1"
+kind = "bug"
+summary = "plan emit gate-list --narrow replays the round's failed commands after plan milestone update has removed them from the milestone"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "4bb877d1b160182a"
+origin = "implement-v2"
+context = "Seen 2026-12-09: round 0 failed on a long whole-archive gate command and an accept check. The user then moved that proof to a new milestone (plan milestone update dropped the gate, tasks update dropped the accept). `plan emit gate-list --narrow 0` still emitted both commands, sourced round:0, so the narrow round would rerun commands the milestone no longer owns. Workaround: skip the narrow list and run `--after-round 0`, which reads the current gates. Fix: intersect the narrow list with the milestone's current gates and accept checks, and report what it dropped."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+evidence = ["tomlctl/src/plan/gate/list.rs:382"]
+
+[[backlog]]
+id = "B-66c5bb86"
+kind = "debt"
+summary = "gate-list keeps a gate command and an accept check that narrow to the same test, so a narrow list runs one long test twice"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+    "performance",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "66c5bb86567570c4"
+origin = "implement-v2"
+context = "Seen 2026-12-09: the gate `TIEOUT_ARCHIVE_TESTS=1 dotnet test --project P` and a task's accept `... --project P --filter-class C` both failed on the same single test. The narrow list held both, each as the same `-- --filter-method <id>` rerun, so a 10-45 minute test ran twice, and the full list ran it twice too. The duplicate skip only catches identical commands. gate.md forbids de-duplicating by hand. Fix: de-duplicate entries whose filled rerun commands are identical, and treat an accept check that is a filter of a gate command whose run already holds that test's result as proved."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+evidence = ["tomlctl/src/plan/gate/list.rs:382"]
+
+[[backlog]]
+id = "B-0abcb6c4"
+kind = "debt"
+summary = "dotnet test --filter-class accept checks run as one dotnet test invocation each at the gate, though the solution suite gate already ran those classes"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+    "performance",
+    "dotnet",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "0abcb6c4ebabdc4f"
+origin = "implement-v2"
+context = "Seen 2026-12-09 in a .NET milestone: the full list held `dotnet test --solution X.slnx` (trx report) plus 19 accept checks of the form `dotnet test --project <proj> --filter-class '<class>'`. Each accept ran as its own tier-suite command, each rebuilding and re-running classes the solution run had just passed: about 25 minutes of a 40 minute gate. No proofs were printed for them. Fix: prove filter-class and filter-method accept checks from the solution suite's trx passed ids, as proofs already do for other runners."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-330bd8c3"
+kind = "bug"
+summary = "agents audit reports a single-project dotnet build as a breach; only cargo clippy and bun run type-check count as compile checks"
+area = "tomlctl/src/agents/audit.rs"
+tags = [
+    "implement-v2",
+    "audit",
+    "dotnet",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "330bd8c37721e3ae"
+origin = "implement-v2"
+context = "Seen 2026-12-09: `dotnet build src/X.Cli/X.Cli.csproj` and `dotnet build tests/X.Tests/X.Tests.csproj`, run by workers as compile checks, were reported as breaches by `agents audit` and by `plan run report --include audit`, and had to be overridden one by one. A whole-solution `dotnet build X.slnx` (the gate) should stay a breach. Fix: treat a dotnet build naming a single .csproj or .fsproj as a compile check, like cargo clippy."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+evidence = ["tomlctl/src/agents/audit.rs:423"]
+
+[[backlog]]
+id = "B-59bb2e72"
+kind = "annoyance"
+summary = "The fix-round count matches any changes reason starting 'gate <id> round ', so a replan reason that mentions a gate round counts as a fix round"
+area = "claude/skills/implement-v2-engine"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "59bb2e7263e0639e"
+origin = "implement-v2"
+context = """gate-fix.md counts rounds with `--where-prefix "reason=gate <id> round "` and reads the highest <n>. A fix task minted while a gate run was stopped mid-run (not a recorded failure) got the reason 'gate A round 0 (stopped twice): ...' and so reads as a round-0 fix row. It was harmless here because a later row said round 1, but a wording slip can spend or hide a round. Fix: store the round as a structured field on the changes row, or count from gate_round records rather than reason prefixes."""
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-4cf79310"
+kind = "direction"
+summary = "plan milestone add can only append after the last milestone, so a milestone that must run before an existing one needs --milestone on every run"
+area = "tomlctl/src/plan/milestone.rs"
+tags = [
+    "implement-v2",
+    "plan-v2",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "4cf79310e41c1c91"
+origin = "implement-v2"
+context = "Seen 2026-12-09: mid-run, the user added an optimisation milestone P that must run right after A and before B. `--after` may name only checkpoints stored earlier, and B cannot name P as upstream because P is stored after it, so the schedule picks B first. Workaround: run P with /implement-v2 <slug> --milestone P and record the order as a decision. Fix: a --before <id> (or --position) on plan milestone add that inserts the row and lets later milestones gain it in after."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-6d0196ce"
+kind = "question"
+summary = "implement-v2-engine has no procedure for moving a gate out of a milestone mid-gate into a new deferred milestone"
+area = "claude/skills/implement-v2-engine"
+tags = [
+    "implement-v2",
+    "plan-v2",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "6d0196cef8c46d83"
+origin = "implement-v2"
+context = "Seen 2026-12-09: a milestone's whole-archive gate could not pass without a performance pass, and the user chose to commit the milestone on its other gates and move the proof to a new deferred milestone. Every step had to be improvised: recording the decision, plan milestone add --defer, plan milestone update to drop the gate, tasks update to drop the accept checks, which narrow or full list runs next, and how the round count reads. A short reference section (re-scope a milestone at the gate on the user's say-so) would make this repeatable."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-88ad5205"
+kind = "annoyance"
+summary = "An accept check that runs longer than the worker's task-check budget is always recorded not_run, so a long whole-data test is first run at the gate"
+area = "claude/skills/implement-v2-engine"
+tags = [
+    "implement-v2",
+    "task-check",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "88ad52053097ddd3"
+origin = "implement-v2"
+context = "Seen 2026-12-09: a task whose accept check ingests a 2 GB archive ran it twice under plan task-check and was killed at about 570 s both times (not_run, reason budget). The task returned done with its main proof unproven, its killed runs leaked test databases, and the cost surfaced only when the gate timed out at 900 s. Fix ideas: let a spec mark an accept check gate-only (with an expected duration) so the worker skips it and the gate sizes its budget, or fail the plan check when an accept check is known to exceed the task-check budget."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-ab0365b8"
+kind = "annoyance"
+summary = "Overriding an audit verdict in plan run report needs the built line's full command text byte for byte, pipes and quotes included"
+area = "tomlctl/src/plan/run_report.rs"
+tags = [
+    "implement-v2",
+    "audit",
+]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "ab0365b839d4a51f"
+origin = "implement-v2"
+context = "report.md says an override row carries the built line's text with the new verdict. The built text is the agent's whole Bash command, so overriding needs long commands copied exactly, including pipes, quotes and `2>&1 | tail` suffixes, and a mismatch silently adds a second entry instead of replacing. Fix: key audit entries by a short id (agent id plus command hash) that an override row names, or add --allow <agent>:<n> flags."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-0cd907e7"
+kind = "annoyance"
+summary = "tasks list has no --with spec, so reading specs of a filtered set of rows needs tasks show with the ids"
+area = "tomlctl/src/tasks"
+tags = ["tasks"]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "0cd907e78564f84f"
+origin = "implement-v2"
+context = "`tomlctl tasks list --slug s --where-in id=... --grep ... --with spec` is refused (unexpected argument --with). Workaround: list the ids, then `tasks show <ids> --with spec`. Fix: accept --with spec on tasks list."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-2cd5bde4"
+kind = "annoyance"
+summary = "backlog list has no --flow filter for the rows one flow minted"
+area = "tomlctl/src/backlog"
+tags = ["backlog"]
+status = "open"
+created = 2026-12-09T09:47:39Z
+last_seen = 2026-12-09T09:47:39Z
+seen_count = 1
+dedup_id = "2cd5bde4c1d84d37"
+origin = "implement-v2"
+context = "Rows minted by a flow carry flow = <slug>, but `tomlctl backlog list --flow <slug>` is refused (unexpected argument). Reviewing what a flow captured at a milestone close needs --grep or a where filter instead. Fix: add --flow to backlog list, matching backlog reconcile --flow."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-25e2f830"
+kind = "bug"
+summary = "gate run-list matches transient patterns against any text in a failing log, so a real test failure whose message holds a transient phrase retries the whole command"
+area = "tomlctl/src/gate/run_list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+    "performance",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "25e2f83041426187"
+origin = "soak-review"
+context = "Seen 2026-12-09 in a .NET consumer repo: the list's transient pattern 'being used by another process' matched 48 genuine test failures whose exception text holds that phrase, so the solution suite was retried whole, about 11.5 minutes wasted. Fix: treat a failure as transient only when the runner parsed no failed test ids, or scope transient patterns per [[gate]] entry."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-66220885"
+kind = "debt"
+summary = "there are no built-in transient patterns for network failures, so a DNS or package-feed blip fails a gate list and the list is rerun whole"
+area = "tomlctl/src/gates_config"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "66220885283f0a0a"
+origin = "soak-review"
+context = "Seen 2026-12-07 in a .NET feeds repo: a package-check gate command could not resolve the package host, failed the suite tier, and the orchestrator improvised a fresh run of the same round (about 9 minutes) with no skill rule for it. Fix: ship default transient patterns for host resolution, connection timeouts and HTTP 5xx, and have plan-v2 propose transient patterns for commands that use the network."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-f6ba1fb2"
+kind = "bug"
+summary = "a solution-wide VSTest dotnet test writes every test project's trx to the one injected LogFileName, so failed_ids come back empty"
+area = "tomlctl/src/gate/runner/dotnet.rs"
+tags = [
+    "implement-v2",
+    "gate",
+    "dotnet",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "f6ba1fb2408fa1ed"
+origin = "soak-review"
+context = "Seen 2026-12-09: the gate log warned that it was overwriting the results file once per project, and the round recorded no failed ids although 62 tests failed, which broke the narrow list and the base rerun; the orchestrator grepped the log by hand. Fix: inject LogFilePrefix, or one report per project, and read every trx."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-2d8f34b4"
+kind = "bug"
+summary = "the MTP --solution rerun of failed ids exits 8 in each test project holding none of them, so a flaky failure is never recorded flaky"
+area = "tomlctl/src/gate/runner/dotnet.rs"
+tags = [
+    "implement-v2",
+    "gate",
+    "dotnet",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "2d8f34b47e7a9218"
+origin = "soak-review"
+context = "Seen 2026-12-08 in a .NET consumer repo: the rerun log shows the projects without the ids reporting zero tests ran with exit code 8 while the project holding all 9 failed ids passed; run_list requires exit 0 and passed_any for flaky. Fix: add --ignore-exit-code 8 to the MTP rerun template, or rerun with --project set to the projects owning the ids."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-dcc492c8"
+kind = "bug"
+summary = "narrow and base gate lists keep a --no-build test command but drop the gate command that builds it, so the rerun tests stale or absent binaries"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "dcc492c80e82f46e"
+origin = "soak-review"
+context = "Seen 2026-12-09 in a .NET repo whose gates are a Release build then dotnet test --no-build: the narrow list held only the test command, so it would have tested round 0's binaries, and the base list could not work because the base tree is never built. The orchestrator skipped both on its own judgement (a full 9.7 minute rerun and a by-hand triage of 62 failures). Fix: carry the build gate a --no-build command depends on into narrow and base lists, or refuse with a rule the engine follows."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-7f7e9e62"
+kind = "bug"
+summary = "a base tree that links node_modules makes bun workspace packages load twice, so a bun monorepo's base rerun fails wholesale"
+area = "tomlctl/src/gate"
+tags = [
+    "implement-v2",
+    "gate",
+    "bun",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "7f7e9e628683846a"
+origin = "soak-review"
+context = "Seen 2026-12-09 in a bun monorepo: at base, 580 tests failed with a plugin 'already registered' error because the linked node_modules resolved workspace packages to the main tree as well as the base checkout, so base attribution was useless and the orchestrator told the user it could not settle it. Fix: detect workspace self-links and overlay or relink them into the base tree, or document a recipe for bun/npm workspaces in gate-fix.md."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-b7f82c4c"
+kind = "bug"
+summary = "gate base add --at with a forward-slash Windows path passes it to mklink unconverted, which rejects it as an invalid switch"
+area = "tomlctl/src/gate"
+tags = [
+    "implement-v2",
+    "gate",
+    "windows",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "b7f82c4cc92145de"
+origin = "soak-review"
+context = "Seen 2026-12-04 in a TS consumer repo: --at C:/... made mklink fail with Invalid switch. Workaround: pass a backslash path or omit --at. Fix: normalise the --at path's separators before building the mklink call."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-0afeeedc"
+kind = "bug"
+summary = "a load-sensitive non-test gate command that fails under a loaded gate always passes alone at base, so its failure is pinned on the milestone"
+area = "tomlctl/src/gate/run_list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "0afeeedcf1e3bbfb"
+origin = "soak-review"
+context = "Seen 2026-12-04 and 2026-12-07 in a TS consumer repo: a timing bench failed in the gate, passed at base, minted a fix task that changed nothing, failed again on a full re-gate and went to the user, twice across two milestones because the earlier waiver did not carry over. About 12 minutes of gate time plus a deep worker each time. Fix: rerun a failed non-test command once alone before failing it and record flaky when it passes, or let gates.toml mark a command load-sensitive."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-d0011118"
+kind = "debt"
+summary = "a stopped or timed-out gate runner writes no result.json, so the commands that passed are not credited and the next run repeats the whole list"
+area = "tomlctl/src/gate/run_list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+    "performance",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "d001111892a92904"
+origin = "soak-review"
+context = "Seen 2026-12-09 in a .NET consumer repo: three gate runs stopped mid-run (about 74 minutes) left no record, and each relaunch reran commands that had already passed. Fix: write result.json as each command finishes and record the rest as stopped or not_run, so a relaunch or a timeout reruns only the timed-out command and the tiers after it."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-c7670e3d"
+kind = "debt"
+summary = "a failed test whose first run took minutes is rerun narrowly anyway, and result.json records no rerun duration"
+area = "tomlctl/src/gate/run_list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+    "performance",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "c7670e3d66080d7c"
+origin = "soak-review"
+context = "Seen 2026-12-09: two long archive tests failed (592 s and 479 s) and were each rerun (129 s and 495 s) to the same failure, about 10 minutes of a 53 minute gate; result.json totals miss the rerun time. Fix: skip or budget the in-runner rerun when the first attempt ran past a threshold, and record rerun.duration_s."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-13ea09d2"
+kind = "annoyance"
+summary = "a background gate run reports no progress, current command or overrun, so the user has to ask whether it is stuck"
+area = "tomlctl/src/gate/run_list.rs"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "13ea09d2601bde08"
+origin = "soak-review"
+context = "Seen 2026-12-09: the user asked three times during one milestone's gate runs whether a run past 22, 30 and 42 minutes was expected, and the orchestrator's estimate was a guess. Fix: have run-list write a progress file (current command, its elapsed time, its last recorded duration) and have gate.md arm a monitor that reports an overrun."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-fb6827e1"
+kind = "direction"
+summary = "gate-fix.md always closes a passing narrow round with a full-list run, which a project with a long gate wants to skip"
+area = "claude/skills/implement-v2-engine"
+tags = [
+    "implement-v2",
+    "gate",
+    "performance",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "fb6827e107af85ef"
+origin = "soak-review"
+context = "Seen 2026-12-07..09 in a bun monorepo: the user's standing rule is narrow reruns only, never a full list stacked after them; following the engine instead cost about 53 minutes over three milestones, and following the rule made the orchestrator hand-edit list.toml and c1.sh and misuse --accept. Fix: skip the closing full run when the narrow run covered every failed command and nothing else changed, or let a project choose close = narrow in gates.toml or the plan policy."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-10963959"
+kind = "bug"
+summary = "plan run gate --accept refuses a narrow run's failures, so a user's 'accept and commit' answer forces a full-list run"
+area = "tomlctl/src/plan/gate/record.rs"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "10963959a510fe95"
+origin = "soak-review"
+context = "Seen 2026-12-09 in a bun monorepo: the user picked an option reading 'commit the milestone now'; the verb refused because the run was narrow, forcing a 28 minute full run that failed on load timeouts and was then accepted. Fix: allow accepting a narrow run's failures on the user's say-so, or have the question state that a full run comes first."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-87d7f41e"
+kind = "debt"
+summary = "a wrapper gate such as bun run gates declares no runner, so no proof ever covers an accept check that its suite already ran"
+area = "tomlctl/src/gates_config"
+tags = [
+    "implement-v2",
+    "gate",
+    "performance",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "87d7f41ea3feb057"
+origin = "soak-review"
+context = "Seen 2026-12-07..09 in a bun monorepo: no gate-list after verify-early printed proofs, and about 20 vitest accept checks reran after the full gate in each list (150-250 s per list, about 20 minutes over six lists). Fix: let a [[gate]] entry declare the runners or a covers pattern it runs, so proofs can read its results."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+related = [
+    "B-0abcb6c4",
+    "B-66c5bb86",
+]
+
+[[backlog]]
+id = "B-4d9adcba"
+kind = "bug"
+summary = "plan task-check passes with zero commands when .claude/gates.toml declares no files forms, so lint and format slips first surface at the gate"
+area = "tomlctl/src/plan/task_check.rs"
+tags = [
+    "implement-v2",
+    "task-check",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "4d9adcba6f38a2d5"
+origin = "soak-review"
+context = "Seen in three consumer repos 2026-12-07..09: with no gates.toml, every worker's task-check printed no commands and passed, and the gate then failed on an unused variable and unformatted files (one fix round). Where gates.toml lacked files forms for lint, boundaries and format, a fix row's check passed while the gate's lint still failed, spending one of two rounds. Fix: task-check reports 'no files forms configured' rather than a silent pass, and pre-flight or plan check warns when a milestone's cheap gate has no files form."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-6931cd21"
+kind = "debt"
+summary = "plan-v2's gates.toml proposal writes only match and tier, never runner, files, fix or transient"
+area = "claude/skills/plan-v2-engine"
+tags = [
+    "plan-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "6931cd214dc7b51c"
+origin = "soak-review"
+context = "Seen 2026-12-07 in a bun monorepo: the proposed gates.toml had none of the forms that make proofs, task-check and transient retries work, which is behind several gate-cost and task-check items. Fix: the proposal covers runner (or covers), files and fix forms for each cheap gate, and transient patterns for network commands."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-c991b08d"
+kind = "debt"
+summary = "for dotnet, task-check runs only a task's accept checks, never the other test classes in the task's own test files"
+area = "tomlctl/src/plan/task_check.rs"
+tags = [
+    "implement-v2",
+    "task-check",
+    "dotnet",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "c991b08db25fd05f"
+origin = "soak-review"
+context = "Seen 2026-12-08: a task's task-check list held only its accept filter-class, and a hand run of the task's test project found a failing test in a sibling class of the same file set, which the audit then flagged. Fix: derive the classes from the task's test files, or support a dotnet files form in gates.toml."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-bb078967"
+kind = "debt"
+summary = "a task marked writes_build runs alone in the milestone pool though task-check already holds the build lock, so build tasks serialise"
+area = "claude/workflows/implement-v2-milestone.js"
+tags = [
+    "implement-v2",
+    "performance",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "bb078967f9c6ae2b"
+origin = "soak-review"
+context = "Seen 2026-12-09: three independent fix tasks ran one after another (about 4.5 minutes a round); in a .NET repo nearly every task builds. Marking is also uneven: none of plan-v2's nine tasks set writes_build but all three fix rows did. Fix: rely on the build lock and drop the exclusive slot, or settle when writes_build applies."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-8c0943ea"
+kind = "bug"
+summary = "agents audit judges a command by its first word, so a narrowed test run prefixed by time, timeout, nice or env is reported as a breach"
+area = "tomlctl/src/agents/audit.rs"
+tags = [
+    "implement-v2",
+    "audit",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "8c0943eafd83c3e9"
+origin = "soak-review"
+context = "Seen 2026-12-07: 'time bunx vitest --run <one file>' was a breach while the same run under 'timeout 300' was allowed; five overrides were hand-built. The same audit also flags bun run check (svelte-check), the gate's own type check, which went to the user as a 'needs you'. Fix: strip time/timeout N/nice/env prefixes before judging, and let a gate-fix task run the gate command it was minted for."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-e0f0f089"
+kind = "annoyance"
+summary = ".claude/.locks/ and .implement-v2-runs/ are not git-ignored in a fresh repo, so the lane check or the gate stops on them"
+area = "tomlctl/src/io.rs"
+tags = [
+    "implement-v2",
+    "plan-v2",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "e0f0f089f40616cb"
+origin = "soak-review"
+context = "Seen in all four consumer repos run 2026-12-04..09: lane-check stopped on untracked tomlctl lock files, and the gate on untracked run files; each cost a user question, and one orchestrator added an exclude without asking. Fix: tomlctl writes a .gitignore holding * into each directory when it creates it, or lane-check exempts them and pre-flight checks the run dir."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-7b5da23b"
+kind = "bug"
+summary = "plan drift reports ok when the plan's approved commit and the task commit stamps are no longer ancestors of HEAD after a rebase"
+area = "tomlctl/src/plan"
+tags = [
+    "plan-v2",
+    "implement-v2",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "7b5da23b02270394"
+origin = "soak-review"
+context = "Seen 2026-12-09 in a repo that keeps flow records off its develop branch: after the handover untracked them and a rebase, approved_commit and the milestone's commit stamps were not ancestors of HEAD (merge-base --is-ancestor exits 1) yet plan drift printed ok. Fix: flag a non-ancestor approval or stamp, and add a re-stamp path after a rebase."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-c98c2eb0"
+kind = "direction"
+summary = "there is no supported way to keep a flow's records off the working branch when a project forbids plan files on it"
+area = "claude/skills/implement-v2-engine"
+tags = [
+    "implement-v2",
+    "plan-v2",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "c98c2eb0292feb92"
+origin = "soak-review"
+context = "Seen 2026-12-08..09: the user sanctioned committing records then clearing them before merge; a handover untracked them by hand, and a rebase then collided with the untracked files (aborted, files moved aside). Fix idea: an off-branch records mode (a side ref or worktree for flow stores) or a documented clear-before-merge step."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-5fd53bac"
+kind = "bug"
+summary = "plan check does not flag a task spec that tells a worker to change the git index with git rm, add or mv"
+area = "tomlctl/src/plan"
+tags = ["plan-v2"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "5fd53bac86c44e45"
+origin = "soak-review"
+context = "Seen 2026-12-07: a spec said 'git rm' a file, the worker staged the deletion, and the orchestrator's next commit swept it in and had to be redone with reset --soft. Workers never stage. Fix: plan check flags index-changing git commands in specs, and agents audit flags them in worker transcripts."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-0ec82f56"
+kind = "bug"
+summary = "tasks update --commit accepts a value that names no commit"
+area = "tomlctl/src/tasks"
+tags = [
+    "tasks",
+    "implement-v2",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "0ec82f5668999845"
+origin = "soak-review"
+context = "Seen 2026-12-09: a mistyped sha was stamped on a row and caught only by luck. Fix: verify the value with git rev-parse --verify <sha>^{commit} before writing."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-45b0f95b"
+kind = "direction"
+summary = "there is no procedure to pause or drain a running milestone Workflow without killing tasks mid-edit"
+area = "claude/skills/implement-v2-engine"
+tags = ["implement-v2"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "45b0f95b7fc76aa0"
+origin = "soak-review"
+context = "Seen 2026-12-09: the user asked to pause soon without killing the workflow; the orchestrator improvised a shell poll on a task's status, then stopped the Workflow. Fix: the pool checks a drain-request file before each launch, and reentry.md gains the rule."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-55de17c6"
+kind = "direction"
+summary = "there is no procedure for stopping a gate run on purpose and minting a fix task outside a recorded failed round"
+area = "claude/skills/implement-v2-engine"
+tags = [
+    "implement-v2",
+    "gate",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "55de17c6d4674658"
+origin = "soak-review"
+context = "Seen 2026-12-09: the orchestrator stopped a gate, added a fix task with tasks add-many, and recorded no round, which then confused the round count (see the reason-prefix round count item). Fix: a stop-and-fix path in gate.md that records the round as stopped."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+related = ["B-59bb2e72"]
+
+[[backlog]]
+id = "B-d521acf3"
+kind = "direction"
+summary = "there is no entry path for adding a follow-up milestone to an approved, running plan"
+area = "claude/skills/plan-v2-engine"
+tags = [
+    "plan-v2",
+    "implement-v2",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "d521acf3f04646d4"
+origin = "soak-review"
+context = "Seen 2026-12-09 in a bun monorepo: the orchestrator searched plan-v2-engine for a new-milestone rule, found none, improvised milestone add --defer plus elaborate, and hit three refusals on the way (--new with an id, a rejected-entry shape, a missing reason), about 12 minutes and two compactions. Related to the insert-before and re-scope-at-the-gate items."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+related = [
+    "B-4cf79310",
+    "B-6d0196ce",
+]
+
+[[backlog]]
+id = "B-bea4fb12"
+kind = "annoyance"
+summary = "two plan-v2 sessions running at once trip each other's fan-out write check, each asking the user to accept the other's writes"
+area = "claude/skills/plan-v2-engine"
+tags = ["plan-v2"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "bea4fb12f0f60361"
+origin = "soak-review"
+context = "Seen 2026-12-07 in a bun monorepo: five questions across two sessions asked whether to accept the other session's notes, plus one about committing the shared backlog. Fix: auto-exclude docs/flows/<slug>/ and .claude/flows/<slug>/ of other slugs with open plan runs, as elaborate.md does for a concurrent implement."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-ff59b075"
+kind = "bug"
+summary = "v2-dialogue rule 3 tells the orchestrator to give options a preview, which the live AskUserQuestion rejects"
+area = "claude/skills/v2-dialogue"
+tags = [
+    "v2",
+    "dialogue",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "ff59b075d47afdef"
+origin = "soak-review"
+context = "Since 2026-12-08 the client answers a question with option previews with an input validation error saying only label and description are shown; at least nine sessions across three repos lost one call each and re-asked. Fix: drop rule 3 (and rule 8's preview use) or make it conditional, putting the content in the reply text or the descriptions, and record the limit under Platform limits."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-16258b81"
+kind = "annoyance"
+summary = "questions and handovers open with plan jargon instead of stating the problem in plain terms"
+area = "claude/skills/v2-dialogue"
+tags = [
+    "v2",
+    "dialogue",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "16258b812fe8f80c"
+origin = "soak-review"
+context = "Seen 2026-12-08..09: one design decision took five question rounds over about nine minutes ('I don't understand the problem'), and the user called a plan-written handover's action 'gibberish'. Fix: a rule to state the problem plainly before the options, and handover actions written as numbered concrete steps."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-961f5026"
+kind = "annoyance"
+summary = "--max-chars and --select refuse a command's text output instead of applying to it"
+area = "tomlctl/src/output"
+tags = [
+    "tomlctl",
+    "output",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "961f50268f94465c"
+origin = "soak-review"
+context = "About 15 refusals across soak sessions 2026-12-04..09, mostly plan view --for worker --max-chars and plan view --select. Fix: apply --max-chars to text output, and point --select at the record verb that serves it."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-a2dcae31"
+kind = "annoyance"
+summary = "a --template path outside --select is refused instead of implying the select"
+area = "tomlctl/src/output"
+tags = [
+    "tomlctl",
+    "output",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "a2dcae311e0fdcc7"
+origin = "soak-review"
+context = "About 10 refusals across soak sessions, including plan probes --record --template '{task}' and gate-list templates. Fix: let template paths extend the selection."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-92c66fec"
+kind = "annoyance"
+summary = "review list and review show take no --count or --count-by"
+area = "tomlctl/src/review"
+tags = [
+    "tomlctl",
+    "review-v2",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "92c66fec5eb6bac2"
+origin = "soak-review"
+context = "Nine refusals at review stage 0 across soak sessions in a bun monorepo. Fix: give the review readers the shared aggregation flags."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-e9bb06bf"
+kind = "annoyance"
+summary = "plan emit commit-notes and plan run notes name their rows field tasks, so --select rows misses"
+area = "tomlctl/src/plan"
+tags = [
+    "tomlctl",
+    "implement-v2",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "e9bb06bf421d6dc1"
+origin = "soak-review"
+context = "Eight refusals across soak sessions ('available fields: tasks'). Fix: accept rows as an alias, or name the field rows."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-c98df8f9"
+kind = "annoyance"
+summary = "tasks update --ndjson refuses a dotted spec key with a message saying a spec changes only through tasks update --ndjson, the verb in use"
+area = "tomlctl/src/tasks"
+tags = ["tasks"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "c98df8f9cc6d357f"
+origin = "soak-review"
+context = "Seen 2026-12-07: the real fault was the key spec.outcome; the refusal named the verb already being used. Fix: name the dotted key and the nested form it should take."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-d0058d7b"
+kind = "annoyance"
+summary = "review-v2.js cuts escalation text at 300 characters, so the orchestrator digs the full text out of the Workflow output file"
+area = "claude/workflows/review-v2.js"
+tags = ["review-v2"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "d0058d7b7a22b516"
+origin = "soak-review"
+context = "Seen 2026-12-07: ESCALATION_CHARS = 300. Fix: raise the cap or have the escalation write its full text to the run directory and return the path."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-60a34c2c"
+kind = "bug"
+summary = "review-v2 --slug reviews only the flow's milestone commits, not later commits up to HEAD that touch the same files"
+area = "claude/skills/review-v2-engine"
+tags = ["review-v2"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "60a34c2c55ed3f41"
+origin = "soak-review"
+context = "Seen 2026-12-07: a commit after the milestones touched 19 of the flow's files and was left out; the user corrected it ('review up to head') and the run was wasted. Fix: default the flow range to end at HEAD, or ask when later commits touch the flow's files."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-be77d724"
+kind = "annoyance"
+summary = "the review orchestrator writes node -e glue to turn Workflow wave results into --ndjson for escalations, cells and scope"
+area = "claude/skills/review-v2-engine"
+tags = ["review-v2"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "be77d72450312ea8"
+origin = "soak-review"
+context = "Seen 2026-12-09: 16 such scripts in one session and 8 in another, and one cell write failed on a missing slice. Fix: let review escalation record and review plan read the wave-result JSON directly."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-32323fb5"
+kind = "direction"
+summary = "transcript directories for the run report live in side files the orchestrator writes and rebuilds into flags with a shell loop"
+area = "claude/skills/implement-v2-engine"
+tags = [
+    "implement-v2",
+    "audit",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "32323fb50a7b1de2"
+origin = "soak-review"
+context = "Seen 2026-12-09 at every report: a loop over transcripts-*.txt rebuilds --transcripts flags. Fix: plan run start records the transcript dir, and report --include audit reads it from the run rows."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-78f86e57"
+kind = "debt"
+summary = "v2 engine reference files are read whole, about 140K characters per session, which forces compaction mid-run"
+area = "claude/skills"
+tags = [
+    "v2",
+    "context",
+]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "78f86e577d9c412d"
+origin = "soak-review"
+context = "Seen 2026-12-08..09: one plan session read 142K characters of references and auto-compacted mid-Prove; an implement session read 116K. Fix: split references by step, or read them by section."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+
+[[backlog]]
+id = "B-d0fbb6b0"
+kind = "direction"
+summary = "harness defects found in a consumer repo land in that repo's backlog rather than dev-tools'"
+area = "claude/skills/backlog-capture"
+tags = ["backlog"]
+status = "open"
+created = 2026-12-09T10:10:25Z
+last_seen = 2026-12-09T10:10:25Z
+seen_count = 1
+dedup_id = "d0fbb6b0fd7b0cbc"
+origin = "soak-review"
+context = "Seen 2026-12-09: two runner and base-tree defects were filed in a consumer repo's backlog under area .claude/gates.toml, and that backlog was later untracked, so dev-tools never saw them. Fix: a routing rule that sends tomlctl and engine defects to the dev-tools backlog."
+base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
