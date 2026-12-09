@@ -1,7 +1,8 @@
 //! `plan emit commit-paths`: the paths one of the drain's two commits stages,
 //! from a `git status` read of its own that skips no directory. `--for work`
 //! takes the changed files a milestone's rows own, wherever they live, a folder
-//! entry owning every file beneath it; `--for flow` takes the flow's stores, its
+//! entry owning every file beneath it, split into what `git add` and the commit
+//! pathspec each accept; `--for flow` takes the flow's stores, its
 //! run notes, the backlog and inputs stores and the review stores the
 //! milestone's finding links name, less the work list. Both list the paths the
 //! ignore rules hide, which a plain status read never shows, so they are not
@@ -15,7 +16,7 @@ use serde_json::{Value as JsonValue, json};
 
 use super::claims::{self, Claims, FlowPaths};
 use super::emit::load_milestone_store;
-use super::worktree::{git_status, ignore_rules, status_entries};
+use super::worktree::{Presence, git_status, ignore_rules, presence, status_entries};
 use crate::cli::PlanEmitCommitPathsArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::generated::canonical_path;
@@ -58,8 +59,11 @@ pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
             .iter()
             .filter(|file| !hidden_paths.contains(file.as_str()))
             .collect();
+        let split = Split::of(&work.paths, &presence(&status));
         json!({
-            "paths": work.paths,
+            "stage": split.stage,
+            "paths": split.paths,
+            "gone": split.gone,
             "ignored": ignored_json(&hidden),
             "unmatched": unmatched,
             "untracked_by_folder": work.untracked_by_folder,
@@ -158,6 +162,40 @@ impl Work {
             unmatched,
             untracked_by_folder,
         }
+    }
+}
+
+/// The work paths split by what git accepts of each. `stage` is what
+/// `git add` takes: on disk, or held by the index while gone from disk, whose
+/// entry the add removes. `paths` is the commit pathspec, each in the index or
+/// `HEAD` once `stage` is added; a staged deletion is there, through `HEAD`.
+/// `gone` is on neither disk nor `HEAD`, such as a file made and deleted again
+/// in the milestone, which the commit pathspec would refuse.
+struct Split {
+    stage: Vec<String>,
+    paths: Vec<String>,
+    gone: Vec<String>,
+}
+
+impl Split {
+    fn of(work: &[String], seen: &BTreeMap<String, Presence>) -> Self {
+        let mut split = Self {
+            stage: Vec::new(),
+            paths: Vec::new(),
+            gone: Vec::new(),
+        };
+        for path in work {
+            let at = seen.get(path).copied().unwrap_or_default();
+            if at.worktree || at.index {
+                split.stage.push(path.clone());
+            }
+            if at.worktree || at.head {
+                split.paths.push(path.clone());
+            } else {
+                split.gone.push(path.clone());
+            }
+        }
+        split
     }
 }
 

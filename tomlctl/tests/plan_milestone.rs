@@ -873,6 +873,123 @@ fn update_after_replaces_and_clear_after_empties() {
     assert!(after_of(&read_store(&store), 2).is_empty());
 }
 
+fn add_task_in(root: &Path, checkpoint: &str) {
+    cli(root)
+        .args(["tasks", "add", "--slug", TASKS_SLUG])
+        .args([
+            "--title",
+            checkpoint,
+            "--effort",
+            "S",
+            "--checkpoint",
+            checkpoint,
+        ])
+        .assert()
+        .success();
+}
+
+fn ids_of(doc: &toml::Value, key: &str) -> Vec<String> {
+    table(doc, key)
+        .iter()
+        .map(|row| text(row, "id").to_string())
+        .collect()
+}
+
+#[test]
+fn a_milestone_added_before_another_is_stored_ahead_and_scheduled_first() {
+    let (_tmp, root) = sandbox();
+    let store = two_milestones(&root);
+    fs::write(store.with_file_name("plan.toml"), "schema_version = 2\n").unwrap();
+
+    milestone(
+        &root,
+        "add",
+        &["--id", "C", "--goal", "g", "--after", "A", "--before", "B"],
+    )
+    .success();
+    for checkpoint in ["A", "C", "B"] {
+        add_task_in(&root, checkpoint);
+    }
+
+    let doc = read_store(&store);
+    assert_eq!(ids_of(&doc, "checkpoints"), ["A", "C", "B"]);
+    assert_eq!(ids_of(&doc, "milestones"), ["A", "C", "B"]);
+    assert_eq!(after_of(&doc, 1), vec!["A".to_string()]);
+    assert_eq!(after_of(&doc, 2), vec!["A".to_string(), "C".to_string()]);
+
+    let out = cli(&root)
+        .args(["plan", "emit", "schedule", "--slug", TASKS_SLUG])
+        .assert()
+        .success();
+    let schedule: Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    let on_of = |id: &str| {
+        schedule["milestones"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["id"] == id)
+            .unwrap_or_else(|| panic!("no milestone {id} in {schedule}"))["on"]
+            .clone()
+    };
+    assert_eq!(on_of("B"), json!(["A", "C"]), "{schedule}");
+    assert_eq!(on_of("C"), json!(["A"]), "{schedule}");
+}
+
+#[test]
+fn before_naming_an_unknown_or_committed_milestone_is_refused_and_writes_nothing() {
+    let (_tmp, root) = sandbox();
+    let committed = FIXTURE
+        .replacen("status = \"pending\"", "status = \"done\"", 1)
+        .replacen("checkpoint = \"\"", "checkpoint = \"A\"", 1)
+        .replacen("commit = \"\"", "commit = \"abc1234\"", 1)
+        + "\n[[checkpoints]]\nid = \"A\"\nrationale = \"g\"\n";
+    let store = seed_v2(&root, &committed);
+    let before = fs::read(&store).unwrap();
+
+    for target in ["nope", "A", "C"] {
+        let err = refused(
+            &root,
+            "add",
+            &["--id", "C", "--goal", "g", "--before", target],
+        );
+        assert_eq!(err["kind"], json!("validation"), "{target}: {err}");
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
+}
+
+#[test]
+fn before_on_an_audited_store_records_the_named_milestones_after_edit() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, &audited_fixture());
+    milestone(&root, "add", &["--id", "A", "--goal", "g", "--reason", "r"]).success();
+
+    milestone(
+        &root,
+        "add",
+        &[
+            "--id",
+            "Z",
+            "--goal",
+            "g",
+            "--before",
+            "A",
+            "--reason",
+            "runs first",
+        ],
+    )
+    .success();
+
+    let doc = read_store(&store);
+    assert_eq!(ids_of(&doc, "checkpoints"), ["Z", "A"]);
+    let after_row = table(&doc, "changes")
+        .iter()
+        .find(|row| text(row, "ref") == "milestone:A" && text(row, "field") == "after")
+        .expect("an after change for the named milestone");
+    assert_eq!(text(after_row, "old"), "[]");
+    assert_eq!(text(after_row, "new"), "[\"Z\"]");
+    assert_eq!(text(after_row, "reason"), "runs first");
+}
+
 #[test]
 fn clear_after_beside_after_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();

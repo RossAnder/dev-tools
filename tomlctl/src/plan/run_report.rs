@@ -16,7 +16,7 @@ use toml::value::Datetime;
 
 use super::commit_paths;
 use super::emit::{gate_commands, load_milestone_store};
-use super::schema::{PlanStore, Report, ReportEntry, ReportKind, RunState};
+use super::schema::{PlanStore, Report, ReportEntry, ReportKind, Run, RunState};
 use super::store;
 use super::view::undone_handovers;
 use crate::agents::audit;
@@ -30,7 +30,7 @@ use crate::tasks::schema::Store;
 
 type Row = Map<String, JsonValue>;
 
-const ROW_KEYS: &[&str] = &["kind", "task", "text", "path", "needs_person"];
+const ROW_KEYS: &[&str] = &["kind", "task", "text", "ref", "path", "needs_person"];
 
 const INCLUDE_AUDIT: &str = "audit";
 const INCLUDE_HANDOVERS: &str = "handovers";
@@ -77,24 +77,26 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
         ));
     }
     let root = repo_or_cwd_root()?;
-    let audited = if wants(INCLUDE_AUDIT) && !transcripts.is_empty() {
-        audit_entries(&tasks, &milestone, &root, &transcripts)?
-    } else {
-        Vec::new()
-    };
     let ignored = if wants(INCLUDE_IGNORED) && !flow_stores_tracked(&root) {
         ignored_entries(slug, &tasks, &milestone, &root)?
     } else {
         Vec::new()
     };
-    let unaudited = wants(INCLUDE_AUDIT) && transcripts.is_empty();
+    let with_audit = wants(INCLUDE_AUDIT);
     let with_handovers = wants(INCLUDE_HANDOVERS);
     let plan_path = store::resolve(slug)?;
     let at = crate::time::now_toml_datetime()?;
 
     let (entries, replaced) = store::mutate(&plan_path, &integrity, |plan| {
-        let mut computed = audited;
-        if unaudited {
+        let dirs = if transcripts.is_empty() {
+            recorded_transcripts(plan, &milestone)
+        } else {
+            transcripts
+        };
+        let mut computed = Vec::new();
+        if with_audit && !dirs.is_empty() {
+            computed = audit_entries(&tasks, &milestone, &root, &dirs)?;
+        } else if with_audit {
             computed.push(ReportEntry {
                 kind: ReportKind::Audit,
                 task: 0,
@@ -102,6 +104,7 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
                     "run {} not audited: no transcript directory was kept",
                     latest_run_id(plan, &milestone)
                 ),
+                r#ref: String::new(),
                 path: String::new(),
                 needs_person: true,
             });
@@ -110,7 +113,7 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
             computed.extend(handover_entries(plan));
         }
         computed.extend(ignored);
-        let entries = merge(computed, rows);
+        let entries = merge(computed, rows)?;
         let report = Report {
             at,
             milestone: milestone.clone(),
@@ -161,37 +164,81 @@ fn instant(at: &Datetime) -> Option<Timestamp> {
     at.to_string().parse().ok()
 }
 
-fn latest_run_id(plan: &PlanStore, milestone: &str) -> String {
+fn latest_run<'a>(plan: &'a PlanStore, milestone: &str) -> Option<&'a Run> {
     let step = format!("{STEP_PREFIX}{milestone}");
     plan.runs
         .iter()
         .rfind(|run| run.step == step && run.state() != RunState::Skipped)
-        .map_or(step, |run| run.run_id.clone())
+}
+
+fn latest_run_id(plan: &PlanStore, milestone: &str) -> String {
+    latest_run(plan, milestone).map_or_else(
+        || format!("{STEP_PREFIX}{milestone}"),
+        |run| run.run_id.clone(),
+    )
+}
+
+/// The transcript directories the milestone's latest unskipped
+/// `implement:` run recorded.
+fn recorded_transcripts(plan: &PlanStore, milestone: &str) -> Vec<PathBuf> {
+    latest_run(plan, milestone)
+        .map(|run| run.transcript_dirs.iter().map(PathBuf::from).collect())
+        .unwrap_or_default()
 }
 
 /// The computed entries with each row that overrides one put in its place,
-/// after the rows that override none. An `audit` row overrides the computed
-/// entry whose text matches its own once each drops its trailing verdict;
-/// any other row one of the same kind and text.
-fn merge(mut computed: Vec<ReportEntry>, rows: Vec<ReportEntry>) -> Vec<ReportEntry> {
+/// after the rows that override none. A row naming a `ref` overrides the
+/// computed entries carrying that ref and is refused when none does; an
+/// `audit` row with no ref the computed entry whose text matches its own
+/// once each drops its trailing verdict; any other row one of the same kind
+/// and text.
+fn merge(mut computed: Vec<ReportEntry>, rows: Vec<Parsed>) -> Result<Vec<ReportEntry>> {
     let mut own = Vec::new();
-    for row in rows {
+    for Parsed { line, entry: row } in rows {
         let mut used = false;
         for entry in computed.iter_mut().filter(|entry| overrides(&row, entry)) {
-            *entry = row.clone();
+            *entry = replacement(&row, entry);
             used = true;
+        }
+        if !row.r#ref.is_empty() && !used {
+            return Err(row_err(
+                line,
+                format!(
+                    "unknown ref `{}` — no command this report audited carries it",
+                    row.r#ref
+                ),
+            ));
         }
         if !used {
             own.push(row);
         }
     }
     own.extend(computed);
-    own
+    Ok(own)
+}
+
+/// What an overriding row leaves in the entry's place: the row, keeping the
+/// entry's ref. A ref row with no text keeps the entry's command and takes
+/// the verdict its `needs_person` implies.
+fn replacement(row: &ReportEntry, entry: &ReportEntry) -> ReportEntry {
+    let mut out = row.clone();
+    out.r#ref.clone_from(&entry.r#ref);
+    if out.text.is_empty() {
+        let verdict = if row.needs_person { BREACH } else { ALLOWED };
+        out.text = format!(
+            "{}{VERDICT_SEPARATOR}{verdict}",
+            without_verdict(&entry.text)
+        );
+    }
+    out
 }
 
 fn overrides(row: &ReportEntry, entry: &ReportEntry) -> bool {
     if row.kind != entry.kind {
         return false;
+    }
+    if !row.r#ref.is_empty() {
+        return row.r#ref == entry.r#ref;
     }
     if row.kind == ReportKind::Audit {
         return collapse(without_verdict(&row.text)) == collapse(without_verdict(&entry.text));
@@ -241,6 +288,7 @@ fn audit_entries(
                     row.command,
                     if ok { ALLOWED } else { BREACH }
                 ),
+                r#ref: audit::short_ref(&row.agent, &row.command),
                 path: String::new(),
                 needs_person: !ok,
             });
@@ -503,6 +551,7 @@ fn handover_entries(plan: &PlanStore) -> Vec<ReportEntry> {
                 h.when,
                 h.done_when
             ),
+            r#ref: String::new(),
             path: String::new(),
             needs_person: true,
         })
@@ -536,34 +585,54 @@ fn ignored_entries(
             kind: ReportKind::Reconcile,
             task: 0,
             text: format!("{path} is ignored by {rule}"),
+            r#ref: String::new(),
             path,
             needs_person: true,
         })
         .collect())
 }
 
+/// The entry as printed; `ref` only when the entry carries one.
 fn entry_json(entry: &ReportEntry) -> JsonValue {
-    json!({
+    let mut out = json!({
         "kind": entry.kind.as_str(),
         "task": entry.task,
         "text": entry.text,
         "path": entry.path,
         "needs_person": entry.needs_person,
-    })
+    });
+    if !entry.r#ref.is_empty() {
+        out["ref"] = json!(entry.r#ref);
+    }
+    out
+}
+
+/// An input row with the NDJSON line it came from, so a refusal found
+/// while merging names its line.
+struct Parsed {
+    line: usize,
+    entry: ReportEntry,
 }
 
 /// Every row checked before anything is written, so a refused row persists
 /// nothing. An empty source is a report with no entries.
-fn parse_rows(text: &str) -> Result<Vec<ReportEntry>> {
+fn parse_rows(text: &str) -> Result<Vec<Parsed>> {
     if text.trim().is_empty() {
         return Ok(Vec::new());
     }
     parse_ndjson_batch(text)?
         .iter()
-        .map(|(line, row)| parse_row(*line, row))
+        .map(|(line, row)| {
+            Ok(Parsed {
+                line: *line,
+                entry: parse_row(*line, row)?,
+            })
+        })
         .collect()
 }
 
+/// A row names `text`, or for an `audit` row `ref`, or both; a ref row's
+/// text is the entry's replacement text.
 fn parse_row(line: usize, row: &Row) -> Result<ReportEntry> {
     if let Some(key) = row.keys().find(|key| !ROW_KEYS.contains(&key.as_str())) {
         return Err(row_err(
@@ -585,9 +654,24 @@ fn parse_row(line: usize, row: &Row) -> Result<ReportEntry> {
             ),
         )
     })?;
+    let r#ref = row_string(line, "ref", row.get("ref"))?
+        .map(|r| r.trim().to_string())
+        .unwrap_or_default();
+    if !r#ref.is_empty() && kind != ReportKind::Audit {
+        return Err(row_err(
+            line,
+            format!("`ref` names an audited command, so only an `audit` row takes it, not `{raw}`"),
+        ));
+    }
     let text = row_string(line, "text", row.get("text"))?
         .filter(|t| !t.trim().is_empty())
-        .ok_or_else(|| row_err(line, "a row needs a non-empty `text`"))?;
+        .unwrap_or_default();
+    if text.is_empty() && r#ref.is_empty() {
+        return Err(row_err(
+            line,
+            "a row needs a non-empty `text`, or for an `audit` row a `ref`",
+        ));
+    }
     let task = match row.get("task") {
         None => 0,
         Some(value) => value
@@ -612,6 +696,7 @@ fn parse_row(line: usize, row: &Row) -> Result<ReportEntry> {
         kind,
         task,
         text,
+        r#ref,
         path,
         needs_person,
     })
@@ -795,6 +880,131 @@ mod tests {
                 "cargo test --manifest-path tomlctl/Cargo.toml",
             ],
         );
+    }
+
+    fn audited(agent: &str, command: &str, verdict: &str) -> ReportEntry {
+        ReportEntry {
+            kind: ReportKind::Audit,
+            task: 0,
+            text: format!("{agent}: {command}{VERDICT_SEPARATOR}{verdict}"),
+            r#ref: audit::short_ref(agent, command),
+            path: String::new(),
+            needs_person: verdict == BREACH,
+        }
+    }
+
+    fn rows(lines: &[JsonValue]) -> Vec<Parsed> {
+        let text: String = lines.iter().map(|row| format!("{row}\n")).collect();
+        parse_rows(&text).expect("rows parse")
+    }
+
+    #[test]
+    fn audit_ref_override_replaces_that_row_and_keeps_its_ref() {
+        let build = audited("agent-a1", "cargo build", BREACH);
+        let test = audited("agent-a1", "cargo test", BREACH);
+        let id = build.r#ref.clone();
+        let merged = merge(
+            vec![build, test.clone()],
+            rows(&[json!({"kind": "audit", "ref": id, "needs_person": false})]),
+        )
+        .expect("a known ref merges");
+        assert_eq!(merged.len(), 2);
+        assert_eq!(merged[0].text, "agent-a1: cargo build — allowed");
+        assert_eq!(merged[0].r#ref, id);
+        assert!(!merged[0].needs_person);
+        assert_eq!(merged[1], test);
+
+        let merged = merge(
+            vec![audited("agent-a1", "cargo build", BREACH)],
+            rows(&[
+                json!({"kind": "audit", "ref": id, "text": "a compile check",
+                          "needs_person": false}),
+            ]),
+        )
+        .expect("a known ref merges");
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].text, "a compile check");
+    }
+
+    #[test]
+    fn audit_ref_that_no_audited_command_carries_is_refused() {
+        let err = merge(
+            vec![audited("agent-a1", "cargo build", BREACH)],
+            rows(&[json!({"kind": "audit", "ref": "agent-a1:00000000"})]),
+        )
+        .expect_err("an unknown ref is refused");
+        assert!(err.to_string().contains("agent-a1:00000000"), "{err}");
+        assert!(
+            merge(
+                Vec::new(),
+                rows(&[json!({"kind": "audit", "ref": "agent-a1:0"})])
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn audit_ref_is_taken_only_on_an_audit_row_and_text_override_still_works() {
+        let gate = json!({"kind": "gate", "ref": "agent-a1:01234567", "text": "x"});
+        assert!(parse_rows(&gate.to_string()).is_err());
+        assert!(parse_rows(&json!({"kind": "audit"}).to_string()).is_err());
+
+        let merged = merge(
+            vec![audited("agent-a1", "cargo  build", BREACH)],
+            rows(&[
+                json!({"kind": "audit", "text": "agent-a1: cargo build — allowed",
+                          "needs_person": false}),
+            ]),
+        )
+        .expect("a text override merges");
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].text, "agent-a1: cargo build — allowed");
+        assert_eq!(
+            merged[0].r#ref,
+            audit::short_ref("agent-a1", "cargo build"),
+            "a text override keeps the entry's ref"
+        );
+    }
+
+    fn implement_run(step: &str, skipped: bool, dirs: &[&str]) -> Run {
+        Run {
+            step: step.to_string(),
+            workflow: String::new(),
+            args_hash: String::new(),
+            run_id: String::new(),
+            session: String::new(),
+            started: "2026-12-01T10:00:00Z".parse().expect("a datetime"),
+            finished: None,
+            skip_reason: if skipped {
+                "skip".to_string()
+            } else {
+                String::new()
+            },
+            outcome: None,
+            reason: String::new(),
+            tasks: Vec::new(),
+            store_digest: Default::default(),
+            digest_at: None,
+            transcript_dirs: dirs.iter().map(|dir| (*dir).to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn transcript_dirs_come_from_the_latest_unskipped_implement_run_of_the_milestone() {
+        let mut plan = PlanStore::default();
+        assert!(recorded_transcripts(&plan, "A").is_empty());
+        plan.runs = vec![
+            implement_run("implement:A", false, &["/t/old"]),
+            implement_run("implement:A", false, &["/t/a1", "/t/a2"]),
+            implement_run("implement:B", false, &["/t/b"]),
+            implement_run("implement:A", true, &[]),
+        ];
+        assert_eq!(
+            recorded_transcripts(&plan, "A"),
+            [PathBuf::from("/t/a1"), PathBuf::from("/t/a2")]
+        );
+        assert_eq!(recorded_transcripts(&plan, "B"), [PathBuf::from("/t/b")]);
+        assert!(recorded_transcripts(&plan, "C").is_empty());
     }
 
     #[test]

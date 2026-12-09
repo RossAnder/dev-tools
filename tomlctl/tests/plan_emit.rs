@@ -1724,9 +1724,19 @@ fn one_digest(text: &str) -> String {
     hex_digest(format!("src/one.rs\0{text}\0").as_bytes())
 }
 
-/// Writes task `task`'s `result.json` with one worker check per
+/// Writes task `task`'s `task-result.json` with one worker check per
 /// `(command, outcome)`.
 fn write_task_result(root: &Path, task: u32, digest: &str, checks: &[(&str, &str)]) {
+    let outcome = if checks.is_empty() {
+        "no_checks"
+    } else if checks
+        .iter()
+        .all(|(_, outcome)| ["pass", "fixed", "flaky", "noise"].contains(outcome))
+    {
+        "pass"
+    } else {
+        "fail"
+    };
     let checks: Vec<Value> = checks
         .iter()
         .enumerate()
@@ -1746,8 +1756,9 @@ fn write_task_result(root: &Path, task: u32, digest: &str, checks: &[(&str, &str
         .collect();
     write(
         root,
-        &format!(".implement-v2-runs/{TASKS_SLUG}/checks/task-{task}/result.json"),
-        &json!({ "task": task, "digest": digest, "checks": checks }).to_string(),
+        &format!(".implement-v2-runs/{TASKS_SLUG}/checks/task-{task}/task-result.json"),
+        &json!({ "task": task, "digest": digest, "outcome": outcome, "checks": checks })
+            .to_string(),
     );
 }
 
@@ -1873,6 +1884,38 @@ fn pending_passed_and_fresh_checks_are_left_out() {
         tiers(&out["commands"]),
         pairs(&[(LINT, "cheap"), (SUITE, "suite")]),
         "{out}"
+    );
+}
+
+#[test]
+fn pending_task_result_file_keeps_its_credit_beside_a_runner_result() {
+    let (_dir, root) = sandbox();
+    pending_fixture(&root);
+    write_task_result(
+        &root,
+        1,
+        &one_digest(ONE_TEXT),
+        &[(WORKER_ONE, "pass"), (WORKER_TWO, "pass")],
+    );
+    let runner = json!({
+        "counts": { "pass": 0, "fixed": 0, "flaky": 0, "fail": 0, "timeout": 0, "not_run": 2 },
+        "stopped_after_tier": null,
+        "commands": [
+            { "id": "c1", "command": WORKER_ONE, "outcome": "not_run", "reason": "stopped" },
+            { "id": "c2", "command": WORKER_TWO, "outcome": "not_run", "reason": "stopped" },
+        ],
+    });
+    write(
+        &root,
+        &format!(".implement-v2-runs/{TASKS_SLUG}/checks/task-1/result.json"),
+        &runner.to_string(),
+    );
+
+    let out = gate_list(&root);
+
+    assert!(
+        task_tier(&out).is_empty(),
+        "the runner's own result.json takes no credit from the task's record: {out}"
     );
 }
 
@@ -3508,8 +3551,16 @@ fn run_dir_report_path_is_absolute_under_the_directory() {
     assert_eq!(list_text(&rows[0], "runner"), "vitest");
     assert_eq!(list_text(&rows[0], "command"), "cd web && vitest run");
     let text = script(&root, "c1.sh");
-    assert!(
-        text.starts_with("cd web && vitest run ") && text.contains(&format!("'{path}'")),
+    assert!(text.starts_with("cd web && vitest run "), "{text}");
+    // The script holds the platform's own separators; Path equality compares
+    // components, so either spelling of the same path matches.
+    let quoted = text
+        .split_once("--outputFile.json='")
+        .and_then(|(_, rest)| rest.split_once('\''))
+        .map(|(argument, _)| argument);
+    assert_eq!(
+        quoted.map(Path::new),
+        Some(Path::new(path)),
         "the report argument names the absolute path, quoted: {text}"
     );
 }

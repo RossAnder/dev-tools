@@ -427,7 +427,9 @@ pub mod committed_fixture {
     use super::hex_digest;
 
     /// Lock files are named for the absolute root, so they stay out of the key
-    /// and travel with the cached `.git`, which tracks them.
+    /// and are copied beside the cached `.git`. The directory's own
+    /// `.gitignore` keeps them out of the commit, though a template built
+    /// before it existed still tracks them.
     const LOCKS: &str = ".claude/.locks";
 
     /// What `git init` put in `hooks/`, inert samples by default, which a commit

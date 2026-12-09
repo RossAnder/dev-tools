@@ -189,10 +189,10 @@ tomlctl backlog list --live --area-prefix lumina/server --select id,status,promo
 | `--tag` | text, repeatable | Item carries TAG; repeats are ANDed. | none |
 | `--area-prefix` | repo path | Matches on path-component boundaries, so `lumina/server` selects `lumina/server/pty/x.rs` but not `lumina/server-extras/y.rs`. Repeatable; a row matching any prefix is kept, once. | none |
 | `--has-evidence` | — | Keep only items whose evidence directory holds files. Reads the filesystem. | off |
+| `--flow` | slug | Exact match on `flow`, the flow that minted the row. | none |
 | `--count` | — | Emit `{"count":N}` instead of the rows. | off |
 
-Output is the query engine's: an array of item objects, `{"count":N}` under `--count`, or a
-bucket map under `--count-by`.
+Output is the query engine's: an array of item objects, `{"count":N}` under `--count`, or a bucket map under `--count-by`.
 
 ## `backlog show`
 

@@ -3,15 +3,22 @@
 //! The store's array is named `items`, so every `items list` predicate,
 //! projection, aggregation and output encoding applies to task rows unchanged
 //! and this module adds no query semantics of its own. `--count` is wired here
-//! because it lives on the CLI variant rather than in `QueryArgs`.
+//! because it lives on the CLI variant rather than in `QueryArgs`. `--with`
+//! keeps the query's row choice and prints each picked row as `show` does.
 
-use anyhow::Result;
+use std::io::Write as _;
 
-use super::store;
-use crate::cli::{LegacyShortcuts, QueryArgs, ReadIntegrityArgs, TasksTarget, read_integrity_opts};
+use anyhow::{Result, anyhow};
+use serde_json::Value as JsonValue;
+
+use super::schema::{self, Store};
+use super::{show, store};
+use crate::cli::{
+    LegacyShortcuts, QueryArgs, ReadIntegrityArgs, ShowPart, TasksTarget, read_integrity_opts,
+};
 use crate::io::{read_doc, strict_read_check};
-use crate::output::{self, OutputOpts};
-use crate::query::Query;
+use crate::output::{self, OutputOpts, Rows, Shape, Style};
+use crate::query::{self, Query};
 
 /// The array the store keeps its rows in, and the reason the whole `items`
 /// query machinery applies to them.
@@ -23,10 +30,16 @@ const GREP_FIELDS: &[&str] = &["title", "ref", "action", "detail", "acceptance",
 pub(crate) fn dispatch(
     target: TasksTarget,
     count: bool,
+    with: Vec<ShowPart>,
     query_args: QueryArgs,
     integrity: ReadIntegrityArgs,
 ) -> Result<()> {
     let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
+    if !with.is_empty() {
+        let store = store::load(&path, &integrity)?;
+        let rows = shown_rows(&store, &with, &query_args, output::opts())?;
+        return print_shown(rows);
+    }
     strict_read_check(&path, integrity.strict_read)?;
     let opts = read_integrity_opts(&integrity);
     let q = build_query(count, &query_args, output::opts())?;
@@ -49,6 +62,61 @@ fn build_query(count: bool, query_args: &QueryArgs, out: &OutputOpts) -> Result<
     let mut input = query_args.to_query_input(&legacy, out);
     input.default_grep_fields = GREP_FIELDS;
     Query::from_query_input(&input)
+}
+
+/// The rows the predicates, `--sort-by` and `--offset` pick, each in the
+/// `tasks show` shape for `with`. `--select` and `--limit` are left to the
+/// printer, which shapes the shown rows rather than the stored ones.
+fn shown_rows(
+    store: &Store,
+    with: &[ShowPart],
+    query_args: &QueryArgs,
+    out: &OutputOpts,
+) -> Result<Vec<JsonValue>> {
+    let unshaped = OutputOpts {
+        select: None,
+        limit: None,
+        ..out.clone()
+    };
+    let q = build_query(false, query_args, &unshaped)?;
+    let (picked, _) = query::run_counted(&schema::to_toml(store), ARRAY_ITEMS, &q)?;
+    picked
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|row| {
+            let id = row["id"]
+                .as_u64()
+                .and_then(|id| u32::try_from(id).ok())
+                .ok_or_else(|| anyhow!("a listed row carries no task id: {row}"))?;
+            show::show(store, id, with)
+        })
+        .collect()
+}
+
+/// Prints the shown rows under every output option but the `--where*`
+/// filters, which the query has already applied: a second pass over rows a
+/// part left a filtered field out of would drop them all.
+fn print_shown(rows: Vec<JsonValue>) -> Result<()> {
+    let opts = OutputOpts {
+        filters: Default::default(),
+        ..output::opts().clone()
+    };
+    let emitted = output::emit(
+        JsonValue::Array(rows),
+        Shape::Rows(Rows::Top),
+        Style::Pretty,
+        &opts,
+    )?;
+    output::stdout_stream(|out| Ok(out.write_all(&emitted.stdout)?))?;
+    if !opts.json_errors {
+        emitted
+            .warnings
+            .iter()
+            .chain(&emitted.notice)
+            .for_each(crate::invocation::stderr_line);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

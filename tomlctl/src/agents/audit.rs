@@ -5,6 +5,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
 use regex::Regex;
@@ -17,7 +18,8 @@ use crate::io::repo_or_cwd_root;
 
 /// The patterns used when none is given: the build and whole-suite test runs
 /// of the common toolchains, which a milestone gate owns, and process kills by
-/// image name, which reach processes the agent did not start. Compile checks
+/// image name, which reach processes the agent did not start, and git commands
+/// that change the index, which only the orchestrator stages. Compile checks
 /// such as `cargo clippy`, and kills by PID, pass.
 pub(crate) const DEFAULT_PATTERNS: &[&str] = &[
     r"\bcargo\s+(?:\+\S+\s+)?(?:build|test|nextest)\b",
@@ -33,6 +35,8 @@ pub(crate) const DEFAULT_PATTERNS: &[&str] = &[
     r"\b(?:pkill|killall)\b",
     r"(?i)\bStop-Process\b[^;&\n]*\s-(?:Name|ProcessName)\b",
     r"(?i)\bGet-Process\b[^|\n]*\|\s*Stop-Process\b",
+    r"\bgit(?:\s+-[cC]\s+\S+)*\s+(?:rm|add|mv|stage)\b",
+    r"\bgit(?:\s+-[cC]\s+\S+)*\s+restore\b[^|;&\n]*\s(?:--staged|-S)\b",
 ];
 
 /// The longest command a row carries, in characters, besides the `...`
@@ -98,12 +102,157 @@ pub(crate) fn load_config(root: &Path) -> Result<GatesConfig> {
     })
 }
 
-/// Whether `command`, read from its first word, is a worker's own run: the
-/// per-task check call, or a test run the runner module recognises as
-/// narrowed to named tests.
+/// Whether `command`, read from its first word once [`without_wrappers`] has
+/// dropped its prefixes, is a worker's own run: the per-task check call, a
+/// `dotnet build` of one project, a cheap-tier run that matches no default
+/// pattern, or a test run the runner module recognises as narrowed to named
+/// tests.
 pub(crate) fn worker_run(command: &str, config: &GatesConfig) -> bool {
-    is_task_check(command) || narrowed_test(command, config)
+    let command = without_wrappers(command);
+    is_task_check(&command)
+        || single_project_build(&command)
+        || cheap_run(&command, config)
+        || narrowed_test(&command, config)
 }
+
+/// Valued `dotnet build` options, whose value is no project to build.
+const DOTNET_BUILD_VALUED: &[&str] = &[
+    "-c",
+    "--configuration",
+    "-f",
+    "--framework",
+    "-o",
+    "--output",
+    "-r",
+    "--runtime",
+    "-a",
+    "--arch",
+    "--os",
+    "-v",
+    "--verbosity",
+    "-s",
+    "--source",
+    "-p",
+    "--property",
+    "--version-suffix",
+];
+
+/// `command` less its leading `time`, `timeout [options] <duration>`,
+/// `nice [options]`, `env [options]` and `VAR=value` words, which run the
+/// words after them unchanged. A leading `cd <dir> &&` is kept; a quoted
+/// assignment ends the stripping, since its value may hold spaces.
+fn without_wrappers(command: &str) -> String {
+    let text = command.trim_start();
+    let (cd, mut rest) = match split_word(text) {
+        Some(("cd", after)) => match split_word(after) {
+            Some((_, after)) => match split_word(after) {
+                Some(("&&", after)) => (&text[..text.len() - after.len()], after),
+                _ => ("", text),
+            },
+            None => ("", text),
+        },
+        _ => ("", text),
+    };
+    while let Some((word, after)) = split_word(rest) {
+        let name = word.rsplit('/').next().unwrap_or(word);
+        rest = match name {
+            "time" => skip_options(after, &[]),
+            "timeout" => match split_word(skip_options(
+                after,
+                &["-k", "-s", "--kill-after", "--signal"],
+            )) {
+                Some((_, after)) => after,
+                None => break,
+            },
+            "nice" => skip_options(after, &["-n", "--adjustment"]),
+            "env" => skip_options(after, &["-u", "--unset", "-C", "--chdir"]),
+            _ if is_assignment(word) => after,
+            _ => break,
+        };
+    }
+    if cd.is_empty() {
+        rest.trim_start().to_string()
+    } else {
+        format!("{cd} {}", rest.trim_start())
+    }
+}
+
+/// The first whitespace-separated word of `text` and the text after it.
+fn split_word(text: &str) -> Option<(&str, &str)> {
+    let text = text.trim_start();
+    if text.is_empty() {
+        return None;
+    }
+    let end = text.find(char::is_whitespace).unwrap_or(text.len());
+    Some((&text[..end], &text[end..]))
+}
+
+/// `text` less its leading options, each of `valued` taking the next word
+/// unless written `--name=value`.
+fn skip_options<'a>(mut text: &'a str, valued: &[&str]) -> &'a str {
+    while let Some((word, after)) = split_word(text) {
+        if !word.starts_with('-') || word == "-" || word == "--" {
+            return if word == "--" { after } else { text };
+        }
+        text = if valued.contains(&word) {
+            split_word(after).map_or(after, |(_, rest)| rest)
+        } else {
+            after
+        };
+    }
+    text
+}
+
+/// A `VAR=value` word with no quote in it.
+fn is_assignment(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, value)| {
+        !name.is_empty()
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && !name.starts_with(|c: char| c.is_ascii_digit())
+            && !value.contains(['\'', '"'])
+    })
+}
+
+/// A `dotnet build` whose one target is a `.csproj` or `.fsproj`: a compile
+/// check of that project. A solution, a directory or no target builds more.
+fn single_project_build(command: &str) -> bool {
+    let words = runner::parse_command(command).words;
+    let mut iter = words.iter();
+    let tool = iter.next().map(|word| {
+        let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
+        name.strip_suffix(".exe").unwrap_or(name).to_string()
+    });
+    if tool.as_deref() != Some("dotnet") || iter.next().map(String::as_str) != Some("build") {
+        return false;
+    }
+    let mut targets = Vec::new();
+    while let Some(word) = iter.next() {
+        if word.starts_with('-') {
+            if DOTNET_BUILD_VALUED.contains(&word.as_str()) {
+                iter.next();
+            }
+        } else {
+            targets.push(word.to_ascii_lowercase());
+        }
+    }
+    matches!(targets.as_slice(), [target] if target.ends_with(".csproj") || target.ends_with(".fsproj"))
+}
+
+/// A run the runner module tiers cheap, such as a `[[gate]]` entry of tier
+/// cheap, whose words up to the first shell operator match no default
+/// pattern, so an entry naming a whole build still leaves the build reported.
+fn cheap_run(command: &str, config: &GatesConfig) -> bool {
+    let run = runner::parse_command(command).words.join(" ");
+    runner::recognise(command, config).is_some_and(|found| found.tier == Tier::Cheap)
+        && !DEFAULT_REGEXES.iter().any(|re| re.is_match(&run))
+}
+
+static DEFAULT_REGEXES: LazyLock<Vec<Regex>> = LazyLock::new(|| {
+    DEFAULT_PATTERNS
+        .iter()
+        .map(|p| Regex::new(p).expect("default audit pattern compiles"))
+        .collect()
+});
 
 fn is_task_check(command: &str) -> bool {
     let words = runner::parse_command(command).words;
@@ -263,10 +412,7 @@ pub(crate) fn matching(
 
 fn compile(patterns: &[String]) -> Result<Vec<Regex>> {
     if patterns.is_empty() {
-        return Ok(DEFAULT_PATTERNS
-            .iter()
-            .map(|p| Regex::new(p).expect("default audit pattern compiles"))
-            .collect());
+        return Ok(DEFAULT_REGEXES.clone());
     }
     patterns
         .iter()
@@ -380,6 +526,15 @@ fn collapse(command: &str) -> String {
     command.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// The ref an override names a row by: `<agent>:` and the first 8 hex of the
+/// SHA-256 of the command with its whitespace runs collapsed, so a command
+/// copied with different spacing keeps its ref.
+pub(crate) fn short_ref(agent: &str, command: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = crate::integrity::hex_lower(&Sha256::digest(collapse(command).as_bytes()));
+    format!("{agent}:{}", &digest[..8])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,6 +628,108 @@ mod tests {
     }
 
     #[test]
+    fn time_prefix_and_other_wrappers_are_dropped_before_judging() {
+        let config = GatesConfig::default();
+        for command in [
+            "time bunx vitest --run src/a.test.ts",
+            "time -p bunx vitest --run src/a.test.ts",
+            "timeout 300 bunx vitest --run src/a.test.ts",
+            "timeout -k 5 300 cargo nextest run -E 'test(x)'",
+            "nice -n 10 pytest tests/a.py",
+            "env -i CI=1 bun test -t adds",
+            "CI=1 time timeout 60 npx vitest run src/a.test.ts",
+            "cd web && time npx vitest run src/a.test.ts",
+            "/usr/bin/time tomlctl plan task-check --slug s --task 3",
+        ] {
+            assert!(worker_run(command, &config), "{command}");
+        }
+        for command in [
+            "time bunx vitest --run",
+            "timeout 300 cargo nextest run",
+            "nice cargo build",
+            "env CI=1 dotnet test",
+        ] {
+            assert!(!worker_run(command, &config), "{command}");
+        }
+        assert_eq!(
+            without_wrappers("cd web &&  time timeout -s KILL 5 X='a b' npm test"),
+            "cd web && X='a b' npm test"
+        );
+    }
+
+    #[test]
+    fn single_project_build_is_a_compile_check_and_a_solution_build_is_not() {
+        let config = GatesConfig::default();
+        for command in [
+            "dotnet build src/App/App.csproj",
+            "dotnet build -c Release src/Lib/Lib.FSPROJ --no-restore",
+            "time dotnet build App.csproj 2>&1 | tail -5",
+        ] {
+            assert!(flagged(command), "{command}");
+            assert!(worker_run(command, &config), "{command}");
+        }
+        for command in [
+            "dotnet build",
+            "dotnet build App.sln",
+            "dotnet build App.slnx",
+            "dotnet build src/App",
+            "dotnet build -c Release",
+            "dotnet test src/App/App.csproj",
+        ] {
+            assert!(!worker_run(command, &config), "{command}");
+        }
+    }
+
+    #[test]
+    fn a_cheap_tier_run_is_a_worker_check_unless_a_default_pattern_matches_it() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join(".claude")).unwrap();
+        fs::write(
+            dir.path().join(gates_config::CONFIG),
+            "[[gate]]\nmatch = '^bun run check'\ntier = \"cheap\"\n\n\
+             [[gate]]\nmatch = '^dotnet build'\ntier = \"cheap\"\n",
+        )
+        .unwrap();
+        let config = load_config(dir.path()).unwrap();
+        for command in [
+            "bun run check",
+            "time bun run check 2>&1 | tail",
+            "cargo clippy --manifest-path a/Cargo.toml",
+        ] {
+            assert!(worker_run(command, &config), "{command}");
+        }
+        for command in ["dotnet build App.sln", "bun run lint"] {
+            assert!(!worker_run(command, &config), "{command}");
+        }
+    }
+
+    #[test]
+    fn git_index_breach_patterns_flag_index_changes_only() {
+        for command in [
+            "git rm src/old.rs",
+            "git rm --cached a.txt",
+            "git add -A",
+            "git -C sub add .",
+            "git mv a.rs b.rs",
+            "git stage a.rs",
+            "git restore --staged a.rs",
+            "git restore -S a.rs",
+        ] {
+            assert!(flagged(command), "{command}");
+        }
+        for command in [
+            "git status --porcelain",
+            "git diff -- a.rs",
+            "git log --oneline",
+            "git restore a.rs",
+            "git show HEAD:a.rs",
+            "git rev-parse --show-toplevel",
+        ] {
+            assert!(!flagged(command), "{command}");
+        }
+    }
+
+    #[test]
     fn window_counts_characters() {
         let long = format!(
             "{} cargo test {}",
@@ -524,5 +781,20 @@ mod tests {
         let row = shown(&command, &["bash scripts/gate.sh"]).unwrap();
         assert!(row.starts_with("..."), "{row}");
         assert!(row.ends_with("&& bash scripts/gate.sh"), "{row}");
+    }
+
+    #[test]
+    fn audit_ref_is_the_agent_and_8_hex_of_the_collapsed_command() {
+        let id = short_ref("agent-a1", "cargo  build\n-p a");
+        assert_eq!(id, short_ref("agent-a1", "cargo build -p a"));
+        let (agent, hex) = id.split_once(':').expect("a colon");
+        assert_eq!(agent, "agent-a1");
+        assert_eq!(hex.len(), 8);
+        assert!(
+            hex.chars()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        );
+        assert_ne!(id, short_ref("agent-b2", "cargo build -p a"));
+        assert_ne!(id, short_ref("agent-a1", "cargo build -p b"));
     }
 }

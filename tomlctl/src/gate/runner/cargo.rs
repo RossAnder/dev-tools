@@ -2,13 +2,15 @@
 //! `cargo test` (runner `libtest`). Both print every passed and failed test
 //! in their console log, so neither needs a report.
 
+use std::fs;
+use std::path::Path;
 use std::sync::LazyLock;
 
 use regex::Regex;
 
 use super::{
-    Adapter, Command, Field, Matcher, Pattern, Recognised, Scope, Selection, TestId, field,
-    normal_dir, rerun_text,
+    Adapter, Command, Field, Matcher, PathScope, Pattern, Recognised, Scope, Selection, TestId,
+    field, join_rel, nearest_up, normal_dir, rerun_text,
 };
 use crate::gates_config::Tier;
 
@@ -424,6 +426,49 @@ impl Adapter for Cargo {
             " -- --exact {ids}",
         ))
     }
+
+    /// A command naming a `--manifest-path` resolves against the workspace
+    /// root of that manifest's package, as cargo prints its paths; any other
+    /// cargo command against its base.
+    fn path_scope(&self, recognised: &Recognised, base: &str, root: &Path) -> Option<PathScope> {
+        let owned = recognised
+            .runner
+            .as_deref()
+            .is_some_and(|runner| self.runners().contains(&runner))
+            || cargo_words(&recognised.command.words).is_some();
+        let manifest = recognised.scope.manifest_path.as_deref();
+        if !owned && manifest.is_none() {
+            return None;
+        }
+        let member = match manifest {
+            Some(manifest) => match manifest.rsplit_once('/') {
+                Some((dir, _)) => join_rel(base, dir),
+                None => Some(base.to_string()),
+            },
+            None => None,
+        };
+        let Some(member) = member else {
+            let workspace_root = workspace_root(root, base).unwrap_or_else(|| base.to_string());
+            return Some(PathScope {
+                dir: base.to_string(),
+                workspace_root,
+            });
+        };
+        let dir = workspace_root(root, &member).unwrap_or(member);
+        Some(PathScope {
+            dir: dir.clone(),
+            workspace_root: dir,
+        })
+    }
+}
+
+/// The nearest directory from the repo-relative `member` up to the
+/// repository root whose `Cargo.toml` declares a `[workspace]`.
+fn workspace_root(root: &Path, member: &str) -> Option<String> {
+    nearest_up(member, |dir| {
+        fs::read_to_string(root.join(dir).join("Cargo.toml"))
+            .is_ok_and(|text| text.lines().any(|line| line.trim() == "[workspace]"))
+    })
 }
 
 /// The test name and binary id of a nextest status line: its last field, and

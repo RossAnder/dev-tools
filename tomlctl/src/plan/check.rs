@@ -46,6 +46,7 @@ use crate::ui_capture::{self, CONFIG as UI_CAPTURE_CONFIG};
 
 mod case_collision;
 mod generated_outputs;
+mod git_index;
 
 const DESIGN_DIR: &str = "design";
 const PREMISE_AT_BASE: &str = "base";
@@ -215,6 +216,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     found.extend(ui_capture_findings(&tasks));
     found.extend(generated_outputs::generated_output_findings(&tasks, &root));
     found.extend(case_collision::case_collision_findings(&tasks, &root));
+    found.extend(git_index::git_index_findings(&tasks));
     if plan.approvals.is_empty() {
         found.extend(file_chain_findings(&tasks, &plan));
         found.extend(milestone_width_findings(&tasks));

@@ -2,7 +2,6 @@
 //! that moves a previous round's passes out of it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::path::Path;
 
 use anyhow::Result;
@@ -18,7 +17,7 @@ use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, Tier};
 use crate::plan::emit::spec_of;
 use crate::plan::schema::{CommandOutcome, GateOutcome, GateRound, GateScope, PlanStore};
 use crate::plan::schema_request::{Request, Ruling};
-use crate::plan::task_check::{self, files_digest};
+use crate::plan::task_check::{self, files_digest, read_task_result};
 use crate::tasks::schema::{
     Accept, KIND_FORWARD, RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, Store, TaskRow, normal_path,
 };
@@ -30,11 +29,6 @@ const BASE_CLEANUP_SOURCE: &str = "base-cleanup";
 /// The tier of a check a task's own check left unpassed, which runs first.
 const TIER_TASK: &str = "task";
 const TIER_CHEAP: &str = "cheap";
-const RUNS_DIR: &str = ".implement-v2-runs";
-const TASK_RESULT: &str = "result.json";
-/// The task-check outcomes that need no rerun while the row's files are as
-/// the check left them.
-const TASK_PASSED: [&str; 3] = ["pass", "fixed", "flaky"];
 
 /// Extensions whose whitespace can change what the file means, so a change
 /// to it never narrows the gate.
@@ -446,7 +440,7 @@ pub(in crate::plan) fn gate_sets_with(
 
 /// Puts tier `task` before `sets.commands`: for each of the milestone's rows
 /// in id order, each check `plan task-check` would run for it that the row's
-/// `result.json` under the flow's run directory does not hold as passed over
+/// `task-result.json` under the flow's run directory does not hold as passed over
 /// the row's present files. A command the list already names is not added.
 pub(in crate::plan) fn add_pending(
     sets: &mut GateSets,
@@ -474,24 +468,13 @@ pub(in crate::plan) fn add_pending(
         if checks.is_empty() {
             continue;
         }
-        let ran: Vec<JsonValue> = task_result(root, slug, row.id)
-            .filter(|result| {
-                result["digest"].as_str() == Some(files_digest(root, &row.files).as_str())
-            })
-            .and_then(|mut result| match result["checks"].take() {
-                JsonValue::Array(ran) => Some(ran),
-                _ => None,
-            })
-            .unwrap_or_default();
+        let ran = read_task_result(root, slug, row.id)
+            .filter(|result| result.digest == files_digest(root, &row.files));
         for (index, check) in checks.iter().enumerate() {
             let entry = &check.entry;
-            let passed = ran.iter().any(|ran| {
-                ran["kind"].as_str() == Some(check.kind)
-                    && ran["command"].as_str() == Some(entry.command.as_str())
-                    && ran["outcome"]
-                        .as_str()
-                        .is_some_and(|outcome| TASK_PASSED.contains(&outcome))
-            });
+            let passed = ran
+                .as_ref()
+                .is_some_and(|ran| ran.credits(check.kind, &entry.command));
             if passed || !listed.insert(entry.command.clone()) {
                 continue;
             }
@@ -521,21 +504,6 @@ pub(in crate::plan) fn add_pending(
     }
     pending.append(&mut sets.commands);
     sets.commands = pending;
-}
-
-/// The `result.json` `plan task-check` left for `task`, or none when it is
-/// absent or does not parse, which leaves every check of the row pending.
-fn task_result(root: &Path, slug: &str, task: u32) -> Option<JsonValue> {
-    let path = root
-        .join(RUNS_DIR)
-        .join(slug)
-        .join("checks")
-        .join(format!("task-{task}"))
-        .join(TASK_RESULT);
-    let text = fs::read_to_string(path).ok()?;
-    serde_json::from_str::<JsonValue>(&text)
-        .ok()
-        .filter(JsonValue::is_object)
 }
 
 /// The latest recorded run of a round, of either scope.

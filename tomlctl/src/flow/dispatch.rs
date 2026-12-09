@@ -113,5 +113,6 @@ pub(crate) fn dispatch(op: FlowOp) -> Result<()> {
             integrity,
             stamp: !stamp.no_stamp,
         }),
+        FlowOp::Tracking { set, untrack } => crate::flow::tracking::dispatch(set, untrack),
     }
 }

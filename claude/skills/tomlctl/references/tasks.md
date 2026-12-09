@@ -125,15 +125,23 @@ tomlctl tasks list --slug <slug> --count-by status
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--count` | — | Emit `{"count":N}` instead of the rows. | off |
+| `--with` | comma-separated, repeatable | Print each matching row as [`tasks show --with`](#tasks-show) prints it, with the same parts, always as an array. Conflicts with `--count`, `--count-by`, `--group-by`, `--pluck`, `--count-distinct`, `--exclude`, `--distinct`, `--ndjson` and `--raw`. | off |
 
 `--count` joins `--count-by`, `--group-by`, `--pluck` and `--count-distinct` in a
 mutually-exclusive group, so a mismatched pair is a parse-time error rather than a silent
 collapse to one shape. `[tasks].total` in a flow's `context.toml` is this verb under `--count`.
 
-`tasks list` takes no `--with`: its rows carry the store keys and no spec. For bodies or specs
-of several rows, list the ids with
-`tomlctl tasks list --slug <slug> --where status=pending --pluck id --lines`, then fetch them
-with `tomlctl tasks show <ids> --slug <slug> --with body,spec`.
+Without `--with` the rows carry the store keys and no spec. With it, the `--where-*`
+predicates, `--grep`, `--sort-by` and `--offset` pick the rows and each is printed in the
+`show` shape, so bodies or specs of a filtered set need no id round trip:
+
+```bash
+tomlctl tasks list --slug <slug> --where status=pending --with body,spec
+```
+
+There `--select`, `--get`, `--template`, `--limit` and `--lines` shape the printed rows, not
+the stored ones. A requested path does not add its part as it does on `show`: name the part
+in `--with`.
 
 The store carries none of the legacy shortcut flags `items list` accepts. In particular
 **`--file` here is the store target, not `--where file=…`** — the one flag whose meaning
@@ -141,7 +149,7 @@ differs between the two groups.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `[]` | rows | The default shape: the matching `[[items]]` rows, keyed as the [store shape](tasks-store.md#store-shape) lists and narrowed by `--select` / `--exclude`. Every other shape is [query.md](query.md)'s. |
+| `[]` | rows | The default shape: the matching `[[items]]` rows, keyed as the [store shape](tasks-store.md#store-shape) lists and narrowed by `--select` / `--exclude`; under `--with`, the [`tasks show`](#tasks-show) shape instead. Every other shape is [query.md](query.md)'s. |
 | `count` | integer | Under `--count`, the whole output: the number of matching rows. |
 
 ## `tasks edges`

@@ -393,6 +393,9 @@ pub(crate) enum TasksOp {
     /// mismatched pair is a parse-time error rather than a silent collapse
     /// to one shape. `--count` is declared here because it lives on the
     /// variant in `items list` too, not in `QueryArgs`.
+    ///
+    /// `--with` prints each matching row in the `tasks show` shape instead,
+    /// always as an array, so it refuses the flags that reshape stored rows.
     #[command(group(clap::ArgGroup::new("shape").multiple(false).args(["count", "count_by", "group_by", "pluck", "count_distinct"])))]
     List {
         #[command(flatten)]
@@ -402,6 +405,15 @@ pub(crate) enum TasksOp {
             help = "Print `{\"count\": N}` of matching rows instead of the array"
         )]
         count: bool,
+        #[arg(
+            long = "with",
+            value_enum,
+            value_delimiter = ',',
+            value_name = "PART,...",
+            conflicts_with_all = ["count", "count_by", "group_by", "pluck", "count_distinct", "exclude", "distinct", "ndjson", "raw"],
+            help = "Print each matching row as `tasks show --with` does (summary,body,files,spec,deps,dependents,absent)"
+        )]
+        with: Vec<ShowPart>,
         #[command(flatten)]
         query: QueryArgs,
         #[command(flatten)]

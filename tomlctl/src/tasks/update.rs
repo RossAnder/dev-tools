@@ -150,10 +150,75 @@ pub(crate) fn update_many(
             "--ref names one row's key, so it takes a single task id".to_string(),
         ));
     }
+    verify_commits(path, [&fields])?;
     let v2 = store::is_v2_flow(path);
     run(path, integrity, dry_run, |store| {
         apply(store, &[Patch::positional(&unique, &fields)], v2)
     })
+}
+
+/// Refuses each non-empty commit value the patches set, as `commit` or as
+/// `--set commit=`, that `git rev-parse --verify <value>^{commit}` does not
+/// resolve in the repository holding the store. An empty value clears a stamp
+/// and is not checked. Each distinct value costs one git process.
+fn verify_commits<'a>(
+    path: &Path,
+    patches: impl IntoIterator<Item = &'a UpdateFields>,
+) -> Result<()> {
+    let mut values = BTreeSet::new();
+    for fields in patches {
+        values.extend(fields.commit.as_deref());
+        values.extend(
+            fields
+                .set
+                .iter()
+                .filter_map(|pair| pair.split_once('='))
+                .filter(|(key, _)| *key == "commit")
+                .map(|(_, value)| value),
+        );
+    }
+    let dir = path
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    values
+        .into_iter()
+        .filter(|value| !value.is_empty())
+        .try_for_each(|value| verify_commit(dir, value))
+}
+
+fn verify_commit(dir: &Path, value: &str) -> Result<()> {
+    let refuse = |why: String| {
+        tagged_err(
+            ErrorKind::Validation,
+            None,
+            format!("commit `{value}` names no commit: {why}"),
+        )
+    };
+    // A leading `-` would reach git as an option, and no commit name has one.
+    if value.starts_with('-') {
+        return Err(refuse("a commit name cannot begin with `-`".to_string()));
+    }
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["rev-parse", "--verify", "--quiet"])
+        .arg(format!("{value}^{{commit}}"))
+        .output()
+        .map_err(|err| refuse(format!("git could not be run to verify it ({err})")))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let why = match stderr.lines().map(str::trim).find(|line| !line.is_empty()) {
+        Some(line) => format!("git rev-parse in {} said: {line}", dir.display()),
+        None => format!(
+            "`git rev-parse --verify {value}^{{commit}}` resolves nothing in {} — \
+             stamp the full sha of a commit that exists, or pass an empty value to clear the stamp",
+            dir.display()
+        ),
+    };
+    Err(refuse(why))
 }
 
 /// A dry run runs `f` through `store::preview`, which writes nothing. A real
@@ -237,6 +302,7 @@ pub(crate) fn update_rows(
             row: Some(&row.channel),
         })
         .collect();
+    verify_commits(path, rows.iter().map(|row| &row.fields))?;
     let v2 = store::is_v2_flow(path);
     run(path, integrity, dry_run, |store| apply(store, &patches, v2))
 }
@@ -276,6 +342,9 @@ fn batch_row(
     let type_name = crate::convert::json_type_name;
 
     if let Some(key) = object.keys().find(|key| !ROW_KEYS.contains(&key.as_str())) {
+        if key.starts_with("spec.") {
+            return Err(refuse(dotted_spec_key(key)));
+        }
         if settable(key, true).is_ok() {
             return Err(refuse(format!(
                 "`{key}` is a `set` field — give it inside `set`, as `\"set\":{{\"{key}\":…}}`"
@@ -341,6 +410,9 @@ fn batch_row(
                     return Err(refuse(
                         "`ref` is a row key, not a `set` field — give it beside `ids`".to_string(),
                     ));
+                }
+                if key.starts_with("spec.") {
+                    return Err(refuse(dotted_spec_key(key)));
                 }
                 if ["status", "agent", "commit"].contains(&key.as_str())
                     && object.contains_key(key.as_str())
@@ -1123,10 +1195,10 @@ fn settable(key: &str, unlock: bool) -> Result<&'static str> {
             "`ref` is immutable here — pass `--ref <SLUG>` to rewrite it deliberately".to_string()
         }
         "id" => "`id` is minted by the store and cannot be reassigned".to_string(),
-        key if key == "spec" || key.starts_with("spec.") => {
-            "a spec changes only through `tasks update --ndjson`, as a `spec` table beside `id`"
-                .to_string()
-        }
+        key if key.starts_with("spec.") => dotted_spec_key(key),
+        "spec" => "`spec` is a row key of `tasks update --ndjson`, not a `set` field — give it \
+                   beside `id` as a table, as `\"spec\":{\"outcome\":…}`"
+            .to_string(),
         "file_notes" | "closes" | "refs" | "reason" => format!(
             "`{key}` is a row key of `tasks update --ndjson`, not a `set` field — give it \
              beside `id`"
@@ -1141,6 +1213,19 @@ fn settable(key: &str, unlock: bool) -> Result<&'static str> {
         ),
     };
     Err(tagged_err(ErrorKind::Validation, None, hint))
+}
+
+/// The refusal for a dotted `spec.<field>` key, which no channel reads: it names
+/// the key and the nested table an `--ndjson` row takes in its place.
+fn dotted_spec_key(key: &str) -> String {
+    let field = key.strip_prefix("spec.").unwrap_or(key);
+    let nested = field.split('.').rev().fold("…".to_string(), |inner, part| {
+        format!("{{\"{part}\":{inner}}}")
+    });
+    format!(
+        "`{key}` is a dotted key, and a spec field is not reached by one — give it nested in \
+         a `tasks update --ndjson` row, as `\"spec\":{nested}` beside `id`"
+    )
 }
 
 /// Comma-separated repo-relative paths, matching `tasks add --files`. An

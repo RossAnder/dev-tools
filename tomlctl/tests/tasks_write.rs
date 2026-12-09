@@ -166,6 +166,29 @@ agent = ""
 commit = ""
 "#;
 
+/// `N` empty commits in the sandbox's repository, oldest first, as full shas:
+/// a stamped `commit` must name one.
+fn commits<const N: usize>(root: &Path) -> [String; N] {
+    std::array::from_fn(|index| {
+        let git = |args: &[&str]| {
+            let out = common::git_command(root)
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+                .args(["-c", "commit.gpgsign=false"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        };
+        git(&["commit", "-q", "--allow-empty", "-m", &format!("c{index}")]);
+        git(&["rev-parse", "HEAD"])
+    })
+}
+
 fn sidecar_of(store: &Path) -> Vec<u8> {
     fs::read(store.with_extension("toml.sha256")).unwrap()
 }
@@ -551,6 +574,116 @@ fn update_refuses_an_id_the_store_does_not_carry() {
     assert_eq!(snapshot(&store), before);
 }
 
+/// A commit value git cannot resolve to a commit is refused, naming it, on
+/// every channel that sets one; nothing is written.
+#[test]
+fn update_refuses_a_commit_unresolved_by_git() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, WRITE_FIXTURE);
+    let [_] = commits(&root);
+    let before = snapshot(&store);
+
+    let positional = ["update", "1", "--slug", TASKS_SLUG];
+    for (extra, stdin) in [
+        (&["--commit", "0d1bf49"][..], ""),
+        (&["--set", "commit=0d1bf49"][..], ""),
+        (&["--commit=--not-a-sha"][..], ""),
+        (
+            &["--ndjson", "-"][..],
+            "{\"id\":1,\"commit\":\"0d1bf49\"}\n",
+        ),
+        (
+            &["--ndjson", "-"][..],
+            "{\"id\":1,\"set\":{\"commit\":\"0d1bf49\"}}\n",
+        ),
+    ] {
+        let args: Vec<&str> = if extra[0] == "--ndjson" {
+            ["update", "--slug", TASKS_SLUG]
+                .iter()
+                .chain(extra)
+                .copied()
+                .collect()
+        } else {
+            positional.iter().chain(extra).copied().collect()
+        };
+        let err = tasks_err(&root, &args, stdin);
+        assert_eq!(err["kind"], json!("validation"), "{extra:?}: {err}");
+        let message = err["message"].as_str().unwrap();
+        assert!(message.contains("names no commit"), "{extra:?}: {message}");
+        assert!(
+            message.contains("0d1bf49") || message.contains("--not-a-sha"),
+            "{extra:?}: {message}"
+        );
+        assert_eq!(snapshot(&store), before, "{extra:?}");
+    }
+}
+
+/// A commit that exists lands, abbreviated or whole, and an empty value
+/// still clears the stamp.
+#[test]
+fn commit_unresolved_check_passes_a_real_commit_and_an_empty_one() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, WRITE_FIXTURE);
+    let [sha] = commits(&root);
+
+    let short = &sha[..10];
+    let out = tasks(
+        &root,
+        &["update", "1", "--slug", TASKS_SLUG, "--commit", short],
+        "",
+    );
+    assert_eq!(out["changed"], json!(["commit"]), "{out}");
+    assert_eq!(field_of(&store, "commit")[0], short);
+
+    let out = tasks(
+        &root,
+        &["update", "1", "--slug", TASKS_SLUG, "--commit", ""],
+        "",
+    );
+    assert_eq!(out["changed"], json!(["commit"]), "{out}");
+    assert_eq!(field_of(&store, "commit")[0], "");
+}
+
+/// A dotted spec key is named back with the nested form it should take,
+/// whether given as a row key, inside `set`, or to `--set`.
+#[test]
+fn update_names_a_dotted_spec_key_and_its_nested_form() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, WRITE_FIXTURE);
+    let before = snapshot(&store);
+
+    for (args, stdin) in [
+        (
+            &["update", "--slug", TASKS_SLUG, "--ndjson", "-"][..],
+            "{\"id\":1,\"spec.outcome\":\"x\"}\n",
+        ),
+        (
+            &["update", "--slug", TASKS_SLUG, "--ndjson", "-"][..],
+            "{\"id\":1,\"set\":{\"spec.outcome\":\"x\"}}\n",
+        ),
+        (
+            &[
+                "update",
+                "1",
+                "--slug",
+                TASKS_SLUG,
+                "--set",
+                "spec.outcome=x",
+            ][..],
+            "",
+        ),
+    ] {
+        let err = tasks_err(&root, args, stdin);
+        let message = err["message"].as_str().unwrap();
+        assert!(message.contains("`spec.outcome`"), "{args:?}: {message}");
+        assert!(
+            message.contains(r#""spec":{"outcome":…}"#),
+            "{args:?}: {message}"
+        );
+        assert_eq!(snapshot(&store), before, "{args:?}");
+    }
+}
+
 fn statuses(store: &Path) -> Vec<String> {
     rows(&read_store(store))
         .iter()
@@ -622,10 +755,13 @@ fn field_of(store: &Path, key: &str) -> Vec<String> {
 fn update_ndjson_lands_a_commit_train_without_positional_ids() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, REMOVE_FIXTURE);
+    let [first, second] = commits(&root);
     let source = root.join("train.ndjson");
     fs::write(
         &source,
-        "{\"id\":1,\"commit\":\"0d1bf49\"}\n\n{\"ids\":[2,3],\"commit\":\"7c3e2a1\",\"status\":\"done\"}\n",
+        format!(
+            "{{\"id\":1,\"commit\":\"{first}\"}}\n\n{{\"ids\":[2,3],\"commit\":\"{second}\",\"status\":\"done\"}}\n"
+        ),
     )
     .unwrap();
 
@@ -650,7 +786,7 @@ fn update_ndjson_lands_a_commit_train_without_positional_ids() {
     );
     assert_eq!(
         field_of(&store, "commit"),
-        ["0d1bf49", "7c3e2a1", "7c3e2a1", ""]
+        [first.as_str(), &second, &second, ""]
     );
     assert_eq!(statuses(&store), ["done", "done", "done", "pending"]);
     assert_sidecar_matches(&store);
@@ -801,13 +937,16 @@ fn update_ndjson_conflicts_with_positional_ids_and_value_flags() {
 fn update_ndjson_reads_a_toml_record_file() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, REMOVE_FIXTURE);
+    let [first, second] = commits(&root);
     let source = root.join("train.toml");
     fs::write(
         &source,
-        "[[record]]\r\nid = 1\r\ncommit = \"0d1bf49\"\r\n\r\n\
-         [[record]]\r\nids = [2, 3]\r\ncommit = \"7c3e2a1\"\r\nstatus = \"done\"\r\n\
-         set.detail = '''\r\nKeep `$vars` and \"quotes\".\r\n'''\r\n\
-         set.coupling = [1]\r\n",
+        format!(
+            "[[record]]\r\nid = 1\r\ncommit = \"{first}\"\r\n\r\n\
+             [[record]]\r\nids = [2, 3]\r\ncommit = \"{second}\"\r\nstatus = \"done\"\r\n\
+             set.detail = '''\r\nKeep `$vars` and \"quotes\".\r\n'''\r\n\
+             set.coupling = [1]\r\n"
+        ),
     )
     .unwrap();
 
@@ -832,7 +971,7 @@ fn update_ndjson_reads_a_toml_record_file() {
     );
     assert_eq!(
         field_of(&store, "commit"),
-        ["0d1bf49", "7c3e2a1", "7c3e2a1", ""]
+        [first.as_str(), &second, &second, ""]
     );
     assert_eq!(
         field_of(&store, "detail")[1],

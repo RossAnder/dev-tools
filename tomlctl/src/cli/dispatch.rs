@@ -119,9 +119,10 @@ fn read_borrowed_first<T>(
     }
 }
 
-/// The global output options from the parsed root. Empty `--select` and
-/// `--omit` segments are kept so `OutputOpts::validate` can refuse them.
-fn output_opts(cli: &Cli) -> OutputOpts {
+/// The global output options from the parsed root and the argument list it
+/// was parsed from, program name first. Empty `--select` and `--omit`
+/// segments are kept so `OutputOpts::validate` can refuse them.
+fn output_opts(cli: &Cli, args: &[std::ffi::OsString]) -> OutputOpts {
     let out = &cli.output;
     let paths = |list: &Option<String>| {
         list.as_deref()
@@ -141,6 +142,7 @@ fn output_opts(cli: &Cli) -> OutputOpts {
         omit: paths(&out.omit),
         text_view: out.text_view,
         filters: out.filters.to_filters(),
+        command: crate::output::command_words(args.iter().skip(1)),
     }
 }
 
@@ -154,7 +156,7 @@ fn output_opts(cli: &Cli) -> OutputOpts {
 /// `--error-format`, then a full `Cli::parse()` on entry) would silently
 /// swallow errors on the peek path and risk double `--help` rendering.
 pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
-    let opts = output_opts(&cli);
+    let opts = output_opts(&cli, args);
     crate::output::check_where_placement(args.iter().skip(1), &opts.filters)?;
     crate::output::configure(opts)?;
     match cli.cmd {

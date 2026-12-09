@@ -185,7 +185,7 @@ printf '%s\n' '{"ids":[8,9],"status":"done","commit":"<sha>"}' '{"id":14,"status
 | *(positional)* | ids, comma- or space-separated | Tasks to patch. At least one; a repeated id is patched once. | — |
 | `--status` | text | `pending`, `in-progress`, `done`, `failed`, `deferred`, `parked`. Case-sensitive; validated after parsing. | — |
 | `--agent` | text | Agent the row was dispatched to. | — |
-| `--commit` | SHA | Commit the row landed in. | — |
+| `--commit` | SHA | Commit the row landed in. A non-empty value that `git rev-parse --verify <value>^{commit}`, run in the store's directory, does not resolve is refused as `kind=validation`, naming the value, before anything is written; the same holds for `--set commit=` and an `--ndjson` row's `commit`. An empty value clears the stamp and is not checked. | — |
 | `--checkpoint` | group id | Checkpoint group; pass an empty value to clear it. An undeclared group id is refused, through this flag and through `--set checkpoint=` alike. | — |
 | `--ref` | slug | Rewrite the `ref`. Never inferred from a retitle. Takes a single id: with several it is a `kind=validation` error. | — |
 | `--unlock-import-fields` | — | Permit `--set files=` and `--set needs=`, stamping the row with the plan values the patch replaces. Conflicts with `--relock-import-fields`. | off |
@@ -203,8 +203,10 @@ there takes an array or a comma-separated string. One given beside `ids` is refu
 naming `set`. `spec` is the table `add-many` takes, validated the same way; each field it supplies
 replaces the stored one and the others stay, a row with no spec gains one only if something moves,
 and a re-issued `accept` list keeps the probes of entries it leaves unchanged. `changed[]` names
-each moved field as `spec.<field>`. A spec reaches the store only this way: `--set spec=` is refused. `ref` is
-accepted only on a single-id row.
+each moved field as `spec.<field>`. A spec reaches the store only this way: `--set spec=` is refused.
+A dotted key such as `spec.outcome`, given beside `ids`, inside `set` or to `--set`, is refused
+naming the key and the nested form it takes, `"spec":{"outcome":…}`. `ref` is accepted only on a
+single-id row.
 
 A spec printed by `tasks show --with spec` can be passed back as `spec` unstripped. Only
 `plan probes --record` writes a probe, so an `accept` or `premises` entry's `probe` is accepted only

@@ -234,6 +234,86 @@ fn narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged() {
 }
 
 #[test]
+fn time_prefix_narrow_runs_and_single_project_builds_pass_and_whole_builds_are_flagged() {
+    let tmp = tempfile::tempdir().unwrap();
+    let allowed = [
+        "time bunx vitest --run src/cart.test.ts",
+        "timeout 300 bunx vitest --run src/cart.test.ts",
+        "CI=1 time nice -n 5 pytest tests/test_cart.py",
+        "dotnet build src/Cart/Cart.csproj -c Release",
+        "time dotnet build src/Feeds/Feeds.fsproj 2>&1 | tail -5",
+    ];
+    let flagged = [
+        "time bunx vitest --run",
+        "dotnet build",
+        "dotnet build Cart.sln",
+        "timeout 600 dotnet build Cart.slnx",
+    ];
+    let lines: Vec<String> = allowed
+        .iter()
+        .chain(&flagged)
+        .enumerate()
+        .map(|(i, command)| bash_call("assistant", &format!("t{i}"), command))
+        .collect();
+    write_transcript(tmp.path(), "agent-a1.jsonl", &lines);
+
+    assert_eq!(commands(&audit(tmp.path(), &[])), flagged);
+}
+
+#[test]
+fn git_index_breach_commands_are_reported() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lines = [
+        bash_call("assistant", "t1", "git status --porcelain -- src"),
+        bash_call("assistant", "t2", "git rm src/old.ts"),
+        bash_call("assistant", "t3", "git diff -- src/a.ts"),
+        bash_call("assistant", "t4", "git add src/a.ts && git mv a.ts b.ts"),
+        bash_call("assistant", "t5", "git restore --staged src/a.ts"),
+    ];
+    write_transcript(tmp.path(), "agent-a1.jsonl", &lines);
+
+    assert_eq!(
+        commands(&audit(tmp.path(), &[])),
+        [
+            "git rm src/old.ts",
+            "git add src/a.ts && git mv a.ts b.ts",
+            "git restore --staged src/a.ts",
+        ]
+    );
+}
+
+#[test]
+fn a_cheap_tier_gate_command_is_a_worker_check() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lines = [
+        bash_call("assistant", "t1", "bun run check 2>&1 | tail -20"),
+        bash_call("assistant", "t2", "bun run e2e"),
+    ];
+    write_transcript(tmp.path(), "agent-a1.jsonl", &lines);
+    let gate_audit = || {
+        let mut cmd = cli(tmp.path());
+        cmd.args(["agents", "audit", "--transcripts"])
+            .arg(tmp.path())
+            .args(["--gate", "bun run check", "--gate", "bun run e2e"]);
+        commands(&stdout_json(&cmd.assert().success()))
+    };
+    assert_eq!(
+        gate_audit(),
+        ["bun run check 2>&1 | tail -20", "bun run e2e"],
+        "with no gates config neither gate is tiered"
+    );
+
+    fs::create_dir_all(tmp.path().join(".claude")).unwrap();
+    fs::write(
+        tmp.path().join(".claude/gates.toml"),
+        "[[gate]]\nmatch = '^bun run check'\ntier = \"cheap\"\n\n\
+         [[gate]]\nmatch = '^bun run e2e'\ntier = \"suite\"\n",
+    )
+    .unwrap();
+    assert_eq!(gate_audit(), ["bun run e2e"]);
+}
+
+#[test]
 fn narrow_a_command_copied_into_later_transcript_lines_is_reported_once() {
     let tmp = tempfile::tempdir().unwrap();
     write_transcript(

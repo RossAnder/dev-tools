@@ -245,6 +245,28 @@ pub(crate) enum FlowOp {
         #[command(flatten)]
         stamp: StampArgs,
     },
+    /// Print or set whether this clone keeps its flow stores in git.
+    ///
+    /// The mode lives in the clone's git config as `tomlctl.flowStores`.
+    /// `--set local` also writes a marked block into the common git dir's
+    /// `info/exclude` and lists the store paths the index still tracks;
+    /// `--set tracked` removes that block.
+    Tracking {
+        /// Record the mode for this clone.
+        #[arg(long = "set", value_enum, value_name = "MODE")]
+        set: Option<TrackingSet>,
+        /// With `--set local`: `git rm --cached` every still-tracked store
+        /// path, keeping the working copies. Commits nothing.
+        #[arg(long = "untrack", requires = "set")]
+        untrack: bool,
+    },
+}
+
+/// The modes `flow tracking --set` records.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
+pub(crate) enum TrackingSet {
+    Tracked,
+    Local,
 }
 
 #[derive(Subcommand)]

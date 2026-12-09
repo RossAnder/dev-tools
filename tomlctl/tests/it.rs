@@ -32,6 +32,7 @@ mod flow_path_seam;
 mod flow_record;
 mod flow_resolve;
 mod flow_stale;
+mod flow_tracking;
 mod gate_base;
 mod gate_reap;
 mod gate_replay;

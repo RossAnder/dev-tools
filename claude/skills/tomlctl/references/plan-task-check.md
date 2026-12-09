@@ -10,7 +10,7 @@ noise, and records the outcomes in the flow's run directory. The other `plan` ve
 - [`plan task-check`](#plan-task-check)
 - [The list](#the-list)
 - [Outcomes and exit](#outcomes-and-exit)
-- [`result.json`](#resultjson)
+- [`task-result.json`](#task-resultjson)
 
 ## `plan task-check`
 
@@ -70,18 +70,22 @@ Standard output is one compact object: `task`, `counts` with one key per outcome
 reason `lock` or `budget`, and `1` otherwise. A check left `not_run` is picked up by the gate's tier
 before the long run.
 
-## `result.json`
+## `task-result.json`
 
-Written to the run directory after the list has run:
+Written to the run directory after the list has run, beside the list runner's own `result.json`,
+which it never overwrites:
 
 ```json
-{"task": 7, "digest": "<sha256 over the task's files>", "checks": [
+{"task": 7, "digest": "<sha256 over the task's files>", "outcome": "pass", "checks": [
   {"id": "c1", "kind": "format", "accept": null, "command": "...", "outcome": "pass",
    "summary": "", "failed_ids": [], "paths": [], "tail": ""}]}
 ```
 
-`accept` is the accept entry's index, `null` for a files form; a `not_run` check also carries
-`reason`. `digest` is taken over the files as any fix form left them: a sha256, lowercase hex, over each
+The top-level `outcome` is `pass` when the call exits `0` over at least one check, `fail` when it
+exits `1`, and `no_checks` when the task's list is empty: the call then runs nothing and exits `0`,
+and the gate list and `plan run notes` read the record as holding no checks, nothing to credit and
+nothing failed. `accept` is the accept entry's index, `null` for a files form; a `not_run` check also
+carries `reason`. `digest` is taken over the files as any fix form left them: a sha256, lowercase hex, over each
 of the task's files in sorted order, its repo-relative path, a NUL, its bytes and a NUL, where a
 directory entry stands for every file under it git does not ignore and a missing file contributes its
 path and a NUL alone. The gate list's pending tier computes the same digest to tell a stale result.

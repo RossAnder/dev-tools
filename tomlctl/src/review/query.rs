@@ -70,6 +70,18 @@ pub(crate) struct ReviewListArgs {
         help = "finder|verifier|checker|implementer|orchestrator|audit|backlog|report (default: orchestrator)"
     )]
     pub(crate) for_role: Option<String>,
+    #[arg(
+        long = "count",
+        conflicts_with = "count_by",
+        help = "Print only the number of rows, as {\"count\": N}"
+    )]
+    pub(crate) count: bool,
+    #[arg(
+        long = "count-by",
+        value_name = "FIELD",
+        help = "Print the number of rows per value of FIELD"
+    )]
+    pub(crate) count_by: Option<String>,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }
@@ -92,6 +104,18 @@ pub(crate) struct ReviewShowArgs {
         help = "finder|verifier|checker|implementer|orchestrator|audit|backlog|report"
     )]
     pub(crate) for_role: String,
+    #[arg(
+        long = "count",
+        conflicts_with = "count_by",
+        help = "Print only the number of rows, as {\"count\": N}"
+    )]
+    pub(crate) count: bool,
+    #[arg(
+        long = "count-by",
+        value_name = "FIELD",
+        help = "Print the number of rows per value of FIELD"
+    )]
+    pub(crate) count_by: Option<String>,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }
@@ -185,6 +209,9 @@ pub(crate) fn list(target: &Target, args: ReviewListArgs) -> Result<()> {
             )));
         }
     }
+    if let Some(shape) = aggregate(&rows, args.count, args.count_by.as_deref()) {
+        return print_report(shape, Rows::Top);
+    }
     let mut report = Map::new();
     report.insert("for".into(), json!(role.as_str()));
     report.insert("count".into(), json!(rows.len()));
@@ -263,6 +290,9 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
         items.push(JsonValue::Object(row));
     }
 
+    if let Some(shape) = aggregate(&items, args.count, args.count_by.as_deref()) {
+        return print_report(shape, Rows::Top);
+    }
     let mut report = Map::new();
     report.insert("for".into(), json!(role.as_str()));
     if let Some(refs) = references(role) {
@@ -270,6 +300,16 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
     }
     report.insert("items".into(), JsonValue::Array(items));
     print_report(JsonValue::Object(report), Rows::Field("items"))
+}
+
+/// `--count` and `--count-by` replace the report with the aggregation over
+/// the projected rows, the shapes `items list` prints.
+fn aggregate(rows: &[JsonValue], count: bool, count_by: Option<&str>) -> Option<JsonValue> {
+    if count {
+        Some(crate::query::apply_aggregation_count(rows))
+    } else {
+        count_by.map(|field| crate::query::apply_aggregation_count_by(rows, field))
+    }
 }
 
 fn parse_role(text: &str) -> Result<Role> {
@@ -568,6 +608,21 @@ fn backlog_row(projected: &Row) -> Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn review_list_count_and_buckets() {
+        let rows = vec![
+            json!({"id": "F1", "kind": "defect"}),
+            json!({"id": "F2", "kind": "cleanup"}),
+            json!({"id": "F3", "kind": "defect"}),
+        ];
+        assert_eq!(aggregate(&rows, true, None), Some(json!({"count": 3})));
+        assert_eq!(
+            aggregate(&rows, false, Some("kind")),
+            Some(json!({"defect": 2, "cleanup": 1}))
+        );
+        assert_eq!(aggregate(&rows, false, None), None);
+    }
 
     #[test]
     fn blocked_on_filters_are_every_block_then_any_and_none() {

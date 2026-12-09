@@ -777,6 +777,57 @@ fn a_ref_set_predicate_composes_with_a_projection() {
     );
 }
 
+/// `--with` prints each row the predicates pick in the `show` shape, as an
+/// array even for one row, so a filtered set's specs need no id round trip.
+#[test]
+fn list_with_spec_prints_the_specs_of_the_filtered_rows() {
+    let (_tmp, root) = sandbox();
+    let fixture = format!(
+        "{READ_FIXTURE}\n[[specs]]\nref = \"write-the-read-verbs\"\noutcome = \"reads work\"\n\
+         executor = \"lite\"\n\n[[specs]]\nref = \"publish-the-docs\"\noutcome = \"docs ship\"\n\
+         executor = \"deep\"\n"
+    );
+    seed_tasks(&root, &fixture);
+
+    let rows = tasks(
+        &root,
+        &["list", "--where", "status=pending", "--with", "spec"],
+    );
+    assert_eq!(ids(&rows), vec![3, 4, 5], "{rows}");
+    assert_eq!(rows[0]["spec"]["outcome"], "reads work", "{rows}");
+    assert!(rows[0].get("title").is_none(), "{rows}");
+    assert!(rows[1].get("spec").is_none(), "a row with no spec: {rows}");
+    assert_eq!(rows[2]["spec"]["executor"], "deep", "{rows}");
+
+    let one = tasks(
+        &root,
+        &[
+            "list",
+            "--where",
+            "id=3",
+            "--with",
+            "summary,spec",
+            "--select",
+            "id,title",
+        ],
+    );
+    assert_eq!(
+        one,
+        json!([{ "id": 3, "title": "Write the \"read\" verbs" }])
+    );
+
+    let err = cli(&root)
+        .args([
+            "tasks", "list", "--slug", TASKS_SLUG, "--with", "spec", "--pluck", "id",
+        ])
+        .write_stdin("")
+        .assert()
+        .failure()
+        .code(2);
+    let stderr = String::from_utf8_lossy(&err.get_output().stderr).to_string();
+    assert!(stderr.contains("cannot be used with"), "{stderr}");
+}
+
 /// `--file` is the store target here, where the same flag on the generic
 /// `items list` is a row predicate. A store reached this way answers over
 /// every row it holds; read as a predicate it would match none, since no row

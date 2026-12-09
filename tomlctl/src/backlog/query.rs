@@ -22,8 +22,8 @@ use toml::Value as TomlValue;
 use super::evidence;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_CONTEXT, FIELD_DISMISS_REASON,
-    FIELD_ID, FIELD_KIND, FIELD_RELATED, FIELD_REOPEN_RATIONALE, FIELD_RESOLUTION, FIELD_STATUS,
-    FIELD_SUMMARY, FIELD_TAGS, RELATION_FIELDS, STATUS_OPEN,
+    FIELD_FLOW, FIELD_ID, FIELD_KIND, FIELD_RELATED, FIELD_REOPEN_RATIONALE, FIELD_RESOLUTION,
+    FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, RELATION_FIELDS, STATUS_OPEN,
 };
 use crate::cli::{LegacyShortcuts, QueryArgs, ReadIntegrityArgs};
 use crate::convert::toml_to_json;
@@ -57,6 +57,7 @@ pub(crate) fn dispatch_list(
     live: bool,
     area_prefix: Vec<String>,
     has_evidence: bool,
+    flow: Option<String>,
     count: bool,
     query: QueryArgs,
     integrity: ReadIntegrityArgs,
@@ -64,6 +65,7 @@ pub(crate) fn dispatch_list(
     let doc = schema::read_store(&integrity)?;
 
     let filters = Filters {
+        flow: flow.as_deref(),
         live,
         tags: &tag,
         area_prefixes: &area_prefix,
@@ -116,6 +118,8 @@ fn resolve_distinct(doc: &TomlValue, ids: &[String]) -> Result<Vec<String>> {
 
 /// Filters applied before the query engine sees the array.
 struct Filters<'a> {
+    /// Exact match on the row's `flow`; `None` applies no flow filter.
+    flow: Option<&'a str>,
     live: bool,
     tags: &'a [String],
     /// Kept when the area matches any; empty applies no area filter.
@@ -127,6 +131,11 @@ fn filter_backlog(items: &[TomlValue], f: &Filters<'_>) -> Result<Vec<TomlValue>
     let mut kept = Vec::new();
     for item in items {
         if f.live && !schema::is_live(row_str(item, FIELD_STATUS).unwrap_or_default()) {
+            continue;
+        }
+        if f.flow
+            .is_some_and(|slug| row_str(item, FIELD_FLOW) != Some(slug))
+        {
             continue;
         }
         if !f.tags.iter().all(|t| has_tag(item, t)) {
@@ -426,6 +435,7 @@ status = "open"
     fn area_prefix_matches_on_component_boundaries() {
         let d = doc(AREAS);
         let f = Filters {
+            flow: None,
             live: false,
             tags: &[],
             area_prefixes: &[String::from("lumina/server")],
@@ -440,6 +450,7 @@ status = "open"
         let d = doc(AREAS);
         let both = [String::from("lumina/server"), String::from("lumina/web")];
         let f = Filters {
+            flow: None,
             live: false,
             tags: &[],
             area_prefixes: &both,
@@ -492,6 +503,7 @@ status = "open"
         let d = doc(TAGGED);
         let both = [String::from("ci"), String::from("windows")];
         let f = Filters {
+            flow: None,
             live: false,
             tags: &both,
             area_prefixes: &[],
@@ -502,6 +514,7 @@ status = "open"
 
         let one = [String::from("ci")];
         let f = Filters {
+            flow: None,
             live: false,
             tags: &one,
             area_prefixes: &[],
@@ -642,9 +655,41 @@ resolution = "fixed"
 "#;
 
     #[test]
+    fn list_flow_filter_keeps_only_that_flows_rows() {
+        let d = doc(r#"
+[[backlog]]
+id = "B-1"
+summary = "a"
+status = "open"
+flow = "alpha"
+
+[[backlog]]
+id = "B-2"
+summary = "b"
+status = "open"
+flow = "alpha-two"
+
+[[backlog]]
+id = "B-3"
+summary = "c"
+status = "open"
+"#);
+        let f = Filters {
+            flow: Some("alpha"),
+            live: false,
+            tags: &[],
+            area_prefixes: &[],
+            has_evidence: false,
+        };
+        let kept = filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap();
+        assert_eq!(ids(&kept), ["B-1"]);
+    }
+
+    #[test]
     fn live_keeps_open_and_promoted_rows() {
         let d = doc(LIFECYCLE);
         let f = Filters {
+            flow: None,
             live: true,
             tags: &[],
             area_prefixes: &[],
@@ -790,6 +835,7 @@ duplicate_of = "B-1"
             fs::write(dir.join("shot.png"), b"1234").unwrap();
             let d = doc(RELATED);
             let f = Filters {
+                flow: None,
                 live: false,
                 tags: &[],
                 area_prefixes: &[],

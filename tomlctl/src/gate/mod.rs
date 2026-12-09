@@ -14,11 +14,13 @@ mod extract;
 mod os;
 mod reap;
 mod run;
+pub(crate) mod run_dir;
 mod run_list;
 pub(crate) mod runner;
 
 // The plan group runs a task's checks through the list runner.
-pub(crate) use run_list::{CommandResult, RunListOpts, run_list};
+pub(crate) use run_dir::CommandResult;
+pub(crate) use run_list::{RunListOpts, run_list};
 
 pub(crate) fn dispatch(op: GateOp) -> Result<()> {
     match op {

@@ -17,6 +17,7 @@ pub(crate) mod render_progress_log;
 mod resolve;
 mod schema;
 mod stale;
+pub(crate) mod tracking;
 
 mod dispatch;
 

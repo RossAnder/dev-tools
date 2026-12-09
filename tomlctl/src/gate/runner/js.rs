@@ -6,14 +6,16 @@
 //! report each runner writes beside its console output.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
 use std::sync::LazyLock;
 
 use regex::Regex;
 
 use super::report::{Outcome, ReportCase};
 use super::{
-    Adapter, Command, Field, Matcher, Pattern, Recognised, ReportFormat, ReportIds, ReportSpec,
-    Selection, TestId, rerun_text,
+    Adapter, Command, Field, Matcher, PathScope, Pattern, Recognised, ReportFormat, ReportIds,
+    ReportSpec, Selection, TestId, nearest_up, rerun_text,
 };
 use crate::gates_config::Tier;
 
@@ -482,6 +484,36 @@ impl Adapter for Js {
         };
         Some(rerun_text(&recognised.command, &args.kept, tail))
     }
+
+    /// A JS command, run by one of these runners or by a tool in a directory
+    /// holding a `package.json`, resolves against its base, the member; its
+    /// workspace root is the nearest directory up from there that declares
+    /// workspaces, else the member.
+    fn path_scope(&self, recognised: &Recognised, base: &str, root: &Path) -> Option<PathScope> {
+        let owned = match recognised.runner.as_deref() {
+            Some(runner) => self.runners().contains(&runner),
+            None => root.join(base).join("package.json").is_file(),
+        };
+        if !owned {
+            return None;
+        }
+        let workspace_root = nearest_up(base, |dir| declares_workspaces(&root.join(dir)))
+            .unwrap_or_else(|| base.to_string());
+        Some(PathScope {
+            dir: base.to_string(),
+            workspace_root,
+        })
+    }
+}
+
+/// Whether `dir` holds a `pnpm-workspace.yaml` or a `package.json` with a
+/// `workspaces` key.
+fn declares_workspaces(dir: &Path) -> bool {
+    dir.join("pnpm-workspace.yaml").is_file()
+        || fs::read_to_string(dir.join("package.json"))
+            .ok()
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .is_some_and(|value| value.get("workspaces").is_some())
 }
 
 /// jest's line for a test file whose tests all passed.

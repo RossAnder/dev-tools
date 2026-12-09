@@ -426,6 +426,9 @@ pub(crate) struct Run {
     /// When `store_digest` was taken, if before `started`; the lane check's
     /// window opens here instead. Omitted from the TOML while `None`.
     pub(crate) digest_at: Option<Datetime>,
+    /// The directories of the run's worker transcripts, which `plan run
+    /// report --include audit` reads when given none. Omitted while empty.
+    pub(crate) transcript_dirs: Vec<String>,
 }
 
 /// Where a `[[run]]` row stands, derived from its fields and never stored.
@@ -627,6 +630,9 @@ pub(crate) struct ReportEntry {
     /// 0 when the entry names no task.
     pub(crate) task: u32,
     pub(crate) text: String,
+    /// An audited command's short ref, `<agent>:<8 hex>`, which an override
+    /// row may name instead of the text. Omitted from the TOML while empty.
+    pub(crate) r#ref: String,
     /// A repo-relative path the entry points at, `""` when none.
     pub(crate) path: String,
     /// False for a line that only informs. An absent key reads as true.
@@ -1209,6 +1215,7 @@ fn run_from_toml(table: &Table, context: &str) -> Result<Run> {
                     .ok_or_else(|| anyhow!("{context}: `digest_at` is not a datetime: `{raw}`"))?,
             ),
         },
+        transcript_dirs: str_array(table, "transcript_dirs"),
     })
 }
 
@@ -1227,6 +1234,7 @@ fn run_to_toml(run: &Run) -> TomlValue {
         tasks,
         store_digest,
         digest_at,
+        transcript_dirs,
     } = run;
     let mut table = Table::new();
     table.insert("step".to_string(), TomlValue::String(step.clone()));
@@ -1288,6 +1296,12 @@ fn run_to_toml(run: &Run) -> TomlValue {
     }
     if let Some(at) = digest_at {
         table.insert("digest_at".to_string(), TomlValue::Datetime(*at));
+    }
+    if !transcript_dirs.is_empty() {
+        table.insert(
+            "transcript_dirs".to_string(),
+            str_arr_value(transcript_dirs),
+        );
     }
     TomlValue::Table(table)
 }
@@ -1748,6 +1762,7 @@ fn report_from_toml(table: &Table, context: &str) -> Result<Report> {
                     Some(_) => required_u32(entry, "task", context)?,
                 },
                 text: lf(&str_or(entry, "text")),
+                r#ref: str_or(entry, "ref"),
                 path: str_or(entry, "path"),
                 needs_person: bool_or(entry, "needs_person", true, context)?,
             })
@@ -1779,6 +1794,7 @@ fn report_to_toml(report: &Report) -> TomlValue {
                          kind,
                          task,
                          text,
+                         r#ref,
                          path,
                          needs_person,
                      }| {
@@ -1789,6 +1805,9 @@ fn report_to_toml(report: &Report) -> TomlValue {
                         );
                         entry.insert("task".to_string(), TomlValue::Integer(i64::from(*task)));
                         entry.insert("text".to_string(), TomlValue::String(lf(text)));
+                        if !r#ref.is_empty() {
+                            entry.insert("ref".to_string(), TomlValue::String(r#ref.clone()));
+                        }
                         entry.insert("path".to_string(), TomlValue::String(path.clone()));
                         entry.insert(
                             "needs_person".to_string(),
@@ -2130,6 +2149,7 @@ pub(crate) mod tests {
                         ("specs".to_string(), "fedcba9876543210".to_string()),
                     ]),
                     digest_at: Some(at("2026-11-05T11:59:58Z")),
+                    transcript_dirs: vec!["/tmp/transcripts/a".to_string()],
                 },
                 Run {
                     step: "review".to_string(),
@@ -2145,6 +2165,7 @@ pub(crate) mod tests {
                     tasks: Vec::new(),
                     store_digest: BTreeMap::new(),
                     digest_at: None,
+                    transcript_dirs: Vec::new(),
                 },
             ],
             handovers: vec![Handover {
@@ -2258,6 +2279,7 @@ pub(crate) mod tests {
                     kind: ReportKind::Gate,
                     task: 0,
                     text: "milestone B failed after round 2".to_string(),
+                    r#ref: String::new(),
                     path: String::new(),
                     needs_person: true,
                 },
@@ -2265,6 +2287,7 @@ pub(crate) mod tests {
                     kind: ReportKind::OutOfLane,
                     task: 7,
                     text: "touched a sibling's file".to_string(),
+                    r#ref: String::new(),
                     path: "glimpse/src/app.rs".to_string(),
                     needs_person: false,
                 },
@@ -2882,6 +2905,23 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_report_entry_ref_round_trips_and_stays_absent_while_empty() {
+        let mut store = fixture();
+        let doc = to_toml(&store);
+        assert!(doc["report"][0]["entries"][0].get("ref").is_none(), "{doc}");
+        store.reports[0].entries[0].r#ref = "agent-a1:0123abcd".to_string();
+        let read = from_toml(&to_toml(&store)).expect("parses");
+        assert_eq!(read.reports[0].entries[0].r#ref, "agent-a1:0123abcd");
+    }
+
+    #[test]
+    fn a_run_transcript_dirs_round_trip() {
+        let read = from_toml(&to_toml(&fixture())).expect("parses");
+        assert_eq!(read.runs[0].transcript_dirs, ["/tmp/transcripts/a"]);
+        assert!(read.runs[1].transcript_dirs.is_empty());
+    }
+
+    #[test]
     fn crlf_run_record_text_normalises_to_lf() {
         let mut store = fixture();
         store.attempts[0].summary = "One.\r\nTwo.".to_string();
@@ -3111,6 +3151,7 @@ pub(crate) mod tests {
             "tasks",
             "store_digest",
             "digest_at",
+            "transcript_dirs",
         ] {
             assert!(doc["run"][0].get(key).is_some(), "{key}: {doc}");
             assert!(doc["run"][1].get(key).is_none(), "{key}: {doc}");

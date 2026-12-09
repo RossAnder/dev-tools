@@ -20,7 +20,7 @@ table is refused. On an audited store `--reason` is required, blank is refused, 
 `[[changes]]` row with `field = "*"` carrying that reason.
 
 ```bash
-tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--ui-state <name>]... [--ui-control <name>]... [--defer --reason '<text>']
+tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--before <id>] [--ui-state <name>]... [--ui-control <name>]... [--defer --reason '<text>']
 ```
 
 | Flag | Value | Meaning | Default |
@@ -39,6 +39,7 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 | `--baseline-gate` | command, repeatable | A gate proved by running it on the unchanged tree before approval, stored in `baseline_gates`. It must equal one of the milestone's gates, or the call is refused. `plan check` reports `plan/baseline-gate-unproved` until a proof stands for it. | none |
 | `--ui` | `yes` \| `no` | The milestone's UI call, `yes` when it adds or reshapes a UI surface. A `yes` milestone with no `--ui-state` is reported as `plan/ui-capture-missing`. | unset |
 | `--after` | id, repeatable | An earlier milestone this one must run after, stored as `after`. It must name a checkpoint stored before this one, or `plan check` reports `plan/milestone-after-unknown` or `plan/milestone-after-forward`. | none |
+| `--before` | id | A stored milestone this one must run before. The new `[[checkpoints]]` and `[[milestones]]` rows are stored directly ahead of it, so each `--after` must name a checkpoint stored before it, and the new id is appended to its `after` list, which [`plan emit schedule`](plan-engine.md#plan-emit-schedule) then honours. Refused with `kind=validation` when the id names no stored checkpoint, names the milestone being added, or names a milestone with rows that are all `done` with a `commit` stamp. On an audited store the `after` edit gets its own `[[changes]]` row, `ref = "milestone:<id>"` and `field = "after"`, carrying the call's `--reason`. | none |
 | `--ui-state` | name, repeatable | A capture state the milestone's visual pass judges, stored in `ui_states`. A name is lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters; a malformed or repeated name is refused. | none |
 | `--ui-control` | name, repeatable | A planted-defect state the inspector must fail, stored in `ui_controls`, under the same name rule. A name that is also a `--ui-state` is refused. | none |
 | `--defer` | — | Sets `elaboration = "deferred"`, so the milestone's tasks are elaborated just before it runs. Needs `--reason`. | `upfront` |

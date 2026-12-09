@@ -1054,12 +1054,28 @@ fn a_shaping_flag_the_digest_cannot_apply_fails_the_read() {
 fn the_markdown_projections_refuse_shaping_flags() {
     let flow = Flow::standard();
     for args in [
-        &["--for", "human", "--max-chars", "4"][..],
+        &["--for", "human", "--select", "slug"][..],
         &["--for", "worker", "--task", "1", "--lines"][..],
     ] {
         let err = flow.refused(args);
         assert_eq!(err["kind"], json!("validation"), "{args:?}: {err}");
+        assert!(
+            err["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("for JSON use `plan view --for digest`")),
+            "{args:?}: {err}"
+        );
     }
+}
+
+#[test]
+fn max_chars_text_cuts_the_markdown_projection() {
+    let flow = Flow::standard();
+    let whole = flow.view(&["--for", "human"]);
+    let cut = flow.view(&["--for", "human", "--max-chars", "4"]);
+    let head: String = whole.chars().take(4).collect();
+    assert!(cut.starts_with(&format!("{head}…(+")), "{cut:?}");
+    assert!(cut.ends_with(")\n"), "{cut:?}");
 }
 
 #[test]

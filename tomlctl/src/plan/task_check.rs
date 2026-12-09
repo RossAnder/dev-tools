@@ -1,5 +1,6 @@
 //! `plan task-check`: one task's own checks, run through the list runner and
-//! recorded in `result.json` under the flow's run directory. The list is the
+//! recorded in `task-result.json` under the flow's run directory, beside the
+//! runner's own `result.json`, which it never overwrites. The list is the
 //! files form of each of the milestone's gates over the task's files, the
 //! task's worker-owned accept checks, and the gate-owned accept checks the
 //! gate list narrows or keeps as commands. It writes no flow store; a fix form
@@ -20,7 +21,8 @@ use super::gate::run_dir::{self, RunEntry};
 use super::store;
 use crate::cli::{PlanTaskCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::gate::runner::{parse_command, recognise};
+use crate::gate::run_dir::{NotRunReason, Outcome};
+use crate::gate::runner::{join_rel, path_scope, recognise};
 use crate::gate::{CommandResult, RunListOpts, run_list};
 use crate::gates_config::{GatesConfig, Tier};
 use crate::integrity::hex_lower;
@@ -30,18 +32,222 @@ use crate::output::print_json_line;
 use crate::tasks::schema::{RUN_BY_WORKER, Store, TaskRow, normal_path};
 use crate::tasks::{load_store, resolve_store_path};
 
-const RUNS_DIR: &str = ".implement-v2-runs";
-const RESULT: &str = "result.json";
+/// The record task-check writes, named apart from the runner's `result.json`
+/// in the same directory.
+const TASK_RESULT: &str = "task-result.json";
 const TIER_TASK: &str = "task";
 /// How many failed ids the printed object lists per check.
 const SHOWN_IDS: usize = 10;
 const NOISE: &str = "noise";
 
-/// One check of the task's list, with what `result.json` says of it.
+/// One check of the task's list, with what `task-result.json` says of it.
 pub(in crate::plan) struct Check {
     pub(in crate::plan) kind: &'static str,
     accept: Option<usize>,
     pub(in crate::plan) entry: RunEntry,
+}
+
+/// What a task's run of its checks came to: `no_checks` when its list was
+/// empty, which exits 0 and leaves nothing to credit and nothing failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::plan) enum TaskOutcome {
+    Pass,
+    Fail,
+    NoChecks,
+}
+
+impl TaskOutcome {
+    const ALL: [TaskOutcome; 3] = [TaskOutcome::Pass, TaskOutcome::Fail, TaskOutcome::NoChecks];
+
+    pub(in crate::plan) fn as_str(self) -> &'static str {
+        match self {
+            TaskOutcome::Pass => "pass",
+            TaskOutcome::Fail => "fail",
+            TaskOutcome::NoChecks => "no_checks",
+        }
+    }
+
+    fn parse(text: &str) -> Option<TaskOutcome> {
+        TaskOutcome::ALL.into_iter().find(|o| o.as_str() == text)
+    }
+}
+
+/// A recorded check's outcome: the runner's, or `noise` for a failure that
+/// names only files the task does not hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::plan) enum CheckOutcome {
+    Ran(Outcome),
+    Noise,
+}
+
+impl CheckOutcome {
+    pub(in crate::plan) fn as_str(self) -> &'static str {
+        match self {
+            CheckOutcome::Ran(outcome) => outcome.as_str(),
+            CheckOutcome::Noise => NOISE,
+        }
+    }
+
+    fn parse(text: &str) -> Option<CheckOutcome> {
+        if text == NOISE {
+            Some(CheckOutcome::Noise)
+        } else {
+            Outcome::parse(text).map(CheckOutcome::Ran)
+        }
+    }
+
+    /// `pass`, `fixed` or `flaky`; `noise` is not a pass.
+    pub(in crate::plan) fn passed(self) -> bool {
+        matches!(self, CheckOutcome::Ran(outcome) if outcome.passed())
+    }
+}
+
+/// One check of `task-result.json`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::plan) struct RecordedCheck {
+    pub(in crate::plan) id: String,
+    pub(in crate::plan) kind: String,
+    /// The accept entry's index; none for a files form.
+    pub(in crate::plan) accept: Option<usize>,
+    pub(in crate::plan) command: String,
+    pub(in crate::plan) outcome: CheckOutcome,
+    pub(in crate::plan) reason: Option<NotRunReason>,
+    pub(in crate::plan) summary: String,
+    pub(in crate::plan) failed_ids: Vec<String>,
+    pub(in crate::plan) paths: Vec<String>,
+    pub(in crate::plan) tail: String,
+}
+
+/// `task-result.json`: the task, the digest of its files as the checks left
+/// them, the run's outcome and each check.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::plan) struct TaskResult {
+    pub(in crate::plan) task: u32,
+    pub(in crate::plan) digest: String,
+    pub(in crate::plan) outcome: TaskOutcome,
+    pub(in crate::plan) checks: Vec<RecordedCheck>,
+}
+
+impl RecordedCheck {
+    fn to_json(&self) -> JsonValue {
+        let mut out = json!({
+            "id": self.id,
+            "kind": self.kind,
+            "accept": self.accept,
+            "command": self.command,
+            "outcome": self.outcome.as_str(),
+            "summary": self.summary,
+            "failed_ids": self.failed_ids,
+            "paths": self.paths,
+            "tail": self.tail,
+        });
+        if let Some(reason) = self.reason {
+            out["reason"] = json!(reason.as_str());
+        }
+        out
+    }
+
+    fn from_json(value: &JsonValue) -> Option<RecordedCheck> {
+        let text = |key: &str| value[key].as_str().map(str::to_string);
+        let list = |key: &str| -> Option<Vec<String>> {
+            match &value[key] {
+                JsonValue::Null => Some(Vec::new()),
+                JsonValue::Array(items) => items
+                    .iter()
+                    .map(|item| item.as_str().map(str::to_string))
+                    .collect(),
+                _ => None,
+            }
+        };
+        let accept = match &value["accept"] {
+            JsonValue::Null => None,
+            index => Some(usize::try_from(index.as_u64()?).ok()?),
+        };
+        let reason = match &value["reason"] {
+            JsonValue::Null => None,
+            reason => Some(NotRunReason::parse(reason.as_str()?)?),
+        };
+        Some(RecordedCheck {
+            id: text("id").unwrap_or_default(),
+            kind: text("kind")?,
+            accept,
+            command: text("command")?,
+            outcome: CheckOutcome::parse(value["outcome"].as_str()?)?,
+            reason,
+            summary: text("summary").unwrap_or_default(),
+            failed_ids: list("failed_ids")?,
+            paths: list("paths")?,
+            tail: text("tail").unwrap_or_default(),
+        })
+    }
+}
+
+impl TaskResult {
+    fn to_json(&self) -> JsonValue {
+        json!({
+            "task": self.task,
+            "digest": self.digest,
+            "outcome": self.outcome.as_str(),
+            "checks": self.checks.iter().map(RecordedCheck::to_json).collect::<Vec<_>>(),
+        })
+    }
+
+    /// The record `value` spells, or none when a field is missing or of the
+    /// wrong type, or an outcome or reason is not one this module writes.
+    fn from_json(value: &JsonValue) -> Option<TaskResult> {
+        Some(TaskResult {
+            task: u32::try_from(value["task"].as_u64()?).ok()?,
+            digest: value["digest"].as_str()?.to_string(),
+            outcome: TaskOutcome::parse(value["outcome"].as_str()?)?,
+            checks: value["checks"]
+                .as_array()?
+                .iter()
+                .map(RecordedCheck::from_json)
+                .collect::<Option<Vec<_>>>()?,
+        })
+    }
+
+    fn write(&self, dir: &Path) -> Result<()> {
+        let path = dir.join(TASK_RESULT);
+        let text =
+            serde_json::to_string_pretty(&self.to_json()).context("serialising the result")?;
+        fs::write(&path, format!("{text}\n")).with_context(|| format!("writing {}", path.display()))
+    }
+
+    /// Whether a check of `kind` running `command` is recorded as passed.
+    pub(in crate::plan) fn credits(&self, kind: &str, command: &str) -> bool {
+        self.checks
+            .iter()
+            .any(|check| check.kind == kind && check.command == command && check.outcome.passed())
+    }
+}
+
+/// The directory `plan task-check` runs `task`'s checks in.
+fn check_dir(root: &Path, slug: &str, task: u32) -> PathBuf {
+    root.join(crate::flow::tracking::RUNS_DIR)
+        .join(slug)
+        .join("checks")
+        .join(format!("task-{task}"))
+}
+
+/// The `task-result.json` `plan task-check` left for `task`: none when it is
+/// absent, resolves outside the run directory once symlinks are followed,
+/// does not parse, or is another task's.
+pub(in crate::plan) fn read_task_result(root: &Path, slug: &str, task: u32) -> Option<TaskResult> {
+    let runs = root
+        .join(crate::flow::tracking::RUNS_DIR)
+        .canonicalize()
+        .ok()?;
+    let resolved = check_dir(root, slug, task)
+        .join(TASK_RESULT)
+        .canonicalize()
+        .ok()?;
+    if !resolved.starts_with(&runs) {
+        return None;
+    }
+    let text = fs::read_to_string(&resolved).ok()?;
+    let value: JsonValue = serde_json::from_str(&text).ok()?;
+    TaskResult::from_json(&value).filter(|result| result.task == task)
 }
 
 pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
@@ -114,11 +320,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
         return print_json_line(&json!({ "task": task, "checks": listed }));
     }
 
-    let dir = root
-        .join(RUNS_DIR)
-        .join(&slug)
-        .join("checks")
-        .join(format!("task-{task}"));
+    let dir = check_dir(&root, &slug, task);
     if dir.exists() {
         fs::remove_dir_all(&dir).with_context(|| format!("clearing {}", dir.display()))?;
     }
@@ -144,46 +346,49 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
         (ran.commands, ran.stopped_after_tier)
     };
 
-    let mut rows: Vec<JsonValue> = Vec::with_capacity(checks.len());
+    let mut rows: Vec<RecordedCheck> = Vec::with_capacity(checks.len());
     let mut printed: Vec<JsonValue> = Vec::new();
-    let mut counts: Map<String, JsonValue> = [
-        "pass", "fixed", "flaky", "fail", "timeout", "not_run", NOISE,
-    ]
-    .into_iter()
-    .map(|outcome| (outcome.to_string(), json!(0)))
-    .collect();
+    let mut counts: Map<String, JsonValue> = Outcome::ALL
+        .into_iter()
+        .map(CheckOutcome::Ran)
+        .chain([CheckOutcome::Noise])
+        .map(|outcome| (outcome.as_str().to_string(), json!(0)))
+        .collect();
     let mut passed = true;
     for ((check, id), result) in checks.iter().zip(&ids).zip(&results) {
         let outcome = if is_noise(result, &row.files, &config.config, &root) {
-            NOISE
+            CheckOutcome::Noise
         } else {
-            result.outcome.as_str()
+            CheckOutcome::Ran(result.outcome)
         };
-        let reason = result.reason.map(|reason| reason.as_str());
         passed &= match outcome {
-            "pass" | "fixed" | "flaky" | NOISE => true,
-            "not_run" => matches!(reason, Some("lock" | "budget")),
-            _ => false,
+            CheckOutcome::Noise => true,
+            CheckOutcome::Ran(Outcome::NotRun) => {
+                matches!(
+                    result.reason,
+                    Some(NotRunReason::Lock | NotRunReason::Budget)
+                )
+            }
+            CheckOutcome::Ran(ran) => ran.passed(),
         };
-        if let Some(count) = counts.get_mut(outcome) {
+        if let Some(count) = counts.get_mut(outcome.as_str()) {
             *count = json!(count.as_u64().unwrap_or(0) + 1);
         }
-        let mut full = json!({
-            "id": id,
-            "kind": check.kind,
-            "accept": check.accept,
-            "command": result.command,
-            "outcome": outcome,
-            "summary": result.summary,
-            "failed_ids": result.failed_ids,
-            "paths": result.paths,
-            "tail": result.tail,
+        let reason = result.reason.map(NotRunReason::as_str);
+        rows.push(RecordedCheck {
+            id: id.clone(),
+            kind: check.kind.to_string(),
+            accept: check.accept,
+            command: result.command.clone(),
+            outcome,
+            reason: result.reason,
+            summary: result.summary.clone(),
+            failed_ids: result.failed_ids.clone(),
+            paths: result.paths.clone(),
+            tail: result.tail.clone(),
         });
-        if let Some(reason) = reason {
-            full["reason"] = json!(reason);
-        }
-        rows.push(full);
-        if outcome != "pass" {
+        let outcome = outcome.as_str();
+        if outcome != Outcome::Pass.as_str() {
             let shown: Vec<&String> = result.failed_ids.iter().take(SHOWN_IDS).collect();
             let mut line = json!({
                 "id": id,
@@ -202,11 +407,20 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
         }
     }
 
-    let digest = files_digest(&root, &row.files);
-    let record = json!({ "task": task, "digest": digest, "checks": rows });
-    let text = serde_json::to_string_pretty(&record).context("serialising the result")?;
-    fs::write(dir.join(RESULT), format!("{text}\n"))
-        .with_context(|| format!("writing {}", dir.join(RESULT).display()))?;
+    let outcome = if rows.is_empty() {
+        TaskOutcome::NoChecks
+    } else if passed {
+        TaskOutcome::Pass
+    } else {
+        TaskOutcome::Fail
+    };
+    TaskResult {
+        task,
+        digest: files_digest(&root, &row.files),
+        outcome,
+        checks: rows,
+    }
+    .write(&dir)?;
     print_json_line(&json!({
         "task": task,
         "counts": counts,
@@ -404,7 +618,7 @@ fn is_noise(result: &CommandResult, files: &[String], config: &GatesConfig, root
     {
         return false;
     }
-    let scope = scope_dir(&result.command, config, root);
+    let scope = path_scope(&result.command, config, root).dir;
     !result
         .paths
         .iter()
@@ -419,70 +633,6 @@ fn among(path: &str, files: &[String]) -> bool {
         let file = file.trim_end_matches('/');
         !file.is_empty() && (path == file || path.starts_with(&format!("{file}/")))
     })
-}
-
-/// The repo-relative directory a check's relative paths resolve against: its
-/// `cd` or `--cwd` directory, then the workspace root of its
-/// `--manifest-path`, else the repository root, written `""`.
-fn scope_dir(command: &str, config: &GatesConfig, root: &Path) -> String {
-    let (dir, manifest) = match recognise(command, config) {
-        Some(recognised) => (
-            recognised.scope.cd.or(recognised.scope.cwd),
-            recognised.scope.manifest_path,
-        ),
-        None => (parse_command(command).cd, None),
-    };
-    let base = dir.and_then(|dir| join_rel("", &dir)).unwrap_or_default();
-    let Some(manifest) = manifest else {
-        return base;
-    };
-    let package = match manifest.rsplit_once('/') {
-        Some((dir, _)) => join_rel(&base, dir),
-        None => Some(base.clone()),
-    };
-    let Some(package) = package else {
-        return base;
-    };
-    workspace_root(root, &package).unwrap_or(package)
-}
-
-/// The nearest directory from `package` up to the root whose `Cargo.toml`
-/// declares a `[workspace]`.
-fn workspace_root(root: &Path, package: &str) -> Option<String> {
-    let mut dir = package.to_string();
-    loop {
-        let declares = fs::read_to_string(root.join(&dir).join("Cargo.toml"))
-            .is_ok_and(|text| text.lines().any(|line| line.trim() == "[workspace]"));
-        if declares {
-            return Some(dir);
-        }
-        if dir.is_empty() {
-            return None;
-        }
-        dir = dir
-            .rsplit_once('/')
-            .map_or(String::new(), |(up, _)| up.to_string());
-    }
-}
-
-/// `path` joined under the repo-relative `dir`, `.` and `..` resolved; none
-/// for an absolute path or one that leaves the repository.
-fn join_rel(dir: &str, path: &str) -> Option<String> {
-    let path = path.replace('\\', "/");
-    if path.starts_with('/') || path.get(1..2) == Some(":") {
-        return None;
-    }
-    let mut parts: Vec<&str> = Vec::new();
-    for part in dir.split('/').chain(path.split('/')) {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            part => parts.push(part),
-        }
-    }
-    Some(parts.join("/"))
 }
 
 /// Each of `files`, repo-relative, with a directory entry replaced by every

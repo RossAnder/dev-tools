@@ -389,6 +389,8 @@ tomlctl review list --slug <slug> --in tomlctl/src/review --for finder
 | `--blocked-on` | `decision` \| `evidence` \| `measurement` \| `alternatives` \| `design` \| `any` \| `none` | Keep findings blocked on this; `any` keeps every blocked finding, `none` fixable and advisory ones. A legacy `needs-plan` row counts as `design`; any other value fails `kind=validation`. | any |
 | `--in` | glob | Keep findings whose `file` matches, as a `:(glob)` pathspec (`*` within one segment); a plain path also matches everything under it. | any |
 | `--for` | role | The projection; see [Roles](#roles). | `orchestrator` |
+| `--count` | flag | Print `{"count": N}` over the rows instead of the report. | off |
+| `--count-by` | field | Print the row count per value of the field, as a map, instead of the report. Excludes `--count`. | off |
 
 ### `tomlctl review show`
 
@@ -403,6 +405,8 @@ tomlctl review show F3,F7 --slug <slug> --for audit
 | *(positional)* | ids | Finding or cell ids, comma- or space-separated. | required |
 | `--slug` / `--scope` | name | The store. | required, one of |
 | `--for` | role | The projection. A cell takes `finder`, `orchestrator` or `report`. | required |
+| `--count` | flag | Print `{"count": N}` over the rows instead of the report. | off |
+| `--count-by` | field | Print the row count per value of the field, as a map, instead of the report. Excludes `--count`. | off |
 
 ### `tomlctl review digest`
 

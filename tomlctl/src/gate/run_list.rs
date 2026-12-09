@@ -18,34 +18,30 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use regex::{Regex, RegexBuilder};
-use serde_json::{Map, Value, json};
+use regex::Regex;
 use sha2::{Digest, Sha256};
-use toml::Table;
 
 use super::base::{main_root, resolve_at, shown};
 use super::reap::clear_lock;
-use super::run::{Ended, Launched, launch, valid_id};
-use super::runner::{LogFacts, ReportFormat, fill_rerun, parse_log, read_report_ids};
+use super::run::{Ended, Launched, launch};
+use super::run_dir::{
+    CLEANUP_TIER, CommandResult, IdFile, ListEntry, NotRunReason, Outcome, Report, RerunResult,
+    RunListResult, log_path, read_list, write_ids,
+};
+use super::runner::{LogFacts, fill_rerun, parse_log, read_report_ids};
 use crate::cli::GateRunListArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::invocation::ExitWith;
 use crate::output::print_json_compact;
 
-const LIST: &str = "list.toml";
 const BLOCKS: &str = "blocks.txt";
-const RESULT: &str = "result.json";
-/// The one lock every `build_lock` command of the repository takes.
-const BUILD_LOCK: &str = ".implement-v2-runs/build.lock";
-const CLEANUP_TIER: &str = "cleanup";
-const DEFAULT_TIER: &str = "suite";
-const DEFAULT_TIMEOUT_S: u64 = 900;
+/// The file under the runs root that every `build_lock` command of the
+/// repository takes as its one lock.
+const BUILD_LOCK: &str = "build.lock";
 /// A narrow rerun runs only for a failure naming this many ids or fewer.
 const MAX_RERUN_IDS: usize = 10;
 /// How many failed ids a block's `failed_ids:` line lists.
 const BLOCK_IDS: usize = 20;
-/// How many failed ids the printed object lists per command.
-const SHOWN_IDS: usize = 10;
 const TAIL_LINES: usize = 20;
 const LOCK_POLL: Duration = Duration::from_millis(100);
 
@@ -60,220 +56,6 @@ pub(crate) struct RunListOpts {
     pub(crate) lock_wait_s: Option<u64>,
     /// Seconds from the call's start past which no command runs.
     pub(crate) budget_s: Option<u64>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Outcome {
-    Pass,
-    /// Failed, then passed once its fix form ran.
-    Fixed,
-    Flaky,
-    Fail,
-    Timeout,
-    NotRun,
-}
-
-impl Outcome {
-    pub(crate) const ALL: [Outcome; 6] = [
-        Outcome::Pass,
-        Outcome::Fixed,
-        Outcome::Flaky,
-        Outcome::Fail,
-        Outcome::Timeout,
-        Outcome::NotRun,
-    ];
-
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Outcome::Pass => "pass",
-            Outcome::Fixed => "fixed",
-            Outcome::Flaky => "flaky",
-            Outcome::Fail => "fail",
-            Outcome::Timeout => "timeout",
-            Outcome::NotRun => "not_run",
-        }
-    }
-
-    /// `fixed` and `flaky` count as passes.
-    pub(crate) fn passed(self) -> bool {
-        matches!(self, Outcome::Pass | Outcome::Fixed | Outcome::Flaky)
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum NotRunReason {
-    /// An earlier tier ended with a failure.
-    Tier,
-    Lock,
-    Budget,
-    /// A base list's placeholder.
-    Skip,
-    /// The runner was asked to stop.
-    Stopped,
-}
-
-impl NotRunReason {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            NotRunReason::Tier => "tier",
-            NotRunReason::Lock => "lock",
-            NotRunReason::Budget => "budget",
-            NotRunReason::Skip => "skip",
-            NotRunReason::Stopped => "stopped",
-        }
-    }
-}
-
-/// A narrow rerun's filled command and how it ended.
-#[derive(Clone, Debug)]
-pub(crate) struct RerunResult {
-    pub(crate) command: String,
-    pub(crate) exit: i64,
-    pub(crate) summary: String,
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct CommandResult {
-    pub(crate) id: String,
-    pub(crate) source: String,
-    /// The command as `list.toml` stores it, which is what a block names.
-    pub(crate) command: String,
-    pub(crate) tier: String,
-    pub(crate) outcome: Outcome,
-    pub(crate) reason: Option<NotRunReason>,
-    pub(crate) exit: Option<i64>,
-    pub(crate) duration_s: u64,
-    pub(crate) summary: String,
-    /// Every failed id after the last attempt, sorted.
-    pub(crate) failed_ids: Vec<String>,
-    /// The repo paths a failing log names, or for `fixed` the files the fix
-    /// changed.
-    pub(crate) paths: Vec<String>,
-    /// The last lines of the log, for a `fail` or a `timeout` only.
-    pub(crate) tail: String,
-    pub(crate) retried: bool,
-    pub(crate) rerun: Option<RerunResult>,
-    /// The log of the command's last full run, absolute, with `/`.
-    pub(crate) log: Option<String>,
-}
-
-impl CommandResult {
-    fn not_run(entry: &Entry, reason: NotRunReason) -> Self {
-        CommandResult {
-            id: entry.id.clone(),
-            source: entry.source.clone(),
-            command: entry.command.clone(),
-            tier: entry.tier.clone(),
-            outcome: Outcome::NotRun,
-            reason: Some(reason),
-            exit: None,
-            duration_s: 0,
-            summary: String::new(),
-            failed_ids: Vec::new(),
-            paths: Vec::new(),
-            tail: String::new(),
-            retried: false,
-            rerun: None,
-            log: None,
-        }
-    }
-
-    fn to_json(&self) -> Value {
-        let rerun = self
-            .rerun
-            .as_ref()
-            .map(|r| json!({"command": r.command, "exit": r.exit, "summary": r.summary}));
-        json!({
-            "id": self.id,
-            "source": self.source,
-            "command": self.command,
-            "tier": self.tier,
-            "outcome": self.outcome.as_str(),
-            "reason": self.reason.map(NotRunReason::as_str),
-            "exit": self.exit,
-            "duration_s": self.duration_s,
-            "summary": self.summary,
-            "failed_ids": self.failed_ids,
-            "paths": self.paths,
-            "tail": self.tail,
-            "retried": self.retried,
-            "rerun": rerun,
-            "log": self.log,
-        })
-    }
-
-    fn to_compact(&self) -> Value {
-        let mut row = Map::new();
-        row.insert("id".into(), json!(self.id));
-        row.insert("source".into(), json!(self.source));
-        row.insert("outcome".into(), json!(self.outcome.as_str()));
-        if let Some(reason) = self.reason {
-            row.insert("reason".into(), json!(reason.as_str()));
-        }
-        row.insert("summary".into(), json!(self.summary));
-        let shown: Vec<&String> = self.failed_ids.iter().take(SHOWN_IDS).collect();
-        row.insert("failed_ids".into(), json!(shown));
-        row.insert("paths".into(), json!(self.paths));
-        row.insert("tail".into(), json!(self.tail));
-        Value::Object(row)
-    }
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct RunListResult {
-    /// One per `[[command]]`, in list order.
-    pub(crate) commands: Vec<CommandResult>,
-    /// The tier whose failure left a later tier not run.
-    pub(crate) stopped_after_tier: Option<String>,
-}
-
-impl RunListResult {
-    /// Every command passed, counting `fixed` and `flaky`, or is a `skip`
-    /// placeholder; a cleanup entry's outcome is not counted.
-    pub(crate) fn passed(&self) -> bool {
-        self.commands.iter().all(|c| {
-            c.tier == CLEANUP_TIER || c.outcome.passed() || c.reason == Some(NotRunReason::Skip)
-        })
-    }
-
-    pub(crate) fn counts(&self) -> Value {
-        let mut counts = Map::new();
-        for outcome in Outcome::ALL {
-            let n = self
-                .commands
-                .iter()
-                .filter(|c| c.outcome == outcome)
-                .count();
-            counts.insert(outcome.as_str().into(), json!(n));
-        }
-        Value::Object(counts)
-    }
-
-    /// The printed object: counts, the tier a stop followed, and each
-    /// command that did not pass outright. No passing command's log is in it.
-    pub(crate) fn compact(&self) -> Value {
-        let commands: Vec<Value> = self
-            .commands
-            .iter()
-            .filter(|c| c.outcome != Outcome::Pass)
-            .map(CommandResult::to_compact)
-            .collect();
-        json!({
-            "counts": self.counts(),
-            "stopped_after_tier": self.stopped_after_tier,
-            "commands": commands,
-        })
-    }
-
-    /// `result.json`: every command with every field.
-    pub(crate) fn full(&self) -> Value {
-        let commands: Vec<Value> = self.commands.iter().map(CommandResult::to_json).collect();
-        json!({
-            "counts": self.counts(),
-            "stopped_after_tier": self.stopped_after_tier,
-            "commands": commands,
-        })
-    }
 }
 
 pub(super) fn run_list_verb(args: GateRunListArgs) -> Result<()> {
@@ -297,7 +79,8 @@ pub(super) fn run_list_verb(args: GateRunListArgs) -> Result<()> {
 pub(crate) fn run_list(dir: &Path, opts: &RunListOpts) -> Result<RunListResult> {
     let root = main_root()?;
     let dir = resolve_at(&root, dir);
-    let list = load(&dir)?;
+    let list = read_list(&dir)?;
+    let transient = list.transient_regexes()?;
     let shell = match &opts.shell {
         Some(shell) => shell.clone(),
         None => find_shell()?,
@@ -317,7 +100,7 @@ pub(crate) fn run_list(dir: &Path, opts: &RunListOpts) -> Result<RunListResult> 
         root: &root,
         shell: &shell,
         cwd: cwd.as_deref(),
-        transient: &list.transient,
+        transient: &transient,
         opts,
         started: Instant::now(),
     };
@@ -329,20 +112,20 @@ pub(crate) fn run_list(dir: &Path, opts: &RunListOpts) -> Result<RunListResult> 
         .entries
         .iter()
         .enumerate()
-        .partition(|(_, e)| e.tier == CLEANUP_TIER);
+        .partition(|(_, e)| e.tier() == CLEANUP_TIER);
     for (index, entry) in main {
         let result = if entry.skip {
             CommandResult::not_run(entry, NotRunReason::Skip)
         } else if stop::requested() {
             CommandResult::not_run(entry, NotRunReason::Stopped)
-        } else if let Some(tier) = failed_tier.as_ref().filter(|t| **t != entry.tier) {
+        } else if let Some(tier) = failed_tier.as_ref().filter(|t| *t != entry.tier()) {
             stopped_after_tier = Some(tier.clone());
             CommandResult::not_run(entry, NotRunReason::Tier)
         } else {
             runner.run_entry(entry)?
         };
         if matches!(result.outcome, Outcome::Fail | Outcome::Timeout) && failed_tier.is_none() {
-            failed_tier = Some(entry.tier.clone());
+            failed_tier = Some(entry.tier().to_string());
         }
         results[index] = Some(result);
     }
@@ -361,161 +144,12 @@ pub(crate) fn run_list(dir: &Path, opts: &RunListOpts) -> Result<RunListResult> 
         stopped_after_tier,
     };
     write_file(&dir.join(BLOCKS), blocks(&result).as_bytes())?;
-    let full = serde_json::to_string_pretty(&result.full()).context("serialising the result")?;
-    write_file(&dir.join(RESULT), format!("{full}\n").as_bytes())?;
+    result.write(&dir)?;
     Ok(result)
-}
-
-/// One `[[command]]` of `list.toml`.
-#[derive(Clone, Debug)]
-struct Entry {
-    id: String,
-    command: String,
-    source: String,
-    runner: Option<String>,
-    tier: String,
-    timeout_s: u64,
-    rerun: Option<String>,
-    locks: Vec<String>,
-    build_lock: bool,
-    has_fix: bool,
-    skip: bool,
-    report: Option<(PathBuf, ReportFormat)>,
-}
-
-struct List {
-    transient: Vec<Regex>,
-    entries: Vec<Entry>,
 }
 
 fn refusal(message: impl Into<String>) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
-}
-
-/// Reads `<dir>/list.toml`, refusing a key of the wrong type, an id that is
-/// not valid or named twice, a transient pattern that does not compile and
-/// an unknown report format. Keys it does not use are left unread.
-fn load(dir: &Path) -> Result<List> {
-    let path = dir.join(LIST);
-    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    let table: Table = text
-        .parse()
-        .map_err(|e| refusal(format!("{} does not parse: {e}", path.display())))?;
-    let mut transient = Vec::new();
-    for pattern in strings(&table, "transient", LIST)? {
-        let regex = RegexBuilder::new(&pattern)
-            .multi_line(true)
-            .build()
-            .map_err(|e| refusal(format!("{LIST}: transient pattern `{pattern}`: {e}")))?;
-        transient.push(regex);
-    }
-    let rows = match table.get("command") {
-        None => Vec::new(),
-        Some(toml::Value::Array(rows)) => rows.clone(),
-        Some(_) => {
-            return Err(refusal(format!(
-                "{LIST}: `command` must be an array of tables"
-            )));
-        }
-    };
-    let mut entries: Vec<Entry> = Vec::new();
-    for (index, row) in rows.iter().enumerate() {
-        let toml::Value::Table(row) = row else {
-            return Err(refusal(format!(
-                "{LIST}: command {} is not a table",
-                index + 1
-            )));
-        };
-        let at = format!("{LIST}: command {}", index + 1);
-        let id = string(row, "id", &at)?.ok_or_else(|| refusal(format!("{at} has no `id`")))?;
-        if !valid_id(&id) {
-            return Err(refusal(format!(
-                "{at}: id `{id}` must be 1 to 64 letters, digits, `-` or `_`"
-            )));
-        }
-        if entries.iter().any(|e| e.id == id) {
-            return Err(refusal(format!("{at}: id `{id}` is named twice")));
-        }
-        let at = format!("{LIST}: command `{id}`");
-        let command = string(row, "command", &at)?
-            .ok_or_else(|| refusal(format!("{at} has no `command`")))?;
-        let timeout_s = match row.get("timeout_s") {
-            None => DEFAULT_TIMEOUT_S,
-            Some(value) => value
-                .as_integer()
-                .and_then(|n| u64::try_from(n).ok())
-                .filter(|n| *n > 0)
-                .ok_or_else(|| refusal(format!("{at}: `timeout_s` must be a positive integer")))?,
-        };
-        let report = match row.get("report") {
-            None => None,
-            Some(toml::Value::Table(report)) => {
-                let report_path = string(report, "path", &at)?
-                    .ok_or_else(|| refusal(format!("{at}: `report` has no `path`")))?;
-                let format_text = string(report, "format", &at)?
-                    .ok_or_else(|| refusal(format!("{at}: `report` has no `format`")))?;
-                let format = ReportFormat::parse(&format_text).ok_or_else(|| {
-                    refusal(format!("{at}: unknown report format `{format_text}`"))
-                })?;
-                let report_path = PathBuf::from(report_path);
-                let report_path = if report_path.is_absolute() {
-                    report_path
-                } else {
-                    dir.join(report_path)
-                };
-                Some((report_path, format))
-            }
-            Some(_) => return Err(refusal(format!("{at}: `report` must be a table"))),
-        };
-        entries.push(Entry {
-            command,
-            source: string(row, "source", &at)?.unwrap_or_default(),
-            runner: string(row, "runner", &at)?,
-            tier: string(row, "tier", &at)?.unwrap_or_else(|| DEFAULT_TIER.to_string()),
-            timeout_s,
-            rerun: string(row, "rerun", &at)?,
-            locks: strings(row, "locks", &at)?,
-            build_lock: flag(row, "build_lock", &at)?,
-            has_fix: string(row, "fix", &at)?.is_some(),
-            skip: flag(row, "skip", &at)?,
-            report,
-            id,
-        });
-    }
-    Ok(List { transient, entries })
-}
-
-fn string(table: &Table, key: &str, at: &str) -> Result<Option<String>> {
-    match table.get(key) {
-        None => Ok(None),
-        Some(toml::Value::String(s)) => Ok(Some(s.clone())),
-        Some(_) => Err(refusal(format!("{at}: `{key}` must be a string"))),
-    }
-}
-
-fn strings(table: &Table, key: &str, at: &str) -> Result<Vec<String>> {
-    match table.get(key) {
-        None => Ok(Vec::new()),
-        Some(toml::Value::Array(items)) => items
-            .iter()
-            .map(|item| {
-                item.as_str()
-                    .map(str::to_string)
-                    .ok_or_else(|| refusal(format!("{at}: `{key}` must hold strings")))
-            })
-            .collect(),
-        Some(_) => Err(refusal(format!(
-            "{at}: `{key}` must be an array of strings"
-        ))),
-    }
-}
-
-fn flag(table: &Table, key: &str, at: &str) -> Result<bool> {
-    match table.get(key) {
-        None => Ok(false),
-        Some(toml::Value::Boolean(b)) => Ok(*b),
-        Some(_) => Err(refusal(format!("{at}: `{key}` must be a boolean"))),
-    }
 }
 
 /// `bash` from `PATH`. On Windows a `bash.exe` under `System32` or
@@ -624,7 +258,7 @@ impl Runner<'_> {
             .map(|budget| Duration::from_secs(budget).saturating_sub(self.started.elapsed()))
     }
 
-    fn run_entry(&self, entry: &Entry) -> Result<CommandResult> {
+    fn run_entry(&self, entry: &ListEntry) -> Result<CommandResult> {
         if self.budget_left() == Some(Duration::ZERO) {
             return Ok(CommandResult::not_run(entry, NotRunReason::Budget));
         }
@@ -638,7 +272,7 @@ impl Runner<'_> {
         };
         let id = entry.id.as_str();
         let script = self.dir.join(format!("{id}.sh"));
-        let log = self.dir.join(format!("{id}.log"));
+        let log = log_path(self.dir, id);
 
         let mut attempt = self.attempt(entry, &script, &log)?;
         let mut retried = false;
@@ -704,7 +338,7 @@ impl Runner<'_> {
             passed.extend(recovered.into_iter().cloned());
         }
 
-        if outcome == Outcome::Fail && entry.has_fix {
+        if outcome == Outcome::Fail && entry.fix.is_some() {
             let fix_script = self.dir.join(format!("{id}.fix.sh"));
             let fix_log = self.dir.join(format!("{id}.fix.log"));
             let before = self.dirty_files();
@@ -734,8 +368,8 @@ impl Runner<'_> {
 
         let failed = sorted(failed);
         let passed = sorted(passed);
-        write_ids(&log, "ids", &failed)?;
-        write_ids(&log, "passed", &passed)?;
+        write_ids(&log, IdFile::Failed, &failed)?;
+        write_ids(&log, IdFile::Passed, &passed)?;
         let tail = if matches!(outcome, Outcome::Fail | Outcome::Timeout) {
             String::from_utf8_lossy(tail(&read_or_empty(&log), TAIL_LINES)).into_owned()
         } else {
@@ -749,7 +383,7 @@ impl Runner<'_> {
             id: entry.id.clone(),
             source: entry.source.clone(),
             command: entry.command.clone(),
-            tier: entry.tier.clone(),
+            tier: entry.tier().to_string(),
             outcome,
             reason: None,
             exit: attempt.exit(),
@@ -766,16 +400,16 @@ impl Runner<'_> {
 
     /// One full run of the entry's script into `log`, read with its runner
     /// and, for an entry with a report, the ids that report gives.
-    fn attempt(&self, entry: &Entry, script: &Path, log: &Path) -> Result<Attempt> {
-        if let Some((report, _)) = &entry.report {
-            remove_if_present(report)?;
+    fn attempt(&self, entry: &ListEntry, script: &Path, log: &Path) -> Result<Attempt> {
+        if let Some(report) = &entry.report {
+            remove_if_present(&report.path)?;
         }
         let run = self.launch_script(&entry.id, script, log, entry)?;
         let mut facts = parse_log(&read_or_empty(log), entry.runner.as_deref());
-        if let (Some(runner), Some((report, format))) = (&entry.runner, &entry.report) {
+        if let (Some(runner), Some(Report { path, format })) = (&entry.runner, &entry.report) {
             let root = shown(self.cwd.unwrap_or(self.root));
             // A report the command never wrote leaves the log's ids standing.
-            if let Ok(Some(ids)) = read_report_ids(runner, report, *format, Some(&root)) {
+            if let Ok(Some(ids)) = read_report_ids(runner, path, *format, Some(&root)) {
                 facts.failed = ids.failed;
                 facts.passed = ids.passed;
             }
@@ -790,7 +424,7 @@ impl Runner<'_> {
         launch_id: &str,
         script: &Path,
         log: &Path,
-        entry: &Entry,
+        entry: &ListEntry,
     ) -> Result<Run> {
         let timeout = Duration::from_secs(entry.timeout_s);
         let left = self.budget_left();
@@ -843,7 +477,7 @@ impl Runner<'_> {
 
     /// Removes each of the entry's locks whose holder is dead, as `gate
     /// reap --lock` does.
-    fn clear_locks(&self, entry: &Entry) -> Result<()> {
+    fn clear_locks(&self, entry: &ListEntry) -> Result<()> {
         for lock in &entry.locks {
             let given = Path::new(lock);
             clear_lock(&resolve_at(self.root, given), given)?;
@@ -854,10 +488,7 @@ impl Runner<'_> {
     /// Holds the repository's build lock, or the reason the command is not
     /// run: the lock wait or the budget passed, or a stop was asked for.
     fn build_lock(&self) -> Result<std::result::Result<File, NotRunReason>> {
-        let path = self.root.join(BUILD_LOCK);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
-        }
+        let path = crate::flow::tracking::runs_root(self.root)?.join(BUILD_LOCK);
         let file = OpenOptions::new()
             .read(true)
             .write(true)
@@ -1078,15 +709,6 @@ fn remove_if_present(path: &Path) -> Result<()> {
         }
         _ => Ok(()),
     }
-}
-
-/// Writes `ids` one per line to `<log>.<suffix>`.
-fn write_ids(log: &Path, suffix: &str, ids: &[String]) -> Result<()> {
-    let mut name = log.as_os_str().to_owned();
-    name.push(".");
-    name.push(suffix);
-    let body: String = ids.iter().map(|id| format!("{id}\n")).collect();
-    write_file(Path::new(&name), body.as_bytes())
 }
 
 /// The last `count` lines of `bytes`, as `tail -n` gives them.

@@ -189,7 +189,9 @@ pub(super) fn resolve_at(root: &Path, at: &Path) -> PathBuf {
     } else {
         root.join(at)
     };
-    crate::strip_verbatim_drive(joined)
+    // Rebuilding from components joins them with the platform separator, so a
+    // `/` in `--at` reaches `mklink` as `\` on Windows.
+    crate::strip_verbatim_drive(joined.components().collect::<PathBuf>())
 }
 
 /// `rel` under `base`, one component at a time, so no `/` reaches `mklink`.
@@ -822,4 +824,23 @@ fn link_dir(src: &Path, dst: &Path) -> Result<()> {
 fn link_dir(src: &Path, dst: &Path) -> Result<()> {
     std::os::unix::fs::symlink(src, dst)
         .with_context(|| format!("linking {} to {}", dst.display(), src.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn at_separators_become_backslashes() {
+        let got = resolve_at(Path::new("C:/repo"), Path::new("C:/base/tree"));
+        assert_eq!(got.to_string_lossy(), "C:\\base\\tree");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn at_separators_are_kept() {
+        let got = resolve_at(Path::new("/repo"), Path::new("/base//tree"));
+        assert_eq!(got.to_string_lossy(), "/base/tree");
+    }
 }

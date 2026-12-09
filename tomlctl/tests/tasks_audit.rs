@@ -114,6 +114,23 @@ fn update(root: &Path, args: &[&str], ndjson: &str) -> Value {
     serde_json::from_slice(&out.get_output().stdout).expect("stdout is JSON")
 }
 
+/// One empty commit in the sandbox's repository, as its full sha: a stamped
+/// `commit` must name one.
+fn empty_commit(root: &Path) -> String {
+    let git = |args: &[&str]| {
+        let out = common::git_command(root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    git(&["commit", "-q", "--allow-empty", "-m", "c"]);
+    git(&["rev-parse", "HEAD"])
+}
+
 fn update_err(root: &Path, args: &[&str], ndjson: &str) -> Value {
     let out = cli(root)
         .args(["--error-format", "json"])
@@ -382,11 +399,14 @@ fn a_forced_removal_stores_each_rewired_needs_list_as_compact_json() {
 fn status_agent_and_commit_need_no_reason_and_write_no_change() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, &audited());
+    let sha = empty_commit(&root);
 
     let out = update(
         &root,
         &NDJSON,
-        "{\"id\":1,\"status\":\"done\",\"agent\":\"implement-deep\",\"commit\":\"0d1bf49\"}\n",
+        &format!(
+            "{{\"id\":1,\"status\":\"done\",\"agent\":\"implement-deep\",\"commit\":\"{sha}\"}}\n"
+        ),
     );
 
     assert_eq!(

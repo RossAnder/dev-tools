@@ -669,8 +669,14 @@ mod tests {
 
     const MTP_JSON: &str = r#"{ "sdk": { "version": "10.0.100" }, "test": { "runner": "Microsoft.Testing.Platform" } }"#;
 
+    /// The directory as a command names it, quoted so a Windows path keeps
+    /// the backslashes a shell would otherwise read as escapes.
+    fn cd_word(dir: &Path) -> String {
+        shell_word(&dir.display().to_string())
+    }
+
     fn in_dir(dir: &tempfile::TempDir, rest: &str) -> String {
-        format!("cd {} && {rest}", dir.path().display())
+        format!("cd {} && {rest}", cd_word(dir.path()))
     }
 
     fn rec(command: &str) -> Recognised {
@@ -809,7 +815,7 @@ mod tests {
             Some("mtp")
         );
         std::fs::create_dir(dir.path().join("sub")).unwrap();
-        let below = format!("cd {}/sub && dotnet test", dir.path().display());
+        let below = format!("cd {} && dotnet test", cd_word(&dir.path().join("sub")));
         assert_eq!(
             rec(&below).runner.as_deref(),
             Some("mtp"),
@@ -967,7 +973,7 @@ mod tests {
     #[test]
     fn the_vstest_rerun_filters_by_fully_qualified_name_and_fails_on_no_tests() {
         let dir = project(None);
-        let path = dir.path().display().to_string();
+        let path = cd_word(dir.path());
         let rerun = default_rerun(&rec(&in_dir(
             &dir,
             "dotnet test tests/App.Tests --no-build --filter Category=Unit -- RunConfiguration.MaxCpuCount=1",
@@ -986,7 +992,7 @@ mod tests {
     #[test]
     fn the_mtp_rerun_names_each_failed_method_after_the_double_dash() {
         let dir = project(Some(MTP_JSON));
-        let path = dir.path().display().to_string();
+        let path = cd_word(dir.path());
         let rerun = default_rerun(&rec(&in_dir(
             &dir,
             "dotnet test --project tests/App.Tests -- --filter-class Ns.Calc --output Detailed",

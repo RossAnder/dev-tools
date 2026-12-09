@@ -392,7 +392,7 @@ fn a_milestone_with_no_run_is_refused_naming_it() {
     assert_eq!(plan_text(&root), "schema_version = 2\n");
 }
 
-/// Writes the `result.json` `plan task-check` leaves for `task`, one check per
+/// Writes the `task-result.json` `plan task-check` leaves for `task`, one check per
 /// `(command, outcome)`.
 fn write_task_result(root: &Path, task: u32, checks: &[(&str, &str)]) {
     let dir = root
@@ -418,8 +418,17 @@ fn write_task_result(root: &Path, task: u32, checks: &[(&str, &str)]) {
             })
         })
         .collect();
-    let record = json!({ "task": task, "digest": "0", "checks": checks });
-    fs::write(dir.join("result.json"), record.to_string()).unwrap();
+    let outcome = if checks.is_empty() {
+        "no_checks"
+    } else if checks.iter().all(|check| {
+        ["pass", "fixed", "flaky", "noise"].contains(&check["outcome"].as_str().unwrap())
+    }) {
+        "pass"
+    } else {
+        "fail"
+    };
+    let record = json!({ "task": task, "digest": "0", "outcome": outcome, "checks": checks });
+    fs::write(dir.join("task-result.json"), record.to_string()).unwrap();
 }
 
 /// Each `(command, result)` of an attempt's checks.
@@ -1964,6 +1973,7 @@ fn report_include_audit_classes_a_cd_prefixed_accept_check_as_allowed() {
         recorded(&out),
         vec![
             json!({"kind": "audit", "task": 0, "text": audit_text(&command, "allowed"),
+                    "ref": audit_ref("agent-a1", &command),
                     "path": "", "needs_person": false})
         ]
     );
@@ -1972,6 +1982,106 @@ fn report_include_audit_classes_a_cd_prefixed_accept_check_as_allowed() {
         stored[0]["entries"][0]["text"].as_str(),
         Some(audit_text(&command, "allowed").as_str())
     );
+    assert_eq!(
+        stored[0]["entries"][0]["ref"].as_str(),
+        Some(audit_ref("agent-a1", &command).as_str())
+    );
+}
+
+/// `<agent>:` and the first 8 hex of the SHA-256 of the whitespace-collapsed command.
+fn audit_ref(agent: &str, command: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let collapsed = command.split_whitespace().collect::<Vec<_>>().join(" ");
+    let digest = Sha256::digest(collapsed.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    format!("{agent}:{}", &hex[..8])
+}
+
+#[test]
+fn report_audit_ref_override_replaces_that_row_and_an_unknown_ref_is_refused() {
+    let (_dir, root) = report_flow();
+    let dir = transcripts(&root, &["cargo build", "cargo test --test x"]);
+    let build = audit_ref("agent-a1", "cargo build");
+    let out = stdout_json(
+        &report_with(
+            &root,
+            &["--include", "audit", "--transcripts", &dir],
+            Some(&[json!({"kind": "audit", "ref": build, "needs_person": false})]),
+        )
+        .success(),
+    );
+    assert_eq!(
+        verdicts(&out),
+        [
+            (audit_text("cargo build", "allowed"), false),
+            (audit_text("cargo test --test x", "breach"), true),
+        ],
+        "{out}"
+    );
+    assert_eq!(recorded(&out)[0]["ref"], json!(build));
+
+    let before = plan_text(&root);
+    let assert = report_with(
+        &root,
+        &["--include", "audit", "--transcripts", &dir],
+        Some(&[json!({"kind": "audit", "ref": "agent-a1:00000000", "needs_person": false})]),
+    )
+    .failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    let err = parse_json_error_envelope(&stderr);
+    assert_eq!(err["kind"], json!("validation"), "{stderr}");
+    assert!(
+        err["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("agent-a1:00000000"),
+        "{stderr}"
+    );
+    assert_eq!(plan_text(&root), before);
+}
+
+#[test]
+fn report_include_audit_reads_the_transcript_dirs_plan_run_start_recorded() {
+    let (_dir, root) = report_flow();
+    let dir = transcripts(&root, &["cargo build"]);
+    cli(&root)
+        .args(["plan", "run", "start", "--slug", TASKS_SLUG])
+        .args([
+            "--step",
+            &format!("implement:{MILESTONE}"),
+            "--run-id",
+            "wf_8",
+        ])
+        .args(["--transcript-dir", &dir])
+        .assert()
+        .success();
+    let out = stdout_json(&report_with(&root, &["--include", "audit"], None).success());
+    assert_eq!(
+        verdicts(&out),
+        [(audit_text("cargo build", "breach"), true)],
+        "{out}"
+    );
+}
+
+#[test]
+fn plan_run_start_refuses_a_transcript_dir_off_an_implement_step() {
+    let (_dir, root) = report_flow();
+    let before = plan_text(&root);
+    let assert = cli(&root)
+        .args(["--error-format", "json"])
+        .args([
+            "plan", "run", "start", "--slug", TASKS_SLUG, "--step", "review",
+        ])
+        .args(["--transcript-dir", "transcripts"])
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    assert_eq!(
+        parse_json_error_envelope(&stderr)["kind"],
+        json!("validation"),
+        "{stderr}"
+    );
+    assert_eq!(plan_text(&root), before);
 }
 
 #[test]

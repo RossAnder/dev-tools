@@ -101,6 +101,13 @@ trait Adapter {
     fn default_rerun(&self, _recognised: &Recognised) -> Option<String> {
         None
     }
+
+    /// Where `recognised`'s relative paths resolve and the root of the
+    /// workspace it runs in, given `base`, the repo-relative directory it
+    /// runs from; none when the command is not this family's.
+    fn path_scope(&self, _recognised: &Recognised, _base: &str, _root: &Path) -> Option<PathScope> {
+        None
+    }
 }
 
 fn adapter_for(runner: &str) -> Option<&'static (dyn Adapter + Sync)> {
@@ -577,6 +584,78 @@ pub(crate) fn recognise(command: &str, config: &GatesConfig) -> Option<Recognise
         .iter()
         .find_map(|adapter| adapter.recognise(&parsed))
         .or_else(|| cheap::recognise(&parsed))
+}
+
+/// Where a command's paths resolve, both directories repo-relative and the
+/// repository root written `""`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PathScope {
+    /// The directory the relative paths of the command's log resolve
+    /// against.
+    pub(crate) dir: String,
+    /// The root of the workspace the command's member belongs to.
+    pub(crate) workspace_root: String,
+}
+
+/// Where `command`'s paths resolve under the repository at `root`. Its base
+/// is its `cd` or `--cwd` directory, or for a command nothing recognises its
+/// `cd` directory, else the repository root; the family that owns the command
+/// then says its scope and workspace root, and with no owner both are the
+/// base.
+pub(crate) fn path_scope(command: &str, config: &GatesConfig, root: &Path) -> PathScope {
+    let recognised = recognise(command, config)
+        .unwrap_or_else(|| Recognised::new(None, Tier::Cheap, &parse_command(command)));
+    let scope = &recognised.scope;
+    let base = scope
+        .cd
+        .as_deref()
+        .or(scope.cwd.as_deref())
+        .and_then(|dir| join_rel("", dir))
+        .unwrap_or_default();
+    ADAPTERS
+        .iter()
+        .find_map(|adapter| adapter.path_scope(&recognised, &base, root))
+        .unwrap_or_else(|| PathScope {
+            dir: base.clone(),
+            workspace_root: base,
+        })
+}
+
+/// The nearest directory from the repo-relative `dir` up to the repository
+/// root for which `declares` holds; none when no such directory does.
+fn nearest_up(dir: &str, mut declares: impl FnMut(&str) -> bool) -> Option<String> {
+    let mut dir = dir.to_string();
+    loop {
+        if declares(&dir) {
+            return Some(dir);
+        }
+        if dir.is_empty() {
+            return None;
+        }
+        dir = dir
+            .rsplit_once('/')
+            .map_or(String::new(), |(up, _)| up.to_string());
+    }
+}
+
+/// `path` joined under the repo-relative `dir`, `.` and `..` resolved; none
+/// for an absolute path or one that leaves the repository.
+pub(crate) fn join_rel(dir: &str, path: &str) -> Option<String> {
+    let path = path.replace('\\', "/");
+    if path.starts_with('/') || path.get(1..2) == Some(":") {
+        return None;
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for part in dir.split('/').chain(path.split('/')) {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            part => parts.push(part),
+        }
+    }
+    Some(parts.join("/"))
 }
 
 /// The pattern over test ids that `check` selects when it is a narrowed run
@@ -1218,6 +1297,102 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
         let cheap = recognise("cargo test", &config).unwrap();
         assert_eq!(cheap.runner, None);
         assert_eq!(cheap.tier, Tier::Cheap);
+    }
+
+    fn scope_of(root: &Path, command: &str) -> (String, String) {
+        let scope = path_scope(command, &GatesConfig::default(), root);
+        (scope.dir, scope.workspace_root)
+    }
+
+    fn write(root: &Path, path: &str, text: &str) {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn path_scope_resolves_a_cargo_manifest_to_its_workspace_root() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(
+            root,
+            "Cargo.toml",
+            "[workspace]\nmembers = [\"crates/a\"]\n",
+        );
+        write(root, "crates/a/Cargo.toml", "[package]\nname = \"a\"\n");
+        write(root, "solo/Cargo.toml", "[package]\nname = \"solo\"\n");
+        let ws = (String::new(), String::new());
+        assert_eq!(
+            scope_of(
+                root,
+                "cargo nextest run --manifest-path crates/a/Cargo.toml"
+            ),
+            ws
+        );
+        assert_eq!(
+            scope_of(root, "cargo clippy --manifest-path crates/a/Cargo.toml"),
+            ws
+        );
+        assert_eq!(
+            scope_of(root, "cd crates && cargo test --manifest-path a/Cargo.toml"),
+            ws
+        );
+        assert_eq!(
+            scope_of(root, "cargo test --manifest-path ../x/Cargo.toml"),
+            ws,
+            "a manifest outside the repository leaves the base"
+        );
+        assert_eq!(
+            scope_of(root, "cd crates/a && cargo test"),
+            ("crates/a".to_string(), String::new())
+        );
+    }
+
+    #[test]
+    fn path_scope_resolves_a_package_json_workspace_member_to_the_workspace_root() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "web/package.json", r#"{"workspaces": ["apps/*"]}"#);
+        write(root, "web/apps/site/package.json", r#"{"name": "site"}"#);
+        write(root, "pn/pnpm-workspace.yaml", "packages:\n  - 'pkgs/*'\n");
+        write(root, "pn/pkgs/ui/package.json", r#"{"name": "ui"}"#);
+        write(root, "lone/package.json", r#"{"name": "lone"}"#);
+        let member = |dir: &str, ws: &str| (dir.to_string(), ws.to_string());
+        assert_eq!(
+            scope_of(root, "cd web/apps/site && bunx vitest run"),
+            member("web/apps/site", "web")
+        );
+        assert_eq!(
+            scope_of(root, "bunx eslint --cwd web/apps/site src"),
+            member("web/apps/site", "web")
+        );
+        assert_eq!(
+            scope_of(root, "cd pn/pkgs/ui && npx jest"),
+            member("pn/pkgs/ui", "pn")
+        );
+        assert_eq!(
+            scope_of(root, "cd lone && bun test"),
+            member("lone", "lone")
+        );
+        assert_eq!(
+            scope_of(root, "cd web/apps/site && make check"),
+            member("web/apps/site", "web"),
+            "an unrecognised command keeps its cd directory"
+        );
+    }
+
+    #[test]
+    fn path_scope_of_a_command_no_family_owns_is_its_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        assert_eq!(
+            scope_of(root, "cd py && pytest -q"),
+            ("py".to_string(), "py".to_string())
+        );
+        assert_eq!(scope_of(root, "make all"), (String::new(), String::new()));
+        assert_eq!(join_rel("a/b", "../c\\d.rs").as_deref(), Some("a/c/d.rs"));
+        assert_eq!(join_rel("", "../x"), None);
+        assert_eq!(join_rel("a", "/abs"), None);
     }
 
     #[test]

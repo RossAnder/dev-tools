@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -51,13 +51,15 @@ pub(super) fn run(args: PlanDriftArgs) -> Result<()> {
         None
     };
     let affected = affected_tasks(&tasks, &changed, uncommitted.as_ref());
+    let stale = stale_stamps(&root, &approval.commit, &tasks)?;
 
     let mut report = json!({
-        "ok": true,
+        "ok": stale.is_empty(),
         "approved_commit": approval.commit,
         "changed_files": changed,
         "affected": affected,
         "affected_decisions": decisions,
+        "stale_stamps": stale,
     });
     if let Some(uncommitted) = uncommitted {
         report["uncommitted_files"] = json!(uncommitted);
@@ -86,6 +88,218 @@ fn refuse_unresolved(root: &Path, commit: &str) -> Result<()> {
              nothing to measure drift from: `plan approve --amend` stamps a new approval at HEAD"
         ),
     ))
+}
+
+/// One stamp that resolves but is off HEAD's history: the approval, the rows
+/// recording it, or both.
+struct Stale {
+    commit: String,
+    approval: bool,
+    tasks: Vec<u32>,
+}
+
+/// A rebase leaves the old commits resolvable, so `refuse_unresolved` passes
+/// while the stamps name history the branch no longer holds. A task stamp that
+/// does not resolve is skipped, as it always has been.
+fn stale_stamps(root: &Path, approved: &str, tasks: &Store) -> Result<Vec<JsonValue>> {
+    let mut stale: Vec<Stale> = Vec::new();
+    let mut seen: Vec<(String, Option<String>)> = Vec::new();
+    let stamps = std::iter::once((None, approved)).chain(
+        tasks
+            .items
+            .iter()
+            .map(|row| (Some(row.id), row.commit.trim()))
+            .filter(|(_, commit)| !commit.is_empty()),
+    );
+    for (id, stamp) in stamps {
+        let full = match seen.iter().find(|(s, _)| s == stamp) {
+            Some((_, full)) => full.clone(),
+            None => {
+                let full = resolve(root, stamp)?;
+                let full = match full {
+                    Some(sha) if !is_ancestor_of_head(root, &sha)? => Some(sha),
+                    _ => None,
+                };
+                seen.push((stamp.to_string(), full.clone()));
+                full
+            }
+        };
+        let Some(full) = full else { continue };
+        let at = match stale.iter().position(|s| s.commit == full) {
+            Some(at) => at,
+            None => {
+                stale.push(Stale {
+                    commit: full,
+                    approval: false,
+                    tasks: Vec::new(),
+                });
+                stale.len() - 1
+            }
+        };
+        match id {
+            None => stale[at].approval = true,
+            Some(id) if !stale[at].tasks.contains(&id) => stale[at].tasks.push(id),
+            Some(_) => {}
+        }
+    }
+    if stale.is_empty() {
+        return Ok(Vec::new());
+    }
+    let commits: Vec<&str> = stale.iter().map(|s| s.commit.as_str()).collect();
+    let replacements = replacements(root, &commits)?;
+    Ok(stale
+        .into_iter()
+        .map(|s| {
+            let mut entry = json!({
+                "commit": s.commit,
+                "approval": s.approval,
+                "tasks": s.tasks,
+            });
+            if let Some(sha) = replacements
+                .iter()
+                .find(|(stamp, _)| *stamp == s.commit)
+                .map(|(_, sha)| sha)
+            {
+                entry["replacement"] = json!(sha);
+            }
+            entry
+        })
+        .collect())
+}
+
+fn git(root: &Path, args: &[&str]) -> Result<std::process::Output> {
+    Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .output()
+        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git {}: {e}", args[0])))
+}
+
+/// The full sha a stamp names, or `None` when it names no commit, an
+/// ambiguous abbreviation included.
+fn resolve(root: &Path, stamp: &str) -> Result<Option<String>> {
+    let object = format!("{stamp}^{{commit}}");
+    let out = git(
+        root,
+        &[
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            "--end-of-options",
+            &object,
+        ],
+    )?;
+    let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    Ok((out.status.success() && !sha.is_empty()).then_some(sha))
+}
+
+/// `merge-base --is-ancestor` exits 1 for "no" and higher for an error.
+fn is_ancestor_of_head(root: &Path, sha: &str) -> Result<bool> {
+    let out = git(root, &["merge-base", "--is-ancestor", sha, "HEAD"])?;
+    match out.status.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        _ => Err(tagged_err(
+            ErrorKind::Other,
+            None,
+            format!(
+                "git merge-base --is-ancestor {sha} HEAD failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ),
+        )),
+    }
+}
+
+/// `(sha, patch-id)` for each commit in `git log -p` output piped through
+/// `git patch-id --stable`. A merge or an empty commit has no patch and so no
+/// pair.
+fn patch_ids(root: &Path, log_args: &[&str]) -> Result<Vec<(String, String)>> {
+    let mut log = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args([
+            "log",
+            "-p",
+            "--no-color",
+            "--no-ext-diff",
+            "--format=commit %H",
+        ])
+        .args(log_args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git log: {e}")))?;
+    let Some(stdout) = log.stdout.take() else {
+        return Err(tagged_err(
+            ErrorKind::Other,
+            None,
+            "git log: no stdout".to_string(),
+        ));
+    };
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["patch-id", "--stable"])
+        .stdin(Stdio::from(stdout))
+        .output()
+        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git patch-id: {e}")))?;
+    let status = log
+        .wait()
+        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git log: {e}")))?;
+    if !status.success() || !out.status.success() {
+        return Err(tagged_err(
+            ErrorKind::Other,
+            None,
+            format!(
+                "git log -p | git patch-id failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|line| {
+            let (patch, sha) = line.split_once(' ')?;
+            Some((sha.trim().to_string(), patch.to_string()))
+        })
+        .collect())
+}
+
+/// For each stale commit, the one commit on HEAD's first-parent history since
+/// it forked whose patch-id matches; none when no commit or more than one does.
+fn replacements(root: &Path, stale: &[&str]) -> Result<Vec<(String, String)>> {
+    let mut wanted = vec!["--no-walk=unsorted", "--end-of-options"];
+    wanted.extend_from_slice(stale);
+    let wanted = patch_ids(root, &wanted)?;
+    if wanted.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut bases: Vec<String> = Vec::new();
+    for (sha, _) in &wanted {
+        let out = git(root, &["merge-base", sha, "HEAD"])?;
+        let base = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if out.status.success() && !base.is_empty() && !bases.contains(&base) {
+            bases.push(base);
+        }
+    }
+    if bases.is_empty() {
+        return Ok(Vec::new());
+    }
+    let excluded: Vec<String> = bases.iter().map(|base| format!("^{base}")).collect();
+    let mut walk = vec!["--first-parent", "--end-of-options", "HEAD"];
+    walk.extend(excluded.iter().map(String::as_str));
+    let history = patch_ids(root, &walk)?;
+    Ok(wanted
+        .into_iter()
+        .filter_map(|(sha, patch)| {
+            let mut hits = history.iter().filter(|(_, p)| *p == patch);
+            match (hits.next(), hits.next()) {
+                (Some((found, _)), None) => Some((sha, found.clone())),
+                _ => None,
+            }
+        })
+        .collect())
 }
 
 fn recorded_commits(tasks: &Store) -> Vec<String> {

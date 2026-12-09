@@ -120,11 +120,10 @@ fn work_lists_changed_row_files_wherever_they_live() {
     write(&root, "hidden/out.txt", "hidden\n");
 
     let out = emit(&root, "work");
-    assert_eq!(
-        out["paths"],
-        json!([flow_extra(), design_note(), "src/gone.rs"]),
-        "{out}"
-    );
+    let expected = json!([flow_extra(), design_note(), "src/gone.rs"]);
+    assert_eq!(out["paths"], expected, "{out}");
+    assert_eq!(out["stage"], expected, "{out}");
+    assert_eq!(out["gone"], json!([]), "{out}");
     assert_eq!(out["unmatched"], json!(["src/unchanged.rs"]), "{out}");
     assert_eq!(
         out["ignored"],
@@ -249,6 +248,140 @@ fn folder_entry_untracked_files_are_listed_for_a_look() {
         json!(["packages/scratch.txt"]),
         "{out}"
     );
+}
+
+/// Stages the printed `stage` list and commits the printed `paths` list the
+/// way the drain does, each through a pathspec file, and returns git's view of
+/// `packages` afterwards: the paths `HEAD` holds and any left uncommitted.
+fn commit_printed(root: &Path, out: &Value) -> (Vec<String>, String) {
+    let list = |key: &str| -> String {
+        out[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|path| format!("{}\n", path.as_str().unwrap()))
+            .collect()
+    };
+    // Named relative to the repository, where git runs, since git cannot open
+    // the verbatim `\\?\` form a canonicalised Windows path takes.
+    let stage = ".git/commit-stage.txt";
+    let paths = ".git/commit-paths.txt";
+    fs::write(root.join(stage), list("stage")).unwrap();
+    fs::write(root.join(paths), list("paths")).unwrap();
+    let from = |file: &str| format!("--pathspec-from-file={file}");
+    git(root, &["--literal-pathspecs", "add", &from(stage)]);
+    git(
+        root,
+        &[
+            "--literal-pathspecs",
+            "commit",
+            "-q",
+            "-m",
+            "work",
+            &from(paths),
+        ],
+    );
+    let read = |args: &[&str]| {
+        let out = git_command(root).args(args).output().unwrap();
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let head = read(&["ls-tree", "-r", "--name-only", "HEAD", "--", "packages"])
+        .lines()
+        .map(str::to_string)
+        .collect();
+    let left = read(&["status", "--porcelain", "--", "packages"]);
+    (head, left)
+}
+
+#[test]
+fn a_staged_rename_commits_with_the_printed_lists() {
+    let (_dir, root) = sandbox();
+    let Some(()) = folder_fixture(&root) else {
+        return;
+    };
+    git(&root, &["mv", "packages/two.ts", "packages/moved.ts"]);
+
+    let out = emit(&root, "work");
+    assert_eq!(out["stage"], json!(["packages/moved.ts"]), "{out}");
+    assert_eq!(
+        out["paths"],
+        json!(["packages/moved.ts", "packages/two.ts"]),
+        "{out}"
+    );
+    assert_eq!(out["gone"], json!([]), "{out}");
+
+    let (head, left) = commit_printed(&root, &out);
+    assert_eq!(head, ["packages/a/one.ts", "packages/moved.ts"]);
+    assert_eq!(left, "");
+}
+
+#[test]
+fn a_staged_deletion_commits_with_the_printed_lists() {
+    let (_dir, root) = sandbox();
+    let Some(()) = folder_fixture(&root) else {
+        return;
+    };
+    git(&root, &["rm", "-q", "packages/a/one.ts"]);
+    write(&root, "packages/two.ts", "two changed\n");
+
+    let out = emit(&root, "work");
+    assert_eq!(out["stage"], json!(["packages/two.ts"]), "{out}");
+    assert_eq!(
+        out["paths"],
+        json!(["packages/a/one.ts", "packages/two.ts"]),
+        "{out}"
+    );
+
+    let (head, left) = commit_printed(&root, &out);
+    assert_eq!(head, ["packages/two.ts"]);
+    assert_eq!(left, "");
+}
+
+#[test]
+fn a_created_then_deleted_path_is_named_gone_and_left_out_of_the_commit() {
+    let (_dir, root) = sandbox();
+    let Some(()) = folder_fixture(&root) else {
+        return;
+    };
+    write(&root, "packages/b/brief.ts", "brief\n");
+    git(&root, &["add", "packages/b/brief.ts"]);
+    fs::remove_file(root.join("packages/b/brief.ts")).unwrap();
+    write(&root, "packages/two.ts", "two changed\n");
+
+    let out = emit(&root, "work");
+    assert_eq!(
+        out["stage"],
+        json!(["packages/b/brief.ts", "packages/two.ts"]),
+        "{out}"
+    );
+    assert_eq!(out["paths"], json!(["packages/two.ts"]), "{out}");
+    assert_eq!(out["gone"], json!(["packages/b/brief.ts"]), "{out}");
+
+    let (head, left) = commit_printed(&root, &out);
+    assert_eq!(head, ["packages/a/one.ts", "packages/two.ts"]);
+    assert_eq!(left, "");
+}
+
+#[test]
+fn every_shape_at_once_commits_with_the_printed_lists() {
+    let (_dir, root) = sandbox();
+    let Some(()) = folder_fixture(&root) else {
+        return;
+    };
+    git(&root, &["mv", "packages/two.ts", "packages/moved.ts"]);
+    git(&root, &["rm", "-q", "packages/a/one.ts"]);
+    write(&root, "packages/b/brief.ts", "brief\n");
+    git(&root, &["add", "packages/b/brief.ts"]);
+    fs::remove_file(root.join("packages/b/brief.ts")).unwrap();
+    write(&root, "packages/c/new.ts", "new\n");
+
+    let out = emit(&root, "work");
+    assert_eq!(out["gone"], json!(["packages/b/brief.ts"]), "{out}");
+
+    let (head, left) = commit_printed(&root, &out);
+    assert_eq!(head, ["packages/c/new.ts", "packages/moved.ts"]);
+    assert_eq!(left, "");
 }
 
 #[test]

@@ -9,15 +9,12 @@ use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result};
 use serde_json::Value as JsonValue;
-use toml::{Table, Value as TomlValue};
 
 use crate::errors::{ErrorKind, tagged_err};
-use crate::gate::runner::{Recognised, fill_report_args, recognise, with_run_all};
+pub(in crate::plan) use crate::gate::run_dir::{CLEANUP_TIER as TIER_CLEANUP, DEFAULT_TIMEOUT_S};
+use crate::gate::run_dir::{List, ListEntry, Report, write_list};
+use crate::gate::runner::{Recognised, ReportFormat, fill_report_args, recognise, with_run_all};
 use crate::gates_config::GatesConfig;
-
-pub(in crate::plan) const LIST: &str = "list.toml";
-pub(in crate::plan) const DEFAULT_TIMEOUT_S: u64 = 900;
-pub(in crate::plan) const TIER_CLEANUP: &str = "cleanup";
 
 fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
@@ -125,6 +122,9 @@ pub(in crate::plan) fn prepare(root: &Path, raw: &Path) -> Result<PathBuf> {
             )));
         }
     }
+    if resolved.starts_with(root_real.join(crate::flow::tracking::RUNS_DIR)) {
+        crate::flow::tracking::runs_root(&root_real)?;
+    }
     fs::create_dir_all(&resolved).with_context(|| format!("creating {}", resolved.display()))?;
     Ok(resolved)
 }
@@ -139,11 +139,10 @@ pub(in crate::plan) fn write(
     transient: &[String],
     timeout_s: u64,
 ) -> Result<Vec<String>> {
-    let mut list = Table::new();
-    list.insert("keep_going".into(), TomlValue::Boolean(true));
-    list.insert("transient".into(), strings(transient));
-    let mut rows: Vec<TomlValue> = Vec::with_capacity(entries.len());
-    let mut ids: Vec<String> = Vec::with_capacity(entries.len());
+    let mut list = List {
+        transient: transient.to_vec(),
+        entries: Vec::with_capacity(entries.len()),
+    };
     for (index, entry) in entries.iter().enumerate() {
         let id = format!("c{}", index + 1);
         let recognised = recognise(&entry.command, config);
@@ -151,55 +150,37 @@ pub(in crate::plan) fn write(
             .runner
             .clone()
             .or_else(|| recognised.as_ref().and_then(|rec| rec.runner.clone()));
-        let mut row = Table::new();
-        row.insert("id".into(), TomlValue::String(id.clone()));
-        row.insert("command".into(), TomlValue::String(entry.command.clone()));
-        row.insert("source".into(), TomlValue::String(entry.source.clone()));
-        if let Some(runner) = &runner {
-            row.insert("runner".into(), TomlValue::String(runner.clone()));
-        }
-        if let Some(tier) = &entry.tier {
-            row.insert("tier".into(), TomlValue::String(tier.clone()));
-        }
-        let budget = i64::try_from(entry.timeout_s.unwrap_or(timeout_s)).unwrap_or(i64::MAX);
-        row.insert("timeout_s".into(), TomlValue::Integer(budget));
-        if let Some(rerun) = &entry.rerun {
-            row.insert("rerun".into(), TomlValue::String(rerun.clone()));
-        }
-        row.insert("locks".into(), strings(&entry.locks));
-        row.insert("build_lock".into(), TomlValue::Boolean(entry.build_lock));
-        if entry.skip {
-            row.insert("skip".into(), TomlValue::Boolean(true));
-        } else {
+        let mut written = ListEntry {
+            id: id.clone(),
+            command: entry.command.clone(),
+            source: entry.source.clone(),
+            runner,
+            tier: entry.tier.clone(),
+            timeout_s: entry.timeout_s.unwrap_or(timeout_s),
+            rerun: entry.rerun.clone(),
+            locks: entry.locks.clone(),
+            build_lock: entry.build_lock,
+            fix: None,
+            skip: entry.skip,
+            report: None,
+        };
+        if !entry.skip {
             let report_path = dir.join(format!("{id}.report"));
             let script = script(&entry.command, recognised.as_ref(), config, &report_path);
             write_script(dir, &format!("{id}.sh"), &script.text)?;
-            if let Some(format) = script.report {
-                let mut report = Table::new();
-                report.insert(
-                    "path".into(),
-                    TomlValue::String(report_path.to_string_lossy().replace('\\', "/")),
-                );
-                report.insert("format".into(), TomlValue::String(format.into()));
-                row.insert("report".into(), TomlValue::Table(report));
-            }
+            written.report = script.report.map(|format| Report {
+                path: report_path,
+                format,
+            });
             if let Some(fix) = &entry.fix {
-                row.insert("fix".into(), TomlValue::String(fix.clone()));
                 write_script(dir, &format!("{id}.fix.sh"), fix)?;
+                written.fix = Some(fix.clone());
             }
         }
-        rows.push(TomlValue::Table(row));
-        ids.push(id);
+        list.entries.push(written);
     }
-    list.insert("command".into(), TomlValue::Array(rows));
-    let text = toml::to_string(&list).context("serialising list.toml")?;
-    fs::write(dir.join(LIST), text)
-        .with_context(|| format!("writing {}", dir.join(LIST).display()))?;
-    Ok(ids)
-}
-
-fn strings(items: &[String]) -> TomlValue {
-    TomlValue::Array(items.iter().cloned().map(TomlValue::String).collect())
+    write_list(dir, &list)?;
+    Ok(list.entries.into_iter().map(|entry| entry.id).collect())
 }
 
 fn write_script(dir: &Path, name: &str, text: &str) -> Result<()> {
@@ -210,7 +191,7 @@ fn write_script(dir: &Path, name: &str, text: &str) -> Result<()> {
 struct Script {
     text: String,
     /// The report's format, when the script writes one.
-    report: Option<&'static str>,
+    report: Option<ReportFormat>,
 }
 
 /// The script of `command`. A command a `[[gate]]` entry matches gets its
@@ -231,9 +212,10 @@ fn script(
     let Some(recognised) = recognised else {
         return plain;
     };
-    let report = recognised.report.as_ref().and_then(|spec| {
-        fill_report_args(spec, report_path).map(|args| (args, spec.format.as_str()))
-    });
+    let report = recognised
+        .report
+        .as_ref()
+        .and_then(|spec| fill_report_args(spec, report_path).map(|args| (args, spec.format)));
     if recognised.configured {
         let Some(template) = config
             .lookup(command)
@@ -312,7 +294,7 @@ mod tests {
         let ids = write(dir.path(), &entries, &GatesConfig::default(), &[], 30).unwrap();
 
         assert_eq!(ids, ["c1", "c2"]);
-        let list: Table = fs::read_to_string(dir.path().join(LIST))
+        let list: toml::Table = fs::read_to_string(dir.path().join(crate::gate::run_dir::LIST))
             .unwrap()
             .parse()
             .unwrap();
@@ -328,5 +310,14 @@ mod tests {
             "rustfmt --edition 2024 src/a.rs\n"
         );
         assert!(!dir.path().join("c2.fix.sh").exists());
+    }
+
+    #[test]
+    fn runs_root_ignores_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let run = prepare(dir.path(), Path::new(".implement-v2-runs/demo/list")).unwrap();
+        assert!(run.is_dir());
+        let ignore = dir.path().join(".implement-v2-runs").join(".gitignore");
+        assert_eq!(fs::read_to_string(ignore).unwrap(), "*\n");
     }
 }

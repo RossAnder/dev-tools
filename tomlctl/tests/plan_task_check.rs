@@ -219,7 +219,7 @@ impl Repo {
     }
 
     fn result(&self, task: u32) -> Value {
-        let text = fs::read_to_string(self.run_dir(task).join("result.json")).unwrap();
+        let text = fs::read_to_string(self.run_dir(task).join("task-result.json")).unwrap();
         serde_json::from_str(&text).unwrap()
     }
 
@@ -245,7 +245,7 @@ fn walk(dir: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {
     }
 }
 
-/// The `result.json` check of `kind`, the first when several share it.
+/// The `task-result.json` check of `kind`, the first when several share it.
 fn check_of(result: &Value, kind: &str) -> Value {
     result["checks"]
         .as_array()
@@ -275,8 +275,40 @@ fn format_a_slip_is_applied_by_the_fix_form_and_recorded_fixed() {
     assert_eq!(check_of(&result, "lint")["outcome"], json!("pass"));
     assert_eq!(result["task"], json!(1));
     assert_eq!(result["digest"].as_str().map(str::len), Some(64));
+    assert_eq!(result["outcome"], json!("pass"));
     assert_eq!(done.report()["counts"]["fixed"], json!(1));
     assert_eq!(repo.flow_files(), before, "the verb writes no flow store");
+}
+
+#[test]
+fn task_result_file_sits_beside_the_runners_result_and_leaves_it_alone() {
+    let Some(repo) = repo(NO_ACCEPT) else {
+        return;
+    };
+    put(&repo.root, "src/a.txt", "BAD\n");
+    let done = repo.check(1, &[]);
+    assert_eq!(done.code, Some(1), "{}{}", done.stdout, done.stderr);
+    let result = repo.result(1);
+    assert_eq!(result["outcome"], json!("fail"), "{result}");
+    let text = fs::read_to_string(repo.run_dir(1).join("result.json")).unwrap();
+    let runner: Value = serde_json::from_str(&text).unwrap();
+    assert!(
+        runner["commands"].is_array() && runner.get("digest").is_none(),
+        "the runner's own record stays its own: {runner}"
+    );
+}
+
+#[test]
+fn no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero() {
+    let Some(repo) = repo(NO_ACCEPT) else {
+        return;
+    };
+    let done = repo.check(3, &[]);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+    let result = repo.result(3);
+    assert_eq!(result["outcome"], json!("no_checks"), "{result}");
+    assert_eq!(result["checks"], json!([]));
+    assert_eq!(result["task"], json!(3));
 }
 
 #[test]

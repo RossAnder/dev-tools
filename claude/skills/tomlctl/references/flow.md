@@ -24,6 +24,7 @@ the Quick Reference table of [../SKILL.md](../SKILL.md).
   - [`flow record`](#flow-record)
   - [`flow render-progress-log`](#flow-render-progress-log)
   - [`flow envelope build`](#flow-envelope-build)
+  - [`flow tracking`](#flow-tracking)
 - [Advanced / maintenance](#advanced--maintenance)
   - [`blocks verify`](#blocks-verify)
 
@@ -386,6 +387,28 @@ tomlctl flow envelope build \
 | `--staleness-threshold` | duration | Staleness gate for the bootstrap agent (`"1d"`, `"48h"`, …). | `"7d"` |
 
 An omitted optional flag still appears in the envelope, as `null` or `[]` — the bootstrap agent's contract expects every documented key to be present.
+
+### `flow tracking`
+
+Prints or sets whether this clone keeps its flow and tomlctl stores in git. The mode is `unset`, `tracked` or `local`, read from the clone's git config key `tomlctl.flowStores`. With no such key, the legacy project key `tomlctl.flowStoresTracked = true` in `.claude/settings.json` reads as `tracked`; anything else reads as `unset`.
+
+```bash
+tomlctl flow tracking
+# → {"mode":"local","source":"git-config"}
+tomlctl flow tracking --set local
+# → {"ok":true,"mode":"local","source":"git-config","exclude":".git/info/exclude","block":"written","still_tracked":[".claude/backlog.toml"]}
+tomlctl flow tracking --set local --untrack
+# → {...,"untracked":[".claude/backlog.toml"],"still_tracked":[]}
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--set` | `tracked` or `local` | Write `tomlctl.flowStores` to the clone's git config. `local` also writes the exclude block and lists in `still_tracked` every store path the index still tracks; `tracked` removes the block. | off: print `{mode, source}` |
+| `--untrack` | — | Only with `--set local`, refused otherwise: `git rm --cached -r --quiet` the still-tracked paths, keeping the working copies, and list them in `untracked`. Commits nothing; committing is the caller's step, after the user confirms it. | off |
+
+`source` is `git-config`, `settings-legacy` or `unset`. The exclude block lives in the common git dir's `info/exclude`, so a linked worktree shares it, between the marker lines `# >>> tomlctl flow stores (local)` and `# <<< tomlctl flow stores (local)`. It covers `.claude/flows/`, `docs/flows/`, the backlog, inputs and active-flow stores with their sidecars, `.claude/backlog-evidence/`, `.claude/review-v2/`, `.claude/.locks/`, `.implement-v2-runs/` and `.review-v2-runs/`. Writing it replaces any block already there, so `block` reads `unchanged` on a repeat; it is `written`, `removed` or `absent` otherwise. The verb changes no tracked file: it writes only the git config, the exclude file and, with `--untrack`, the index.
+
+tomlctl's lock directory `.claude/.locks/` and runs root `.implement-v2-runs/` each get a `.gitignore` holding `*` whenever tomlctl makes or uses them without one, in either mode; an existing `.gitignore` there is never rewritten.
 
 ## Advanced / maintenance
 

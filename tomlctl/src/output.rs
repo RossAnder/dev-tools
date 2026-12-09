@@ -46,6 +46,76 @@ pub(crate) struct OutputOpts {
     pub(crate) omit: Option<Vec<String>>,
     pub(crate) text_view: bool,
     pub(crate) filters: WhereFilters,
+    /// The leading words of the command line, from `command_words`, which a
+    /// refusal on text output reads to name the command's JSON form.
+    pub(crate) command: Vec<String>,
+}
+
+/// The global flags that take a value, whose value `command_words` skips.
+const GLOBAL_VALUE_FLAGS: &[&str] = &[
+    "--error-format",
+    "--select",
+    "--limit",
+    "--get",
+    "--template",
+    "--rows",
+    "--max-chars",
+    "--omit",
+];
+
+/// The words of `argv` (program name excluded) that are neither a flag nor a
+/// global flag's value, so a subcommand path leads them: `tomlctl --get id
+/// plan view --slug s` gives `plan view s`. A local flag's value is kept.
+pub(crate) fn command_words<I>(argv: I) -> Vec<String>
+where
+    I: IntoIterator,
+    I::Item: AsRef<std::ffi::OsStr>,
+{
+    let mut words = Vec::new();
+    let mut skip_value = false;
+    for arg in argv {
+        let arg = arg.as_ref().to_string_lossy();
+        if std::mem::take(&mut skip_value) {
+            continue;
+        }
+        if arg == "--" {
+            break;
+        }
+        if arg.starts_with('-') {
+            skip_value = !arg.contains('=')
+                && (GLOBAL_VALUE_FLAGS.contains(&arg.as_ref())
+                    || WhereFilters::FLAGS.contains(&arg.as_ref()));
+            continue;
+        }
+        words.push(arg.into_owned());
+    }
+    words
+}
+
+/// The JSON form of a command that prints text, keyed by its subcommand
+/// path; `None` for a command with no JSON form.
+const JSON_FORMS: &[(&str, Option<&str>)] = &[
+    (
+        "plan view",
+        Some("`plan view --for digest`, or `tasks show <id> --with spec` for one task"),
+    ),
+    ("plan check", None),
+    ("json get", Some("`json get` without `--raw`")),
+    ("get", Some("`get` without `--raw`")),
+    ("tasks edges", Some("`tasks edges` without `--dot`")),
+    ("items list", Some("`items list` without `--raw`")),
+];
+
+/// The JSON form `JSON_FORMS` names for the command `words` lead with.
+fn json_form(words: &[String]) -> Option<&'static str> {
+    JSON_FORMS
+        .iter()
+        .find(|(path, _)| {
+            path.split(' ')
+                .enumerate()
+                .all(|(i, w)| words.get(i).is_some_and(|got| got == w))
+        })
+        .and_then(|(_, form)| *form)
 }
 
 /// Refuse `--where*` values given on both sides of the subcommand. For a
@@ -94,6 +164,7 @@ static UNCONFIGURED: OutputOpts = OutputOpts {
     omit: None,
     text_view: false,
     filters: WhereFilters::EMPTY,
+    command: Vec::new(),
 };
 
 fn invalid(msg: impl Into<String>) -> anyhow::Error {
@@ -221,15 +292,41 @@ impl OutputOpts {
         }
         if let Some(t) = &self.template {
             let t = Template::parse(t)?;
-            if let Some(select) = &self.select
-                && let Some(p) = t.paths().find(|p| !is_selected(select, p))
+            if self.select.is_some()
+                && let Some(p) = t.paths().find(|p| p.split('.').next() == Some(WILDCARD))
             {
                 return Err(invalid(format!(
-                    "--template path `{p}` is not under a --select path; --select applies first, so add it there (a `*` select path cannot feed a template)"
+                    "--template path `{p}` starts with `*`, so no --select path can carry it; drop --select"
                 )));
             }
         }
         query::prepare_predicates(&self.filters.predicates()?)
+    }
+
+    /// Extend `--select` with each `--template` path it does not cover, cut
+    /// before its first `*` segment, so the template reads what it names on
+    /// a projected row. Runs after `validate`, which refuses a path that is
+    /// all wildcard.
+    fn imply_template_select(&mut self) {
+        let (Some(select), Some(t)) = (&mut self.select, self.template.as_deref()) else {
+            return;
+        };
+        let Ok(t) = Template::parse(t) else {
+            return;
+        };
+        for p in t.paths() {
+            if is_selected(select, p) {
+                continue;
+            }
+            let plain = p
+                .split('.')
+                .take_while(|seg| *seg != WILDCARD)
+                .collect::<Vec<_>>()
+                .join(".");
+            if !plain.is_empty() && !select.contains(&plain) {
+                select.push(plain);
+            }
+        }
     }
 }
 
@@ -287,8 +384,9 @@ fn insert_nested(root: &mut JsonValue, parent: &str, last: &str, value: JsonValu
 /// run when there is one, which leaks one `OutputOpts` per run so `opts`
 /// keeps its `'static` borrow, otherwise for the process. A second call on
 /// the process is a bug.
-pub(crate) fn configure(opts: OutputOpts) -> Result<()> {
+pub(crate) fn configure(mut opts: OutputOpts) -> Result<()> {
     opts.validate()?;
+    opts.imply_template_select();
     if crate::invocation::is_active() {
         crate::invocation::set_opts(Box::leak(Box::new(opts)));
         return Ok(());
@@ -563,6 +661,64 @@ fn trim(v: &mut JsonValue, opts: &OutputOpts) {
     }
 }
 
+/// The path segment that names a report's row set whatever its field is
+/// called.
+const ROWS_ALIAS: &str = "rows";
+
+/// The field a single-object report keeps its row set in: the one top-level
+/// field holding an array, when the report has no `rows` field of its own.
+fn row_set_field(report: &JsonValue) -> Option<&str> {
+    let obj = report.as_object()?;
+    if obj.contains_key(ROWS_ALIAS) {
+        return None;
+    }
+    let mut arrays = obj
+        .iter()
+        .filter(|(_, v)| v.is_array())
+        .map(|(k, _)| k.as_str());
+    let field = arrays.next()?;
+    arrays.next().is_none().then_some(field)
+}
+
+fn names_rows(path: &str) -> bool {
+    path.split('.').next() == Some(ROWS_ALIAS)
+}
+
+/// The report and options with `rows` standing for the row-set field:
+/// `--rows rows` re-roots on that field, and a `--select`, `--get` or
+/// `--template` path under `rows` reads a copy of it under that name. `None`
+/// when no option names `rows` or the report has no row-set field to alias.
+fn alias_rows(report: &JsonValue, opts: &OutputOpts) -> Option<(JsonValue, OutputOpts)> {
+    let field = row_set_field(report)?.to_string();
+    let rerooted = opts.rows.as_deref() == Some(ROWS_ALIAS);
+    let in_template = || {
+        opts.template
+            .as_deref()
+            .and_then(|t| Template::parse(t).ok())
+            .is_some_and(|t| t.paths().any(names_rows))
+    };
+    let in_paths = opts.rows.is_none()
+        && (opts
+            .select
+            .iter()
+            .flatten()
+            .chain(&opts.get)
+            .any(|p| names_rows(p))
+            || in_template());
+    if !rerooted && !in_paths {
+        return None;
+    }
+    let mut report = report.clone();
+    let mut opts = opts.clone();
+    if rerooted {
+        opts.rows = Some(field);
+    } else if let Some(obj) = report.as_object_mut() {
+        let rows = obj[&field].clone();
+        obj.insert(ROWS_ALIAS.to_string(), rows);
+    }
+    Some((report, opts))
+}
+
 /// `emit` for a single-object report, by reference: only `--select`,
 /// `--omit`, `--max-chars` and `--rows` build a new value, so the report
 /// itself is otherwise never cloned. `--header` is a no-op here: the whole
@@ -570,6 +726,9 @@ fn trim(v: &mut JsonValue, opts: &OutputOpts) {
 fn emit_one(report: &JsonValue, style: Style, opts: &OutputOpts) -> Result<Emitted> {
     if opts.quiet {
         return Ok(Emitted::default());
+    }
+    if let Some((report, opts)) = alias_rows(report, opts) {
+        return emit_one(&report, style, &opts);
     }
     if let Some(path) = &opts.rows {
         check_rows_path(report, path)?;
@@ -594,8 +753,8 @@ fn emit_one(report: &JsonValue, style: Style, opts: &OutputOpts) -> Result<Emitt
             "`{flag}` applies to row reports; this command prints a single object (use --rows <PATH> to filter one of its arrays)"
         )));
     }
-    // A template reads only selected paths (`validate`), which resolve the
-    // same unprojected, so it skips the projection.
+    // A template reads only selected paths (`imply_template_select`), which
+    // resolve the same unprojected, so it skips the projection.
     let mut shaped = match (&opts.select, &template) {
         (Some(paths), None) => Cow::Owned(project(report, paths)),
         _ => Cow::Borrowed(report),
@@ -658,14 +817,17 @@ pub(crate) fn emit(
     if opts.quiet {
         return Ok(Emitted::default());
     }
-    // `--rows` naming the declared row field is a no-op; any other path is
-    // refused, since a row report has no single object to re-root.
+    // `--rows` naming the declared row field, or `rows` for it, is a no-op;
+    // any other path is refused, since a row report has no single object to
+    // re-root.
     let opts = match (&opts.rows, declared) {
         (None, _) => Cow::Borrowed(opts),
-        (Some(path), Rows::Field(key)) if path == key => Cow::Owned(OutputOpts {
-            rows: None,
-            ..opts.clone()
-        }),
+        (Some(path), Rows::Field(key)) if path == key || path == ROWS_ALIAS => {
+            Cow::Owned(OutputOpts {
+                rows: None,
+                ..opts.clone()
+            })
+        }
         (Some(_), _) => return Err(rows_on_row_report(declared)),
     };
     let opts: &OutputOpts = &opts;
@@ -1180,28 +1342,51 @@ fn text_allowed(opts: &OutputOpts, refused: &[&str]) -> Result<bool> {
     text_allowed_unless(opts, |f| refused.contains(&f))
 }
 
-/// `text_allowed` refusing every flag `shaping_flags` reports, so a new
-/// shaping flag is refused here without a second list to update.
+/// `text_allowed` refusing every flag `shaping_flags` reports but
+/// `--max-chars`, which the caller applies with `cap_text`, so a new shaping
+/// flag is refused here without a second list to update.
 fn unshaped_text_allowed(opts: &OutputOpts) -> Result<bool> {
-    text_allowed_unless(opts, |_| true)
+    text_allowed_unless(opts, |f| f != "--max-chars")
 }
 
+/// The refusal names the command's JSON form when `JSON_FORMS` has one.
 fn text_allowed_unless(opts: &OutputOpts, refuses: impl Fn(&str) -> bool) -> Result<bool> {
     if opts.quiet {
         return Ok(false);
     }
     if let Some(flag) = opts.shaping_flags().into_iter().find(|f| refuses(f)) {
+        let instead = json_form(&opts.command)
+            .map(|form| format!("; for JSON use {form}"))
+            .unwrap_or_default();
         return Err(invalid(format!(
-            "`{flag}` does not apply to this command's text output"
+            "`{flag}` does not apply to this command's text output{instead}"
         )));
     }
     Ok(true)
 }
 
-/// Write non-JSON output verbatim; the caller supplies any trailing newline.
+/// `text` cut by `--max-chars` as one string, a trailing newline kept out of
+/// the count and restored after the `…(+K)` marker.
+fn cap_text<'a>(text: &'a str, opts: &OutputOpts) -> Cow<'a, str> {
+    let Some(n) = opts.max_chars else {
+        return Cow::Borrowed(text);
+    };
+    let (body, newline) = match text.strip_suffix('\n') {
+        Some(body) => (body, "\n"),
+        None => (text, ""),
+    };
+    match truncate_text(body, n) {
+        Cow::Borrowed(_) => Cow::Borrowed(text),
+        Cow::Owned(cut) => Cow::Owned(cut + newline),
+    }
+}
+
+/// Write non-JSON output verbatim, cut by `--max-chars`; the caller supplies
+/// any trailing newline.
 pub(crate) fn print_text(text: &str) -> Result<()> {
-    if unshaped_text_allowed(opts())? {
-        write_stdout(text.as_bytes())?;
+    let o = opts();
+    if unshaped_text_allowed(o)? {
+        write_stdout(cap_text(text, o).as_bytes())?;
     }
     Ok(())
 }
@@ -1400,12 +1585,13 @@ pub(crate) fn requested_paths(opts: &OutputOpts) -> Vec<String> {
 /// layering honest (cli depends on query, not the reverse). `hint` picks the
 /// remedy an array target's error advises; nothing is written on error.
 pub(crate) fn print_raw_value(v: &JsonValue, hint: RawArrayHint) -> Result<()> {
-    let print = unshaped_text_allowed(opts())?;
+    let o = opts();
+    let print = unshaped_text_allowed(o)?;
     let rendered = query::emit_raw(v, hint)?;
     if !print {
         return Ok(());
     }
-    write_stdout_parts(&[rendered.as_bytes(), b"\n"])
+    write_stdout_parts(&[cap_text(&rendered, o).as_bytes(), b"\n"])
 }
 
 /// `items list --raw` dispatch-side wrapper. The per-shape
@@ -1790,14 +1976,16 @@ mod tests {
         o.validate().unwrap();
         assert_eq!(out(show_report(), Shape::One, Style::Pretty, &o), "a\n");
 
-        for (paths, t) in [
-            (&["id"][..], "{id} {ref}"),
-            (&["policy.mode"][..], "{policy}"),
-            (&["deps.*.ref"][..], "{deps.*.ref}"),
-        ] {
+        let o = select(&["id"], "{id} {ref}");
+        o.validate().unwrap();
+        assert_eq!(out(rows3(), TOP, Style::Pretty, &o), "1 a\n2 b\n3 c\n");
+
+        for (paths, t) in [(&["id"][..], "{*.ref}"), (&["deps.*.ref"][..], "{*.ref}")] {
             let msg = conflict(|o| *o = select(paths, t));
-            assert!(msg.starts_with("--template path `"), "{msg}");
-            assert!(msg.contains("is not under a --select path"), "{msg}");
+            assert!(
+                msg.starts_with("--template path `*.ref` starts with `*`"),
+                "{msg}"
+            );
         }
     }
 
@@ -2329,7 +2517,151 @@ mod tests {
             "`--where-has` does not apply to this command's text output"
         );
         let o = with(|o| o.max_chars = Some(3));
-        assert!(unshaped_text_allowed(&o).is_err());
+        assert!(unshaped_text_allowed(&o).unwrap());
+    }
+
+    #[test]
+    fn max_chars_text_cuts_the_whole_text_and_keeps_its_newline() {
+        let o = with(|o| o.max_chars = Some(5));
+        assert_eq!(cap_text("abcdefgh\n", &o), "abcde…(+3)\n");
+        assert_eq!(cap_text("abcdefgh", &o), "abcde…(+3)");
+        assert!(matches!(cap_text("abcde\n", &o), Cow::Borrowed("abcde\n")));
+        let o = with(|_| {});
+        assert!(matches!(cap_text("abcdefgh\n", &o), Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn max_chars_text_leaves_select_refused_naming_the_json_form() {
+        let o = with(|o| {
+            o.max_chars = Some(5);
+            o.select = Some(vec!["id".into()]);
+            o.command = command_words(["--max-chars", "5", "plan", "view", "--slug", "s"]);
+        });
+        let e = format!("{:#}", unshaped_text_allowed(&o).unwrap_err());
+        assert_eq!(
+            e,
+            "`--select` does not apply to this command's text output; for JSON use `plan view --for digest`, or `tasks show <id> --with spec` for one task"
+        );
+        let o = with(|o| {
+            o.select = Some(vec!["id".into()]);
+            o.command = command_words(["plan", "check", "--slug", "s"]);
+        });
+        let e = format!("{:#}", unshaped_text_allowed(&o).unwrap_err());
+        assert_eq!(e, "`--select` does not apply to this command's text output");
+    }
+
+    #[test]
+    fn command_words_skip_flags_and_global_values() {
+        assert_eq!(
+            command_words(["--get", "id", "--where=a=b", "json", "get", "f", "--raw"]),
+            ["json", "get", "f"]
+        );
+        assert_eq!(
+            command_words(["--where-in", "a=b", "--error-format", "json", "get", "f"]),
+            ["get", "f"]
+        );
+    }
+
+    #[test]
+    fn command_words_skip_every_value_taking_global() {
+        crate::test_support::on_cli_stack(|| {
+            use clap::CommandFactory as _;
+            let root = crate::cli::Cli::command();
+            let mut taking: Vec<String> = root
+                .get_arguments()
+                .filter(|a| a.is_global_set() && a.get_action().takes_values())
+                .filter_map(|a| a.get_long().map(|l| format!("--{l}")))
+                .collect();
+            taking.sort();
+            let mut known: Vec<String> = GLOBAL_VALUE_FLAGS
+                .iter()
+                .chain(WhereFilters::FLAGS.iter())
+                .map(|f| f.to_string())
+                .collect();
+            known.sort();
+            assert_eq!(taking, known);
+        });
+    }
+
+    #[test]
+    fn template_implies_select_extends_the_selection() {
+        let mut o = with(|o| {
+            o.select = Some(vec!["id".into()]);
+            o.template = Some("{id} {title:10} {deps.*.ref} {policy.mode}".into());
+        });
+        o.validate().unwrap();
+        o.imply_template_select();
+        assert_eq!(
+            o.select.as_deref().unwrap(),
+            ["id", "title", "deps", "policy.mode"]
+        );
+    }
+
+    #[test]
+    fn template_implies_select_renders_unselected_paths() {
+        let o = with(|o| {
+            o.select = Some(vec!["id".into()]);
+            o.template = Some("{id}:{ref}".into());
+        });
+        o.validate().unwrap();
+        assert_eq!(out(rows3(), TOP, Style::Pretty, &o), "1:a\n2:b\n3:c\n");
+    }
+
+    #[test]
+    fn template_implies_select_refuses_a_leading_wildcard() {
+        let o = with(|o| {
+            o.select = Some(vec!["id".into()]);
+            o.template = Some("{*.ref}".into());
+        });
+        let e = format!("{:#}", o.validate().unwrap_err());
+        assert!(
+            e.starts_with("--template path `*.ref` starts with `*`"),
+            "{e}"
+        );
+    }
+
+    fn notes() -> JsonValue {
+        json!({ "tasks": [{ "id": 1, "title": "a" }, { "id": 2, "title": "b" }] })
+    }
+
+    #[test]
+    fn rows_alias_names_the_row_set_field_in_select_get_and_template() {
+        let o = with(|o| o.get = Some("rows.*.id".into()));
+        assert_eq!(out(notes(), Shape::One, Style::Pretty, &o), "1\n2\n");
+        let o = with(|o| o.template = Some("{rows.1.title}".into()));
+        assert_eq!(out(notes(), Shape::One, Style::Pretty, &o), "b\n");
+        let o = with(|o| {
+            o.select = Some(vec!["rows".into()]);
+            o.lines = true;
+        });
+        assert_eq!(
+            out(notes(), Shape::One, Style::Pretty, &o),
+            "{\"rows\":[{\"id\":1,\"title\":\"a\"},{\"id\":2,\"title\":\"b\"}]}\n"
+        );
+    }
+
+    #[test]
+    fn rows_alias_reroots_on_the_row_set_field() {
+        let o = with(|o| {
+            o.rows = Some("rows".into());
+            o.get = Some("title".into());
+        });
+        assert_eq!(out(notes(), Shape::One, Style::Pretty, &o), "a\nb\n");
+        let o = with(|o| {
+            o.rows = Some("rows".into());
+            o.get = Some("id".into());
+        });
+        let report = json!({ "total": 3, "items": rows3() });
+        assert_eq!(out(report, FIELD, Style::Pretty, &o), "1\n2\n3\n");
+    }
+
+    #[test]
+    fn rows_alias_defers_to_a_real_rows_field_and_needs_one_array() {
+        let own = json!({ "rows": [1], "tasks": [2] });
+        let o = with(|o| o.get = Some("rows".into()));
+        assert_eq!(out(own, Shape::One, Style::Pretty, &o), "1\n");
+        let two = json!({ "a": [1], "b": [2] });
+        assert!(err(two, Shape::One, &o).contains("matches no field"));
     }
 
     fn show_report() -> JsonValue {

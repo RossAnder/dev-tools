@@ -17,7 +17,7 @@ use crate::output::print_json_compact;
 use crate::tasks::schema::{
     BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BaselineProof, Change, Checkpoint,
     DEFAULT_ACTOR, ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock,
-    GateProbe, GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Store,
+    GateProbe, GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Status, Store,
 };
 use crate::tasks::{
     ReviewEditOutcome, load_store, mutate_store, resolve_store_path, unwritten_outcome,
@@ -479,6 +479,37 @@ fn check_after(store: &Store, id: &str, after: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// Where a milestone added `--before target` goes: the index of `target` in
+/// `[[checkpoints]]`, and in `[[milestones]]` when it has a row there. Refuses a
+/// target that is not stored, or whose rows are all done and committed, since a
+/// committed milestone has already run.
+fn before_slot(store: &Store, target: &str) -> Result<(usize, Option<usize>)> {
+    let Some(at) = store
+        .checkpoints
+        .iter()
+        .position(|entry| entry.id == target)
+    else {
+        return Err(refuse(format!(
+            "`--before {target}` names no stored milestone"
+        )));
+    };
+    let mut rows = store
+        .items
+        .iter()
+        .filter(|row| row.checkpoint == target)
+        .peekable();
+    let committed = rows.peek().is_some()
+        && rows.all(|row| row.status == Status::Done && !row.commit.trim().is_empty());
+    if committed {
+        return Err(refuse(format!(
+            "`--before {target}` names a milestone whose rows are all done and committed, so it \
+             has already run"
+        )));
+    }
+    let spec_at = store.milestones.iter().position(|entry| entry.id == target);
+    Ok((at, spec_at))
+}
+
 pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     let id = args.id.trim().to_string();
     if id.is_empty() {
@@ -510,6 +541,12 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     if args.defer && reason.is_empty() {
         return Err(refuse("`--defer` needs `--reason <text>`".to_string()));
     }
+    let before = args.before.as_deref().map(str::trim).map(str::to_string);
+    if before.as_deref() == Some(id.as_str()) {
+        return Err(refuse(format!(
+            "`--before {id}` names the milestone being added"
+        )));
+    }
     store::require_open(&store::resolve(&args.target.slug)?)?;
     let path = resolve_store_path(Some(&args.target.slug), None)?;
     mutate_store(&path, &args.integrity, |store: &mut Store| {
@@ -523,12 +560,20 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
         {
             return Err(refuse(format!("milestone `{id}` already exists")));
         }
-        check_after(store, &id, &args.after)?;
-        store.checkpoints.push(Checkpoint {
+        let slot = match before.as_deref() {
+            Some(target) => Some(before_slot(store, target)?),
+            None => None,
+        };
+        let checkpoint = Checkpoint {
             id: id.clone(),
             rationale: args.goal.clone(),
-        });
-        store.milestones.push(MilestoneSpec {
+        };
+        match slot {
+            Some((at, _)) => store.checkpoints.insert(at, checkpoint),
+            None => store.checkpoints.push(checkpoint),
+        }
+        check_after(store, &id, &args.after)?;
+        let spec = MilestoneSpec {
             id: id.clone(),
             gates: gates.clone(),
             elaboration: match args.defer {
@@ -553,7 +598,11 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             base_copies: base_copies.clone(),
             base_overlays: base_overlays.clone(),
             base_cleanup: base_cleanup.clone(),
-        });
+        };
+        match slot.and_then(|(_, spec_at)| spec_at) {
+            Some(at) => store.milestones.insert(at, spec),
+            None => store.milestones.push(spec),
+        }
         if store.audit {
             store.changes.push(change(
                 &id,
@@ -563,6 +612,22 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
                 DEFAULT_ACTOR,
                 &reason,
             )?);
+        }
+        if let Some(target) = before.as_deref() {
+            let mut after = store
+                .milestones
+                .iter()
+                .find(|entry| entry.id == target)
+                .map(|entry| entry.after.clone())
+                .unwrap_or_default();
+            if !after.contains(&id) {
+                after.push(id.clone());
+            }
+            let patch = MilestonePatch {
+                after: Some(after),
+                ..MilestonePatch::default()
+            };
+            patch_milestone(store, target, &patch, DEFAULT_ACTOR, &reason)?;
         }
         Ok(())
     })?;

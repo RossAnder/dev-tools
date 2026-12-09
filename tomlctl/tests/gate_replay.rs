@@ -378,10 +378,12 @@ fn pass_every_row(replay: &Replay, except: Option<u32>) -> Vec<Value> {
             })
             .collect();
         let digest = files_digest(&replay.root, &files);
+        let outcome = if ran.is_empty() { "no_checks" } else { "pass" };
         put(
             &replay.root,
-            &format!("{RUNS}/checks/task-{task}/result.json"),
-            &json!({ "task": task, "digest": digest, "checks": ran }).to_string(),
+            &format!("{RUNS}/checks/task-{task}/task-result.json"),
+            &json!({ "task": task, "digest": digest, "outcome": outcome, "checks": ran })
+                .to_string(),
         );
     }
     left
@@ -562,7 +564,7 @@ fn gate_list_wrapped_web_checks_become_proofs_only_with_a_gates_config_entry() {
     );
 }
 
-/// The `result.json` check of `kind` for accept entry `accept`, or the first
+/// The `task-result.json` check of `kind` for accept entry `accept`, or the first
 /// of that kind when `accept` is none.
 fn check_of(result: &Value, kind: &str, accept: Option<u64>) -> Value {
     result["checks"]
@@ -574,7 +576,7 @@ fn check_of(result: &Value, kind: &str, accept: Option<u64>) -> Value {
         .clone()
 }
 
-const TASK_ONE_RESULT: &str = ".implement-v2-runs/gate-replay/checks/task-1/result.json";
+const TASK_ONE_RESULT: &str = ".implement-v2-runs/gate-replay/checks/task-1/task-result.json";
 
 #[test]
 fn early_a_format_slip_in_a_new_file_is_fixed_by_the_task_check() {

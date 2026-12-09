@@ -1471,9 +1471,7 @@ fn lock_path_for(target: &Path) -> Result<PathBuf> {
     let digest = Sha256::digest(canonical_source.as_os_str().as_encoded_bytes());
     let hex = hex_lower(&digest);
     let root = repo_or_cwd_root()?;
-    let lock_dir = root.join(".claude").join(".locks");
-    fs::create_dir_all(&lock_dir)
-        .with_context(|| format!("creating lock dir {}", lock_dir.display()))?;
+    let lock_dir = crate::flow::tracking::lock_dir(&root).context("preparing the lock dir")?;
     Ok(lock_dir.join(format!("{}.lock", hex)))
 }
 

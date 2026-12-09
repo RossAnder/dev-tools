@@ -81,6 +81,16 @@ pub(super) fn launch(
     timeout: Duration,
     stop: &dyn Fn() -> bool,
 ) -> Result<Launched> {
+    if let Some(base) = dir
+        .ancestors()
+        .find(|a| {
+            a.file_name()
+                .is_some_and(|n| n == crate::flow::tracking::RUNS_DIR)
+        })
+        .and_then(Path::parent)
+    {
+        crate::flow::tracking::runs_root(base)?;
+    }
     fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let name = job_name(dir, id)?;
     let pid_path = dir.join(format!("{id}.pid"));

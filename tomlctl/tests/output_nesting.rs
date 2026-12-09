@@ -391,23 +391,20 @@ fn template_renders_after_select() {
     );
     assert_eq!(got, "1 src/a.rs\n2 src/b.rs\n3 src/c.rs\n");
 
-    let r = run(
+    // A template path outside `--select` extends the selection.
+    let unselected = stdout(
         &root,
-        &[
-            &["--error-format", "json"][..],
-            &list[..],
-            &["--select", "id", "--template", "{id} {title}"],
-        ]
-        .concat(),
+        &[&list[..], &["--select", "id", "--template", "{id} {title}"]].concat(),
     );
-    assert!(!r.ok, "an unselected template path must fail");
-    let err = parse_json_error_envelope(&r.stderr);
-    assert_eq!(err["kind"], "validation", "{err}");
+    let whole = stdout(
+        &root,
+        &[&list[..], &["--template", "{id} {title}"]].concat(),
+    );
+    assert_eq!(unselected, whole);
     assert!(
-        err["message"]
-            .as_str()
-            .unwrap()
-            .starts_with("--template path `title` is not under a --select path"),
-        "{err}"
+        unselected
+            .lines()
+            .all(|l| l.split_once(' ').is_some_and(|(_, t)| !t.is_empty())),
+        "{unselected:?}"
     );
 }

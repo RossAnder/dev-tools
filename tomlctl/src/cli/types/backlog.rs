@@ -194,6 +194,8 @@ pub(crate) enum BacklogOp {
             help = "Keep only items whose evidence directory holds files"
         )]
         has_evidence: bool,
+        #[arg(long, help = "Exact match on the item's `flow` field")]
+        flow: Option<String>,
         #[arg(long, help = "Emit only the row count")]
         count: bool,
         #[command(flatten)]

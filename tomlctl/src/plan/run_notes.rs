@@ -3,8 +3,8 @@
 //! keyed on `(task, run_id)`. A missing note, a note without a block and a
 //! malformed block each still record an attempt, so the command never fails on
 //! a note; it reports what was wrong in each row's `problem`. An attempt's
-//! checks come from the task's `plan task-check` `result.json` when there is
-//! one, and from the note otherwise.
+//! checks come from the task's `plan task-check` `task-result.json` when there
+//! is one, and from the note otherwise.
 
 use std::fs;
 use std::io::ErrorKind as IoErrorKind;
@@ -17,15 +17,15 @@ use super::emit::load_milestone_store;
 use super::run_note;
 use super::schema::{Attempt, CheckResult, CheckRun, NoteBlock, PlanStore, RunState};
 use super::store;
+use super::task_check::{CheckOutcome, read_task_result};
 use crate::cli::PlanRunNotesArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gate::run_dir::Outcome;
 use crate::io::repo_or_cwd_root;
 use crate::output::{Rows, print_rows_compact};
 use crate::tasks::schema::Store;
 
 const STEP_PREFIX: &str = "implement:";
-const RUNS_DIR: &str = ".implement-v2-runs";
-const TASK_RESULT: &str = "result.json";
 
 /// What reading one task's note found.
 enum NoteRead {
@@ -181,32 +181,21 @@ fn read_attempt(
 }
 
 /// The check outcomes `plan task-check` recorded for `task` in its
-/// `result.json`, or none when the file is absent, resolves outside the run
-/// directory or holds no `checks` array, so the note's own are kept.
+/// `task-result.json`, or none when [`read_task_result`] finds no record, so
+/// the note's own are kept. A `no_checks` record yields no checks.
 fn recorded_checks(root: &Path, slug: &str, task: u32) -> Option<Vec<CheckRun>> {
-    let runs = root.join(RUNS_DIR);
-    let path = runs
-        .join(slug)
-        .join("checks")
-        .join(format!("task-{task}"))
-        .join(TASK_RESULT);
-    let resolved = path.canonicalize().ok()?;
-    if !resolved.starts_with(runs.canonicalize().ok()?) {
-        return None;
-    }
-    let text = fs::read_to_string(&resolved).ok()?;
-    let record: JsonValue = serde_json::from_str(&text).ok()?;
-    let checks = record["checks"].as_array()?;
+    let record = read_task_result(root, slug, task)?;
     Some(
-        checks
-            .iter()
+        record
+            .checks
+            .into_iter()
             .map(|check| CheckRun {
-                command: check["command"].as_str().unwrap_or_default().to_string(),
-                result: match check["outcome"].as_str() {
-                    Some("pass" | "fixed" | "flaky") => CheckResult::Pass,
-                    Some("fail" | "timeout") => CheckResult::Fail,
+                result: match check.outcome {
+                    outcome if outcome.passed() => CheckResult::Pass,
+                    CheckOutcome::Ran(Outcome::Fail | Outcome::Timeout) => CheckResult::Fail,
                     _ => CheckResult::NotRun,
                 },
+                command: check.command,
             })
             .collect(),
     )

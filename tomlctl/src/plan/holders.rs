@@ -70,7 +70,7 @@ fn escapes(path: &str, key: &str) -> Option<String> {
 /// The directory under the repo root where a flow's workers stage the content
 /// of a `writes` item.
 pub(crate) fn run_dir(slug: &str) -> String {
-    format!(".implement-v2-runs/{slug}")
+    format!("{}/{slug}", crate::flow::tracking::RUNS_DIR)
 }
 
 /// Stores only tomlctl writes, each owning every path beneath it.

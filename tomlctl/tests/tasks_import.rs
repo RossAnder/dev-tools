@@ -112,6 +112,24 @@ fn stage(plan_body: &str) -> (tempfile::TempDir, PathBuf) {
     (dir, root)
 }
 
+/// A repository at `root` holding one empty commit, returned as its full sha:
+/// a stamped `commit` must name one.
+fn empty_commit(root: &Path) -> String {
+    let git = |args: &[&str]| {
+        let out = common::git_command(root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .output()
+            .expect("git runs");
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    git(&["init", "-q", "."]);
+    git(&["commit", "-q", "--allow-empty", "-m", "c"]);
+    git(&["rev-parse", "HEAD"])
+}
+
 fn write_plan(root: &Path, body: &str) {
     let path = root.join("docs").join("plans").join("house-plan.md");
     fs::create_dir_all(path.parent().expect("plan has a parent")).expect("plans dir");
@@ -368,11 +386,12 @@ fn the_written_store_stamps_a_bare_date() {
 fn a_second_import_changes_no_content_and_keeps_execution_state() {
     let (_dir, root) = stage(FIXTURE_PLAN);
     import(&root, &["--slug", SLUG]);
+    let sha = empty_commit(&root);
 
     cli(&root)
         .args(["tasks", "update", "5", "--slug", SLUG])
         .args(["--status", "in-progress", "--agent", "implement-deep"])
-        .args(["--commit", "0d1bf49"])
+        .args(["--commit", &sha])
         .write_stdin("")
         .assert()
         .success();
@@ -392,7 +411,7 @@ fn a_second_import_changes_no_content_and_keeps_execution_state() {
     assert!(
         after_update.contains("status = \"in-progress\"")
             && after_update.contains("agent = \"implement-deep\"")
-            && after_update.contains("commit = \"0d1bf49\""),
+            && after_update.contains(&format!("commit = \"{sha}\"")),
         "the execution fields must survive the re-import:\n{after_update}"
     );
 }

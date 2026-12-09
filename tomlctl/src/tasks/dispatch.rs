@@ -256,9 +256,10 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
         TasksOp::List {
             target,
             count,
+            with,
             query,
             integrity,
-        } => list::dispatch(target, count, query, integrity),
+        } => list::dispatch(target, count, with, query, integrity),
 
         TasksOp::Edges {
             target,

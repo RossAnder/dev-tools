@@ -106,7 +106,7 @@ tomlctl agents audit --transcripts <dir> --gate '<command>' --gate '<command>'
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--transcripts` | directory | The transcript directory the launch reports. | required |
-| `--pattern` | regex, repeatable | A command matching any pattern is reported. Given patterns replace the defaults; an invalid one errors naming it. | a build or whole-suite test run: `cargo build`, `test` or `nextest`; `bun`, `npm`, `pnpm` or `yarn` `test` or `build`, with or without `run`; `vitest`, `jest` or `playwright test` through `npx`, `bunx` or `pnpm exec`; `docker build`, `docker compose build` or `docker buildx build`; `go build` or `test`; `dotnet build` or `test`; `pytest`; and a process kill by name: `taskkill` with `/IM` (or Git Bash's `//IM`), `pkill`, `killall`, `Stop-Process -Name` or `-ProcessName`, or `Get-Process` piped to `Stop-Process`. A kill by PID (`taskkill /PID`, `kill`, `Stop-Process -Id`), compile checks (`cargo clippy`, a `type-check` script) and reading commands such as a recursive `grep` are not reported |
+| `--pattern` | regex, repeatable | A command matching any pattern is reported. Given patterns replace the defaults; an invalid one errors naming it. | a build or whole-suite test run: `cargo build`, `test` or `nextest`; `bun`, `npm`, `pnpm` or `yarn` `test` or `build`, with or without `run`; `vitest`, `jest` or `playwright test` through `npx`, `bunx` or `pnpm exec`; `docker build`, `docker compose build` or `docker buildx build`; `go build` or `test`; `dotnet build` or `test`; `pytest`; and a process kill by name: `taskkill` with `/IM` (or Git Bash's `//IM`), `pkill`, `killall`, `Stop-Process -Name` or `-ProcessName`, or `Get-Process` piped to `Stop-Process`; and a git command that changes the index: `git rm`, `git add`, `git mv`, `git stage` or `git restore --staged` (or `-S`). A kill by PID (`taskkill /PID`, `kill`, `Stop-Process -Id`), compile checks (`cargo clippy`, a `type-check` script) and reading commands such as a recursive `grep` are not reported |
 | `--gate` | command, repeatable | A gate command, taken literally: a Bash command containing it, with runs of whitespace collapsed on both sides, is reported as well as one matching a pattern. A blank value is ignored. | none |
 
 `agent` is the file name without `.jsonl`, and `command` is the tool call's `input.command`. A
@@ -119,8 +119,15 @@ two calls of one command, each with its own `id`, are two rows. A directory with
 command prints `[]`.
 
 With the default patterns, a match is not reported when the command from the match onwards is a
-worker's own run: a `tomlctl plan task-check` call, or a test run the runner module recognises as
-narrowed to named tests on any stack it knows (nextest, `cargo test`, vitest, jest, `bun test`,
+worker's own run, judged once its leading `time [-p]`, `timeout [options] <duration>`,
+`nice [options]`, `env [options]` and `NAME=value` words are dropped (a leading `cd <dir> &&` is
+kept, and a quoted assignment ends the dropping): a `tomlctl plan task-check` call; a
+`dotnet build` whose one target is a `.csproj` or `.fsproj`, a compile check of one project, while
+a build of a `.sln`, `.slnx`, a directory or no target stays reported; a run the runner module
+tiers cheap, such as a format, lint or type-check tool or a `[[gate]]` entry of tier `cheap`, whose
+words up to the first shell operator match no default pattern, so an entry naming a whole build
+does not let the build through; or a test run the runner module recognises as narrowed to named
+tests on any stack it knows (nextest, `cargo test`, vitest, jest, `bun test`,
 pytest, `dotnet test`). A run is narrowed when its selection names a test: a test-name filter or
 file (`-t`, `-k`, `--filter`, a node id, a file argument, names after `--`) or a nextest filterset
 holding `test(`; a selection that only picks a target, a shard or the tests to leave out

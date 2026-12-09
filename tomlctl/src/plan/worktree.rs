@@ -1,7 +1,7 @@
 //! The git working-tree reads the plan verbs share: `git status` over the
 //! tree, and which paths an ignore rule hides.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -55,6 +55,51 @@ pub(super) fn status_entries(status: &str) -> impl Iterator<Item = (&str, &str)>
         let path = entry.get(3..)?;
         (!path.is_empty()).then_some((code, path))
     })
+}
+
+/// Where a changed path is, read from its status codes: in the working tree,
+/// in the index, in `HEAD`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Presence {
+    pub worktree: bool,
+    pub index: bool,
+    pub head: bool,
+}
+
+impl Presence {
+    /// `X` compares the index with `HEAD` and `Y` the working tree with the
+    /// index. A path whose deletion is staged and that is back on disk is listed
+    /// twice, `D ` then `??`, so one entry alone can understate it.
+    fn of(code: &str) -> Self {
+        if matches!(code, "??" | "!!") {
+            return Self {
+                worktree: true,
+                index: false,
+                head: false,
+            };
+        }
+        let mut bytes = code.bytes();
+        let x = bytes.next().unwrap_or(b' ');
+        let y = bytes.next().unwrap_or(b' ');
+        Self {
+            worktree: x != b'D' && y != b'D',
+            index: x != b'D',
+            head: x != b'A',
+        }
+    }
+}
+
+/// Each path of a status read with where it is, its entries merged.
+pub(super) fn presence(status: &str) -> BTreeMap<String, Presence> {
+    let mut out: BTreeMap<String, Presence> = BTreeMap::new();
+    for (code, path) in status_entries(status) {
+        let seen = Presence::of(code);
+        let entry = out.entry(path.to_string()).or_default();
+        entry.worktree |= seen.worktree;
+        entry.index |= seen.index;
+        entry.head |= seen.head;
+    }
+    out
 }
 
 fn parse_status(status: &str, skip: &[String]) -> BTreeSet<String> {
@@ -144,6 +189,22 @@ mod tests {
             files.into_iter().collect::<Vec<_>>(),
             ["docs/flows/s2/x.md", "sp ace.rs", "src/a.rs"]
         );
+    }
+
+    #[test]
+    fn presence_merges_a_staged_deletion_back_on_disk() {
+        let status = "D  old.rs\0A  new.rs\0AD made.rs\0 D lost.rs\0D  back.rs\0?? back.rs\0";
+        let at = |worktree, index, head| Presence {
+            worktree,
+            index,
+            head,
+        };
+        let seen = presence(status);
+        assert_eq!(seen["old.rs"], at(false, false, true));
+        assert_eq!(seen["new.rs"], at(true, true, false));
+        assert_eq!(seen["made.rs"], at(false, true, false));
+        assert_eq!(seen["lost.rs"], at(false, true, true));
+        assert_eq!(seen["back.rs"], at(true, false, true));
     }
 
     #[test]

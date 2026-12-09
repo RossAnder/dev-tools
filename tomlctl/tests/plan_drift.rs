@@ -653,6 +653,88 @@ fn folder_entry_bound_by_a_decision_lists_it_on_a_change_beneath() {
     assert_eq!(decisions[0]["commits"], json!([hand]));
 }
 
+const IDENTITY: [&str; 6] = [
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+];
+
+#[test]
+fn stale_stamps_after_a_rebase_name_their_rebased_commits() {
+    let flow = Flow::new();
+    let base = flow.head();
+    flow.write_src("c", "fn parse() { /* approved */ }\n");
+    let approved = flow.commit("approved");
+    flow.approve_at(&approved);
+    flow.commit("stamp");
+    flow.write_src("a", "fn parse() { /* the plan's own work */ }\n");
+    let own = flow.commit("task one");
+
+    let tree = format!("{base}^{{tree}}");
+    let upstream = flow.git(
+        &[
+            &IDENTITY[..],
+            &["commit-tree", &tree, "-p", &base, "-m", "upstream"],
+        ]
+        .concat(),
+    );
+    flow.git(&[&IDENTITY[..], &["rebase", "-q", "--onto", &upstream, &base]].concat());
+    let rebased_approved = flow.git(&["rev-parse", "HEAD~2"]);
+    let rebased_own = flow.git(&["rev-parse", "HEAD"]);
+    assert_ne!(rebased_own, own, "the rebase rewrote the task's commit");
+    flow.record_commit(1, &own);
+
+    let report = flow.drift();
+    assert_eq!(report["ok"], false, "{report}");
+    assert_eq!(
+        report["stale_stamps"],
+        json!([
+            {"commit": approved, "approval": true, "tasks": [], "replacement": rebased_approved},
+            {"commit": own, "approval": false, "tasks": [1], "replacement": rebased_own},
+        ]),
+        "{report}"
+    );
+}
+
+#[test]
+fn a_stale_stamp_with_no_matching_patch_has_no_replacement() {
+    let flow = Flow::new();
+    let approved = flow.commit("approved");
+    flow.approve_at(&approved);
+    flow.commit("stamp");
+    flow.write_src("a", "fn parse() { /* abandoned */ }\n");
+    let abandoned = flow.commit("abandoned");
+    flow.git(&["reset", "-q", "--hard", "HEAD~1"]);
+    flow.record_commit(1, &abandoned[..12]);
+    flow.record_commit(2, &approved);
+    flow.record_commit(3, "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef");
+
+    let report = flow.drift();
+    assert_eq!(report["ok"], false, "{report}");
+    assert_eq!(
+        report["stale_stamps"],
+        json!([{"commit": abandoned, "approval": false, "tasks": [1]}]),
+        "an abbreviated stamp is reported in full, while a stamp on HEAD and one that \
+         does not resolve are not listed: {report}"
+    );
+}
+
+#[test]
+fn stamps_on_head_leave_no_stale_stamps() {
+    let flow = Flow::new();
+    let approved = flow.commit("approved");
+    flow.approve_at(&approved);
+    flow.commit("stamp");
+    flow.record_commit(2, &approved);
+
+    let report = flow.drift();
+    assert_eq!(report["ok"], true, "{report}");
+    assert_eq!(report["stale_stamps"], json!([]), "{report}");
+}
+
 #[test]
 fn an_untouched_bind_lists_no_decision() {
     let flow = Flow::new();

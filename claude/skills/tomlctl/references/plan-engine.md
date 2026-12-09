@@ -264,7 +264,7 @@ Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command i
 
 The full list, with or without `--after-round` or `--run-dir`, opens with tier `task`: for each row of
 the milestone in id order, each check [`plan task-check`](plan-task-check.md) would run for it (its
-`--list`) that the row's `.implement-v2-runs/<slug>/checks/task-<id>/result.json` does not hold as
+`--list`) that the row's `.implement-v2-runs/<slug>/checks/task-<id>/task-result.json` does not hold as
 passed. A check is passed when the file's `digest` equals the digest of the row's `files` as they are
 now, taken by the same function `plan task-check` uses, and a check of the same `kind` and `command`
 there has the outcome `pass`, `fixed` or `flaky`. So a check that is missing, failed, timed out, `noise`
@@ -454,8 +454,15 @@ their skip.
 | `--milestone` | id | The milestone being committed. | required |
 | `--for` | `work` or `flow` | The milestone's work commit, or the flow-store commit after it. Any other value is refused `validation`. | required |
 
-`--for work` prints `{paths, ignored, unmatched, untracked_by_folder}`; `--for flow` prints
-`{paths, ignored}`. Every key is an array, so `--get paths` prints one unquoted path per line.
+`--for work` prints `{stage, paths, gone, ignored, unmatched, untracked_by_folder}`; `--for flow`
+prints `{paths, ignored}`. Every key is an array, so `--get paths` prints one unquoted path per line.
+
+The work commit stages the stage list and commits with the paths list as its pathspec, each through
+`git --literal-pathspecs ... --pathspec-from-file`. The two differ because the status read runs with
+`--no-renames`: a rename staged in an earlier session reads as a staged deletion of the old path,
+which `git add` refuses but the commit pathspec needs, and a file staged and then deleted within the
+milestone (status `AD`) needs `git add` to drop its index entry but is then in neither the index nor
+`HEAD`, so the commit pathspec would refuse it.
 
 A folder entry in a row's `files` owns every file beneath it: `packages`, `packages/` and
 `./packages` all own `packages/a/b.ts`, and none owns `packagesX/a.ts`. A file entry owns only
@@ -463,8 +470,10 @@ itself.
 
 | Key | Holds |
 |---|---|
-| `paths` | `work`: every changed path, deletions included and spelled as git prints it, that an entry in the `files` of a row of the milestone owns, matched with `./`, `\` and repeated or trailing `/` folded. `flow`: every changed path under `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`, `.claude/backlog.toml`, `.claude/inputs.toml`, and each review store a `[[finding_links]]` entry of a row of the milestone names outside `.claude/flows/<slug>/`, each of those three with its `.sha256`, less any path `--for work` prints. |
+| `stage` | `work` only: the stage list, each owned changed path `git add` accepts: one on disk, or one the index holds that is gone from disk, whose index entry the add removes. A staged deletion is not in it. |
+| `paths` | `work`: the commit pathspec, each changed path, deletions included and spelled as git prints it, that an entry in the `files` of a row of the milestone owns and that is in the index or `HEAD` once `stage` is added, less `gone`; a new untracked file is in both `stage` and `paths`, and a staged deletion only here. Owned paths are matched with `./`, `\` and repeated or trailing `/` folded. `flow`: every changed path under `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`, `.claude/backlog.toml`, `.claude/inputs.toml`, and each review store a `[[finding_links]]` entry of a row of the milestone names outside `.claude/flows/<slug>/`, each of those three with its `.sha256`, less any path `--for work` prints. |
 | `ignored` | `{path, rule}` per path the ignore rules hide, which no plain status read shows and so no list above holds; `rule` is `<source>:<line>:<pattern>` as `git check-ignore -v` prints it. `work`: the row files of the milestone an ignore rule hides. `flow`: the paths a second status read with `--ignored=matching` over the same directories and stores reports ignored, such as a gate log under the flow's store directory. A tracked path is never hidden. |
+| `gone` | `work` only: the owned changed paths dropped from `paths` because they are on neither disk nor `HEAD`, such as a file created, staged and deleted again within the milestone; one the index still holds stays in `stage`. |
 | `unmatched` | `work` only: the row files, normalised, that own no changed path and match no ignore rule. A folder entry is matched when any path beneath it changed. |
 | `untracked_by_folder` | `work` only: the untracked paths in `paths` that no file entry names and only a folder entry owns, such as a stray `.env` or scratch file; look at each before staging. |
 
@@ -504,11 +513,30 @@ tomlctl plan drift --slug <slug> [--uncommitted]
 | `--uncommitted` | — | Also report the working tree's modified and untracked paths. | off |
 
 ```json
-{"ok":true,"approved_commit":"<sha>","changed_files":["src/a.rs"],"affected":[{"id":1,"ref":"<ref>","files":["src/a.rs"],"premises":[{"claim":"…","check":"…","at":"base"}]}],"affected_decisions":[{"id":"D1","binds_hit":["src/a.rs"],"commits":["<sha>"]}]}
+{"ok":true,"approved_commit":"<sha>","changed_files":["src/a.rs"],"affected":[{"id":1,"ref":"<ref>","files":["src/a.rs"],"premises":[{"claim":"…","check":"…","at":"base"}]}],"affected_decisions":[{"id":"D1","binds_hit":["src/a.rs"],"commits":["<sha>"]}],"stale_stamps":[]}
 ```
 
 `affected_decisions` lists each decision whose path `binds` meet `changed_files`: its `id`, the
 `binds_hit` entries that changed, and the unowned `commits` that touched them, newest first.
+
+`stale_stamps` lists each stamp that resolves but is not an ancestor of HEAD
+(`git merge-base --is-ancestor`), as a rebase leaves them: the newest approval's commit and each row's
+`commit`, one entry per commit. `ok` is `false` while any is listed, and the command still exits 0.
+
+```json
+{"commit":"<full sha>","approval":false,"tasks":[4,5],"replacement":"<sha>"}
+```
+
+| Key | Holds |
+|---|---|
+| `commit` | The stamped commit's full sha, an abbreviated stamp resolved. |
+| `approval` | `true` when it is the newest approval's commit. |
+| `tasks` | The ids of the rows whose `commit` names it, in store order; `[]` for the approval alone. |
+| `replacement` | The one commit on HEAD's first-parent history since the stamp forked from it whose `git patch-id --stable` matches the stamp's; absent when none does, when more than one does, or when the stamp has no patch (a merge or an empty commit). |
+
+Re-stamp the approval with `plan approve --amend` and each row's `commit` with its replacement; until
+then the rebased copies of the run's commits are unowned, so `changed_files` overstates the drift. A
+row stamp that does not resolve is not listed; an approval that does not resolve is refused as above.
 
 With `--uncommitted` the object gains `uncommitted_files`, the modified, staged, deleted and untracked
 paths from `git status`, a rename read as its source and its new path. Paths under

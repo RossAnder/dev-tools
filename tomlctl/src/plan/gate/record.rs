@@ -32,6 +32,7 @@ use super::blocks as gate_blocks;
 use super::list;
 use crate::cli::PlanRunGateArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gate::run_dir::{self, IdFile, ListEntry, NotRunReason, Outcome, RunListResult};
 use crate::gate::runner::{self, LogFacts, Pattern, parse_log, without_passes};
 use crate::gates_config::GatesConfig;
 use crate::integrity::hex_lower;
@@ -65,7 +66,6 @@ pub(super) const DELETED: &str = "deleted";
 
 const GATES_DIR: &str = "gates";
 /// The repo-root directory implement-v2 gives each gate run's `run_dir` under.
-const GATE_RUNS_DIR: &str = ".implement-v2-runs";
 const TAIL_LINES: usize = 200;
 const TAIL_BYTES: usize = 64 * 1024;
 
@@ -303,14 +303,6 @@ fn pre_gate(commands: &[GateCommand]) -> bool {
     failing.peek().is_some() && failing.all(|c| c.tier == TIER_TASK || c.tier == TIER_CHEAP)
 }
 
-/// One `[[command]]` of a list runner's `list.toml`.
-struct ListEntry {
-    id: String,
-    command: String,
-    tier: String,
-    runner: Option<String>,
-}
-
 /// The run directory a `--blocks` file sits in, when it holds a `list.toml`
 /// and at least one `.log.passed` file, which only the list runner writes.
 struct RunDir {
@@ -320,35 +312,18 @@ struct RunDir {
 
 impl RunDir {
     /// None for a directory a list runner did not leave, or a `list.toml`
-    /// that does not parse: such a run records as one with no list.
+    /// the runner would refuse: such a run records as one with no list.
     fn load(blocks: &Path, root: &Path) -> Option<RunDir> {
         let dir = match blocks.parent() {
             Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
             _ => PathBuf::from("."),
         };
-        let table: toml::Table = fs::read_to_string(dir.join("list.toml"))
-            .ok()?
-            .parse()
-            .ok()?;
-        let entries: Vec<ListEntry> = table
-            .get("command")
-            .and_then(toml::Value::as_array)?
-            .iter()
-            .filter_map(|row| {
-                let text = |key: &str| row.get(key).and_then(toml::Value::as_str);
-                Some(ListEntry {
-                    id: text("id")?.to_string(),
-                    command: text("command")?.to_string(),
-                    tier: text("tier").unwrap_or("suite").to_string(),
-                    runner: text("runner").map(str::to_string),
-                })
-            })
-            .collect();
+        let entries = run_dir::read_list(&dir).ok()?.entries;
         let run_dir = RunDir { dir, entries };
         run_dir
             .entries
             .iter()
-            .any(|entry| run_dir.read(&entry.id, "log.passed", root).is_some())
+            .any(|entry| run_dir.read_ids(&entry.id, IdFile::Passed, root).is_some())
             .then_some(run_dir)
     }
 
@@ -356,9 +331,15 @@ impl RunDir {
         self.entries.iter().find(|entry| entry.command == command)
     }
 
-    /// `<id>.<suffix>` of the directory, read as `read_gate_log` reads a log.
-    fn read(&self, id: &str, suffix: &str, root: &Path) -> Option<Vec<u8>> {
-        read_gate_log(&self.dir.join(format!("{id}.{suffix}")), root)
+    fn log(&self, id: &str) -> PathBuf {
+        run_dir::log_path(&self.dir, id)
+    }
+
+    /// The `kind` id file of command `id`, read as `read_gate_log` reads a
+    /// log.
+    fn read_ids(&self, id: &str, kind: IdFile, root: &Path) -> Option<Vec<String>> {
+        let bytes = read_gate_log(&run_dir::id_path(&self.log(id), kind), root)?;
+        Some(run_dir::parse_ids(&bytes))
     }
 
     /// The `not_run` row of an owed command the blocks file gives no row:
@@ -369,23 +350,17 @@ impl RunDir {
         let (tier, summary) = match self.entry(command) {
             None => (String::new(), "not run: held out of this run".to_string()),
             Some(entry) => {
-                let result: JsonValue =
-                    serde_json::from_slice(&read_gate_log(&self.dir.join("result.json"), root)?)
-                        .ok()?;
-                let ran = result["commands"]
-                    .as_array()?
-                    .iter()
-                    .find(|ran| ran["id"].as_str() == Some(entry.id.as_str()))?;
-                if ran["outcome"].as_str() != Some("not_run")
-                    || ran["reason"].as_str() != Some("tier")
-                {
+                let result =
+                    RunListResult::parse(&read_gate_log(&self.dir.join(run_dir::RESULT), root)?)?;
+                let ran = result.commands.iter().find(|ran| ran.id == entry.id)?;
+                if ran.outcome != Outcome::NotRun || ran.reason != Some(NotRunReason::Tier) {
                     return None;
                 }
-                let summary = match result["stopped_after_tier"].as_str() {
+                let summary = match &result.stopped_after_tier {
                     Some(stopped) => format!("not run: tier {stopped} failed first"),
                     None => "not run: an earlier tier failed".to_string(),
                 };
-                (entry.tier.clone(), summary)
+                (entry.tier().to_string(), summary)
             }
         };
         Some(Staged {
@@ -413,7 +388,7 @@ impl RunDir {
     fn mark(&self, staged: &mut Staged, config: &GatesConfig, root: &Path) {
         let entry = self.entry(&staged.command.command);
         if let Some(entry) = entry {
-            staged.command.tier = entry.tier.clone();
+            staged.command.tier = entry.tier().to_string();
         }
         if staged.command.outcome != CommandOutcome::Fail || staged.source.is_empty() {
             return;
@@ -425,9 +400,9 @@ impl RunDir {
             runner::recognise(&staged.command.command, config).and_then(|rec| rec.runner)
         });
         let paths = parse_log(&bytes, runner.as_deref()).paths;
-        let scope = scope_dir(&staged.command.command, config, root);
+        let scope = runner::path_scope(&staged.command.command, config, root).dir;
         let new = |path: &String| {
-            join_rel(&scope, path)
+            runner::join_rel(&scope, path)
                 .is_some_and(|rel| root.join(&rel).is_file() && !at_head(root, &rel))
         };
         if !paths.is_empty() && paths.iter().all(new) {
@@ -440,17 +415,11 @@ impl RunDir {
     /// gate has no entry or no `.log.passed` file.
     fn ids(&self, gate: &str, root: &Path) -> Option<GateIds> {
         let entry = self.entry(gate)?;
-        let lines = |bytes: Vec<u8>| -> Vec<String> {
-            String::from_utf8_lossy(&bytes)
-                .lines()
-                .map(|id| id.trim_end_matches('\r'))
-                .filter(|id| !id.trim().is_empty())
-                .map(str::to_string)
-                .collect()
-        };
-        let passed = lines(self.read(&entry.id, "log.passed", root)?);
-        let failed = lines(self.read(&entry.id, "log.ids", root).unwrap_or_default());
-        let log = self.read(&entry.id, "log", root).unwrap_or_default();
+        let passed = self.read_ids(&entry.id, IdFile::Passed, root)?;
+        let failed = self
+            .read_ids(&entry.id, IdFile::Failed, root)
+            .unwrap_or_default();
+        let log = read_gate_log(&self.log(&entry.id), root).unwrap_or_default();
         Some(GateIds {
             passed,
             failed,
@@ -463,71 +432,6 @@ struct GateIds {
     passed: Vec<String>,
     failed: Vec<String>,
     facts: LogFacts,
-}
-
-/// The repo-relative directory a command's relative paths resolve against:
-/// its `cd` or `--cwd` directory, then the workspace root of its
-/// `--manifest-path`, else the repository root, written `""`.
-fn scope_dir(command: &str, config: &GatesConfig, root: &Path) -> String {
-    let Some(recognised) = runner::recognise(command, config) else {
-        return String::new();
-    };
-    let scope = recognised.scope;
-    let base = scope
-        .cd
-        .or(scope.cwd)
-        .and_then(|dir| join_rel("", &dir))
-        .unwrap_or_default();
-    let Some(manifest) = scope.manifest_path else {
-        return base;
-    };
-    let package = match manifest.rsplit_once('/') {
-        Some((dir, _)) => join_rel(&base, dir),
-        None => Some(base.clone()),
-    };
-    let Some(package) = package else {
-        return base;
-    };
-    workspace_root(root, &package).unwrap_or(package)
-}
-
-/// The nearest directory from `package` up to the root whose `Cargo.toml`
-/// declares a `[workspace]`.
-fn workspace_root(root: &Path, package: &str) -> Option<String> {
-    let mut dir = package.to_string();
-    loop {
-        let declares = fs::read_to_string(root.join(&dir).join("Cargo.toml"))
-            .is_ok_and(|text| text.lines().any(|line| line.trim() == "[workspace]"));
-        if declares {
-            return Some(dir);
-        }
-        if dir.is_empty() {
-            return None;
-        }
-        dir = dir
-            .rsplit_once('/')
-            .map_or(String::new(), |(up, _)| up.to_string());
-    }
-}
-
-/// `path` joined under the repo-relative `dir`, `.` and `..` resolved; none
-/// for an absolute path or one that leaves the repository.
-fn join_rel(dir: &str, path: &str) -> Option<String> {
-    let path = path.replace('\\', "/");
-    if path.starts_with('/') || path.get(1..2) == Some(":") {
-        return None;
-    }
-    let mut parts: Vec<&str> = Vec::new();
-    for part in dir.split('/').chain(path.split('/')) {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            part => parts.push(part),
-        }
-    }
-    Some(parts.join("/"))
 }
 
 /// Whether `HEAD` holds `rel`; false when git cannot say, as in a repository
@@ -1467,7 +1371,7 @@ fn read_gate_log(source: &Path, root: &Path) -> Option<Vec<u8>> {
         dir.canonicalize()
             .is_ok_and(|dir| resolved.starts_with(dir))
     };
-    let allowed = under(std::env::temp_dir()) || under(root.join(GATE_RUNS_DIR));
+    let allowed = under(std::env::temp_dir()) || under(root.join(crate::flow::tracking::RUNS_DIR));
     if !allowed || !resolved.is_file() {
         return None;
     }

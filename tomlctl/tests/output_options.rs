@@ -729,6 +729,8 @@ fn cases() -> Vec<Case> {
                 r#"{"type":"checkpoint","agent":"implement","summary":"two"}"#
             )),
         text(&["flow", "render-progress-log", "--slug", S, "--stdout"]),
+        read(&["flow", "tracking"], One, "mode"),
+        write(&["flow", "tracking", "--set", "local"], "mode").git(),
         read(&["json", "get", JSON_DOC, "a"], One, "b"),
         text(&["json", "get", JSON_DOC, "a.b", "--raw"]),
         write(&["json", "set", JSON_DOC, "a.b", "--json", "2"], "path"),
@@ -2086,13 +2088,19 @@ fn snapshot(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
     walk(root, root, &mask, &mut out);
     // A gate run's `<id>.pid` holds process and session ids, which differ by
     // run; each all-digit line is masked, so its line count still compares.
+    // Its whole-second durations differ too once a loaded machine pushes one
+    // command past a second boundary: `DUR=` in `<id>.exit`, `"duration_s"`
+    // in the JSON, and `duration:` or `duration_s:` in `blocks.txt`.
     let pid_line = regex::bytes::Regex::new(r"(?m)^[0-9]+(\r?)$").unwrap();
+    let duration = regex::bytes::Regex::new(r#"(DUR=|"?duration(?:_s)?"?:\s*)[0-9]+"#).unwrap();
     for (rel, bytes) in out.iter_mut() {
-        if (rel.starts_with(GATE_RUN_DIR) || rel.starts_with(GATE_LIST_DIR))
-            && rel.extension().is_some_and(|ext| ext == "pid")
-        {
+        if !(rel.starts_with(GATE_RUN_DIR) || rel.starts_with(GATE_LIST_DIR)) {
+            continue;
+        }
+        if rel.extension().is_some_and(|ext| ext == "pid") {
             *bytes = pid_line.replace_all(bytes, &b"<pid>$1"[..]).into_owned();
         }
+        *bytes = duration.replace_all(bytes, &b"${1}<s>"[..]).into_owned();
     }
     out
 }
@@ -2516,8 +2524,19 @@ fn check(fx: &Fixture, case: &Case) -> Vec<String> {
                 shaped.code, shaped.stderr
             ));
         }
-        if snapshot(&shaped.root) != snapshot(&plain.root) {
-            fail("a failed --get on a write left different files than the plain write".into());
+        let (shaped_files, plain_files) = (snapshot(&shaped.root), snapshot(&plain.root));
+        if shaped_files != plain_files {
+            let differ: Vec<String> = shaped_files
+                .keys()
+                .chain(plain_files.keys())
+                .filter(|rel| shaped_files.get(*rel) != plain_files.get(*rel))
+                .map(|rel| rel.display().to_string())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            fail(format!(
+                "a failed --get on a write left different files than the plain write: {differ:?}"
+            ));
         }
         if case.argv[0] == "set" {
             let json = run(fx, case, &["--error-format", "json"], &absent);
