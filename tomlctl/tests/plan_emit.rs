@@ -3252,6 +3252,198 @@ fn narrow_maps_a_narrowed_command_back_to_its_template() {
 }
 
 #[test]
+fn narrow_rerun_dedup_lists_one_entry_for_identical_filled_reruns() {
+    let (_dir, root) = sandbox();
+    let template = "cargo nextest run --exact {ids}";
+    let scoped = "cargo nextest run -p one";
+    let shared = "cargo nextest run --exact 'a'";
+    let items: Vec<Value> = (1..=2)
+        .map(|id| row(id, "done", MILESTONE, &[], &[]))
+        .collect();
+    let changes = vec![added(
+        2,
+        &format!("gate {MILESTONE} round 1: first"),
+        "2026-11-20T11:00:00Z",
+    )];
+    narrow_store(
+        &root,
+        &[(BY_IDS, Some(template)), (scoped, Some(template))],
+        items,
+        vec![],
+        changes,
+    );
+    seed_gate_runs(
+        &root,
+        vec![
+            gate_run(
+                0,
+                1,
+                false,
+                &[(BY_IDS, "fail", &["a"]), (scoped, "fail", &["a"])],
+            ),
+            gate_run(1, 1, true, &[(shared, "fail", &["a"])]),
+        ],
+    );
+    let expected = json!([{
+        "command": shared,
+        "source": "gate",
+        "narrows": [BY_IDS, scoped],
+        "rerun": template,
+    }]);
+
+    let out = narrow_list(&root, 0);
+    assert_eq!(out["commands"], expected, "{out}");
+
+    let out = narrow_list(&root, 1);
+    assert_eq!(
+        out["commands"], expected,
+        "a narrow run's shared text still stands for both: {out}"
+    );
+}
+
+#[test]
+fn narrow_owned_drops_a_gate_the_milestone_no_longer_lists() {
+    let (_dir, root) = sandbox();
+    let template = "cargo nextest run --exact {ids}";
+    narrow_store(
+        &root,
+        &[(BY_IDS, Some(template))],
+        one_row(),
+        vec![],
+        vec![],
+    );
+    seed_gate_runs(
+        &root,
+        vec![gate_run(
+            0,
+            1,
+            false,
+            &[(BY_IDS, "fail", &["a"]), ("make moved", "fail", &[])],
+        )],
+    );
+
+    let out = narrow_list(&root, 0);
+
+    assert_eq!(
+        out["commands"],
+        json!([{
+            "command": "cargo nextest run --exact 'a'",
+            "source": "gate",
+            "narrows": BY_IDS,
+            "rerun": template,
+        }]),
+        "{out}"
+    );
+    assert_eq!(
+        out["dropped"],
+        json!([{ "command": "make moved", "source": "round:0", "reason": "unowned" }]),
+        "{out}"
+    );
+}
+
+#[test]
+fn narrow_owned_prints_no_dropped_key_when_every_command_is_owned() {
+    let (_dir, root) = sandbox();
+    narrow_store(&root, &[("make check", None)], one_row(), vec![], vec![]);
+    seed_gate_runs(
+        &root,
+        vec![gate_run(0, 1, false, &[("make check", "fail", &[])])],
+    );
+
+    let out = narrow_list(&root, 0);
+
+    assert!(out.get("dropped").is_none(), "{out}");
+    assert_eq!(out["commands"][0]["command"], json!("make check"), "{out}");
+}
+
+const DOTNET_BUILD: &str = "dotnet build App.sln";
+const DOTNET_TEST: &str = "dotnet test App.sln --no-build";
+
+/// The milestone builds, then runs its tests `--no-build`; round 0 passed the
+/// build and failed one test.
+fn narrow_build_fixture(root: &Path) {
+    narrow_store(
+        root,
+        &[
+            (DOTNET_BUILD, None),
+            (
+                DOTNET_TEST,
+                Some("dotnet test App.sln --no-build {ids_each:--filter-method}"),
+            ),
+        ],
+        one_row(),
+        vec![],
+        vec![],
+    );
+    seed_gate_runs(
+        root,
+        vec![gate_run(
+            0,
+            1,
+            false,
+            &[(DOTNET_BUILD, "pass", &[]), (DOTNET_TEST, "fail", &["T.A"])],
+        )],
+    );
+}
+
+#[test]
+fn narrow_build_puts_the_dotnet_build_before_a_no_build_test() {
+    let (_dir, root) = sandbox();
+    narrow_build_fixture(&root);
+
+    let out = narrow_list(&root, 0);
+
+    let commands: Vec<(&str, &str, &str)> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            (
+                entry["command"].as_str().unwrap(),
+                entry["source"].as_str().unwrap(),
+                entry["narrows"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        commands,
+        [
+            (DOTNET_BUILD, "gate", DOTNET_BUILD),
+            (
+                "dotnet test App.sln --no-build --filter-method 'T.A'",
+                "gate",
+                DOTNET_TEST
+            ),
+        ],
+        "{out}"
+    );
+}
+
+#[test]
+fn narrow_build_runs_first_in_a_setup_tier_at_base() {
+    let (_dir, root) = sandbox();
+    narrow_build_fixture(&root);
+
+    let out = run_dir_out(&root, &["--narrow", "0", "--base"]);
+
+    assert_eq!(
+        base_rows(&root),
+        [
+            (DOTNET_BUILD.to_string(), false, "gate".to_string()),
+            (
+                "dotnet test App.sln --no-build --filter-method 'T.A'".to_string(),
+                false,
+                "gate".to_string()
+            ),
+        ],
+        "{out}"
+    );
+    let rows = list_rows(&root);
+    assert_eq!(list_text(&rows[0], "tier"), "setup", "{out}");
+    assert!(rows[1].get("tier").is_none(), "{out}");
+}
+
+#[test]
 fn narrow_and_after_round_conflict() {
     let (_dir, root) = sandbox();
     narrow_store(&root, &[(SUITE, None)], one_row(), vec![], vec![]);

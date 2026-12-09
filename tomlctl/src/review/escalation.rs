@@ -69,19 +69,32 @@ pub(crate) struct ReviewEscalationRecordArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
+        required_unless_present = "index",
+        conflicts_with = "index",
         help = "Escalations, one JSON object per line (cell, text): `-` for stdin, otherwise a file path (a leading `@` is accepted)"
     )]
-    pub(crate) ndjson: String,
+    pub(crate) ndjson: Option<String>,
+    #[arg(
+        long = "index",
+        value_name = "PATH",
+        help = "The wave's Workflow index JSON as written, whose `escalations` array is recorded: `-` for stdin, otherwise a file path (a leading `@` is accepted)"
+    )]
+    pub(crate) index: Option<String>,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
 
 impl super::Verb for ReviewEscalationRecordArgs {
     fn run(self) -> Result<()> {
+        let rows = match (&self.index, &self.ndjson) {
+            (Some(index), _) => index_rows(&read_index(index)?, &self.run)?,
+            (None, Some(src)) => read_rows(src)?,
+            (None, None) => unreachable!("clap requires --ndjson or --index"),
+        };
         record(
             &super::store_target(&self.store)?,
             &self.run,
-            &self.ndjson,
+            &rows,
             &self.integrity,
         )
     }
@@ -102,20 +115,19 @@ struct Outcome {
     skipped: usize,
 }
 
-pub(crate) fn record(
+fn record(
     target: &Target,
     run: &str,
-    src: &str,
+    rows: &[(usize, Row)],
     integrity: &WriteIntegrityArgs,
 ) -> Result<()> {
-    let rows = read_rows(src)?;
     let current = store::load(&target.path, &read_args(integrity))?;
     let mut trial = current.clone();
-    let preview = apply(&mut trial, run, &rows)?;
+    let preview = apply(&mut trial, run, rows)?;
     let outcome = if preview.recorded.is_empty() {
         preview
     } else {
-        store::mutate(&target.path, integrity, |store| apply(store, run, &rows))?
+        store::mutate(&target.path, integrity, |store| apply(store, run, rows))?
     };
     let recorded: Vec<JsonValue> = outcome
         .recorded
@@ -152,6 +164,64 @@ fn read_rows(src: &str) -> Result<Vec<(usize, Row)>> {
             Ok(parsed) => rows.push((line, parsed)),
             Err(reasons) => {
                 refusals.extend(reasons.into_iter().map(|r| format!("line {line}: {r}")));
+            }
+        }
+    }
+    if refusals.is_empty() {
+        Ok(rows)
+    } else {
+        Err(refused(&refusals))
+    }
+}
+
+/// The text of a Workflow index file, or of stdin for `-`.
+fn read_index(src: &str) -> Result<String> {
+    if src == "-" {
+        return crate::io::read_json_arg("-");
+    }
+    let path = crate::io::at_file_path(src).unwrap_or(src);
+    std::fs::read_to_string(path).map_err(|e| {
+        invalid(format!(
+            "{RECORD}: reading the Workflow index `{path}`: {e}"
+        ))
+    })
+}
+
+/// The rows of a Workflow index's `escalations`, numbered from 1. An index
+/// with none yields no rows; one naming another run, or without the array,
+/// is refused.
+fn index_rows(text: &str, run: &str) -> Result<Vec<(usize, Row)>> {
+    let index: JsonValue = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .map_err(|e| invalid(format!("{RECORD}: the Workflow index is not JSON: {e}")))?;
+    let Some(object) = index.as_object() else {
+        return Err(invalid(format!(
+            "{RECORD}: the Workflow index must be a JSON object"
+        )));
+    };
+    if let Some(other) = object.get("run").and_then(JsonValue::as_str)
+        && other != run
+    {
+        return Err(invalid(format!(
+            "{RECORD}: the Workflow index is run {other}'s, not {run}'s; nothing recorded"
+        )));
+    }
+    let Some(entries) = object.get("escalations").and_then(JsonValue::as_array) else {
+        return Err(invalid(format!(
+            "{RECORD}: the Workflow index has no `escalations` array"
+        )));
+    };
+    let mut refusals = Vec::new();
+    let mut rows = Vec::with_capacity(entries.len());
+    for (i, entry) in entries.iter().enumerate() {
+        let at = i + 1;
+        let parsed = match entry.as_object() {
+            Some(row) => parse_row(row),
+            None => Err(vec!["an escalation must be an object".to_string()]),
+        };
+        match parsed {
+            Ok(row) => rows.push((at, row)),
+            Err(reasons) => {
+                refusals.extend(reasons.into_iter().map(|r| format!("escalation {at}: {r}")));
             }
         }
     }
@@ -424,5 +494,58 @@ fn fix_kind(id: &str, row: &Map<String, JsonValue>) -> Result<Kind> {
                 "{FIX}: the finding for escalation {id} was refused; nothing was written:\n{refused}"
             )))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture() -> Store {
+        let text = "schema_version = 1\n\n[[runs]]\nid = \"U1\"\nfamily = \"code\"\ndepth = \"standard\"\nbase = \"e23b918\"\nscope = [\"src/a.rs\"]\n\n[[cells]]\nid = \"C1\"\nrun = \"U1\"\nwave = 2\nslice = [\"src/a.rs\"]\nstatus = \"assigned\"\n";
+        let doc: toml::Value = toml::from_str(text).expect("the fixture parses");
+        store::from_toml(&doc).expect("the fixture reads")
+    }
+
+    /// The index the review Workflow returns, written as it came back.
+    const INDEX: &str = r#"{"run":"U1","wave":2,"cells":[{"id":"C1","status":"covered","findings":0,"escalated":2}],"verified":[],"agents":1,"errors":[],"script_version":"5","escalations":[{"cell":"C1","text":"the retry bound lives outside the slice"},{"cell":"C1","text":"who owns the lock?"}]}"#;
+
+    #[test]
+    fn escalation_index_records_the_index_escalations() {
+        let rows = index_rows(INDEX, "U1").expect("the index reads");
+        assert_eq!(rows.len(), 2);
+        let mut store = fixture();
+        let outcome = apply(&mut store, "U1", &rows).expect("recorded");
+        let ids: Vec<String> = outcome
+            .recorded
+            .iter()
+            .map(|(cell, e)| format!("{cell}:{}", e.n))
+            .collect();
+        assert_eq!(ids, ["C1:1", "C1:2"]);
+        assert_eq!(outcome.recorded[0].1.wave, 2);
+        assert_eq!(outcome.recorded[1].1.text, "who owns the lock?");
+        let replay = apply(&mut store, "U1", &rows).expect("a replay is accepted");
+        assert!(replay.recorded.is_empty());
+        assert_eq!(replay.skipped, 2);
+    }
+
+    #[test]
+    fn escalation_index_without_escalations_records_nothing() {
+        let rows = index_rows(r#"{"run":"U1","escalations":[]}"#, "U1").expect("reads");
+        assert!(rows.is_empty());
+        let outcome = apply(&mut fixture(), "U1", &rows).expect("nothing to record");
+        assert!(outcome.recorded.is_empty());
+    }
+
+    #[test]
+    fn escalation_index_refuses_another_run_or_a_malformed_index() {
+        let other = index_rows(INDEX, "U2").err().expect("another run's index");
+        assert!(format!("{other:#}").contains("run U1's, not U2's"));
+        let missing = index_rows(r#"{"run":"U1"}"#, "U1").err().expect("no array");
+        assert!(format!("{missing:#}").contains("no `escalations` array"));
+        let blank = index_rows(r#"{"escalations":[{"cell":"C1","text":" "}]}"#, "U1")
+            .err()
+            .expect("a blank text");
+        assert!(format!("{blank:#}").contains("escalation 1"));
     }
 }

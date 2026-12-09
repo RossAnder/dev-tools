@@ -22,6 +22,7 @@ use super::view::undone_handovers;
 use crate::agents::audit;
 use crate::cli::PlanRunReportArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::flow::tracking::{self, Mode};
 use crate::gates_config::GatesConfig;
 use crate::io::{read_ndjson_source, repo_or_cwd_root};
 use crate::items::{parse_ndjson_batch, row_err, row_string};
@@ -77,10 +78,14 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
         ));
     }
     let root = repo_or_cwd_root()?;
-    let ignored = if wants(INCLUDE_IGNORED) && !flow_stores_tracked(&root) {
-        ignored_entries(slug, &tasks, &milestone, &root)?
-    } else {
-        Vec::new()
+    let ignored = match tracking::mode(&root) {
+        _ if !wants(INCLUDE_IGNORED) => Vec::new(),
+        Mode::Tracked => Vec::new(),
+        Mode::Local => ignored_entries(slug, &tasks, &milestone, &root)?
+            .into_iter()
+            .filter(|entry| !under_exclude_block(&entry.path))
+            .collect(),
+        Mode::Unset => ignored_entries(slug, &tasks, &milestone, &root)?,
     };
     let with_audit = wants(INCLUDE_AUDIT);
     let with_handovers = wants(INCLUDE_HANDOVERS);
@@ -558,19 +563,20 @@ fn handover_entries(plan: &PlanStore) -> Vec<ReportEntry> {
         .collect()
 }
 
-/// Whether the project's `.claude/settings.json` records `tomlctl.flowStoresTracked`
-/// as `true`. A missing or unreadable file, a missing key or any other value is `false`.
-fn flow_stores_tracked(root: &Path) -> bool {
-    let Ok(text) = std::fs::read_to_string(root.join(".claude").join("settings.json")) else {
-        return false;
-    };
-    let Ok(doc) = serde_json::from_str::<JsonValue>(&text) else {
-        return false;
-    };
-    doc.get("tomlctl")
-        .and_then(|t| t.get("flowStoresTracked"))
-        .and_then(JsonValue::as_bool)
-        .unwrap_or(false)
+/// Whether a repo-relative path lies under a root the local mode's exclude
+/// block names, which hides it on purpose.
+fn under_exclude_block(path: &str) -> bool {
+    let path = path.trim_end_matches('/');
+    tracking::PATTERNS.iter().any(|pattern| {
+        let pattern = pattern.trim_start_matches('/');
+        if let Some(prefix) = pattern.strip_suffix('*') {
+            path.starts_with(prefix)
+        } else if let Some(dir) = pattern.strip_suffix('/') {
+            path == dir || path.starts_with(&format!("{dir}/"))
+        } else {
+            path == pattern
+        }
+    })
 }
 
 fn ignored_entries(

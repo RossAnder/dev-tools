@@ -12,10 +12,9 @@ use jiff::Timestamp;
 use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
-use super::gate::list::{full_command, gate_sets, stands_for};
+use super::gate::list::{gate_passed, gate_sets, only_routed_base, stands_for};
 use super::schema::{
-    CommandOutcome, GateAcceptKind, GateCommand, GateOutcome, GateRound, GateScope, PlanStore,
-    RunOutcome, RunState,
+    GateAcceptKind, GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState,
 };
 use super::{stage, store};
 use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
@@ -291,17 +290,20 @@ fn step(
         }
         None => false,
     };
+    let stands = gate_passed(plan, tasks, milestone, reviews.root)?;
     if gated {
         let no_full = !plan
             .gate_rounds
             .iter()
             .any(|run| run.milestone == milestone && run.scope == GateScope::Full);
         // A narrow run left red only by routed base failures goes on to the
-        // full list, as one that passed does.
+        // full list, as one that passed does, unless the closing-run rule
+        // lets it stand.
         let gate = no_full
             || latest.is_some_and(|run| {
                 (run.scope == GateScope::Narrow
-                    && (run.outcome == GateOutcome::Pass || only_routed))
+                    && (run.outcome == GateOutcome::Pass || only_routed)
+                    && !stands)
                     || added_after(tasks, &refs, &run.at)
                     || (failed && next_round_rows(tasks, &refs, milestone, run.round))
             });
@@ -313,11 +315,7 @@ fn step(
         }
     }
 
-    let passed = !gated
-        || accepted
-        || latest.is_some_and(|run| {
-            run.scope == GateScope::Full && (run.outcome == GateOutcome::Pass || only_routed)
-        });
+    let passed = !gated || stands;
     let ui = tasks
         .milestones
         .iter()
@@ -405,61 +403,6 @@ fn added_after(tasks: &Store, refs: &BTreeSet<&str>, at: &Datetime) -> bool {
 fn next_round_rows(tasks: &Store, refs: &BTreeSet<&str>, milestone: &str, round: u32) -> bool {
     let prefix = format!("gate {milestone} round {}: ", round.saturating_add(1));
     added_rows(tasks, refs).any(|change| change.reason.starts_with(&prefix))
-}
-
-/// Every failing command of `run` is a base failure the milestone's `base`
-/// acceptances cover; a timeout is never one. Each base-failing id must be
-/// listed by some waiver of the command, and a whole base failure needs a
-/// waiver listing no ids. A waiver names the full command, which `stands_for`
-/// maps a narrow run's text to, or the exact text an older record holds.
-fn only_routed_base(
-    plan: &PlanStore,
-    milestone: &str,
-    run: &GateRound,
-    stands_for: &BTreeMap<String, String>,
-) -> bool {
-    let mut failing = run
-        .commands
-        .iter()
-        .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
-        .peekable();
-    failing.peek().is_some()
-        && failing.all(|command| {
-            if !is_base_failure(command) {
-                return false;
-            }
-            let full = full_command(stands_for, &command.command);
-            let waivers: Vec<&Vec<String>> = plan
-                .gate_accepts
-                .iter()
-                .filter(|accept| {
-                    accept.milestone == milestone && accept.kind == GateAcceptKind::Base
-                })
-                .flat_map(|accept| &accept.commands)
-                .filter(|c| c.command == full || c.command == command.command)
-                .map(|c| &c.failed_ids)
-                .collect();
-            let whole = command.base_whole_failed && waivers.iter().any(|ids| ids.is_empty());
-            let failed: BTreeSet<&String> = command.failed_ids.iter().collect();
-            let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
-            let by_ids = !base.is_empty()
-                && failed == base
-                && command
-                    .base_failed_ids
-                    .iter()
-                    .all(|id| waivers.iter().any(|ids| ids.contains(id)));
-            whole || by_ids
-        })
-}
-
-/// The rule `plan run gate --base` records against, as `plan run gate` reads it.
-fn is_base_failure(command: &GateCommand) -> bool {
-    if command.outcome != CommandOutcome::Fail || !command.base_checked {
-        return false;
-    }
-    let ids: BTreeSet<&String> = command.failed_ids.iter().collect();
-    let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
-    (!ids.is_empty() && ids == base) || command.base_whole_failed
 }
 
 /// A `visual:<milestone>` run that finished `ok` after the latest gate run.

@@ -104,8 +104,8 @@ and on write, and the table is omitted while empty.
 
 `[[specs]]`: one entry per v2 row, keyed on `ref` — `outcome`, `constraints`, `accept`, `premises`,
 `means`, `design`, `precedent` and `executor`. `accept` entries carry `behaviour`, `check`, `kind`,
-`positive`, `writes_build` (absent reads `true`), the optional `run_by` and `covered_by` below, and a
-`probe` only `plan probes --record` writes; `kind` is absent while `check` is empty. A `premises` entry carries `claim`, `check`, `at` and the same
+`positive`, `writes_build` (absent reads `true`), the optional `run_by` and `covered_by` below, the
+optional `expected_s` below, and a `probe` only `plan probes --record` writes; `kind` is absent while `check` is empty. A `premises` entry carries `claim`, `check`, `at` and the same
 optional `probe`, written only by `plan probes --record --premises`. Only those two verbs write a
 probe: `tasks add-many` refuses any supplied `probe`, and `tasks update` accepts one only as an
 unchanged echo, equal to the stored probe of an entry identical in every other field, refusing any
@@ -133,6 +133,13 @@ otherwise; `writes_build` keeps its one meaning, whether running the check build
 deploy or an install. It is allowed only on an entry whose effective owner is `gate`, so no probe
 ever runs it; `external` is the one value, the key is written only when set, and a store holding
 one raises `schema_version` to `4`.
+
+<a id="accept-expected"></a>`expected_s` is the whole number of seconds the check is expected to
+run, written only when set; a negative or non-integer value is refused on read. [`plan
+task-check`](plan-task-check.md#the-list) does not run a check whose `expected_s` exceeds its
+`--budget-s` and records it `deferred_to_gate`, so the gate's pending tier runs it first. [`plan emit
+gate-list`](plan-engine.md#plan-emit-gate-list) carries it as the entry's `expected_s`, and `--run-dir`
+writes that entry's `timeout_s` as at least twice it. It changes no `schema_version`.
 
 `tasks add`, `add-many` and `update` refuse an unknown `run_by`,
 `covered` without `covered_by`, `covered_by` without `covered`, an unknown `effect` and `effect` on

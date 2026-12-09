@@ -35,7 +35,7 @@ const BLOCK_START: &str = "# >>> tomlctl flow stores (local)";
 const BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
 
 /// The exclude block's patterns, one per line, in the order written.
-const PATTERNS: &[&str] = &[
+pub(crate) const PATTERNS: &[&str] = &[
     "/.claude/flows/",
     "/docs/flows/",
     "/.claude/backlog.toml*",

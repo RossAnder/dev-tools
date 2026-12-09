@@ -27,7 +27,11 @@ mod python;
 mod report;
 mod rerun;
 
-pub(crate) use report::ReportError;
+pub(crate) use dotnet::{
+    Qualified, assemblies_path, assembly_name, proves_by_qualified_name, qualified_path,
+    read_qualified, reports_cover_log,
+};
+pub(crate) use report::{ReportError, failed_duration_s};
 pub(crate) use rerun::fill_rerun;
 
 use report::ReportCase;
@@ -308,6 +312,9 @@ pub(crate) struct Recognised {
     pub(crate) report: Option<ReportSpec>,
     /// Whether a `[[gate]]` entry of the gates config matched.
     pub(crate) configured: bool,
+    /// Whether the command runs what an earlier build gate built: a `dotnet
+    /// test --no-build`, or a command whose `[[gate]]` entry has `needs`.
+    pub(crate) needs_build: bool,
     /// The parsed command, for a rerun built from it.
     pub(crate) command: Command,
 }
@@ -327,6 +334,7 @@ impl Recognised {
             parallel_safe: true,
             report: None,
             configured: false,
+            needs_build: false,
             command: command.clone(),
         }
     }
@@ -564,13 +572,16 @@ pub(crate) fn recognise(command: &str, config: &GatesConfig) -> Option<Recognise
     if let Some(entry) = config.lookup(command) {
         let runner = entry.runner.as_deref();
         let adapter = runner.and_then(adapter_for);
-        let tier = entry.tier.unwrap_or(if runner.is_some() {
-            Tier::Suite
-        } else {
-            Tier::Cheap
-        });
+        let tier = entry
+            .tier
+            .unwrap_or(if runner.is_some() || !entry.runners.is_empty() {
+                Tier::Suite
+            } else {
+                Tier::Cheap
+            });
         let mut recognised = Recognised::new(runner, tier, &parsed);
         recognised.configured = true;
+        recognised.needs_build = !entry.needs.is_empty() || dotnet::skips_build(&parsed);
         recognised.scope.cwd = flag_value(&parsed.words, "--cwd").map(normal_dir);
         let shares = match (adapter, runner) {
             (Some(adapter), Some(runner)) => adapter.shares_build_lock(runner),
@@ -584,6 +595,34 @@ pub(crate) fn recognise(command: &str, config: &GatesConfig) -> Option<Recognise
         .iter()
         .find_map(|adapter| adapter.recognise(&parsed))
         .or_else(|| cheap::recognise(&parsed))
+}
+
+/// The gates of `gates` that build what `command` runs, in `gates` order: the
+/// ones its `[[gate]]` entry's `needs` names, else, for a `dotnet test
+/// --no-build`, each dotnet `build` or `msbuild` gate before it, or every one
+/// when `command` is not itself a gate. Never `command` itself.
+pub(crate) fn build_gates(command: &str, gates: &[String], config: &GatesConfig) -> Vec<String> {
+    let parsed = parse_command(command);
+    let earlier = gates
+        .iter()
+        .position(|gate| gate == command)
+        .unwrap_or(gates.len());
+    let builds: Vec<&String> = match config.lookup(command) {
+        Some(entry) if !entry.needs.is_empty() => gates
+            .iter()
+            .filter(|gate| entry.needs.contains(gate))
+            .collect(),
+        _ if dotnet::skips_build(&parsed) => gates[..earlier]
+            .iter()
+            .filter(|gate| dotnet::is_build(&parse_command(gate)))
+            .collect(),
+        _ => Vec::new(),
+    };
+    builds
+        .into_iter()
+        .filter(|gate| *gate != command)
+        .cloned()
+        .collect()
 }
 
 /// Where a command's paths resolve, both directories repo-relative and the
@@ -664,10 +703,85 @@ pub(crate) fn join_rel(dir: &str, path: &str) -> Option<String> {
 /// operator or an expansion past its `cd` prefix, or when its selection has
 /// no documented meaning.
 pub(crate) fn narrows(check: &str, gate: &str, config: &GatesConfig) -> Option<Pattern> {
+    narrows_through(check, gate, config).map(|(pattern, _)| pattern)
+}
+
+/// [`narrows`], with the inner runner whose ids the pattern is judged over
+/// when `gate` is a wrapper the gates config declares `runners` for. A
+/// wrapper narrows only a check its own runner recognises whose command one
+/// of those runners of the same id matches, as that runner's whole run
+/// narrowed by the check's selection.
+pub(crate) fn narrows_through(
+    check: &str,
+    gate: &str,
+    config: &GatesConfig,
+) -> Option<(Pattern, Option<String>)> {
     let parsed = parse_command(check);
     if !parsed.plain {
         return None;
     }
+    if let Some(entry) = config
+        .lookup(gate)
+        .filter(|entry| !entry.runners.is_empty())
+    {
+        let check_rec = recognise(check, config)?;
+        if check_rec.configured || check_rec.tier != Tier::Suite {
+            return None;
+        }
+        let runner = check_rec.runner.clone()?;
+        entry
+            .runners
+            .iter()
+            .find(|inner| inner.runner == runner && inner.matches(check))?;
+        let adapter = adapter_for(&runner)?;
+        let whole = Command {
+            words: whole_words(&check_rec),
+            ..check_rec.command.clone()
+        };
+        let whole_rec = adapter.recognise(&whole).filter(|rec| {
+            rec.selection.is_none()
+                && rec.scope.paths.is_empty()
+                && rec.runner.as_deref() == Some(&runner)
+        })?;
+        let pattern = adapter.narrows(&check_rec, &whole_rec, None)?;
+        return Some((pattern, Some(runner)));
+    }
+    narrows_direct(check, gate, config).map(|pattern| (pattern, None))
+}
+
+/// The words of `check` as a run of its whole suite: less its selection's
+/// words, taken out in order, and less each word naming one of its scope's
+/// paths.
+fn whole_words(check: &Recognised) -> Vec<String> {
+    let selection: &[String] = check.selection.as_ref().map_or(&[], |s| &s.words);
+    let mut pending = selection.iter().peekable();
+    check
+        .command
+        .words
+        .iter()
+        .filter(|word| {
+            if pending.peek() == Some(word) {
+                pending.next();
+                return false;
+            }
+            !check.scope.paths.contains(&normal_dir(word))
+        })
+        .cloned()
+        .collect()
+}
+
+/// The format a report of `runner` takes when the runner itself writes one;
+/// none for a runner no adapter owns or whose ids are read from its log.
+pub(crate) fn report_format(runner: &str) -> Option<ReportFormat> {
+    adapter_for(runner)?
+        .report(runner)
+        .map(|spec| spec.format)
+        .filter(|format| *format != ReportFormat::Console)
+}
+
+/// The pattern of a `check` with no shell operator, as a narrowed run of a
+/// `gate` that is not a wrapper.
+fn narrows_direct(check: &str, gate: &str, config: &GatesConfig) -> Option<Pattern> {
     let check_rec = recognise(check, config)?;
     let gate_rec = recognise(gate, config)?;
     if check_rec.tier != Tier::Suite || gate_rec.tier != Tier::Suite {
@@ -682,6 +796,19 @@ pub(crate) fn narrows(check: &str, gate: &str, config: &GatesConfig) -> Option<P
         .filter(|rest| rest.starts_with(' '))
         .map(|rest| parse_command(rest).words);
     adapter_for(runner)?.narrows(&check_rec, &gate_rec, extra.as_deref())
+}
+
+/// The assemblies one of which a .NET `check` must find among its covering
+/// `gate`'s reports to be proved there, when it runs one project under the
+/// gate's solution; none for any other pair.
+pub(crate) fn project_assemblies(
+    check: &str,
+    gate: &str,
+    config: &GatesConfig,
+) -> Option<Vec<String>> {
+    let check = recognise(check, config)?;
+    let gate = recognise(gate, config)?;
+    dotnet::project_under_solution(&check, &gate)
 }
 
 /// The runner's own narrow rerun template for a recognised suite, in the
@@ -723,6 +850,9 @@ pub(crate) enum Field {
     Binary,
     Package,
     File,
+    /// A .NET test's fully qualified name, read from a report's test
+    /// definitions; no display name answers it.
+    Qualified,
 }
 
 impl Field {
@@ -732,6 +862,7 @@ impl Field {
             Field::Binary => "binary",
             Field::Package => "package",
             Field::File => "file",
+            Field::Qualified => "fqn",
         }
     }
 }
@@ -776,22 +907,36 @@ impl Pattern {
     /// Whether `id` is in the set: none when the id lacks a field the pattern
     /// needs, such as a binary its log did not name.
     pub(crate) fn matches(&self, id: &TestId) -> Option<bool> {
+        self.eval(&|field, matcher| {
+            let value = match field {
+                Field::Name => Some(id.name.clone()),
+                Field::Binary => id.binary.as_deref().and_then(binary_name),
+                Field::Package => id.binary.as_deref().map(package_name),
+                Field::File | Field::Qualified => None,
+            }?;
+            Some(matcher.is_match(&value))
+        })
+    }
+
+    /// Whether the test of fully qualified name `qualified` is in the set:
+    /// none when the pattern needs any other field.
+    pub(crate) fn matches_qualified(&self, qualified: &str) -> Option<bool> {
+        self.eval(&|field, matcher| {
+            (field == Field::Qualified).then(|| matcher.is_match(qualified))
+        })
+    }
+
+    /// The pattern's answer, given each leaf's: an unknown leaf leaves the
+    /// answer unknown unless the other side settles it.
+    fn eval(&self, leaf: &dyn Fn(Field, &Matcher) -> Option<bool>) -> Option<bool> {
         match self {
-            Pattern::Leaf(field, matcher) => {
-                let value = match field {
-                    Field::Name => Some(id.name.clone()),
-                    Field::Binary => id.binary.as_deref().and_then(binary_name),
-                    Field::Package => id.binary.as_deref().map(package_name),
-                    Field::File => None,
-                }?;
-                Some(matcher.is_match(&value))
-            }
-            Pattern::And(left, right) => match (left.matches(id), right.matches(id)) {
+            Pattern::Leaf(field, matcher) => leaf(*field, matcher),
+            Pattern::And(left, right) => match (left.eval(leaf), right.eval(leaf)) {
                 (Some(false), _) | (_, Some(false)) => Some(false),
                 (Some(true), Some(true)) => Some(true),
                 _ => None,
             },
-            Pattern::Or(left, right) => match (left.matches(id), right.matches(id)) {
+            Pattern::Or(left, right) => match (left.eval(leaf), right.eval(leaf)) {
                 (Some(true), _) | (_, Some(true)) => Some(true),
                 (Some(false), Some(false)) => Some(false),
                 _ => None,
@@ -1169,6 +1314,59 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
         parse_command(command).words
     }
 
+    fn loaded(text: &str) -> GatesConfig {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".claude")).unwrap();
+        std::fs::write(dir.path().join(crate::gates_config::CONFIG), text).unwrap();
+        crate::gates_config::load(dir.path()).unwrap()
+    }
+
+    #[test]
+    fn wrapper_runners_narrow_a_check_only_through_its_own_runner() {
+        let config = loaded(
+            "[[gate]]\nmatch = '^bun run gates$'\nrunners = [\n  \
+             { runner = \"vitest\", report = \"reports/vitest.json\", match = '.' },\n  \
+             { runner = \"pytest\", report = \"reports/py.xml\", match = '^pytest ', format = \"junit\" },\n]\n",
+        );
+        let gate = "bun run gates";
+        assert_eq!(recognise(gate, &config).unwrap().tier, Tier::Suite);
+
+        let (pattern, runner) = narrows_through("npx vitest run src/cart", gate, &config).unwrap();
+        assert_eq!(runner.as_deref(), Some("vitest"));
+        assert_eq!(pattern.to_string(), r"test(/(?i)src\/cart/)");
+        assert_eq!(
+            narrows("npx vitest run src/cart", gate, &config),
+            Some(pattern)
+        );
+
+        // The vitest runner's `match` takes every command, yet a pytest check
+        // is narrowed only through the pytest runner.
+        let (_, runner) = narrows_through("pytest tests/test_a.py", gate, &config).unwrap();
+        assert_eq!(runner.as_deref(), Some("pytest"));
+
+        let vitest_only = loaded(
+            "[[gate]]\nmatch = '^bun run gates$'\nrunners = [\n  \
+             { runner = \"vitest\", report = \"reports/vitest.json\", match = '.' },\n]\n",
+        );
+        assert_eq!(
+            narrows_through("pytest tests/test_a.py", gate, &vitest_only),
+            None
+        );
+        assert_eq!(
+            narrows_through("bun run gates -- src/cart", gate, &vitest_only),
+            None
+        );
+        assert_eq!(
+            narrows_through("npx vitest run src/cart && true", gate, &vitest_only),
+            None
+        );
+
+        // A gate that is not a wrapper keeps its own path, with no runner.
+        let (_, runner) =
+            narrows_through("npx vitest run src/cart", "npx vitest run", &config).unwrap();
+        assert_eq!(runner, None);
+    }
+
     #[test]
     fn a_log_with_no_runner_reads_the_playwright_and_go_lines_as_the_shell_extractor_does() {
         let facts = parse_log(GENERIC_LOG.as_bytes(), None);
@@ -1396,6 +1594,49 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
     }
 
     #[test]
+    fn narrow_build_gates_come_from_needs_or_an_earlier_dotnet_build() {
+        let gates: Vec<String> = [
+            "dotnet build Feeds.sln",
+            "dotnet test Feeds.sln --no-build",
+            "msbuild Late.sln",
+            "bun run build",
+            "bun run test",
+        ]
+        .map(str::to_string)
+        .to_vec();
+        let none = GatesConfig::default();
+        assert_eq!(
+            build_gates("dotnet test Feeds.sln --no-build", &gates, &none),
+            ["dotnet build Feeds.sln"]
+        );
+        assert_eq!(
+            build_gates("dotnet test A.csproj --no-build --filter X", &gates, &none),
+            ["dotnet build Feeds.sln", "msbuild Late.sln"]
+        );
+        assert!(build_gates("dotnet test Feeds.sln", &gates, &none).is_empty());
+        assert!(build_gates("dotnet test Feeds.sln -- --no-build", &gates, &none).is_empty());
+        assert!(build_gates("bun run test", &gates, &none).is_empty());
+        let config = loaded(
+            "[[gate]]\nmatch = '^bun run test'\nneeds = [\"bun run build\", \"bun run gone\"]\n",
+        );
+        assert_eq!(
+            build_gates("bun run test", &gates, &config),
+            ["bun run build"]
+        );
+        assert!(recognise("bun run test", &config).unwrap().needs_build);
+        assert!(
+            recognise("dotnet test Feeds.sln --no-build", &none)
+                .unwrap()
+                .needs_build
+        );
+        assert!(
+            !recognise("dotnet test Feeds.sln", &none)
+                .unwrap()
+                .needs_build
+        );
+    }
+
+    #[test]
     fn an_unknown_command_is_not_recognised() {
         assert!(recognise("make all", &GatesConfig::default()).is_none());
     }
@@ -1550,14 +1791,11 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
         let trx = Path::new("/run/dir/a.trx");
         assert_eq!(
             fill_report_args(&spec("vstest"), trx).as_deref(),
-            Some("--results-directory '/run/dir' --logger 'trx;LogFileName=a.trx'")
+            Some("--results-directory '/run/dir' --logger 'trx;LogFilePrefix=a.trx'")
         );
         assert_eq!(
             fill_report_args(&spec("mtp"), trx).as_deref(),
-            Some(
-                "--results-directory '/run/dir' --report-xunit-trx \
-                 --report-xunit-trx-filename 'a.trx'"
-            )
+            Some("--results-directory '/run/dir' --report-xunit-trx")
         );
         let console = spec("pytest");
         assert_eq!(fill_report_args(&console, path), Some(console.args.clone()));

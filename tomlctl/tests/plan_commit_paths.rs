@@ -177,6 +177,47 @@ fn flow_lists_the_stores_notes_and_linked_review_store_less_the_work_list() {
     );
 }
 
+#[test]
+fn local_mode_commit_paths_for_flow_lists_nothing_and_names_the_mode() {
+    let (_dir, root) = sandbox();
+    let Some(()) = fixture(&root) else {
+        return;
+    };
+    cli(&root)
+        .args(["flow", "tracking", "--set", "local"])
+        .assert()
+        .success();
+    let flow = format!(".claude/flows/{TASKS_SLUG}");
+    write(&root, &format!("{flow}/plan.toml"), "schema_version = 2\n");
+    write(&root, &format!("{flow}/gate.log"), "gate output\n");
+    write(&root, ".claude/backlog.toml", "schema_version = 2\n");
+
+    let out = emit(&root, "flow");
+    assert_eq!(
+        out,
+        json!({ "paths": [], "ignored": [], "mode": "local" }),
+        "{out}"
+    );
+
+    let tracked = emit_after(&root, "tracked");
+    assert!(tracked.get("mode").is_none(), "{tracked}");
+    assert!(
+        tracked["paths"]
+            .as_array()
+            .is_some_and(|paths| paths.contains(&json!(".claude/backlog.toml"))),
+        "{tracked}"
+    );
+}
+
+/// `--for flow` once the clone's mode is set to `mode`, without `--untrack`.
+fn emit_after(root: &Path, mode: &str) -> Value {
+    cli(root)
+        .args(["flow", "tracking", "--set", mode])
+        .assert()
+        .success();
+    emit(root, "flow")
+}
+
 /// A committed tree whose milestone `M` has row 1 holding the folder entry
 /// `packages` and the file entry `src/named.rs`, with two committed files
 /// under the folder. `None` when there is no git.

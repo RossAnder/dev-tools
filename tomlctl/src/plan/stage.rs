@@ -8,6 +8,7 @@ use super::check::{self, CLASS_BRIEF_CHANGED};
 use super::schema::{PlanStore, Run};
 use super::store::{self, PlanReviewState, Unsettled};
 use crate::cli::{PlanStageArgs, ReadIntegrityArgs};
+use crate::flow::tracking::{self, Mode};
 use crate::io::{relativise, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::tasks::finding::{ERROR, Finding};
@@ -55,10 +56,9 @@ pub(super) fn standing(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Json
     let findings = check::findings(slug, integrity)?;
     let review = store::plan_review_state(store::flow_dir(&plan_path))?;
     let review_blockers = review_blockers(&review, &plan, &tasks);
-    let brief = relativise(
-        &repo_or_cwd_root()?,
-        &store::authored_dir(slug)?.join(store::BRIEF_FILE),
-    );
+    let root = repo_or_cwd_root()?;
+    let brief = relativise(&root, &store::authored_dir(slug)?.join(store::BRIEF_FILE));
+    let local = tracking::mode(&root) == Mode::Local;
 
     let open_runs = store::open_runs(&plan);
     // After approval a milestone-scoped planning run belongs to another session's
@@ -70,7 +70,7 @@ pub(super) fn standing(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Json
         .filter(|run| !(approved && is_milestone_scoped(&run.step)))
         .collect();
     let report = with_open_runs(
-        assess(&plan, &tasks, &findings, &review_blockers, &brief),
+        assess(&plan, &tasks, &findings, &review_blockers, &brief, local),
         &blocking_runs,
     );
     let open_steps: Vec<&str> = open_runs.iter().map(|run| run.step.as_str()).collect();
@@ -180,6 +180,7 @@ fn assess(
     findings: &[Finding],
     review_blockers: &[String],
     brief_rel: &str,
+    local: bool,
 ) -> Report {
     let of = |classes: &'static [&'static str]| move |f: &&Finding| classes.contains(&f.class);
 
@@ -199,6 +200,17 @@ fn assess(
         // Only the approved bytes clear a deleted brief: `plan open` writes nothing on
         // an approved plan, and `--amend` refuses `plan/brief-missing`.
         return match brief.first().map(|f| f.class) {
+            // In local mode the approval commit never held the brief, so no
+            // restore can bring it back.
+            Some("plan/brief-missing") if local => {
+                let mut blockers = summarise(&brief);
+                blockers.push(format!(
+                    "{brief_rel} is unrecoverable: the flow's files are local, so approval \
+                     commit {} never held it",
+                    approval.commit
+                ));
+                report(stage, "none", blockers)
+            }
             Some("plan/brief-missing") => report(
                 stage,
                 &format!("git restore --source {} -- {brief_rel}", approval.commit),

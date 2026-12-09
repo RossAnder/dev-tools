@@ -252,7 +252,7 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
             (outcome, gate.pre_gate),
             commands,
             unread,
-            list::gate_passed(plan, &milestone),
+            list::gate_passed(plan, &tasks, &milestone, &root)?,
         ))
     })?;
     let (outcome, trivial_only) = outcome;
@@ -383,14 +383,28 @@ impl RunDir {
         })
     }
 
-    /// Gives a recorded command its list tier and, for a failure whose log
-    /// names only repo paths new in the working tree, `base = "skip"`.
+    /// Gives a recorded command its list tier and, for a failure whose
+    /// target paths are all new in the working tree, or whose log names only
+    /// repo paths new there, `base = "skip"`.
     fn mark(&self, staged: &mut Staged, config: &GatesConfig, root: &Path) {
         let entry = self.entry(&staged.command.command);
         if let Some(entry) = entry {
             staged.command.tier = entry.tier().to_string();
         }
-        if staged.command.outcome != CommandOutcome::Fail || staged.source.is_empty() {
+        if staged.command.outcome != CommandOutcome::Fail {
+            return;
+        }
+        let targets = target_paths(&staged.command.command, config);
+        if !targets.is_empty()
+            && has_head(root)
+            && targets
+                .iter()
+                .all(|rel| rel.as_deref().is_some_and(|rel| new_at(root, rel)))
+        {
+            staged.command.base = BASE_SKIP.to_string();
+            return;
+        }
+        if staged.source.is_empty() {
             return;
         }
         let Some(bytes) = read_gate_log(Path::new(&staged.source), root) else {
@@ -420,10 +434,72 @@ impl RunDir {
             .read_ids(&entry.id, IdFile::Failed, root)
             .unwrap_or_default();
         let log = read_gate_log(&self.log(&entry.id), root).unwrap_or_default();
+        let facts = parse_log(&log, entry.runner.as_deref());
+        if !entry
+            .runner
+            .as_deref()
+            .is_some_and(runner::proves_by_qualified_name)
+        {
+            return Some(GateIds {
+                passed,
+                failed,
+                facts,
+                qualified: None,
+            });
+        }
+        let read = |path: PathBuf| -> Option<Vec<String>> {
+            read_gate_log(&path, root).map(|bytes| run_dir::parse_ids(&bytes))
+        };
+        let log = self.log(&entry.id);
+        let failed_names = read(runner::qualified_path(&run_dir::id_path(
+            &log,
+            IdFile::Failed,
+        )));
+        let qualified = read(runner::qualified_path(&run_dir::id_path(
+            &log,
+            IdFile::Passed,
+        )))
+        .map(|passed_names| QualifiedIds {
+            unnamed_failure: failed_names.is_none() && !failed.is_empty(),
+            passed: passed_names,
+            failed: failed_names.unwrap_or_default(),
+            assemblies: read(runner::assemblies_path(&log)).unwrap_or_default(),
+        });
         Some(GateIds {
             passed,
             failed,
-            facts: parse_log(&log, entry.runner.as_deref()),
+            facts,
+            qualified: Some(qualified),
+        })
+    }
+}
+
+impl RunDir {
+    /// The passed and failed ids the list runner left for the inner `runner`
+    /// of the wrapper `gate`, with the facts of the log read by that runner;
+    /// none when the gate has no entry, declares no such runner, or that
+    /// runner's report was not written. A runner proved by fully qualified
+    /// name leaves none of those names here, so proves nothing.
+    fn runner_ids(&self, gate: &str, runner: &str, root: &Path) -> Option<GateIds> {
+        let entry = self.entry(gate)?;
+        if !entry.runners.iter().any(|inner| inner.runner == runner) {
+            return None;
+        }
+        let ids = |kind| {
+            let path = run_dir::id_path(
+                &run_dir::runner_log_path(&self.dir, &entry.id, runner),
+                kind,
+            );
+            read_gate_log(&path, root).map(|bytes| run_dir::parse_ids(&bytes))
+        };
+        let passed = ids(IdFile::Passed)?;
+        let failed = ids(IdFile::Failed).unwrap_or_default();
+        let log = read_gate_log(&self.log(&entry.id), root).unwrap_or_default();
+        Some(GateIds {
+            passed,
+            failed,
+            facts: parse_log(&log, Some(runner)),
+            qualified: runner::proves_by_qualified_name(runner).then_some(None),
         })
     }
 }
@@ -432,18 +508,76 @@ struct GateIds {
     passed: Vec<String>,
     failed: Vec<String>,
     facts: LogFacts,
+    /// For a gate proved by fully qualified name, the names its run left;
+    /// `Some(None)` when it left none, which proves nothing.
+    qualified: Option<Option<QualifiedIds>>,
+}
+
+/// The fully qualified names of a .NET gate's passed and failed tests, and
+/// the assemblies its reports ran.
+struct QualifiedIds {
+    passed: Vec<String>,
+    failed: Vec<String>,
+    /// A failed test has no fully qualified name, as one only the log named.
+    unnamed_failure: bool,
+    assemblies: Vec<String>,
+}
+
+/// The repo-relative paths a recognised `command` targets: its `cd`
+/// directory, then its manifest path and scope paths resolved against the
+/// directory it runs from. None stands for a path outside the repository.
+fn target_paths(command: &str, config: &GatesConfig) -> Vec<Option<String>> {
+    let Some(recognised) = runner::recognise(command, config) else {
+        return Vec::new();
+    };
+    let scope = &recognised.scope;
+    let base = scope
+        .cd
+        .as_deref()
+        .or(scope.cwd.as_deref())
+        .and_then(|dir| runner::join_rel("", dir))
+        .unwrap_or_default();
+    scope
+        .cd
+        .iter()
+        .map(|cd| runner::join_rel("", cd))
+        .chain(
+            scope
+                .manifest_path
+                .iter()
+                .chain(&scope.paths)
+                .map(|path| runner::join_rel(&base, path)),
+        )
+        .collect()
+}
+
+/// Whether `rel` exists in the working tree at `root` but not at `HEAD`; the
+/// repository root never counts as new.
+fn new_at(root: &Path, rel: &str) -> bool {
+    !rel.is_empty() && root.join(rel).exists() && !at_head(root, rel)
+}
+
+/// Whether git resolves `HEAD` at `root`, so a path `at_head` denies is one
+/// `HEAD` lacks rather than one git could not look up.
+fn has_head(root: &Path) -> bool {
+    at_head_spec(root, "HEAD^{commit}")
 }
 
 /// Whether `HEAD` holds `rel`; false when git cannot say, as in a repository
 /// with no commit.
 fn at_head(root: &Path, rel: &str) -> bool {
+    at_head_spec(root, &format!("HEAD:{rel}"))
+}
+
+/// Whether `git cat-file -e` finds the object `spec` names.
+fn at_head_spec(root: &Path, spec: &str) -> bool {
     Command::new("git")
         .arg("-C")
         .arg(root)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_INDEX_FILE")
-        .args(["cat-file", "-e", "--end-of-options", &format!("HEAD:{rel}")])
+        .args(["cat-file", "-e", "--end-of-options", spec])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -501,11 +635,31 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
                 CommandOutcome::Pass | CommandOutcome::Flaky | CommandOutcome::Fail
             )
         });
-        let pattern = runner::narrows(&check, gate, &call.gates.config)
+        let through = runner::narrows_through(&check, gate, &call.gates.config);
+        let inner = match &through {
+            Some((_, inner)) => inner.clone(),
+            None => proof["runner"].as_str().map(str::to_string),
+        };
+        let pattern = through
+            .map(|(pattern, _)| pattern)
             .or_else(|| Pattern::parse(pattern_text));
-        let ids = finished.and_then(|_| call.run_dir.ids(gate, call.root));
+        let ids = finished.and_then(|_| match &inner {
+            Some(inner) => call.run_dir.runner_ids(gate, inner, call.root),
+            None => call.run_dir.ids(gate, call.root),
+        });
+        let project = runner::project_assemblies(&check, gate, &call.gates.config);
         let (outcome, summary, failed_ids) = match (ids, pattern) {
-            (Some(ids), Some(pattern)) => judge(&ids, &pattern, pattern_text),
+            (Some(ids), Some(pattern)) => {
+                judge(&ids, &pattern, pattern_text, gate, project.as_deref())
+            }
+            (None, Some(_)) if finished.is_some() && inner.is_some() => (
+                CommandOutcome::NotRun,
+                format!(
+                    "its covering gate `{gate}` left no fresh report of its `{}` runner",
+                    inner.as_deref().unwrap_or_default()
+                ),
+                Vec::new(),
+            ),
             _ => (
                 CommandOutcome::NotRun,
                 format!("its covering gate `{gate}` did not run"),
@@ -531,16 +685,56 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
     Ok(rows)
 }
 
-/// A proof's outcome, summary and the failed ids its pattern matches.
-fn judge(ids: &GateIds, pattern: &Pattern, text: &str) -> (CommandOutcome, String, Vec<String>) {
-    let matching = |list: &[String]| -> Vec<String> {
-        list.iter()
-            .filter(|id| pattern.matches_in(id, &ids.facts) == Some(true))
-            .cloned()
-            .collect()
+/// A proof's outcome, summary and the failed ids its pattern matches. A gate
+/// proved by fully qualified name is judged on those names alone, and leaves
+/// the proof `not_run` when its run left none, named no failed test, or, for
+/// a check of one `project` under the gate's solution, ran none of the
+/// project's assemblies.
+fn judge(
+    ids: &GateIds,
+    pattern: &Pattern,
+    text: &str,
+    gate: &str,
+    project: Option<&[String]>,
+) -> (CommandOutcome, String, Vec<String>) {
+    let unproved = |why: &str| {
+        (
+            CommandOutcome::NotRun,
+            format!("its covering gate `{gate}` {why}"),
+            Vec::new(),
+        )
     };
-    let passed = matching(&ids.passed);
-    let failed = matching(&ids.failed);
+    let (passed, failed) = match &ids.qualified {
+        None => {
+            let matching = |list: &[String]| -> Vec<String> {
+                list.iter()
+                    .filter(|id| pattern.matches_in(id, &ids.facts) == Some(true))
+                    .cloned()
+                    .collect()
+            };
+            (matching(&ids.passed), matching(&ids.failed))
+        }
+        Some(None) => return unproved("left no fully qualified test names"),
+        Some(Some(names)) => {
+            if names.unnamed_failure {
+                return unproved("failed a test its reports give no fully qualified name");
+            }
+            if let Some(project) = project
+                && !project
+                    .iter()
+                    .any(|assembly| names.assemblies.contains(assembly))
+            {
+                return unproved("ran no assembly of the check's project");
+            }
+            let matching = |list: &[String]| -> Vec<String> {
+                list.iter()
+                    .filter(|name| pattern.matches_qualified(name) == Some(true))
+                    .cloned()
+                    .collect()
+            };
+            (matching(&names.passed), matching(&names.failed))
+        }
+    };
     if !failed.is_empty() {
         let summary = format!("{} failed tests match {text}", failed.len());
         (CommandOutcome::Fail, summary, failed)
@@ -754,15 +948,16 @@ fn record_base(call: BaseCall<'_>) -> Result<()> {
         }
         for (&position, (line, base_row)) in failing.iter().zip(&base_rows) {
             let held = gate.commands[position].command.as_str();
-            let full = list::full_command(&stands_for, held);
+            let fulls = list::full_commands(&stands_for, held);
             if let BaseRow::Skip(named) = base_row
                 && named != held
-                && named != full
+                && !fulls.contains(&named.as_str())
             {
-                let either = if full == held {
+                let either = if fulls == [held] {
                     String::new()
                 } else {
-                    format!(", which stands for `{full}`")
+                    let named: Vec<String> = fulls.iter().map(|f| format!("`{f}`")).collect();
+                    format!(", which stands for {}", named.join(", "))
                 };
                 return Err(row_err(
                     *line,
@@ -773,22 +968,30 @@ fn record_base(call: BaseCall<'_>) -> Result<()> {
                 ));
             }
         }
+        let mut kept = Vec::with_capacity(failing.len());
         for (&position, (_, base_row)) in failing.iter().zip(&base_rows) {
             let command = &mut gate.commands[position];
-            let is_gate = gates.contains(list::full_command(&stands_for, command.command.as_str()));
-            apply_base(command, base_row, is_gate);
+            let is_gate = list::full_commands(&stands_for, command.command.as_str())
+                .iter()
+                .any(|full| gates.contains(full));
+            kept.push(apply_base(command, base_row, is_gate));
         }
         Ok(failing
             .iter()
-            .map(|&position| {
+            .zip(kept)
+            .map(|(&position, kept)| {
                 let c = &gate.commands[position];
-                json!({
+                let mut row = json!({
                     "command": c.command,
                     "base_checked": c.base_checked,
                     "base_failed_ids": c.base_failed_ids,
                     "base_whole_failed": c.base_whole_failed,
                     "base_failure": is_base_failure(c),
-                })
+                });
+                if let Some(summary) = kept {
+                    row["base_summary"] = JsonValue::String(summary);
+                }
+                row
             })
             .collect::<Vec<JsonValue>>())
     })?;
@@ -832,20 +1035,24 @@ fn parse_base_row(line: usize, row: &Row) -> Result<BaseRow> {
 }
 
 /// A base result that timed out, like a skip, leaves the command unchecked.
-/// A failure listing no ids stands for every id the command failed with.
-fn apply_base(command: &mut GateCommand, base_row: &BaseRow, is_gate: bool) {
+/// A base failure listing no ids where the milestone run listed some, as one
+/// whose project is absent at base, leaves it unchecked too and returns the
+/// base summary; with no ids on either side the whole command failed at base.
+fn apply_base(command: &mut GateCommand, base_row: &BaseRow, is_gate: bool) -> Option<String> {
     command.base_checked = false;
     command.base_failed_ids.clear();
     command.base_whole_failed = false;
     let BaseRow::Ran(result) = base_row else {
-        return;
+        return None;
     };
     match result.outcome {
         CommandOutcome::Timeout | CommandOutcome::NotRun => {}
         CommandOutcome::Pass | CommandOutcome::Flaky => command.base_checked = true,
         CommandOutcome::Fail if result.failed_ids.is_empty() => {
+            if !command.failed_ids.is_empty() {
+                return Some(result.summary.clone());
+            }
             command.base_checked = true;
-            command.base_failed_ids = command.failed_ids.clone();
             command.base_whole_failed = is_gate;
         }
         CommandOutcome::Fail => {
@@ -858,6 +1065,7 @@ fn apply_base(command: &mut GateCommand, base_row: &BaseRow, is_gate: bool) {
                 .collect();
         }
     }
+    None
 }
 
 /// `base_whole_failed` is written only for one of the milestone's gates.
@@ -906,13 +1114,25 @@ fn record_accept(
         })?;
         let run = &plan.gate_rounds[index];
         let stands_for = list::stands_for(plan, &tasks, run, &root)?;
-        let fulls = check_accept(run, seq, &payload, &stands_for)?;
-        let mut commands = payload.commands.clone();
-        if is_base {
-            for (command, full) in commands.iter_mut().zip(fulls) {
-                command.command = full;
-            }
-        }
+        let covers = kind == GateAcceptKind::Accept
+            && run.scope == GateScope::Narrow
+            && list::closing_run(plan, &tasks, run, &root)?.accepts();
+        let fulls = check_accept(run, seq, &payload, &stands_for, covers)?;
+        let commands = if is_base {
+            payload
+                .commands
+                .iter()
+                .zip(fulls)
+                .flat_map(|(command, fulls)| {
+                    fulls.into_iter().map(|full| AcceptedCommand {
+                        command: full,
+                        failed_ids: command.failed_ids.clone(),
+                    })
+                })
+                .collect()
+        } else {
+            payload.commands.clone()
+        };
         let record = GateAccept {
             milestone: milestone.to_string(),
             round,
@@ -1049,24 +1269,37 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
 /// Each entry against the round's latest run: a `fail` command with ids that
 /// run recorded, a base failure for `base`, and for `accept` every failing
 /// command named. A run holding a `timeout` is refused whatever the kind. An
-/// entry names a command as the run holds it or as the full command it stands
-/// for; the full command of each entry is returned, in payload order.
+/// entry names a command as the run holds it or as a full command it stands
+/// for; the full commands of each entry are returned, in payload order: the
+/// one it names, or every one the run's text stands for. An `accept` of a
+/// narrow run is taken only when it failed and `covers`, the closing-run
+/// rule's coverage of the full run before it, holds.
 fn check_accept(
     run: &GateRound,
     seq: u32,
     payload: &AcceptPayload,
-    stands_for: &BTreeMap<String, String>,
-) -> Result<Vec<String>> {
+    stands_for: &BTreeMap<String, Vec<String>>,
+    covers: bool,
+) -> Result<Vec<Vec<String>>> {
     let names = |entry: &str, recorded: &GateCommand| {
-        entry == recorded.command || entry == list::full_command(stands_for, &recorded.command)
+        entry == recorded.command
+            || list::full_commands(stands_for, &recorded.command).contains(&entry)
     };
-    let mut fulls: Vec<String> = Vec::with_capacity(payload.commands.len());
+    let mut fulls: Vec<Vec<String>> = Vec::with_capacity(payload.commands.len());
     let milestone = &run.milestone;
     let round = run.round;
     let name = format!("run {seq} of milestone {milestone} round {round}");
-    if payload.kind == GateAcceptKind::Accept && run.scope == GateScope::Narrow {
+    let failing = run
+        .commands
+        .iter()
+        .any(|c| c.outcome == CommandOutcome::Fail);
+    if payload.kind == GateAcceptKind::Accept
+        && run.scope == GateScope::Narrow
+        && !(covers && failing)
+    {
         return Err(refusal(format!(
-            "{name} is a narrow run, and only a full run's failures can be accepted: run the \
+            "{name} is a narrow run, and its failures can be accepted only when it narrows every \
+             failure of the full run before it, with no command or row added since: run the \
              full list from `plan emit gate-list --after-round {}`, record it in round {round}, \
              then accept that run",
             round.saturating_sub(1)
@@ -1095,14 +1328,22 @@ fn check_accept(
                     entry.command
                 ))
             })?;
-        let full = list::full_command(stands_for, &recorded.command).to_string();
-        if fulls.contains(&full) {
+        let all = list::full_commands(stands_for, &recorded.command);
+        let named: Vec<String> = if all.contains(&entry.command.as_str()) {
+            vec![entry.command.clone()]
+        } else {
+            all.iter().map(|full| full.to_string()).collect()
+        };
+        if let Some(again) = named
+            .iter()
+            .find(|full| fulls.iter().flatten().any(|f| f == *full))
+        {
             return Err(refusal(format!(
-                "{at}: `{}` names `{full}` again; name each command once",
+                "{at}: `{}` names `{again}` again; name each command once",
                 entry.command
             )));
         }
-        fulls.push(full);
+        fulls.push(named);
         if recorded.outcome != CommandOutcome::Fail {
             return Err(refusal(format!(
                 "{at}: `{}` is `{}` in {name}, not `fail`",
@@ -1405,6 +1646,97 @@ fn tail(bytes: &[u8]) -> &[u8] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gate::runner::{Field, Matcher};
+
+    fn owned(list: &[&str]) -> Vec<String> {
+        list.iter().map(|id| (*id).to_string()).collect()
+    }
+
+    /// A .NET gate's ids: display names that would match the pattern, and
+    /// the qualified names its run left.
+    fn dotnet_ids(qualified: Option<QualifiedIds>) -> GateIds {
+        GateIds {
+            passed: owned(&["Ns.Calc.Adds(a: 2)"]),
+            failed: owned(&["Ns.Parser.Rejects"]),
+            facts: LogFacts::default(),
+            qualified: Some(qualified),
+        }
+    }
+
+    fn names(passed: &[&str], failed: &[&str]) -> QualifiedIds {
+        QualifiedIds {
+            passed: owned(passed),
+            failed: owned(failed),
+            unnamed_failure: false,
+            assemblies: owned(&["app.tests"]),
+        }
+    }
+
+    fn fqn(regex: &str) -> Pattern {
+        Pattern::Leaf(Field::Qualified, Matcher::regex(regex).unwrap())
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_is_judged_on_qualified_names_alone() {
+        let calc = fqn("(?i)^Ns\\.Calc\\.");
+        let judged = |ids: &GateIds, project: Option<&[String]>| {
+            let (outcome, summary, failed) = judge(ids, &calc, "calc", "dotnet test", project);
+            (outcome, summary, failed)
+        };
+        let passing = dotnet_ids(Some(names(
+            &["Ns.Calc.Adds", "Ns.Calc.Subtracts"],
+            &["Ns.Parser.Rejects"],
+        )));
+        assert_eq!(judged(&passing, None).0, CommandOutcome::Pass);
+        let failing = dotnet_ids(Some(names(&["Ns.Calc.Adds"], &["Ns.Calc.Subtracts"])));
+        let (outcome, _, failed) = judged(&failing, None);
+        assert_eq!(outcome, CommandOutcome::Fail);
+        assert_eq!(
+            failed,
+            ["Ns.Calc.Subtracts"],
+            "a failed name is matched first"
+        );
+
+        let unnamed = dotnet_ids(Some(QualifiedIds {
+            unnamed_failure: true,
+            ..names(&["Ns.Calc.Adds"], &[])
+        }));
+        let (outcome, summary, _) = judged(&unnamed, None);
+        assert_eq!(
+            outcome,
+            CommandOutcome::NotRun,
+            "never a pass and never a blame"
+        );
+        assert!(summary.contains("no fully qualified name"), "{summary}");
+        let (outcome, _, _) = judged(&dotnet_ids(None), None);
+        assert_eq!(outcome, CommandOutcome::NotRun, "no names were left");
+
+        let display = GateIds {
+            qualified: None,
+            ..dotnet_ids(None)
+        };
+        assert_eq!(
+            judged(&display, None).0,
+            CommandOutcome::Fail,
+            "a display name never matches a qualified-name pattern"
+        );
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_of_a_project_under_a_solution_needs_its_assembly_reported() {
+        let calc = fqn("(?i)^Ns\\.Calc\\.");
+        let ids = dotnet_ids(Some(names(&["Ns.Calc.Adds"], &[])));
+        let ran = owned(&["other", "app.tests"]);
+        assert_eq!(
+            judge(&ids, &calc, "calc", "dotnet test App.sln", Some(&ran)).0,
+            CommandOutcome::Pass
+        );
+        let missing = owned(&["other.tests"]);
+        let (outcome, summary, _) =
+            judge(&ids, &calc, "calc", "dotnet test App.sln", Some(&missing));
+        assert_eq!(outcome, CommandOutcome::NotRun);
+        assert!(summary.contains("no assembly"), "{summary}");
+    }
 
     fn command(outcome: CommandOutcome) -> GateCommand {
         GateCommand {
@@ -1422,6 +1754,78 @@ mod tests {
             tier: String::new(),
             base: String::new(),
         }
+    }
+
+    fn narrow_run(outcome: CommandOutcome) -> GateRound {
+        GateRound {
+            milestone: "A".to_string(),
+            round: 1,
+            seq: 1,
+            at: "2026-11-06T13:00:00Z".parse().unwrap(),
+            scope: GateScope::Narrow,
+            outcome: if outcome == CommandOutcome::Pass {
+                GateOutcome::Pass
+            } else {
+                GateOutcome::Fail
+            },
+            commands: vec![command(outcome)],
+            tree: Vec::new(),
+            pre_gate: false,
+        }
+    }
+
+    fn accept_of(kind: GateAcceptKind) -> AcceptPayload {
+        AcceptPayload {
+            kind,
+            why: "it flakes".to_string(),
+            backlog: "B-1".to_string(),
+            commands: vec![AcceptedCommand {
+                command: "c".to_string(),
+                failed_ids: Vec::new(),
+            }],
+        }
+    }
+
+    #[test]
+    fn accept_narrow_run_that_covers_its_full_run_is_taken() {
+        let run = narrow_run(CommandOutcome::Fail);
+        let fulls = check_accept(
+            &run,
+            1,
+            &accept_of(GateAcceptKind::Accept),
+            &BTreeMap::new(),
+            true,
+        )
+        .expect("a covering narrow run's failures are accepted");
+        assert_eq!(fulls, [owned(&["c"])]);
+    }
+
+    #[test]
+    fn accept_narrow_run_that_does_not_cover_is_refused() {
+        let run = narrow_run(CommandOutcome::Fail);
+        let err = check_accept(
+            &run,
+            1,
+            &accept_of(GateAcceptKind::Accept),
+            &BTreeMap::new(),
+            false,
+        )
+        .unwrap_err();
+        assert!(format!("{err:#}").contains("--after-round 0"), "{err:#}");
+    }
+
+    #[test]
+    fn accept_narrow_run_that_passed_is_refused_whatever_it_covers() {
+        let run = narrow_run(CommandOutcome::Pass);
+        let err = check_accept(
+            &run,
+            1,
+            &accept_of(GateAcceptKind::Accept),
+            &BTreeMap::new(),
+            true,
+        )
+        .unwrap_err();
+        assert!(format!("{err:#}").contains("narrow run"), "{err:#}");
     }
 
     fn owed() -> Vec<String> {
@@ -1500,5 +1904,166 @@ mod tests {
         ] {
             assert!(kept.contains(line), "{line}: {kept}");
         }
+    }
+
+    #[test]
+    fn wrapper_runners_prove_each_check_from_its_own_runners_ids() {
+        let project = tempfile::tempdir().unwrap();
+        fs::create_dir_all(project.path().join(".claude")).unwrap();
+        fs::write(
+            project.path().join(crate::gates_config::CONFIG),
+            "[[gate]]\nmatch = '^bun run gates$'\nrunners = [\n  \
+             { runner = \"vitest\", report = \"r/vitest.json\", match = '.' },\n  \
+             { runner = \"pytest\", report = \"r/py.xml\", match = '^pytest ', format = \"junit\" },\n]\n",
+        )
+        .unwrap();
+        let config = crate::gates_config::load(project.path()).unwrap();
+        let gate = "bun run gates";
+
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(run_dir::LIST),
+            "[[command]]\nid = \"c1\"\ncommand = \"bun run gates\"\nrunners = [\n  \
+             { runner = \"vitest\", report = \"r/vitest.json\", format = \"vitest-json\" },\n  \
+             { runner = \"pytest\", report = \"r/py.xml\", format = \"junit\" },\n]\n",
+        )
+        .unwrap();
+        // The union names a pytest id the vitest runner's files do not.
+        fs::write(dir.path().join("c1.log"), "").unwrap();
+        fs::write(
+            dir.path().join("c1.log.passed"),
+            "src/cart.test.ts\ntests/test_a.py::test_ok\n",
+        )
+        .unwrap();
+        fs::write(dir.path().join("c1.log.ids"), "").unwrap();
+        fs::write(
+            dir.path().join("c1.vitest.log.passed"),
+            "src/cart.test.ts\n",
+        )
+        .unwrap();
+        fs::write(dir.path().join("c1.vitest.log.ids"), "").unwrap();
+        let run = RunDir {
+            dir: dir.path().to_path_buf(),
+            entries: run_dir::read_list(dir.path()).unwrap().entries,
+        };
+        let root = project.path();
+
+        let (pattern, inner) = runner::narrows_through("npx vitest run src/cart", gate, &config)
+            .expect("a vitest check narrows through the wrapper");
+        assert_eq!(inner.as_deref(), Some("vitest"));
+        let ids = run.runner_ids(gate, "vitest", root).expect("vitest ids");
+        assert_eq!(
+            judge(&ids, &pattern, "src/cart", gate, None).0,
+            CommandOutcome::Pass
+        );
+
+        let (_, inner) = runner::narrows_through("pytest tests/test_a.py", gate, &config)
+            .expect("a pytest check narrows through the wrapper");
+        assert_eq!(inner.as_deref(), Some("pytest"));
+        assert!(
+            run.runner_ids(gate, "pytest", root).is_none(),
+            "a runner whose report was not written proves nothing, union or not"
+        );
+        assert!(run.runner_ids(gate, "jest", root).is_none());
+    }
+
+    fn failed_with(ids: &[&str], summary: &str) -> GateCommand {
+        GateCommand {
+            failed_ids: owned(ids),
+            summary: summary.to_string(),
+            ..command(CommandOutcome::Fail)
+        }
+    }
+
+    #[test]
+    fn base_no_ids_where_the_run_had_ids_leaves_the_command_unchecked() {
+        let mut ran = failed_with(&["a::b"], "");
+        let base = BaseRow::Ran(failed_with(&[], "error: project not found"));
+
+        let kept = apply_base(&mut ran, &base, true);
+
+        assert_eq!(kept.as_deref(), Some("error: project not found"));
+        assert!(!ran.base_checked);
+        assert!(ran.base_failed_ids.is_empty());
+        assert!(!ran.base_whole_failed);
+        assert!(!is_base_failure(&ran));
+    }
+
+    #[test]
+    fn base_no_ids_where_the_run_had_none_is_a_whole_failure() {
+        let mut ran = failed_with(&[], "");
+        let base = BaseRow::Ran(failed_with(&[], "error: could not compile"));
+
+        assert_eq!(apply_base(&mut ran, &base, true), None);
+        assert!(ran.base_checked);
+        assert!(ran.base_whole_failed);
+        assert!(is_base_failure(&ran));
+    }
+
+    /// The base mark `mark` gives the failing command `text` with no log.
+    fn marked(root: &Path, text: &str) -> String {
+        let run = RunDir {
+            dir: root.to_path_buf(),
+            entries: Vec::new(),
+        };
+        let mut staged = Staged {
+            command: GateCommand {
+                command: text.to_string(),
+                ..command(CommandOutcome::Fail)
+            },
+            source: String::new(),
+        };
+        run.mark(&mut staged, &GatesConfig::default(), root);
+        staged.command.base
+    }
+
+    #[test]
+    fn base_new_target_paths_decide_the_base_skip() {
+        use crate::test_support::{git, git_available};
+        if !git_available() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        git(root, &["init", "-q"]);
+        fs::create_dir_all(root.join("old")).unwrap();
+        fs::write(root.join("old/Cargo.toml"), "[package]\n").unwrap();
+        git(root, &["add", "-A"]);
+        git(
+            root,
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-q",
+                "-m",
+                "fixture",
+            ],
+        );
+        fs::create_dir_all(root.join("new")).unwrap();
+        fs::write(root.join("new/Cargo.toml"), "[package]\n").unwrap();
+
+        assert_eq!(
+            marked(root, "cargo nextest run --manifest-path new/Cargo.toml"),
+            BASE_SKIP
+        );
+        assert_eq!(
+            marked(
+                root,
+                "cd new && cargo nextest run --manifest-path ../old/Cargo.toml"
+            ),
+            "",
+            "one target is at HEAD"
+        );
+        assert_eq!(marked(root, "cargo nextest run"), "", "no target path");
+        assert_eq!(
+            marked(root, "cargo nextest run --manifest-path gone/Cargo.toml"),
+            "",
+            "a target absent from the tree is not new"
+        );
     }
 }

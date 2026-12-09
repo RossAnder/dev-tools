@@ -18,6 +18,7 @@ mod store;
 mod add;
 mod anchor;
 mod apply;
+mod bounds;
 mod catalogue_cmd;
 mod cells;
 mod cover;

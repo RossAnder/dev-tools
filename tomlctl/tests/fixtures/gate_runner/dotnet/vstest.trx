@@ -23,8 +23,29 @@
     <UnitTestResult executionId="e6" testId="t6" testName="Ns.Parser.Later" computerName="ci" duration="00:00:00" outcome="NotExecuted" testListId="l1" />
   </Results>
   <TestDefinitions>
-    <UnitTest name="Ns.Calc.Adds(a: 1)" id="t1">
-      <TestMethod codeBase="App.Tests.dll" className="Ns.Calc" name="Adds" />
+    <UnitTest name="Ns.Calc.Adds(a: 1)" storage="/src/tests/app.tests/bin/debug/net8.0/app.tests.dll" id="t1">
+      <Execution id="e1" />
+      <TestMethod codeBase="/src/tests/App.Tests/bin/Debug/net8.0/App.Tests.dll" className="Ns.Calc" name="Adds" />
+    </UnitTest>
+    <UnitTest name="Ns.Calc.Adds(a: 2)" storage="/src/tests/app.tests/bin/debug/net8.0/app.tests.dll" id="t2">
+      <Execution id="e2" />
+      <TestMethod codeBase="/src/tests/App.Tests/bin/Debug/net8.0/App.Tests.dll" className="Ns.Calc" name="Adds" />
+    </UnitTest>
+    <UnitTest name="Ns.Calc.Subtracts" storage="/src/tests/app.tests/bin/debug/net8.0/app.tests.dll" id="t3">
+      <Execution id="e3" />
+      <TestMethod codeBase="/src/tests/App.Tests/bin/Debug/net8.0/App.Tests.dll" className="Ns.Calc" name="Subtracts" />
+    </UnitTest>
+    <UnitTest name="Ns.Parser.Rejects" storage="/src/tests/app.tests/bin/debug/net8.0/app.tests.dll" id="t4">
+      <Execution id="e4" />
+      <TestMethod codeBase="/src/tests/App.Tests/bin/Debug/net8.0/App.Tests.dll" className="Ns.Parser" name="Rejects" />
+    </UnitTest>
+    <UnitTest name="Ns.Parser.Accepts" storage="/src/tests/app.tests/bin/debug/net8.0/app.tests.dll" id="t5">
+      <Execution id="e5" />
+      <TestMethod codeBase="/src/tests/App.Tests/bin/Debug/net8.0/App.Tests.dll" className="Ns.Parser" name="Accepts" />
+    </UnitTest>
+    <UnitTest name="Ns.Parser.Later" storage="/src/tests/app.tests/bin/debug/net8.0/app.tests.dll" id="t6">
+      <Execution id="e6" />
+      <TestMethod codeBase="/src/tests/App.Tests/bin/Debug/net8.0/App.Tests.dll" className="Ns.Parser" name="Later" />
     </UnitTest>
   </TestDefinitions>
   <ResultSummary outcome="Failed">

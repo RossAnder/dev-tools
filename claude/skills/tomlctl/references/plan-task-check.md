@@ -23,7 +23,7 @@ tomlctl plan task-check --slug <slug> --task <id> --lock-wait-s <seconds> --budg
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--task` | id | The task whose checks run. An id no row carries is `kind=not_found`. | required |
-| `--list` | — | Print `{task, checks}`, each check's `id`, `kind`, `accept`, `command`, `build_lock` and any `fix`, and run nothing. | off |
+| `--list` | — | Print `{task, checks}`, each check's `id`, `kind`, `accept`, `command`, `build_lock`, any `fix`, and `deferred_to_gate: true` on a check the call would leave to the gate, and run nothing. | off |
 | `--lock-wait-s` | integer | Seconds a check may wait for the build lock before it is `not_run` with reason `lock`. | `240` |
 | `--budget-s` | integer | Seconds from the call's start past which no check runs; one still running is stopped and recorded `not_run` with reason `budget`. | `570` |
 | `--shell` | path | The shell every check runs under. | as `gate run-list` finds it |
@@ -56,19 +56,31 @@ The gates config is the one the milestone's gate list reads, so a task of a mile
 
 A task with no check of any kind exits `0` with an empty list.
 
+An accept check whose entry sets [`expected_s`](tasks-store.md#accept-expected) above `--budget-s` is
+not run: it is recorded `deferred_to_gate`, with no `id` since it gets no script, and the gate's
+[pending tier](plan-engine.md#pending-task-checks) runs it first with a timeout of at least twice its
+`expected_s`.
+
 ## Outcomes and exit
 
 Each check's outcome is the list runner's (`pass`, `fixed`, `flaky`, `fail`, `timeout`, `not_run`),
-save that a `fail` is `noise` when its log names repo paths, none of them among the task's files once
+or `deferred_to_gate` for a check left to the gate as [The list](#the-list) says, save that a `fail`
+is `noise` when its log names repo paths, none of them among the task's files once
 each is resolved against the check's scope (its `cd` or `--cwd` directory, or the workspace root of
 its `--manifest-path`), and it shows no failed test id.
 
-Standard output is one compact object: `task`, `counts` with one key per outcome and `noise`,
+Standard output is one compact object: `task`, `counts` with one key per outcome, `noise` and
+`deferred_to_gate`,
 `stopped_after_tier`, `commands` holding each check that did not pass outright (`id`, `kind`,
 `accept`, `outcome`, `reason` when not run, `summary`, at most 10 `failed_ids`, `paths`, `tail`), and
-`run_dir`. The call exits `0` when every check is `pass`, `fixed`, `flaky`, `noise`, or `not_run` with
-reason `lock` or `budget`, and `1` otherwise. A check left `not_run` is picked up by the gate's tier
+`run_dir`. The call exits `0` when every check is `pass`, `fixed`, `flaky`, `noise`,
+`deferred_to_gate`, or `not_run` with reason `lock` or `budget`, and `1` otherwise. A check left `not_run` is picked up by the gate's tier
 before the long run.
+
+When the task's list is empty the object also carries `message`, saying no check ran and that a
+gate's `files` form, with its `paths`, is declared in [`.claude/gates.toml`](gates-config.md); the
+call still exits `0`, and `task-result.json` records the outcome `no_checks`. `plan check` warns
+`plan/gate-no-files-form` on a cheap milestone gate with no `files` form, before approval.
 
 ## `task-result.json`
 

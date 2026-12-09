@@ -94,6 +94,9 @@ pub(crate) struct Milestone {
     pub(crate) elaboration: String,
     pub(crate) defer_reason: String,
     pub(crate) gate_probes: Vec<GateProbe>,
+    /// Whether the gate stands passed, by tomlctl's `gate_passed`: false from a
+    /// snapshot that predates the key.
+    pub(crate) gate_passed: bool,
 }
 
 /// `verdict` is `""` until the probe is recorded.
@@ -326,11 +329,16 @@ impl GateRound {
 }
 
 /// Where a milestone's gate stands after `rounds`, read from its latest run by
-/// round then seq, as tomlctl's `gate_passed` reads it. A narrow run never
-/// passes the gate, so a passing one reads `full rerun due`.
-pub(crate) fn gate_standing<'s>(rounds: impl IntoIterator<Item = &'s GateRound>) -> &'s str {
+/// round then seq. `passed` is the snapshot's `gate_passed`, tomlctl's one
+/// reading of the closing-run rule: a run it lets stand reads `pass`, and a
+/// passing narrow run it does not reads `full rerun due`.
+pub(crate) fn gate_standing<'s>(
+    rounds: impl IntoIterator<Item = &'s GateRound>,
+    passed: bool,
+) -> &'s str {
     match rounds.into_iter().max_by_key(|r| (r.round, r.seq)) {
         None => "not gated",
+        Some(_) if passed => "pass",
         Some(r) if r.is_narrow() && r.outcome == "pass" => "full rerun due",
         Some(r) => r.outcome.as_str(),
     }
@@ -623,7 +631,7 @@ mod tests {
     }
 
     #[test]
-    fn a_passing_narrow_run_never_passes_the_gate() {
+    fn a_passing_narrow_run_passes_the_gate_only_when_tomlctl_says_it_stands() {
         let run = |round, outcome: &str, scope: &str| GateRound {
             milestone: "A".into(),
             round,
@@ -633,11 +641,21 @@ mod tests {
             ..GateRound::default()
         };
         let mut rounds = vec![run(0, "fail", ""), run(1, "pass", "narrow")];
-        assert_eq!(gate_standing(&rounds), "full rerun due");
+        assert_eq!(gate_standing(&rounds, false), "full rerun due");
+        assert_eq!(gate_standing(&rounds, true), "pass");
         rounds.push(run(1, "pass", "full"));
         rounds[2].seq = 2;
-        assert_eq!(gate_standing(&rounds), "pass");
-        assert_eq!(gate_standing(&[]), "not gated");
+        assert_eq!(gate_standing(&rounds, true), "pass");
+        assert_eq!(gate_standing(&[], false), "not gated");
+    }
+
+    #[test]
+    fn a_milestone_without_gate_passed_reads_as_not_passed() {
+        let milestone: Milestone = serde_json::from_str(r#"{"id":"A"}"#).expect("parses");
+        assert!(!milestone.gate_passed);
+        let milestone: Milestone =
+            serde_json::from_str(r#"{"id":"A","gate_passed":true}"#).expect("parses");
+        assert!(milestone.gate_passed);
     }
 
     #[test]

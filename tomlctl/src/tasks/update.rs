@@ -240,7 +240,15 @@ fn run(
     {
         return Ok(outcomes);
     }
-    store::mutate(path, integrity, f)
+    let outcomes = store::mutate(path, integrity, f)?;
+    if store::is_v2_flow(path)
+        && outcomes
+            .iter()
+            .any(|outcome| outcome.changed.contains(&"status"))
+    {
+        crate::plan::progress::refresh_for_store(path);
+    }
+    Ok(outcomes)
 }
 
 /// One `--ndjson` row: the ids it patches and the values it sets on each of them.
@@ -2682,6 +2690,7 @@ mod tests {
             covered_by: String::new(),
             states: Vec::new(),
             effect: String::new(),
+            expected_s: None,
             probe: None,
         }
     }

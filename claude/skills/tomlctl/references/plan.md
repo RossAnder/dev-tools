@@ -453,7 +453,9 @@ Each precondition is a `kind=validation` refusal, and nothing is written until a
   `docs/flows/<slug>/brief.md`, and for everything under `docs/flows/<slug>/design/`, ignored and
   untracked files included, since the stamp names a commit that must hold the plan. An untracked,
   modified or ignored design file is refused like the others. `notes/` is not part of the check, and
-  a flow with no `design/` passes.
+  a flow with no `design/` passes. In a clone whose tracking mode is `local` (see `flow tracking`)
+  an ignored file does not count, since those files are never committed there, and the stamp names
+  the code base the plan was approved against; a modified or untracked one is still refused.
 
 The writes then land in this order, with no transaction across them. The stamp goes last, so a failure
 partway leaves a plan with no new approval, which a re-run can still approve.
@@ -532,6 +534,7 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 | `plan/milestone-no-gate` | warning | A milestone, or a checkpoint with no `[[milestones]]` row, has no non-blank gate. |
 | `plan/gate-stops-early` | warning | A gate of a milestone that is not deferred is a suite the runner module recognises as stopping at its first failure as written, such as `cargo test` without `--no-fail-fast`, so it hides every later failure behind that one. `detail` names the argument that makes it run to the end. `ids` names the milestone's rows. |
 | `plan/gate-unrecognised` | warning | A non-blank gate of a milestone that is not deferred is no test runner or tool the runner module recognises, and no `[[gate]]` entry of the working tree's [`.claude/gates.toml`](gates-config.md) names it. A gate listed in `external_gates` is not reported. Declare a wrapped command, or a tool the module does not know, in that file. A malformed config reads as empty, and `detail` names why. `ids` names the milestone's rows. |
+| `plan/gate-no-files-form` | warning | A gate of a milestone that is not deferred is one the runner module, or its `[[gate]]` entry's `tier`, tiers `cheap` (a format, lint or type-check tool), and no `[[gate]]` entry of the working tree's [`.claude/gates.toml`](gates-config.md) gives it a `files` form, so [`plan task-check`](plan-task-check.md) cannot run it over a task's files and a worker's slip waits for the gate. Declare its `files` form, with `paths`, in that file. A malformed config reads as empty, and `detail` names why. `ids` names the milestone's rows. |
 | `plan/proof-unreadable` | warning | An `accept` entry with `run_by = "covered"`, in a milestone that is not deferred, whose `covered_by` is a suite gate of that milestone and whose `check` is not that gate's own command, is one the runner module cannot read as a selection of the gate's tests, so the gate trusts it unproved. A check holding a shell operator never reads. Add a `[[gate]]` entry for its runner to `.claude/gates.toml`, or make the check gate-owned. `ids` names the row. |
 | `plan/base-link-tracked` | warning | A `base_links` path of a milestone that is not deferred has files `git ls-files` shows tracked under it, so a base tree's checkout already holds it and the link can never be made; store it in `base_overlays` instead. Outside a git work tree nothing is reported. `ids` names the milestone's rows. |
 | `plan/ui-accept-structural` | warning | A pending row, in a milestone that declares `ui_states` and is not deferred, has no `look` entry and every `accept` entry is `writes_build = false`, so its behaviour is accepted on reads alone. A row whose files match none of the capture config's `paths` is exempt when the project declares `paths`. |

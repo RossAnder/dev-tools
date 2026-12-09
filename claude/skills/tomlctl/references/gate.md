@@ -82,7 +82,7 @@ Runs a whole gate in one call: every command of a run directory, in tier order, 
 `gate run` uses, with no agent stepping through the list.
 
 ```bash
-tomlctl gate run-list --run-dir <dir> [--shell <path>] [--cwd <dir>] [--lock-wait-s <seconds>] [--budget-s <seconds>]
+tomlctl gate run-list --run-dir <dir> [--shell <path>] [--cwd <dir>] [--lock-wait-s <seconds>] [--budget-s <seconds>] [--resume <dir>]
 ```
 
 | Flag | Value | Meaning | Default |
@@ -92,6 +92,7 @@ tomlctl gate run-list --run-dir <dir> [--shell <path>] [--cwd <dir>] [--lock-wai
 | `--cwd` | path | The working directory every script runs in, such as the base tree of a base rerun. A relative path is taken from the repo root. | the caller's |
 | `--lock-wait-s` | integer | Seconds a command may wait for the build lock; past it the command is `not_run` with reason `lock`. | no bound |
 | `--budget-s` | integer | Seconds from the call's start past which no command runs: one not yet started is `not_run` with reason `budget`, and one still running is ended, reaped and recorded the same way. | no bound |
+| `--resume` | path | A stopped or timed-out run's directory, whose passes on the same tree are credited rather than run (**Resume** below). A relative path is taken from the repo root. It must hold `list.toml` and a readable `result.json`, and must not be `--run-dir`. | none |
 
 It executes only `<dir>/<id>.sh`, `<dir>/<id>.fix.sh` and the `<dir>/<id>.rerun.sh` it writes itself,
 and reads no flow store. `list.toml` holds an optional `transient` array of regexes and one
@@ -106,10 +107,12 @@ and reads no flow store. `list.toml` holds an optional `transient` array of rege
 | `tier` | `task`, `cheap`, `suite` or `cleanup`. | `suite` |
 | `timeout_s` | Seconds before the command is ended. | `900` |
 | `rerun` | The narrow rerun template, with the placeholders `gate rerun` fills. | none |
+| `rerun_max_s` | The longest the narrow rerun may take, in seconds: the budget its failed cases' report time is held to and the cap on its timeout. A positive integer. | `300` |
 | `locks` | Lock files a timed-out command's tools may leave, each removed when its holder is dead, as `gate reap --lock` does. | `[]` |
 | `build_lock` | Take the repository's build lock for the command's whole run. | `false` |
 | `fix` | The command's fix form; its presence lets `<id>.fix.sh` run. | none |
 | `skip` | A base list's placeholder: nothing runs. | `false` |
+| `expected_s` | Whole seconds the command is expected to take, shown in `progress.json`. | none |
 | `[command.report]` | `path`, relative to `<dir>` unless absolute, and `format` (`junit`, `trx`, `vitest-json` or `console`): the report the script writes, whose ids replace the log's. | none |
 
 **Order.** Commands run in list order. Inside a tier every command runs. Once a command fails or
@@ -131,7 +134,14 @@ then goes, each step at most once:
    `<id>.first.log` and the script runs again; its result stands.
 2. **Narrow rerun.** When the entry has a `rerun` and the run failed 1 to 10 ids, none holding a
    `'`, the filled command is written to `<id>.rerun.sh` and run with its log in `<id>.rerun.log`.
-   An exit 0 with a passed test counted makes the outcome `flaky`.
+   An exit 0 with a passed test counted makes the outcome `flaky`. When the entry has a non-console
+   report whose failed cases give durations summing past `rerun_max_s`, the rerun is skipped and
+   recorded with `skipped = "long"` and that sum, rounded up, as `estimate_s`; otherwise it runs
+   with a timeout of the lesser of `timeout_s` and `rerun_max_s`. Each distinct filled text runs
+   at most once per run directory: a later entry whose filled command is identical to one an
+   earlier entry ran writes no `<id>.rerun.sh`, gets a copy of that rerun's log as its own
+   `<id>.rerun.log`, and is judged on that rerun's exit and ids, its `rerun` row reading as the
+   earlier one's while its `total_s` adds nothing for it.
 3. **Fix.** When the entry has a `fix` and it still fails, `<id>.fix.sh` runs with its log in
    `<id>.fix.log`, the failed log moves to `<id>.unfixed.log` and the script runs again. A pass makes
    the outcome `fixed`, with `paths` naming the files the fix changed, as git's modified and
@@ -148,12 +158,58 @@ entry with a non-console report, from that report mapped by the entry's runner. 
 block for `flaky`, `fail` and `timeout`, a `skip: <command>` line in a skipped entry's place, and one
 last `not_run:` line naming every other command not run; a cleanup entry writes nothing. So a base
 list's blocks answer the round's failing commands one for one. `result.json` holds every command
-with its real outcome, `reason`, `exit`, `duration_s`, `summary`, every `failed_id`, `paths`,
-`tail`, `retried`, `rerun` and `log`.
+with its real outcome, `reason`, `exit`, `duration_s` (its last full run), `total_s` (every launch
+of it: the run, a retry, the rerun, a fix and the run after it), `summary`, every `failed_id`,
+`paths`, `tail`, `retried`, `rerun`, `log`, `tree` and `credited_from` (`null` unless **Resume**
+credited it), and at its top a `state`: `running`, `done`, or
+`stopped` when a stop ended the run. `tree` is the sha256 of `HEAD` and of every modified or
+untracked file's content as git lists them where the scripts run, taken once the command's outcome
+is final, after any fix; the run directory and every root of the flow-store exclude block
+(`flow tracking`) are left out whatever the tracking mode, so a store write between two runs keeps
+it while a code change does not. It is `null` for a command not run and where git cannot say.
+`rerun`, `null` when none was due, holds `command`, `exit` (`null` when skipped), `summary`,
+`duration_s`, `estimate_s` when the report gave the failed cases a duration, and `skipped` only
+for a skipped rerun.
+
+**Written as it goes.** Before the first command, `result.json` and `blocks.txt` are written with
+every command `not_run`, reason `stopped` (`skip` for a placeholder), and `state` `running`; each
+is replaced whole, by an atomic rename, as each command ends. A runner killed at any point leaves
+files recording each command that ended and the rest `not_run` `stopped`, with `state` still
+`running`; on Windows, where a killed runner runs no handler, they are the only record.
+
+**Resume.** With `--resume <prior>`, a command is credited, not run, when the prior `result.json`
+holds a row with the same `command`, whose prior `list.toml` entry has the same `runner` and `fix`,
+whose outcome is `pass`, `fixed` or `flaky`, and whose `tree` equals the tree the scripts now run
+on, taken once before the first command. Both run directories are left out of that digest and of
+every digest the resumed run takes. A tree that changed, or one git cannot say, credits nothing; a
+`skip` or `cleanup` entry is never credited, and each prior row credits at most one command. A
+credited command copies the prior `<id>.log`, `<id>.log.ids` and `<id>.log.passed` under its own
+id, keeps the prior row's outcome, `duration_s`, `summary`, ids and `tree`, adds `credited_from`,
+the prior directory with `/`, and spends none of the budget. It counts as a pass in its tier. Every
+other command runs as above. The stopped run itself is left as it was.
+
+**Progress.** `<dir>/progress.json` is replaced on every transition (a command's start, a phase
+change, its end) and every 5 seconds while a command runs or waits for the build lock. It is a
+best-effort feed: a failed write never fails the run.
+
+| Key | Meaning |
+|---|---|
+| `schema` | `1`. |
+| `kind` | `gate-run-list`. |
+| `state` | `running`, `done` or `stopped`, as in `result.json`. |
+| `pid` | The runner's process id. The run is live while that process is and `updated_at` is under 15 seconds old. |
+| `updated_at`, `started_at` | RFC 3339 UTC: this write, and the run's start. |
+| `run_dir` | The run directory, with `/`. |
+| `elapsed_s` | Seconds since `started_at`. |
+| `budget_s` | `--budget-s`, or `null`. |
+| `total`, `finished` | The number of commands, and of those that have ended. |
+| `counts` | One count per outcome, plus `pending` for the commands not yet ended, the running one included. |
+| `current` | The running command, or `null`: `id`, `command`, `tier`, `phase` (`lock`, `run`, `retry`, `rerun` or `fix`), `started_at`, `elapsed_s`, `timeout_s`, `expected_s`, `overrun` (`elapsed_s` past 1.5 × `expected_s`) and `log`, the log the phase writes. |
+| `commands` | One per command, in list order: `id`, `tier`, `state` (`pending`, `running` or its outcome), `duration_s` once ended, `expected_s` and `credited_from`, the prior run directory a resumed run credited it from, or `null`. |
 
 It prints one object. `commands` holds each command whose outcome is not `pass`, with at most 10
-`failed_ids` and a `tail` of at most 20 lines for a `fail` or `timeout`; no passing command's log is
-printed. Outcomes are `pass`, `fixed`, `flaky`, `fail`, `timeout` and `not_run`, and `fixed` and
+`failed_ids` and a `tail` of at most 20 lines for a `fail` or `timeout`, and `credited_from` when a
+resume credited it; no passing command's log is printed. Outcomes are `pass`, `fixed`, `flaky`, `fail`, `timeout` and `not_run`, and `fixed` and
 `flaky` count as passes.
 
 ```json
@@ -170,8 +226,8 @@ Exit 0 when every command other than a cleanup entry passed, counting `fixed`, `
 placeholder, and 1 otherwise, after the report. A `list.toml` that does not parse, a key of the wrong
 type, an id named twice and a transient pattern that does not compile are refused before anything
 runs. On POSIX, a `SIGTERM`, `SIGINT` or `SIGHUP` ends the running command, records the rest
-`not_run` with reason `stopped` and writes the files; a killed runner leaves its command to
-`gate reap`. On Windows, closing the runner ends its command through the job.
+`not_run` with reason `stopped` and writes the files with `state` `stopped`; a killed runner leaves
+its command to `gate reap`. On Windows, closing the runner ends its command through the job.
 
 ## `gate reap`
 

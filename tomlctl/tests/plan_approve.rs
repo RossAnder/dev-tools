@@ -577,6 +577,42 @@ fn an_ignored_plan_store_reads_as_uncommitted() {
 }
 
 #[test]
+fn local_mode_approve_passes_with_the_plans_own_files_ignored() {
+    let flow = Flow::staged(BINDING, TASKS, BRIEF.as_bytes());
+    flow.tomlctl(&["flow", "tracking", "--set", "local"])
+        .assert()
+        .success();
+    fs::write(flow.root.join("README"), "code\n").expect("README");
+    flow.git(&["add", "."]);
+    flow.commit_index();
+    let ignored = flow.git(&[
+        "status",
+        "--porcelain",
+        "--ignored",
+        "--",
+        ".claude/flows/plan-approve/plan.toml",
+    ]);
+    assert!(ignored.starts_with("!!"), "{ignored}");
+
+    let out = flow.approve(&skip_args());
+    assert_eq!(out["commit"], flow.head(), "{out}");
+}
+
+#[test]
+fn local_mode_approve_still_refuses_an_uncommitted_tracked_plan_file() {
+    let flow = Flow::clean();
+    flow.tomlctl(&["flow", "tracking", "--set", "local"])
+        .assert()
+        .success();
+    flow.write_authored("brief.md", format!("{BRIEF}\nA late thought.\n").as_bytes());
+    let (message, _) = flow.refused(&skip_args());
+    assert!(
+        message.contains("docs/flows/plan-approve/brief.md"),
+        "{message}"
+    );
+}
+
+#[test]
 fn the_review_vocabulary_and_reason_rules_are_validation_refusals() {
     let flow = Flow::clean();
 

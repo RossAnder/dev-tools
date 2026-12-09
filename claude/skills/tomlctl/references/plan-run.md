@@ -113,21 +113,39 @@ A store holding any of these keys, or a `not_run` row, is stamped `9`.
 
 ### Narrow runs
 
-A fix round gates the narrow list [`plan emit gate-list --narrow`](plan-engine.md#narrow-lists) prints,
-and the full list runs once, after the last narrow round passes. When round `<n>` fails, the fix rows
-minted from it carry the reason `gate <milestone> round <n+1>: `; once they are `done`, the list is
-`plan emit gate-list --narrow <n>` and the run is recorded with `--round <n+1> --narrow`. When that run
-passes, the full list is `plan emit gate-list --after-round <n>`, recorded in the same round without
-`--narrow`, as its next `seq`. A failed narrow or full run opens round `<n+2>` the same way.
+A fix round gates the narrow list [`plan emit gate-list --narrow`](plan-engine.md#narrow-lists) prints.
+When round `<n>` fails, the fix rows minted from it carry the reason `gate <milestone> round <n+1>: `;
+once they are `done`, the list is `plan emit gate-list --narrow <n>` and the run is recorded with
+`--round <n+1> --narrow`. When that run passes and the closing-run rule below does not let it stand, the
+full list is `plan emit gate-list --after-round <n>`, recorded in the same round without `--narrow`, as
+its next `seq`. A failed narrow or full run opens round `<n+2>` the same way.
 
 A narrow record without `--rerun` must carry a row for exactly the commands of the narrow list of round
 `<round> - 1`; a missing or an extra command is refused with `kind=validation`, naming each. `--narrow`
 with `--round 0` is refused, since round 0 is the milestone's first full run.
 
-The milestone's gate stands passed only when its latest run, by `round` then `seq`, is a full run whose
-`outcome` is `pass`, so a passing narrow run never passes it. A full record's completeness check reads the
-whitespace carry from the previous round's latest full run, round 1 reading round 0's. A store holding a
-narrow run is stamped `8`.
+The milestone's gate stands passed, as `gate_passed` prints and `plan next` reads it, when its latest run,
+by `round` then `seq`, is a full run that passed or failed only on base failures a `base` acceptance
+waives, a narrow run the closing-run rule lets stand, or a run of a round an `accept` settled. A full
+record's completeness check reads the whitespace carry from the previous round's latest full run, round 1
+reading round 0's. A store holding a narrow run is stamped `8`.
+
+**The closing run.** Let R be the narrow run and F the milestone's latest full run before it. R stands as
+the passed gate, and no closing full run is owed, when all of these hold:
+
+- **(a) Order.** R's round is F's plus one, and F is the latest run of its round.
+- **(b) Outcome.** R passed, or its only failures are base failures a `base` acceptance waives.
+- **(c) Coverage.** F holds no `not_run` command, and R ran a command standing for each command F
+  failed or timed out, matched through the narrow list's `narrows`.
+- **(d) No new commands.** Every command the milestone's gate list names now was among F's commands.
+- **(e) No new rows.** Every row of the milestone added after F is one of F's fix rows, and none was
+  added after R.
+- **(f) Not the last milestone.** Another milestone, not upstream of this one and neither `done` nor
+  `empty` in [`plan emit schedule`](plan-engine.md#plan-emit), deferred ones counted, follows it. The
+  flow's last milestone always runs the closing full run.
+
+`close = "full"` at the top level of [`.claude/gates.toml`](gates-config.md) keeps the closing full run
+owed whatever the rule says.
 
 ### Base reruns
 
@@ -163,10 +181,10 @@ With `--accept`, the call records no run. It upserts one `[[gate_accept]]` (keys
 
 Each `commands` entry is checked against the round's latest run:
 
-- For `accept` and `extra-round`, `command` must be a command of that run whose `outcome` is `fail`, and `failed_ids` a subset of its `failed_ids`. An `accept` must name every failing command of the run; an `extra-round` need not.
+- For `accept` and `extra-round`, `command` must be a command of that run whose `outcome` is `fail`, and `failed_ids` a subset of its `failed_ids`. An `accept` must name every failing command of the run; an `extra-round` need not. An `accept` of a narrow run is taken only when the run failed and conditions (a), (c), (d) and (e) of [the closing run](#narrow-runs) hold for it.
 - For `base`, `command` must be a base or partial base failure of that run (see [Base reruns](#base-reruns)), and `failed_ids` a non-empty subset of its `base_failed_ids`; the command may be named alone, with no ids, only when its `base_whole_failed` is true. A `base` record need not name every failing command.
 
-Refused with `kind=validation`, writing nothing: a malformed payload or an unknown key, naming the field; a round with no recorded run; an `accept` while the round's latest run is narrow, naming the `--after-round` list to run in full first; a run holding a `timeout` command, which the drain reruns with a larger budget first; and any entry the checks above reject, naming the entry, the command and the stray id.
+Refused with `kind=validation`, writing nothing: a malformed payload or an unknown key, naming the field; a round with no recorded run; an `accept` while the round's latest run is narrow and passed or fails that rule, naming the `--after-round` list to run in full first; a run holding a `timeout` command, which the drain reruns with a larger budget first; and any entry the checks above reject, naming the entry, the command and the stray id.
 
 Prints `{"ok":true,"milestone":"A","round":2,"kind":"accept"}`.
 
@@ -204,7 +222,7 @@ tomlctl plan run report --slug <slug> --milestone <id> --why <text> [--ndjson <p
 
 - `audit`: one `audit` entry per command `agents audit` reports from each `--transcripts` directory, with the default patterns and the milestone's gate list as its gates, a worker's own narrowed run kept so it is recorded as allowed, each tool call once however many transcript lines copy it, text `<agent>: <command> — allowed` or `— breach`, the command whole, `ref` `<agent>:<hex>` where `<hex>` is the first 8 lowercase hex digits of the SHA-256 of the command with its whitespace runs collapsed to one space, `task` `0`, and `needs_person` `false` when allowed. A heredoc's body is dropped unless a shell reads it. The command is then split at `&&`, `||`, `;` and line breaks; each part, whitespace collapsed, drops its leading `VAR=value` assignments and a `timeout [options] <duration>` wrapper, and a part that is only `cd <dir>` is dropped. Only a part that matches one of `agents audit`'s default patterns or holds a gate command is judged; the command is allowed when every judged part is. A judged part is allowed when it extends a worker check (`cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, `cargo clippy` or `bun run type-check`, equal to it or with more arguments), is a worker's own run as [`agents audit`](agents.md#agents-audit) reads one (a `tomlctl plan task-check` call, or a test run narrowed to named tests on any stack the runner module knows, a wrapped command declared in `.claude/gates.toml` included; a malformed gates config refuses the report with `kind=validation`), or is one of the parts of an accept check of a row of the milestone that is no gate command, the check's last part free to take more arguments. A part that runs a gate command verbatim, followed by nothing but a pipe or redirection, is allowed only as a worker check. Anything else is a breach. With `audit` and no directory, given or recorded, the one entry is `run <run_id> not audited: no transcript directory was kept`, naming the latest `implement:<milestone>` run.
 - `handovers`: one `handover` entry per undone handover, as `plan view --digest` lists them under `open_items.undone_handovers`, `task` its `source_task`, text `<id> from task <n> (<reason>): <action> — when: <when>; done when: <done_when>`.
-- `ignored`: one `reconcile` entry per path `plan emit commit-paths` lists as `ignored`, for `--for work` then `--for flow`, `path` the path, text `<path> is ignored by <source>:<line>:<pattern>`. When the repository's `.claude/settings.json` holds `"tomlctl": {"flowStoresTracked": true}` (written with `tomlctl json set`; the key `tomlctl.flowStoresTracked`), the project tracks its flow stores in git and `ignored` builds no entries; a missing file or key, or `false`, keeps them.
+- `ignored`: one `reconcile` entry per path `plan emit commit-paths` lists as `ignored`, for `--for work` then `--for flow`, `path` the path, text `<path> is ignored by <source>:<line>:<pattern>`. What it builds follows the clone's tracking mode, as `flow tracking` reads it: `tracked` (the git config `tomlctl.flowStores = tracked`, or the legacy `"tomlctl": {"flowStoresTracked": true}` in `.claude/settings.json`) builds no entries; `local` builds none for a path under a root the local exclude block names, such as `.claude/flows/` or `docs/flows/`, and keeps the rest, such as an ignored work file; unset keeps them all.
 
 An `--ndjson` row overrides a built entry: an `audit` row naming a `ref` every built `audit` entry carrying that ref, and a `ref` no built entry carries refuses the batch before any write, naming the line; an `audit` row with no `ref` the one whose text matches its own once each drops its trailing `— allowed` or `— breach`, so a judged narrower gate run can be settled as allowed; any other row the one of the same `kind` and the same `text`. An overriding row takes the built entry's place and keeps its `ref`; a `ref` row with no `text` keeps the entry's `<agent>: <command>` and takes `— allowed` when its `needs_person` is `false`, `— breach` otherwise. The other rows come first, in their order, then the built entries. For example, `{"kind":"audit","ref":"agent-a1:3f9c0b12","needs_person":false}` settles that one command as allowed.
 

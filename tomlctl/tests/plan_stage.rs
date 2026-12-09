@@ -1204,6 +1204,40 @@ fn a_brief_deleted_since_approval_names_restoring_it_from_the_approved_commit() 
 }
 
 #[test]
+fn local_mode_stage_reports_a_deleted_brief_as_unrecoverable() {
+    if !git_available() {
+        return;
+    }
+    let plan = format!("{PLAN}{}", approval());
+    let flow = Flow::seeded(TASKS, &plan, None, None);
+    let git = |args: &[&str]| {
+        let out = git_command(&flow.root)
+            .args(args)
+            .output()
+            .expect("git runs");
+        assert!(
+            out.status.success(),
+            "git {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    git(&["init", "-q", "."]);
+    git(&["config", "tomlctl.flowStores", "local"]);
+
+    let report = flow.stage();
+    assert_eq!(report["stage"], "approved", "{report}");
+    assert_eq!(report["next"], "none", "{report}");
+    let blockers = report["blockers"].to_string();
+    assert!(!blockers.contains("git restore"), "{report}");
+    assert!(blockers.contains("plan/brief-missing (1): "), "{report}");
+    assert!(
+        blockers.contains("docs/flows/plan-stage/brief.md is unrecoverable"),
+        "{report}"
+    );
+}
+
+#[test]
 fn an_open_run_outranks_a_changed_brief_and_both_block() {
     let plan = format!(
         "{PLAN}{}\n[[run]]\nstep = \"build\"\nstarted = 2026-11-05T13:00:00Z\nfinished = \"\"\n",

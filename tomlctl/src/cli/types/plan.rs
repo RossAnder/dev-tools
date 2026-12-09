@@ -75,6 +75,14 @@ pub(crate) enum PlanOp {
     /// inside it reached, or the stage and next verb of an unapproved plan.
     Next(PlanNextArgs),
 
+    /// Print the running milestone's progress feed, computed fresh, and
+    /// rewrite `.implement-v2-runs/<slug>/progress.json` with it.
+    Progress(PlanProgressArgs),
+
+    /// Request, clear or read the drain request a running milestone's workers
+    /// read as their last act.
+    Drain(PlanDrainArgs),
+
     /// The approval screen's data, one object with an array per item.
     Gate(PlanGateArgs),
 
@@ -1027,6 +1035,34 @@ pub(crate) struct PlanNextArgs {
     pub(crate) target: PlanTarget,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanProgressArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanDrainArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "request",
+        conflicts_with = "clear",
+        help = "Write the drain request, so each worker returns `drain: true` and the milestone Workflow starts nothing new"
+    )]
+    pub(crate) request: bool,
+    #[arg(long = "clear", help = "Remove the drain request")]
+    pub(crate) clear: bool,
+    #[arg(
+        long = "by",
+        value_name = "WHO",
+        help = "Who asked for the drain, with `--request` [default: orchestrator]"
+    )]
+    pub(crate) by: Option<String>,
 }
 
 #[derive(Args)]

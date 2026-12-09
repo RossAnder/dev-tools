@@ -337,7 +337,7 @@ downstream flow-command templates can feature-gate at boot without parsing
 
 ```json
 {
-  "version": "0.30.0",
+  "version": "0.31.0",
   "features": ["count_distinct", "raw", "lines", "infer_prefix",
                "dedupe_by", "dedup_id_auto", "find_duplicates_across",
                "fingerprint", "capabilities", "error_format_json",
@@ -424,7 +424,8 @@ downstream flow-command templates can feature-gate at boot without parsing
                "tasks_show_ref", "capabilities_require", "gate_metadata", "gate_narrow", "gate_reap", "gate_base", "review_apply_digest_refresh", "review_converted_from", "review_apply_picks", "plan_request_writes", "report_tracked_stores", "plan_emit_commit_notes", "plan_next",
                "gates_config", "gate_runner", "gate_extract", "gate_run_list",
                "gate_base_overlay", "plan_gate_proofs", "plan_task_check",
-               "plan_view_latest_holder", "plan_request_declared_configs"],
+               "plan_view_latest_holder", "plan_request_declared_configs",
+               "flow_tracking", "commit_paths_stage", "audit_ref", "drift_stale_stamps", "milestone_before", "gate_resume", "gate_progress", "transient_scope", "rerun_budget", "dotnet_proofs", "wrapper_runners", "narrow_owned", "closing_run", "task_expected_s", "plan_progress", "plan_drain", "review_flow_bounds"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
@@ -697,3 +698,20 @@ Feature meanings:
 | `plan_task_check` | `plan task-check` runs one task's own checks through the list runner and records what passed |
 | `plan_view_latest_holder` | the worker view shows a task's spec in full through a shared file only when that task is the file's latest earlier holder |
 | `plan_request_declared_configs` | a `plan request` writes item may target a declared project config, such as `.claude/gates.toml`, though a `.sha256` sidecar sits beside it |
+| `flow_tracking` | a project can keep every flow and tomlctl file out of git, chosen once through the flow tracking setting |
+| `commit_paths_stage` | `plan commit-paths` can stage the paths it lists |
+| `audit_ref` | `agents audit` takes a git ref to audit against |
+| `drift_stale_stamps` | `plan drift` reports commit stamps that no longer match the history |
+| `milestone_before` | a milestone can be inserted before another in a running plan |
+| `gate_resume` | `gate run-list` keeps the credit for what passed in a stopped or timed-out run and resumes from it |
+| `gate_progress` | a running gate publishes its progress in a machine-readable feed |
+| `transient_scope` | a transient retry fires only for the scope a transient pattern declares |
+| `rerun_budget` | a failed command's reruns are bounded by a budget, so a long failed test is not rerun to the same failure |
+| `dotnet_proofs` | dotnet VSTest and MTP reports prove accept checks and flag flaky tests |
+| `wrapper_runners` | a wrapper command that runs several runners is read as each of them |
+| `narrow_owned` | a narrow list follows the milestone's current gates and attributes ownership of its ids |
+| `closing_run` | a passing narrow fix round that covered every failed command closes the milestone |
+| `task_expected_s` | a task carries the expected seconds its check takes |
+| `plan_progress` | a running milestone publishes its progress in a machine-readable feed |
+| `plan_drain` | a running milestone can be asked to drain without killing tasks mid-edit |
+| `review_flow_bounds` | a review run can be bounded by a flow's range |

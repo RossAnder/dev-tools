@@ -438,7 +438,7 @@ pub(crate) fn rows(
             .gate_rounds
             .iter()
             .filter(|r| r.milestone == milestone.id);
-        let last = gate_standing(rounds.clone());
+        let last = gate_standing(rounds.clone(), milestone.gate_passed);
         let fix_rounds: BTreeSet<u32> = rounds.map(|r| r.round).filter(|&r| r > 0).collect();
         push(
             Section::Milestones,

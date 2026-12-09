@@ -245,15 +245,19 @@ Escalations are the questions a wave's agents raised past their slices, kept on 
 
 `record` stores a batch on the cells named, each `open`, and prints `{ok, recorded: [{id, cell, n, wave, text, status}], skipped}`. A row whose (cell, text) is already stored is skipped, so a replay writes nothing. The batch is all or nothing: a row with an unknown key, a blank or non-string `cell` or `text`, or a cell not in the run refuses the whole call with every reason, and so does an empty batch or an unknown run.
 
+`--index` takes the wave's Workflow index JSON as written, the result the `review-v2-pipeline` Workflow returns, and records its top-level `escalations` array of `{cell, text}` objects, so no glue reshapes it into NDJSON. An index with an empty array records nothing and succeeds; one whose `run` names another run, one without the array, and an entry that is not an object or fails the row rules are refused, entries numbered from 1.
+
 ```bash
 tomlctl review escalation record --slug <slug> --run U1 --ndjson <run-dir>/payloads/escalations.ndjson
+tomlctl review escalation record --slug <slug> --run U1 --index <run-dir>/payloads/index-w1.json
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--slug` / `--scope` | name | The store. | required, one of |
 | `--run` | run id | The run whose cells the escalations belong to. | required |
-| `--ndjson` | `-` \| path | One `{cell, text}` object per line. | required |
+| `--ndjson` | `-` \| path | One `{cell, text}` object per line. Conflicts with `--index`. | required, or `--index` |
+| `--index` | `-` \| path | The wave's Workflow index JSON as written; its `escalations` array is recorded. Conflicts with `--ndjson`. | required, or `--ndjson` |
 
 ### `tomlctl review escalation fix`
 

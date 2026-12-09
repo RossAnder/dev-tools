@@ -9,6 +9,7 @@
 //! Each case comes back as raw fields; an adapter turns them into its runner's
 //! test id.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -25,7 +26,7 @@ pub(crate) enum Outcome {
 }
 
 /// One test case of a report, its fields as the report gives them.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct ReportCase {
     /// The case's source file, from the case or its nearest suite that names
     /// one; none in TRX.
@@ -36,6 +37,28 @@ pub(crate) struct ReportCase {
     pub(crate) classname: Option<String>,
     pub(crate) name: String,
     pub(crate) outcome: Outcome,
+    /// Seconds the case took: JUnit's `time`, TRX's `duration`, vitest's
+    /// `duration` in milliseconds; none when the report gives none it reads.
+    pub(crate) duration_s: Option<f64>,
+    /// TRX's fully qualified name, the `className` and `name` of the
+    /// `TestMethod` whose `UnitTest` id is the result's `testId`, joined by
+    /// `.`; none in the other formats or when the report defines no such test.
+    pub(crate) qualified: Option<String>,
+    /// TRX's assembly the test ran from: its `UnitTest`'s `storage`, else its
+    /// `TestMethod`'s `codeBase`.
+    pub(crate) storage: Option<String>,
+}
+
+/// The summed duration of the failed cases of the report at `path` that give
+/// one, a lower bound when some do not; none when the report cannot be read
+/// or no failed case gives a duration.
+pub(crate) fn failed_duration_s(path: &Path, format: ReportFormat) -> Option<f64> {
+    let cases = read_report(path, format).ok()?;
+    cases
+        .iter()
+        .filter(|case| case.outcome == Outcome::Failed)
+        .filter_map(|case| case.duration_s)
+        .reduce(|sum, duration| sum + duration)
 }
 
 /// Where in a report reading stopped.
@@ -72,8 +95,11 @@ impl std::error::Error for ReportError {}
 const CONSOLE: &str = "a console report is no file: its ids are the lines the runner prints \
                        to its log, which parse_log reads";
 
-/// The cases of the report at `path`, read as `format`. A console report is
-/// refused without reading `path`.
+/// The cases of the report at `path`, read as `format`. A directory is read as
+/// every file of the format's extension directly inside it, their cases in
+/// file-name order, since a solution writes one report per project; one that
+/// holds none, or any file that cannot be read, is an error. A console report
+/// is refused without reading `path`.
 pub(crate) fn read_report(
     path: &Path,
     format: ReportFormat,
@@ -85,6 +111,52 @@ pub(crate) fn read_report(
             reason: CONSOLE.to_string(),
         });
     }
+    if path.is_dir() {
+        return read_report_dir(path, format);
+    }
+    read_report_file(path, format)
+}
+
+/// The extension a file of `format` takes in a report directory.
+fn extension(format: ReportFormat) -> &'static str {
+    match format {
+        ReportFormat::Junit => "xml",
+        ReportFormat::Trx => "trx",
+        ReportFormat::VitestJson | ReportFormat::Console => "json",
+    }
+}
+
+fn read_report_dir(dir: &Path, format: ReportFormat) -> Result<Vec<ReportCase>, ReportError> {
+    let refused = |reason: String| ReportError {
+        path: dir.to_path_buf(),
+        location: Location::File,
+        reason,
+    };
+    let wanted = extension(format);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map_err(|error| refused(format!("cannot read the report directory: {error}")))?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|file| {
+            file.is_file()
+                && file
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case(wanted))
+        })
+        .collect();
+    if files.is_empty() {
+        return Err(refused(format!(
+            "the report directory holds no `.{wanted}` file"
+        )));
+    }
+    files.sort();
+    let mut cases = Vec::new();
+    for file in &files {
+        cases.extend(read_report_file(file, format)?);
+    }
+    Ok(cases)
+}
+
+fn read_report_file(path: &Path, format: ReportFormat) -> Result<Vec<ReportCase>, ReportError> {
     let bytes = std::fs::read(path).map_err(|error| ReportError {
         path: path.to_path_buf(),
         location: Location::File,
@@ -420,10 +492,74 @@ fn junit_case(element: &Element, stack: &[Frame]) -> Result<ReportCase, Failure>
         classname: element.attr("classname").map(str::to_string),
         name: name.to_string(),
         outcome: Outcome::Passed,
+        duration_s: element.attr("time").and_then(seconds),
+        qualified: None,
+        storage: None,
     })
 }
 
+/// A non-negative, finite number of seconds.
+fn seconds(text: &str) -> Option<f64> {
+    text.trim()
+        .parse::<f64>()
+        .ok()
+        .filter(|s| s.is_finite() && *s >= 0.0)
+}
+
+/// A TRX `duration`, a .NET time span `[d.]hh:mm:ss[.fffffff]`, in seconds.
+fn time_span(text: &str) -> Option<f64> {
+    let mut parts = text.trim().split(':');
+    let (hours, minutes, secs) = (parts.next()?, parts.next()?, parts.next()?);
+    if parts.next().is_some() {
+        return None;
+    }
+    let (days, hours) = match hours.split_once('.') {
+        Some((days, hours)) => (days.parse::<u64>().ok()?, hours),
+        None => (0, hours),
+    };
+    let hours = hours.parse::<u64>().ok()?;
+    let minutes = minutes.parse::<u64>().ok()?;
+    let whole = (days * 24 + hours) * 3600 + minutes * 60;
+    Some(whole as f64 + seconds(secs)?)
+}
+
+/// The qualified name and assembly of each `UnitTest` id a TRX report
+/// defines. VSTest writes the definitions after the results, so they are read
+/// first.
+fn trx_definitions(events: &[Event]) -> BTreeMap<String, (Option<String>, Option<String>)> {
+    let mut definitions = BTreeMap::new();
+    let mut current: Option<(String, Option<String>)> = None;
+    for event in events {
+        let Event::Start(element) = event else {
+            continue;
+        };
+        match element.name.as_str() {
+            "UnitTest" => {
+                current = element
+                    .attr("id")
+                    .map(|id| (id.to_string(), element.attr("storage").map(str::to_string)));
+            }
+            "TestMethod" => {
+                let Some((id, storage)) = current.take() else {
+                    continue;
+                };
+                let qualified = match (element.attr("className"), element.attr("name")) {
+                    (Some(class), Some(name)) if !class.is_empty() && !name.is_empty() => {
+                        Some(format!("{class}.{name}"))
+                    }
+                    _ => None,
+                };
+                let storage = storage.or_else(|| element.attr("codeBase").map(str::to_string));
+                definitions.insert(id, (qualified, storage));
+            }
+            _ => {}
+        }
+    }
+    definitions
+}
+
 fn trx(events: &[Event]) -> Result<Vec<ReportCase>, Failure> {
+    let definitions = trx_definitions(events);
     let mut cases = Vec::new();
     for (index, event) in events.iter().enumerate() {
         let Event::Start(element) = event else {
@@ -458,12 +594,20 @@ fn trx(events: &[Event]) -> Result<Vec<ReportCase>, Failure> {
                 ));
             }
         };
+        let (qualified, storage) = element
+            .attr("testId")
+            .and_then(|id| definitions.get(id))
+            .cloned()
+            .unwrap_or_default();
         cases.push(ReportCase {
             file: None,
             suites: Vec::new(),
             classname: None,
             name: name.to_string(),
             outcome,
+            duration_s: element.attr("duration").and_then(time_span),
+            qualified,
+            storage,
         });
     }
     Ok(cases)
@@ -523,6 +667,13 @@ fn vitest(bytes: &[u8]) -> Result<Vec<ReportCase>, Failure> {
                 classname: None,
                 name: name.to_string(),
                 outcome,
+                duration_s: result
+                    .get("duration")
+                    .and_then(Value::as_f64)
+                    .filter(|ms| ms.is_finite() && *ms >= 0.0)
+                    .map(|ms| ms / 1000.0),
+                qualified: None,
+                storage: None,
             });
         }
     }
@@ -552,8 +703,62 @@ mod tests {
             .join(name)
     }
 
+    /// The fixture's cases with their durations and TRX definitions dropped,
+    /// which `each_format_gives_each_case_its_duration` and
+    /// `a_trx_result_is_joined_to_its_definition_by_test_id` check on their own.
     fn read(name: &str, format: ReportFormat) -> Vec<ReportCase> {
-        read_report(&fixture(name), format).expect("the fixture reads")
+        read_report(&fixture(name), format)
+            .expect("the fixture reads")
+            .into_iter()
+            .map(|case| ReportCase {
+                duration_s: None,
+                qualified: None,
+                storage: None,
+                ..case
+            })
+            .collect()
+    }
+
+    fn durations(name: &str, format: ReportFormat) -> Vec<Option<f64>> {
+        read_report(&fixture(name), format)
+            .expect("the fixture reads")
+            .into_iter()
+            .map(|case| case.duration_s)
+            .collect()
+    }
+
+    #[test]
+    fn each_format_gives_each_case_its_duration() {
+        assert_eq!(
+            durations("junit-bun-nested.xml", ReportFormat::Junit),
+            [
+                Some(0.001),
+                Some(0.002),
+                Some(0.0),
+                Some(0.001),
+                Some(0.001)
+            ]
+        );
+        assert_eq!(
+            durations("tests.trx", ReportFormat::Trx),
+            [Some(0.001), Some(0.002), Some(0.0)]
+        );
+        let vitest = durations("vitest.json", ReportFormat::VitestJson);
+        assert_eq!(vitest[..2], [Some(0.002), Some(0.003)]);
+        assert_eq!(time_span("1.02:03:04.5"), Some(93_784.5));
+        assert_eq!(time_span("00:01:30"), Some(90.0));
+        assert_eq!(time_span("90"), None);
+        assert_eq!(seconds("-1"), None);
+    }
+
+    #[test]
+    fn the_failed_duration_sums_the_failed_cases_alone() {
+        let sum = failed_duration_s(&fixture("junit-bun-nested.xml"), ReportFormat::Junit);
+        assert_eq!(sum, Some(0.002));
+        let sum = failed_duration_s(&fixture("tests.trx"), ReportFormat::Trx);
+        assert_eq!(sum, Some(0.002));
+        let missing = fixture("no-such-report.xml");
+        assert_eq!(failed_duration_s(&missing, ReportFormat::Junit), None);
     }
 
     fn case(
@@ -569,7 +774,44 @@ mod tests {
             classname: classname.map(str::to_string),
             name: name.to_string(),
             outcome,
+            duration_s: None,
+            qualified: None,
+            storage: None,
         }
+    }
+
+    #[test]
+    fn a_trx_result_is_joined_to_its_definition_by_test_id() {
+        let text = br#"<TestRun><Results>
+            <UnitTestResult testId="t2" testName="Ns.C.M(x: 1)" outcome="Passed"/>
+            <UnitTestResult testId="t9" testName="Ns.C.Gone" outcome="Failed"/>
+            <UnitTestResult testName="Ns.C.NoId" outcome="Passed"/>
+          </Results><TestDefinitions>
+            <UnitTest id="t1" storage="c:\b\one.dll"><TestMethod className="Ns.B" name="N"/></UnitTest>
+            <UnitTest id="t2" storage="c:\b\app.tests.dll">
+              <Execution id="e"/><TestMethod codeBase="ignored.dll" className="Ns.C" name="M"/>
+            </UnitTest>
+            <UnitTest id="t3"><TestMethod codeBase="/b/Code.dll" className="Ns.D" name="K"/></UnitTest>
+          </TestDefinitions></TestRun>"#;
+        let joined: Vec<(Option<String>, Option<String>)> = parse_report(text, ReportFormat::Trx)
+            .unwrap()
+            .into_iter()
+            .map(|case| (case.qualified, case.storage))
+            .collect();
+        assert_eq!(
+            joined,
+            [
+                (Some("Ns.C.M".into()), Some(r"c:\b\app.tests.dll".into())),
+                (None, None),
+                (None, None),
+            ]
+        );
+        let definitions = trx_definitions(&xml_events(text).unwrap());
+        assert_eq!(
+            definitions.get("t3"),
+            Some(&(Some("Ns.D.K".into()), Some("/b/Code.dll".into()))),
+            "the codeBase stands in for a missing storage"
+        );
     }
 
     fn refused(bytes: &[u8], format: ReportFormat) -> Failure {

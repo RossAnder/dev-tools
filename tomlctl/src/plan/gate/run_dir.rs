@@ -11,10 +11,13 @@ use anyhow::{Context, Result};
 use serde_json::Value as JsonValue;
 
 use crate::errors::{ErrorKind, tagged_err};
+pub(in crate::plan) use crate::gate::run_dir::ListHeader;
 pub(in crate::plan) use crate::gate::run_dir::{CLEANUP_TIER as TIER_CLEANUP, DEFAULT_TIMEOUT_S};
-use crate::gate::run_dir::{List, ListEntry, Report, write_list};
-use crate::gate::runner::{Recognised, ReportFormat, fill_report_args, recognise, with_run_all};
-use crate::gates_config::GatesConfig;
+use crate::gate::run_dir::{InnerReport, List, ListEntry, Report, write_list};
+use crate::gate::runner::{
+    Recognised, ReportFormat, fill_report_args, recognise, report_format, with_run_all,
+};
+use crate::gates_config::{GatesConfig, InnerRunner};
 
 fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
@@ -35,7 +38,15 @@ pub(in crate::plan) struct RunEntry {
     pub(in crate::plan) fix: Option<String>,
     /// A base list's placeholder: written to `list.toml`, given no script.
     pub(in crate::plan) skip: bool,
+    /// The seconds the command is expected to run, written to `list.toml`.
+    pub(in crate::plan) expected_s: Option<u64>,
+    /// An accept entry's own `expected_s`: the written timeout is never less
+    /// than [`TIMEOUT_PER_EXPECTED`] times it.
+    pub(in crate::plan) declared_s: Option<u64>,
 }
+
+/// How many times an accept check's declared duration its timeout allows.
+pub(in crate::plan) const TIMEOUT_PER_EXPECTED: u64 = 2;
 
 impl RunEntry {
     /// An entry of a printed gate list, with the runner facts it carries.
@@ -57,7 +68,18 @@ impl RunEntry {
             build_lock: entry["build_lock"].as_bool().unwrap_or(false),
             fix: text("fix"),
             skip: false,
+            expected_s: entry["expected_s"].as_u64(),
+            declared_s: entry["expected_s"].as_u64(),
         }
+    }
+
+    /// The timeout `list.toml` gives the entry, `default` when it sets none,
+    /// raised to fit its declared duration.
+    fn timeout(&self, default: u64) -> u64 {
+        let fit = self
+            .declared_s
+            .map_or(0, |declared| declared.saturating_mul(TIMEOUT_PER_EXPECTED));
+        self.timeout_s.unwrap_or(default).max(fit)
     }
 }
 
@@ -139,9 +161,24 @@ pub(in crate::plan) fn write(
     transient: &[String],
     timeout_s: u64,
 ) -> Result<Vec<String>> {
+    write_headed(dir, None, entries, config, transient, timeout_s)
+}
+
+/// [`write`], with `header` naming the milestone gate run the list belongs
+/// to at the top of `list.toml`.
+pub(in crate::plan) fn write_headed(
+    dir: &Path,
+    header: Option<ListHeader>,
+    entries: &[RunEntry],
+    config: &GatesConfig,
+    transient: &[String],
+    timeout_s: u64,
+) -> Result<Vec<String>> {
     let mut list = List {
         transient: transient.to_vec(),
+        transient_defaults: config.transient_defaults,
         entries: Vec::with_capacity(entries.len()),
+        header,
     };
     for (index, entry) in entries.iter().enumerate() {
         let id = format!("c{}", index + 1);
@@ -150,24 +187,60 @@ pub(in crate::plan) fn write(
             .runner
             .clone()
             .or_else(|| recognised.as_ref().and_then(|rec| rec.runner.clone()));
+        let gate = config.lookup(&entry.command);
         let mut written = ListEntry {
             id: id.clone(),
             command: entry.command.clone(),
             source: entry.source.clone(),
             runner,
             tier: entry.tier.clone(),
-            timeout_s: entry.timeout_s.unwrap_or(timeout_s),
+            timeout_s: entry.timeout(timeout_s),
             rerun: entry.rerun.clone(),
             locks: entry.locks.clone(),
             build_lock: entry.build_lock,
             fix: None,
             skip: entry.skip,
             report: None,
+            expected_s: entry.expected_s,
+            transient: gate
+                .map(|g| g.transient_patterns.clone())
+                .unwrap_or_default(),
+            retry: gate.map_or(0, |g| g.retry),
+            rerun_max_s: gate.and_then(|g| g.rerun_max_s),
+            runners: Vec::new(),
         };
         if !entry.skip {
-            let report_path = dir.join(format!("{id}.report"));
-            let script = script(&entry.command, recognised.as_ref(), config, &report_path);
+            written.runners = gate
+                .into_iter()
+                .flat_map(|g| &g.runners)
+                .filter_map(inner_report)
+                .collect();
+        }
+        if !entry.skip {
+            // A TRX report is a directory, `{report_dir}` filling as the
+            // directory and `{report_name}` as the id, since a solution writes
+            // one report per project; any other is the one file `{report}`.
+            let trx = recognised
+                .as_ref()
+                .and_then(|rec| rec.report.as_ref())
+                .is_some_and(|spec| spec.format == ReportFormat::Trx);
+            let (report_path, filled_path) = if trx {
+                let reports = dir.join(format!("{id}.reports"));
+                let named = reports.join(&id);
+                (reports, named)
+            } else {
+                let report = dir.join(format!("{id}.report"));
+                (report.clone(), report)
+            };
+            let script = script(&entry.command, recognised.as_ref(), config, &filled_path);
             write_script(dir, &format!("{id}.sh"), &script.text)?;
+            if trx
+                && script.report.is_some()
+                && let (Some(rerun), Some(recognised)) = (&written.rerun, recognised.as_ref())
+                && !recognised.configured
+            {
+                written.rerun = Some(rerun_with_report(rerun, recognised, &filled_path));
+            }
             written.report = script.report.map(|format| Report {
                 path: report_path,
                 format,
@@ -181,6 +254,17 @@ pub(in crate::plan) fn write(
     }
     write_list(dir, &list)?;
     Ok(list.entries.into_iter().map(|entry| entry.id).collect())
+}
+
+/// The report a wrapper's inner runner leaves, in its declared format or else
+/// the runner's own; none for a runner with neither, whose ids stay in the
+/// wrapper's log.
+fn inner_report(inner: &InnerRunner) -> Option<InnerReport> {
+    Some(InnerReport {
+        runner: inner.runner.clone(),
+        report: inner.report.clone(),
+        format: inner.format.or_else(|| report_format(&inner.runner))?,
+    })
 }
 
 fn write_script(dir: &Path, name: &str, text: &str) -> Result<()> {
@@ -258,6 +342,21 @@ fn script(
     }
 }
 
+/// `rerun` writing the same report as its command, so the rerun's passed ids
+/// are read from it; unchanged when it names a results directory of its own
+/// or the arguments cannot be filled.
+fn rerun_with_report(rerun: &str, recognised: &Recognised, report_path: &Path) -> String {
+    if rerun.contains("--results-directory") {
+        return rerun.to_string();
+    }
+    recognised
+        .report
+        .as_ref()
+        .and_then(|spec| fill_report_args(spec, report_path))
+        .and_then(|args| insert_args(rerun, recognised, args))
+        .unwrap_or_else(|| rerun.to_string())
+}
+
 /// `text` with `args` inserted where [`with_run_all`] inserts a runner's
 /// run-everything arguments: before any ` -- `, else at the end of the words.
 fn insert_args(text: &str, recognised: &Recognised, args: String) -> Option<String> {
@@ -273,6 +372,46 @@ fn insert_args(text: &str, recognised: &Recognised, args: String) -> Option<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wrapper_runners_reach_the_list_in_their_own_or_the_runners_format() {
+        let project = tempfile::tempdir().unwrap();
+        fs::create_dir_all(project.path().join(".claude")).unwrap();
+        fs::write(
+            project.path().join(crate::gates_config::CONFIG),
+            "[[gate]]\nmatch = '^bun run gates$'\nrunners = [\n  \
+             { runner = \"vitest\", report = \"r/v.json\", match = 'vitest' },\n  \
+             { runner = \"bun\", report = \"r/*.xml\", match = '^bun test', format = \"junit\" },\n  \
+             { runner = \"pytest\", report = \"r/py.xml\", match = '^pytest' },\n]\n",
+        )
+        .unwrap();
+        let config = crate::gates_config::load(project.path()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let entries = [RunEntry {
+            command: "bun run gates".into(),
+            source: "gate".into(),
+            ..RunEntry::default()
+        }];
+
+        write(dir.path(), &entries, &config, &[], 30).unwrap();
+
+        let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
+        let runners: Vec<(&str, &str, ReportFormat)> = list.entries[0]
+            .runners
+            .iter()
+            .map(|inner| (inner.runner.as_str(), inner.report.as_str(), inner.format))
+            .collect();
+        // pytest's ids come from its log, so with no format it has no report.
+        assert_eq!(
+            runners,
+            [
+                ("vitest", "r/v.json", ReportFormat::VitestJson),
+                ("bun", "r/*.xml", ReportFormat::Junit),
+            ]
+        );
+        assert_eq!(list.entries[0].runner, None);
+        assert_eq!(list.entries[0].report, None);
+    }
 
     #[test]
     fn run_dir_a_fix_is_written_to_the_list_and_its_own_script() {
@@ -310,6 +449,43 @@ mod tests {
             "rustfmt --edition 2024 src/a.rs\n"
         );
         assert!(!dir.path().join("c2.fix.sh").exists());
+    }
+
+    #[test]
+    fn run_dir_gives_a_trx_per_project_report_a_directory_its_rerun_writes_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let cd = format!("cd '{}' && ", project.path().display());
+        let entries = [RunEntry {
+            command: format!("{cd}dotnet test App.sln"),
+            source: "gate".into(),
+            rerun: Some(format!(
+                "{cd}dotnet test App.sln --filter {{ids_filter:FullyQualifiedName}}"
+            )),
+            ..RunEntry::default()
+        }];
+
+        write(dir.path(), &entries, &GatesConfig::default(), &[], 30).unwrap();
+
+        let list: toml::Table = fs::read_to_string(dir.path().join(crate::gate::run_dir::LIST))
+            .unwrap()
+            .parse()
+            .unwrap();
+        let row = &list["command"].as_array().unwrap()[0];
+        let report = row["report"].as_table().expect("a report");
+        assert_eq!(report["format"].as_str(), Some("trx"));
+        let path = report["path"].as_str().unwrap();
+        assert!(path.ends_with("c1.reports"), "{path}");
+        let args = format!(
+            "--results-directory '{}' --logger 'trx;LogFilePrefix=c1'",
+            dir.path().join("c1.reports").display()
+        );
+        let script = fs::read_to_string(dir.path().join("c1.sh")).unwrap();
+        assert_eq!(script, format!("{cd}dotnet test App.sln {args}\n"));
+        assert_eq!(
+            row["rerun"].as_str().unwrap(),
+            format!("{cd}dotnet test App.sln --filter {{ids_filter:FullyQualifiedName}} {args}")
+        );
     }
 
     #[test]

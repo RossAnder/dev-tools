@@ -201,9 +201,24 @@ pub(crate) fn snapshot(
     out.insert("checkpoints".into(), JsonValue::Array(checkpoints));
     out.insert("record".into(), record_json);
     out.insert("agents".into(), JsonValue::Array(agents_json));
+    // The repository root sits four levels above `.claude/flows/<slug>/tasks.toml`.
+    let root = store_path.ancestors().nth(4);
     out.insert(
         "milestones".into(),
-        JsonValue::Array(store.milestones.iter().map(milestone_json).collect()),
+        JsonValue::Array(
+            store
+                .milestones
+                .iter()
+                .map(|milestone| {
+                    let mut entry = milestone_json(milestone);
+                    // Written only when true, so a reader takes an absent key as false.
+                    if gate_passed(plan_store.as_ref(), &store, &milestone.id, root) {
+                        entry["gate_passed"] = json!(true);
+                    }
+                    entry
+                })
+                .collect(),
+        ),
     );
     out.insert(
         "changes".into(),
@@ -211,6 +226,23 @@ pub(crate) fn snapshot(
     );
     out.insert("plan".into(), plan_json);
     Ok(Some(JsonValue::Object(out)))
+}
+
+/// Whether the milestone's gate stands passed, by `plan::gate_passed`; false
+/// with no plan store, no root, or a store or config it cannot read, so one
+/// bad gates config never stops the snapshot.
+fn gate_passed(
+    plan: Option<&crate::plan::schema::PlanStore>,
+    store: &Store,
+    milestone: &str,
+    root: Option<&Path>,
+) -> bool {
+    match (plan, root) {
+        (Some(plan), Some(root)) => {
+            crate::plan::gate_passed(plan, store, milestone, root).unwrap_or(false)
+        }
+        _ => false,
+    }
 }
 
 fn sibling(store_path: &Path, name: &str) -> PathBuf {

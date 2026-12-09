@@ -747,7 +747,7 @@ fn re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean() {
     fs::write(flow.join("plan.toml"), "schema_version = 1\n").unwrap();
     fs::write(
         root.join(".claude").join("gates.toml"),
-        "[[gate]]\nmatch = '^true$'\ntier = \"cheap\"\n",
+        "[[gate]]\nmatch = '^true$'\ntier = \"cheap\"\nfiles = \"true\"\npaths = [\"**/*\"]\n",
     )
     .unwrap();
     let authored = root.join("docs/flows").join(TASKS_SLUG);

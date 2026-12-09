@@ -12,6 +12,7 @@ use clap::{Args, Subcommand};
 use serde_json::{Map, Value as JsonValue, json};
 
 use super::Verb;
+use super::bounds;
 use super::catalogue::{self, Catalogue};
 use super::cells::{self, Accounting};
 use super::digest::Counts;
@@ -75,15 +76,23 @@ pub(crate) struct ReviewRunStartArgs {
     #[arg(
         long = "base",
         value_name = "REV",
+        required_unless_present = "flow_bounds",
+        conflicts_with = "flow_bounds",
         help = "Commit the change is measured from; stored as its sha"
     )]
-    pub(crate) base: String,
+    pub(crate) base: Option<String>,
     #[arg(
         long = "head",
         value_name = "REV",
+        conflicts_with = "flow_bounds",
         help = "Commit the change is measured to, a descendant of --base; stored as its sha. Default: HEAD"
     )]
     pub(crate) head: Option<String>,
+    #[arg(
+        long = "flow-bounds",
+        help = "Compute base, head and scope from the --slug flow's task commit stamps and the later commits touching their files"
+    )]
+    pub(crate) flow_bounds: bool,
     #[arg(
         long = "builtin",
         value_name = "DIR",
@@ -160,6 +169,11 @@ pub(crate) struct ReviewRunListArgs {
 
 impl Verb for ReviewRunStartArgs {
     fn run(self) -> Result<()> {
+        if self.flow_bounds && self.store.slug.is_none() {
+            return Err(invalid(
+                "review run start: --flow-bounds reads a flow's task stamps, so it needs --slug",
+            ));
+        }
         start(&super::store_target(&self.store)?, self)
     }
 }
@@ -220,6 +234,24 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
         )));
     }
     let plan_slug = plan_flow_slug(target, family)?;
+    let flow_bounds = if args.flow_bounds {
+        if family == Family::Plan {
+            return Err(invalid(format!(
+                "{verb}: --flow-bounds measures a flow's code commits; a plan-family run takes --base HEAD"
+            )));
+        }
+        if row.contains_key("scope") {
+            return Err(invalid(format!(
+                "{verb}: --flow-bounds computes the scope, so `scope` cannot be supplied with it"
+            )));
+        }
+        let stamps = bounds::flow_stamps(&target.key)?;
+        let computed = bounds::compute(&root, &target.key, &stamps)?;
+        row.insert("scope".into(), json!(computed.scope));
+        Some(computed)
+    } else {
+        None
+    };
     let scope: Vec<String> = row
         .get("scope")
         .and_then(JsonValue::as_array)
@@ -236,14 +268,24 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
         }
     }
 
-    let base = resolve_rev(&root, "--base", &args.base)?;
-    let head = match &args.head {
-        Some(rev) => {
-            let sha = resolve_rev(&root, "--head", rev)?;
-            require_descendant(&root, &base, &sha, rev)?;
-            Some(sha)
+    let (base, head) = match &flow_bounds {
+        Some(computed) => (computed.base.clone(), computed.head.clone()),
+        None => {
+            let given = args
+                .base
+                .as_deref()
+                .expect("clap requires --base without --flow-bounds");
+            let base = resolve_rev(&root, "--base", given)?;
+            let head = match &args.head {
+                Some(rev) => {
+                    let sha = resolve_rev(&root, "--head", rev)?;
+                    require_descendant(&root, &base, &sha, rev)?;
+                    Some(sha)
+                }
+                None => None,
+            };
+            (base, head)
         }
-        None => None,
     };
     let range = run_range(&base, head.as_deref());
     let catalogue_record = start_catalogue(&root, &base, args.builtin, args.project)?;
@@ -308,14 +350,24 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
             Ok((id, dir))
         },
     )?;
-    print_json_compact(&json!({
+    let mut out = json!({
         "ok": true,
         "run": id,
         "dir": relativise(&root, &dir),
         "base": base,
         "head": head,
         "changed_lines": changed_lines,
-    }))
+    });
+    if let Some(computed) = flow_bounds {
+        out["scope"] = json!(computed.scope);
+        out["stamps"] = json!(computed.stamps);
+        out["follow_ups"] = computed
+            .follow_ups
+            .iter()
+            .map(|f| json!({"sha": f.sha, "subject": f.subject}))
+            .collect();
+    }
+    print_json_compact(&out)
 }
 
 /// Writes `.gitignore` holding `*` at the runs root above `runs_parent` when
@@ -398,13 +450,13 @@ fn flag_fields(args: &FieldArgs, allowed: &[&str], verb: &str) -> Result<Map<Str
     Ok(map)
 }
 
-fn git(root: &Path) -> Command {
+pub(super) fn git(root: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.arg("-C").arg(root);
     cmd
 }
 
-fn git_output(root: &Path, cmd: &mut Command, what: &str) -> Result<Vec<u8>> {
+pub(super) fn git_output(root: &Path, cmd: &mut Command, what: &str) -> Result<Vec<u8>> {
     let out = cmd.output().map_err(|e| {
         tagged_err(
             ErrorKind::Other,
@@ -425,7 +477,7 @@ fn git_output(root: &Path, cmd: &mut Command, what: &str) -> Result<Vec<u8>> {
 
 /// `--end-of-options` keeps a rev starting with `-` from reaching git as an
 /// option; `^{commit}` refuses a tree or blob.
-fn resolve_rev(root: &Path, flag: &str, rev: &str) -> Result<String> {
+pub(super) fn resolve_rev(root: &Path, flag: &str, rev: &str) -> Result<String> {
     let out = git(root)
         .args(["rev-parse", "--verify", "--quiet", "--end-of-options"])
         .arg(format!("{rev}^{{commit}}"))
@@ -447,31 +499,13 @@ fn resolve_rev(root: &Path, flag: &str, rev: &str) -> Result<String> {
 }
 
 /// Refuses a `head` that `base` is not an ancestor of; equal shas pass.
-/// `merge-base --is-ancestor` exits 1 for "no" and higher for an error.
 fn require_descendant(root: &Path, base: &str, head: &str, given: &str) -> Result<()> {
-    let out = git(root)
-        .args(["merge-base", "--is-ancestor", base, head])
-        .output()
-        .map_err(|e| {
-            tagged_err(
-                ErrorKind::Other,
-                Some(root.to_path_buf()),
-                format!("git merge-base: {e}"),
-            )
-        })?;
-    match out.status.code() {
-        Some(0) => Ok(()),
-        Some(1) => Err(invalid(format!(
+    if bounds::is_ancestor(root, base, head)? {
+        Ok(())
+    } else {
+        Err(invalid(format!(
             "review run start: --head {given:?} ({head}) does not descend from --base {base}"
-        ))),
-        _ => Err(tagged_err(
-            ErrorKind::Other,
-            Some(root.to_path_buf()),
-            format!(
-                "git merge-base --is-ancestor failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        )),
+        )))
     }
 }
 

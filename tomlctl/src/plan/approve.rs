@@ -26,6 +26,7 @@ use crate::cli::{
 };
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::active::{build_entry, upsert_entry};
+use crate::flow::tracking::{self, Mode};
 use crate::io::{OnMissing, mutate_doc, read_toml, relativise, repo_or_cwd_root};
 use crate::output::{print_json_compact, print_json_line};
 use crate::review::Tier;
@@ -440,10 +441,14 @@ fn refuse_uncommitted(root: &Path, slug: &str) -> Result<()> {
             .args(&authored),
         "git status",
     )?;
+    // In local mode the flow's files are ignored by design and never committed,
+    // so the stamp names the code base the plan was approved against.
+    let local = tracking::mode(root) == Mode::Local;
     let dirty: Vec<&str> = out
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
+        .filter(|l| !(local && l.starts_with("!! ")))
         .collect();
     if dirty.is_empty() {
         return Ok(());

@@ -510,28 +510,35 @@ fn reuse(root: &Path, at: &Path, rev: &str) -> Result<()> {
 
 /// Makes the links, copies and overlays the pre-flight planned. In a reused
 /// tree an ignored directory left at a link's path is refused rather than
-/// deleted.
+/// deleted, except a workspace `node_modules` an earlier relink made.
 fn provision(root: &Path, at: &Path, plan: &Provision, reused: bool) -> Result<()> {
+    let main = root
+        .canonicalize()
+        .with_context(|| format!("resolving {}", root.display()))?;
     let make_link = |rel: &str, arg: &'static str| -> Result<()> {
         let src = under(root, rel);
         let dst = under(at, rel);
-        if fs::symlink_metadata(&dst).is_ok() {
-            let hint = if reused {
-                "; recreate the tree with `--fresh`"
-            } else {
-                ""
-            };
-            return Err(tagged_arg_err(
-                ErrorKind::Validation,
-                arg,
-                format!(
-                    "`--{arg}` path {rel} already exists in the tree at {}{hint}",
-                    shown(at)
-                ),
-            ));
+        let relink =
+            rel.rsplit('/').next() == Some("node_modules") && has_workspace_links(&main, &src)?;
+        if let Ok(meta) = fs::symlink_metadata(&dst) {
+            let refilled = relink && reused && meta.is_dir() && !meta.file_type().is_symlink();
+            if !refilled {
+                return Err(occupied(at, rel, arg, reused));
+            }
         }
         ensure_parent(&dst)?;
-        link_dir(&src, &dst)
+        if relink {
+            let relinker = Relinker {
+                main: &main,
+                at,
+                rel,
+                arg,
+                reused,
+            };
+            relinker.fill(&src, &dst, true)
+        } else {
+            link_dir(&src, &dst)
+        }
     };
     let copy_file = |rel: &str| -> Result<()> {
         let src = under(root, rel);
@@ -554,6 +561,129 @@ fn provision(root: &Path, at: &Path, plan: &Provision, reused: bool) -> Result<(
         copy_file(rel)?;
     }
     Ok(())
+}
+
+fn occupied(at: &Path, rel: &str, arg: &'static str, reused: bool) -> anyhow::Error {
+    let hint = if reused {
+        "; recreate the tree with `--fresh`"
+    } else {
+        ""
+    };
+    tagged_arg_err(
+        ErrorKind::Validation,
+        arg,
+        format!(
+            "`--{arg}` path {rel} already exists in the tree at {}{hint}",
+            shown(at)
+        ),
+    )
+}
+
+/// Where a `node_modules` entry of the main tree points inside the main
+/// tree, relative to its canonical root `main`, when it is a link to a
+/// workspace package. A target under any `node_modules` is a package store
+/// entry, not a workspace package, so it is `None`.
+fn workspace_target(main: &Path, entry: &Path) -> Option<PathBuf> {
+    let meta = fs::symlink_metadata(entry).ok()?;
+    if !meta.file_type().is_symlink() {
+        return None;
+    }
+    let target = entry.canonicalize().ok()?;
+    let rel = target.strip_prefix(main).ok()?;
+    let parts: Vec<&OsStr> = rel
+        .components()
+        .map(|c| match c {
+            Component::Normal(part) => Some(part),
+            _ => None,
+        })
+        .collect::<Option<_>>()?;
+    if parts.is_empty() || parts.contains(&OsStr::new("node_modules")) {
+        return None;
+    }
+    Some(parts.into_iter().collect())
+}
+
+fn is_scope(name: &OsStr, meta: &fs::Metadata) -> bool {
+    name.to_string_lossy().starts_with('@') && meta.is_dir() && !meta.file_type().is_symlink()
+}
+
+/// True when the main tree's `node_modules` at `dir` links a workspace
+/// package, at its top level or one level down in an `@scope` directory.
+fn has_workspace_links(main: &Path, dir: &Path) -> Result<bool> {
+    let meta = fs::symlink_metadata(dir).with_context(|| format!("reading {}", dir.display()))?;
+    if !meta.is_dir() || meta.file_type().is_symlink() {
+        return Ok(false);
+    }
+    for entry in fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
+        let entry = entry.with_context(|| format!("reading {}", dir.display()))?;
+        let path = entry.path();
+        if workspace_target(main, &path).is_some() {
+            return Ok(true);
+        }
+        let meta = fs::symlink_metadata(&path)?;
+        if is_scope(&entry.file_name(), &meta) {
+            for inner in
+                fs::read_dir(&path).with_context(|| format!("reading {}", path.display()))?
+            {
+                let inner = inner.with_context(|| format!("reading {}", path.display()))?;
+                if workspace_target(main, &inner.path()).is_some() {
+                    return Ok(true);
+                }
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// Builds a workspace `node_modules` in the base tree as a real directory:
+/// a workspace link points to the same package in the base tree, so the
+/// base resolves its own packages and never the main tree's; every other
+/// entry links, or for a file copies, from the main tree.
+struct Relinker<'a> {
+    main: &'a Path,
+    at: &'a Path,
+    rel: &'a str,
+    arg: &'static str,
+    reused: bool,
+}
+
+impl Relinker<'_> {
+    fn fill(&self, src: &Path, dst: &Path, top: bool) -> Result<()> {
+        fs::create_dir_all(dst).with_context(|| format!("creating {}", dst.display()))?;
+        for entry in fs::read_dir(src).with_context(|| format!("reading {}", src.display()))? {
+            let entry = entry.with_context(|| format!("reading {}", src.display()))?;
+            let name = entry.file_name();
+            let from = entry.path();
+            let to = dst.join(&name);
+            let meta = fs::symlink_metadata(&from)
+                .with_context(|| format!("reading {}", from.display()))?;
+            if top && is_scope(&name, &meta) {
+                self.refuse_unless(&to, |m| m.is_dir() && !m.file_type().is_symlink())?;
+                self.fill(&from, &to, false)?;
+            } else if let Some(rel) = workspace_target(self.main, &from) {
+                self.refuse_unless(&to, |_| false)?;
+                link_dir(&self.at.join(rel), &to)?;
+            } else if from.is_file() {
+                self.refuse_unless(&to, |m| m.is_file())?;
+                fs::copy(&from, &to)
+                    .with_context(|| format!("copying {} to {}", from.display(), to.display()))?;
+            } else {
+                self.refuse_unless(&to, |_| false)?;
+                link_dir(&from, &to)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuses an entry already at `to`, unless the tree is reused and the
+    /// entry is what an earlier relink left there, as `kept` judges it.
+    fn refuse_unless(&self, to: &Path, kept: impl Fn(&fs::Metadata) -> bool) -> Result<()> {
+        match fs::symlink_metadata(to) {
+            Err(_) => Ok(()),
+            Ok(meta) if self.reused && kept(&meta) => Ok(()),
+            Ok(_) => Err(occupied(self.at, self.rel, self.arg, self.reused)),
+        }
+    }
 }
 
 fn refusals_json(refused: &[Refusal]) -> Value {

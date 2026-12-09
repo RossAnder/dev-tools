@@ -825,6 +825,7 @@ pub(super) fn run_start(args: PlanRunStartArgs) -> Result<()> {
         });
         Ok(())
     })?;
+    refresh_progress(&args.target.slug, &args.step);
     print_ok(json!({"ok": true}))?;
     Ok(())
 }
@@ -901,8 +902,20 @@ pub(super) fn run_finish(args: PlanRunFinishArgs) -> Result<()> {
         }
         Ok(())
     })?;
+    refresh_progress(&args.target.slug, &args.step);
     print_ok(json!({"ok": true}))?;
     Ok(())
+}
+
+/// Rewrites the milestone progress feed after an `implement:` run moved.
+fn refresh_progress(slug: &str, step: &str) {
+    if !step.starts_with("implement:") {
+        return;
+    }
+    match crate::io::repo_or_cwd_root() {
+        Ok(root) => super::progress::refresh_or_warn(&root, slug),
+        Err(e) => eprintln!("warning: {slug}'s progress feed was not refreshed: {e:#}"),
+    }
 }
 
 /// Closes every open row of the step. The reason stays out of `skip_reason`,
@@ -931,6 +944,7 @@ pub(super) fn run_abandon(
         }
         Ok(abandoned)
     })?;
+    refresh_progress(slug, step);
     print_ok(json!({"ok": true, "abandoned": abandoned}))?;
     Ok(())
 }

@@ -626,6 +626,127 @@ fn reuse_fresh_recreates_the_tree() {
     assert_eq!(worktree_count(&root), 1);
 }
 
+fn write(root: &Path, rel: &str, body: &str) {
+    let file = root.join(rel);
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(file, body).unwrap();
+}
+
+fn is_real_dir(path: &Path) -> bool {
+    let meta = fs::symlink_metadata(path).unwrap();
+    meta.is_dir() && !meta.file_type().is_symlink()
+}
+
+/// A bun-style workspace: `packages/plugin` and `packages/app` committed,
+/// `node_modules/` ignored, and in the main tree a root `node_modules`
+/// linking `@ws/plugin` and `app` to their packages beside a registry
+/// package, a scoped registry package and a lockfile, plus
+/// `packages/app/node_modules/@ws/plugin` linking the workspace package.
+fn workspace_repo() -> Option<(tempfile::TempDir, PathBuf)> {
+    if !git_available() {
+        return None;
+    }
+    let (dir, root) = sandbox();
+    write(&root, ".gitignore", "node_modules/\n");
+    write(&root, "packages/plugin/index.js", "base\n");
+    write(&root, "packages/app/index.js", "app\n");
+    git(&root, &["add", "."]);
+    git(&root, &["commit", "-q", "-m", "base"]);
+    write(&root, "packages/plugin/index.js", "main edit\n");
+    write(&root, "node_modules/left-pad/index.js", "registry\n");
+    write(
+        &root,
+        "node_modules/@ws/other/index.js",
+        "scoped registry\n",
+    );
+    write(&root, "node_modules/.package-lock.json", "{}\n");
+    make_dir_link(
+        &root.join("node_modules/@ws/plugin"),
+        &root.join("packages/plugin"),
+    );
+    make_dir_link(&root.join("node_modules/app"), &root.join("packages/app"));
+    fs::create_dir_all(root.join("packages/app/node_modules/@ws")).unwrap();
+    make_dir_link(
+        &root.join("packages/app/node_modules/@ws/plugin"),
+        &root.join("packages/plugin"),
+    );
+    Some((dir, root))
+}
+
+fn assert_workspace_relinked(root: &Path, at: &Path, plugin: &str) {
+    assert!(is_real_dir(&at.join("node_modules")), "{}", at.display());
+    assert!(is_real_dir(&at.join("node_modules/@ws")));
+    assert!(same_dir(
+        &at.join("node_modules/@ws/plugin"),
+        &at.join("packages/plugin")
+    ));
+    assert_eq!(
+        fs::read_to_string(at.join("node_modules/@ws/plugin/index.js")).unwrap(),
+        plugin,
+        "a scoped workspace link must resolve into the base tree"
+    );
+    assert!(same_dir(
+        &at.join("node_modules/app"),
+        &at.join("packages/app")
+    ));
+    assert!(same_dir(
+        &at.join("packages/app/node_modules/@ws/plugin"),
+        &at.join("packages/plugin")
+    ));
+    assert!(same_dir(
+        &at.join("node_modules/left-pad"),
+        &root.join("node_modules/left-pad")
+    ));
+    assert!(same_dir(
+        &at.join("node_modules/@ws/other"),
+        &root.join("node_modules/@ws/other")
+    ));
+    assert_eq!(
+        fs::read(at.join("node_modules/.package-lock.json")).unwrap(),
+        b"{}\n"
+    );
+    assert!(same_dir(
+        &root.join("node_modules/@ws/plugin"),
+        &root.join("packages/plugin")
+    ));
+}
+
+#[test]
+fn workspace_links_resolve_into_the_base_tree_and_registry_packages_into_the_main_tree() {
+    let Some((_dir, root)) = workspace_repo() else {
+        return;
+    };
+    let cache = tempfile::tempdir().unwrap();
+    let args = ["add", "--link", "node_modules", "--overlay", "packages"];
+    let first = gate_cached(&root, cache.path(), &args);
+    assert_eq!(first["reused"], json!(false), "{first}");
+    assert_eq!(
+        first["overlaid"],
+        json!(["packages/app/node_modules/"]),
+        "{first}"
+    );
+    let at = default_root(&root, cache.path()).join("base");
+    assert_workspace_relinked(&root, &at, "base\n");
+
+    write(&root, "packages/plugin/index.js", "next\n");
+    git(&root, &["commit", "-q", "-a", "-m", "next"]);
+    write(&root, "packages/plugin/index.js", "main edit\n");
+    let second = gate_cached(&root, cache.path(), &args);
+    assert_eq!(second["reused"], json!(true), "{second}");
+    assert_workspace_relinked(&root, &at, "next\n");
+
+    gate_cached(&root, cache.path(), &["remove"]);
+    assert_eq!(worktree_count(&root), 1);
+    assert_eq!(
+        fs::read_to_string(root.join("node_modules/left-pad/index.js")).unwrap(),
+        "registry\n"
+    );
+    assert_eq!(
+        fs::read_to_string(root.join("packages/plugin/index.js")).unwrap(),
+        "main edit\n"
+    );
+}
+
 #[cfg(windows)]
 #[test]
 fn a_path_past_260_characters_is_checked_out_and_removed() {

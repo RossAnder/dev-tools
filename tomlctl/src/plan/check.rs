@@ -3,7 +3,8 @@
 //! and the `design/` documents.
 //!
 //! Warnings are `plan/base-link-tracked`, `plan/baseline-gate-unproved`,
-//! `plan/file-case-collision`, `plan/gate-stops-early`, `plan/gate-unrecognised`,
+//! `plan/file-case-collision`, `plan/gate-no-files-form`, `plan/gate-stops-early`,
+//! `plan/gate-unrecognised`,
 //! `plan/generated-output-unheld`, `plan/handover-blocks-done`, `plan/milestone-no-gate`,
 //! `plan/milestone-order-unqualified`, `plan/needs-gate-effect`, `plan/probe-absent`,
 //! `plan/proof-unreadable`, `plan/ui-accept-structural`, `plan/ui-capture-missing` and
@@ -990,6 +991,26 @@ fn gate_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
                         ),
                     });
                 }
+                Some(recognised)
+                    if recognised.tier == Tier::Cheap
+                        && config
+                            .lookup(gate)
+                            .is_none_or(|entry| entry.files.is_none()) =>
+                {
+                    findings.push(Finding {
+                        class: "plan/gate-no-files-form",
+                        severity: WARNING,
+                        ids: members.clone(),
+                        detail: format!(
+                            "milestone `{}`'s gate `{gate}` is a cheap check the runner tiers \
+                             before the suites, and no `[[gate]]` entry of `{GATES_CONFIG}` gives \
+                             it a `files` form, so `plan task-check` cannot run it over a task's \
+                             files and a worker's slip waits for the gate: declare its `files` \
+                             form, with `paths`, there{malformed}",
+                            milestone.id
+                        ),
+                    });
+                }
                 Some(_) => {}
                 // An external gate reaches outside the working tree and is no
                 // test runner or tool the module could know.
@@ -1754,5 +1775,72 @@ mod tests {
         assert!(!section_has_content(&outline, "Intent"));
         assert!(section_has_content(&outline, "Non-goals"));
         assert!(!section_has_content(&outline, "Scope budget"));
+    }
+
+    fn gated_store(gates: &str) -> Store {
+        let text = format!(
+            r#"
+schema_version = 1
+
+[[checkpoints]]
+id = "A"
+rationale = "first"
+
+[[milestones]]
+id = "A"
+gates = [{gates}]
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+files = ["src/one.rs"]
+"#
+        );
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        crate::tasks::schema::from_toml(&doc).expect("fixture is a task store")
+    }
+
+    fn no_files_form(tasks: &Store, root: &Path) -> Vec<Finding> {
+        gate_findings(tasks, root)
+            .into_iter()
+            .filter(|finding| finding.class == "plan/gate-no-files-form")
+            .collect()
+    }
+
+    #[test]
+    fn gate_no_files_form_warns_on_a_cheap_gate_until_its_files_form_is_declared() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let tasks = gated_store(
+            r#""cargo nextest run --no-fail-fast", "cargo clippy --all-targets", "cargo fmt -- --check""#,
+        );
+        let found = no_files_form(&tasks, root.path());
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found.iter().all(|f| f.severity == WARNING && f.ids == [1]));
+        assert!(found[0].detail.contains("`cargo clippy --all-targets`"));
+        assert!(found[0].detail.contains(GATES_CONFIG));
+        assert!(found[1].detail.contains("`cargo fmt -- --check`"));
+
+        fs::create_dir_all(root.path().join(".claude")).expect("config dir");
+        fs::write(
+            root.path().join(GATES_CONFIG),
+            "[[gate]]\nmatch = '^cargo clippy'\ntier = \"cheap\"\n\
+             files = \"cargo clippy --all-targets\"\npaths = [\"src/**/*.rs\"]\n\n\
+             [[gate]]\nmatch = '^cargo fmt'\ntier = \"cheap\"\n",
+        )
+        .expect("gates config");
+        let found = no_files_form(&tasks, root.path());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].detail.contains("`cargo fmt -- --check`"));
+    }
+
+    #[test]
+    fn gate_no_files_form_is_quiet_for_a_suite() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let suite = gated_store(r#""cargo nextest run --no-fail-fast""#);
+        assert!(no_files_form(&suite, root.path()).is_empty());
     }
 }

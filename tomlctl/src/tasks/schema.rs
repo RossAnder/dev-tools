@@ -323,6 +323,9 @@ pub(crate) struct Accept {
     /// `external` for a command with an effect outside the working tree; `""`
     /// when absent.
     pub(crate) effect: String,
+    /// Seconds the check is expected to run: `plan task-check` leaves one
+    /// longer than its budget to the gate, which sizes its timeout from it.
+    pub(crate) expected_s: Option<u64>,
     pub(crate) probe: Option<Probe>,
 }
 
@@ -1371,6 +1374,18 @@ fn accept_from_toml(table: &Table, context: &str) -> Result<Accept> {
         })?)),
         None => None,
     };
+    let expected_s = match table.get("expected_s") {
+        Some(raw) => Some(
+            raw.as_integer()
+                .and_then(|n| u64::try_from(n).ok())
+                .ok_or_else(|| {
+                    anyhow!(
+                        "{context}: an `accept` entry's `expected_s` is not a non-negative integer"
+                    )
+                })?,
+        ),
+        None => None,
+    };
     Ok(Accept {
         behaviour: lf(&str_or(table, "behaviour", "")),
         check: lf(&str_or(table, "check", "")),
@@ -1384,12 +1399,13 @@ fn accept_from_toml(table: &Table, context: &str) -> Result<Accept> {
         covered_by: lf(&str_or(table, "covered_by", "")),
         states: str_array(table, "states"),
         effect: str_or(table, "effect", ""),
+        expected_s,
         probe,
     })
 }
 
-/// `run_by`, `covered_by`, `states` and `effect` are written only when set, so
-/// an entry carrying none of them keeps the bytes it was stored with.
+/// `run_by`, `covered_by`, `states`, `effect` and `expected_s` are written only
+/// when set, so an entry carrying none of them keeps the bytes it was stored with.
 fn accept_to_toml(entry: &Accept) -> TomlValue {
     let Accept {
         behaviour,
@@ -1401,6 +1417,7 @@ fn accept_to_toml(entry: &Accept) -> TomlValue {
         covered_by,
         states,
         effect,
+        expected_s,
         probe,
     } = entry;
     let mut table = Table::new();
@@ -1423,6 +1440,12 @@ fn accept_to_toml(entry: &Accept) -> TomlValue {
     }
     if !effect.is_empty() {
         table.insert("effect".to_string(), TomlValue::String(effect.clone()));
+    }
+    if let Some(expected_s) = expected_s {
+        table.insert(
+            "expected_s".to_string(),
+            TomlValue::Integer(i64::try_from(*expected_s).unwrap_or(i64::MAX)),
+        );
     }
     if let Some(probe) = probe {
         table.insert("probe".to_string(), probe_to_toml(probe));
@@ -2413,6 +2436,7 @@ mod tests {
                         covered_by: String::new(),
                         states: Vec::new(),
                         effect: String::new(),
+                        expected_s: None,
                         probe: Some(Probe {
                             at: "0d1bf49".to_string(),
                             neg_rc: Some(1),
@@ -2430,6 +2454,7 @@ mod tests {
                         covered_by: String::new(),
                         states: Vec::new(),
                         effect: String::new(),
+                        expected_s: None,
                         probe: Some(Probe {
                             at: "0d1bf49".to_string(),
                             neg_rc: Some(0),
@@ -2447,6 +2472,7 @@ mod tests {
                         covered_by: "cargo nextest run --manifest-path x/Cargo.toml".to_string(),
                         states: Vec::new(),
                         effect: String::new(),
+                        expected_s: None,
                         probe: None,
                     },
                 ],
@@ -2764,6 +2790,37 @@ commit = ""
     }
 
     #[test]
+    fn an_accept_expected_duration_round_trips_and_a_negative_is_refused() {
+        let parse = |extra: &str| {
+            let text = format!(
+                "[[specs]]\nref = \"r\"\n[[specs.accept]]\nbehaviour = \"b\"\n\
+                 check = \"c\"\n{extra}"
+            );
+            let doc: TomlValue = toml::from_str(&text).expect("the fixture parses");
+            from_toml(&doc)
+        };
+        let accept = parse("expected_s = 1800\n")
+            .expect("parses")
+            .specs
+            .remove(0)
+            .accept
+            .remove(0);
+        assert_eq!(accept.expected_s, Some(1800));
+        let TomlValue::Table(table) = accept_to_toml(&accept) else {
+            panic!("an accept entry writes a table");
+        };
+        assert_eq!(table["expected_s"].as_integer(), Some(1800));
+        let plain = parse("").expect("parses").specs.remove(0).accept.remove(0);
+        assert_eq!(plain.expected_s, None);
+        let TomlValue::Table(table) = accept_to_toml(&plain) else {
+            panic!("an accept entry writes a table");
+        };
+        assert!(!table.contains_key("expected_s"));
+        assert!(parse("expected_s = -1\n").is_err());
+        assert!(parse("expected_s = \"long\"\n").is_err());
+    }
+
+    #[test]
     fn an_absent_run_by_takes_its_owner_from_writes_build_and_writes_no_key() {
         let entry = |writes_build: bool| Accept {
             behaviour: "b".to_string(),
@@ -2775,6 +2832,7 @@ commit = ""
             covered_by: String::new(),
             states: Vec::new(),
             effect: String::new(),
+            expected_s: None,
             probe: None,
         };
         assert_eq!(entry(false).owner(), RUN_BY_WORKER);
@@ -2816,6 +2874,7 @@ commit = ""
             covered_by: String::new(),
             states: vec!["empty-cart".to_string()],
             effect: String::new(),
+            expected_s: None,
             probe: None,
         }
     }
@@ -2880,6 +2939,7 @@ commit = ""
             covered_by: String::new(),
             states: Vec::new(),
             effect: EFFECT_EXTERNAL.to_string(),
+            expected_s: None,
             probe: None,
         }
     }

@@ -12,10 +12,12 @@ use toml::value::Datetime;
 use super::record::whitespace_digest;
 use super::run_dir::{RunEntry, TIER_CLEANUP};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::gate::runner::{default_rerun, fill_rerun, narrows, recognise};
-use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, Tier};
+use crate::gate::runner::{build_gates, default_rerun, fill_rerun, narrows_through, recognise};
+use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, SETUP_TIER, Tier};
 use crate::plan::emit::spec_of;
-use crate::plan::schema::{CommandOutcome, GateOutcome, GateRound, GateScope, PlanStore};
+use crate::plan::schema::{
+    CommandOutcome, GateAcceptKind, GateCommand, GateOutcome, GateRound, GateScope, PlanStore,
+};
 use crate::plan::schema_request::{Request, Ruling};
 use crate::plan::task_check::{self, files_digest, read_task_result};
 use crate::tasks::schema::{
@@ -206,7 +208,8 @@ pub(in crate::plan) fn gate_sets(tasks: &Store, milestone: &str, root: &Path) ->
 
 /// The proof of a gate-owned or covered accept check: the pattern its
 /// selection means over the results of one of `suites`, trying the gate a
-/// covered check names first. None for a check the runner module cannot
+/// covered check names first, with the `runner` of a wrapper gate whose ids
+/// it is judged over. None for a check the runner module cannot
 /// translate, which keeps its handling as a command or a skip.
 fn proof(
     accept: &Accept,
@@ -228,13 +231,17 @@ fn proof(
         .map(String::as_str)
         .filter(|gate| *gate != accept.covered_by);
     named.chain(others).find_map(|gate| {
-        narrows(check, gate, config).map(|pattern| {
-            json!({
+        narrows_through(check, gate, config).map(|(pattern, runner)| {
+            let mut found = json!({
                 "task": task,
                 "accept": index,
                 "gate": gate,
                 "pattern": pattern.to_string(),
-            })
+            });
+            if let Some(runner) = runner {
+                found["runner"] = json!(runner);
+            }
+            found
         })
     })
 }
@@ -362,10 +369,13 @@ pub(in crate::plan) fn gate_sets_with(
                 RUN_BY_COVERED => format!("covered_by {}", accept.covered_by),
                 RUN_BY_GATE if !accept.check.trim().is_empty() => {
                     if listed.insert(accept.check.as_str()) {
-                        let entry = json!({
+                        let mut entry = json!({
                             "command": accept.check,
                             "source": format!("accept:{}:{index}", row.id),
                         });
+                        if let Some(expected) = accept.expected_s {
+                            entry["expected_s"] = json!(expected);
+                        }
                         if marked.contains(accept.check.as_str()) {
                             held.push(entry);
                         } else {
@@ -499,11 +509,42 @@ pub(in crate::plan) fn add_pending(
             if let Some(fix) = &entry.fix {
                 out["fix"] = json!(fix);
             }
+            if let Some(expected) = entry.declared_s {
+                out["expected_s"] = json!(expected);
+            }
             pending.push(out);
         }
     }
     pending.append(&mut sets.commands);
     sets.commands = pending;
+}
+
+/// The `duration_s` of the most recent passing run of `command`, this exact
+/// text, among `plan`'s gate runs by their `at`, store order breaking ties.
+/// A proof's row, sourced `accept:<task>:<n>` with no duration, ran nothing
+/// and is passed over.
+pub(in crate::plan) fn expected_duration(plan: &PlanStore, command: &str) -> Option<u64> {
+    plan.gate_rounds
+        .iter()
+        .enumerate()
+        .flat_map(|(index, run)| run.commands.iter().map(move |ran| (index, run, ran)))
+        .filter(|(_, _, ran)| {
+            ran.command == command
+                && matches!(ran.outcome, CommandOutcome::Pass | CommandOutcome::Flaky)
+                && !(ran.source.starts_with("accept:") && ran.duration_s == 0)
+        })
+        .max_by_key(|(index, run, _)| (instant(&run.at), *index))
+        .map(|(_, _, ran)| ran.duration_s)
+}
+
+/// Sets each entry's `expected_s` from [`expected_duration`], keeping the
+/// figure it carries when `plan` records no passing run of its command.
+pub(in crate::plan) fn size_entries(entries: &mut [RunEntry], plan: &PlanStore) {
+    for entry in entries.iter_mut().filter(|entry| !entry.skip) {
+        if let Some(recorded) = expected_duration(plan, &entry.command) {
+            entry.expected_s = Some(recorded);
+        }
+    }
 }
 
 /// The latest recorded run of a round, of either scope.
@@ -518,22 +559,390 @@ pub(in crate::plan) fn latest_run<'a>(
         .max_by_key(|gate| gate.seq)
 }
 
-/// Whether the milestone's gate stands passed: its latest run, by round then
-/// `seq`, is a full run that passed. A passing narrow run never passes it.
-pub(in crate::plan) fn gate_passed(plan: &PlanStore, milestone: &str) -> bool {
-    plan.gate_rounds
+/// Whether the milestone's gate stands passed, by its latest run by round then
+/// `seq`: a full run that passed or failed only on routed base failures, a
+/// narrow run [`Closing::closes`] lets stand, or any run of a round an
+/// `accept` settled. `plan run gate`, `plan next` and the snapshot all read
+/// the gate through this one function.
+pub(crate) fn gate_passed(
+    plan: &PlanStore,
+    tasks: &Store,
+    milestone: &str,
+    root: &Path,
+) -> Result<bool> {
+    let Some(latest) = plan
+        .gate_rounds
         .iter()
         .filter(|gate| gate.milestone == milestone)
         .max_by_key(|gate| (gate.round, gate.seq))
-        .is_some_and(|gate| gate.scope == GateScope::Full && gate.outcome == GateOutcome::Pass)
+    else {
+        return Ok(false);
+    };
+    let accepted = plan.gate_accepts.iter().any(|accept| {
+        accept.milestone == milestone
+            && accept.round == latest.round
+            && accept.kind == GateAcceptKind::Accept
+    });
+    if accepted {
+        return Ok(true);
+    }
+    match latest.scope {
+        GateScope::Full => Ok(latest.outcome == GateOutcome::Pass || {
+            let stands = stands_for(plan, tasks, latest, root)?;
+            only_routed_base(plan, milestone, latest, &stands)
+        }),
+        GateScope::Narrow => Ok(closing_run(plan, tasks, latest, root)?.closes()),
+    }
+}
+
+const STATE_DONE: &str = "done";
+const STATE_EMPTY: &str = "empty";
+
+/// The closing-run rule's facts for a narrow run R, read against F, the
+/// milestone's latest full run before it.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Closing {
+    /// R is narrow, its round is F's plus one, and F is its round's latest run.
+    pub(crate) order: bool,
+    /// R passed, or failed only on base failures a `base` acceptance waives.
+    pub(crate) outcome: bool,
+    /// F left nothing `not_run`, and R ran a narrowing of each command F
+    /// failed or timed out.
+    pub(crate) coverage: bool,
+    /// Every command the milestone's gate list names now was among F's.
+    pub(crate) commands: bool,
+    /// Every row added after F is one of F's fix rows, and none came after R.
+    pub(crate) rows: bool,
+    /// Another milestone follows this one in schedule order.
+    pub(crate) later: bool,
+    /// The gates config sets `close = "full"`.
+    pub(crate) close_full: bool,
+}
+
+impl Closing {
+    /// R stands as a passing gate, so no closing full run is owed.
+    pub(crate) fn closes(&self) -> bool {
+        self.accepts() && self.outcome && self.later && !self.close_full
+    }
+
+    /// A user's `accept` may settle R's failures without a full run.
+    pub(crate) fn accepts(&self) -> bool {
+        self.order && self.coverage && self.commands && self.rows
+    }
+}
+
+/// [`Closing`] for `run`; every fact is false for a full run or one with no
+/// full run before it.
+pub(crate) fn closing_run(
+    plan: &PlanStore,
+    tasks: &Store,
+    run: &GateRound,
+    root: &Path,
+) -> Result<Closing> {
+    let mut closing = Closing::default();
+    let milestone = run.milestone.as_str();
+    if run.scope != GateScope::Narrow {
+        return Ok(closing);
+    }
+    let Some(full) = plan
+        .gate_rounds
+        .iter()
+        .filter(|gate| {
+            gate.milestone == milestone
+                && gate.scope == GateScope::Full
+                && (gate.round, gate.seq) < (run.round, run.seq)
+        })
+        .max_by_key(|gate| (gate.round, gate.seq))
+    else {
+        return Ok(closing);
+    };
+    closing.order = run.round == full.round.saturating_add(1)
+        && latest_run(plan, milestone, full.round).is_some_and(|last| last.seq == full.seq);
+
+    let stands = stands_for(plan, tasks, run, root)?;
+    closing.outcome =
+        run.outcome == GateOutcome::Pass || only_routed_base(plan, milestone, run, &stands);
+
+    closing.coverage = !full
+        .commands
+        .iter()
+        .any(|ran| ran.outcome == CommandOutcome::NotRun)
+        && full
+            .commands
+            .iter()
+            .filter(|ran| matches!(ran.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
+            .all(|failed| {
+                run.commands.iter().any(|ran| {
+                    full_commands(&stands, &ran.command).contains(&failed.command.as_str())
+                })
+            });
+
+    let gates = milestone_config(tasks, &[], milestone, root)?;
+    closing.close_full = gates.config.close_full;
+    closing.commands = gate_sets_with(tasks, milestone, root, &gates)?
+        .commands
+        .iter()
+        .filter_map(|entry| entry["command"].as_str())
+        .all(|command| full.commands.iter().any(|ran| ran.command == command));
+
+    closing.rows = rows_since(tasks, milestone, full, run);
+
+    let upstream = crate::tasks::milestones::upstream(tasks)?;
+    let before = upstream.get(milestone);
+    closing.later = crate::tasks::milestones::schedule(tasks, &BTreeSet::new())?
+        .milestones
+        .iter()
+        .any(|other| {
+            other.id != milestone
+                && !matches!(other.state, STATE_DONE | STATE_EMPTY)
+                && !before.is_some_and(|ups| ups.contains(&other.id))
+        });
+    Ok(closing)
+}
+
+/// Every row of the milestone added after `full` is one of its fix rows, and
+/// was added no later than `run`. An add entry with no time is not judged.
+fn rows_since(tasks: &Store, milestone: &str, full: &GateRound, run: &GateRound) -> bool {
+    let (Some(full_at), Some(run_at)) = (instant(&full.at), instant(&run.at)) else {
+        return false;
+    };
+    let refs: BTreeSet<&str> = tasks
+        .items
+        .iter()
+        .filter(|row| row.checkpoint == milestone)
+        .map(|row| row.r#ref.as_str())
+        .collect();
+    let fixes: BTreeSet<&str> = fix_rows(tasks, milestone, full.round, &full.at)
+        .iter()
+        .map(|row| row.r#ref.as_str())
+        .collect();
+    tasks
+        .changes
+        .iter()
+        .filter(|change| {
+            change.field == "*" && change.old.is_empty() && refs.contains(change.r#ref.as_str())
+        })
+        .filter_map(|change| Some((change.r#ref.as_str(), instant(change.at.as_ref()?)?)))
+        .all(|(added, at)| at <= full_at || (at <= run_at && fixes.contains(added)))
+}
+
+/// Every failing command of `run` is a base failure the milestone's `base`
+/// acceptances cover; a timeout is never one. Each base-failing id must be
+/// listed by some waiver of the command, and a whole base failure needs a
+/// waiver listing no ids. A waiver names a full command, one of those
+/// `stands_for` maps a narrow run's text to, or the exact text an older record
+/// holds.
+pub(in crate::plan) fn only_routed_base(
+    plan: &PlanStore,
+    milestone: &str,
+    run: &GateRound,
+    stands_for: &BTreeMap<String, Vec<String>>,
+) -> bool {
+    let mut failing = run
+        .commands
+        .iter()
+        .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
+        .peekable();
+    failing.peek().is_some()
+        && failing.all(|command| {
+            if !is_base_failure(command) {
+                return false;
+            }
+            let fulls = full_commands(stands_for, &command.command);
+            let waivers: Vec<&Vec<String>> = plan
+                .gate_accepts
+                .iter()
+                .filter(|accept| {
+                    accept.milestone == milestone && accept.kind == GateAcceptKind::Base
+                })
+                .flat_map(|accept| &accept.commands)
+                .filter(|c| fulls.contains(&c.command.as_str()) || c.command == command.command)
+                .map(|c| &c.failed_ids)
+                .collect();
+            let whole = command.base_whole_failed && waivers.iter().any(|ids| ids.is_empty());
+            let failed: BTreeSet<&String> = command.failed_ids.iter().collect();
+            let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
+            let by_ids = !base.is_empty()
+                && failed == base
+                && command
+                    .base_failed_ids
+                    .iter()
+                    .all(|id| waivers.iter().any(|ids| ids.contains(id)));
+            whole || by_ids
+        })
+}
+
+/// The rule `plan run gate --base` records against, as `plan run gate` reads it.
+fn is_base_failure(command: &GateCommand) -> bool {
+    if command.outcome != CommandOutcome::Fail || !command.base_checked {
+        return false;
+    }
+    let ids: BTreeSet<&String> = command.failed_ids.iter().collect();
+    let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
+    (!ids.is_empty() && ids == base) || command.base_whole_failed
+}
+
+/// A fix round's narrow list, less what the milestone no longer owns.
+pub(in crate::plan) struct NarrowList {
+    pub(in crate::plan) commands: Vec<JsonValue>,
+    /// `{command, source, reason}` per full command taken out.
+    pub(in crate::plan) dropped: Vec<JsonValue>,
+}
+
+const DROPPED_UNOWNED: &str = "unowned";
+
+/// [`narrow_owned`]'s commands.
+pub(in crate::plan) fn narrow_list(
+    plan: &PlanStore,
+    tasks: &Store,
+    milestone: &str,
+    round: u32,
+    root: &Path,
+) -> Result<Vec<JsonValue>> {
+    Ok(narrow_owned(plan, tasks, milestone, round, root)?.commands)
+}
+
+/// The narrow list of the fix round after round `round` failed, keeping only
+/// the full commands the milestone still owns: one its full list names as a
+/// command or held, a check a proof proves, or a check `plan task-check`
+/// builds for a current row. Each entry's build gates, by
+/// [`build_gates`], go first, in the milestone's `gates` order.
+pub(in crate::plan) fn narrow_owned(
+    plan: &PlanStore,
+    tasks: &Store,
+    milestone: &str,
+    round: u32,
+    root: &Path,
+) -> Result<NarrowList> {
+    let gates = milestone_config(tasks, &[], milestone, root)?;
+    let full = gate_sets_with(tasks, milestone, root, &gates)?;
+    let owned = owned_commands(tasks, milestone, &full, &gates.config, root);
+    let mut commands: Vec<JsonValue> = Vec::new();
+    let mut dropped: Vec<JsonValue> = Vec::new();
+    for mut entry in narrow_unfiltered(plan, tasks, milestone, round, root)? {
+        let fulls: Vec<String> = narrows_of(&entry).into_iter().map(str::to_string).collect();
+        let (kept, gone): (Vec<String>, Vec<String>) =
+            fulls.into_iter().partition(|full| owned.contains(full));
+        for full in &gone {
+            dropped.push(json!({
+                "command": full,
+                "source": entry["source"],
+                "reason": DROPPED_UNOWNED,
+            }));
+        }
+        match kept.as_slice() {
+            [] => continue,
+            [one] if !gone.is_empty() => entry["narrows"] = json!(one),
+            _ if !gone.is_empty() => entry["narrows"] = json!(kept),
+            _ => {}
+        }
+        commands.push(entry);
+    }
+    let milestone_gates: Vec<String> = tasks
+        .milestones
+        .iter()
+        .filter(|spec| spec.id == milestone)
+        .flat_map(|spec| spec.gates.iter().cloned())
+        .collect();
+    let needed: Vec<&str> = commands.iter().flat_map(narrows_of).collect();
+    let builds = needed_builds(&needed, &milestone_gates, &gates.config);
+    let known: Vec<&JsonValue> = full.commands.iter().chain(&full.held).collect();
+    let mut first: Vec<JsonValue> = Vec::new();
+    for build in &builds {
+        let at = commands.iter().position(|entry| {
+            entry["command"].as_str() == Some(build.as_str())
+                || narrows_of(entry).contains(&build.as_str())
+        });
+        if let Some(at) = at {
+            first.push(commands.remove(at));
+            continue;
+        }
+        let listed = known
+            .iter()
+            .find(|entry| entry["command"].as_str() == Some(build.as_str()));
+        let mut entry = json!({
+            "command": build,
+            "source": listed.map_or_else(|| json!("gate"), |entry| entry["source"].clone()),
+            "narrows": build,
+        });
+        if let Some(listed) = listed {
+            for key in ["rerun", "locks"] {
+                if let Some(value) = listed.get(key) {
+                    entry[key] = value.clone();
+                }
+            }
+        }
+        first.push(entry);
+    }
+    first.append(&mut commands);
+    Ok(NarrowList {
+        commands: first,
+        dropped,
+    })
+}
+
+/// The gates of `gates` that build what any of `commands` runs, by
+/// [`build_gates`], once each and in `gates` order.
+fn needed_builds(commands: &[&str], gates: &[String], config: &GatesConfig) -> Vec<String> {
+    let needed: BTreeSet<String> = commands
+        .iter()
+        .flat_map(|command| build_gates(command, gates, config))
+        .collect();
+    gates
+        .iter()
+        .filter(|gate| needed.contains(*gate))
+        .fold(Vec::new(), |mut builds, gate| {
+            if !builds.contains(gate) {
+                builds.push(gate.clone());
+            }
+            builds
+        })
+}
+
+/// Every full command the milestone owns: each its full list names as a
+/// command or held, each check a proof proves, and each check `plan
+/// task-check` builds for one of its rows.
+fn owned_commands(
+    tasks: &Store,
+    milestone: &str,
+    full: &GateSets,
+    config: &GatesConfig,
+    root: &Path,
+) -> BTreeSet<String> {
+    let mut owned: BTreeSet<String> = full
+        .commands
+        .iter()
+        .chain(&full.held)
+        .filter_map(|entry| entry["command"].as_str().map(str::to_string))
+        .collect();
+    for proof in &full.proofs {
+        let check = proof["task"]
+            .as_u64()
+            .and_then(|task| tasks.items.iter().find(|row| u64::from(row.id) == task))
+            .and_then(|row| spec_of(tasks, row))
+            .zip(proof["accept"].as_u64())
+            .and_then(|(spec, index)| spec.accept.get(usize::try_from(index).ok()?))
+            .map(|accept| accept.check.clone());
+        owned.extend(check);
+    }
+    for row in tasks.items.iter().filter(|row| row.checkpoint == milestone) {
+        owned.extend(
+            task_check::build(tasks, row, full, config, root)
+                .into_iter()
+                .map(|check| check.entry.command),
+        );
+    }
+    owned
 }
 
 /// The list a fix round gates after round `round` failed: each command whose
 /// latest run of that round failed or timed out, as its stored rerun filled
 /// with that run's failed ids or else whole, then the gate-owned accept checks
-/// of the round's fix rows. Each entry's `narrows` names the full command it
-/// stands for, which is how a later narrow round maps a narrowed command back.
-pub(in crate::plan) fn narrow_list(
+/// of the round's fix rows. Commands whose filled text is identical share one
+/// entry. Each entry's `narrows` names the full command it stands for, or an
+/// array of them when it stands for several, which is how a later narrow
+/// round maps a narrowed command back.
+fn narrow_unfiltered(
     plan: &PlanStore,
     tasks: &Store,
     milestone: &str,
@@ -555,38 +964,52 @@ pub(in crate::plan) fn narrow_list(
         .iter()
         .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
     {
-        let command = stands_for
-            .get(&ran.command)
-            .cloned()
-            .unwrap_or_else(|| ran.command.clone());
-        if !narrowed.insert(command.clone()) {
-            continue;
-        }
-        let known = full
-            .commands
-            .iter()
-            .chain(&full.held)
-            .find(|entry| entry["command"].as_str() == Some(command.as_str()));
-        let rerun = known.and_then(|entry| entry["rerun"].as_str());
-        let source = known.map_or_else(
-            || JsonValue::String(format!("round:{round}")),
-            |entry| entry["source"].clone(),
-        );
-        let mut entry = json!({
-            "command": rerun
+        for command in full_commands(&stands_for, &ran.command) {
+            if !narrowed.insert(command.to_string()) {
+                continue;
+            }
+            let known = full
+                .commands
+                .iter()
+                .chain(&full.held)
+                .find(|entry| entry["command"].as_str() == Some(command));
+            let rerun = known.and_then(|entry| entry["rerun"].as_str());
+            let text = rerun
                 .and_then(|template| fill_rerun(template, &ran.failed_ids))
-                .unwrap_or_else(|| command.clone()),
-            "source": source,
-            "narrows": command,
-        });
-        if let Some(known) = known {
-            for key in ["rerun", "locks"] {
-                if let Some(value) = known.get(key) {
-                    entry[key] = value.clone();
+                .unwrap_or_else(|| command.to_string());
+            if let Some(shared) = list
+                .iter_mut()
+                .find(|entry| entry["command"].as_str() == Some(text.as_str()))
+            {
+                add_narrows(shared, command);
+                if let Some(locks) = known.and_then(|entry| entry["locks"].as_array()) {
+                    add_locks(shared, locks);
+                }
+                continue;
+            }
+            let source = known.map_or_else(
+                || JsonValue::String(format!("round:{round}")),
+                |entry| entry["source"].clone(),
+            );
+            let mut entry = json!({
+                "command": text,
+                "source": source,
+                "narrows": command,
+            });
+            if let Some(known) = known {
+                for key in ["rerun", "locks"] {
+                    if let Some(value) = known.get(key) {
+                        entry[key] = value.clone();
+                    }
+                }
+                if text == command
+                    && let Some(expected) = known.get("expected_s")
+                {
+                    entry["expected_s"] = expected.clone();
                 }
             }
+            list.push(entry);
         }
-        list.push(entry);
     }
     for row in fix_rows(tasks, milestone, round, &run.at) {
         let Some(spec) = spec_of(tasks, row) else {
@@ -599,39 +1022,87 @@ pub(in crate::plan) fn narrow_list(
                 continue;
             }
             let listed = list.iter().any(|entry| {
-                entry["command"].as_str() == Some(check) || entry["narrows"].as_str() == Some(check)
+                entry["command"].as_str() == Some(check) || narrows_of(entry).contains(&check)
             });
             if !listed {
-                list.push(json!({
+                let mut entry = json!({
                     "command": check,
                     "source": format!("accept:{}:{index}", row.id),
                     "narrows": check,
-                }));
+                });
+                if let Some(expected) = accept.expected_s {
+                    entry["expected_s"] = json!(expected);
+                }
+                list.push(entry);
             }
         }
     }
     Ok(list)
 }
 
-/// A narrow-list entry as a run-directory entry, taking the tier, budget,
-/// build lock and runner of the full command it `narrows` when `known` lists
-/// it, and otherwise the runner module's tier for its own command.
+/// The full commands a narrow-list entry stands for: its `narrows`, one
+/// string or an array of them.
+pub(in crate::plan) fn narrows_of(entry: &JsonValue) -> Vec<&str> {
+    match &entry["narrows"] {
+        JsonValue::String(full) => vec![full.as_str()],
+        JsonValue::Array(fulls) => fulls.iter().filter_map(JsonValue::as_str).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Adds `command` to the full commands `entry` stands for, turning a one-string
+/// `narrows` into an array.
+fn add_narrows(entry: &mut JsonValue, command: &str) {
+    let mut fulls: Vec<String> = narrows_of(entry).into_iter().map(str::to_string).collect();
+    if fulls.iter().any(|full| full == command) {
+        return;
+    }
+    fulls.push(command.to_string());
+    entry["narrows"] = json!(fulls);
+}
+
+/// Adds each of `locks` the entry does not already take.
+fn add_locks(entry: &mut JsonValue, locks: &[JsonValue]) {
+    let mut taken: Vec<JsonValue> = entry["locks"].as_array().cloned().unwrap_or_default();
+    for lock in locks {
+        if !taken.contains(lock) {
+            taken.push(lock.clone());
+        }
+    }
+    if !taken.is_empty() {
+        entry["locks"] = JsonValue::Array(taken);
+    }
+}
+
+/// A narrow-list entry as a run-directory entry, taking the tier, build lock
+/// and runner of the first full command it `narrows` that `known` lists, with
+/// the longest budget and any build lock of all it lists, and otherwise the
+/// runner module's tier for its own command.
 pub(in crate::plan) fn narrow_run_entry(
     entry: &JsonValue,
     known: &[JsonValue],
     config: &GatesConfig,
 ) -> RunEntry {
     let mut run = RunEntry::from_list(entry);
-    let narrows = entry["narrows"].as_str().unwrap_or(run.command.as_str());
-    match known
+    let own = run.command.clone();
+    let mut narrows = narrows_of(entry);
+    if narrows.is_empty() {
+        narrows.push(own.as_str());
+    }
+    let listed: Vec<(&str, RunEntry)> = narrows
         .iter()
-        .find(|full| full["command"].as_str() == Some(narrows))
-    {
-        Some(full) => {
-            let facts = RunEntry::from_list(full);
-            run.tier = facts.tier;
-            run.timeout_s = facts.timeout_s;
-            run.build_lock = facts.build_lock;
+        .filter_map(|narrows| {
+            known
+                .iter()
+                .find(|full| full["command"].as_str() == Some(narrows))
+                .map(|full| (*narrows, RunEntry::from_list(full)))
+        })
+        .collect();
+    match listed.first() {
+        Some((narrows, facts)) => {
+            run.tier = facts.tier.clone();
+            run.timeout_s = listed.iter().filter_map(|(_, f)| f.timeout_s).max();
+            run.build_lock = listed.iter().any(|(_, f)| f.build_lock);
             run.runner = recognise(narrows, config).and_then(|rec| rec.runner);
         }
         None => {
@@ -654,8 +1125,9 @@ pub(in crate::plan) fn narrow_run_entry(
 /// as `plan run gate --base` reads them. A command recorded `base = "skip"`,
 /// one `held` names, as its full or its listed text, and a forward accept
 /// check are `skip` entries naming the command as the run holds it; any
-/// other is its narrow-list entry, with no tier, so every one runs. The
-/// milestone's `base_cleanup`, when set, follows as a last `cleanup` entry.
+/// other is its narrow-list entry, with no tier, so every one runs. The build
+/// gates those entries need go first, in tier `setup`, which writes no block.
+/// The milestone's `base_cleanup`, when set, follows as a last `cleanup` entry.
 pub(in crate::plan) fn base_list(
     plan: &PlanStore,
     tasks: &Store,
@@ -681,13 +1153,13 @@ pub(in crate::plan) fn base_list(
         .iter()
         .filter(|c| c.outcome == CommandOutcome::Fail)
     {
-        let command = full_command(&stands_for, &ran.command);
+        let fulls = full_commands(&stands_for, &ran.command);
         let entry = narrow
             .iter()
-            .find(|entry| entry["narrows"].as_str() == Some(command));
+            .find(|entry| narrows_of(entry).iter().any(|full| fulls.contains(full)));
         let source = entry.and_then(|entry| entry["source"].as_str());
         let skip = ran.base == BASE_SKIP
-            || held.contains(command)
+            || fulls.iter().any(|full| held.contains(*full))
             || held.contains(&ran.command)
             || entry
                 .and_then(|entry| entry["command"].as_str())
@@ -707,6 +1179,41 @@ pub(in crate::plan) fn base_list(
             }),
         }
     }
+    let milestone_gates: Vec<String> = tasks
+        .milestones
+        .iter()
+        .filter(|spec| spec.id == milestone)
+        .flat_map(|spec| spec.gates.iter().cloned())
+        .collect();
+    let running: Vec<&str> = list
+        .iter()
+        .filter(|entry| !entry.skip)
+        .flat_map(|entry| {
+            narrow
+                .iter()
+                .find(|listed| listed["command"].as_str() == Some(entry.command.as_str()))
+                .map_or_else(|| vec![entry.command.as_str()], narrows_of)
+        })
+        .collect();
+    let setup: Vec<RunEntry> = needed_builds(&running, &milestone_gates, config)
+        .into_iter()
+        .map(|build| {
+            let listed = known
+                .iter()
+                .find(|entry| entry["command"].as_str() == Some(build.as_str()));
+            let mut run = match listed {
+                Some(listed) => narrow_run_entry(listed, &known, config),
+                None => RunEntry {
+                    command: build.clone(),
+                    source: "gate".to_string(),
+                    ..RunEntry::default()
+                },
+            };
+            run.tier = Some(SETUP_TIER.to_string());
+            run
+        })
+        .collect();
+    list.splice(0..0, setup);
     if let Some(cleanup) = tasks
         .milestones
         .iter()
@@ -745,16 +1252,16 @@ fn forward_check(tasks: &Store, source: &str) -> bool {
         .is_some_and(|accept| accept.kind == KIND_FORWARD)
 }
 
-/// The full command each command of `run` stands for, keyed by the text the
+/// The full commands each command of `run` stands for, keyed by the text the
 /// run holds: for a narrow run of round `r`, the `narrows` of each entry of
-/// round `r - 1`'s narrow list. Empty for a full run, and for a narrow run
+/// round `r - 1`'s narrow list, before ownership filtered it. Empty for a full run, and for a narrow run
 /// with no earlier round recorded; a command it does not key stands for itself.
 pub(in crate::plan) fn stands_for(
     plan: &PlanStore,
     tasks: &Store,
     run: &GateRound,
     root: &Path,
-) -> Result<BTreeMap<String, String>> {
+) -> Result<BTreeMap<String, Vec<String>>> {
     if run.scope != GateScope::Narrow || run.round == 0 {
         return Ok(BTreeMap::new());
     }
@@ -762,23 +1269,28 @@ pub(in crate::plan) fn stands_for(
     if latest_run(plan, &run.milestone, before).is_none() {
         return Ok(BTreeMap::new());
     }
-    Ok(narrow_list(plan, tasks, &run.milestone, before, root)?
-        .iter()
-        .filter_map(|entry| {
-            Some((
-                entry["command"].as_str()?.to_string(),
-                entry["narrows"].as_str()?.to_string(),
-            ))
-        })
-        .collect())
+    Ok(
+        narrow_unfiltered(plan, tasks, &run.milestone, before, root)?
+            .iter()
+            .filter_map(|entry| {
+                let fulls: Vec<String> =
+                    narrows_of(entry).into_iter().map(str::to_string).collect();
+                Some((entry["command"].as_str()?.to_string(), fulls)).filter(|(_, f)| !f.is_empty())
+            })
+            .collect(),
+    )
 }
 
-/// The full command `command` of a run stands for, by that run's [`stands_for`].
-pub(in crate::plan) fn full_command<'a>(
-    stands_for: &'a BTreeMap<String, String>,
+/// The full commands `command` of a run stands for, by that run's
+/// [`stands_for`], in list order; `command` alone when it keys none.
+pub(in crate::plan) fn full_commands<'a>(
+    stands_for: &'a BTreeMap<String, Vec<String>>,
     command: &'a str,
-) -> &'a str {
-    stands_for.get(command).map_or(command, String::as_str)
+) -> Vec<&'a str> {
+    match stands_for.get(command) {
+        Some(fulls) => fulls.iter().map(String::as_str).collect(),
+        None => vec![command],
+    }
 }
 
 /// The rows minted from round `round`'s failure, by the reason their add entry
@@ -818,4 +1330,415 @@ fn fix_rows<'a>(
 
 fn instant(at: &Datetime) -> Option<Timestamp> {
     at.to_string().parse().ok()
+}
+
+#[cfg(test)]
+mod expected_duration_tests {
+    use super::*;
+
+    fn plan(text: &str) -> PlanStore {
+        let doc: toml::Value =
+            toml::from_str(&format!("schema_version = 8\n{text}")).expect("fixture parses");
+        crate::plan::schema::from_toml(&doc).expect("fixture is a plan store")
+    }
+
+    fn run(seq: u32, at: &str, commands: &[(&str, &str, u64, &str)]) -> String {
+        let mut text = format!(
+            "\n[[gate_round]]\nmilestone = \"A\"\nround = 0\nseq = {seq}\nat = {at}\n\
+             outcome = \"fail\"\n"
+        );
+        for (command, outcome, duration, source) in commands {
+            text.push_str(&format!(
+                "\n[[gate_round.commands]]\ncommand = {command:?}\noutcome = \"{outcome}\"\n\
+                 duration_s = {duration}\nsource = {source:?}\n"
+            ));
+        }
+        text
+    }
+
+    #[test]
+    fn expected_duration_is_the_latest_passing_run_of_the_same_text() {
+        let store = plan(
+            &[
+                run(
+                    1,
+                    "2026-11-06T12:00:00Z",
+                    &[
+                        ("make ingest", "pass", 700, ""),
+                        ("make lint", "pass", 5, ""),
+                    ],
+                ),
+                run(
+                    2,
+                    "2026-11-07T12:00:00Z",
+                    &[
+                        ("make ingest", "fail", 30, ""),
+                        ("make lint", "pass", 0, "accept:3:0"),
+                    ],
+                ),
+                run(
+                    3,
+                    "2026-11-05T12:00:00Z",
+                    &[("make ingest", "pass", 400, "")],
+                ),
+            ]
+            .concat(),
+        );
+        assert_eq!(expected_duration(&store, "make ingest"), Some(700));
+        assert_eq!(expected_duration(&store, "make lint"), Some(5));
+        assert_eq!(expected_duration(&store, "make  ingest"), None);
+
+        let mut entries = vec![
+            RunEntry {
+                command: "make ingest".into(),
+                ..RunEntry::default()
+            },
+            RunEntry {
+                command: "make other".into(),
+                expected_s: Some(1800),
+                declared_s: Some(1800),
+                ..RunEntry::default()
+            },
+        ];
+        size_entries(&mut entries, &store);
+        assert_eq!(entries[0].expected_s, Some(700));
+        assert_eq!(entries[1].expected_s, Some(1800));
+    }
+
+    #[test]
+    fn expected_duration_of_a_gate_accept_check_sizes_its_timeout() {
+        let text = r#"
+schema_version = 1
+
+[[checkpoints]]
+id = "A"
+rationale = "first"
+
+[[milestones]]
+id = "A"
+gates = []
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "done"
+checkpoint = "A"
+files = ["src/one.rs"]
+
+[[specs]]
+ref = "one"
+
+[[specs.accept]]
+behaviour = "the ingest finishes"
+check = "make ingest"
+kind = "forward"
+run_by = "gate"
+expected_s = 1800
+"#;
+        let doc: toml::Value = toml::from_str(text).expect("fixture parses");
+        let tasks = crate::tasks::schema::from_toml(&doc).expect("fixture is a task store");
+        let root = tempfile::tempdir().unwrap();
+        let sets = gate_sets(&tasks, "A", root.path()).unwrap();
+        let entry = sets
+            .commands
+            .iter()
+            .find(|entry| entry["command"] == "make ingest")
+            .expect("the gate runs the check");
+        assert_eq!(entry["expected_s"], 1800);
+
+        let dir = tempfile::tempdir().unwrap();
+        let entries = [RunEntry::from_list(entry)];
+        super::super::run_dir::write(dir.path(), &entries, &GatesConfig::default(), &[], 900)
+            .unwrap();
+        let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
+        assert_eq!(list.entries[0].expected_s, Some(1800));
+        assert_eq!(list.entries[0].timeout_s, 3600);
+
+        let short = [RunEntry {
+            command: "make lint".into(),
+            expected_s: Some(5),
+            ..RunEntry::default()
+        }];
+        let dir = tempfile::tempdir().unwrap();
+        super::super::run_dir::write(dir.path(), &short, &GatesConfig::default(), &[], 900)
+            .unwrap();
+        let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
+        assert_eq!(list.entries[0].timeout_s, 900);
+    }
+}
+
+#[cfg(test)]
+mod closing_run_tests {
+    use super::*;
+
+    const GATE: &str = "make check";
+
+    /// Milestone A gated by `gates`, its row 1 and the fix row 2 minted from
+    /// round 0's failure, then `extra` TOML; milestone B follows with one
+    /// pending row when `later`.
+    fn tasks(gates: &[&str], later: bool, extra: &str) -> Store {
+        let gates: Vec<String> = gates.iter().map(|gate| format!("{gate:?}")).collect();
+        let mut text = format!(
+            r#"
+schema_version = 1
+
+[[checkpoints]]
+id = "A"
+rationale = "first"
+
+[[milestones]]
+id = "A"
+gates = [{}]
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "done"
+checkpoint = "A"
+files = ["src/one.rs"]
+
+[[items]]
+id = 2
+ref = "fix"
+title = "Fix"
+effort = "S"
+status = "done"
+checkpoint = "A"
+files = ["src/one.rs"]
+
+[[changes]]
+at = 2026-11-06T12:30:00Z
+ref = "fix"
+field = "*"
+old = ""
+new = "fix"
+actor = "orchestrator"
+reason = "gate A round 1: the suite failed"
+"#,
+            gates.join(", ")
+        );
+        if later {
+            text.push_str(
+                r#"
+[[checkpoints]]
+id = "B"
+rationale = "second"
+
+[[milestones]]
+id = "B"
+gates = []
+
+[[items]]
+id = 3
+ref = "three"
+title = "Three"
+effort = "S"
+status = "pending"
+checkpoint = "B"
+files = ["src/three.rs"]
+"#,
+            );
+        }
+        text.push_str(extra);
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        crate::tasks::schema::from_toml(&doc).expect("fixture is a task store")
+    }
+
+    /// One `[[gate_round]]` of milestone A with `(command, outcome)` rows.
+    fn run(round: u32, seq: u32, scope: &str, at: &str, commands: &[(&str, &str)]) -> String {
+        let mut text = format!(
+            "\n[[gate_round]]\nmilestone = \"A\"\nround = {round}\nseq = {seq}\nat = {at}\n\
+             scope = \"{scope}\"\noutcome = \"{}\"\n",
+            if commands.iter().all(|(_, outcome)| *outcome == "pass") {
+                "pass"
+            } else {
+                "fail"
+            }
+        );
+        for (command, outcome) in commands {
+            text.push_str(&format!(
+                "\n[[gate_round.commands]]\ncommand = {command:?}\noutcome = \"{outcome}\"\n"
+            ));
+        }
+        text
+    }
+
+    fn plan(runs: &[String]) -> PlanStore {
+        let text = format!("schema_version = 8\n{}", runs.concat());
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        crate::plan::schema::from_toml(&doc).expect("fixture is a plan store")
+    }
+
+    fn failed_then_narrow_pass() -> PlanStore {
+        plan(&[
+            run(0, 1, "full", "2026-11-06T12:00:00Z", &[(GATE, "fail")]),
+            run(1, 1, "narrow", "2026-11-06T13:00:00Z", &[(GATE, "pass")]),
+        ])
+    }
+
+    fn closing(plan: &PlanStore, tasks: &Store, root: &Path) -> Closing {
+        let latest = plan
+            .gate_rounds
+            .iter()
+            .max_by_key(|gate| (gate.round, gate.seq))
+            .expect("a run");
+        closing_run(plan, tasks, latest, root).expect("the rule reads")
+    }
+
+    #[test]
+    fn closing_run_all_holding_closes_the_gate() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE], true, "");
+        let plan = failed_then_narrow_pass();
+        let facts = closing(&plan, &tasks, root.path());
+        assert_eq!(
+            facts,
+            Closing {
+                order: true,
+                outcome: true,
+                coverage: true,
+                commands: true,
+                rows: true,
+                later: true,
+                close_full: false,
+            }
+        );
+        assert!(facts.closes());
+        assert!(gate_passed(&plan, &tasks, "A", root.path()).unwrap());
+    }
+
+    #[test]
+    fn closing_run_order_failing_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE], true, "");
+        let skipped = plan(&[
+            run(0, 1, "full", "2026-11-06T12:00:00Z", &[(GATE, "fail")]),
+            run(2, 1, "narrow", "2026-11-06T13:00:00Z", &[(GATE, "pass")]),
+        ]);
+        let facts = closing(&skipped, &tasks, root.path());
+        assert!(!facts.order && !facts.closes(), "{facts:?}");
+        assert!(!gate_passed(&skipped, &tasks, "A", root.path()).unwrap());
+    }
+
+    #[test]
+    fn closing_run_outcome_failing_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE], true, "");
+        let red = plan(&[
+            run(0, 1, "full", "2026-11-06T12:00:00Z", &[(GATE, "fail")]),
+            run(1, 1, "narrow", "2026-11-06T13:00:00Z", &[(GATE, "fail")]),
+        ]);
+        let facts = closing(&red, &tasks, root.path());
+        assert!(!facts.outcome && !facts.closes(), "{facts:?}");
+        assert!(facts.accepts(), "{facts:?}");
+    }
+
+    #[test]
+    fn closing_run_coverage_failing_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let lint = "make lint";
+        let tasks = tasks(&[GATE, lint], true, "");
+        let uncovered = plan(&[
+            run(
+                0,
+                1,
+                "full",
+                "2026-11-06T12:00:00Z",
+                &[(GATE, "fail"), (lint, "fail")],
+            ),
+            run(1, 1, "narrow", "2026-11-06T13:00:00Z", &[(GATE, "pass")]),
+        ]);
+        let facts = closing(&uncovered, &tasks, root.path());
+        assert!(!facts.coverage && !facts.closes(), "{facts:?}");
+
+        let unrun = plan(&[
+            run(
+                0,
+                1,
+                "full",
+                "2026-11-06T12:00:00Z",
+                &[(GATE, "fail"), (lint, "not_run")],
+            ),
+            run(1, 1, "narrow", "2026-11-06T13:00:00Z", &[(GATE, "pass")]),
+        ]);
+        let facts = closing(&unrun, &tasks, root.path());
+        assert!(!facts.coverage && !facts.closes(), "{facts:?}");
+    }
+
+    #[test]
+    fn closing_run_new_command_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE, "make lint"], true, "");
+        let facts = closing(&failed_then_narrow_pass(), &tasks, root.path());
+        assert!(!facts.commands && !facts.closes(), "{facts:?}");
+    }
+
+    #[test]
+    fn closing_run_new_row_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let planned = r#"
+[[items]]
+id = 4
+ref = "planned"
+title = "Planned"
+effort = "S"
+status = "done"
+checkpoint = "A"
+files = ["src/four.rs"]
+
+[[changes]]
+at = 2026-11-06T12:40:00Z
+ref = "planned"
+field = "*"
+old = ""
+new = "planned"
+actor = "orchestrator"
+reason = "replan: a new row"
+"#;
+        let tasks = tasks(&[GATE], true, planned);
+        let facts = closing(&failed_then_narrow_pass(), &tasks, root.path());
+        assert!(!facts.rows && !facts.closes(), "{facts:?}");
+
+        let late_fix = planned
+            .replace("12:40", "13:30")
+            .replace("replan: a new row", "gate A round 1: another");
+        let tasks = self::tasks(&[GATE], true, &late_fix);
+        let facts = closing(&failed_then_narrow_pass(), &tasks, root.path());
+        assert!(!facts.rows && !facts.closes(), "{facts:?}");
+    }
+
+    #[test]
+    fn closing_run_last_milestone_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE], false, "");
+        let plan = failed_then_narrow_pass();
+        let facts = closing(&plan, &tasks, root.path());
+        assert!(!facts.later && !facts.closes(), "{facts:?}");
+        assert!(facts.accepts(), "{facts:?}");
+        assert!(!gate_passed(&plan, &tasks, "A", root.path()).unwrap());
+    }
+
+    #[test]
+    fn closing_run_close_full_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join(".claude")).unwrap();
+        std::fs::write(root.path().join(GATES_CONFIG), "close = \"full\"\n").unwrap();
+        let tasks = tasks(&[GATE], true, "");
+        let plan = failed_then_narrow_pass();
+        let facts = closing(&plan, &tasks, root.path());
+        assert!(facts.close_full && !facts.closes(), "{facts:?}");
+        assert!(!gate_passed(&plan, &tasks, "A", root.path()).unwrap());
+    }
+
+    #[test]
+    fn closing_run_reads_nothing_for_a_full_run() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE], true, "");
+        let plan = plan(&[run(0, 1, "full", "2026-11-06T12:00:00Z", &[(GATE, "fail")])]);
+        assert_eq!(closing(&plan, &tasks, root.path()), Closing::default());
+    }
 }

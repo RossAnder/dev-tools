@@ -4,12 +4,14 @@
 //! command's assignments, else the `test.runner` key of the `global.json`
 //! that `dotnet` finds from the directory the run starts in, else VSTest.
 //! Neither lists passed tests in its default console log, so each writes a
-//! TRX report, whose `testName` is the id the console log names.
+//! TRX report, whose `testName` is the id the console log names. An accept
+//! check is proved from the report's fully qualified names, never from those
+//! display names.
 //!
 //! The MTP forms are xUnit.net v3's: `--filter-method`, `--stop-on-fail` and
 //! `--report-xunit-trx` are options xUnit.net registers, not the platform.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -18,8 +20,8 @@ use serde_json::Value;
 
 use super::report::{Outcome, ReportCase};
 use super::{
-    Adapter, Command, Pattern, Recognised, ReportFormat, ReportIds, ReportSpec, Selection, TestId,
-    normal_dir, rerun_text, shell_word,
+    Adapter, Command, Field, Matcher, Pattern, Recognised, ReportFormat, ReportIds, ReportSpec,
+    Selection, TestId, join_rel, nearest_up, normal_dir, rerun_text, shell_word,
 };
 use crate::gates_config::Tier;
 
@@ -33,14 +35,18 @@ const VSTEST_NAME: &str = "VSTest";
 const MTP_NAME: &str = "Microsoft.Testing.Platform";
 const RUNNER_VARIABLE: &str = "DOTNET_TEST_RUNNER";
 
-/// The report arguments, `{report_dir}` and `{report_name}` being the
-/// directory and file name of the report the caller reads. MTP takes a file
-/// name only, written under the results directory, so both platforms are
-/// given the directory that way.
+/// The report arguments, `{report_dir}` being the directory the caller reads
+/// every `*.trx` of and `{report_name}` a prefix. A solution or a
+/// multi-targeted project writes one report per project and framework, so no
+/// fixed file name is given: VSTest's prefix gets the framework and a time
+/// appended, and MTP names each report itself.
 const VSTEST_REPORT: &str =
-    "--results-directory {report_dir} --logger 'trx;LogFileName={report_name}'";
-const MTP_REPORT: &str =
-    "--results-directory {report_dir} --report-xunit-trx --report-xunit-trx-filename {report_name}";
+    "--results-directory {report_dir} --logger 'trx;LogFilePrefix={report_name}'";
+const MTP_REPORT: &str = "--results-directory {report_dir} --report-xunit-trx";
+
+/// MTP's exit code for a run that selected no test, which a solution rerun
+/// gets from each project holding none of the failed tests.
+const MTP_IGNORE_NO_TESTS: &str = "--ignore-exit-code 8";
 
 /// VSTest exits 0 when its filter selects no test unless this setting is on,
 /// so a narrowed rerun whose ids match nothing would read as a pass.
@@ -178,6 +184,26 @@ fn tool_name(word: &str) -> &str {
 
 fn is_dotnet_test(words: &[String]) -> bool {
     matches!(words, [dotnet, test, ..] if tool_name(dotnet) == "dotnet" && test == "test")
+}
+
+/// Whether `command` is a `dotnet test` that runs what an earlier build left,
+/// by a `--no-build` before any `--`.
+pub(super) fn skips_build(command: &Command) -> bool {
+    is_dotnet_test(&command.words)
+        && command
+            .words
+            .iter()
+            .take_while(|word| *word != "--")
+            .any(|word| word == "--no-build")
+}
+
+/// Whether `command` is a `dotnet build`, a `dotnet msbuild` or an `msbuild`.
+pub(super) fn is_build(command: &Command) -> bool {
+    match command.words.as_slice() {
+        [tool, verb, ..] if tool_name(tool) == "dotnet" => verb == "build" || verb == "msbuild",
+        [tool, ..] => tool_name(tool).eq_ignore_ascii_case("msbuild"),
+        [] => false,
+    }
 }
 
 /// The platform a recognised value of `DOTNET_TEST_RUNNER` among the command's
@@ -425,6 +451,36 @@ fn parse(command: &Command, platform: Platform) -> Option<Parsed> {
     ))
 }
 
+fn is_solution(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| {
+        ["sln", "slnx", "slnf"]
+            .iter()
+            .any(|solution| ext.eq_ignore_ascii_case(solution))
+    })
+}
+
+/// Whether a run covers several test projects: it names more than one path,
+/// or a solution, or a directory, the start directory when it names none,
+/// that holds a solution file `dotnet test` would pick.
+fn covers_many_projects(command: &Command, parsed: &Parsed) -> bool {
+    match parsed.paths.as_slice() {
+        [] => start_dir(command).is_some_and(|dir| holds_solution(&dir)),
+        [path] => {
+            is_solution(Path::new(path))
+                || start_dir(command).is_some_and(|dir| holds_solution(&dir.join(path)))
+        }
+        _ => true,
+    }
+}
+
+fn holds_solution(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries
+            .filter_map(Result::ok)
+            .any(|entry| is_solution(&entry.path()) && entry.path().is_file())
+    })
+}
+
 /// The platform of a recognised command, read back from its runner id.
 fn platform(recognised: &Recognised) -> Option<Platform> {
     Platform::of_runner(recognised.runner.as_deref()?)
@@ -452,6 +508,7 @@ impl Adapter for Dotnet {
         });
         recognised.stops_early = parsed.stops;
         recognised.parallel_safe = parsed.kept.iter().any(|word| word == "--no-build");
+        recognised.needs_build = recognised.parallel_safe;
         recognised.report = (!parsed.results_directory)
             .then(|| self.report(platform.runner()))
             .flatten();
@@ -529,28 +586,49 @@ impl Adapter for Dotnet {
         Some(ReportIds { passed, failed })
     }
 
-    /// No selection translates: a VSTest filter or an xUnit.net method filter
-    /// names a fully qualified method, while the id a log or report gives is
-    /// the test's display name, whose form the test framework decides.
+    /// A pattern over fully qualified names, never display names, whose form
+    /// the test framework decides. The check must run where the gate runs,
+    /// with its paths, or as a project under the gate's solution, and the
+    /// gate must select nothing.
     fn narrows(
         &self,
-        _check: &Recognised,
-        _gate: &Recognised,
+        check: &Recognised,
+        gate: &Recognised,
         _extra: Option<&[String]>,
     ) -> Option<Pattern> {
-        None
+        let platform = platform(check)?;
+        let check_parsed = parse(&check.command, platform)?;
+        let gate_parsed = parse(&gate.command, platform)?;
+        if check_parsed.doubtful || gate_parsed.doubtful || gate.selection.is_some() {
+            return None;
+        }
+        if check.scope.cd != gate.scope.cd || check.scope.other != gate.scope.other {
+            return None;
+        }
+        if check.scope.paths != gate.scope.paths && project_under_solution(check, gate).is_none() {
+            return None;
+        }
+        selection_pattern(&check_parsed.selection, platform)
     }
 
     /// VSTest reruns through one `--filter` of `FullyQualifiedName` terms, with
-    /// no-tests-is-an-error set so a filter that matches nothing fails. MTP
-    /// reruns with one `--filter-method` naming each failed method, after
-    /// `--`; a run that selects no test exits 8 there.
+    /// no-tests-is-an-error set so a filter that matches nothing fails, unless
+    /// the run covers a solution or several projects, where every project
+    /// without a failed test would fail it. MTP reruns with one
+    /// `--filter-method` naming each failed method, after `--`, ignoring the
+    /// exit 8 of a project the filter selects no test in.
     fn default_rerun(&self, recognised: &Recognised) -> Option<String> {
         let platform = platform(recognised)?;
         let parsed = parse(&recognised.command, platform)?;
         if parsed.doubtful {
             return None;
         }
+        let ignores_codes = parsed
+            .kept
+            .iter()
+            .chain(parsed.after.iter().flatten())
+            .any(|word| split_flag(word).0 == "--ignore-exit-code");
+        let many = covers_many_projects(&recognised.command, &parsed);
         let after = parsed.after.unwrap_or_default();
         let quoted = |words: &[String]| -> String {
             words
@@ -559,11 +637,28 @@ impl Adapter for Dotnet {
                 .collect()
         };
         let tail = match platform {
+            Platform::VsTest if many && after.is_empty() => {
+                " --filter {ids_filter:FullyQualifiedName}".to_string()
+            }
+            Platform::VsTest if many => format!(
+                " --filter {{ids_filter:FullyQualifiedName}} --{}",
+                quoted(&after)
+            ),
             Platform::VsTest => format!(
                 " --filter {{ids_filter:FullyQualifiedName}} --{} {NO_TESTS_IS_ERROR}",
                 quoted(&after)
             ),
-            Platform::Mtp => format!(" --{} --filter-method {{ids_methods}}", quoted(&after)),
+            Platform::Mtp => {
+                let ignore = if ignores_codes {
+                    String::new()
+                } else {
+                    format!(" {MTP_IGNORE_NO_TESTS}")
+                };
+                format!(
+                    " --{}{ignore} --filter-method {{ids_methods}}",
+                    quoted(&after)
+                )
+            }
         };
         Some(rerun_text(&recognised.command, &parsed.kept, &tail))
     }
@@ -626,6 +721,805 @@ pub(super) fn report_ids(cases: &[ReportCase]) -> (Vec<String>, Vec<String>) {
         }
     }
     (passed.into_iter().collect(), failed.into_iter().collect())
+}
+
+/// The fully qualified names a .NET run's TRX reports give: for each id the
+/// run names a test by, the names of its methods, and the assemblies the
+/// reports ran, each the lowercase path as TRX spells it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Qualified {
+    pub(crate) by_id: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) storages: BTreeSet<String>,
+}
+
+/// `<id file>.fqn`, the fully qualified names of an id file's ids.
+pub(crate) fn qualified_path(id_file: &Path) -> PathBuf {
+    let mut name = id_file.as_os_str().to_owned();
+    name.push(".fqn");
+    PathBuf::from(name)
+}
+
+/// `<log>.assemblies`, the assembly names a run's reports ran, one per line.
+pub(crate) fn assemblies_path(log: &Path) -> PathBuf {
+    let mut name = log.as_os_str().to_owned();
+    name.push(".assemblies");
+    PathBuf::from(name)
+}
+
+/// Whether `runner` is one this family proves accept checks of by fully
+/// qualified name.
+pub(crate) fn proves_by_qualified_name(runner: &str) -> bool {
+    Platform::of_runner(runner).is_some()
+}
+
+/// The qualified names of the TRX report, or directory of them, at `path`;
+/// none for another runner or a report that cannot be read.
+pub(crate) fn read_qualified(runner: &str, path: &Path) -> Option<Qualified> {
+    Platform::of_runner(runner)?;
+    let cases = super::report::read_report(path, ReportFormat::Trx).ok()?;
+    Some(qualified_of(&cases))
+}
+
+fn qualified_of(cases: &[ReportCase]) -> Qualified {
+    let mut qualified = Qualified::default();
+    for case in cases {
+        if let Some(name) = &case.qualified {
+            qualified
+                .by_id
+                .entry(case.name.clone())
+                .or_default()
+                .insert(without_arguments(name).to_string());
+        }
+        if let Some(storage) = &case.storage {
+            qualified
+                .storages
+                .insert(storage.replace('\\', "/").to_lowercase());
+        }
+    }
+    qualified
+}
+
+/// A method name less a theory's arguments, which `FullyQualifiedName` and
+/// `--filter-method` never carry.
+fn without_arguments(name: &str) -> &str {
+    match name.find('(') {
+        Some(at) if name.ends_with(')') => &name[..at],
+        _ => name,
+    }
+}
+
+/// Whether the run's log names as many assemblies as its reports ran: one
+/// VSTest result line, or one MTP module line, per test assembly and target
+/// framework. A project whose report is missing, as when its test host died,
+/// leaves the reports short of the log.
+pub(crate) fn reports_cover_log(qualified: &Qualified, log: &[u8]) -> bool {
+    static VSTEST_ASSEMBLY: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^(?:Passed|Failed)! +- Failed:.* - (.+)$").expect("valid regex")
+    });
+    static MTP_MODULE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^(\S.*\.(?:dll|exe) \([^()]*\)) [a-z]").expect("valid regex")
+    });
+    let text = String::from_utf8_lossy(log);
+    let assemblies: BTreeSet<&str> = text
+        .lines()
+        .map(|line| line.trim_end_matches('\r').trim_start())
+        .filter_map(|line| {
+            VSTEST_ASSEMBLY
+                .captures(line)
+                .or_else(|| MTP_MODULE.captures(line))
+                .and_then(|capture| capture.get(1))
+                .map(|found| found.as_str())
+        })
+        .collect();
+    !assemblies.is_empty() && assemblies.len() == qualified.storages.len()
+}
+
+/// The assembly a TRX storage or a project names: its file name, lowercase,
+/// less a `.dll`, `.exe` or project extension.
+pub(crate) fn assembly_name(path: &str) -> String {
+    let name = path
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(path)
+        .to_lowercase();
+    [".dll", ".exe", ".csproj", ".fsproj", ".vbproj"]
+        .iter()
+        .find_map(|ext| name.strip_suffix(ext))
+        .map_or_else(|| name.clone(), str::to_string)
+}
+
+fn is_project_file(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| {
+        ["csproj", "fsproj", "vbproj"]
+            .iter()
+            .any(|project| ext.eq_ignore_ascii_case(project))
+    })
+}
+
+/// The assemblies a check's one project may build, when the check runs that
+/// project under the gate's solution: the project file's name, or for a
+/// directory the names of the project files in it, else the directory's.
+/// None when the check is not such a run.
+pub(crate) fn project_under_solution(check: &Recognised, gate: &Recognised) -> Option<Vec<String>> {
+    if platform(check).is_none() || platform(check) != platform(gate) {
+        return None;
+    }
+    let gate_is_solution = match gate.scope.paths.as_slice() {
+        [path] => is_solution(Path::new(path)),
+        [] => start_dir(&gate.command).is_some_and(|dir| holds_solution(&dir)),
+        _ => false,
+    };
+    let [project] = check.scope.paths.as_slice() else {
+        return None;
+    };
+    if !gate_is_solution || is_solution(Path::new(project)) || check.scope.cd != gate.scope.cd {
+        return None;
+    }
+    if is_project_file(Path::new(project)) {
+        return Some(vec![assembly_name(project)]);
+    }
+    let mut names: Vec<String> = start_dir(&check.command)
+        .and_then(|dir| std::fs::read_dir(dir.join(project)).ok())
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && is_project_file(path))
+        .filter_map(|path| path.to_str().map(assembly_name))
+        .collect();
+    if names.is_empty() {
+        names.push(assembly_name(project));
+    }
+    names.sort();
+    Some(names)
+}
+
+/// What makes a project file a test project: the property, or a reference to
+/// either platform's test runner.
+static TEST_PROJECT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)<IsTestProject>\s*true\s*</IsTestProject>|Microsoft\.NET\.Test\.Sdk|Microsoft\.Testing\.Platform")
+        .expect("valid regex")
+});
+
+impl Recognised {
+    /// One run per test project the repo-relative `files` under `root` belong
+    /// to: this `dotnet test` aimed at that project, less its selection and
+    /// `--no-build`, filtered to the test classes those files declare. None
+    /// when this is not a `dotnet test` whose words can be read.
+    pub(crate) fn dotnet_class_checks(&self, root: &Path, files: &[String]) -> Option<Vec<String>> {
+        let platform = platform(self)?;
+        let parsed = parse(&self.command, platform)?;
+        if parsed.doubtful || !self.command.plain {
+            return None;
+        }
+        let base = match &self.command.cd {
+            Some(dir) => join_rel("", dir)?,
+            None => String::new(),
+        };
+        let mut by_project: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for file in files {
+            let Some((project, fsharp)) = test_project_of(root, file) else {
+                continue;
+            };
+            let Ok(text) = std::fs::read_to_string(root.join(file)) else {
+                continue;
+            };
+            let classes = if fsharp {
+                fsharp_classes(&text)
+            } else {
+                csharp_classes(&text)
+            };
+            if !classes.is_empty() {
+                by_project.entry(project).or_default().extend(classes);
+            }
+        }
+        Some(
+            by_project
+                .iter()
+                .map(|(project, classes)| {
+                    class_check(
+                        &self.command,
+                        &parsed,
+                        platform,
+                        &relative_from(&base, project),
+                        classes,
+                    )
+                })
+                .collect(),
+        )
+    }
+}
+
+/// The run of `classes` in `project`, written from where `command` runs:
+/// `--project` under MTP or a positional path under VSTest in place of the
+/// command's own paths, with MTP's no-tests exit ignored as its rerun does.
+fn class_check(
+    command: &Command,
+    parsed: &Parsed,
+    platform: Platform,
+    project: &str,
+    classes: &BTreeSet<String>,
+) -> String {
+    let quoted = |words: &[String]| -> String {
+        words
+            .iter()
+            .map(|word| format!(" {}", shell_word(word)))
+            .collect()
+    };
+    let mut words = parsed.kept[..2].to_vec();
+    match platform {
+        Platform::Mtp => words.extend(["--project".to_string(), project.to_string()]),
+        Platform::VsTest => words.push(project.to_string()),
+    }
+    words.extend(without_target(&parsed.kept[2..]));
+    let tail = match platform {
+        Platform::Mtp => {
+            let after = without_target(parsed.after.as_deref().unwrap_or_default());
+            let ignores_codes = words
+                .iter()
+                .chain(&after)
+                .any(|word| split_flag(word).0 == "--ignore-exit-code");
+            let ignore = if ignores_codes {
+                String::new()
+            } else {
+                format!(" {MTP_IGNORE_NO_TESTS}")
+            };
+            let classes: Vec<String> = classes.iter().cloned().collect();
+            format!(
+                " --{}{ignore} --filter-class{}",
+                quoted(&after),
+                quoted(&classes)
+            )
+        }
+        Platform::VsTest => {
+            let filter = classes
+                .iter()
+                .map(|class| format!("FullyQualifiedName~{class}."))
+                .collect::<Vec<_>>()
+                .join("|");
+            let settings = parsed.after.as_deref().unwrap_or_default();
+            let settings = if settings.is_empty() {
+                String::new()
+            } else {
+                format!(" --{}", quoted(settings))
+            };
+            format!(" --filter {}{settings}", shell_word(&filter))
+        }
+    };
+    rerun_text(command, &words, &tail)
+}
+
+/// `words` less every path a run is aimed at, positional or after a path
+/// option, and less `--no-build`. Selecting words were already left out.
+fn without_target(words: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut index = 0;
+    while index < words.len() {
+        let word = &words[index];
+        index += 1;
+        if !is_option(word) {
+            continue;
+        }
+        let (name, inline) = split_flag(word);
+        let valued = takes_value(name) && inline.is_none();
+        if name == "--no-build" {
+            continue;
+        }
+        if PATH_VALUED.contains(&name) {
+            index += usize::from(valued);
+            continue;
+        }
+        out.push(word.clone());
+        if valued && let Some(value) = words.get(index) {
+            out.push(value.clone());
+            index += 1;
+        }
+    }
+    out
+}
+
+/// The repo-relative `path` as written from the repo-relative directory `base`.
+fn relative_from(base: &str, path: &str) -> String {
+    let base: Vec<&str> = base.split('/').filter(|part| !part.is_empty()).collect();
+    let path: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
+    let shared = base
+        .iter()
+        .zip(&path)
+        .take_while(|(left, right)| left == right)
+        .count();
+    let mut parts: Vec<&str> = vec![".."; base.len() - shared];
+    parts.extend(&path[shared..]);
+    parts.join("/")
+}
+
+/// The test project a `.cs` or `.fs` file belongs to, repo-relative, with
+/// whether the file is F#: the project file in the nearest directory above it
+/// that holds one, of the file's language when it holds several. None for any
+/// other file, or one whose project is not a test project.
+fn test_project_of(root: &Path, file: &str) -> Option<(String, bool)> {
+    let ext = Path::new(file).extension()?.to_str()?.to_ascii_lowercase();
+    let (wanted, fsharp) = match ext.as_str() {
+        "cs" => ("csproj", false),
+        "fs" => ("fsproj", true),
+        _ => return None,
+    };
+    let start = file.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let dir = nearest_up(start, |dir| !project_files(root, dir).is_empty())?;
+    let projects = project_files(root, &dir);
+    let project = projects
+        .iter()
+        .find(|project| {
+            Path::new(project)
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case(wanted))
+        })
+        .or(projects.first())?;
+    let text = std::fs::read_to_string(root.join(project)).ok()?;
+    TEST_PROJECT
+        .is_match(&text)
+        .then(|| (project.clone(), fsharp))
+}
+
+/// The project files directly in the repo-relative `dir`, sorted.
+fn project_files(root: &Path, dir: &str) -> Vec<String> {
+    let mut found: Vec<String> = std::fs::read_dir(root.join(dir))
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && is_project_file(path))
+        .filter_map(|path| {
+            let name = path.file_name()?.to_str()?;
+            Some(if dir.is_empty() {
+                name.to_string()
+            } else {
+                format!("{dir}/{name}")
+            })
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+#[derive(Debug, PartialEq)]
+enum Token {
+    Word(String),
+    Punct(char),
+}
+
+/// C# source as words and punctuation, comments, strings, characters and
+/// preprocessor lines left out.
+fn csharp_tokens(text: &str) -> Vec<Token> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut tokens = Vec::new();
+    let mut at = 0;
+    let mut line_start = true;
+    while at < chars.len() {
+        let c = chars[at];
+        let next = chars.get(at + 1).copied();
+        if c == '\n' {
+            line_start = true;
+            at += 1;
+            continue;
+        }
+        if c.is_whitespace() {
+            at += 1;
+            continue;
+        }
+        let starts_line = std::mem::replace(&mut line_start, false);
+        match c {
+            '#' if starts_line => {
+                while at < chars.len() && chars[at] != '\n' {
+                    at += 1;
+                }
+            }
+            '/' if next == Some('/') => {
+                while at < chars.len() && chars[at] != '\n' {
+                    at += 1;
+                }
+            }
+            '/' if next == Some('*') => {
+                at += 2;
+                while at < chars.len() && !(chars[at] == '*' && chars.get(at + 1) == Some(&'/')) {
+                    at += 1;
+                }
+                at += 2;
+            }
+            '@' if next == Some('"') => at = skip_verbatim(&chars, at + 2),
+            '@' if next == Some('$') && chars.get(at + 2) == Some(&'"') => {
+                at = skip_verbatim(&chars, at + 3);
+            }
+            '$' if next == Some('@') && chars.get(at + 2) == Some(&'"') => {
+                at = skip_verbatim(&chars, at + 3);
+            }
+            '"' => at = skip_string(&chars, at),
+            '\'' => {
+                at += 1;
+                while at < chars.len() && chars[at] != '\'' && chars[at] != '\n' {
+                    at += if chars[at] == '\\' { 2 } else { 1 };
+                }
+                at += 1;
+            }
+            c if c == '_' || c == '@' || c.is_alphanumeric() => {
+                let from = at + usize::from(c == '@');
+                at += 1;
+                while at < chars.len() && (chars[at] == '_' || chars[at].is_alphanumeric()) {
+                    at += 1;
+                }
+                let word: String = chars[from..at].iter().collect();
+                tokens.push(Token::Word(if c == '@' {
+                    format!("@{word}")
+                } else {
+                    word
+                }));
+            }
+            c => {
+                tokens.push(Token::Punct(c));
+                at += 1;
+            }
+        }
+    }
+    tokens
+}
+
+/// The index past a verbatim string whose body starts at `at`.
+fn skip_verbatim(chars: &[char], mut at: usize) -> usize {
+    while at < chars.len() {
+        if chars[at] == '"' {
+            if chars.get(at + 1) == Some(&'"') {
+                at += 2;
+                continue;
+            }
+            return at + 1;
+        }
+        at += 1;
+    }
+    at
+}
+
+/// The index past a regular or raw string whose first quote is at `at`.
+fn skip_string(chars: &[char], at: usize) -> usize {
+    let quotes = chars[at..].iter().take_while(|c| **c == '"').count();
+    if quotes >= 3 {
+        let mut at = at + quotes;
+        while at < chars.len() {
+            if chars[at..].iter().take_while(|c| **c == '"').count() >= quotes {
+                return at + quotes;
+            }
+            at += 1;
+        }
+        return at;
+    }
+    if quotes == 2 {
+        return at + 2;
+    }
+    let mut at = at + 1;
+    while at < chars.len() && chars[at] != '"' && chars[at] != '\n' {
+        at += if chars[at] == '\\' { 2 } else { 1 };
+    }
+    at + 1
+}
+
+enum Block {
+    Namespace(String),
+    Class { name: String, generic: bool },
+    Other,
+}
+
+/// The fully qualified names of the classes a C# file declares that a test
+/// framework can run: not static, abstract or generic, nor inside a generic
+/// class. A nested class is named after its outer one with `+`.
+fn csharp_classes(text: &str) -> Vec<String> {
+    let tokens = csharp_tokens(text);
+    let word = |at: usize| match tokens.get(at) {
+        Some(Token::Word(word)) => Some(word.as_str()),
+        _ => None,
+    };
+    let punct = |at: usize| match tokens.get(at) {
+        Some(Token::Punct(c)) => Some(*c),
+        _ => None,
+    };
+    let mut file_namespace: Vec<String> = Vec::new();
+    let mut stack: Vec<Block> = Vec::new();
+    let mut pending: Option<Block> = None;
+    let mut modifiers: Vec<&str> = Vec::new();
+    let mut found = Vec::new();
+    let mut at = 0;
+    while at < tokens.len() {
+        match (word(at), punct(at)) {
+            (Some("namespace"), _) => {
+                let mut name = Vec::new();
+                at += 1;
+                while let Some(part) = word(at) {
+                    name.push(part.to_string());
+                    at += 1;
+                    if punct(at) != Some('.') {
+                        break;
+                    }
+                    at += 1;
+                }
+                if punct(at) == Some(';') {
+                    file_namespace = name;
+                    at += 1;
+                } else {
+                    pending = Some(Block::Namespace(name.join(".")));
+                }
+                modifiers.clear();
+                continue;
+            }
+            (Some("class"), _)
+                if word(at + 1).is_some()
+                    && !matches!(at.checked_sub(1).and_then(punct), Some(':' | ',')) =>
+            {
+                let name = word(at + 1).unwrap_or_default().to_string();
+                let generic = punct(at + 2) == Some('<');
+                let inside_generic = stack
+                    .iter()
+                    .any(|block| matches!(block, Block::Class { generic: true, .. }));
+                if !generic
+                    && !inside_generic
+                    && !modifiers.contains(&"static")
+                    && !modifiers.contains(&"abstract")
+                {
+                    found.push(qualified_class(&file_namespace, &stack, &name));
+                }
+                pending = Some(Block::Class { name, generic });
+                at += 2;
+                continue;
+            }
+            (Some(other), _) => modifiers.push(other),
+            (_, Some('{')) => {
+                stack.push(pending.take().unwrap_or(Block::Other));
+                modifiers.clear();
+            }
+            (_, Some('}')) => {
+                stack.pop();
+                modifiers.clear();
+            }
+            (_, Some(';')) => {
+                pending = None;
+                modifiers.clear();
+            }
+            (_, Some(']')) => modifiers.clear(),
+            _ => {}
+        }
+        at += 1;
+    }
+    found
+}
+
+/// `name` qualified by the file's namespace and the blocks around it.
+fn qualified_class(file_namespace: &[String], stack: &[Block], name: &str) -> String {
+    let mut namespace: Vec<&str> = file_namespace.iter().map(String::as_str).collect();
+    let mut classes: Vec<&str> = Vec::new();
+    for block in stack {
+        match block {
+            Block::Namespace(part) => namespace.push(part),
+            Block::Class { name, .. } => classes.push(name),
+            Block::Other => {}
+        }
+    }
+    classes.push(name);
+    let classes = classes.join("+");
+    if namespace.is_empty() {
+        classes
+    } else {
+        format!("{}.{classes}", namespace.join("."))
+    }
+}
+
+/// The fully qualified names of the modules and the classes with a primary
+/// constructor an F# file declares, read line by line: a top-level module is
+/// qualified by its namespace, and what nests in a module is named after it
+/// with `+`.
+fn fsharp_classes(text: &str) -> Vec<String> {
+    let mut namespace = String::new();
+    let mut top: Option<String> = None;
+    let mut nested: Vec<(usize, String)> = Vec::new();
+    let mut found = Vec::new();
+    for line in text.lines() {
+        let code = line.split("//").next().unwrap_or_default();
+        let trimmed = code.trim_start();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let indent = code.len() - trimmed.len();
+        while nested.last().is_some_and(|(level, _)| *level >= indent) {
+            nested.pop();
+        }
+        let mut rest = trimmed;
+        while let Some(attribute) = rest.strip_prefix("[<") {
+            rest = attribute
+                .split_once(">]")
+                .map_or("", |(_, after)| after)
+                .trim_start();
+        }
+        let Some((keyword, rest)) = rest.split_once(char::is_whitespace) else {
+            continue;
+        };
+        let mut rest = rest.trim_start();
+        for modifier in ["private ", "internal ", "public ", "rec "] {
+            rest = rest.strip_prefix(modifier).unwrap_or(rest).trim_start();
+        }
+        let name_end = rest
+            .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+            .unwrap_or(rest.len());
+        let (name, after) = rest.split_at(name_end);
+        let after = after.trim_start();
+        if name.is_empty() {
+            continue;
+        }
+        let outer = |namespace: &str, top: &Option<String>, nested: &[(usize, String)]| {
+            let mut path: Vec<&str> = top.iter().map(String::as_str).collect();
+            path.extend(nested.iter().map(|(_, name)| name.as_str()));
+            (namespace.to_string(), path.join("+"))
+        };
+        let qualify = |(namespace, path): (String, String), name: &str| {
+            let inner = if path.is_empty() {
+                name.to_string()
+            } else {
+                format!("{path}+{name}")
+            };
+            if namespace.is_empty() {
+                inner
+            } else {
+                format!("{namespace}.{inner}")
+            }
+        };
+        match keyword {
+            "namespace" => {
+                namespace = name.to_string();
+                top = None;
+                nested.clear();
+            }
+            "module" if after.starts_with('=') => {
+                found.push(qualify(outer(&namespace, &top, &nested), name));
+                nested.push((indent, name.to_string()));
+            }
+            "module" => {
+                found.push(qualify((namespace.clone(), String::new()), name));
+                top = Some(name.to_string());
+                nested.clear();
+            }
+            "type" | "and" if after.starts_with('(') => {
+                found.push(qualify(outer(&namespace, &top, &nested), name));
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+/// The pattern a check's selecting words mean over fully qualified names:
+/// one VSTest `--filter` of `FullyQualifiedName` terms or bare values, or
+/// MTP `--filter-class` or `--filter-method` values, one kind only. Any other
+/// form, or none, yields none.
+fn selection_pattern(words: &[String], platform: Platform) -> Option<Pattern> {
+    let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+    for word in words {
+        if is_option(word) {
+            let (name, inline) = split_flag(word);
+            groups.push((name, inline.into_iter().collect()));
+        } else {
+            groups.last_mut()?.1.push(word);
+        }
+    }
+    let kind = groups.first()?.0;
+    if groups.iter().any(|(name, _)| *name != kind) {
+        return None;
+    }
+    let values: Vec<&str> = groups.into_iter().flat_map(|(_, values)| values).collect();
+    match (platform, kind) {
+        (Platform::VsTest, "--filter") => match values.as_slice() {
+            [expression] => vstest_filter(expression),
+            _ => None,
+        },
+        (Platform::Mtp, "--filter-class") => any_of(&values, |value| {
+            let (start, class, end) = wildcards(value)?;
+            let class = if end { format!("{class}.*") } else { class };
+            qualified_leaf(&format!("{start}{class}\\.[^.]+$"))
+        }),
+        (Platform::Mtp, "--filter-method") => any_of(&values, |value| {
+            let (start, method, end) = wildcards(without_arguments(value))?;
+            qualified_leaf(&format!("{start}{method}{}", if end { "" } else { "$" }))
+        }),
+        _ => None,
+    }
+}
+
+/// The OR of each value's leaf; none when there is no value or any yields
+/// none.
+fn any_of(values: &[&str], leaf: impl Fn(&str) -> Option<Pattern>) -> Option<Pattern> {
+    let mut leaves = values.iter().map(|value| leaf(value));
+    let first = leaves.next()??;
+    leaves.try_fold(first, |pattern, next| Some(pattern.or(next?)))
+}
+
+/// A value's regex start anchor, its escaped text and whether it ends in a
+/// wildcard: a leading `*` drops the anchor. None for an empty value or one
+/// with a `*` inside it.
+fn wildcards(value: &str) -> Option<(&'static str, String, bool)> {
+    let (start, rest) = match value.strip_prefix('*') {
+        Some(rest) => ("", rest),
+        None => ("^", value),
+    };
+    let (rest, end) = match rest.strip_suffix('*') {
+        Some(rest) => (rest, true),
+        None => (rest, false),
+    };
+    if rest.is_empty() || rest.contains('*') {
+        return None;
+    }
+    Some((start, regex::escape(rest), end))
+}
+
+fn qualified_leaf(source: &str) -> Option<Pattern> {
+    Matcher::regex(&format!("(?i){source}")).map(|matcher| Pattern::Leaf(Field::Qualified, matcher))
+}
+
+/// A VSTest filter expression whose terms are each `FullyQualifiedName=`,
+/// `FullyQualifiedName~` or a bare value, joined by `|`.
+fn vstest_filter(expression: &str) -> Option<Pattern> {
+    let mut terms: Vec<String> = vec![String::new()];
+    let mut chars = expression.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                let term = terms.last_mut()?;
+                term.push(c);
+                term.push(chars.next()?);
+            }
+            '|' => terms.push(String::new()),
+            '&' | '!' | '(' | ')' => return None,
+            _ => terms.last_mut()?.push(c),
+        }
+    }
+    let terms: Vec<&str> = terms.iter().map(String::as_str).collect();
+    any_of(&terms, |term| {
+        let operator = unescaped_operator(term);
+        let (contains, value) = match operator {
+            Some(at) => {
+                let property = term[..at].trim();
+                if !property.eq_ignore_ascii_case("FullyQualifiedName") {
+                    return None;
+                }
+                (term[at..].starts_with('~'), &term[at + 1..])
+            }
+            None => (true, term),
+        };
+        let value = unescape_filter(value.trim())?;
+        let (start, text, end) = wildcards(&value)?;
+        if contains {
+            qualified_leaf(&text)
+        } else {
+            qualified_leaf(&format!("{start}{text}{}", if end { "" } else { "$" }))
+        }
+    })
+}
+
+/// The byte offset of a term's first `=` or `~` that no `\` escapes.
+fn unescaped_operator(term: &str) -> Option<usize> {
+    let mut escaped = false;
+    for (at, c) in term.char_indices() {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '=' | '~' => return Some(at),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// A filter value with `\x` read as `x` and `%2C` as `,`.
+fn unescape_filter(value: &str) -> Option<String> {
+    let value = value.replace("%2C", ",").replace("%2c", ",");
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        out.push(if c == '\\' { chars.next()? } else { c });
+    }
+    Some(out)
 }
 
 #[cfg(test)]
@@ -933,15 +1827,14 @@ mod tests {
         assert_eq!(report.format, ReportFormat::Trx);
         assert_eq!(
             report.args,
-            "--results-directory {report_dir} --logger 'trx;LogFileName={report_name}'"
+            "--results-directory {report_dir} --logger 'trx;LogFilePrefix={report_name}'"
         );
         let mtp = rec(&in_dir(&project(Some(MTP_JSON)), "dotnet test"));
         let report = mtp.report.expect("report");
         assert_eq!(report.format, ReportFormat::Trx);
         assert_eq!(
             report.args,
-            "--results-directory {report_dir} --report-xunit-trx \
-             --report-xunit-trx-filename {report_name}"
+            "--results-directory {report_dir} --report-xunit-trx"
         );
         let own = rec(&in_dir(
             &project(None),
@@ -953,21 +1846,259 @@ mod tests {
         );
     }
 
+    /// The fully qualified names of the VSTest fixture report's passed and
+    /// failed tests.
+    fn fixture_names() -> (Vec<String>, Vec<String>) {
+        let cases = read_report(&fixture("vstest.trx"), ReportFormat::Trx).unwrap();
+        let qualified = qualified_of(&cases);
+        let (passed, failed) = report_ids(&cases);
+        let names = |ids: Vec<String>| -> Vec<String> {
+            ids.iter()
+                .flat_map(|id| qualified.by_id[id].iter().cloned())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect()
+        };
+        (names(passed), names(failed))
+    }
+
+    /// The names among `names` the pattern `check` narrows `gate` to holds.
+    fn selected(check: &str, gate: &str, names: &[String]) -> Vec<String> {
+        let pattern = narrows(check, gate, &config()).unwrap_or_else(|| panic!("{check}"));
+        names
+            .iter()
+            .filter(|name| pattern.matches_qualified(name) == Some(true))
+            .cloned()
+            .collect()
+    }
+
     #[test]
-    fn narrows_no_dotnet_selection() {
+    fn dotnet_fqn_proof_the_fixture_report_gives_each_test_its_qualified_name() {
+        let (passed, failed) = fixture_names();
+        assert_eq!(
+            passed,
+            ["Ns.Calc.Adds", "Ns.Calc.Subtracts", "Ns.Parser.Accepts"]
+        );
+        assert_eq!(failed, ["Ns.Calc.Adds", "Ns.Parser.Rejects"]);
+        let cases = read_report(&fixture("vstest.trx"), ReportFormat::Trx).unwrap();
+        assert_eq!(
+            qualified_of(&cases)
+                .storages
+                .into_iter()
+                .collect::<Vec<_>>(),
+            ["/src/tests/app.tests/bin/debug/net8.0/app.tests.dll"]
+        );
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_each_vstest_filter_form_selects_by_qualified_name() {
         let dir = project(None);
-        let gate = in_dir(&dir, "dotnet test");
-        for tail in [
-            "--filter FullyQualifiedName=Ns.Calc.Adds",
-            "--filter Ns.Calc",
-            "--filter-method Ns.Calc.Adds",
+        let gate = in_dir(&dir, "dotnet test tests/App.Tests");
+        let (passed, failed) = fixture_names();
+        let all: Vec<String> = [passed, failed].concat();
+        let check = |filter: &str| selected(&format!("{gate} --filter {filter}"), &gate, &all);
+        assert_eq!(
+            check("FullyQualifiedName=ns.calc.subtracts"),
+            ["Ns.Calc.Subtracts"],
+            "equality ignores case"
+        );
+        assert!(
+            check("FullyQualifiedName=Ns.Calc").is_empty(),
+            "equality is whole"
+        );
+        assert_eq!(
+            check("FullyQualifiedName~Parser"),
+            ["Ns.Parser.Accepts", "Ns.Parser.Rejects"]
+        );
+        assert_eq!(
+            check("Parser.Acc"),
+            ["Ns.Parser.Accepts"],
+            "a bare value contains"
+        );
+        assert_eq!(
+            check("'FullyQualifiedName=Ns.Calc.Subtracts|FullyQualifiedName~Rejects'"),
+            ["Ns.Calc.Subtracts", "Ns.Parser.Rejects"]
+        );
+        assert_eq!(
+            check("'FullyQualifiedName=Ns.Calc.*'"),
+            ["Ns.Calc.Adds", "Ns.Calc.Subtracts", "Ns.Calc.Adds"]
+        );
+        assert_eq!(
+            check("'FullyQualifiedName=*.Accepts'"),
+            ["Ns.Parser.Accepts"]
+        );
+        assert_eq!(
+            check(r"'FullyQualifiedName~Ns\.Parser\.Rej'"),
+            ["Ns.Parser.Rejects"],
+            "an escaped character is read as itself"
+        );
+        assert!(check("'Ns.Calc%2CX'").is_empty(), "%2C reads as a comma");
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_each_mtp_filter_form_selects_by_qualified_name() {
+        let dir = project(Some(MTP_JSON));
+        let gate = in_dir(&dir, "dotnet test --project tests/App.Tests");
+        let names: Vec<String> = [
+            "Ns.Calc.Adds",
+            "Ns.Calc.AddsMore",
+            "Ns.Calc.Sub.Inner",
+            "Ns.Parser.Accepts",
+        ]
+        .map(String::from)
+        .to_vec();
+        let check = |tail: &str| selected(&format!("{gate} {tail}"), &gate, &names);
+        assert_eq!(
+            check("-- --filter-class Ns.Calc"),
+            ["Ns.Calc.Adds", "Ns.Calc.AddsMore"],
+            "the class part, not a nested namespace"
+        );
+        assert_eq!(
+            check("--filter-class ns.parser Ns.Calc.Sub"),
+            ["Ns.Calc.Sub.Inner", "Ns.Parser.Accepts"],
+            "several values are OR-ed"
+        );
+        assert_eq!(check("-- --filter-class 'Ns.Calc*'").len(), 3);
+        assert_eq!(check("-- --filter-method Ns.Calc.Adds"), ["Ns.Calc.Adds"]);
+        assert_eq!(
+            check("-- --filter-method 'Ns.Calc.Adds(a: 1)'"),
+            ["Ns.Calc.Adds"],
+            "a theory's arguments are dropped"
+        );
+        assert_eq!(
+            check("-- --filter-method '*.Accepts' Ns.Calc.AddsMore"),
+            ["Ns.Calc.AddsMore", "Ns.Parser.Accepts"]
+        );
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_a_negated_trait_or_unknown_filter_yields_no_pattern() {
+        let vstest = project(None);
+        let gate = in_dir(&vstest, "dotnet test");
+        for filter in [
+            "FullyQualifiedName!=Ns.Calc.Adds",
+            "'FullyQualifiedName!~Calc'",
+            "Category=Unit",
+            "'Name=Adds'",
+            "'FullyQualifiedName~Calc&Category=Unit'",
+            "'(FullyQualifiedName~Calc)'",
+            "'FullyQualifiedName=Ns.*.Adds'",
         ] {
+            let check = format!("{gate} --filter {filter}");
+            assert_eq!(narrows(&check, &gate, &config()), None, "{filter}");
+        }
+        let mtp = project(Some(MTP_JSON));
+        let gate = in_dir(&mtp, "dotnet test");
+        for tail in [
+            "-- --filter-not-class Ns.Calc",
+            "-- --filter-trait Category=Unit",
+            "-- --filter-not-method Ns.Calc.Adds",
+            "-- --filter-namespace Ns",
+            "-- --filter-class Ns.Calc --filter-method Ns.Parser.Accepts",
+            "--filter FullyQualifiedName=Ns.Calc.Adds",
+            "-- --treenode-filter /x",
+        ] {
+            let check = format!("{gate} {tail}");
+            assert_eq!(narrows(&check, &gate, &config()), None, "{tail}");
+        }
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_needs_the_gates_scope_and_no_gate_selection() {
+        let dir = project(None);
+        let gate = in_dir(&dir, "dotnet test tests/App.Tests");
+        let filter = "--filter FullyQualifiedName~Calc";
+        for check in [
+            format!("{gate} -c Release {filter}"),
+            in_dir(&dir, &format!("dotnet test tests/Other {filter}")),
+            in_dir(&dir, &format!("dotnet test {filter}")),
+            in_dir(
+                &dir,
+                &format!("dotnet test tests/App.Tests --unknown x {filter}"),
+            ),
+        ] {
+            assert_eq!(narrows(&check, &gate, &config()), None, "{check}");
+        }
+        let selecting = format!("{gate} --filter Category=Unit");
+        assert_eq!(
+            narrows(&format!("{gate} {filter}"), &selecting, &config()),
+            None,
+            "a gate that selects proves nothing"
+        );
+        let pattern = narrows(&format!("{gate} {filter}"), &gate, &config()).unwrap();
+        assert_eq!(
+            pattern.matches(&TestId::named("Ns.Calc.Adds(a: 1)")),
+            None,
+            "a display name never answers"
+        );
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_a_project_check_under_a_solution_gate_names_its_assembly() {
+        let dir = project(None);
+        std::fs::write(dir.path().join("App.sln"), "").unwrap();
+        let tests = dir.path().join("tests/App.Tests");
+        std::fs::create_dir_all(&tests).unwrap();
+        std::fs::write(tests.join("App.Tests.csproj"), "<Project />").unwrap();
+        let filter = "--filter FullyQualifiedName~Calc";
+        let check = in_dir(&dir, &format!("dotnet test tests/App.Tests {filter}"));
+        for gate in [
+            in_dir(&dir, "dotnet test App.sln"),
+            in_dir(&dir, "dotnet test"),
+        ] {
+            assert!(narrows(&check, &gate, &config()).is_some(), "{gate}");
             assert_eq!(
-                narrows(&format!("{gate} {tail}"), &gate, &config()),
-                None,
-                "{tail}"
+                crate::gate::runner::project_assemblies(&check, &gate, &config()),
+                Some(vec!["app.tests".to_string()]),
+                "{gate}"
             );
         }
+        let file = in_dir(
+            &dir,
+            &format!("dotnet test tests/App.Tests/App.Tests.csproj {filter}"),
+        );
+        let gate = in_dir(&dir, "dotnet test App.sln");
+        assert_eq!(
+            crate::gate::runner::project_assemblies(&file, &gate, &config()),
+            Some(vec!["app.tests".to_string()])
+        );
+        let project_gate = in_dir(&dir, "dotnet test tests/App.Tests");
+        assert_eq!(
+            crate::gate::runner::project_assemblies(&check, &project_gate, &config()),
+            None,
+            "a project gate holds the check's paths alike"
+        );
+        let mtp = project(Some(MTP_JSON));
+        std::fs::write(mtp.path().join("App.slnx"), "<Solution />").unwrap();
+        let check = in_dir(
+            &mtp,
+            "dotnet test --project tests/App.Tests -- --filter-class Ns.Calc",
+        );
+        let gate = in_dir(&mtp, "dotnet test --solution App.slnx");
+        assert!(narrows(&check, &gate, &config()).is_some());
+        assert_eq!(
+            crate::gate::runner::project_assemblies(&check, &gate, &config()),
+            Some(vec!["app.tests".to_string()]),
+            "a directory with no project file names its own assembly"
+        );
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_the_reports_must_cover_every_assembly_the_log_names() {
+        let cases = read_report(&fixture("vstest.trx"), ReportFormat::Trx).unwrap();
+        let one = qualified_of(&cases);
+        assert!(reports_cover_log(&one, VSTEST_LOG));
+        let mut two = one.clone();
+        two.storages
+            .insert("/src/tests/other.tests/bin/other.tests.dll".into());
+        assert!(!reports_cover_log(&two, VSTEST_LOG), "a report too many");
+        let second = "Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, \
+                      Duration: 1 ms - Other.Tests.dll (net8.0)\n";
+        let both = [VSTEST_LOG, second.as_bytes()].concat();
+        assert!(reports_cover_log(&two, &both));
+        assert!(!reports_cover_log(&one, &both), "a project with no report");
+        assert!(reports_cover_log(&one, MTP_LOG), "one MTP module line");
+        assert!(!reports_cover_log(&Qualified::default(), b"no summary\n"));
     }
 
     #[test]
@@ -1002,13 +2133,95 @@ mod tests {
             rerun,
             format!(
                 "cd {path} && dotnet test --project tests/App.Tests \
-                 -- --output Detailed --filter-method {{ids_methods}}"
+                 -- --output Detailed --ignore-exit-code 8 --filter-method {{ids_methods}}"
             )
         );
         assert_eq!(
             default_rerun(&rec(&in_dir(&dir, "dotnet test"))).as_deref(),
-            Some(format!("cd {path} && dotnet test -- --filter-method {{ids_methods}}").as_str())
+            Some(
+                format!(
+                    "cd {path} && dotnet test -- --ignore-exit-code 8 --filter-method {{ids_methods}}"
+                )
+                .as_str()
+            )
         );
+        assert_eq!(
+            default_rerun(&rec(&in_dir(&dir, "dotnet test -- --ignore-exit-code 2"))).as_deref(),
+            Some(
+                format!(
+                    "cd {path} && dotnet test -- --ignore-exit-code 2 --filter-method {{ids_methods}}"
+                )
+                .as_str()
+            ),
+            "a command's own exit-code list is kept alone"
+        );
+    }
+
+    #[test]
+    fn the_mtp_exit_8_of_a_project_without_the_failed_tests_is_ignored_in_a_solution_rerun() {
+        let dir = project(Some(MTP_JSON));
+        std::fs::write(dir.path().join("App.slnx"), "<Solution />").unwrap();
+        let rerun =
+            default_rerun(&rec(&in_dir(&dir, "dotnet test --solution App.slnx"))).expect("rerun");
+        assert!(
+            rerun.ends_with(" -- --ignore-exit-code 8 --filter-method {ids_methods}"),
+            "{rerun}"
+        );
+    }
+
+    #[test]
+    fn a_vstest_rerun_of_a_solution_or_several_projects_lets_a_project_run_no_test() {
+        let dir = project(None);
+        let path = cd_word(dir.path());
+        let one = default_rerun(&rec(&in_dir(&dir, "dotnet test tests/App.Tests"))).unwrap();
+        assert!(one.ends_with(NO_TESTS_IS_ERROR), "{one}");
+        for (command, tail) in [
+            ("dotnet test App.sln", ""),
+            ("dotnet test tests/A tests/B", ""),
+            (
+                "dotnet test App.sln -- RunConfiguration.MaxCpuCount=1",
+                " -- RunConfiguration.MaxCpuCount=1",
+            ),
+        ] {
+            let rerun = default_rerun(&rec(&in_dir(&dir, command))).expect("rerun");
+            let words = command.split(" --").next().unwrap();
+            assert_eq!(
+                rerun,
+                format!("cd {path} && {words} --filter {{ids_filter:FullyQualifiedName}}{tail}"),
+                "{command}"
+            );
+        }
+        std::fs::write(dir.path().join("App.sln"), "").unwrap();
+        let found = default_rerun(&rec(&in_dir(&dir, "dotnet test"))).unwrap();
+        assert!(
+            !found.contains(NO_TESTS_IS_ERROR),
+            "the start directory's solution: {found}"
+        );
+    }
+
+    #[test]
+    fn a_report_directory_yields_the_ids_of_every_trx_per_project() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::copy(fixture("vstest.trx"), dir.path().join("c1_net8.0_1.trx")).unwrap();
+        std::fs::copy(fixture("mtp.trx"), dir.path().join("Other.Tests_x64.trx")).unwrap();
+        std::fs::write(dir.path().join("c1.log"), "not a report").unwrap();
+        let cases = read_report(dir.path(), ReportFormat::Trx).expect("the directory reads");
+        let (passed, failed) = report_ids(&cases);
+        assert_eq!(
+            failed,
+            ["Ns.Calc.Adds(a: 1)", "Ns.Net.Fetches", "Ns.Parser.Rejects"],
+            "each project's failures"
+        );
+        assert_eq!(
+            passed,
+            [
+                "Ns.Calc.Adds(a: 2)",
+                "Ns.Calc.Subtracts",
+                "Ns.Parser.Accepts"
+            ]
+        );
+        let empty = tempfile::tempdir().unwrap();
+        assert!(read_report(empty.path(), ReportFormat::Trx).is_err());
     }
 
     #[test]
@@ -1047,6 +2260,153 @@ mod tests {
         assert_eq!(
             default_rerun(&rec(&in_dir(&dir, "dotnet test | tail"))),
             None
+        );
+    }
+
+    #[test]
+    fn dotnet_task_classes_a_csharp_file_names_its_runnable_classes() {
+        let text = r#"
+#region usings
+using Xunit;
+#endregion
+namespace Ns.Calc;
+
+// class Commented { }
+[Collection("db")]
+public sealed class CalcTests : IClassFixture<Db>
+{
+    private const string Text = "class Quoted { }";
+    private const char Brace = '{';
+    [Fact] public void Adds() { var s = @"verbatim "" class X {"; }
+    public class Nested { void M<T>() where T : class { } }
+}
+public static class Helpers { }
+public abstract class Base { }
+internal class Generic<T> { class Inner { } }
+"#;
+        assert_eq!(
+            csharp_classes(text),
+            ["Ns.Calc.CalcTests", "Ns.Calc.CalcTests+Nested"]
+        );
+        let blocks = "namespace A { namespace B { class C { } } class D { } }";
+        assert_eq!(csharp_classes(blocks), ["A.B.C", "A.D"]);
+    }
+
+    #[test]
+    fn dotnet_task_classes_an_fsharp_file_names_its_modules_and_classes() {
+        let text = "namespace Ns\n\n\
+                    module CalcTests =\n    \
+                    [<Fact>]\n    \
+                    let adds () = ()\n\n    \
+                    type Fixture() =\n        \
+                    member _.X = 1\n\n\
+                    type Parser (db: Db) =\n    \
+                    member _.Y = 2\n\
+                    type Record = { A: int }\n";
+        assert_eq!(
+            fsharp_classes(text),
+            ["Ns.CalcTests", "Ns.CalcTests+Fixture", "Ns.Parser"]
+        );
+        assert_eq!(
+            fsharp_classes("module App.Tests.Calc\n\nlet x = 1\n"),
+            ["App.Tests.Calc"]
+        );
+    }
+
+    /// A repository with a test project holding two C# test files, a library
+    /// project and an F# test project.
+    fn task_repo() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |path: &str, body: &str| {
+            let path = dir.path().join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, body).unwrap();
+        };
+        write(
+            "tests/App.Tests/App.Tests.csproj",
+            r#"<Project><ItemGroup><PackageReference Include="Microsoft.NET.Test.Sdk" /></ItemGroup></Project>"#,
+        );
+        write(
+            "tests/App.Tests/CalcTests.cs",
+            "namespace App.Tests;\npublic class CalcTests { }\n",
+        );
+        write(
+            "tests/App.Tests/Parsing/ParserTests.cs",
+            "namespace App.Tests.Parsing { public class ParserTests { } public class LexerTests { } }",
+        );
+        write("src/App/App.csproj", "<Project />");
+        write("src/App/Calc.cs", "namespace App; public class Calc { }");
+        write(
+            "tests/Fs.Tests/Fs.Tests.fsproj",
+            "<Project><PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup></Project>",
+        );
+        write("tests/Fs.Tests/Tests.fs", "module Fs.Tests.Calc\n");
+        dir
+    }
+
+    fn task_files() -> Vec<String> {
+        [
+            "tests/App.Tests/CalcTests.cs",
+            "tests/App.Tests/Parsing/ParserTests.cs",
+            "src/App/Calc.cs",
+            "tests/Fs.Tests/Tests.fs",
+            "README.md",
+        ]
+        .map(str::to_string)
+        .to_vec()
+    }
+
+    #[test]
+    fn dotnet_task_classes_one_vstest_run_per_test_project() {
+        let repo = task_repo();
+        let gate = rec(
+            "DOTNET_TEST_RUNNER=VSTest dotnet test App.sln --no-build -c Release \
+             --filter Category=Unit -- RunConfiguration.MaxCpuCount=1",
+        );
+        let checks = gate
+            .dotnet_class_checks(repo.path(), &task_files())
+            .expect("a dotnet test gate");
+        assert_eq!(
+            checks,
+            [
+                "DOTNET_TEST_RUNNER=VSTest dotnet test tests/App.Tests/App.Tests.csproj -c Release \
+                 --filter 'FullyQualifiedName~App.Tests.CalcTests.|\
+                 FullyQualifiedName~App.Tests.Parsing.LexerTests.|\
+                 FullyQualifiedName~App.Tests.Parsing.ParserTests.' \
+                 -- RunConfiguration.MaxCpuCount=1",
+                "DOTNET_TEST_RUNNER=VSTest dotnet test tests/Fs.Tests/Fs.Tests.fsproj -c Release \
+                 --filter 'FullyQualifiedName~Fs.Tests.Calc.' -- RunConfiguration.MaxCpuCount=1",
+            ]
+        );
+    }
+
+    #[test]
+    fn dotnet_task_classes_one_mtp_run_per_test_project_from_the_gates_directory() {
+        let repo = task_repo();
+        let gate = rec(
+            "cd tests && DOTNET_TEST_RUNNER=Microsoft.Testing.Platform dotnet test \
+             --solution ../App.sln --no-build -- --filter-class Old.Class --report-xunit-trx",
+        );
+        let checks = gate
+            .dotnet_class_checks(repo.path(), &task_files()[..2])
+            .expect("a dotnet test gate");
+        assert_eq!(
+            checks,
+            [
+                "cd tests && DOTNET_TEST_RUNNER=Microsoft.Testing.Platform dotnet test \
+              --project App.Tests/App.Tests.csproj -- --report-xunit-trx --ignore-exit-code 8 \
+              --filter-class App.Tests.CalcTests App.Tests.Parsing.LexerTests \
+              App.Tests.Parsing.ParserTests"
+            ]
+        );
+        assert!(
+            rec("cargo test")
+                .dotnet_class_checks(repo.path(), &task_files())
+                .is_none()
+        );
+        assert_eq!(
+            gate.dotnet_class_checks(repo.path(), &task_files()[2..3]),
+            Some(Vec::new())
         );
     }
 }

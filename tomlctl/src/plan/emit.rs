@@ -14,8 +14,8 @@ use sha2::{Digest, Sha256};
 
 use super::claims;
 use super::gate::list::{
-    GateSets, add_pending, base_list, gate_sets, gate_sets_with, milestone_config, narrow_list,
-    narrow_run_entry, split_carried, whitespace_round,
+    GateSets, add_pending, base_list, gate_sets, gate_sets_with, milestone_config, narrow_owned,
+    narrow_run_entry, narrows_of, size_entries, split_carried, whitespace_round,
 };
 use super::gate::run_dir::{self, RunEntry};
 use super::schema::{CheckResult, PlanStore, RunState};
@@ -284,17 +284,32 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         .as_ref()
         .map_or(&[][..], |plan| plan.requests.as_slice());
     let config = milestone_config(&tasks, requests, &milestone, &root)?;
+    let header = run_dir::ListHeader {
+        milestone: milestone.clone(),
+        round: list_round(plan.as_ref(), &milestone, narrow.or(after_round)),
+        scope: if narrow.is_some() { "narrow" } else { "full" }.to_string(),
+    };
     let writer = run_dir.map(|dir| RunDirCall {
         dir,
         config: &config.config,
         timeout_s: timeout_s.unwrap_or(run_dir::DEFAULT_TIMEOUT_S),
         root: &root,
+        header,
     });
     if let Some(round) = narrow {
         let plan = plan.unwrap_or_default();
-        let mut commands = narrow_list(&plan, &tasks, &milestone, round, &root)?;
+        let narrowed = narrow_owned(&plan, &tasks, &milestone, round, &root)?;
+        let mut commands = narrowed.commands;
+        let with_dropped = |mut out: JsonValue| {
+            if !narrowed.dropped.is_empty() {
+                out["dropped"] = json!(narrowed.dropped);
+            }
+            out
+        };
         let Some(writer) = writer else {
-            return print_json_line(&json!({ "commands": commands, "scope": "narrow" }));
+            return print_json_line(&with_dropped(
+                json!({ "commands": commands, "scope": "narrow" }),
+            ));
         };
         refuse_unlisted_holds(&hold, &commands)?;
         let full = gate_sets(&tasks, &milestone, &root)?;
@@ -314,7 +329,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
                 &held,
                 &config.config,
             )?;
-            let (dir, ids) = writer.write(&entries)?;
+            let (dir, ids) = writer.write(&entries, Some(&plan))?;
             let printed: Vec<JsonValue> = entries
                 .iter()
                 .zip(&ids)
@@ -330,12 +345,12 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
                     row
                 })
                 .collect();
-            return print_json_line(&json!({
+            return print_json_line(&with_dropped(json!({
                 "commands": printed,
                 "scope": "narrow",
                 "base": true,
                 "run_dir": dir,
-            }));
+            })));
         }
         let held_full: Vec<&str> = full
             .held
@@ -344,9 +359,9 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
             .collect();
         let (mut held, listed): (Vec<JsonValue>, Vec<JsonValue>) =
             commands.into_iter().partition(|entry| {
-                entry["narrows"]
-                    .as_str()
-                    .is_some_and(|full| held_full.contains(&full))
+                narrows_of(entry)
+                    .iter()
+                    .any(|full| held_full.contains(full))
                     || entry["command"]
                         .as_str()
                         .is_some_and(|command| hold.iter().any(|held| held == command))
@@ -358,9 +373,10 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
             .iter()
             .map(|entry| narrow_run_entry(entry, &known, &config.config))
             .collect();
-        let (dir, ids) = writer.write(&entries)?;
+        let (dir, ids) = writer.write(&entries, Some(&plan))?;
         stamp_ids(written, &ids);
-        let mut out = json!({ "commands": commands, "scope": "narrow", "run_dir": dir });
+        let mut out =
+            with_dropped(json!({ "commands": commands, "scope": "narrow", "run_dir": dir }));
         if !held.is_empty() {
             out["held"] = json!(held);
         }
@@ -406,7 +422,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         held.extend(moved);
         let written = if write_held { &mut held } else { &mut commands };
         let entries: Vec<RunEntry> = written.iter().map(RunEntry::from_list).collect();
-        let (dir, ids) = writer.write(&entries)?;
+        let (dir, ids) = writer.write(&entries, plan.as_ref())?;
         stamp_ids(written, &ids);
         written_to = Some(dir);
     }
@@ -460,16 +476,43 @@ struct RunDirCall<'a> {
     config: &'a GatesConfig,
     timeout_s: u64,
     root: &'a Path,
+    header: run_dir::ListHeader,
+}
+
+/// The round a written list gates: one past the round `after` names, or
+/// with neither `--narrow` nor `--after-round` the latest round the plan
+/// records for `milestone`, `0` before any.
+fn list_round(plan: Option<&PlanStore>, milestone: &str, after: Option<u32>) -> u32 {
+    after.map_or_else(
+        || {
+            plan.into_iter()
+                .flat_map(|plan| &plan.gate_rounds)
+                .filter(|round| round.milestone == milestone)
+                .map(|round| round.round)
+                .max()
+                .unwrap_or(0)
+        },
+        |round| round.saturating_add(1),
+    )
 }
 
 impl RunDirCall<'_> {
-    /// Writes `entries` and returns the directory, absolute with `/`, and
-    /// each entry's id.
-    fn write(&self, entries: &[RunEntry]) -> Result<(String, Vec<String>)> {
+    /// Writes `entries`, each with its expected duration from `plan`'s gate
+    /// runs, and returns the directory, absolute with `/`, and each entry's id.
+    fn write(
+        &self,
+        entries: &[RunEntry],
+        plan: Option<&PlanStore>,
+    ) -> Result<(String, Vec<String>)> {
         let dir = run_dir::prepare(self.root, &self.dir)?;
-        let ids = run_dir::write(
+        let mut entries = entries.to_vec();
+        if let Some(plan) = plan {
+            size_entries(&mut entries, plan);
+        }
+        let ids = run_dir::write_headed(
             &dir,
-            entries,
+            Some(self.header.clone()),
+            &entries,
             self.config,
             &self.config.transient_patterns,
             self.timeout_s,

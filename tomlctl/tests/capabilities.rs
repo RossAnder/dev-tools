@@ -1940,6 +1940,23 @@ fn capabilities_features_contains_every_plan_feature() {
         "plan_task_check",
         "plan_view_latest_holder",
         "plan_request_declared_configs",
+        "flow_tracking",
+        "commit_paths_stage",
+        "audit_ref",
+        "drift_stale_stamps",
+        "milestone_before",
+        "gate_resume",
+        "gate_progress",
+        "transient_scope",
+        "rerun_budget",
+        "dotnet_proofs",
+        "wrapper_runners",
+        "narrow_owned",
+        "closing_run",
+        "task_expected_s",
+        "plan_progress",
+        "plan_drain",
+        "review_flow_bounds",
     ];
     for name in expected {
         assert!(
@@ -1974,8 +1991,8 @@ fn capabilities_version_matches_cargo_toml() {
         .and_then(|s| s.as_str())
         .expect("`version` must be a string");
     assert_eq!(
-        version, "0.30.0",
-        "expected version `0.30.0` (the minor bump for the gates config, the gate runner module, the list runner and the per-task check); got `{version}`"
+        version, "0.31.0",
+        "expected version `0.31.0` (the minor bump for flow tracking, the gate progress feed, the rerun budget and the milestone drain); got `{version}`"
     );
 }
 

@@ -2355,6 +2355,44 @@ fn report_tracked_false_or_absent_keeps_the_ignored_entries() {
     assert_eq!(tracked_ignored_entries(None), 1);
 }
 
+/// The ignored entries' paths after `flow tracking --set <mode>`, with
+/// `src/row1.rs` and every `.log` ignored and a log in the flow directory.
+fn ignored_paths_in_mode(mode: &str) -> Vec<String> {
+    let (_dir, root) = report_flow();
+    let ignore = root.join(".gitignore");
+    let mut rules = fs::read_to_string(&ignore).unwrap();
+    rules.push_str("*.log\nsrc/row1.rs\n");
+    fs::write(&ignore, rules).unwrap();
+    fs::write(flow_dir(&root).join("gate.log"), "gate output\n").unwrap();
+    cli(&root)
+        .args(["flow", "tracking", "--set", mode])
+        .assert()
+        .success();
+    let out = stdout_json(&report_with(&root, &["--include", "ignored"], None).success());
+    recorded(&out)
+        .iter()
+        .map(|e| e["path"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn local_mode_report_drops_the_exclude_block_roots_and_keeps_an_ignored_work_file() {
+    if !common::git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    assert_eq!(ignored_paths_in_mode("local"), ["src/row1.rs"]);
+}
+
+#[test]
+fn local_mode_report_tracked_mode_set_in_git_config_builds_no_ignored_entries() {
+    if !common::git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    assert!(ignored_paths_in_mode("tracked").is_empty());
+}
+
 #[test]
 fn report_rerecord_of_the_same_run_replaces_its_report() {
     let (_dir, root) = report_flow();

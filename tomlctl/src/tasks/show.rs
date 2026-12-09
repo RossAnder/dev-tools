@@ -267,6 +267,9 @@ pub(super) fn accept_json(entries: &[Accept]) -> JsonValue {
             if !entry.effect.is_empty() {
                 map.insert("effect".to_string(), json!(entry.effect));
             }
+            if let Some(expected_s) = entry.expected_s {
+                map.insert("expected_s".to_string(), json!(expected_s));
+            }
             if let Some(probe) = &entry.probe {
                 map.insert("probe".to_string(), accept_probe_json(probe));
             }

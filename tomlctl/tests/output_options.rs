@@ -1430,6 +1430,11 @@ fn cases() -> Vec<Case> {
         ),
         read(&["plan", "stage", "--slug", PLAN_SLUG], One, "stage"),
         read(&["plan", "next", "--slug", PLAN_SLUG], One, "stage"),
+        read(&["plan", "progress", "--slug", PLAN_SLUG], One, "kind")
+            .isolated()
+            .clock(),
+        read(&["plan", "drain", "--slug", PLAN_SLUG], One, "requested"),
+        write(&["plan", "drain", "--slug", PLAN_SLUG, "--request"], "requested").clock(),
         read(&["plan", "gate", "--slug", PLAN_SLUG], One, "assumptions"),
         write(
             &[
@@ -2089,10 +2094,15 @@ fn snapshot(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
     // A gate run's `<id>.pid` holds process and session ids, which differ by
     // run; each all-digit line is masked, so its line count still compares.
     // Its whole-second durations differ too once a loaded machine pushes one
-    // command past a second boundary: `DUR=` in `<id>.exit`, `"duration_s"`
-    // in the JSON, and `duration:` or `duration_s:` in `blocks.txt`.
+    // command past a second boundary: `DUR=` in `<id>.exit`, `"duration_s"`,
+    // `"total_s"` and `"elapsed_s"` in the JSON, and `duration:` or
+    // `duration_s:` in `blocks.txt`. `progress.json` also records the
+    // runner's own `"pid"`.
     let pid_line = regex::bytes::Regex::new(r"(?m)^[0-9]+(\r?)$").unwrap();
-    let duration = regex::bytes::Regex::new(r#"(DUR=|"?duration(?:_s)?"?:\s*)[0-9]+"#).unwrap();
+    let pid_key = regex::bytes::Regex::new(r#"("pid":\s*)[0-9]+"#).unwrap();
+    let duration =
+        regex::bytes::Regex::new(r#"(DUR=|"?(?:duration(?:_s)?|total_s|elapsed_s)"?:\s*)[0-9]+"#)
+            .unwrap();
     for (rel, bytes) in out.iter_mut() {
         if !(rel.starts_with(GATE_RUN_DIR) || rel.starts_with(GATE_LIST_DIR)) {
             continue;
@@ -2100,6 +2110,7 @@ fn snapshot(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
         if rel.extension().is_some_and(|ext| ext == "pid") {
             *bytes = pid_line.replace_all(bytes, &b"<pid>$1"[..]).into_owned();
         }
+        *bytes = pid_key.replace_all(bytes, &b"${1}<pid>"[..]).into_owned();
         *bytes = duration.replace_all(bytes, &b"${1}<s>"[..]).into_owned();
     }
     out

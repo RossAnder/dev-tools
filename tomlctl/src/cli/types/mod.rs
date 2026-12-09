@@ -291,6 +291,23 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_task_check",
     "plan_view_latest_holder",
     "plan_request_declared_configs",
+    "flow_tracking",
+    "commit_paths_stage",
+    "audit_ref",
+    "drift_stale_stamps",
+    "milestone_before",
+    "gate_resume",
+    "gate_progress",
+    "transient_scope",
+    "rerun_budget",
+    "dotnet_proofs",
+    "wrapper_runners",
+    "narrow_owned",
+    "closing_run",
+    "task_expected_s",
+    "plan_progress",
+    "plan_drain",
+    "review_flow_bounds",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

@@ -1,0 +1,326 @@
+//! A flow-bound run's bounds, computed from the flow's task commit stamps by
+//! the rule the `review-v2-engine` skill states under Bounds and scope. The
+//! stamps must lie on one ancestry line: `base` is the oldest stamp's first
+//! parent and the scope is the files the stamps touch. A later commit that
+//! touches those files, and more than the flow's own records, extends `head`
+//! to `HEAD` and adds its files to the scope.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use anyhow::Result;
+
+use super::invalid;
+use super::runs::{git, git_output, resolve_rev};
+use crate::cli::ReadIntegrityArgs;
+use crate::errors::{ErrorKind, tagged_err};
+
+const VERB: &str = "review run start --flow-bounds";
+
+/// A commit after the newest stamp that joined the run.
+pub(super) struct FollowUp {
+    pub(super) sha: String,
+    pub(super) subject: String,
+}
+
+pub(super) struct FlowBounds {
+    pub(super) base: String,
+    /// `None` when a follow-up commit carries the run to `HEAD`.
+    pub(super) head: Option<String>,
+    /// Glob-escaped, so each entry matches exactly its own path.
+    pub(super) scope: Vec<String>,
+    /// The distinct stamps as full shas, oldest first.
+    pub(super) stamps: Vec<String>,
+    pub(super) follow_ups: Vec<FollowUp>,
+}
+
+/// The distinct non-empty `commit` stamps of the flow's task rows, in row order.
+pub(super) fn flow_stamps(slug: &str) -> Result<Vec<String>> {
+    let path = crate::tasks::resolve_store_path(Some(slug), None)?;
+    if !path.is_file() {
+        return Err(invalid(format!(
+            "{VERB}: flow {slug} has no task store (.claude/flows/{slug}/tasks.toml); pass --base"
+        )));
+    }
+    let read = ReadIntegrityArgs {
+        verify_integrity: false,
+        strict_read: false,
+    };
+    let tasks = crate::tasks::load_store(&path, &read)?;
+    let mut seen = BTreeSet::new();
+    Ok(tasks
+        .items
+        .iter()
+        .map(|row| row.commit.trim().to_string())
+        .filter(|c| !c.is_empty() && seen.insert(c.clone()))
+        .collect())
+}
+
+pub(super) fn compute(root: &Path, slug: &str, stamps: &[String]) -> Result<FlowBounds> {
+    if stamps.is_empty() {
+        return Err(invalid(format!(
+            "{VERB}: no task row of flow {slug} carries a commit stamp; pass --base and --head"
+        )));
+    }
+    let mut shas: Vec<String> = Vec::new();
+    for stamp in stamps {
+        let sha = resolve_rev(root, "commit stamp", stamp)?;
+        if !shas.contains(&sha) {
+            shas.push(sha);
+        }
+    }
+    let stamps = order_on_one_line(root, shas)?;
+    let oldest = &stamps[0];
+    let newest = stamps.last().expect("at least one stamp").clone();
+    let base = resolve_rev(root, "base", &format!("{oldest}^")).map_err(|_| {
+        invalid(format!(
+            "{VERB}: the oldest stamp {oldest} has no parent to measure from; pass --base"
+        ))
+    })?;
+
+    let stamped = touched(root, &["show"], &stamps)?;
+    let stamped_files: BTreeSet<String> = stamped.into_iter().flat_map(|c| c.files).collect();
+    let later = touched(root, &["log"], &[format!("{newest}..HEAD")])?;
+    let follow: Vec<Touched> = later
+        .into_iter()
+        .filter(|c| c.files.iter().any(|f| stamped_files.contains(f)))
+        .filter(|c| c.files.iter().any(|f| !flow_record(slug, f)))
+        .collect();
+
+    let mut files = stamped_files;
+    files.extend(follow.iter().flat_map(|c| c.files.iter().cloned()));
+    let head = follow.is_empty().then_some(newest);
+    // `git log` lists newest first; the run names them in commit order.
+    let follow_ups = follow
+        .into_iter()
+        .rev()
+        .map(|c| FollowUp {
+            sha: c.sha,
+            subject: c.subject,
+        })
+        .collect();
+    Ok(FlowBounds {
+        base,
+        head,
+        scope: files.iter().map(|f| glob_literal(f)).collect(),
+        stamps,
+        follow_ups,
+    })
+}
+
+/// `shas` oldest first, refused when any two lie on different ancestry lines.
+fn order_on_one_line(root: &Path, shas: Vec<String>) -> Result<Vec<String>> {
+    let mut ranked = Vec::with_capacity(shas.len());
+    for (i, sha) in shas.iter().enumerate() {
+        let mut ancestors = 0usize;
+        for (j, other) in shas.iter().enumerate() {
+            if i == j {
+                continue;
+            }
+            if is_ancestor(root, other, sha)? {
+                ancestors += 1;
+            } else if j > i && !is_ancestor(root, sha, other)? {
+                return Err(invalid(format!(
+                    "{VERB}: the commit stamps {sha} and {other} are not on one ancestry line; \
+                     ask the user which range to review and pass --base and --head"
+                )));
+            }
+        }
+        ranked.push((ancestors, sha.clone()));
+    }
+    ranked.sort();
+    Ok(ranked.into_iter().map(|(_, sha)| sha).collect())
+}
+
+/// `merge-base --is-ancestor` exits 1 for "no" and higher for an error.
+pub(super) fn is_ancestor(root: &Path, ancestor: &str, descendant: &str) -> Result<bool> {
+    let out = git(root)
+        .args(["merge-base", "--is-ancestor", ancestor, descendant])
+        .output()
+        .map_err(|e| {
+            tagged_err(
+                ErrorKind::Other,
+                Some(root.to_path_buf()),
+                format!("git merge-base: {e}"),
+            )
+        })?;
+    match out.status.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        _ => Err(tagged_err(
+            ErrorKind::Other,
+            Some(root.to_path_buf()),
+            format!(
+                "git merge-base --is-ancestor failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ),
+        )),
+    }
+}
+
+struct Touched {
+    sha: String,
+    subject: String,
+    files: Vec<String>,
+}
+
+/// The commits `git <verb> <revs>` names, each with the paths it touches;
+/// renames are split so both sides count.
+fn touched(root: &Path, verb: &[&str], revs: &[String]) -> Result<Vec<Touched>> {
+    let out = git_output(
+        root,
+        git(root)
+            .args(["-c", "core.quotePath=false"])
+            .args(verb)
+            .args(["--no-renames", "--name-only", "--format=%x01%H%x02%s"])
+            .args(revs)
+            .arg("--"),
+        &format!("git {}", verb.join(" ")),
+    )?;
+    Ok(String::from_utf8_lossy(&out)
+        .split('\u{1}')
+        .filter(|chunk| !chunk.trim().is_empty())
+        .map(|chunk| {
+            let mut lines = chunk.lines();
+            let header = lines.next().unwrap_or_default();
+            let (sha, subject) = header.split_once('\u{2}').unwrap_or((header, ""));
+            Touched {
+                sha: sha.trim().to_string(),
+                subject: subject.to_string(),
+                files: lines
+                    .map(str::trim_end)
+                    .filter(|l| !l.is_empty())
+                    .map(str::to_string)
+                    .collect(),
+            }
+        })
+        .collect())
+}
+
+/// The flow's own stores and records, which alone never carry a run to `HEAD`.
+fn flow_record(slug: &str, path: &str) -> bool {
+    path == ".claude/backlog.toml"
+        || path.starts_with(&format!(".claude/flows/{slug}/"))
+        || path.starts_with(&format!("docs/flows/{slug}/"))
+}
+
+/// `path` as a glob matching only itself: scope entries are read as git
+/// `:(glob)` pathspecs, where a `[slug]` route directory would be a class.
+fn glob_literal(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    for ch in path.chars() {
+        match ch {
+            '[' | '*' | '?' => {
+                out.push('[');
+                out.push(ch);
+                out.push(']');
+            }
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{git as run_git, git_available, write};
+
+    fn commit(root: &Path, files: &[&str], message: &str) -> String {
+        for f in files {
+            let body = format!("{message}\n");
+            write(root, f, body.as_bytes());
+        }
+        run_git(root, &["add", "-A"]);
+        run_git(root, &["commit", "-q", "-m", message]);
+        let out = crate::test_support::git_command(root)
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    fn repo() -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        run_git(root, &["init", "-q", "."]);
+        run_git(root, &["config", "user.email", "t@example.com"]);
+        run_git(root, &["config", "user.name", "t"]);
+        run_git(root, &["config", "commit.gpgsign", "false"]);
+        commit(root, &["README.md"], "init");
+        tmp
+    }
+
+    #[test]
+    fn flow_bounds_follow_up_commit_extends_head_to_head() {
+        if !git_available() {
+            return;
+        }
+        let tmp = repo();
+        let root = tmp.path();
+        let first = commit(root, &["src/a.rs"], "work one");
+        let before_first = resolve_rev(root, "base", &format!("{first}^")).unwrap();
+        let second = commit(root, &["src/b.rs", "src/[slug]/page.svelte"], "work two");
+        commit(root, &["other/c.rs"], "unrelated");
+        let records = commit(
+            root,
+            &["src/a.rs", ".claude/flows/f/tasks.toml"],
+            "records and a stamped file",
+        );
+        let only_records = commit(root, &["docs/flows/f/notes/run/x.md"], "notes");
+        let fix = commit(root, &["src/b.rs", "src/d.rs"], "follow-up fix");
+
+        let bounds = compute(root, "f", &[second.clone(), first.clone()]).unwrap();
+        assert_eq!(bounds.base, before_first);
+        assert_eq!(bounds.head, None, "a follow-up commit carries head to HEAD");
+        assert_eq!(bounds.stamps, vec![first, second]);
+        let follow: Vec<&str> = bounds.follow_ups.iter().map(|f| f.sha.as_str()).collect();
+        assert_eq!(follow, vec![records.as_str(), fix.as_str()]);
+        assert!(!follow.contains(&only_records.as_str()));
+        assert_eq!(bounds.follow_ups[1].subject, "follow-up fix");
+        assert!(bounds.scope.contains(&"src/d.rs".to_string()));
+        assert!(
+            bounds
+                .scope
+                .contains(&"src/[[]slug]/page.svelte".to_string())
+        );
+        assert!(!bounds.scope.contains(&"other/c.rs".to_string()));
+    }
+
+    #[test]
+    fn flow_bounds_head_stays_at_the_newest_stamp_without_follow_ups() {
+        if !git_available() {
+            return;
+        }
+        let tmp = repo();
+        let root = tmp.path();
+        let one = commit(root, &["src/a.rs"], "work one");
+        commit(root, &[".claude/flows/f/tasks.toml"], "records");
+        commit(root, &["other/c.rs"], "unrelated");
+        let bounds = compute(root, "f", std::slice::from_ref(&one)).unwrap();
+        assert_eq!(bounds.head.as_deref(), Some(one.as_str()));
+        assert!(bounds.follow_ups.is_empty());
+        assert_eq!(bounds.scope, vec!["src/a.rs".to_string()]);
+    }
+
+    #[test]
+    fn flow_bounds_refuses_stamps_off_one_ancestry_line() {
+        if !git_available() {
+            return;
+        }
+        let tmp = repo();
+        let root = tmp.path();
+        run_git(root, &["checkout", "-q", "-b", "side"]);
+        let side = commit(root, &["src/side.rs"], "side");
+        run_git(root, &["checkout", "-q", "-"]);
+        let main = commit(root, &["src/main.rs"], "main");
+        let err = compute(root, "f", &[side, main]).err().expect("refused");
+        assert!(format!("{err:#}").contains("not on one ancestry line"));
+    }
+
+    #[test]
+    fn flow_bounds_refuses_a_flow_without_stamps() {
+        let err = compute(Path::new("."), "f", &[]).err().expect("refused");
+        assert!(format!("{err:#}").contains("carries a commit stamp"));
+    }
+}

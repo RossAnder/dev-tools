@@ -771,6 +771,7 @@ summary = "Not a plan finding."
             covered_by: String::new(),
             states: Vec::new(),
             effect: String::new(),
+            expected_s: None,
             probe: probed.then(schema_probe),
         }
     }

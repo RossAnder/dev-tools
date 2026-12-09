@@ -21,9 +21,15 @@ Agents read files from the working tree whatever the bounds are, so a `head` beh
 
 ### `tomlctl review run start`
 
-Mints `U<n>`, stamps `started`, resolves `--base` (and `--head`, when given) to a commit sha, computes `changed_lines` (lines added plus removed over `scope` in `base..head`, or the scope's tracked line count when that is 0; absent for the plan family), validates the merged catalogue — halting with every error — records the catalogue roots and shas, and creates the run directory. Prints `{ok, run, dir, base, head, changed_lines}`, `head` being `null` when `--head` was not passed.
+Mints `U<n>`, stamps `started`, resolves `--base` (and `--head`, when given) to a commit sha, or computes both under `--flow-bounds`, computes `changed_lines` (lines added plus removed over `scope` in `base..head`, or the scope's tracked line count when that is 0; absent for the plan family), validates the merged catalogue — halting with every error — records the catalogue roots and shas, and creates the run directory. Prints `{ok, run, dir, base, head, changed_lines}`, `head` being `null` when `--head` was not passed.
 
 `--head` is refused unless `base` is its ancestor (`git merge-base --is-ancestor`); a `--head` equal to `--base` is accepted.
+
+`--flow-bounds`, in place of `--base` and `--head` and with `--slug`, computes the bounds and the scope from the flow's task commit stamps by the rule the `review-v2-engine` skill states under Bounds and scope. The distinct stamps must lie on one ancestry line, or the start is refused naming two that do not. `base` is the oldest stamp's first parent, and the scope is every file the stamps touch, renames counting both paths. A commit after the newest stamp that touches a scope file and anything besides the flow's own records (`.claude/flows/<slug>/`, `docs/flows/<slug>/`, `.claude/backlog.toml`) is a follow-up: with any, `head` is left unrecorded so the run measures to `HEAD`, and each follow-up's files join the scope; with none, `head` is the newest stamp. Each scope entry is written as a glob matching only its own path, `[`, `*` and `?` each wrapped in a bracket class (`src/[[]slug]/page.svelte`). The output adds `scope`, `stamps` (full shas, oldest first) and `follow_ups` (`[{sha, subject}]`, in commit order) for the run's opening line. It is refused for the plan family, with `--scope`, with a `scope` given through `--set-json`, for a flow with no stamps, and when the oldest stamp has no parent.
+
+```bash
+tomlctl review run start --slug <slug> --command review-v2 --family code --depth standard --flow-bounds --set substrate=workflow
+```
 
 Without `--project`, it refuses when `.claude/review-lenses` in the working tree differs from `--base` — an added, edited or deleted path, committed after `base` (including after `--head`) or uncommitted — listing those paths. The layer the run loads is the working tree's, and it can carry check commands, so a change to it would otherwise configure its own review. Passing `--project <dir>` accepts the layer, and the changed paths are recorded as `catalogue.project_layer_changed` for the orchestrator to show the user.
 
@@ -37,8 +43,9 @@ tomlctl review run start --slug <slug> --command review-v2 --family code --depth
 | `--command` | `review-v2` \| `optimise-v2` \| `review-plan-v2` | The carrier. | required |
 | `--family` | `code` \| `perf` \| `plan` | The finding family. | required |
 | `--depth` | `quick` \| `standard` \| `deep` | The depth envelope. | required |
-| `--base` | rev | The commit the change is measured from; stored as its sha. | required |
-| `--head` | rev | The commit the change is measured to, a descendant of `--base`; stored as its sha in `head`. | `HEAD`, unrecorded |
+| `--base` | rev | The commit the change is measured from; stored as its sha. Conflicts with `--flow-bounds`. | required without `--flow-bounds` |
+| `--head` | rev | The commit the change is measured to, a descendant of `--base`; stored as its sha in `head`. Conflicts with `--flow-bounds`. | `HEAD`, unrecorded |
+| `--flow-bounds` | bool | Compute `base`, `head` and `scope` from the `--slug` flow's task commit stamps and the follow-up commits touching their files, as above. | off |
 | `--builtin` | dir | The built-in catalogue root, recorded as an absolute path; the default is left unrecorded and resolved again by each later verb. | `<claude dir>/skills/review-v2-lenses` |
 | `--project` | dir | The project catalogue layer; a named directory must exist (`kind=not_found`). Passing it accepts a layer that differs from `base`. | `.claude/review-lenses` when present |
 | `--set` / `--set-json` / `--set-file` | `KEY=…` | Only `scope` (repo-relative paths or globs), `models` (a table), `substrate` (`workflow` \| `agent-waves`) and `rechecks` (the run id a plan re-check run re-reads; `stats --plan-outcomes` counts its findings as re-check yield). `recheck_scope` (value `delta`; requires `rechecks`) widens the re-check to the plan records changed since the latest finished plan run, besides the ones the rechecked run's findings target. `--set-json KEY=@<path>` reads the JSON value from a file the Write tool staged. A field tomlctl computes, such as `incomplete` or `counts`, is refused as set by tomlctl. | none |

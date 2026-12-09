@@ -1,8 +1,9 @@
 //! `plan task-check`: one task's own checks, run through the list runner and
 //! recorded in `task-result.json` under the flow's run directory, beside the
 //! runner's own `result.json`, which it never overwrites. The list is the
-//! files form of each of the milestone's gates over the task's files, the
-//! task's worker-owned accept checks, and the gate-owned accept checks the
+//! files form of each of the milestone's gates over the task's files, for a
+//! `dotnet test` milestone a run of the test classes the task's test files
+//! declare, the task's worker-owned accept checks, and the gate-owned accept checks the
 //! gate list narrows or keeps as commands. It writes no flow store; a fix form
 //! is given only files the task holds.
 
@@ -39,6 +40,7 @@ const TIER_TASK: &str = "task";
 /// How many failed ids the printed object lists per check.
 const SHOWN_IDS: usize = 10;
 const NOISE: &str = "noise";
+const DEFERRED: &str = "deferred_to_gate";
 
 /// One check of the task's list, with what `task-result.json` says of it.
 pub(in crate::plan) struct Check {
@@ -72,12 +74,14 @@ impl TaskOutcome {
     }
 }
 
-/// A recorded check's outcome: the runner's, or `noise` for a failure that
-/// names only files the task does not hold.
+/// A recorded check's outcome: the runner's, `noise` for a failure that
+/// names only files the task does not hold, or `deferred_to_gate` for a check
+/// not run because its declared duration exceeds the call's budget.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::plan) enum CheckOutcome {
     Ran(Outcome),
     Noise,
+    Deferred,
 }
 
 impl CheckOutcome {
@@ -85,18 +89,19 @@ impl CheckOutcome {
         match self {
             CheckOutcome::Ran(outcome) => outcome.as_str(),
             CheckOutcome::Noise => NOISE,
+            CheckOutcome::Deferred => DEFERRED,
         }
     }
 
     fn parse(text: &str) -> Option<CheckOutcome> {
-        if text == NOISE {
-            Some(CheckOutcome::Noise)
-        } else {
-            Outcome::parse(text).map(CheckOutcome::Ran)
+        match text {
+            NOISE => Some(CheckOutcome::Noise),
+            DEFERRED => Some(CheckOutcome::Deferred),
+            _ => Outcome::parse(text).map(CheckOutcome::Ran),
         }
     }
 
-    /// `pass`, `fixed` or `flaky`; `noise` is not a pass.
+    /// `pass`, `fixed` or `flaky`; `noise` and `deferred_to_gate` are not a pass.
     pub(in crate::plan) fn passed(self) -> bool {
         matches!(self, CheckOutcome::Ran(outcome) if outcome.passed())
     }
@@ -314,6 +319,9 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
                 if let Some(fix) = &check.entry.fix {
                     entry["fix"] = json!(fix);
                 }
+                if defers(&check.entry, budget_s) {
+                    entry["deferred_to_gate"] = json!(true);
+                }
                 entry
             })
             .collect();
@@ -325,7 +333,11 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
         fs::remove_dir_all(&dir).with_context(|| format!("clearing {}", dir.display()))?;
     }
     let dir = run_dir::prepare(&root, &dir)?;
-    let entries: Vec<RunEntry> = checks.iter().map(|check| check.entry.clone()).collect();
+    let entries: Vec<RunEntry> = checks
+        .iter()
+        .filter(|check| !defers(&check.entry, budget_s))
+        .map(|check| check.entry.clone())
+        .collect();
     let ids = run_dir::write(
         &dir,
         &entries,
@@ -351,18 +363,55 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     let mut counts: Map<String, JsonValue> = Outcome::ALL
         .into_iter()
         .map(CheckOutcome::Ran)
-        .chain([CheckOutcome::Noise])
+        .chain([CheckOutcome::Noise, CheckOutcome::Deferred])
         .map(|outcome| (outcome.as_str().to_string(), json!(0)))
         .collect();
     let mut passed = true;
-    for ((check, id), result) in checks.iter().zip(&ids).zip(&results) {
+    let mut ran = ids.iter().zip(&results);
+    for check in &checks {
+        if defers(&check.entry, budget_s) {
+            let outcome = CheckOutcome::Deferred;
+            if let Some(count) = counts.get_mut(outcome.as_str()) {
+                *count = json!(count.as_u64().unwrap_or(0) + 1);
+            }
+            let summary = format!(
+                "expected_s {} exceeds the {budget_s} s budget",
+                check.entry.declared_s.unwrap_or_default()
+            );
+            printed.push(json!({
+                "id": "",
+                "kind": check.kind,
+                "accept": check.accept,
+                "outcome": outcome.as_str(),
+                "summary": summary,
+                "failed_ids": [],
+                "paths": [],
+                "tail": "",
+            }));
+            rows.push(RecordedCheck {
+                id: String::new(),
+                kind: check.kind.to_string(),
+                accept: check.accept,
+                command: check.entry.command.clone(),
+                outcome,
+                reason: None,
+                summary,
+                failed_ids: Vec::new(),
+                paths: Vec::new(),
+                tail: String::new(),
+            });
+            continue;
+        }
+        let Some((id, result)) = ran.next() else {
+            break;
+        };
         let outcome = if is_noise(result, &row.files, &config.config, &root) {
             CheckOutcome::Noise
         } else {
             CheckOutcome::Ran(result.outcome)
         };
         passed &= match outcome {
-            CheckOutcome::Noise => true,
+            CheckOutcome::Noise | CheckOutcome::Deferred => true,
             CheckOutcome::Ran(Outcome::NotRun) => {
                 matches!(
                     result.reason,
@@ -421,13 +470,17 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
         checks: rows,
     }
     .write(&dir)?;
-    print_json_line(&json!({
+    let mut line = json!({
         "task": task,
         "counts": counts,
         "stopped_after_tier": stopped_after_tier,
         "commands": printed,
         "run_dir": dir.to_string_lossy().replace('\\', "/"),
-    }))?;
+    });
+    if let Some(message) = outcome_message(outcome) {
+        line["message"] = json!(message);
+    }
+    print_json_line(&line)?;
     if passed {
         Ok(())
     } else {
@@ -435,7 +488,26 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     }
 }
 
-/// The task's list: the files forms, then its worker-owned accept checks, then
+/// The printed line's `message` for `outcome`: only `no_checks` carries one,
+/// so an empty list never reads as a silent pass.
+fn outcome_message(outcome: TaskOutcome) -> Option<String> {
+    (outcome == TaskOutcome::NoChecks).then(|| {
+        format!(
+            "no check ran: no milestone gate has a files form covering this task's files and \
+             the task owns no accept check to run; a gate's files form, with its paths, is \
+             declared in `{}`",
+            crate::gates_config::CONFIG
+        )
+    })
+}
+
+/// Whether `entry` is left to the gate: its accept entry declares an
+/// `expected_s` longer than `budget_s`.
+fn defers(entry: &RunEntry, budget_s: u64) -> bool {
+    entry.declared_s.is_some_and(|expected| expected > budget_s)
+}
+
+/// The task's list: the files forms and test-class runs, then its worker-owned accept checks, then
 /// the gate-owned accept checks the gate list proves or keeps as commands, by
 /// entry. Every entry carries tier `task`.
 pub(in crate::plan) fn build(
@@ -446,6 +518,7 @@ pub(in crate::plan) fn build(
     root: &Path,
 ) -> Vec<Check> {
     let mut checks = files_forms(tasks, row, config, root);
+    checks.extend(class_checks(tasks, row, config, root));
     let Some(spec) = spec_of(tasks, row) else {
         return checks;
     };
@@ -460,6 +533,8 @@ pub(in crate::plan) fn build(
                     tier: Some(TIER_TASK.to_string()),
                     build_lock: recognise(&accept.check, config)
                         .is_some_and(|rec| !rec.parallel_safe),
+                    expected_s: accept.expected_s,
+                    declared_s: accept.expected_s,
                     ..RunEntry::default()
                 },
             });
@@ -484,6 +559,8 @@ pub(in crate::plan) fn build(
             RunEntry {
                 command: accept.check.clone(),
                 source: format!("accept:{}:{index}", row.id),
+                expected_s: accept.expected_s,
+                declared_s: accept.expected_s,
                 ..RunEntry::default()
             },
         ));
@@ -582,6 +659,37 @@ fn files_forms(tasks: &Store, row: &TaskRow, config: &GatesConfig, root: &Path) 
         }
     }
     checks
+}
+
+/// For a milestone one of whose gates is a `dotnet test`, the first such gate
+/// run over the test classes the task's own test files declare, one check per
+/// test project.
+fn class_checks(tasks: &Store, row: &TaskRow, config: &GatesConfig, root: &Path) -> Vec<Check> {
+    let files: Vec<String> = expand(root, &row.files)
+        .into_iter()
+        .filter(|path| root.join(path).is_file())
+        .collect();
+    let commands = tasks
+        .milestones
+        .iter()
+        .filter(|spec| spec.id == row.checkpoint)
+        .flat_map(|spec| &spec.gates)
+        .find_map(|gate| recognise(gate, config)?.dotnet_class_checks(root, &files))
+        .unwrap_or_default();
+    commands
+        .into_iter()
+        .map(|command| Check {
+            kind: "narrow",
+            accept: None,
+            entry: RunEntry {
+                build_lock: recognise(&command, config).is_none_or(|rec| !rec.parallel_safe),
+                source: format!("task:{}:narrow", row.id),
+                tier: Some(TIER_TASK.to_string()),
+                command,
+                ..RunEntry::default()
+            },
+        })
+        .collect()
 }
 
 /// `form` with `{files}` filled by `files`, quoted and space-separated, and
@@ -743,6 +851,192 @@ mod tests {
         assert!(among("tests/fixtures/x/y.toml", &files));
         assert!(!among("src/a.rs.bak", &files));
         assert!(!among("tests/fixturesx", &files));
+    }
+
+    #[test]
+    fn expected_duration_over_the_budget_defers_a_check_to_the_gate() {
+        let text = r#"
+schema_version = 1
+
+[[checkpoints]]
+id = "A"
+rationale = "first"
+
+[[milestones]]
+id = "A"
+gates = []
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+files = ["src/one.rs"]
+
+[[specs]]
+ref = "one"
+
+[[specs.accept]]
+behaviour = "the ingest finishes"
+check = "make ingest"
+kind = "forward"
+writes_build = false
+expected_s = 1800
+
+[[specs.accept]]
+behaviour = "the parse holds"
+check = "make parse"
+kind = "forward"
+writes_build = false
+"#;
+        let doc: toml::Value = toml::from_str(text).expect("fixture parses");
+        let tasks = crate::tasks::schema::from_toml(&doc).expect("fixture is a task store");
+        let root = tempfile::tempdir().unwrap();
+        let sets = GateSets {
+            commands: Vec::new(),
+            held: Vec::new(),
+            skipped: Vec::new(),
+            looks: Vec::new(),
+            proofs: Vec::new(),
+            config_at_head: false,
+        };
+        let checks = build(
+            &tasks,
+            &tasks.items[0],
+            &sets,
+            &GatesConfig::default(),
+            root.path(),
+        );
+        let long = checks
+            .iter()
+            .find(|check| check.entry.command == "make ingest")
+            .expect("the long check is listed");
+        let short = checks
+            .iter()
+            .find(|check| check.entry.command == "make parse")
+            .expect("the short check is listed");
+        assert_eq!(long.entry.declared_s, Some(1800));
+        assert!(defers(&long.entry, 570));
+        assert!(!defers(&long.entry, 3600));
+        assert!(!defers(&short.entry, 570));
+
+        let recorded = RecordedCheck {
+            id: String::new(),
+            kind: "accept".to_string(),
+            accept: Some(0),
+            command: "make ingest".to_string(),
+            outcome: CheckOutcome::Deferred,
+            reason: None,
+            summary: String::new(),
+            failed_ids: Vec::new(),
+            paths: Vec::new(),
+            tail: String::new(),
+        };
+        let json = recorded.to_json();
+        assert_eq!(json["outcome"], "deferred_to_gate");
+        assert_eq!(RecordedCheck::from_json(&json), Some(recorded));
+        let result = TaskResult {
+            task: 1,
+            digest: String::new(),
+            outcome: TaskOutcome::Pass,
+            checks: vec![RecordedCheck::from_json(&json).unwrap()],
+        };
+        assert!(!result.credits("accept", "make ingest"));
+    }
+
+    #[test]
+    fn dotnet_task_classes_a_task_holding_test_files_gets_one_run_per_test_project() {
+        let text = r#"
+schema_version = 1
+
+[[checkpoints]]
+id = "A"
+rationale = "first"
+
+[[milestones]]
+id = "A"
+gates = ["cargo fmt --check", "DOTNET_TEST_RUNNER=VSTest dotnet test App.sln --no-build"]
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+files = ["tests/A.Tests/ATests.cs", "tests/A.Tests/More.cs", "tests/B.Tests/BTests.cs", "src/App/Calc.cs"]
+"#;
+        let doc: toml::Value = toml::from_str(text).expect("fixture parses");
+        let tasks = crate::tasks::schema::from_toml(&doc).expect("fixture is a task store");
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let sdk = r#"<Project><ItemGroup><PackageReference Include="Microsoft.NET.Test.Sdk" /></ItemGroup></Project>"#;
+        for (path, body) in [
+            ("tests/A.Tests/A.Tests.csproj", sdk),
+            (
+                "tests/A.Tests/ATests.cs",
+                "namespace A; public class ATests { }",
+            ),
+            (
+                "tests/A.Tests/More.cs",
+                "namespace A; public class More { }",
+            ),
+            ("tests/B.Tests/B.Tests.csproj", sdk),
+            (
+                "tests/B.Tests/BTests.cs",
+                "namespace B; public class BTests { }",
+            ),
+            ("src/App/App.csproj", "<Project />"),
+            ("src/App/Calc.cs", "namespace App; public class Calc { }"),
+        ] {
+            fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+            fs::write(root.join(path), body).unwrap();
+        }
+        let sets = GateSets {
+            commands: Vec::new(),
+            held: Vec::new(),
+            skipped: Vec::new(),
+            looks: Vec::new(),
+            proofs: Vec::new(),
+            config_at_head: false,
+        };
+        let checks = build(
+            &tasks,
+            &tasks.items[0],
+            &sets,
+            &GatesConfig::default(),
+            root,
+        );
+        let runs: Vec<&str> = checks
+            .iter()
+            .filter(|check| check.kind == "narrow")
+            .map(|check| check.entry.command.as_str())
+            .collect();
+        assert_eq!(
+            runs,
+            [
+                "DOTNET_TEST_RUNNER=VSTest dotnet test tests/A.Tests/A.Tests.csproj \
+                 --filter 'FullyQualifiedName~A.ATests.|FullyQualifiedName~A.More.'",
+                "DOTNET_TEST_RUNNER=VSTest dotnet test tests/B.Tests/B.Tests.csproj \
+                 --filter 'FullyQualifiedName~B.BTests.'",
+            ]
+        );
+        assert!(
+            checks
+                .iter()
+                .all(|check| check.entry.build_lock || check.kind != "narrow")
+        );
+    }
+
+    #[test]
+    fn no_checks_reported_with_a_message_naming_the_gates_config() {
+        let message = outcome_message(TaskOutcome::NoChecks).expect("no_checks has a message");
+        assert!(message.contains(".claude/gates.toml"), "{message}");
+        assert!(message.contains("files form"), "{message}");
+        assert_eq!(outcome_message(TaskOutcome::Pass), None);
+        assert_eq!(outcome_message(TaskOutcome::Fail), None);
     }
 
     #[test]

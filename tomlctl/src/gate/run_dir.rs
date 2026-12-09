@@ -1,9 +1,10 @@
 //! The files of a gate run directory and their one codec: `list.toml`, the
 //! command list `plan` writes and `gate run-list` runs; `result.json`, the
 //! runner's record of every command; and the `<id>.log.ids` and
-//! `<id>.log.passed` files naming each command's failed and passed ids. The
-//! outcome vocabulary those files spell is defined here. It reads no flow
-//! store.
+//! `<id>.log.passed` files naming each command's failed and passed ids, with
+//! `<id>.<runner>.log.ids` and `.log.passed` for each inner runner of a
+//! wrapper command. The outcome vocabulary those files spell is defined
+//! here. It reads no flow store.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -23,6 +24,8 @@ pub(crate) const CLEANUP_TIER: &str = "cleanup";
 /// The tier of an entry that names none.
 pub(crate) const DEFAULT_TIER: &str = "suite";
 pub(crate) const DEFAULT_TIMEOUT_S: u64 = 900;
+/// The `rerun_max_s` of an entry that names none.
+pub(crate) const DEFAULT_RERUN_MAX_S: u64 = 300;
 /// How many failed ids the printed object lists per command.
 const SHOWN_IDS: usize = 10;
 
@@ -104,6 +107,32 @@ impl NotRunReason {
     }
 }
 
+/// Where a run stood when its `result.json` was last written. A runner that
+/// was killed leaves `running`, its rows not yet ended `not_run` `stopped`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum RunState {
+    Running,
+    Done,
+    /// The runner was asked to stop and ended the run early.
+    Stopped,
+}
+
+impl RunState {
+    const ALL: [RunState; 3] = [RunState::Running, RunState::Done, RunState::Stopped];
+
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            RunState::Running => "running",
+            RunState::Done => "done",
+            RunState::Stopped => "stopped",
+        }
+    }
+
+    pub(crate) fn parse(text: &str) -> Option<RunState> {
+        RunState::ALL.into_iter().find(|s| s.as_str() == text)
+    }
+}
+
 /// The report an entry's script writes, at an absolute path.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Report {
@@ -128,27 +157,106 @@ pub(crate) struct ListEntry {
     /// A base list's placeholder, which has no script.
     pub(crate) skip: bool,
     pub(crate) report: Option<Report>,
+    /// Seconds the command is expected to take, when a run of it is known.
+    pub(crate) expected_s: Option<u64>,
+    /// Transient patterns for this command alone, beside the list's own.
+    pub(crate) transient: Vec<String>,
+    /// How many times a failing run is retried whatever its log says: 0 or 1.
+    pub(crate) retry: u32,
+    /// The longest a narrow rerun may be expected to take, and the cap on
+    /// its timeout; none reads as [`DEFAULT_RERUN_MAX_S`] and is written
+    /// absent.
+    pub(crate) rerun_max_s: Option<u64>,
+    /// The test runners a wrapper command runs, each read from its own
+    /// report; empty for any other command.
+    pub(crate) runners: Vec<InnerReport>,
+}
+
+/// One test runner of a wrapper command and the report it leaves.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct InnerReport {
+    /// A runner id, which also names the runner's id files.
+    pub(crate) runner: String,
+    /// A path or glob, relative to the directory the list runs in.
+    pub(crate) report: String,
+    pub(crate) format: ReportFormat,
 }
 
 impl ListEntry {
     pub(crate) fn tier(&self) -> &str {
         self.tier.as_deref().unwrap_or(DEFAULT_TIER)
     }
-}
 
-/// `list.toml`. Its `keep_going` key is always written `true` and never read.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct List {
-    pub(crate) transient: Vec<String>,
-    pub(crate) entries: Vec<ListEntry>,
-}
+    pub(crate) fn rerun_max_s(&self) -> u64 {
+        self.rerun_max_s.unwrap_or(DEFAULT_RERUN_MAX_S)
+    }
 
-impl List {
-    /// The transient patterns, compiled as [`read_list`] checked them.
+    /// The entry's own transient patterns, compiled as [`read_list`] checked
+    /// them.
     pub(crate) fn transient_regexes(&self) -> Result<Vec<Regex>> {
         self.transient
             .iter()
             .map(|pattern| transient_regex(pattern))
+            .collect()
+    }
+}
+
+/// The network failures every list treats as transient unless its
+/// `transient_defaults` is `false`.
+pub(crate) const NETWORK_TRANSIENT: [&str; 4] = [
+    r"(?i)could not resolve host|temporary failure in name resolution|name or service not known|no such host is known|EAI_AGAIN|getaddrinfo ENOTFOUND",
+    r"(?i)ETIMEDOUT|ECONNRESET|ESOCKETTIMEDOUT|connection (timed out|reset by peer)",
+    r"(?i)502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out",
+    r"NU1301",
+];
+
+/// `list.toml`. Its `keep_going` key is always written `true` and never read.
+/// `transient_defaults` is written only when `false`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct List {
+    pub(crate) transient: Vec<String>,
+    /// Whether [`NETWORK_TRANSIENT`] is prepended to `transient`.
+    pub(crate) transient_defaults: bool,
+    pub(crate) entries: Vec<ListEntry>,
+    /// Written at the top by `plan emit gate-list --run-dir`; absent on any
+    /// other list.
+    pub(crate) header: Option<ListHeader>,
+}
+
+/// The milestone gate run a list belongs to: its milestone, its round and
+/// whether it runs the `full` or the `narrow` list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ListHeader {
+    pub(crate) milestone: String,
+    pub(crate) round: u32,
+    pub(crate) scope: String,
+}
+
+impl Default for List {
+    fn default() -> Self {
+        List {
+            transient: Vec::new(),
+            transient_defaults: true,
+            entries: Vec::new(),
+            header: None,
+        }
+    }
+}
+
+impl List {
+    /// The transient patterns, the network defaults first when they apply,
+    /// compiled as [`read_list`] checked them.
+    pub(crate) fn transient_regexes(&self) -> Result<Vec<Regex>> {
+        let defaults: &[&str] = if self.transient_defaults {
+            &NETWORK_TRANSIENT
+        } else {
+            &[]
+        };
+        defaults
+            .iter()
+            .copied()
+            .chain(self.transient.iter().map(String::as_str))
+            .map(transient_regex)
             .collect()
     }
 }
@@ -174,10 +282,20 @@ pub(crate) fn read_list(dir: &Path) -> Result<List> {
     let table: Table = text
         .parse()
         .map_err(|e| refusal(format!("{} does not parse: {e}", path.display())))?;
+    let header = list_header(&table)?;
     let transient = strings(&table, "transient", LIST)?;
     for pattern in &transient {
         transient_regex(pattern)?;
     }
+    let transient_defaults = match table.get("transient_defaults") {
+        None => true,
+        Some(TomlValue::Boolean(b)) => *b,
+        Some(_) => {
+            return Err(refusal(format!(
+                "{LIST}: `transient_defaults` must be a boolean"
+            )));
+        }
+    };
     let rows = match table.get("command") {
         None => Vec::new(),
         Some(TomlValue::Array(rows)) => rows.clone(),
@@ -236,7 +354,42 @@ pub(crate) fn read_list(dir: &Path) -> Result<List> {
             }
             Some(_) => return Err(refusal(format!("{at}: `report` must be a table"))),
         };
+        let expected_s = match row.get("expected_s") {
+            None => None,
+            Some(value) => Some(
+                value
+                    .as_integer()
+                    .and_then(|n| u64::try_from(n).ok())
+                    .ok_or_else(|| refusal(format!("{at}: `expected_s` must be a whole number")))?,
+            ),
+        };
+        let entry_transient = strings(row, "transient", &at)?;
+        for pattern in &entry_transient {
+            transient_regex(pattern)?;
+        }
+        let retry = match row.get("retry") {
+            None => 0,
+            Some(value) => value
+                .as_integer()
+                .and_then(|n| u32::try_from(n).ok())
+                .filter(|n| *n <= 1)
+                .ok_or_else(|| refusal(format!("{at}: `retry` must be 0 or 1")))?,
+        };
+        let rerun_max_s = match row.get("rerun_max_s") {
+            None => None,
+            Some(value) => Some(
+                value
+                    .as_integer()
+                    .and_then(|n| u64::try_from(n).ok())
+                    .filter(|n| *n > 0)
+                    .ok_or_else(|| {
+                        refusal(format!("{at}: `rerun_max_s` must be a positive integer"))
+                    })?,
+            ),
+        };
+        let runners = inner_reports(row, &at)?;
         entries.push(ListEntry {
+            runners,
             command,
             source: string(row, "source", &at)?.unwrap_or_default(),
             runner: string(row, "runner", &at)?,
@@ -248,18 +401,119 @@ pub(crate) fn read_list(dir: &Path) -> Result<List> {
             fix: string(row, "fix", &at)?,
             skip: flag(row, "skip", &at)?,
             report,
+            expected_s,
+            transient: entry_transient,
+            retry,
+            rerun_max_s,
             id,
         });
     }
-    Ok(List { transient, entries })
+    Ok(List {
+        transient,
+        transient_defaults,
+        entries,
+        header,
+    })
+}
+
+/// The header of `<dir>/list.toml` alone, `None` when it has none.
+pub(crate) fn read_header(dir: &Path) -> Result<Option<ListHeader>> {
+    let path = dir.join(LIST);
+    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    let table: Table = text
+        .parse()
+        .map_err(|e| refusal(format!("{} does not parse: {e}", path.display())))?;
+    list_header(&table)
+}
+
+/// `milestone`, `round` and `scope`, all three or none.
+fn list_header(table: &Table) -> Result<Option<ListHeader>> {
+    let wrong = |key: &str, kind: &str| refusal(format!("{LIST}: `{key}` must be {kind}"));
+    let text = |key: &str| match table.get(key) {
+        None => Ok(None),
+        Some(TomlValue::String(s)) => Ok(Some(s.clone())),
+        Some(_) => Err(wrong(key, "a string")),
+    };
+    let milestone = text("milestone")?;
+    let scope = text("scope")?;
+    let round = match table.get("round") {
+        None => None,
+        Some(TomlValue::Integer(n)) => {
+            Some(u32::try_from(*n).map_err(|_| wrong("round", "a round number"))?)
+        }
+        Some(_) => return Err(wrong("round", "an integer")),
+    };
+    match (milestone, round, scope) {
+        (None, None, None) => Ok(None),
+        (Some(milestone), Some(round), Some(scope)) => Ok(Some(ListHeader {
+            milestone,
+            round,
+            scope,
+        })),
+        _ => Err(refusal(format!(
+            "{LIST}: `milestone`, `round` and `scope` are written together"
+        ))),
+    }
+}
+
+/// A row's `runners`, each a table of a valid `runner` id named once, a
+/// `report` and a `format` other than `console`.
+fn inner_reports(row: &Table, at: &str) -> Result<Vec<InnerReport>> {
+    let items = match row.get("runners") {
+        None => return Ok(Vec::new()),
+        Some(TomlValue::Array(items)) => items,
+        Some(_) => {
+            return Err(refusal(format!(
+                "{at}: `runners` must be an array of tables"
+            )));
+        }
+    };
+    let mut runners: Vec<InnerReport> = Vec::new();
+    for item in items {
+        let TomlValue::Table(table) = item else {
+            return Err(refusal(format!(
+                "{at}: `runners` must be an array of tables"
+            )));
+        };
+        let field = |key: &str| -> Result<String> {
+            string(table, key, at)?.ok_or_else(|| refusal(format!("{at}: a runner has no `{key}`")))
+        };
+        let runner = field("runner")?;
+        if !valid_id(&runner) || runners.iter().any(|known| known.runner == runner) {
+            return Err(refusal(format!(
+                "{at}: runner `{runner}` must be a valid id named once"
+            )));
+        }
+        let format_text = field("format")?;
+        let format = ReportFormat::parse(&format_text)
+            .filter(|format| *format != ReportFormat::Console)
+            .ok_or_else(|| refusal(format!("{at}: unknown report format `{format_text}`")))?;
+        runners.push(InnerReport {
+            runner,
+            report: field("report")?,
+            format,
+        });
+    }
+    Ok(runners)
 }
 
 /// Writes `list` to `<dir>/list.toml`. A `skip` entry is written with no
-/// `report` and no `fix`.
+/// `report`, no `runners` and no `fix`.
 pub(crate) fn write_list(dir: &Path, list: &List) -> Result<()> {
     let mut table = Table::new();
+    if let Some(header) = &list.header {
+        table.insert(
+            "milestone".into(),
+            TomlValue::String(header.milestone.clone()),
+        );
+        table.insert("round".into(), TomlValue::Integer(i64::from(header.round)));
+        table.insert("scope".into(), TomlValue::String(header.scope.clone()));
+    }
     table.insert("keep_going".into(), TomlValue::Boolean(true));
     table.insert("transient".into(), toml_strings(&list.transient));
+    if !list.transient_defaults {
+        table.insert("transient_defaults".into(), TomlValue::Boolean(false));
+    }
     let rows: Vec<TomlValue> = list
         .entries
         .iter()
@@ -289,6 +543,20 @@ fn entry_table(entry: &ListEntry) -> Table {
     }
     row.insert("locks".into(), toml_strings(&entry.locks));
     row.insert("build_lock".into(), TomlValue::Boolean(entry.build_lock));
+    if let Some(expected_s) = entry.expected_s {
+        let expected_s = i64::try_from(expected_s).unwrap_or(i64::MAX);
+        row.insert("expected_s".into(), TomlValue::Integer(expected_s));
+    }
+    if !entry.transient.is_empty() {
+        row.insert("transient".into(), toml_strings(&entry.transient));
+    }
+    if entry.retry > 0 {
+        row.insert("retry".into(), TomlValue::Integer(i64::from(entry.retry)));
+    }
+    if let Some(rerun_max_s) = entry.rerun_max_s {
+        let rerun_max_s = i64::try_from(rerun_max_s).unwrap_or(i64::MAX);
+        row.insert("rerun_max_s".into(), TomlValue::Integer(rerun_max_s));
+    }
     if entry.skip {
         row.insert("skip".into(), TomlValue::Boolean(true));
         return row;
@@ -304,6 +572,23 @@ fn entry_table(entry: &ListEntry) -> Table {
             TomlValue::String(report.format.as_str().into()),
         );
         row.insert("report".into(), TomlValue::Table(written));
+    }
+    if !entry.runners.is_empty() {
+        let runners = entry
+            .runners
+            .iter()
+            .map(|inner| {
+                let mut written = Table::new();
+                written.insert("runner".into(), TomlValue::String(inner.runner.clone()));
+                written.insert("report".into(), TomlValue::String(inner.report.clone()));
+                written.insert(
+                    "format".into(),
+                    TomlValue::String(inner.format.as_str().into()),
+                );
+                TomlValue::Table(written)
+            })
+            .collect();
+        row.insert("runners".into(), TomlValue::Array(runners));
     }
     if let Some(fix) = &entry.fix {
         row.insert("fix".into(), TomlValue::String(fix.clone()));
@@ -353,6 +638,12 @@ pub(crate) fn log_path(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}.log"))
 }
 
+/// `<dir>/<id>.<runner>.log`, which no run writes: its id files hold the ids
+/// of one inner runner of a wrapper command.
+pub(crate) fn runner_log_path(dir: &Path, id: &str, runner: &str) -> PathBuf {
+    dir.join(format!("{id}.{runner}.log"))
+}
+
 /// The two id files the runner writes beside a command's log.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum IdFile {
@@ -390,12 +681,51 @@ pub(crate) fn parse_ids(bytes: &[u8]) -> Vec<String> {
         .collect()
 }
 
-/// A narrow rerun's filled command and how it ended.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A narrow rerun's filled command and how it ended, or why it was not run.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct RerunResult {
     pub(crate) command: String,
-    pub(crate) exit: i64,
+    /// None for a rerun that was skipped.
+    pub(crate) exit: Option<i64>,
     pub(crate) summary: String,
+    pub(crate) duration_s: u64,
+    /// `long` when the failed cases' report time exceeded `rerun_max_s`.
+    pub(crate) skipped: Option<String>,
+    /// The failed cases' summed report time, rounded up, when the report
+    /// gave one.
+    pub(crate) estimate_s: Option<u64>,
+}
+
+impl RerunResult {
+    fn to_json(&self) -> Value {
+        let mut row = Map::new();
+        row.insert("command".into(), json!(self.command));
+        row.insert("exit".into(), json!(self.exit));
+        row.insert("summary".into(), json!(self.summary));
+        row.insert("duration_s".into(), json!(self.duration_s));
+        if let Some(skipped) = &self.skipped {
+            row.insert("skipped".into(), json!(skipped));
+        }
+        if let Some(estimate_s) = self.estimate_s {
+            row.insert("estimate_s".into(), json!(estimate_s));
+        }
+        Value::Object(row)
+    }
+
+    fn from_json(rerun: &Map<String, Value>) -> Self {
+        let text = |key: &str| rerun.get(key).and_then(Value::as_str).map(str::to_string);
+        RerunResult {
+            command: text("command").unwrap_or_default(),
+            exit: rerun.get("exit").and_then(Value::as_i64),
+            summary: text("summary").unwrap_or_default(),
+            duration_s: rerun
+                .get("duration_s")
+                .and_then(Value::as_u64)
+                .unwrap_or_default(),
+            skipped: text("skipped"),
+            estimate_s: rerun.get("estimate_s").and_then(Value::as_u64),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -409,6 +739,9 @@ pub(crate) struct CommandResult {
     pub(crate) reason: Option<NotRunReason>,
     pub(crate) exit: Option<i64>,
     pub(crate) duration_s: u64,
+    /// Seconds over every launch of the command: retries, its rerun, its
+    /// fix and the run after the fix included.
+    pub(crate) total_s: u64,
     pub(crate) summary: String,
     /// Every failed id after the last attempt, sorted.
     pub(crate) failed_ids: Vec<String>,
@@ -421,6 +754,12 @@ pub(crate) struct CommandResult {
     pub(crate) rerun: Option<RerunResult>,
     /// The log of the command's last full run, absolute, with `/`.
     pub(crate) log: Option<String>,
+    /// The tree the outcome was reached on, as `gate::run_list::tree_digest`
+    /// computes it; none for a command not run or where git cannot say.
+    pub(crate) tree: Option<String>,
+    /// The run directory, with `/`, whose pass on the same tree this row
+    /// was credited from rather than run.
+    pub(crate) credited_from: Option<String>,
 }
 
 impl CommandResult {
@@ -434,6 +773,7 @@ impl CommandResult {
             reason: Some(reason),
             exit: None,
             duration_s: 0,
+            total_s: 0,
             summary: String::new(),
             failed_ids: Vec::new(),
             paths: Vec::new(),
@@ -441,14 +781,13 @@ impl CommandResult {
             retried: false,
             rerun: None,
             log: None,
+            tree: None,
+            credited_from: None,
         }
     }
 
     fn to_json(&self) -> Value {
-        let rerun = self
-            .rerun
-            .as_ref()
-            .map(|r| json!({"command": r.command, "exit": r.exit, "summary": r.summary}));
+        let rerun = self.rerun.as_ref().map(RerunResult::to_json);
         json!({
             "id": self.id,
             "source": self.source,
@@ -458,6 +797,7 @@ impl CommandResult {
             "reason": self.reason.map(NotRunReason::as_str),
             "exit": self.exit,
             "duration_s": self.duration_s,
+            "total_s": self.total_s,
             "summary": self.summary,
             "failed_ids": self.failed_ids,
             "paths": self.paths,
@@ -465,6 +805,8 @@ impl CommandResult {
             "retried": self.retried,
             "rerun": rerun,
             "log": self.log,
+            "tree": self.tree,
+            "credited_from": self.credited_from,
         })
     }
 
@@ -480,22 +822,7 @@ impl CommandResult {
                 .filter_map(|item| item.as_str().map(str::to_string))
                 .collect()
         };
-        let rerun = row["rerun"].as_object().map(|rerun| RerunResult {
-            command: rerun
-                .get("command")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
-            exit: rerun
-                .get("exit")
-                .and_then(Value::as_i64)
-                .unwrap_or_default(),
-            summary: rerun
-                .get("summary")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
-        });
+        let rerun = row["rerun"].as_object().map(RerunResult::from_json);
         Some(CommandResult {
             id: row["id"].as_str()?.to_string(),
             source: text("source"),
@@ -505,6 +832,7 @@ impl CommandResult {
             reason: row["reason"].as_str().and_then(NotRunReason::parse),
             exit: row["exit"].as_i64(),
             duration_s: row["duration_s"].as_u64().unwrap_or_default(),
+            total_s: row["total_s"].as_u64().unwrap_or_default(),
             summary: text("summary"),
             failed_ids: texts("failed_ids"),
             paths: texts("paths"),
@@ -512,6 +840,8 @@ impl CommandResult {
             retried: row["retried"].as_bool().unwrap_or_default(),
             rerun,
             log: row["log"].as_str().map(str::to_string),
+            tree: row["tree"].as_str().map(str::to_string),
+            credited_from: row["credited_from"].as_str().map(str::to_string),
         })
     }
 
@@ -528,6 +858,9 @@ impl CommandResult {
         row.insert("failed_ids".into(), json!(shown));
         row.insert("paths".into(), json!(self.paths));
         row.insert("tail".into(), json!(self.tail));
+        if let Some(from) = &self.credited_from {
+            row.insert("credited_from".into(), json!(from));
+        }
         Value::Object(row)
     }
 }
@@ -538,6 +871,8 @@ pub(crate) struct RunListResult {
     pub(crate) commands: Vec<CommandResult>,
     /// The tier whose failure left a later tier not run.
     pub(crate) stopped_after_tier: Option<String>,
+    /// A file written before this key existed reads as `done`.
+    pub(crate) state: RunState,
 }
 
 impl RunListResult {
@@ -582,17 +917,18 @@ impl RunListResult {
     fn full(&self) -> Value {
         let commands: Vec<Value> = self.commands.iter().map(CommandResult::to_json).collect();
         json!({
+            "state": self.state.as_str(),
             "counts": self.counts(),
             "stopped_after_tier": self.stopped_after_tier,
             "commands": commands,
         })
     }
 
-    /// Writes `<dir>/result.json`.
+    /// Replaces `<dir>/result.json` whole, so a reader never sees half of it.
     pub(crate) fn write(&self, dir: &Path) -> Result<()> {
         let full = serde_json::to_string_pretty(&self.full()).context("serialising the result")?;
         let path = dir.join(RESULT);
-        fs::write(&path, format!("{full}\n").as_bytes())
+        crate::io::atomic_write(&path, format!("{full}\n").as_bytes())
             .with_context(|| format!("writing {}", path.display()))
     }
 
@@ -609,6 +945,10 @@ impl RunListResult {
         Some(RunListResult {
             commands,
             stopped_after_tier: value["stopped_after_tier"].as_str().map(str::to_string),
+            state: value["state"]
+                .as_str()
+                .and_then(RunState::parse)
+                .unwrap_or(RunState::Done),
         })
     }
 }
@@ -631,6 +971,11 @@ mod tests {
             fix: None,
             skip: false,
             report: None,
+            expected_s: None,
+            transient: Vec::new(),
+            retry: 0,
+            rerun_max_s: None,
+            runners: Vec::new(),
         }
     }
 
@@ -640,6 +985,7 @@ mod tests {
         let report = dir.path().join("c1.report");
         let list = List {
             transient: vec!["os error 5".into()],
+            transient_defaults: false,
             entries: vec![
                 ListEntry {
                     runner: Some("cargo-test".into()),
@@ -653,20 +999,47 @@ mod tests {
                         path: PathBuf::from(report.to_string_lossy().replace('\\', "/")),
                         format: ReportFormat::Junit,
                     }),
+                    expected_s: Some(42),
+                    transient: vec!["flaky socket".into()],
+                    retry: 1,
+                    rerun_max_s: Some(60),
                     ..entry("c1")
                 },
                 ListEntry {
                     skip: true,
                     ..entry("c2")
                 },
+                ListEntry {
+                    runners: vec![
+                        InnerReport {
+                            runner: "vitest".into(),
+                            report: "web/reports/vitest.json".into(),
+                            format: ReportFormat::VitestJson,
+                        },
+                        InnerReport {
+                            runner: "pytest".into(),
+                            report: "reports/py-*.xml".into(),
+                            format: ReportFormat::Junit,
+                        },
+                    ],
+                    ..entry("c3")
+                },
             ],
+            header: Some(ListHeader {
+                milestone: "B".into(),
+                round: 2,
+                scope: "narrow".into(),
+            }),
         };
 
         write_list(dir.path(), &list).unwrap();
         let read = read_list(dir.path()).unwrap();
 
         assert_eq!(read, list);
+        assert_eq!(read_header(dir.path()).unwrap(), list.header);
         assert_eq!(read.entries[1].tier(), DEFAULT_TIER);
+        assert_eq!(read.entries[0].rerun_max_s(), 60);
+        assert_eq!(read.entries[1].rerun_max_s(), DEFAULT_RERUN_MAX_S);
         let first = fs::read_to_string(dir.path().join(LIST)).unwrap();
         write_list(dir.path(), &read).unwrap();
         assert_eq!(fs::read_to_string(dir.path().join(LIST)).unwrap(), first);
@@ -683,6 +1056,52 @@ mod tests {
         assert!(read_list(dir.path()).is_err());
         fs::write(dir.path().join(LIST), "transient = [\"(\"]\n").unwrap();
         assert!(read_list(dir.path()).is_err());
+        fs::write(
+            dir.path().join(LIST),
+            "[[command]]\nid = \"c1\"\ncommand = \"x\"\nretry = 2\n",
+        )
+        .unwrap();
+        assert!(read_list(dir.path()).is_err());
+        fs::write(
+            dir.path().join(LIST),
+            "[[command]]\nid = \"c1\"\ncommand = \"x\"\nrerun_max_s = 0\n",
+        )
+        .unwrap();
+        assert!(read_list(dir.path()).is_err());
+        fs::write(
+            dir.path().join(LIST),
+            "[[command]]\nid = \"c1\"\ncommand = \"x\"\ntransient = [\"(\"]\n",
+        )
+        .unwrap();
+        assert!(read_list(dir.path()).is_err());
+    }
+
+    #[test]
+    fn the_network_defaults_lead_the_transients_unless_turned_off() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(LIST), "transient = [\"os error 5\"]\n").unwrap();
+        let list = read_list(dir.path()).unwrap();
+        assert!(list.transient_defaults);
+        let regexes = list.transient_regexes().unwrap();
+        assert_eq!(regexes.len(), NETWORK_TRANSIENT.len() + 1);
+        for line in [
+            "curl: (6) Could not resolve host: example.com",
+            "getaddrinfo ENOTFOUND registry.npmjs.org",
+            "read ECONNRESET",
+            "HTTP 503 Service Unavailable",
+            "error NU1301: Unable to load the service index",
+        ] {
+            assert!(regexes.iter().any(|re| re.is_match(line)), "{line}");
+        }
+        assert!(!regexes.iter().any(|re| re.is_match("assertion failed")));
+        fs::write(
+            dir.path().join(LIST),
+            "transient_defaults = false\ntransient = [\"os error 5\"]\n",
+        )
+        .unwrap();
+        let list = read_list(dir.path()).unwrap();
+        assert!(!list.transient_defaults);
+        assert_eq!(list.transient_regexes().unwrap().len(), 1);
     }
 
     #[test]
@@ -695,6 +1114,7 @@ mod tests {
                     reason: None,
                     exit: Some(0),
                     duration_s: 12,
+                    total_s: 31,
                     summary: "3 passed".into(),
                     failed_ids: vec!["a::b".into()],
                     paths: vec!["src/a.rs".into()],
@@ -702,15 +1122,35 @@ mod tests {
                     retried: true,
                     rerun: Some(RerunResult {
                         command: "cargo test a::b".into(),
-                        exit: 0,
+                        exit: Some(0),
                         summary: "1 passed".into(),
+                        duration_s: 7,
+                        skipped: None,
+                        estimate_s: Some(5),
                     }),
                     log: Some("C:/runs/c1.log".into()),
+                    tree: Some("ab12".into()),
+                    credited_from: Some("C:/runs/r0".into()),
                     ..CommandResult::not_run(&entry("c1"), NotRunReason::Tier)
+                },
+                CommandResult {
+                    outcome: Outcome::Fail,
+                    reason: None,
+                    exit: Some(1),
+                    duration_s: 400,
+                    total_s: 400,
+                    rerun: Some(RerunResult {
+                        command: "cargo test slow".into(),
+                        skipped: Some("long".into()),
+                        estimate_s: Some(390),
+                        ..RerunResult::default()
+                    }),
+                    ..CommandResult::not_run(&entry("c3"), NotRunReason::Tier)
                 },
                 CommandResult::not_run(&entry("c2"), NotRunReason::Tier),
             ],
             stopped_after_tier: Some("cheap".into()),
+            state: RunState::Running,
         };
 
         result.write(dir.path()).unwrap();
@@ -726,6 +1166,9 @@ mod tests {
         }
         for reason in NotRunReason::ALL {
             assert_eq!(NotRunReason::parse(reason.as_str()), Some(reason));
+        }
+        for state in RunState::ALL {
+            assert_eq!(RunState::parse(state.as_str()), Some(state));
         }
         assert_eq!(Outcome::parse("passed"), None);
     }

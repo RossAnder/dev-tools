@@ -836,7 +836,10 @@ fn tier_stop_a_cheap_failure_is_recorded_as_a_failed_pre_gate_round_with_its_sui
         .as_array()
         .unwrap()
         .iter()
-        .filter_map(|entry| entry["narrows"].as_str())
+        .flat_map(|entry| match &entry["narrows"] {
+            serde_json::Value::Array(fulls) => fulls.iter().filter_map(|f| f.as_str()).collect(),
+            full => full.as_str().into_iter().collect::<Vec<_>>(),
+        })
         .collect();
     for suite in [SUITE, DOC, WEB_TEST] {
         assert!(

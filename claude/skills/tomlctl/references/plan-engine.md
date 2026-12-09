@@ -88,6 +88,9 @@ A deleted brief on those stages keeps the stage name, adds the `plan/brief-missi
 `next` to `git restore --source <commit> -- docs/flows/<slug>/brief.md`, `<commit>` being the newest
 approval's. `plan open` writes nothing on an approved plan and `plan approve --amend` refuses a
 missing brief, so restoring the approved bytes is what clears it. An open run outranks this hint too.
+In a clone whose tracking mode is `local` the approval commit never held the brief, so `next` is
+`none` and a second blocker reads `docs/flows/<slug>/brief.md is unrecoverable: the flow's files are
+local, so approval commit <commit> never held it`.
 
 ## `plan next`
 
@@ -255,7 +258,7 @@ Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command i
 | `rerun`, `locks` | Keys of a `commands`, `held` or `carried` entry. `locks` is present when the milestone's `gate_locks` names the entry's `command`: every repo-relative lock file it names for the command, in stored order. `rerun` is the template that reruns only the failed tests (`{ids}`, `{ids_regex}` and `{ids_each:<flag>}` left unfilled): the one `gate_reruns` stores for the command; else, for a command a `[[gate]]` entry of the [gates config](gates-config.md) matches, that entry's `rerun`; else, for a recognised suite, its runner's default, such as `<command> -- --exact {ids}` for nextest. Absent when none applies. |
 | `tier`, `report`, `timeout_s`, `build_lock` | Keys of every `commands` and `held` entry, from the runner module and the gates config. `tier` is `cheap` for a format, lint or type-check tool, `suite` for a test runner and for any command the module does not recognise; `task` marks a [pending task check](#pending-task-checks). `report` is `{args, format}`, the arguments that make the runner write its ids to a report, present when its console log does not list them. `timeout_s` is the matching `[[gate]]` entry's, when it sets one. `build_lock` is `true` when the command shares a build lock, as cargo's runners, `cargo clippy` and `cargo check` do, and absent otherwise. |
 | `proofs` | Present only when not empty. `{task, accept, gate, pattern}` for each accept check, gate-owned or `covered`, not marked external, that the runner module reads as a narrowed run of a suite gate of the milestone not held: `pattern` is the filterset over test ids its selection means, and `gate` the gate whose results prove it, the one a `covered` check names tried first. A check holding a shell operator after any leading `cd <dir> &&` (`&&`, `\|\|`, `;`, a pipe, or a redirect other than `2>&1`) is never proved. A proved check is in neither `commands` nor `skipped`. |
-| `gates_config` | `"head"` when a row of the milestone holds `.claude/gates.toml` among its `files`, or is granted it on a request in `plan.toml`, so the config is read as committed at `HEAD` (empty when `HEAD` has none); absent when the working tree's is read. |
+| `gates_config` | `"head"` when a row of the milestone holds `.claude/gates.toml` among its `files`, or is granted it on a request in `plan.toml`, so the config is read as committed at `HEAD` (when `HEAD` has none, the working tree's if git ignores the file, and empty otherwise); absent when the working tree's is read. |
 | `skipped` | Rows of `task`, `accept` and `reason`: `duplicate` for a command already listed, `covered_by <command>` for a `covered` entry the runner module cannot prove. |
 | `base` | Present only when the milestone has `base_links`, `base_copies`, `base_overlays` or `base_cleanup`: `{links, copies}`, each the stored list (`[]` when empty), the directories the base tree links from the main tree and the files it copies in, plus `overlays`, the directories whose git-ignored files the base tree takes in, when `base_overlays` is not empty, and `cleanup`, the command run after a base rerun, when `base_cleanup` is set. |
 | `visual` | Present only when the milestone has `ui_states`. `states` holds the milestone's `ui_states`, `controls` its `ui_controls` (`[]` when none), and `looks` each `run_by = "look"` entry of its rows as `{task, accept, behaviour, states}`, in row then entry order, `accept` being the entry's index. A look entry never enters `commands` or `skipped`. |
@@ -297,13 +300,13 @@ The `held` rows are always held. An unmarked command that installs, links or dep
 A fix round gates a narrow list, recorded with [`plan run gate --narrow`](plan-run.md#plan-run-gate);
 the full list runs once, after the last narrow round passes, built with `--after-round` and recorded
 without `--narrow` in the same round. `--narrow <n>` prints `{commands, scope}`, `scope` being
-`"narrow"`, and no other key but those `--run-dir` adds ([Run directories](#run-directories)). It is refused with `kind=validation` when round `n` has no recorded run.
+`"narrow"`, plus `dropped` when it is not empty, and no other key but those `--run-dir` adds ([Run directories](#run-directories)). It is refused with `kind=validation` when round `n` has no recorded run.
 
 `commands` holds, first, one entry for each command whose latest run of round `n`, of either scope,
 recorded it as `fail` or `timeout`, in that run's order:
 
-- When the run is a narrow one, its command is first mapped back to the full command it narrowed, through
-  `narrows` in the narrow list of round `n - 1`.
+- When the run is a narrow one, its command is first mapped back to the full commands it narrowed, through
+  `narrows` in the narrow list of round `n - 1`, and each of them is listed in turn.
 - `command` is the full command's `rerun` template, as the full list carries it, with that run's `failed_ids` filled in, or the
   full command itself when it has no template, the run recorded no failed ids, or an id holds `'`.
 - `{ids}` is filled with each id single-quoted, space-separated; `{ids_regex}` with one single-quoted
@@ -311,15 +314,35 @@ recorded it as `fail` or `timeout`, in that run's order:
   (`[].*^$+?(){}|` and the backslash) backslash-escaped, the ids joined with `|`; `{ids_each:<flag>}` with
   each id single-quoted after its own `<flag>`, so `dotnet test {ids_each:--filter-method}` fills to
   `dotnet test --filter-method 'A' --filter-method 'B'`.
-- `source` is the full list's `source` for the command, or `round:<n>` when the full list no longer
-  names it; `narrows` is the full command; `rerun` and `locks` are copied as in the full list.
+- `source` is the full list's `source` for the command; `narrows` is the full command; `rerun` and
+  `locks` are copied as in the full list.
+- Two full commands whose `command` fills to the identical text share the first one's entry: its
+  `narrows` becomes an array naming every full command it stands for, in list order, and its `locks`
+  take the second's too. A later narrow round, a base rerun, `plan run gate --base` and `--accept`
+  map that text back to every command in the array; a `base` acceptance naming the text records a
+  waiver for each of them.
 
 Then, for each fix row of round `n` in id order, each accept check whose effective owner is `gate`, not
 marked `effect = "external"` and not already listed as a `command` or a `narrows`, as
-`{command, source: "accept:<task>:<index>", narrows}`, `narrows` being the check itself. A fix row of
+`{command, source: "accept:<task>:<index>", narrows}`, `narrows` being the check itself; a check
+`narrows` already names in an array counts as listed. A fix row of
 round `n` is a row of the milestone whose add entry in the task store's `[[changes]]` (field `"*"`,
 `old` empty) has a `reason` opening `gate <milestone> round <n+1>: `, or opening `base <milestone>: `
 with an `at` later than round `n`'s latest run.
+
+The list keeps only the full commands the milestone still owns: one its full list names under
+`commands` or `held`, the check of one of its `proofs`, or a check [`plan task-check`](plan-task-check.md)
+builds for one of its current rows. A full command it no longer owns, such as a gate the user moved
+out of the milestone, is taken out of its entry's `narrows`, and the entry goes when it names no other;
+each one appears under `dropped` as `{command, source, reason}`, `command` being the full command,
+`source` its entry's and `reason` `"unowned"`. The mapping back a later narrow round, `plan run gate`
+and `--base` make reads the list before this filter.
+
+Last, each build gate an entry's full commands need, by
+[Build carry-over](gates-config.md#build-carry-over), goes first, once, in the milestone's `gates`
+order: an entry already listing it moves there, and any other is added as
+`{command, source, narrows}`, the gate's full-list `source`, `narrows` the gate, with its `rerun` and
+`locks`. So a `dotnet test --no-build` is never rerun without the `dotnet build` before it.
 
 ### Run directories
 
@@ -348,8 +371,9 @@ order) on each entry it wrote. `tomlctl gate run-list --run-dir <dir>` then runs
 
 The directory never holds a held row. Without `--narrow` it holds `commands`, after `--after-round`
 moved any to `carried`; with `--narrow <n>` it holds the narrow list less each entry whose `narrows`
-is in the full list's `held`, which the call prints under `held`, each entry taking the `tier`, budget
-and build lock of the full command it narrows. `--hold` moves a listed command into `held` first, and
+names a command in the full list's `held`, which the call prints under `held`, each entry taking the
+`tier` and runner of the first full command it narrows that the full list names, the longest budget of
+those it names, and the build lock when any of them takes it. `--hold` moves a listed command into `held` first, and
 `--held` writes `held` instead of `commands`.
 
 With `--base` and `--narrow <n>`, the directory holds the base rerun's list for round `n`, its blocks
@@ -360,7 +384,9 @@ every one runs. A command the record marks `base = "skip"`, a held one (in the f
 named by `--hold` as its narrow-list or recorded text) and a forward accept check (`kind = "forward"`)
 is written instead as `skip = true` naming the command as the run holds it, which `gate run-list`
 answers with a `skip:` block. A `timeout` is not among them, since the base record answers `fail`
-commands only. The milestone's `base_cleanup`, when set, follows as a last entry of tier `cleanup`
+commands only. A failing command the narrow list dropped is a `skip` entry too. The build gates the
+running entries need go before them all in tier `setup`, which writes no block, so the blocks still
+line up one for one; when one does not pass, every later entry is left `not_run`. The milestone's `base_cleanup`, when set, follows as a last entry of tier `cleanup`
 with `source = "base-cleanup"`, which runs whatever happened before it and writes no block.
 
 ## `plan emit reproduce-units`
@@ -456,6 +482,8 @@ their skip.
 
 `--for work` prints `{stage, paths, gone, ignored, unmatched, untracked_by_folder}`; `--for flow`
 prints `{paths, ignored}`. Every key is an array, so `--get paths` prints one unquoted path per line.
+In a clone whose tracking mode is `local` there is no flow-store commit, so `--for flow` prints
+`{"paths": [], "ignored": [], "mode": "local"}`; `mode` appears in no other case.
 
 The work commit stages the stage list and commits with the paths list as its pathspec, each through
 `git --literal-pathspecs ... --pathspec-from-file`. The two differ because the status read runs with

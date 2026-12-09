@@ -3,34 +3,45 @@
 //! `<id>.sh` and `<id>.fix.sh` scripts the directory holds and the
 //! `<id>.rerun.sh` it writes itself from an entry's rerun template, and it
 //! reads no flow store. Per command it leaves the launcher's files, the log
-//! and its `.ids` and `.passed` files; for the run, `blocks.txt` in the form
-//! `plan run gate --blocks` reads and `result.json`.
+//! and its `.ids` and `.passed` files, with those of each inner runner of a
+//! wrapper command; for the run, `blocks.txt` in the form
+//! `plan run gate --blocks` reads, `result.json` and `progress.json`. All
+//! three are written before the first command and replaced as each ends, so
+//! a runner killed with no handler run still leaves what passed.
 //!
 //! On POSIX a stopped runner ends the command it is running before it exits,
 //! so a `SIGTERM`, `SIGINT` or `SIGHUP` leaves nothing behind; a `SIGKILL`
 //! leaves the command's session to `gate reap`. On Windows closing the
 //! runner's job handles ends the command.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result};
+use globset::GlobBuilder;
 use regex::Regex;
+use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use super::base::{main_root, resolve_at, shown};
 use super::reap::clear_lock;
 use super::run::{Ended, Launched, launch};
 use super::run_dir::{
-    CLEANUP_TIER, CommandResult, IdFile, ListEntry, NotRunReason, Outcome, Report, RerunResult,
-    RunListResult, log_path, read_list, write_ids,
+    CLEANUP_TIER, CommandResult, IdFile, ListEntry, NotRunReason, Outcome, RESULT, Report,
+    RerunResult, RunListResult, RunState, id_path, log_path, read_list, runner_log_path, write_ids,
 };
-use super::runner::{LogFacts, fill_rerun, parse_log, read_report_ids};
+use super::runner::{
+    LogFacts, Qualified, ReportFormat, ReportIds, assemblies_path, assembly_name,
+    failed_duration_s, fill_rerun, parse_log, qualified_path, read_qualified, read_report_ids,
+    reports_cover_log,
+};
 use crate::cli::GateRunListArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::gates_config::SETUP_TIER;
 use crate::invocation::ExitWith;
 use crate::output::print_json_compact;
 
@@ -40,6 +51,9 @@ const BLOCKS: &str = "blocks.txt";
 const BUILD_LOCK: &str = "build.lock";
 /// A narrow rerun runs only for a failure naming this many ids or fewer.
 const MAX_RERUN_IDS: usize = 10;
+/// `rerun.skipped` for a rerun whose failed cases took longer than its
+/// `rerun_max_s`.
+const RERUN_SKIPPED_LONG: &str = "long";
 /// How many failed ids a block's `failed_ids:` line lists.
 const BLOCK_IDS: usize = 20;
 const TAIL_LINES: usize = 20;
@@ -65,7 +79,7 @@ pub(super) fn run_list_verb(args: GateRunListArgs) -> Result<()> {
         lock_wait_s: args.lock_wait_s,
         budget_s: args.budget_s,
     };
-    let result = run_list(&args.run_dir, &opts)?;
+    let result = run_list_resumed(&args.run_dir, &opts, args.resume.as_deref())?;
     print_json_compact(&result.compact())?;
     if result.passed() {
         Ok(())
@@ -77,9 +91,22 @@ pub(super) fn run_list_verb(args: GateRunListArgs) -> Result<()> {
 /// Runs the list in `dir`, a relative path being taken from the repo root,
 /// and writes its result files there.
 pub(crate) fn run_list(dir: &Path, opts: &RunListOpts) -> Result<RunListResult> {
+    run_list_resumed(dir, opts, None)
+}
+
+/// [`run_list`], crediting from the run in `resume` each pass reached on
+/// the tree the scripts now run on.
+fn run_list_resumed(
+    dir: &Path,
+    opts: &RunListOpts,
+    resume: Option<&Path>,
+) -> Result<RunListResult> {
     let root = main_root()?;
     let dir = resolve_at(&root, dir);
     let list = read_list(&dir)?;
+    let prior = resume
+        .map(|prior| resume_dir(&root, &dir, prior))
+        .transpose()?;
     let transient = list.transient_regexes()?;
     let shell = match &opts.shell {
         Some(shell) => shell.clone(),
@@ -94,8 +121,20 @@ pub(crate) fn run_list(dir: &Path, opts: &RunListOpts) -> Result<RunListResult> 
             cwd.display()
         )));
     }
+    // Both run directories are left out of every digest this run takes, so a
+    // prior directory inside the work tree does not void its own credit.
+    let mut unhashed = vec![dir.clone()];
+    unhashed.extend(prior.as_ref().map(|prior| prior.dir.clone()));
+    let mut credits = match &prior {
+        Some(prior) => {
+            let tree = tree_digest(cwd.as_deref().unwrap_or(&root), &unhashed);
+            prior.credits(&dir, &list.entries, tree.as_deref())?
+        }
+        None => BTreeMap::new(),
+    };
     stop::install();
     let runner = Runner {
+        reruns: RefCell::new(BTreeMap::new()),
         dir: &dir,
         root: &root,
         shell: &shell,
@@ -103,49 +142,314 @@ pub(crate) fn run_list(dir: &Path, opts: &RunListOpts) -> Result<RunListResult> 
         transient: &transient,
         opts,
         started: Instant::now(),
+        progress: RefCell::new(Progress::new(&dir, &list.entries, opts.budget_s)),
+        unhashed: &unhashed,
     };
 
-    let mut results: Vec<Option<CommandResult>> = vec![None; list.entries.len()];
+    // Every row reads `not_run` `stopped` until its command ends, so a runner
+    // killed at any point leaves files that record only what finished.
+    let mut result = RunListResult {
+        commands: list
+            .entries
+            .iter()
+            .map(|e| {
+                let reason = if e.skip {
+                    NotRunReason::Skip
+                } else {
+                    NotRunReason::Stopped
+                };
+                CommandResult::not_run(e, reason)
+            })
+            .collect(),
+        stopped_after_tier: None,
+        state: RunState::Running,
+    };
+    runner.record(&result)?;
+
     let mut failed_tier: Option<String> = None;
-    let mut stopped_after_tier = None;
     let (cleanup, main): (Vec<_>, Vec<_>) = list
         .entries
         .iter()
         .enumerate()
         .partition(|(_, e)| e.tier() == CLEANUP_TIER);
     for (index, entry) in main {
-        let result = if entry.skip {
+        let ended = if entry.skip {
             CommandResult::not_run(entry, NotRunReason::Skip)
+        } else if let Some(credited) = credits.remove(&index) {
+            credited
         } else if stop::requested() {
             CommandResult::not_run(entry, NotRunReason::Stopped)
-        } else if let Some(tier) = failed_tier.as_ref().filter(|t| *t != entry.tier()) {
-            stopped_after_tier = Some(tier.clone());
+        } else if let Some(tier) = failed_tier
+            .as_ref()
+            .filter(|t| *t != entry.tier() || *t == SETUP_TIER)
+        {
+            result.stopped_after_tier = Some(tier.clone());
             CommandResult::not_run(entry, NotRunReason::Tier)
         } else {
-            runner.run_entry(entry)?
+            runner.run_entry(index, entry)?
         };
-        if matches!(result.outcome, Outcome::Fail | Outcome::Timeout) && failed_tier.is_none() {
+        // A setup entry builds what every later entry runs, so one that did
+        // not pass leaves them all unrun.
+        let failed = if entry.tier() == SETUP_TIER {
+            !ended.outcome.passed() && ended.reason != Some(NotRunReason::Skip)
+        } else {
+            matches!(ended.outcome, Outcome::Fail | Outcome::Timeout)
+        };
+        if failed && failed_tier.is_none() {
             failed_tier = Some(entry.tier().to_string());
         }
-        results[index] = Some(result);
+        runner.progress.borrow_mut().end(index, &ended);
+        result.commands[index] = ended;
+        runner.record(&result)?;
     }
     for (index, entry) in cleanup {
-        let result = if entry.skip {
+        let ended = if entry.skip {
             CommandResult::not_run(entry, NotRunReason::Skip)
         } else if stop::requested() {
             CommandResult::not_run(entry, NotRunReason::Stopped)
         } else {
-            runner.run_entry(entry)?
+            runner.run_entry(index, entry)?
         };
-        results[index] = Some(result);
+        runner.progress.borrow_mut().end(index, &ended);
+        result.commands[index] = ended;
+        runner.record(&result)?;
     }
-    let result = RunListResult {
-        commands: results.into_iter().flatten().collect(),
-        stopped_after_tier,
+    result.state = if stop::requested() {
+        RunState::Stopped
+    } else {
+        RunState::Done
     };
-    write_file(&dir.join(BLOCKS), blocks(&result).as_bytes())?;
-    result.write(&dir)?;
+    runner.record(&result)?;
     Ok(result)
+}
+
+/// A prior run directory a run is resumed from, read.
+struct Prior {
+    dir: PathBuf,
+    entries: Vec<ListEntry>,
+    result: RunListResult,
+}
+
+/// `resume` resolved and read: it must hold a `list.toml` and a readable
+/// `result.json`, and must not be the run's own directory.
+fn resume_dir(root: &Path, dir: &Path, resume: &Path) -> Result<Prior> {
+    let prior = resolve_at(root, resume);
+    let same = match (prior.canonicalize(), dir.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => prior == dir,
+    };
+    if same {
+        return Err(refusal(format!(
+            "`--resume {}` is the run directory itself: name the stopped run's directory",
+            shown(&prior)
+        )));
+    }
+    let entries = read_list(&prior)
+        .with_context(|| format!("`--resume {}`", shown(&prior)))?
+        .entries;
+    let path = prior.join(RESULT);
+    let bytes = fs::read(&path).map_err(|e| {
+        refusal(format!(
+            "`--resume {}` holds no readable {RESULT}: {e}",
+            shown(&prior)
+        ))
+    })?;
+    let result = RunListResult::parse(&bytes).ok_or_else(|| {
+        refusal(format!(
+            "`--resume {}`: {RESULT} is not a run-list result",
+            shown(&prior)
+        ))
+    })?;
+    Ok(Prior {
+        dir: prior,
+        entries,
+        result,
+    })
+}
+
+impl Prior {
+    /// The credited row of each command of `entries` that passed here, as
+    /// `pass`, `fixed` or `flaky`, with the same command, runners and fix and
+    /// a `tree` equal to `tree`, keyed by its index. Its log and id files are
+    /// copied under the command's id in `dir`. A cleanup or skip entry is
+    /// never credited, and no tree credits nothing.
+    fn credits(
+        &self,
+        dir: &Path,
+        entries: &[ListEntry],
+        tree: Option<&str>,
+    ) -> Result<BTreeMap<usize, CommandResult>> {
+        let mut credits = BTreeMap::new();
+        let Some(tree) = tree else {
+            return Ok(credits);
+        };
+        let mut used: BTreeSet<&str> = BTreeSet::new();
+        for (index, entry) in entries.iter().enumerate() {
+            if entry.skip || entry.tier() == CLEANUP_TIER {
+                continue;
+            }
+            let found = self.result.commands.iter().find(|row| {
+                !used.contains(row.id.as_str())
+                    && row.outcome.passed()
+                    && row.command == entry.command
+                    && row.tree.as_deref() == Some(tree)
+                    && self.entries.iter().any(|prior| {
+                        prior.id == row.id
+                            && prior.runner == entry.runner
+                            && prior.runners == entry.runners
+                            && prior.fix == entry.fix
+                    })
+            });
+            let Some(row) = found else {
+                continue;
+            };
+            used.insert(row.id.as_str());
+            let log = log_path(dir, &entry.id);
+            let prior_log = log_path(&self.dir, &row.id);
+            let copied = copy_if_present(&prior_log, &log)?;
+            for kind in [IdFile::Failed, IdFile::Passed] {
+                let (from, to) = (id_path(&prior_log, kind), id_path(&log, kind));
+                copy_if_present(&from, &to)?;
+                copy_if_present(&qualified_path(&from), &qualified_path(&to))?;
+            }
+            copy_if_present(&assemblies_path(&prior_log), &assemblies_path(&log))?;
+            for inner in &entry.runners {
+                let from = runner_log_path(&self.dir, &row.id, &inner.runner);
+                let to = runner_log_path(dir, &entry.id, &inner.runner);
+                for kind in [IdFile::Failed, IdFile::Passed] {
+                    copy_if_present(&id_path(&from, kind), &id_path(&to, kind))?;
+                }
+            }
+            credits.insert(
+                index,
+                CommandResult {
+                    id: entry.id.clone(),
+                    source: entry.source.clone(),
+                    command: entry.command.clone(),
+                    tier: entry.tier().to_string(),
+                    reason: None,
+                    log: copied.then(|| shown(&log)),
+                    credited_from: Some(shown(&self.dir)),
+                    ..row.clone()
+                },
+            );
+        }
+        Ok(credits)
+    }
+}
+
+/// Copies `from` to `to` when `from` exists; whether it did.
+fn copy_if_present(from: &Path, to: &Path) -> Result<bool> {
+    match fs::copy(from, to) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e).with_context(|| format!("copying {} to {}", from.display(), to.display())),
+    }
+}
+
+/// The digest of the tree a command's outcome was reached on: `HEAD` and the
+/// content of every modified or untracked file at `at`, leaving out each of
+/// `run_dirs` and every flow-store root, so writing a store or a run's own
+/// files between two runs leaves it unchanged. None when git cannot say.
+pub(crate) fn tree_digest(at: &Path, run_dirs: &[PathBuf]) -> Option<String> {
+    let (top, files) = dirty_listing(at)?;
+    let head = git_at(at, &["rev-parse", "--verify", "-q", "HEAD"]).unwrap_or_default();
+    let run_rels: Vec<String> = run_dirs
+        .iter()
+        .filter_map(|dir| relative_to(&top, dir))
+        .collect();
+    let mut hasher = Sha256::new();
+    hasher.update(b"HEAD ");
+    hasher.update(String::from_utf8_lossy(&head).trim().as_bytes());
+    hasher.update(b"\n");
+    for (path, digest) in files.iter().filter(|(path, _)| !excluded(path, &run_rels)) {
+        hasher.update(path.as_bytes());
+        hasher.update(b"\0");
+        match digest {
+            Some(digest) => hasher.update(hex(digest).as_bytes()),
+            None => hasher.update(b"-"),
+        }
+        hasher.update(b"\n");
+    }
+    Some(hex(&hasher.finalize()))
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Whether a repo-relative path lies under a run directory or a root the
+/// flow-store exclude block names.
+fn excluded(path: &str, run_rels: &[String]) -> bool {
+    let under = |root: &str| path == root || path.starts_with(&format!("{root}/"));
+    if run_rels.iter().any(|rel| rel.is_empty() || under(rel)) {
+        return true;
+    }
+    crate::flow::tracking::PATTERNS.iter().any(|pattern| {
+        let pattern = pattern.trim_start_matches('/');
+        if let Some(prefix) = pattern.strip_suffix('*') {
+            path.starts_with(prefix)
+        } else if let Some(dir) = pattern.strip_suffix('/') {
+            under(dir)
+        } else {
+            path == pattern
+        }
+    })
+}
+
+/// `path` relative to `top`, with `/`; none when it lies outside it.
+fn relative_to(top: &Path, path: &Path) -> Option<String> {
+    let canonical = |p: &Path| p.canonicalize().ok().map(crate::strip_verbatim_drive);
+    let rel = canonical(path)?
+        .strip_prefix(canonical(top)?)
+        .ok()?
+        .to_path_buf();
+    Some(shown(&rel))
+}
+
+/// The stdout of `git -C <at> <args>`, when it ran and succeeded.
+fn git_at(at: &Path, args: &[&str]) -> Option<Vec<u8>> {
+    Command::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(args)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| out.stdout)
+}
+
+/// The work tree's top and the digest of each file git reports modified or
+/// untracked there, keyed by its repo-relative path; none when git cannot
+/// say. A deleted file's digest is none.
+fn dirty_listing(at: &Path) -> Option<(PathBuf, BTreeMap<String, Option<Vec<u8>>>)> {
+    let top = git_at(at, &["rev-parse", "--show-toplevel"])?;
+    let top = PathBuf::from(String::from_utf8_lossy(&top).trim());
+    let listed = git_at(
+        at,
+        &[
+            "ls-files",
+            "-z",
+            "--full-name",
+            "--modified",
+            "--others",
+            "--exclude-standard",
+        ],
+    )?;
+    let files = listed
+        .split(|b| *b == 0)
+        .filter(|p| !p.is_empty())
+        .map(|p| {
+            let rel = String::from_utf8_lossy(p).into_owned();
+            let digest = fs::read(top.join(&rel))
+                .ok()
+                .map(|bytes| Sha256::digest(&bytes).to_vec());
+            (rel, digest)
+        })
+        .collect();
+    Some((top, files))
 }
 
 fn refusal(message: impl Into<String>) -> anyhow::Error {
@@ -197,6 +501,11 @@ enum Run {
 struct Attempt {
     run: Run,
     facts: LogFacts,
+    /// The fully qualified names its TRX reports give.
+    qualified: Option<Qualified>,
+    /// For a wrapper command, the ids of each inner runner that wrote its
+    /// report during the attempt.
+    inner: BTreeMap<String, ReportIds>,
 }
 
 impl Attempt {
@@ -241,7 +550,22 @@ impl Attempt {
     }
 }
 
+/// A filled rerun one entry ran, which a later entry of the run filling the
+/// identical text reuses rather than running again.
+#[derive(Clone)]
+struct RanRerun {
+    log: PathBuf,
+    /// None for a rerun that never started.
+    exit: Option<i64>,
+    duration_s: u64,
+    timed_out: bool,
+    facts: LogFacts,
+    qualified: Option<Qualified>,
+}
+
 struct Runner<'a> {
+    /// Each filled rerun this run launched, by its text.
+    reruns: RefCell<BTreeMap<String, RanRerun>>,
     dir: &'a Path,
     root: &'a Path,
     shell: &'a Path,
@@ -249,6 +573,9 @@ struct Runner<'a> {
     transient: &'a [Regex],
     opts: &'a RunListOpts,
     started: Instant,
+    progress: RefCell<Progress>,
+    /// The run directories every tree digest leaves out.
+    unhashed: &'a [PathBuf],
 }
 
 impl Runner<'_> {
@@ -258,102 +585,174 @@ impl Runner<'_> {
             .map(|budget| Duration::from_secs(budget).saturating_sub(self.started.elapsed()))
     }
 
-    fn run_entry(&self, entry: &ListEntry) -> Result<CommandResult> {
+    fn run_entry(&self, index: usize, entry: &ListEntry) -> Result<CommandResult> {
         if self.budget_left() == Some(Duration::ZERO) {
             return Ok(CommandResult::not_run(entry, NotRunReason::Budget));
         }
+        let id = entry.id.as_str();
+        let script = self.dir.join(format!("{id}.sh"));
+        let log = log_path(self.dir, id);
+        let first = if entry.build_lock {
+            Phase::Lock
+        } else {
+            Phase::Run
+        };
+        self.progress.borrow_mut().begin(index, entry, first, &log);
         let _lock = if entry.build_lock {
             match self.build_lock()? {
-                Ok(lock) => Some(lock),
+                Ok(lock) => {
+                    self.set_phase(Phase::Run, &log);
+                    Some(lock)
+                }
                 Err(reason) => return Ok(CommandResult::not_run(entry, reason)),
             }
         } else {
             None
         };
-        let id = entry.id.as_str();
-        let script = self.dir.join(format!("{id}.sh"));
-        let log = log_path(self.dir, id);
 
         let mut attempt = self.attempt(entry, &script, &log)?;
+        let mut total_s = attempt.duration_s();
         let mut retried = false;
-        if attempt.outcome() == Outcome::Fail && self.is_transient(&log) {
+        // A transient pattern judges only a failure that named no failed
+        // test, so a test whose own output matches one is never rerun whole.
+        // The `retry` key retries any failure once, and its pass is `flaky`.
+        let transient = attempt.outcome() == Outcome::Fail
+            && attempt.facts.failed.is_empty()
+            && self.is_transient(entry, &log)?;
+        let by_key = attempt.outcome() == Outcome::Fail && entry.retry > 0 && !transient;
+        if transient || by_key {
+            self.set_phase(Phase::Retry, &log);
             keep_log(&log, &self.dir.join(format!("{id}.first.log")))?;
             attempt = self.attempt(entry, &script, &log)?;
+            total_s += attempt.duration_s();
             retried = true;
         }
         if let Some(reason) = attempt.cut() {
             return Ok(CommandResult::not_run(entry, reason));
         }
         let mut outcome = attempt.outcome();
+        if by_key && outcome == Outcome::Pass {
+            outcome = Outcome::Flaky;
+        }
         let mut failed = attempt.facts.failed.clone();
         let mut passed = attempt.facts.passed.clone();
+        let mut qualified = attempt.qualified.clone();
+        let mut inner = attempt.inner.clone();
         let mut rerun = None;
         let mut fix_paths = None;
         if outcome == Outcome::Timeout {
             self.clear_locks(entry)?;
         }
 
+        // A rerun whose failed cases already took longer than `rerun_max_s`
+        // would most likely fail the same way, so it is skipped; any other
+        // rerun is cut off at that budget. A filled text an earlier entry of
+        // this run already reran is not run again: its log and facts stand.
         if outcome == Outcome::Fail
             && let Some(template) = &entry.rerun
             && (1..=MAX_RERUN_IDS).contains(&failed.len())
             && let Some(filled) = fill_rerun(template, &failed)
         {
-            let rerun_script = self.dir.join(format!("{id}.rerun.sh"));
-            write_file(&rerun_script, format!("{filled}\n").as_bytes())?;
-            let rerun_log = self.dir.join(format!("{id}.rerun.log"));
-            let run =
-                self.launch_script(&format!("{id}-rerun"), &rerun_script, &rerun_log, entry)?;
-            let facts = parse_log(&read_or_empty(&rerun_log), entry.runner.as_deref());
-            match &run {
-                Run::Budget => return Ok(CommandResult::not_run(entry, NotRunReason::Budget)),
-                Run::Stopped => return Ok(CommandResult::not_run(entry, NotRunReason::Stopped)),
-                Run::Done(launched) => {
-                    if launched.ended == Some(Ended::Timeout) || launched.code == 124 {
-                        self.clear_locks(entry)?;
+            let estimate = entry
+                .report
+                .as_ref()
+                .and_then(|report| failed_duration_s(&report.path, report.format));
+            let estimate_s = estimate.map(|secs| secs.ceil() as u64);
+            let rerun_max_s = entry.rerun_max_s();
+            if estimate.is_some_and(|secs| secs > rerun_max_s as f64) {
+                rerun = Some(RerunResult {
+                    command: filled,
+                    skipped: Some(RERUN_SKIPPED_LONG.into()),
+                    estimate_s,
+                    ..RerunResult::default()
+                });
+            } else {
+                let rerun_log = self.dir.join(format!("{id}.rerun.log"));
+                let earlier = self.reruns.borrow().get(&filled).cloned();
+                let ran = match earlier {
+                    Some(ran) => {
+                        if ran.log.is_file() {
+                            fs::copy(&ran.log, &rerun_log).with_context(|| {
+                                format!("copying {} to {}", ran.log.display(), rerun_log.display())
+                            })?;
+                        }
+                        ran
                     }
-                    if launched.code == 0 && facts.passed_any {
-                        outcome = Outcome::Flaky;
-                        passed.append(&mut failed);
+                    None => {
+                        let budget_s = entry.timeout_s.min(rerun_max_s);
+                        let ran = match self.rerun(entry, &filled, &rerun_log, budget_s)? {
+                            Ok(ran) => ran,
+                            Err(reason) => return Ok(CommandResult::not_run(entry, reason)),
+                        };
+                        if ran.timed_out {
+                            self.clear_locks(entry)?;
+                        }
+                        self.reruns.borrow_mut().insert(filled.clone(), ran.clone());
+                        total_s += ran.duration_s;
+                        ran
                     }
-                    rerun = Some(RerunResult {
-                        command: filled,
-                        exit: launched.code,
-                        summary: facts.summary.clone(),
-                    });
+                };
+                let facts = &ran.facts;
+                if let (Some(names), Some(rerun_names)) = (&mut qualified, ran.qualified.clone()) {
+                    for (id, found) in rerun_names.by_id {
+                        names.by_id.entry(id).or_default().extend(found);
+                    }
                 }
-                Run::NotStarted => {
-                    rerun = Some(RerunResult {
-                        command: filled,
-                        exit: 127,
-                        summary: String::new(),
-                    });
+                match ran.exit {
+                    Some(code) => {
+                        if rerun_is_flaky(code, &failed, facts) {
+                            outcome = Outcome::Flaky;
+                            passed.append(&mut failed);
+                        }
+                        rerun = Some(RerunResult {
+                            command: filled,
+                            exit: Some(code),
+                            summary: facts.summary.clone(),
+                            duration_s: ran.duration_s,
+                            skipped: None,
+                            estimate_s,
+                        });
+                    }
+                    None => {
+                        rerun = Some(RerunResult {
+                            command: filled,
+                            exit: Some(127),
+                            estimate_s,
+                            ..RerunResult::default()
+                        });
+                    }
                 }
+                let recovered: BTreeSet<&String> = facts
+                    .passed
+                    .iter()
+                    .filter(|p| !facts.failed.contains(p))
+                    .collect();
+                failed.retain(|f| !recovered.contains(f));
+                passed.extend(recovered.into_iter().cloned());
             }
-            let recovered: BTreeSet<&String> = facts
-                .passed
-                .iter()
-                .filter(|p| !facts.failed.contains(p))
-                .collect();
-            failed.retain(|f| !recovered.contains(f));
-            passed.extend(recovered.into_iter().cloned());
         }
 
         if outcome == Outcome::Fail && entry.fix.is_some() {
             let fix_script = self.dir.join(format!("{id}.fix.sh"));
             let fix_log = self.dir.join(format!("{id}.fix.log"));
+            self.set_phase(Phase::Fix, &fix_log);
             let before = self.dirty_files();
-            let run = self.launch_script(&format!("{id}-fix"), &fix_script, &fix_log, entry)?;
+            let run =
+                self.launch_script(&format!("{id}-fix"), &fix_script, &fix_log, entry.timeout_s)?;
             match run {
                 Run::Budget => return Ok(CommandResult::not_run(entry, NotRunReason::Budget)),
                 Run::Stopped => return Ok(CommandResult::not_run(entry, NotRunReason::Stopped)),
-                _ => {}
+                Run::Done(launched) => total_s += launched.duration_s,
+                Run::NotStarted => {}
             }
             let after = self.dirty_files();
             keep_log(&log, &self.dir.join(format!("{id}.unfixed.log")))?;
+            self.set_phase(Phase::Fix, &log);
             attempt = self.attempt(entry, &script, &log)?;
             if let Some(reason) = attempt.cut() {
                 return Ok(CommandResult::not_run(entry, reason));
             }
+            total_s += attempt.duration_s();
             outcome = match attempt.outcome() {
                 Outcome::Pass | Outcome::Flaky => Outcome::Fixed,
                 other => other,
@@ -363,6 +762,8 @@ impl Runner<'_> {
             }
             failed = attempt.facts.failed.clone();
             passed = attempt.facts.passed.clone();
+            qualified = attempt.qualified.clone();
+            inner = attempt.inner.clone();
             fix_paths = Some(changed(&before, &after));
         }
 
@@ -370,6 +771,8 @@ impl Runner<'_> {
         let passed = sorted(passed);
         write_ids(&log, IdFile::Failed, &failed)?;
         write_ids(&log, IdFile::Passed, &passed)?;
+        write_qualified(&log, qualified.as_ref(), &failed, &passed)?;
+        write_inner_ids(self.dir, id, &inner, &failed)?;
         let tail = if matches!(outcome, Outcome::Fail | Outcome::Timeout) {
             String::from_utf8_lossy(tail(&read_or_empty(&log), TAIL_LINES)).into_owned()
         } else {
@@ -388,6 +791,7 @@ impl Runner<'_> {
             reason: None,
             exit: attempt.exit(),
             duration_s: attempt.duration_s(),
+            total_s,
             summary: attempt.facts.summary.clone(),
             failed_ids: failed,
             paths,
@@ -395,6 +799,8 @@ impl Runner<'_> {
             retried,
             rerun,
             log: Some(shown(&log)),
+            tree: tree_digest(self.at(), self.unhashed),
+            credited_from: None,
         })
     }
 
@@ -402,31 +808,130 @@ impl Runner<'_> {
     /// and, for an entry with a report, the ids that report gives.
     fn attempt(&self, entry: &ListEntry, script: &Path, log: &Path) -> Result<Attempt> {
         if let Some(report) = &entry.report {
-            remove_if_present(&report.path)?;
+            remove_report(&report.path)?;
         }
-        let run = self.launch_script(&entry.id, script, log, entry)?;
-        let mut facts = parse_log(&read_or_empty(log), entry.runner.as_deref());
+        let since = SystemTime::now();
+        let run = self.launch_script(&entry.id, script, log, entry.timeout_s)?;
+        let (facts, inner) = self.read_facts(entry, log, since);
+        Ok(Attempt {
+            run,
+            facts,
+            qualified: qualified_names(entry),
+            inner,
+        })
+    }
+
+    /// Runs the filled rerun `filled` of `entry` into `log`, cut off after
+    /// `budget_s`; the reason it is `not_run` when the budget or a stop cut it.
+    fn rerun(
+        &self,
+        entry: &ListEntry,
+        filled: &str,
+        log: &Path,
+        budget_s: u64,
+    ) -> Result<std::result::Result<RanRerun, NotRunReason>> {
+        let id = entry.id.as_str();
+        let script = self.dir.join(format!("{id}.rerun.sh"));
+        write_file(&script, format!("{filled}\n").as_bytes())?;
+        // The first run's report is kept aside, so a report at the entry's
+        // path afterwards is the rerun's own.
+        if let Some(report) = &entry.report {
+            let mut kept = report.path.clone().into_os_string();
+            kept.push(".first");
+            let kept = PathBuf::from(kept);
+            remove_report(&kept)?;
+            keep_log(&report.path, &kept)?;
+        }
+        self.set_phase(Phase::Rerun, log);
+        let since = SystemTime::now();
+        let run = self.launch_script(&format!("{id}-rerun"), &script, log, budget_s)?;
+        let (facts, _) = self.read_facts(entry, log, since);
+        let (exit, duration_s, timed_out) = match &run {
+            Run::Budget => return Ok(Err(NotRunReason::Budget)),
+            Run::Stopped => return Ok(Err(NotRunReason::Stopped)),
+            Run::Done(launched) => (
+                Some(launched.code),
+                launched.duration_s,
+                launched.ended == Some(Ended::Timeout) || launched.code == 124,
+            ),
+            Run::NotStarted => (None, 0, false),
+        };
+        Ok(Ok(RanRerun {
+            log: log.to_path_buf(),
+            exit,
+            duration_s,
+            timed_out,
+            facts,
+            qualified: qualified_names(entry),
+        }))
+    }
+
+    /// The facts of `log`, with the ids of the entry's report when it wrote
+    /// one. A report the command never wrote leaves the log's ids standing,
+    /// and a TRX report's ids are added to the log's, since a project whose
+    /// test host died writes no report while its log still names failures.
+    /// A wrapper's facts also give the ids of each inner runner whose report
+    /// was written at or after `since`.
+    fn read_facts(
+        &self,
+        entry: &ListEntry,
+        log: &Path,
+        since: SystemTime,
+    ) -> (LogFacts, BTreeMap<String, ReportIds>) {
+        let bytes = read_or_empty(log);
+        let mut facts = parse_log(&bytes, entry.runner.as_deref());
+        if !entry.runners.is_empty() {
+            let base = self.cwd.unwrap_or(self.root);
+            let inner = inner_ids(entry, base, since);
+            if !inner.is_empty() {
+                let mut failed = BTreeSet::new();
+                let mut passed = BTreeSet::new();
+                for runner in &entry.runners {
+                    let (runner_failed, runner_passed) = match inner.get(&runner.runner) {
+                        Some(ids) => (ids.failed.clone(), ids.passed.clone()),
+                        None => {
+                            let own = parse_log(&bytes, Some(&runner.runner));
+                            (own.failed, own.passed)
+                        }
+                    };
+                    failed.extend(runner_failed);
+                    passed.extend(runner_passed);
+                }
+                facts.passed = passed.difference(&failed).cloned().collect();
+                facts.failed = failed.into_iter().collect();
+            }
+            return (facts, inner);
+        }
         if let (Some(runner), Some(Report { path, format })) = (&entry.runner, &entry.report) {
             let root = shown(self.cwd.unwrap_or(self.root));
-            // A report the command never wrote leaves the log's ids standing.
             if let Ok(Some(ids)) = read_report_ids(runner, path, *format, Some(&root)) {
-                facts.failed = ids.failed;
-                facts.passed = ids.passed;
+                if *format == ReportFormat::Trx {
+                    let failed = sorted([ids.failed, std::mem::take(&mut facts.failed)].concat());
+                    let passed = [ids.passed, std::mem::take(&mut facts.passed)].concat();
+                    facts.passed = sorted(passed)
+                        .into_iter()
+                        .filter(|id| !failed.contains(id))
+                        .collect();
+                    facts.failed = failed;
+                } else {
+                    facts.failed = ids.failed;
+                    facts.passed = ids.passed;
+                }
             }
         }
-        Ok(Attempt { run, facts })
+        (facts, BTreeMap::new())
     }
 
     /// Runs `script` under the shell as launch `launch_id`, its output to
-    /// `log`, bounded by the entry's timeout and the budget left.
+    /// `log`, bounded by `timeout_s` and the budget left.
     fn launch_script(
         &self,
         launch_id: &str,
         script: &Path,
         log: &Path,
-        entry: &ListEntry,
+        timeout_s: u64,
     ) -> Result<Run> {
-        let timeout = Duration::from_secs(entry.timeout_s);
+        let timeout = Duration::from_secs(timeout_s);
         let left = self.budget_left();
         if left == Some(Duration::ZERO) {
             return Ok(Run::Budget);
@@ -454,7 +959,11 @@ impl Runner<'_> {
         if let Some(cwd) = self.cwd {
             cmd.current_dir(cwd);
         }
-        match launch(self.dir, launch_id, &mut cmd, limit, &stop::requested) {
+        let poll = || {
+            self.heartbeat();
+            stop::requested()
+        };
+        match launch(self.dir, launch_id, &mut cmd, limit, &poll) {
             Err(e) => {
                 append(log, &format!("gate run-list: {e:#}\n"))?;
                 Ok(Run::NotStarted)
@@ -467,12 +976,19 @@ impl Runner<'_> {
         }
     }
 
-    fn is_transient(&self, log: &Path) -> bool {
-        if self.transient.is_empty() {
-            return false;
+    /// Whether `log` matches one of the list's transient patterns or one of
+    /// `entry`'s own.
+    fn is_transient(&self, entry: &ListEntry, log: &Path) -> Result<bool> {
+        let own = entry.transient_regexes()?;
+        if self.transient.is_empty() && own.is_empty() {
+            return Ok(false);
         }
         let text = String::from_utf8_lossy(&read_or_empty(log)).into_owned();
-        self.transient.iter().any(|re| re.is_match(&text))
+        Ok(self
+            .transient
+            .iter()
+            .chain(own.iter())
+            .any(|re| re.is_match(&text)))
     }
 
     /// Removes each of the entry's locks whose holder is dead, as `gate
@@ -518,6 +1034,7 @@ impl Runner<'_> {
             if self.budget_left() == Some(Duration::ZERO) {
                 return Ok(Err(NotRunReason::Budget));
             }
+            self.heartbeat();
             std::thread::sleep(LOCK_POLL);
         }
     }
@@ -525,44 +1042,250 @@ impl Runner<'_> {
     /// The digest of each file git reports modified or untracked, keyed by
     /// its repo-relative path; empty when git cannot say.
     fn dirty_files(&self) -> BTreeMap<String, Option<Vec<u8>>> {
-        let at = self.cwd.unwrap_or(self.root);
-        let git = |args: &[&str]| {
-            Command::new("git")
-                .arg("-C")
-                .arg(at)
-                .args(args)
-                .stdin(Stdio::null())
-                .output()
-                .ok()
-                .filter(|out| out.status.success())
-                .map(|out| out.stdout)
-        };
-        let Some(top) = git(&["rev-parse", "--show-toplevel"]) else {
-            return BTreeMap::new();
-        };
-        let top = PathBuf::from(String::from_utf8_lossy(&top).trim());
-        let Some(listed) = git(&[
-            "ls-files",
-            "-z",
-            "--full-name",
-            "--modified",
-            "--others",
-            "--exclude-standard",
-        ]) else {
-            return BTreeMap::new();
-        };
-        listed
-            .split(|b| *b == 0)
-            .filter(|p| !p.is_empty())
-            .map(|p| {
-                let rel = String::from_utf8_lossy(p).into_owned();
-                let digest = fs::read(top.join(&rel))
-                    .ok()
-                    .map(|bytes| Sha256::digest(&bytes).to_vec());
-                (rel, digest)
-            })
-            .collect()
+        dirty_listing(self.at())
+            .map(|(_, files)| files)
+            .unwrap_or_default()
     }
+
+    /// Where the scripts run, and so the tree their outcome describes.
+    fn at(&self) -> &Path {
+        self.cwd.unwrap_or(self.root)
+    }
+
+    /// Writes `blocks.txt`, `result.json` and `progress.json` for `result`
+    /// as it stands. The progress feed is best effort: a reader holding it
+    /// open never fails the run.
+    fn record(&self, result: &RunListResult) -> Result<()> {
+        write_file(&self.dir.join(BLOCKS), blocks(result).as_bytes())?;
+        result.write(self.dir)?;
+        let mut progress = self.progress.borrow_mut();
+        progress.state = result.state;
+        progress.write();
+        Ok(())
+    }
+
+    fn set_phase(&self, phase: Phase, log: &Path) {
+        self.progress.borrow_mut().phase(phase, log);
+    }
+
+    /// Rewrites `progress.json` when the last write is a heartbeat old.
+    fn heartbeat(&self) {
+        self.progress.borrow_mut().heartbeat();
+    }
+}
+
+/// How often a running command's progress is rewritten while nothing else
+/// changes.
+const HEARTBEAT: Duration = Duration::from_secs(5);
+const PROGRESS: &str = "progress.json";
+
+/// What the running command is doing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    /// Waiting for the build lock.
+    Lock,
+    Run,
+    /// The transient retry.
+    Retry,
+    Rerun,
+    /// The fix form, and the run after it.
+    Fix,
+}
+
+impl Phase {
+    fn as_str(self) -> &'static str {
+        match self {
+            Phase::Lock => "lock",
+            Phase::Run => "run",
+            Phase::Retry => "retry",
+            Phase::Rerun => "rerun",
+            Phase::Fix => "fix",
+        }
+    }
+}
+
+struct ProgressRow {
+    id: String,
+    tier: String,
+    /// None until the command ends.
+    ended: Option<Outcome>,
+    running: bool,
+    duration_s: Option<u64>,
+    expected_s: Option<u64>,
+    credited_from: Option<String>,
+}
+
+struct Current {
+    index: usize,
+    command: String,
+    tier: String,
+    phase: Phase,
+    started_at: String,
+    started: Instant,
+    timeout_s: u64,
+    expected_s: Option<u64>,
+    log: String,
+}
+
+/// `progress.json`, the feed a display polls while the run goes.
+struct Progress {
+    path: PathBuf,
+    run_dir: String,
+    pid: u32,
+    started_at: String,
+    started: Instant,
+    budget_s: Option<u64>,
+    state: RunState,
+    rows: Vec<ProgressRow>,
+    current: Option<Current>,
+    last_write: Instant,
+}
+
+impl Progress {
+    fn new(dir: &Path, entries: &[ListEntry], budget_s: Option<u64>) -> Self {
+        Progress {
+            path: dir.join(PROGRESS),
+            run_dir: shown(dir),
+            pid: std::process::id(),
+            started_at: crate::time::now_rfc3339(),
+            started: Instant::now(),
+            budget_s,
+            state: RunState::Running,
+            rows: entries
+                .iter()
+                .map(|e| ProgressRow {
+                    id: e.id.clone(),
+                    tier: e.tier().to_string(),
+                    ended: None,
+                    running: false,
+                    duration_s: None,
+                    expected_s: e.expected_s,
+                    credited_from: None,
+                })
+                .collect(),
+            current: None,
+            last_write: Instant::now(),
+        }
+    }
+
+    fn begin(&mut self, index: usize, entry: &ListEntry, phase: Phase, log: &Path) {
+        self.rows[index].running = true;
+        self.current = Some(Current {
+            index,
+            command: entry.command.clone(),
+            tier: entry.tier().to_string(),
+            phase,
+            started_at: crate::time::now_rfc3339(),
+            started: Instant::now(),
+            timeout_s: entry.timeout_s,
+            expected_s: entry.expected_s,
+            log: shown(log),
+        });
+        self.write();
+    }
+
+    fn phase(&mut self, phase: Phase, log: &Path) {
+        if let Some(current) = &mut self.current {
+            current.phase = phase;
+            current.log = shown(log);
+        }
+        self.write();
+    }
+
+    /// Marks a command ended; the caller's record writes the file.
+    fn end(&mut self, index: usize, result: &CommandResult) {
+        let row = &mut self.rows[index];
+        row.running = false;
+        row.ended = Some(result.outcome);
+        row.duration_s = Some(result.duration_s);
+        row.credited_from.clone_from(&result.credited_from);
+        if self.current.as_ref().is_some_and(|c| c.index == index) {
+            self.current = None;
+        }
+    }
+
+    fn heartbeat(&mut self) {
+        if self.last_write.elapsed() >= HEARTBEAT {
+            self.write();
+        }
+    }
+
+    fn write(&mut self) {
+        self.last_write = Instant::now();
+        if let Ok(text) = serde_json::to_string_pretty(&self.to_json()) {
+            let _ = crate::io::atomic_write(&self.path, format!("{text}\n").as_bytes());
+        }
+    }
+
+    fn to_json(&self) -> Value {
+        let mut counts = Map::new();
+        for outcome in Outcome::ALL {
+            let n = self
+                .rows
+                .iter()
+                .filter(|r| r.ended == Some(outcome))
+                .count();
+            counts.insert(outcome.as_str().into(), json!(n));
+        }
+        let finished = self.rows.iter().filter(|r| r.ended.is_some()).count();
+        counts.insert("pending".into(), json!(self.rows.len() - finished));
+        let commands: Vec<Value> = self
+            .rows
+            .iter()
+            .map(|r| {
+                let state = match (r.ended, r.running) {
+                    (Some(outcome), _) => outcome.as_str(),
+                    (None, true) => "running",
+                    (None, false) => "pending",
+                };
+                json!({
+                    "id": r.id,
+                    "tier": r.tier,
+                    "state": state,
+                    "duration_s": r.duration_s,
+                    "expected_s": r.expected_s,
+                    "credited_from": r.credited_from,
+                })
+            })
+            .collect();
+        let current = self.current.as_ref().map(|c| {
+            let elapsed_s = c.started.elapsed().as_secs();
+            json!({
+                "id": self.rows[c.index].id,
+                "command": c.command,
+                "tier": c.tier,
+                "phase": c.phase.as_str(),
+                "started_at": c.started_at,
+                "elapsed_s": elapsed_s,
+                "timeout_s": c.timeout_s,
+                "expected_s": c.expected_s,
+                "overrun": c.expected_s.is_some_and(|expected| overrun(elapsed_s, expected)),
+                "log": c.log,
+            })
+        });
+        json!({
+            "schema": 1,
+            "kind": "gate-run-list",
+            "state": self.state.as_str(),
+            "pid": self.pid,
+            "updated_at": crate::time::now_rfc3339(),
+            "started_at": self.started_at,
+            "run_dir": self.run_dir,
+            "elapsed_s": self.started.elapsed().as_secs(),
+            "budget_s": self.budget_s,
+            "total": self.rows.len(),
+            "finished": finished,
+            "counts": counts,
+            "current": current,
+            "commands": commands,
+        })
+    }
+}
+
+/// A command has overrun once it has run more than half again as long as
+/// expected.
+fn overrun(elapsed_s: u64, expected_s: u64) -> bool {
+    u128::from(elapsed_s) * 2 > u128::from(expected_s) * 3
 }
 
 /// The paths whose state differs between two `dirty_files` listings.
@@ -588,12 +1311,16 @@ fn sorted(ids: Vec<String>) -> Vec<String> {
 
 /// `blocks.txt`: a pass line for each `pass` or `fixed` command, a block for
 /// each other outcome that ran, a `skip:` line holding a placeholder's place,
-/// and one `not_run:` line naming every command not run; a cleanup entry
-/// writes nothing.
+/// and one `not_run:` line naming every command not run; a cleanup or setup
+/// entry writes nothing.
 fn blocks(result: &RunListResult) -> String {
     let mut entries: Vec<String> = Vec::new();
     let mut not_run: Vec<&str> = Vec::new();
-    for c in result.commands.iter().filter(|c| c.tier != CLEANUP_TIER) {
+    for c in result
+        .commands
+        .iter()
+        .filter(|c| c.tier != CLEANUP_TIER && c.tier != SETUP_TIER)
+    {
         let summary = if c.summary.is_empty() {
             "none"
         } else {
@@ -641,16 +1368,24 @@ fn blocks(result: &RunListResult) -> String {
                     block.push_str("retried: transient\n");
                 }
                 if let Some(rerun) = &c.rerun {
-                    block.push_str(&format!(
-                        "rerun: {} → exit {}; {}\n",
-                        rerun.command,
-                        rerun.exit,
-                        if rerun.summary.is_empty() {
-                            "none"
-                        } else {
-                            rerun.summary.as_str()
-                        }
-                    ));
+                    let ended = match (&rerun.skipped, rerun.exit) {
+                        (Some(skipped), _) => format!(
+                            "skipped: {skipped}, estimate {}s",
+                            rerun
+                                .estimate_s
+                                .map_or_else(|| "none".to_string(), |s| s.to_string())
+                        ),
+                        (None, exit) => format!(
+                            "exit {}; {}",
+                            exit.map_or_else(|| "none".to_string(), |e| e.to_string()),
+                            if rerun.summary.is_empty() {
+                                "none"
+                            } else {
+                                rerun.summary.as_str()
+                            }
+                        ),
+                    };
+                    block.push_str(&format!("rerun: {} → {ended}\n", rerun.command));
                 }
                 if matches!(c.outcome, Outcome::Fail | Outcome::Timeout) {
                     block.push_str("tail:\n");
@@ -678,7 +1413,7 @@ fn read_or_empty(path: &Path) -> Vec<u8> {
 }
 
 fn write_file(path: &Path, bytes: &[u8]) -> Result<()> {
-    fs::write(path, bytes).with_context(|| format!("writing {}", path.display()))
+    crate::io::atomic_write(path, bytes).with_context(|| format!("writing {}", path.display()))
 }
 
 fn append(path: &Path, text: &str) -> Result<()> {
@@ -700,6 +1435,207 @@ fn keep_log(log: &Path, kept: &Path) -> Result<()> {
         }
         _ => Ok(()),
     }
+}
+
+/// The fully qualified names the entry's TRX report gives as it stands.
+fn qualified_names(entry: &ListEntry) -> Option<Qualified> {
+    let report = entry.report.as_ref()?;
+    if report.format != ReportFormat::Trx {
+        return None;
+    }
+    read_qualified(entry.runner.as_deref()?, &report.path)
+}
+
+/// Writes the fully qualified names of the `passed` and `failed` ids beside
+/// their id files, and the assemblies the reports ran beside `log`, when the
+/// reports cover every assembly the log names. The failed names are written
+/// only when every failed id has one, so a failure only the log named leaves
+/// a reader unable to clear any check of the run.
+fn write_qualified(
+    log: &Path,
+    qualified: Option<&Qualified>,
+    failed: &[String],
+    passed: &[String],
+) -> Result<()> {
+    let Some(qualified) = qualified.filter(|names| reports_cover_log(names, &read_or_empty(log)))
+    else {
+        return Ok(());
+    };
+    let lines = |names: BTreeSet<String>| -> String {
+        names.into_iter().map(|name| format!("{name}\n")).collect()
+    };
+    let names_of = |ids: &[String]| -> BTreeSet<String> {
+        ids.iter()
+            .filter_map(|id| qualified.by_id.get(id))
+            .flatten()
+            .cloned()
+            .collect()
+    };
+    let passed_names = lines(names_of(passed));
+    write_file(
+        &qualified_path(&id_path(log, IdFile::Passed)),
+        passed_names.as_bytes(),
+    )?;
+    if failed.iter().all(|id| qualified.by_id.contains_key(id)) {
+        let failed_names = lines(names_of(failed));
+        write_file(
+            &qualified_path(&id_path(log, IdFile::Failed)),
+            failed_names.as_bytes(),
+        )?;
+    }
+    let assemblies = qualified
+        .storages
+        .iter()
+        .map(|storage| assembly_name(storage))
+        .collect();
+    write_file(&assemblies_path(log), lines(assemblies).as_bytes())
+}
+
+/// How far a report's modified time may fall before the attempt's start and
+/// still count as written by it: a file system stamps a write with a clock
+/// coarser than the one the start is read from.
+const REPORT_CLOCK_SLACK: Duration = Duration::from_millis(100);
+
+/// The ids each inner runner of the wrapper `entry` gives from its report,
+/// read only when every file the report names under `base` was modified at
+/// or after `since`. A runner with no such file, an older one, or a report
+/// that cannot be read gives none, so its ids are the log's and it proves
+/// nothing.
+fn inner_ids(entry: &ListEntry, base: &Path, since: SystemTime) -> BTreeMap<String, ReportIds> {
+    let since = since.checked_sub(REPORT_CLOCK_SLACK).unwrap_or(since);
+    let root = shown(base);
+    let mut found = BTreeMap::new();
+    for inner in &entry.runners {
+        let files = report_files(base, &inner.report);
+        let fresh = |file: &PathBuf| {
+            fs::metadata(file)
+                .and_then(|meta| meta.modified())
+                .is_ok_and(|modified| modified >= since)
+        };
+        if files.is_empty() || !files.iter().all(fresh) {
+            continue;
+        }
+        let mut failed = BTreeSet::new();
+        let mut passed = BTreeSet::new();
+        let read = files.iter().try_for_each(|file| {
+            let ids = read_report_ids(&inner.runner, file, inner.format, Some(&root))
+                .ok()
+                .flatten()?;
+            failed.extend(ids.failed);
+            passed.extend(ids.passed);
+            Some(())
+        });
+        if read.is_none() {
+            continue;
+        }
+        found.insert(
+            inner.runner.clone(),
+            ReportIds {
+                passed: passed.difference(&failed).cloned().collect(),
+                failed: failed.into_iter().collect(),
+            },
+        );
+    }
+    found
+}
+
+/// The files `report`, a path or a glob relative to `base`, names, in path
+/// order. A glob matches `/`-separated paths below its literal leading
+/// directories, `*` never crossing a `/`.
+fn report_files(base: &Path, report: &str) -> Vec<PathBuf> {
+    let report = report.replace('\\', "/");
+    let report = report.trim_start_matches("./");
+    let is_glob = |part: &str| part.contains(['*', '?', '[', '{']);
+    if !is_glob(report) {
+        let path = base.join(report);
+        return if path.exists() {
+            vec![path]
+        } else {
+            Vec::new()
+        };
+    }
+    let Ok(glob) = GlobBuilder::new(report).literal_separator(true).build() else {
+        return Vec::new();
+    };
+    let matcher = glob.compile_matcher();
+    let parts: Vec<&str> = report.split('/').collect();
+    let literal = parts.iter().take_while(|part| !is_glob(part)).count();
+    let prefix = parts[..literal].join("/");
+    let depth = if report.contains("**") {
+        usize::MAX
+    } else {
+        parts.len() - literal
+    };
+    let mut files = Vec::new();
+    let mut pending = vec![(base.join(&prefix), prefix, 0usize)];
+    while let Some((dir, rel, level)) = pending.pop() {
+        let Ok(read) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for item in read.flatten() {
+            let Some(name) = item.file_name().to_str().map(str::to_string) else {
+                continue;
+            };
+            let rel = if rel.is_empty() {
+                name
+            } else {
+                format!("{rel}/{name}")
+            };
+            let path = item.path();
+            let Ok(kind) = item.file_type() else {
+                continue;
+            };
+            if kind.is_dir() && level + 1 < depth {
+                pending.push((path.clone(), rel.clone(), level + 1));
+            }
+            if kind.is_file() && matcher.is_match(&rel) {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+/// Writes each inner runner's ids beside `<dir>/<id>.<runner>.log`: its
+/// failed ids still among the command's `failed`, and as passed its own
+/// passes and every failure a rerun recovered.
+fn write_inner_ids(
+    dir: &Path,
+    id: &str,
+    inner: &BTreeMap<String, ReportIds>,
+    failed: &[String],
+) -> Result<()> {
+    for (runner, ids) in inner {
+        let (still, recovered): (Vec<String>, Vec<String>) =
+            ids.failed.iter().cloned().partition(|f| failed.contains(f));
+        let passed = sorted([ids.passed.clone(), recovered].concat());
+        let log = runner_log_path(dir, id, runner);
+        write_ids(&log, IdFile::Failed, &sorted(still))?;
+        write_ids(&log, IdFile::Passed, &passed)?;
+    }
+    Ok(())
+}
+
+/// Removes a report file, or a report directory with everything in it.
+fn remove_report(path: &Path) -> Result<()> {
+    if path.is_dir() {
+        return fs::remove_dir_all(path).with_context(|| format!("removing {}", path.display()));
+    }
+    remove_if_present(path)
+}
+
+/// Whether a rerun that exited `code` shows the `failed` ids flaky: each of
+/// them among the rerun's passed ids, or, when the rerun yields no id at all,
+/// its summary counting a pass.
+fn rerun_is_flaky(code: i64, failed: &[String], rerun: &LogFacts) -> bool {
+    if code != 0 {
+        return false;
+    }
+    if rerun.passed.is_empty() && rerun.failed.is_empty() {
+        return rerun.passed_any;
+    }
+    failed.iter().all(|id| rerun.passed.contains(id))
 }
 
 fn remove_if_present(path: &Path) -> Result<()> {
@@ -769,6 +1705,229 @@ mod tests {
         let before = map(&[("a", Some(b"1")), ("b", Some(b"2")), ("c", Some(b"3"))]);
         let after = map(&[("a", Some(b"1")), ("b", Some(b"9")), ("d", Some(b"4"))]);
         assert_eq!(changed(&before, &after), ["b", "c", "d"]);
+    }
+
+    #[test]
+    fn the_tree_digest_leaves_out_the_run_and_the_flow_stores() {
+        let run = &["runs/gate-A-1-1".to_string(), "runs/gate-A-1-2".to_string()];
+        for path in [
+            "runs/gate-A-1-2/c1.log",
+            "runs/gate-A-1-1/result.json",
+            ".claude/flows/x/tasks.toml",
+            ".claude/backlog.toml.sha256",
+            ".implement-v2-runs/build.lock",
+            "docs/flows/x/notes/a.md",
+        ] {
+            assert!(excluded(path, run), "{path}");
+        }
+        for path in [
+            "src/a.rs",
+            "runs/gate-A-1-10/result.json",
+            ".claude/gates.toml",
+        ] {
+            assert!(!excluded(path, run), "{path}");
+        }
+    }
+
+    #[test]
+    fn a_command_overruns_past_half_again_its_expected_time() {
+        assert!(!overrun(15, 10));
+        assert!(overrun(16, 10));
+        assert!(!overrun(0, 0));
+    }
+
+    /// A TRX report of `results`, each a test name and its outcome.
+    fn trx(results: &[(&str, &str)]) -> String {
+        let rows: String = results
+            .iter()
+            .map(|(name, outcome)| {
+                format!("<UnitTestResult testName=\"{name}\" outcome=\"{outcome}\"/>")
+            })
+            .collect();
+        format!("<TestRun><Results>{rows}</Results></TestRun>")
+    }
+
+    #[test]
+    fn an_mtp_exit_8_project_without_the_failed_ids_leaves_the_rerun_flaky() {
+        // A solution rerun: one project reruns the failed tests, the other
+        // selects none, exits 8 and is ignored, and writes an empty report.
+        let dir = tempfile::tempdir().unwrap();
+        let reports = dir.path().join("c1.reports");
+        fs::create_dir(&reports).unwrap();
+        let ran = trx(&[
+            ("Ns.Calc.Adds(a: 1)", "Passed"),
+            ("Ns.Net.Fetches", "Passed"),
+        ]);
+        fs::write(reports.join("App.Tests.trx"), ran).unwrap();
+        fs::write(reports.join("Other.Tests.trx"), trx(&[])).unwrap();
+        let ids = read_report_ids("mtp", &reports, ReportFormat::Trx, None)
+            .unwrap()
+            .expect("an mtp report maps");
+        let rerun = LogFacts {
+            passed: ids.passed,
+            failed: ids.failed,
+            ..LogFacts::default()
+        };
+        let failed = ["Ns.Calc.Adds(a: 1)".to_string(), "Ns.Net.Fetches".into()];
+
+        assert!(rerun_is_flaky(0, &failed, &rerun));
+        assert!(!rerun_is_flaky(8, &failed, &rerun), "an unignored 8 fails");
+        let more = [failed[0].clone(), "Ns.Parser.Rejects".into()];
+        assert!(
+            !rerun_is_flaky(0, &more, &rerun),
+            "a failed id the rerun did not pass is no flake"
+        );
+        let id_less = LogFacts {
+            passed_any: true,
+            ..LogFacts::default()
+        };
+        assert!(
+            rerun_is_flaky(0, &more, &id_less),
+            "no ids: the summary judges"
+        );
+        assert!(!rerun_is_flaky(0, &more, &LogFacts::default()));
+    }
+
+    #[test]
+    fn wrapper_runners_write_ids_per_runner_from_reports_written_by_the_attempt() {
+        let base = tempfile::tempdir().unwrap();
+        let reports = base.path().join("out");
+        fs::create_dir(&reports).unwrap();
+        let js = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gate_runner/js");
+        let list_dir = tempfile::tempdir().unwrap();
+        fs::write(
+            list_dir.path().join(super::super::run_dir::LIST),
+            "[[command]]\nid = \"c1\"\ncommand = \"bun run gates\"\nrunners = [\n  \
+             { runner = \"vitest\", report = \"out/vitest.json\", format = \"vitest-json\" },\n  \
+             { runner = \"bun\", report = \"out/*.xml\", format = \"junit\" },\n]\n",
+        )
+        .unwrap();
+        let entry = read_list(list_dir.path()).unwrap().entries.remove(0);
+
+        // Copied by content, since a copy can keep the fixture's own time.
+        let put = |fixture: &str, name: &str| {
+            fs::write(reports.join(name), fs::read(js.join(fixture)).unwrap()).unwrap();
+        };
+        let since = SystemTime::now();
+        put("vitest.json", "vitest.json");
+        put("bun-junit.xml", "bun.xml");
+        // A report left from an earlier run counts as unwritten.
+        let stale = File::options()
+            .write(true)
+            .open(reports.join("bun.xml"))
+            .unwrap();
+        stale
+            .set_modified(since - Duration::from_secs(3600))
+            .unwrap();
+        drop(stale);
+
+        let inner = inner_ids(&entry, base.path(), since);
+        assert_eq!(inner.keys().collect::<Vec<_>>(), ["vitest"]);
+        let vitest = &inner["vitest"];
+        assert!(!vitest.passed.is_empty() && !vitest.failed.is_empty());
+
+        // A rerun recovered the first failure: it moves to the runner's passes.
+        let recovered = vitest.failed[0].clone();
+        let failed: Vec<String> = vitest.failed[1..].to_vec();
+        write_inner_ids(list_dir.path(), "c1", &inner, &failed).unwrap();
+        let read = |kind| {
+            let log = runner_log_path(list_dir.path(), "c1", "vitest");
+            super::super::run_dir::parse_ids(&fs::read(id_path(&log, kind)).unwrap())
+        };
+        assert_eq!(read(IdFile::Failed), failed);
+        assert!(read(IdFile::Passed).contains(&recovered));
+        let bun = runner_log_path(list_dir.path(), "c1", "bun");
+        assert!(!id_path(&bun, IdFile::Passed).exists());
+
+        // Once it is rewritten, the bun runner's report is read too.
+        put("bun-junit.xml", "bun.xml");
+        let inner = inner_ids(&entry, base.path(), since);
+        assert_eq!(inner.keys().collect::<Vec<_>>(), ["bun", "vitest"]);
+        assert!(
+            inner["bun"]
+                .failed
+                .iter()
+                .chain(&inner["bun"].passed)
+                .all(|id| !vitest.passed.contains(id) && !vitest.failed.contains(id))
+        );
+    }
+
+    #[test]
+    fn a_report_glob_names_the_files_below_its_literal_directories() {
+        let base = tempfile::tempdir().unwrap();
+        let nested = base.path().join("out/pkg/a");
+        fs::create_dir_all(&nested).unwrap();
+        for file in ["out/x.xml", "out/y.json", "out/pkg/a/z.xml"] {
+            fs::write(base.path().join(file), "").unwrap();
+        }
+        let names = |report: &str| -> Vec<String> {
+            report_files(base.path(), report)
+                .iter()
+                .map(|path| {
+                    path.strip_prefix(base.path())
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/")
+                })
+                .collect()
+        };
+        assert_eq!(names("out/*.xml"), ["out/x.xml"]);
+        assert_eq!(names("out/**/*.xml"), ["out/pkg/a/z.xml", "out/x.xml"]);
+        assert_eq!(names("./out/y.json"), ["out/y.json"]);
+        assert!(names("out/missing.json").is_empty());
+    }
+
+    fn dotnet_fixture(name: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/gate_runner/dotnet")
+            .join(name)
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_files_are_written_only_when_the_reports_cover_the_run() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("c1.log");
+        fs::copy(dotnet_fixture("vstest.log"), &log).unwrap();
+        let qualified =
+            read_qualified("vstest", &dotnet_fixture("vstest.trx")).expect("a vstest report");
+        let failed = ["Ns.Calc.Adds(a: 1)".to_string(), "Ns.Parser.Rejects".into()];
+        let passed = ["Ns.Calc.Adds(a: 2)".to_string(), "Ns.Calc.Subtracts".into()];
+        let read = |path: PathBuf| fs::read_to_string(path).ok();
+        let fqn = |kind| qualified_path(&id_path(&log, kind));
+
+        write_qualified(&log, Some(&qualified), &failed, &passed).unwrap();
+        assert_eq!(
+            read(fqn(IdFile::Passed)).as_deref(),
+            Some("Ns.Calc.Adds\nNs.Calc.Subtracts\n")
+        );
+        assert_eq!(
+            read(fqn(IdFile::Failed)).as_deref(),
+            Some("Ns.Calc.Adds\nNs.Parser.Rejects\n")
+        );
+        assert_eq!(read(assemblies_path(&log)).as_deref(), Some("app.tests\n"));
+
+        let console_only = [failed[0].clone(), "Ns.Host.Crashed".into()];
+        fs::remove_file(fqn(IdFile::Failed)).unwrap();
+        write_qualified(&log, Some(&qualified), &console_only, &passed).unwrap();
+        assert_eq!(
+            read(fqn(IdFile::Failed)),
+            None,
+            "a failure only the log named leaves no failed names"
+        );
+
+        let other = dir.path().join("c2.log");
+        fs::write(
+            &other,
+            "Passed!  - Failed: 0 - A.dll (net8.0)\nPassed!  - Failed: 0 - B.dll (net8.0)\n",
+        )
+        .unwrap();
+        write_qualified(&other, Some(&qualified), &[], &passed).unwrap();
+        assert_eq!(
+            read(qualified_path(&id_path(&other, IdFile::Passed))),
+            None,
+            "a project with no report proves nothing"
+        );
+        assert_eq!(read(assemblies_path(&other)), None);
     }
 
     #[test]

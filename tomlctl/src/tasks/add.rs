@@ -96,7 +96,7 @@ const SPEC_FIELDS: [&str; 8] = [
     "precedent",
     "executor",
 ];
-const ACCEPT_FIELDS: [&str; 9] = [
+const ACCEPT_FIELDS: [&str; 10] = [
     "behaviour",
     "check",
     "kind",
@@ -106,6 +106,7 @@ const ACCEPT_FIELDS: [&str; 9] = [
     "covered_by",
     "states",
     "effect",
+    "expected_s",
 ];
 const PREMISE_FIELDS: [&str; 3] = ["claim", "check", "at"];
 const ACCEPT_PROBE_FIELDS: [&str; 4] = ["at", "neg_rc", "pos_rc", "verdict"];
@@ -720,6 +721,17 @@ fn accept_entry(entry: &SpecObject<'_>, mode: SpecMode) -> Result<Accept> {
             )));
         }
     };
+    let expected_s = match entry.get("expected_s") {
+        None | Some(JsonValue::Null) => None,
+        Some(JsonValue::Number(n)) if n.as_u64().is_some() => n.as_u64(),
+        Some(other) => {
+            return Err(entry.refuse(format!(
+                "`{}` must be a non-negative whole number of seconds, got {}",
+                entry.path("expected_s"),
+                json_type_name(other)
+            )));
+        }
+    };
     let accept = Accept {
         behaviour: entry.text("behaviour")?.unwrap_or_default(),
         check,
@@ -730,6 +742,7 @@ fn accept_entry(entry: &SpecObject<'_>, mode: SpecMode) -> Result<Accept> {
         covered_by: entry.text("covered_by")?.unwrap_or_default(),
         states: entry.strings("states")?.unwrap_or_default(),
         effect: entry.one_of("effect", &EFFECTS)?.unwrap_or_default(),
+        expected_s,
         probe,
     };
     match accept.owner_problem() {

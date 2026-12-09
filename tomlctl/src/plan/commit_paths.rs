@@ -6,7 +6,8 @@
 //! run notes, the backlog and inputs stores and the review stores the
 //! milestone's finding links name, less the work list. Both list the paths the
 //! ignore rules hide, which a plain status read never shows, so they are not
-//! silently left out of a commit.
+//! silently left out of a commit. A clone in local tracking mode has no
+//! flow-store commit, so `--for flow` there lists nothing and says so.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -19,6 +20,7 @@ use super::emit::load_milestone_store;
 use super::worktree::{Presence, git_status, ignore_rules, presence, status_entries};
 use crate::cli::PlanEmitCommitPathsArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::flow::tracking::{self, Mode};
 use crate::generated::canonical_path;
 use crate::integrity::sidecar_path;
 use crate::io::repo_or_cwd_root;
@@ -68,6 +70,10 @@ pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
             "unmatched": unmatched,
             "untracked_by_folder": work.untracked_by_folder,
         })
+    } else if tracking::mode(&root) == Mode::Local {
+        // Local mode keeps the flow's stores out of git, so there is no
+        // flow-store commit to stage.
+        json!({ "paths": [], "ignored": [], "mode": Mode::Local.as_str() })
     } else {
         let scope = flow_scope(&tasks, &FlowPaths::new(slug), &milestone);
         let paths: Vec<&String> = changed

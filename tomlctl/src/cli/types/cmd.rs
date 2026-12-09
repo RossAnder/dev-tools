@@ -373,6 +373,11 @@ pub(crate) struct GateRunListArgs {
     /// short is recorded not run with reason `budget`.
     #[arg(long = "budget-s", value_name = "SECONDS")]
     pub(crate) budget_s: Option<u64>,
+    /// A stopped or timed-out run's directory: each command that passed
+    /// there on this same tree, with the same command, runner and fix, is
+    /// credited rather than run. A relative path is taken from the repo root.
+    #[arg(long = "resume", value_name = "DIR")]
+    pub(crate) resume: Option<PathBuf>,
 }
 
 #[derive(clap::Args)]

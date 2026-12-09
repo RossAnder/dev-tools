@@ -805,9 +805,34 @@ fn gate_stops_early_is_quiet_for_a_run_everything_suite_or_a_cheap_tool() {
     assert_clean(&Flow::with_tasks(&gated(&[
         GATE,
         "cargo test --no-fail-fast",
+    ])));
+    let cheap = Flow::with_tasks(&gated(&[
+        GATE,
         "cargo clippy --all-targets",
         "cargo fmt -- --check",
-    ])));
+    ]));
+    assert!(
+        !cheap
+            .classes()
+            .iter()
+            .any(|(class, _)| class == "plan/gate-stops-early"),
+        "{:?}",
+        cheap.classes()
+    );
+}
+
+#[test]
+fn gate_no_files_form_fires_on_a_cheap_gate_until_the_config_declares_one() {
+    let flow = Flow::with_tasks(&gated(&[GATE, "cargo clippy --all-targets"]));
+    assert_reports_warning(&flow, "plan/gate-no-files-form");
+    assert_eq!(finding_ids(&flow, "plan/gate-no-files-form"), vec![1]);
+    fs::write(
+        flow.root.join(".claude").join("gates.toml"),
+        "[[gate]]\nmatch = '^cargo clippy'\ntier = \"cheap\"\n\
+         files = \"cargo clippy --all-targets\"\npaths = [\"src/**/*.rs\"]\n",
+    )
+    .expect("gates config");
+    assert_clean(&flow);
 }
 
 #[test]
