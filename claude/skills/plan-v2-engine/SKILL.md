@@ -41,6 +41,7 @@ Read the arguments before anything else:
 - `--no-review`: a bare flag that records the fixed review skip reason `the user passed --no-review`. Text after it is not a reason; it is part of the discussion.
 - `--review`: a bare flag forcing the Review step to run, whatever you would judge of the plan's risk. Given with `--no-review`, ask through `AskUserQuestion` which one the user meant before Open or re-entry.
 - `--elaborate <id>`: with a slug, runs [references/elaborate.md](references/elaborate.md) for that deferred milestone of an approved or running plan and nothing else. Refused on a plan not yet approved, whose Write and Prove steps cover every milestone.
+- `--add-milestone`: a bare flag, with a slug, that adds a follow-up milestone to an approved or running plan and elaborates it, by the "Follow-up milestone" section of [references/elaborate.md](references/elaborate.md), and nothing else. It takes no value: ask for the milestone's goal in plain chat. Refused on a plan not yet approved, whose Design step adds milestones itself.
 
 Anything else is the discussion being planned.
 
@@ -59,7 +60,7 @@ Anything else is the discussion being planned.
 | Surface again | — | Nothing Design raised passes the tests | [write-and-prove.md](references/write-and-prove.md) |
 | Write | — | Never | [write-and-prove.md](references/write-and-prove.md) |
 | Prove | `cold-read` | The store check, premises and probes never; the cold read for a plan of a few deep tasks, or `--depth quick` | [prove.md](references/prove.md); the cold read in [cold-read.md](references/cold-read.md) |
-| Review | `review` | `--no-review`, or you judge the plan low risk and `--review` was not given; otherwise invoke the `review-v2-engine` skill and follow its `references/plan-flow.md` | [approve.md](references/approve.md) |
+| Review | `review` | `--no-review`, or you judge the plan low risk and `--review` was not given; otherwise invoke the `review-v2-engine` skill and follow its `references/plan-flow.md`, whose sections 10 to 13 are in `references/plan-flow-after.md`, read once section 9 closes the first run, on an approved flow, or on re-entry to an open review run | [approve.md](references/approve.md) |
 | Approve | — | Never | [approve.md](references/approve.md) |
 
 Every skip is recorded with `plan run skip` and a reason, so each step can be measured and removed. The structure challenge has so far been measured as agreement with a human's choice, not as discrimination between plans that needed a restructure and plans that did not; judge each draft on its evidence.
@@ -72,7 +73,7 @@ The references hold the procedure:
 - [references/cold-read.md](references/cold-read.md): Prove's cold read, with its launch, its results and the cold-read relaunch rule, read only when the cold read runs.
 - [references/ui-layout.md](references/ui-layout.md): the layout step for a milestone that adds or reshapes a UI surface, used by Design and by elaboration: drafted layout options shown to the user, the pick recorded as a decision of class `look`, and the milestone's capture states and look entries.
 - [references/approve.md](references/approve.md): the Review step with its skip table, the gate, the two commits, the approval stamp, the status transition, and the v1-carrier warning shown at the gate and repeated at the close.
-- [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan.
+- [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan, and `--add-milestone`, which adds a follow-up milestone, after the others or `--before` one not yet run, and elaborates it.
 
 ## Depth
 
@@ -108,7 +109,7 @@ Keep the rows whose `plan_path` is under `docs/flows/`, and offer them through `
 
 - **A run still live in this session**, its notification not yet arrived, is not re-entry. Wait for the notification, or stop it with `TaskStop` and the launch's `taskId`. Never abandon and relaunch over a live run.
 - **Relaunch** an `investigate` or `cold-read` run with `Workflow({name, args, resumeFromRunId})` only when all three hold: the open row's `session` is this session's `CLAUDE_CODE_SESSION_ID`; the args file in `<scratch>` still hashes to the open row's `args_hash`, since the runtime does not hold the args and the store holds only that hash; and nothing a prompt points at has changed since launch, HEAD included, against the `head-before.txt` that launch's fan-out snapshot wrote and by a fan-out check against that snapshot. A relaunch returns the cached result of every agent whose prompt is unchanged, even when a file that prompt points at has changed, and a changed prompt reruns that agent and every one after it, so an edited relaunch buys nothing over a fresh launch.
-- **A `review` run** is never relaunched and never abandoned by this rule: the review store holds what it reached, so resume it from the store by the `review-v2-engine` skill's `references/plan-flow.md` section 13, which also says when the user's dropping the review abandons the row.
+- **A `review` run** is never relaunched and never abandoned by this rule: the review store holds what it reached, so resume it from the store by the `review-v2-engine` skill's `references/plan-flow-after.md`, section 13, which also says when the user's dropping the review abandons the row.
 - **An `implement:`, `reproduce:` or `visual:` run** belongs to `/implement-v2`: never abandon or relaunch it. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
 - **Otherwise abandon** with `tomlctl plan run abandon --slug <slug> --step <s> --reason '<why>'`, recompute what is pending from the brief's Unknowns and `notes/`, and launch afresh. A `challenge` run, and any `investigate` or `cold-read` run from another session, is always abandoned.
 

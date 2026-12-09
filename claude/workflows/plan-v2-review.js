@@ -29,7 +29,7 @@ const DEPTHS = ['quick', 'standard', 'deep']
 // The first wave plus the follow-up allowance; `quick` adds its one escalation probe wave.
 const MAX_WAVES = { quick: 2, standard: 2, deep: 3 }
 const BASELINE_TIMEOUT = 540
-const ESCALATION_CHARS = 300
+const ESCALATION_CHARS = 2000
 
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }

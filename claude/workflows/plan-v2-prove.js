@@ -16,7 +16,7 @@ export const meta = {
 const SCRIPT_VERSION = '2'
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
-const ESCALATION_CHARS = 300
+const ESCALATION_CHARS = 2000
 
 // An agent that wrote nothing returns `note` as an empty string.
 const RETURN_SCHEMA = {

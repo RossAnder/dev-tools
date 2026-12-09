@@ -6,6 +6,67 @@ The steps, in order: preconditions, surface and decide, revise the rows, prove w
 
 The run rows are milestone-scoped: `elaborate:<id>` for the whole procedure and `cold-read:<id>` for its cold read. `/implement-v2` leaves both alone, `plan stage` lists them in `open_runs` without a blocker after approval, and `plan emit schedule` reports a deferred milestone with an open `elaborate:<id>` run as `elaborating`, so another session does not start the same work.
 
+## Follow-up milestone
+
+`/plan-v2 <slug> --add-milestone` adds a milestone to a plan that is already approved or running: work the user wants that no stored milestone holds, such as an optimisation pass found mid-run, a feature they ask for next, or a milestone that must run before one not yet run. It adds the milestone deferred and then elaborates it by sections 1 to 7, so nothing in it is runnable until it is proved. A gate command moved out of a failing gate into a milestone of its own is the implement engine's re-scope at the gate ([gate-fix.md](../../implement-v2-engine/references/gate-fix.md)), not this path.
+
+**The goal.** `--add-milestone` takes no value. Run section 1's three precondition commands first, and stop by its rules on a stage other than `approved` or `running`. Then ask in plain chat what the milestone should deliver, and end the turn. Read the answer against the schedule: when the new work must land before a milestone not yet run, one the schedule reads `deferred`, `elaborating`, `waiting`, `held`, `runnable` or `parked`, ask through `AskUserQuestion` where it goes, appending it after the last milestone as one option and running it before each such milestone, at most three, as the others, with the order's cost in the question. A milestone the schedule reads `started` or `unstamped` is already being run by `/implement-v2` and is never a `--before` target: the running session has picked it, and its `after` list would gain a milestone it never waits on.
+
+**The decision.** Record the user's ask before any store write, as a new decision. A new row carries no `id`, since `--new` refuses a batch whose row names one, and each `rejected` entry is an `{option, because}` table, never a bare string:
+
+```toml
+[[record]]
+decision = "Add milestone P to profile and cut the import path, run before milestone B."
+why = "B builds on the import path P reshapes, so P running after B would redo B's work."
+provenance = "user-stated"
+door = "two-way"
+class = "structure"
+rejected = [{ option = "Append after the last milestone", because = "B would build on the import path before P reshapes it" }]
+evidence = "the user's words in this session"
+```
+
+```bash
+tomlctl plan decide --slug <slug> --ndjson <scratch>/follow-up-decide.toml --new
+```
+
+`provenance` is `user-stated` when the user asked for the milestone and `user-confirmed` when they picked a position you offered. Its `binds` gets the new rows' ids in section 3's "Then the edges and binds".
+
+**The milestone.** Pick an id no milestone uses:
+
+```bash
+tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --select id,gates,external_gates --lines
+```
+
+Add it deferred, always: `plan emit schedule` reads a milestone with no rows and no `--defer` as `empty`, which section 1 refuses to elaborate. `--before <later>` stores it just ahead of `<later>` and adds its id to `<later>`'s `after`, so the schedule runs it first; without `--before` it is appended and runs last. The store is audited, so `--reason` is required either way, and it doubles as the defer reason:
+
+```bash
+tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --defer --reason '<why-added>' --before <later>
+tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --defer --reason '<why-added>'
+```
+
+Pass the milestone's gates on the same call with `--gate` and `--external-gate`, taken from the gates the listed milestones run over the same code, or set them in section 2 through `plan milestone update`.
+
+**Then elaborate** from section 1, with `<id>` the new milestone: record the `elaborate:<new>` run, read what it stands on, surface and decide, and write its rows in section 3 as new rows. Every `tasks add-many` row on an approved store carries a non-blank `reason`, the batch refusing a row without one, as here:
+
+```toml
+[[record]]
+title = "Cache the parsed import manifest"
+effort = "S"
+files = ["src/import/manifest.rs"]
+checkpoint = "P"
+reason = "follow-up milestone P, added at the user's request"
+action = "Parse the import manifest once per run and reuse it."
+[record.spec]
+outcome = "The import path parses its manifest once per run."
+executor = "lite"
+[[record.spec.accept]]
+behaviour = "the manifest is parsed once"
+check = "cargo nextest run -E 'test(manifest_parsed_once)'"
+kind = "forward"
+```
+
+The rest runs as written: the cold read, the probes, the flip, and the commit, which also stages nothing beyond section 6's list, since `milestone add` wrote only `tasks.toml` and its sidecar. The close names `/implement-v2 <slug>`, which runs the new milestone where the schedule places it.
+
 ## 1. Preconditions
 
 ```bash

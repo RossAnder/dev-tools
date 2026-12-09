@@ -102,7 +102,7 @@ Recompute the estimate for the edited map with the proposal's formula: cells, pl
 
 ## 5. Confirm at deep
 
-At `deep` only, show the user the composed map before writing it: one line per cell (id-to-be, slice, concerns, agent), the expected agent count and its justification, and the waivers you intend. Ask with `AskUserQuestion`, by the `v2-dialogue` skill's question rule: "Launch as composed (Recommended)", with the map as its `preview`, and "Leave it", ending the question "or pick Other and tell me what to adjust". On an adjustment given under Other, apply it and ask again over the new map. "Leave it" writes no map and launches nothing: the run stays open, and the close names it as not launched.
+At `deep` only, show the user the composed map before writing it: one line per cell (id-to-be, slice, concerns, agent), the expected agent count and its justification, and the waivers you intend. Ask with `AskUserQuestion`, by the `v2-dialogue` skill's question rule: "Launch as composed (Recommended)", with the map shown in chat before the question, and "Leave it", ending the question "or pick Other and tell me what to adjust". On an adjustment given under Other, apply it and ask again over the new map. "Leave it" writes no map and launches nothing: the run stays open, and the close names it as not launched.
 
 An empty answer (a headless session, or one auto-resolved on inactivity) launches the map as composed, the one exception to the `v2-dialogue` rule that never answers for the user, because the user chose `deep` for this run; the close summary records that the map was not confirmed. At `quick` and `standard`, state the map in one line per cell and launch without asking.
 
@@ -180,10 +180,10 @@ A hit matches on place, not on claim, so first ask whether the rule-out's reason
 
 ### Escalations
 
-The wave's escalations arrive as the Workflow index's top-level `escalations`, `[{cell, text}]`, each cut to 300 characters; under the Agent-wave fallback, they are the `escalate` entries of the cell-returns. `escalations` is the index's last key, so a result cut short loses escalation text first: when the result says it was truncated, read the notification's output file before deciding. After each wave is settled, record its escalations on their cells, so triage can dispose of them after a session break and the report lists them: write the index's `escalations` as NDJSON rows `{"cell": "<id>", "text": "<text>"}` with the Write tool to `<run-dir>/payloads/escalations-w<n>.ndjson`, then run:
+The wave's escalations arrive as the Workflow index's top-level `escalations`, `[{cell, text}]`, each cut to 2000 characters; under the Agent-wave fallback, they are the `escalate` entries of the cell-returns. `escalations` is the index's last key, so a result cut short loses escalation text first: when the result says it was truncated, read the notification's output file before deciding. After each wave is settled, record its escalations on their cells, so triage can dispose of them after a session break and the report lists them: save the index as the Workflow returned it (the notification's output file when the result was cut) to `<run-dir>/payloads/index-w<n>.json`, then run:
 
 ```bash
-tomlctl review escalation record --run <run> --slug <slug> --ndjson <run-dir>/payloads/escalations-w<n>.ndjson
+tomlctl review escalation record --run <run> --slug <slug> --index <run-dir>/payloads/index-w<n>.json
 ```
 
 Each is stored as `<cell>:<n>` with status `open`. Give each escalation exactly one disposition:

@@ -43,6 +43,21 @@ It runs each command's script in list order through the `gate run` launcher. Eve
 
 The runner exits 0 when every command other than a cleanup entry passed, and 1 otherwise; either way it has written its files.
 
+**Its progress.** While it runs, the runner rewrites `<D>/progress.json` on each command's start, phase change and end, and every 5 seconds while a command runs or waits for the build lock: `state`, `elapsed_s`, `total`, `finished`, `counts`, and `current`, the running command with its `id`, `command`, `phase`, `elapsed_s`, `expected_s` and `overrun`, true once `elapsed_s` passes 1.5 × `expected_s`. Its keys are in the tomlctl skill's [gate reference](../../tomlctl/references/gate.md), "Progress". Right after the launch, arm a `Monitor` on that file that prints one line the first time each command overruns, and ends when the run does:
+
+```bash
+P=<D>/progress.json; seen=; until [ -f "$P" ]; do sleep 5; done
+while [ "$(tomlctl json get --raw "$P" state)" = running ]; do
+  if [ "$(tomlctl json get --raw "$P" current)" != null ] && [ "$(tomlctl json get --raw "$P" current.overrun)" = true ]; then
+    c=$(tomlctl json get --raw "$P" current.id)
+    case " $seen " in *" $c "*) ;; *) seen="$seen $c"; echo "overrun $c: $(tomlctl json get --raw "$P" current.elapsed_s)s of $(tomlctl json get --raw "$P" current.expected_s)s expected";; esac
+  fi
+  sleep 30
+done
+```
+
+An overrun line is news, not a verdict: tell the user which command overran and by how much, and let the runner go on to its own budget unless they ask you to stop it, by "Stop to fix" below. A command with no `expected_s`, one no passing run has timed yet, never overruns. When the user asks how the gate is going, read the file once with `tomlctl json get <D>/progress.json current` and `tomlctl json get <D>/progress.json counts` and answer with the current command, its elapsed time, its expected time when it has one, and how many commands have finished of `total`; never open a log for it. A session without the `Monitor` tool skips the watch and still answers from the file.
+
 **3. Record the gate run** as soon as the runner ends, before you act on it, from the blocks file the runner wrote; never retype a block or write a blocks file by hand:
 
 ```bash
@@ -57,19 +72,34 @@ The record reads the run directory beside the blocks file too: it stores each co
 tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --blocks <D>/blocks.txt --rerun
 ```
 
-Every other gate call passes no `--rerun` and records a new run of its round, so a gate run again at a later invocation keeps the earlier results. This record counts nothing: the rounds already spent still come from the `gate <id> round` reasons, counted in [gate-fix.md](gate-fix.md).
+Every other gate call passes no `--rerun` and records a new run of its round, so a gate run again at a later invocation keeps the earlier results. The rounds already spent are counted from the milestone's recorded `[[gate_round]]` rows, the highest round holding a failed full or narrow run, by [gate-fix.md](gate-fix.md), never from the `reason` of a fix row; so a run left unrecorded, as "Stop to fix" below leaves one, adds no `gate_round` row and spends no round.
 
 A full run whose every command passed, the held commands' included, passes the gate, as does a full run whose only failures are routed base failures ([gate-fix.md](gate-fix.md)): go to the commit, by way of the visual pass in [visual.md](visual.md) when the milestone has `ui_states`. That pass may mint fix tasks and come back through run-milestone step 3, but not through this gate: once a visual fix round's rows are `done`, the drain re-captures in place of the gate ([drain.md](drain.md), step 6, "When every row is done"), and the full list runs once, after the captured states pass, as [visual.md](visual.md), section "The closing gate", asks. A full run that closing gate asked for goes back to it: on a pass, to the commit, and after fix rounds of its own, once their full run passes, to [visual.md](visual.md), step 1, under the same visual round. A narrow run never passes the gate: when it passes, the full list runs next, by "Gate again" in [gate-fix.md](gate-fix.md).
 
-**A `timeout`** costs no fix round. Write the same list again into the next directory with a larger `--timeout-s`, after the fix round when another command is a `fail`, and run and record it as a new run of its round. `--timeout-s` reaches only a command whose `.claude/gates.toml` entry sets no `timeout_s`. A second `timeout` mints nothing: go on from [finish.md](finish.md), step 8, without the commit, leave the milestone uncommitted, and report it in `needs_human` with the command and its budget.
+**A `timeout`** costs no fix round. Write the same list again into the next directory with a larger `--timeout-s`, after the fix round when another command is a `fail`, and run and record it as a new run of its round. When no other command failed, launch that run as a resume of the timed-out one, `<D>` the timed-out run's directory and `<D2>` the new one, rather than the whole list:
 
-**A stopped runner** writes no blocks when it is killed, and on POSIX a command it launched outlives it and holds the project's resources; on Windows closing the runner ends its command through the job. On POSIX, end what is left in its run directory, with one `--lock` for each path in the `locks` of every entry of its `list.toml`, repeated once per path, and none when no entry carries one; for a base rerun, each lock path is the base tree's, `<tree>/<lock>`:
+```bash
+tomlctl gate run-list --run-dir <D2> --resume <D>
+```
+
+It credits each command the prior run passed, `fixed` or `flaky` included, whose `command`, `runner` and `fix` are unchanged and whose recorded tree equals the tree now: it copies the prior log under the new id, keeps the prior outcome and `duration_s`, adds `credited_from`, and spends none of the budget; every other command runs. A store write between the two runs, such as recording the timed-out run, keeps the credit; any code change voids it, so after a fix round the resume credits nothing and costs nothing. Record the resumed run as above: its blocks hold every command, the credited ones with their prior outcomes. The flag is in the tomlctl skill's [gate reference](../../tomlctl/references/gate.md), "Resume". `--timeout-s` reaches only a command whose `.claude/gates.toml` entry sets no `timeout_s`. A second `timeout` mints nothing: go on from [finish.md](finish.md), step 8, without the commit, leave the milestone uncommitted, and report it in `needs_human` with the command and its budget.
+
+**A stopped runner** has written its files as it went: each command that ended holds its outcome, the rest read `not_run` `stopped`, and `state` stays `running`. On POSIX a command it launched outlives it and holds the project's resources; on Windows closing the runner ends its command through the job. On POSIX, end what is left in its run directory, with one `--lock` for each path in the `locks` of every entry of its `list.toml`, repeated once per path, and none when no entry carries one; for a base rerun, each lock path is the base tree's, `<tree>/<lock>`:
 
 ```bash
 tomlctl gate reap --run-dir <D> --lock <path>
 ```
 
-It ends each launch with a `<id>.pid` and no `<id>.exit` or `<id>.reaped` beside it, the whole POSIX session `gate run` held it in, and removes a declared lock only when the pid it holds is dead. It prints `{reaped, survivors, locks}`. Add one `reconcile` entry to the report naming the round, the commands it reaped, and each lock left in place with its `reason`; a lock left `holder-alive` or `no-pid` stays the project's. Then write the same list into the next directory and run and record it as the stopped run would have been. A reap that exits 1, its `survivors` not empty, goes in `needs_human` with those pids, and the round is not run again.
+It ends each launch with a `<id>.pid` and no `<id>.exit` or `<id>.reaped` beside it, the whole POSIX session `gate run` held it in, and removes a declared lock only when the pid it holds is dead. It prints `{reaped, survivors, locks}`. Add one `reconcile` entry to the report naming the round, the commands it reaped, and each lock left in place with its `reason`; a lock left `holder-alive` or `no-pid` stays the project's. Leave the stopped run unrecorded: never pass its blocks to `plan run gate`, so it adds no `gate_round` row. Then write the same list into the next directory, launch it with `--resume <D>`, `<D>` the stopped run's directory, as "A `timeout`" above does, and record the resumed run as the stopped run would have been. A reap that exits 1, its `survivors` not empty, goes in `needs_human` with those pids, and the round is not run again.
+
+### Stop to fix
+
+A running gate is sometimes better stopped than finished: an overrun or an early log shows a cause the rest of the run cannot pass, or the user asks for a fix now. Stop it on purpose this way, never by minting a row beside a live runner:
+
+1. **Stop the runner.** Stop its background task with `TaskStop` and the launch's `taskId`. On Windows that ends its command through the job; on POSIX, end what it left with `gate reap`, its locks and its report entry, as "A stopped runner" above says.
+2. **Leave the run unrecorded.** Never pass its blocks to `plan run gate`: it adds no `gate_round` row, so it spends no round and opens no fix round.
+3. **Mint the fix row** through `tasks add-many`, in the row shape of [replan.md](replan.md), "New tasks", with a `reason` reading `gate <id> stopped: <why>`, `<why>` the cause in one line. That prefix is not `gate <id> round `, and the row sits outside the round count, since no recorded run failed.
+4. **Run it**, by [run-milestone.md](run-milestone.md), step 3, like any fix row. When every row is `done` again, the drain comes back to this step: write the same list into the round's next directory, the same `<n>`, `<k>` raised by one, and launch it with `--resume <D>`, `<D>` the stopped run's directory. A fix that changed code voids every credit, as "A `timeout`" says, so after a fix that edited any file the resumed run runs every command; record it as the round's run.
 
 ### Fix rounds
 

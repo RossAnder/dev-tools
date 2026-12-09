@@ -144,7 +144,7 @@ Keep the same index the Workflow returns, so stage 5 reads one shape whichever s
 - `verified`: the number of distinct finding ids that received a verdict other than `unsettled` in this wave;
 - `agents`: the number of agents this wave dispatched — cells, verifiers, panel seats, checker batches and the verifiers unsettled checker rows were rerouted to;
 - `errors`: one line per skipped cell, lost return, missing verdict or unknown route;
-- `escalations`: last, one `{cell, text}` per `escalate` entry, `text` being the entry as returned (an object serialised to JSON) cut to 300 characters.
+- `escalations`: last, one `{cell, text}` per `escalate` entry, `text` being the entry as returned (an object serialised to JSON) cut to 2000 characters.
 
 The Workflow's index also carries `script_version`; a fallback wave has none to report.
 

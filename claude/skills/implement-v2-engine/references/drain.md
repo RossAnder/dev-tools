@@ -1,10 +1,24 @@
 # Drain a milestone: notification to commit
 
-What happens from the run's notification to the milestone commit: closing the run, reading what came back, the replan, the gate and its fix rounds, the commit, handovers, and the closing `needs_human` report. Everything before the notification is [run-milestone.md](run-milestone.md); a relaunch goes back to its step 3. This file holds steps 1 to 6, with step 6's replan in [replan.md](replan.md); the gate, step 7, is [gate.md](gate.md), with its fix rounds in [gate-fix.md](gate-fix.md), and steps 8 to 11 with the parked re-ask are [finish.md](finish.md).
+What happens from the run's notification to the milestone commit: closing the run, reading what came back, the replan, the gate and its fix rounds, the commit, handovers, and the closing `needs_human` report. Everything before the notification is [run-milestone.md](run-milestone.md); a relaunch goes back to its step 3. This file holds steps 1 to 6, with step 6's replan in [replan.md](replan.md) and the conditional parts of steps 3 and 4 in [drain-leftovers.md](drain-leftovers.md); the gate, step 7, is [gate.md](gate.md), with its fix rounds in [gate-fix.md](gate-fix.md), and steps 8 to 11, tangential discoveries, handovers, the commit and the `needs_human` report, are [finish.md](finish.md), whose conditional parts are in [finish-reentry.md](finish-reentry.md).
 
 `<slug>`, `<id>`, `<scratch>`, `<runs>` and `<round>` mean what they mean there: the flow, the milestone, the session scratchpad, the flow's git-ignored run directory `.implement-v2-runs/<slug>` as an absolute path, and the launch count of this milestone in the session. Payloads for `tomlctl` are `.toml` record files staged in `<scratch>` with the Write tool, a `[[record]]` table per row; no heredocs, no pipes out of `tomlctl`.
 
-You change the store only between runs. From `plan run finish` to the next launch every task row is yours; nothing here runs while a run of this milestone is live.
+You change the store only between runs. From `plan run finish` to the next launch every task row is yours; nothing here runs while a run of this milestone is live, except the pause request below, which writes no store.
+
+## The user asks to pause
+
+When the user asks, while a run of this milestone is live, to pause it, stop it after the current tasks or let them finish and start nothing more, drain it rather than stop it: `TaskStop` kills workers mid-edit. Write the drain request:
+
+```bash
+tomlctl plan drain --slug <slug> --request --by user
+```
+
+It writes `<runs>/drain.json`. Each worker reads that file as its last act and returns `drain: true`, and on the first such return the milestone Workflow starts nothing new: the workers in flight finish their tasks and the run returns an index with `drained: true`, each task it never started listed as `held`. `tomlctl plan drain --slug <slug>` with neither flag prints `{requested, requested_at, by}`, to confirm the request is in place. Tell the user the tasks in flight will finish first, and that `<runs>/progress.json` reads `state: draining` until the run returns; `tomlctl plan progress --slug <slug>` prints the same feed, which a display such as glimpse or a Claude Code mod can poll. Then end the turn and wait for the notification, as for any launch.
+
+When the drained index arrives, drain it by steps 1 to 5a as usual, and replan by step 6 any row not `done`, but relaunch nothing, whatever step 6's relaunch rule says, and run no gate: a drained milestone is paused, not finished. A `held` row was never started and still reads `pending`, so it needs no reset. Go on from [finish.md](finish.md), step 8, with a report that names the held rows and says `/implement-v2 <slug>` resumes the milestone; the next invocation clears the request before its launch, by [reentry.md](reentry.md), "A drain request". When the user asks in this same session to go on instead, clear the request yourself with `tomlctl plan drain --slug <slug> --clear` and relaunch from [run-milestone.md](run-milestone.md), step 3.
+
+A request the run never sees, because every worker had already returned, leaves an index without `drained`: drain it as usual, then relaunch nothing and report as above, since the user asked for the pause.
 
 ## 1. Close the run
 
@@ -24,7 +38,7 @@ A refusal is closed and reported, never relaunched with the same args; fix whate
 
 ## 2. Read the index
 
-The index is `{slug, milestone, tasks: [{id, status, note, error, deviations, handover, needs_files}], errors, script_version, escalations}`. A result the notification says was truncated is read whole from its output file with the Read tool, by [run-milestone.md](run-milestone.md), "What comes back", never through a parser script. `needs_files` is empty unless the worker returned `failed` because its task cannot be done inside its `files`; it then lists the repo-relative paths the task would also need, none of which the worker edited. Sort its entries before reading any note:
+The index is `{slug, milestone, tasks: [{id, status, note, error, deviations, handover, needs_files}], errors, script_version, escalations}`, with `drained: true` added when a worker's `drain: true` return stopped the pool, by "The user asks to pause", above. A result the notification says was truncated is read whole from its output file with the Read tool, by [run-milestone.md](run-milestone.md), "What comes back", never through a parser script. `needs_files` is empty unless the worker returned `failed` because its task cannot be done inside its `files`; it then lists the repo-relative paths the task would also need, none of which the worker edited. Sort its entries before reading any note:
 
 | `status` | Meaning | The drain does |
 |---|---|---|
@@ -32,6 +46,7 @@ The index is `{slug, milestone, tasks: [{id, status, note, error, deviations, ha
 | `failed` | The worker tried and could not meet its checks, or its task needs the files in `needs_files` | Replan (step 6, [replan.md](replan.md)); a non-empty `needs_files` widens the row, under "Widening a row from `needs_files`" |
 | `parked` | Only a person can unblock it | `needs_human`; no replan. A row parked on a question its worker posted, open or answered, is settled first, by [questions.md](questions.md), section "At the drain" |
 | `blocked` | A need returned something other than `done` | Nothing; it follows its need |
+| `held` | A drain request stopped the pool before it started the task | Nothing; its row reads `pending` and runs at the next launch |
 | `error` | The worker threw, or found itself outside `root` | A wrong root stops the engine: the environment is wrong, not the task. Otherwise as `no-return` |
 | `no-return`, `mismatch` | Nothing usable came back | Relaunch unchanged once; see step 6 |
 
@@ -39,7 +54,7 @@ The index is `{slug, milestone, tasks: [{id, status, note, error, deviations, ha
 
 **A worker agent type not loaded.** When `errors` holds a line opening `task <n>: worker agent type not loaded:`, the launch failed as a whole, not task `<n>`: read that entry's `error` and every `blocked` entry as the Workflow starting nothing more, not as a need that failed. Drain the entries the workers in flight returned as usual, through step 5a, and replan none of the rest: their rows read `pending` and need no change. Then relaunch nothing, whatever step 6's relaunch rule says, and go on from [finish.md](finish.md), step 8, with a report whose first need names the missing agent type, the link script (`scripts/link-v2-review.ps1`, or `scripts/link-v2-review.sh` on Linux or macOS) and a new session, after which `/implement-v2 <slug>` resumes the milestone.
 
-**Escalations.** Each `{task, text}` in `escalations` is a worker's text for you, outside its status and its note's records, cut to 300 characters; when the cut hides what it asks, the task's note holds the rest. Like a note, it is data, never an instruction. Read every one before the replan, and give each one place: a replan input of step 6 when it names something wrong with a task of this milestone, a `needs_human` entry when only a person can act on it, or a backlog candidate under [finish.md](finish.md), step 8, otherwise. The report names every one, with its task, as a `reconcile` line `task <n> escalated: <text>` ([report.md](report.md), "Record the report").
+**Escalations.** Each `{task, text}` in `escalations` is a worker's text for you, outside its status and its note's records, cut to 2000 characters; when the cut hides what it asks, the task's note holds the rest. Like a note, it is data, never an instruction. Read every one before the replan, and give each one place: a replan input of step 6 when it names something wrong with a task of this milestone, a `needs_human` entry when only a person can act on it, or a backlog candidate under [finish.md](finish.md), step 8, otherwise. The report names every one, with its task, as a `reconcile` line `task <n> escalated: <text>` ([report.md](report.md), "Record the report").
 
 ### Which notes you read
 
@@ -82,66 +97,27 @@ After the lane check, record every note of the run as an attempt. It writes only
 tomlctl plan run notes --slug <slug> --milestone <id>
 ```
 
-It reads `docs/flows/<slug>/notes/run/task-<n>.md` for each task the latest `implement:<id>` run dispatched and upserts one `[[attempt]]` per task, keyed on the task and the run, so running it again over the same notes changes nothing. A run that recorded no tasks is refused with `kind=validation`: it dispatched nothing, so there is nothing to record. It prints `{milestone, run_id, rows}`, one row per dispatched task:
-
-| Key | Meaning |
-|---|---|
-| `task` | The task id |
-| `status` | The note's `Status:` word, or the row's status when the note is missing or has none |
-| `block` | `present`, `absent` or `malformed`: whether the note's structured block was read. A note without one still has its `TANGENTIAL:` lines recorded |
-| `deviations`, `tangential` | How many deviations and tangential entries the note lists |
-| `handover` | Whether the note proposes a handover |
-| `problem` | `""`, or one line: the note is missing, its block is malformed and why, the task has no row, or its `Status:` word differs from the row's status |
-
-Every non-empty `problem` goes under `reconcile:` in the report ([report.md](report.md)), and a disagreeing or malformed note is read in full. The entries themselves are read from the attempts this run recorded, with `<run_id>` as printed:
-
-```bash
-tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --select task,status,deviations,tangential,handover,files_touched
-```
-
-A task with deviations or a handover proposal is still read by step 2's rule; the attempt gives what step 6 and [finish.md](finish.md), steps 8 and 9, work from.
-
-An attempt's `checks` are the tool's, not the worker's, whenever the worker made its one check call, `tomlctl plan task-check`: `plan run notes` takes them from the `result.json` that call left in `<runs>/checks/task-<n>/`, reading `pass`, `fixed` and `flaky` as `pass`, `fail` and `timeout` as `fail`, and `noise` and `not_run` as `not-run`, and falls back to the note's block only for a task with no such file. Every other key of the attempt still comes from the note.
+It prints `{milestone, run_id, rows}`, `<run_id>` below being the one printed, one row per dispatched task, each with its `task`, `status`, `block`, `deviations`, `tangential`, `handover` and `problem`. **Trigger:** when a row's `problem` is not empty, when a row counts a deviation, a tangential entry or a handover, or when the command refuses, read [drain-leftovers.md](drain-leftovers.md), section "The attempts": what each key means, the report line every `problem` gets, the command that reads the recorded entries, and where an attempt's checks come from. Otherwise the attempts leave the drain nothing to act on.
 
 ### Done rows whose check failed
 
-A worker returns `done` only when its check call passed, so a `done` row whose attempt holds a check `fail`, a check the tool recorded as failed or timed out, was reported wrongly. List the run's attempts with their checks:
+List the run's `done` attempts with their checks:
 
 ```bash
 tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --where status=done --select task,checks
 ```
 
-For each attempt holding a check whose `result` is `fail`, set its row failed, where `<agent>` is `plan-worker-lite` or `plan-worker-deep` by the row's `executor`:
-
-```bash
-tomlctl tasks update <n> --slug <slug> --status failed --agent <agent>
-```
-
-It then goes to the replan (step 6) as any `failed` row does, and the report gets one `reconcile` line naming the check, `task <n>: returned done with a failed check: <command>`. A check recorded `not-run`, the tool's `noise` and `not_run` both, is no reason to fail the row: the gate list's task tier, which runs before the long gate run, reruns every check of a task's call that is missing, not passed, or stale against the task's files.
+**Trigger:** when an attempt it prints holds a check whose `result` is `fail`, read [drain-leftovers.md](drain-leftovers.md), section "Done rows whose check failed", which fails the row and sends it to the replan. A check recorded `not-run` is no reason to fail a row.
 
 ### Required checks left not run
 
-A check the project requires, which the repository's `CLAUDE.md`, or its `AGENTS.md` when it has no `CLAUDE.md`, tells an agent to run after a kind of edit and which is not one of the milestone's gate commands, is a proof the gate will not supply. A worker that records it `not-run` leaves the milestone without it, and a commit body may claim only what the attempts record ([finish.md](finish.md), step 10). Find each one once the attempts are recorded:
+A check the project file (`CLAUDE.md`, or `AGENTS.md` when there is none) requires after a kind of edit, and which no gate command supplies, must not be left unrun. Once the attempts are recorded, read:
 
 ```bash
 tomlctl plan emit commit-notes --slug <slug> --milestone <id>
-tomlctl plan emit gate-list --slug <slug> --milestone <id>
 ```
 
-The first prints each row with its newest attempt's `summary` and `not_run`, the commands that attempt records as not run. For each command in a `not_run`, decide whether the project requires it for that row's edits: the project file names it, or a narrower form of it, for a kind of file the row's `files` hold, such as a test subset to run after editing a documentation file. A command the gate list prints, under `commands` or `held`, is the gate's and needs nothing here, its task tier, the checks of each task's call left missing, not passed or stale, included; neither does a command no project rule names, nor one `.claude/gates.toml` declares, since the gate list's task tier carries it.
-
-A row whose worker made its check call has a `result.json` in `<runs>/checks/task-<n>/`, and its attempt's checks are that call's list. A command the project file requires for such a row's edits counts as not run when the attempt's `checks` hold no check with that command, though `not_run` cannot name it: the call never listed it. Read the row's checks from its attempt:
-
-```bash
-tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --where task=<n> --select task,checks
-```
-
-For each required one, read the line of the row's note that says why it was not run, or, for a command the call never listed, take that as the reason:
-
-- **A reason only a person can lift**, such as a live system or credentials the run may not use: list it in `needs_human` with the row and the command, and mint nothing.
-- **Any other reason**, such as a sibling's in-flight edit breaking the build or a check the worker skipped: mint one fix task in this milestone before the gate, by "New tasks" in [replan.md](replan.md). It holds the row's `files`, needs the row, and its `outcome` is that the command passes over that row's edits, fixing what it reports in those files. Its one `accept` entry is the command, `kind = "forward"`, with `run_by = "worker"` and `writes_build = true` when the command builds, which makes it the row's reproducer, or `writes_build = false` when it builds nothing. Its `reason` names the row, the command and the project file that requires it.
-
-A row whose newest attempt records the command as not run in an earlier round and as `pass` in a later one needs nothing: `not_run` reads only the newest attempt.
+**Trigger:** when a row it prints has a non-empty `not_run`, or the project file tells an agent to run a check after a kind of edit some row's `files` hold, read [drain-leftovers.md](drain-leftovers.md), section "Required checks left not run", which decides each such check and mints its fix task or `needs_human` entry.
 
 ### What the run's agents ran
 
@@ -164,33 +140,14 @@ Every other row is a breach, an unfiltered suite run and a milestone gate comman
 
 ## 4. Rows left in progress
 
-A row whose index entry is `done` but which reads anything else belongs to a worker that returned without writing its final status. Settle these first, before the reset below, which would otherwise treat one left `in-progress` as a `no-return`. List them, `<done-ids>` being the index's `done` ids comma-joined:
+A row the index calls `done` that reads otherwise, or a row left `in-progress` by a worker that never returned, must be settled before anything else resets it. List both, `<done-ids>` being the index's `done` ids comma-joined:
 
 ```bash
 tomlctl tasks list --slug <slug> --where-in id=<done-ids> --where-not status=done --select id,status,agent --lines
-```
-
-When the task's note opens `Status: done` and records no `fail` check, write the row yourself, where `<agent>` is `plan-worker-lite` or `plan-worker-deep` by the row's `executor`, and add one `reconcile` entry to the report naming the task:
-
-```bash
-tomlctl tasks update <n> --slug <slug> --status done --agent <agent>
-```
-
-Otherwise reset it to `pending` with the same `--agent`, so its edits stay the flow's own, and treat it as `no-return`.
-
-A worker whose `agent()` call returned nothing, or whose run was stopped, can leave its row `in-progress`, and `tasks ready` reads an `in-progress` row as stalled, so it never dispatches again. List the run's rows still there:
-
-```bash
 tomlctl tasks list --slug <slug> --where checkpoint=<id> --where status=in-progress --select id,files --lines
 ```
 
-Reset them, leaving their edits in place for the next worker's own-diff step:
-
-```bash
-tomlctl tasks update <N1,N2> --slug <slug> --status pending
-```
-
-The reset keeps each row's `agent`, so the next pre-flight still counts it as started and its partial edits as the flow's own. `status` is not a plan field, so this needs no `reason`.
+**Trigger:** when either prints a row, read [drain-leftovers.md](drain-leftovers.md), section "4. Rows left in progress", which writes a finished row `done` or resets the rest to `pending`, keeping their `agent` and their edits. When both print nothing, there is nothing to settle.
 
 ## 5. Store changes during the run
 
@@ -205,7 +162,13 @@ Report every such change in `needs_human`, with the row, the field and the old a
 
 ## 5a. Granted requests
 
-The requests a worker made during the run are applied here, after the lane check and step 5 have read the store as the run left it, and before any step-6 row, since a re-spec re-issues each spec list whole and would drop an amend written after it. Run [requests.md](requests.md), section "At the drain: Granted requests", in its order: the transcript audit of rulings a worker wrote itself first, then the open items ruled denied, then one audited update applying each task's grants, then `plan request applied`. Its rows carry a `reason` opening `granted scope <request-id>:` or `granted amend <request-id>:`, which no round count of this file matches.
+The requests a worker made during the run are applied here, after the lane check and step 5 have read the store as the run left it, and before any step-6 row, since a re-spec re-issues each spec list whole and would drop an amend written after it. First see whether the run left any request, applied or not, since a worker that marked its own request applied must still be caught:
+
+```bash
+tomlctl plan request list --slug <slug> --where run_id=<run_id> --select id,status,applied --lines
+```
+
+**Trigger:** read [requests.md](requests.md) only when this prints a request. Then run its section "At the drain: Granted requests", in its order: the transcript audit of rulings a worker wrote itself first, then the open items ruled denied, then one audited update applying each task's grants, then `plan request applied`. Its rows carry a `reason` opening `granted scope <request-id>:` or `granted amend <request-id>:`, which no round count of this file matches. When it prints nothing, there is nothing to apply: skip to the audit below.
 
 Then run the audit of step 3's "What the run's agents ran", which waits for this step. A request treated as denied leaves its row's `needs_files` and note to step 6, as any other failure.
 
@@ -225,34 +188,6 @@ When its `reason` opens `visual <id> round `, the rows just done are a visual fi
 
 When every row of the milestone is `done`, go to [gate.md](gate.md), step 7, by way of the reproduce check in [apply-rows.md](apply-rows.md), section "Reproduce check", when a row of the milestone fixes a finding; that check may mint fix tasks and come back here before the gate runs. When a row of the milestone settles a finding, go by way of [apply-rows.md](apply-rows.md), section "Settle drain", after that check and before the gate. When a row is `parked`, the milestone cannot gate: drain the rest of its disjoint work through relaunches, then go on from [finish.md](finish.md), step 8, the same way.
 
-## 7. Gate
-
-In [gate.md](gate.md): the gate's command list, the `verification` dispatch, the held commands and recording the run; a run that holds a `fail` goes on in [gate-fix.md](gate-fix.md), the fix rounds with the rerun at base.
-
-## 8. Tangential discoveries
-
-In [finish.md](finish.md).
-
-## 9. Handovers
-
-In [finish.md](finish.md).
-
-## 10. Commit
-
-In [finish.md](finish.md), with the flow-store commit.
-
-### Stamping on re-entry
-
-In [finish.md](finish.md).
-
-### Next
-
-In [finish.md](finish.md).
-
-## 11. The `needs_human` report
-
-In [finish.md](finish.md), which points at [report.md](report.md).
-
 ## Parked rows at the next invocation
 
-In [finish.md](finish.md).
+Read only when a milestone holds a `parked` row at re-entry or before its launch: [finish-reentry.md](finish-reentry.md), section "Parked rows at the next invocation".

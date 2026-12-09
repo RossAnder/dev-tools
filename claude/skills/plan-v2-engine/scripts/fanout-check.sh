@@ -49,8 +49,22 @@ for note in "${notes[@]}"; do
     specs+=(":(exclude)$note")
 done
 specs+=(":(exclude).claude/flows/$slug")
-if [ "${#excludes[@]}" -gt 0 ]; then
-    specs+=(":(exclude).claude/backlog.toml" ":(exclude).claude/backlog.toml.sha256")
+specs+=(":(exclude).claude/backlog.toml" ":(exclude).claude/backlog.toml.sha256")
+
+# Another slug's open plan run writes under its own flow directories. A v1 flow
+# has no plan.toml, so `plan stage` fails for it and it counts as no open run.
+other_open=()
+while IFS= read -r other; do
+    other=${other%$'\r'}
+    [ -n "$other" ] && [ "$other" != "$slug" ] || continue
+    [[ "$other" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || continue
+    open_runs=$(tomlctl plan stage --slug "$other" --get open_runs --lines 2> /dev/null) || continue
+    [ -n "$open_runs" ] || continue
+    other_open+=("$other")
+    specs+=(":(exclude)docs/flows/$other" ":(exclude).claude/flows/$other")
+done < <(tomlctl flow list --get slug --lines 2> /dev/null)
+if [ "${#other_open[@]}" -gt 0 ]; then
+    printf 'fanout-check: excluded open_runs of other slugs: %s\n' "${other_open[*]}" >&2
 fi
 
 mkdir -p "$scratch" || die "cannot create '$scratch'"

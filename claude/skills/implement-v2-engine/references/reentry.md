@@ -53,6 +53,15 @@ An open `visual:<id>` run closes the same way, with `--step visual:<id>`; then t
 
 An abandoned `implement:<id>` run has no index, so its rows stand in for one. Its workers wrote `done`, `failed` or `parked` on their own rows, and a row still `in-progress` is a `no-return`. Run the drain's lane check from [drain.md](drain.md), steps 3 and 5, before the reset below: it reads the run row the other session recorded, so it answers for an abandoned run as for a finished one.
 
+**A drain request.** A milestone the user paused, by [drain.md](drain.md), "The user asks to pause", leaves its request in `.implement-v2-runs/<slug>/drain.json`, and every worker of the next launch would read it and return `drain: true`. Once every run is settled, and before the next launch of any milestone, read it and clear it:
+
+```bash
+tomlctl plan drain --slug <slug>
+tomlctl plan drain --slug <slug> --clear
+```
+
+The first prints `{requested, requested_at, by}`; when `requested` is `true`, name the paused milestone's resumption in one informing line of the report. The rows the drained run held read `pending` and run at that launch like any other.
+
 **Stale `in-progress` rows.** With every run settled, the pre-flight resets each row still `in-progress` to `pending`, its edits left in place for the next worker's own-diff step. With a run still open this reset waits, because a live run's workers own those rows.
 
 **Unstamped milestones.** A milestone whose rows are all `done` with an empty `commit` is one whose invocation ended between the commit and the stamp, or before the gate passed; the schedule reports it `unstamped`, which empties the pick until the milestone is settled. Settle it before picking, by [finish.md](finish.md), subsection "Stamping on re-entry": stamp it from `HEAD` (a milestone holding an apply row also runs the findings reconcile), or otherwise send an apply milestone back through the reproduce check and the settle drain before its gate, and rerun the gate for a milestone with no apply row. A milestone whose plan store holds a gate acceptance for its last gate round, a `[[gate_accept]]` row of kind `accept`, is never gated again: the user accepted that round's failures, so it goes on as a gate that passed. A milestone with `ui_states` then runs its visual pass before the commit, by [visual.md](visual.md), unless the plan store holds a `[[visual_accept]]` row for its current round: the user accepted that round's failure, so the pass is skipped and the milestone goes to the commit. A failed visual round without an acceptance still reaches the report with no commit. A gate run here still counts the fix rounds already spent from the `gate <id> round ` reasons, so a milestone stopped after round 2 stops again, unless the plan store holds `[[gate_accept]]` rows of kind `extra-round` for the milestone, each raising its round cap by one.

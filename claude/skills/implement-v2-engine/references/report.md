@@ -60,7 +60,7 @@ For the record
 
 **Next.** `/implement-v2 <slug>` once the parked rows have an answer; the schedule's pick when there is one, and each deferred milestone with `/plan-v2 <slug> --elaborate <id>`; and when every milestone is committed, that the flow's status is still to be moved, which this engine does not do.
 
-**For the record.** Every recorded entry with `needs_person = false`, its ids moved to a trailing reference, save the allowed commands, which print as one line counting them, never one line each: a run not audited, a check a gate covered, each gate exception and visual round the user decided, every request ruling, and each worker escalation that became a replan input or backlog candidate.
+**For the record.** Every recorded entry with `needs_person = false`, its ids moved to a trailing reference, save the allowed commands, which print as one line counting them, never one line each: a run not audited, a check a gate covered, each gate exception and visual round the user decided, every request ruling, and each worker escalation that became a replan input or backlog candidate. In local mode, when the flow-store commit was skipped ([finish.md](finish.md), step 10), one line also says the flow's records stayed out of git and no flow-store commit was made; it is printed only, never staged as an entry.
 
 Word each printed line for the user. Name no store field, verb, kind or tier in it: a label of the record, such as `executor` or `covered_by`, becomes what it means.
 
@@ -68,9 +68,17 @@ Word each printed line for the user. Name no store field, verb, kind or tier in 
 
 Before the report is printed, record it in the flow's plan store, so the latest report always describes the latest invocation. When a milestone committed and [finish.md](finish.md), step 10's Next rule ended the invocation there, this ran before that step's flow-store commit and is not repeated here; otherwise it runs here, and stays uncommitted with the rest of the flow's stores.
 
-One call records it, and builds three kinds of line itself from data tomlctl already holds, so you never stage them by hand: `--include audit,handovers,ignored` adds an `audit` entry per command the run's transcripts show, a `handover` entry per undone handover, and a `reconcile` entry per path `plan emit commit-paths` reports `ignored`, for the work and the flow commit alike. When the project's `.claude/settings.json` holds `tomlctl.flowStoresTracked` as true, the project tracks its flow stores in git and `ignored` builds nothing, so the report carries no ignored-path reconcile lines; the close asks no tracking question and writes no key. Pass one `--transcripts <dir>` per directory path held in each `<runs>/transcripts-<run_id>.txt` file that run-milestone.md's launch step wrote for a run of this milestone, whether this invocation or an earlier session launched it, one file per Workflow run. With no file kept, pass none: the verb records `run <run_id> not audited: no transcript directory was kept` itself. A round whose directory was not kept while another's was gets that line staged by hand, naming its run.
+One call records it, and builds three kinds of line itself from data tomlctl already holds, so you never stage them by hand: `--include audit,handovers,ignored` adds an `audit` entry per command the run's transcripts show, a `handover` entry per undone handover, and a `reconcile` entry per path `plan emit commit-paths` reports `ignored`, for the work and the flow commit alike. What `ignored` builds follows the clone's tracking mode, which `tomlctl flow tracking` prints: `tracked` builds nothing, so the report carries no ignored-path reconcile lines; `local` builds none for a path under the flow directories the local exclude block names and keeps the rest, such as an ignored work file; unset keeps them all. The close asks no tracking question and writes no setting.
 
-Stage in `<scratch>/implement-<id>-report.toml` only the lines you judge, one row per line: `parked`, `failed`, `no-worker`, `withheld`, `gate`, `out-of-lane`, `store-change`, `request`, and each `reconcile` line that is not an ignored path. Stage an `audit` row only to override the verb's verdict, where [drain.md](drain.md), step 3's "What the run's agents ran" judges a command otherwise, such as a check a row's `detail` names or a narrower gate command naming only the milestone's test files: the row carries the built line's text with your verdict, and replaces the entry whose text matches once each drops its verdict.
+The audit reads the transcript directories the milestone's latest `implement:<id>` run recorded, which run-milestone.md's launch step passes to `plan run start` as `--transcript-dir`, so a report names no directory itself. With none recorded, the verb records `run <run_id> not audited: no transcript directory was kept` itself. Directories given to the call replace the recorded ones, so only when the milestone launched more than one run, a relaunch after a replan, pass every run's directories as `--transcripts`, one flag each, read from the runs that recorded them:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array run --where step=implement:<id> --select run_id,transcript_dirs --lines
+```
+
+A run that recorded none while another did gets its not-audited line staged by hand, naming its run.
+
+Stage in `<scratch>/implement-<id>-report.toml` only the lines you judge, one row per line: `parked`, `failed`, `no-worker`, `withheld`, `gate`, `out-of-lane`, `store-change`, `request`, and each `reconcile` line that is not an ignored path. Stage an `audit` row only to override the verb's verdict, where [drain.md](drain.md), step 3's "What the run's agents ran" judges a command otherwise, such as a check a row's `detail` names or a narrower gate command naming only the milestone's test files. Name the entry by its `ref`, the `<agent>:<hex>` each built audit entry carries in the call's `recorded` output, rather than by its command text: the row overrides every built entry carrying that ref, keeps the entry's text, and takes `allowed` when `needs_person` is `false`, `breach` otherwise. A `ref` no built entry carries refuses the whole batch, naming the line. When the first record shows a verdict to override, stage the row and record again: the second call replaces the first (below).
 
 ```toml
 [[record]]
@@ -81,7 +89,7 @@ path = "docs/flows/<slug>/notes/run/task-12.md"
 
 [[record]]
 kind = "audit"
-text = "a1b2c3: cargo test --manifest-path tomlctl/Cargo.toml --test tasks_corpus — allowed"
+ref = "agent-a1b2c3:3f9c0b12"
 needs_person = false
 ```
 
@@ -122,7 +130,7 @@ The `request` entries list every item the drain's Granted requests step settled 
 `text` is the stored line, without a leading `- `. `task` is the task the line names, left out when it names none. `path` is the run note or file the line names, repo-relative, left out when it names none; an out-of-lane line's path is the path itself. `needs_person = false` goes on a line that only informs: an `allowed` audit row, a run that was not audited, a check a gate covered (`did not run task <n> accept <i>: covered_by <command>`), a visual round the user accepted (`visual round <r> accepted: <states>; backlog <B-id>`, its `<states>` comma-separated and its waiver followed up by that backlog item), each gate exception the user decided, and every `request` line, since the drain has already acted on each ruling. The gate exceptions are a gate round accepted (`gate round <n> accepted: <commands>; backlog <B-id>`, its `<commands>` comma-separated, one line per `[[gate_accept]]` row of kind `accept`), one more round granted (`gate round <n>: one more round granted`, one line per row of kind `extra-round`), a base failure, one line per command of the round's latest run that is a base or partial base failure (`base failure: <command> <ids>, <fixed|backlogged|waived>`, by how the user settled it; a row of kind `base` is reported as `base failure: <command> <ids>, waived; backlog <B-id>`, and never as a gate accepted, since it waives only its ids and commits nothing by itself), and a visual inspector disagreement the user decided (`visual round <r>: inspector disagreement on <states>, decided by the user`). Every other line needs a person and leaves the key out. `--why` is the opener's first line, quoted as one argument:
 
 ```bash
-tomlctl plan run report --slug <slug> --milestone <id> --why <why> --include audit,handovers,ignored --transcripts <dir> --transcripts <dir> --ndjson <scratch>/implement-<id>-report.toml
+tomlctl plan run report --slug <slug> --milestone <id> --why <why> --include audit,handovers,ignored --ndjson <scratch>/implement-<id>-report.toml
 ```
 
 With no line to stage, leave out `--ndjson`; an invocation with nothing to report still records a report, with no entries or only the built ones. The milestone is the one the opener names. Print the audit, handover and ignored-path lines from the `recorded` entries the call returns, each reworded from its entry as "The printed shape" says: of the audit entries, each breach gets its own line under Needs you and the allowed ones one count under For the record. The store keeps every audit entry, allowed and breach alike; only the printed report folds the allowed ones.

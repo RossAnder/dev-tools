@@ -1,6 +1,6 @@
 ---
 name: v2-dialogue
-description: "The one rule every v2 orchestrator follows when it asks the user something or reports to them — picker or plain chat, the leave-it option, reasons taken from the picked label, previews, batching, never answering for the user, the worker relay, the platform limits, and the report shape with its opener, skeleton and per-kind mapping. Loaded by the v2 carriers' pre-flight; not for direct use."
+description: "The one rule every v2 orchestrator follows when it asks the user something or reports to them — picker or plain chat, the leave-it option, reasons taken from the picked label, problem first, batching, never answering for the user, the worker relay, the platform limits, and the report shape with its opener, skeleton and per-kind mapping. Loaded by the v2 carriers' pre-flight; not for direct use."
 ---
 
 # v2 dialogue
@@ -19,7 +19,7 @@ This is the one rule for every question you put to the user and every report you
 
    Ask one open question per call. Several closed questions may share a call, up to four. Put calls back to back, never spread across a step.
 2. **Reasons.** A reason is never a second ask. The picked option's label is the default reason, or, when rule 8 moves a reason too long for a label into the option's description, that description is. The selection's note, when the user writes one, overrides either. Write that text wherever a verb or payload needs a reason (`why`, `--waive-review-delta`, a reason file). This supersedes any engine text requiring "the user's own words". A fact that is not a reason, such as a citation, goes into the option's description so the label can carry it.
-3. **Preview.** Give options a `preview` whenever they differ in content: directions, a current value against a proposed one, a map, a fix, failing lines.
+3. **Problem first.** State the problem in plain terms before the options, in the chat text ahead of the question. Content that differs between options (directions, a current value against a proposed one, a map, a fix, failing lines) goes into each option's description, or into the chat text before the question. A handover's action is numbered concrete steps.
 4. **Batching.** Batch wording-only confirmations into one question. Recording a question before asking it stays the engine's own step.
 5. **Never answer for the user.** A dismissed question stays open, and so does an empty answer, a headless session or an answer auto-resolved on inactivity. Record nothing, and say in the close that it is pending.
 6. **Pending requests first.** Rule any pending worker request before you open a picker.
@@ -30,7 +30,7 @@ This is the one rule for every question you put to the user and every report you
    - Other's text passed on as the answer text.
 
    Ask a relayed question in chat instead when it has no options, more than four, an option over five words, or an option that would need typing. Quote its options there, and record the pick as the option's text.
-8. **Platform limits.** A header is at most 12 characters and a label 1 to 5 words, so a longer default reason goes in the description. A call holds at most four questions, each of 2 to 4 options.
+8. **Platform limits.** A header is at most 12 characters and a label 1 to 5 words, so a longer default reason goes in the description. A call holds at most four questions, each of 2 to 4 options. The client rejects option previews with an input validation error, so give an option none.
 
 ## Reports
 

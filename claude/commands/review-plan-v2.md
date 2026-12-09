@@ -143,7 +143,7 @@ With none, print `No verified findings to merge.` and go on to finish the run.
 **2. Ask both questions in one `AskUserQuestion` call**, shaped by the `v2-dialogue` rule:
 
 - **Q1 "Findings"** — multi-select over `Critical`, `Major`, `Minor` and `Cleanup`, each option's description giving its count of eligible findings; recommend `Critical` and `Major`.
-- **Q2 "Merge mode"** — single-select, each option with a `preview` of what it writes and where:
+- **Q2 "Merge mode"** — single-select, each option's description saying what it writes and where:
   - **Manual merge (Recommended)** — a judgement merge of every selected finding, anchored or not, written over the plan.
   - **Mechanical merge to review** — anchor-based and conflict-safe, written to a `.revised.md` sibling for a later Accept, Keep both or Discard.
   - **Leave them open** — merges nothing; the findings stay `open` in the store for a later run.

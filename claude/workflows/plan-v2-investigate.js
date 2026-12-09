@@ -15,7 +15,7 @@ export const meta = {
 // and null otherwise.
 const SCRIPT_VERSION = '2'
 const MAX_LENSES = 6
-const ESCALATION_CHARS = 300
+const ESCALATION_CHARS = 2000
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const LENS_ID = /^[a-z0-9][a-z0-9-]*$/
 

@@ -66,7 +66,7 @@ Return only:
 
 One entry per state your prompt names, in its order, each `note` the path you wrote.
 
-The object may also carry an optional top-level `escalate` string: one short text for the orchestrator about something outside the verdicts and the note, such as a capture that is blank or unreadable. Keep it to 300 characters; the Workflow cuts a longer one. Leave it out when you have nothing to raise.
+The object may also carry an optional top-level `escalate` string: one short text for the orchestrator about something outside the verdicts and the note, such as a capture that is blank or unreadable. Keep it short; the Workflow cuts past 2000 characters. Leave it out when you have nothing to raise.
 
 ## Read-only, always
 

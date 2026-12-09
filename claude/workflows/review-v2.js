@@ -23,7 +23,7 @@ const CELL_AGENTS = ['review-finder', 'review-finder-cf', 'review-sweeper', 'pla
 const CONTEXT_FREE_AGENT = 'review-finder-cf'
 const CHECKER_BATCH = 20
 const PANEL_SEATS = 3
-const ESCALATION_CHARS = 300
+const ESCALATION_CHARS = 2000
 
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }

@@ -125,9 +125,15 @@ Ask with `AskUserQuestion`, by the `v2-dialogue` skill's question rules, ending 
 
 ### 4. Commit the plan
 
-`plan approve` refuses while `git status` reports anything for `tasks.toml`, `plan.toml`, `brief.md` or `design/`, because the stamp names `HEAD` and that commit must hold the plan. Commit first.
+`plan approve` refuses while `git status` reports anything for `tasks.toml`, `plan.toml`, `brief.md` or `design/`, because the stamp names `HEAD` and that commit must hold the plan. Commit first, unless this clone keeps its flow stores local. Read the mode through the verb, never from a settings file:
 
-Before staging, check the shared files the second commit will carry. `.claude/active-flow.toml` is always one. `.claude/backlog.toml` is one only when some task has `closes`; this prints nothing when none does:
+```bash
+tomlctl flow tracking --get mode
+```
+
+When it prints `local`, this clone keeps its flow and tomlctl stores as ignored files, by the user's choice at Open: commit nothing in this step and go to step 5. `plan approve` does not count an ignored plan file there, and its stamp names the code base the plan was approved against. A plan file `git status` still lists as modified or untracked is a path the local exclude block does not cover; show it to the user and stop rather than commit it. Ask no tracking question here: it belongs to plan Open, which sets the mode.
+
+Otherwise, `tracked` or `unset`, commit the plan. Before staging, check the shared files the second commit will carry. `.claude/active-flow.toml` is always one. `.claude/backlog.toml` is one only when some task has `closes`; this prints nothing when none does:
 
 ```bash
 tomlctl tasks list --slug <slug> --where-has closes --select id --lines
@@ -147,13 +153,7 @@ List what the first commit holds:
 git status --porcelain --untracked-files=all -- docs/flows/<slug>/ .claude/flows/<slug>/
 ```
 
-Then read whether the project has recorded that it tracks its flow stores in git:
-
-```bash
-tomlctl json get .claude/settings.json tomlctl.flowStoresTracked
-```
-
-When it prints `true`, skip the ignored-path check below: the answer is on record, and nothing in the list is ignored. A `git add` that still refuses a path as ignored means the record is stale; show the refusal to the user and stop. When it prints `false`, or fails because the file or the key is absent, check that no path you are about to stage is ignored. Ask nothing here: the tracking question belongs to plan Open, which records the answer.
+When the mode read `tracked`, Open's ignored-path check already ran, so nothing in the list should be ignored; a `git add` that still refuses a path as ignored means an ignore rule changed since, so show the refusal to the user and stop. When it read `unset`, check that no path you are about to stage is ignored:
 
 ```bash
 git check-ignore <every path from the list>
@@ -198,7 +198,7 @@ Each precondition is a `kind=validation` refusal, and nothing is written until a
 | `` `--review ran` refused: plan records changed since the last finished review run `` on a first approval, naming the records and `--waive-review-delta <why>` | While the one re-check is unspent, re-check them by the Review delta section, then step 1 again; once it is spent, show the gate and approve with `--waive-review-delta` only when the user picks **Approve, waive the delta**, passing the reason that pick gave |
 | `` `--review ran` refused: `` with an applied `spec.accept` edit whose entry has no probe | Re-probe by `plan-flow.md` section 8; an entry the emit skips needs its `check` fixed through Prove first |
 | The flow's `status` is neither `draft` nor `in-progress` | An approved plan is refused without `--amend`, which is for a user-agreed change to intent (below). Any other status is not this engine's to change; stop and name it |
-| `git status` reports `tasks.toml`, `plan.toml`, `brief.md` or a `design/` file, ignored and untracked files included | Commit it as in step 4. An ignored design file cannot be staged without `-f`: ask the user whether it belongs in the plan, and move it out of `design/` when it does not |
+| `git status` reports `tasks.toml`, `plan.toml`, `brief.md` or a `design/` file, ignored and untracked files included, an ignored one not counting in a `local` clone | Commit it as in step 4. An ignored design file cannot be staged without `-f`: ask the user whether it belongs in the plan, and move it out of `design/` when it does not |
 
 A flow with no `plan.toml` is `kind=not_found`, naming `tomlctl plan open --slug <slug>`: check the slug's spelling with `flow list`.
 
@@ -222,7 +222,9 @@ tomlctl flow render-progress-log --slug <slug>
 
 ### 7. Commit what the stamp wrote
 
-The stamp's writes land after the commit it names, so they need a second commit: the approval row in `plan.toml`, `audit = true` in `tasks.toml`, `context.toml`'s new status, binding and `updated`, the registry entry, any promoted backlog items, and the record from step 6. Stage, by name:
+When step 4 read the mode `local`, skip this step: the stamp's writes are to ignored stores and stay in this clone uncommitted.
+
+Otherwise, the stamp's writes land after the commit it names, so they need a second commit: the approval row in `plan.toml`, `audit = true` in `tasks.toml`, `context.toml`'s new status, binding and `updated`, the registry entry, any promoted backlog items, and the record from step 6. Stage, by name:
 
 - every path `git status --porcelain --untracked-files=all -- .claude/flows/<slug>/` lists;
 - `.claude/active-flow.toml` and `.claude/active-flow.toml.sha256`;
@@ -232,6 +234,6 @@ Invoke the `commit-conventions` skill for the message and commit.
 
 ### 8. Report
 
-End with a close in the report shape of the `v2-dialogue` skill. The opener says the plan is approved, then what the user must do: "Nothing." or a numbered list, such as running `/implement-v2 <slug>`, or committing an ignore-file edit Open named. **Built** names the approved commit and the second commit; **Next** names `/implement-v2 <slug>` and the stage `plan stage` now reports; **For the record** lists any promoted backlog items and any that went stale before the plan closed them, ids as trailing references.
+End with a close in the report shape of the `v2-dialogue` skill. The opener says the plan is approved, then what the user must do: "Nothing." or a numbered list, such as running `/implement-v2 <slug>`, or committing an ignore-file edit Open named. **Built** names the approved commit and the second commit, or in a `local` clone the commit the stamp names, with a line that the plan's records stayed local and no flow file was committed; **Next** names `/implement-v2 <slug>` and the stage `plan stage` now reports; **For the record** lists any promoted backlog items and any that went stale before the plan closed them, ids as trailing references.
 
 Print the v1-carrier warning from step 3 only when this invocation did not print it, which happens when a session resumed past the gate: then verbatim as a quoted block with the slug filled in, never paraphrased or shortened.

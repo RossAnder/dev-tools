@@ -152,7 +152,7 @@ test('implement-v2-visual: twelve states with several long defects each return u
       defects: Array.from({ length: 3 }, () => ({ class: 'overlap', location: long, detail: long })),
       note: lineOf(prompt, 'note'),
     })),
-    escalate: long,
+    escalate: 'y'.repeat(300),
   }))
   const out = await rt.run(visualArgs({ slug: 'a-twenty-char-slug-x', states, controls }))
   assert.equal(out.states.length, 12)
@@ -173,14 +173,14 @@ test('implement-v2-visual: a blank escalate is dropped and a padded one trimmed'
 test('implement-v2-visual: an inspector escalation comes back capped and last, naming its note', async () => {
   const rt = runtime((prompt) => ({
     ...judging(['c0'])(prompt),
-    ...(lineOf(prompt, 'note').endsWith('-2.md') ? { escalate: `the capture is blank ${'z'.repeat(1000)}` } : {}),
+    ...(lineOf(prompt, 'note').endsWith('-2.md') ? { escalate: `the capture is blank ${'z'.repeat(3000)}` } : {}),
   }))
   const out = await rt.run(visualArgs({ states: ['s0', 's1', 's2', 's3', 's4'], controls: ['c0'] }))
   assert.equal(out.escalations.length, 1)
   const [e] = out.escalations
   assert.equal(e.note, 'docs/flows/demo/notes/run/visual-B-1-2.md')
   assert.ok(e.text.startsWith('the capture is blank '))
-  assert.ok(e.text.length <= 300 && e.text.endsWith(' [cut; see note]'), e.text)
+  assert.ok(e.text.length <= 2000 && e.text.endsWith(' [cut; see note]'), e.text)
   assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.ok(rt.logs.some((l) => l.startsWith('group 2 ') && l.includes('escalated: the capture is blank')))
   assert.deepEqual(out.errors, [])

@@ -1,53 +1,22 @@
 # Finish a milestone: tangential discoveries to the parked re-ask
 
-The drain's steps 8 to 11 and the parked re-ask: tangential discoveries, handovers, the two commits with stamping and the next milestone, the closing report, and the parked rows at the next invocation. It follows [gate.md](gate.md), or [drain.md](drain.md), step 6, and [replan.md](replan.md), "Relaunch or stop", when the milestone cannot gate.
+The drain's steps 8 to 11 and the parked re-ask: tangential discoveries, handovers, the two commits with stamping and the next milestone, the closing report, and the parked rows at the next invocation. Steps 8 and 9, stamping on re-entry and the parked re-ask are in [finish-reentry.md](finish-reentry.md), each read only when the trigger its stub below names fires. It follows [gate.md](gate.md), or [drain.md](drain.md), step 6, and [replan.md](replan.md), "Relaunch or stop", when the milestone cannot gate.
 
-`<slug>`, `<id>`, `<scratch>` and `<round>` mean what they mean in [run-milestone.md](run-milestone.md): the flow, the milestone, the session scratchpad, and the launch count of this milestone in the session. Payloads for `tomlctl` are `.toml` record files staged in `<scratch>` with the Write tool, a `[[record]]` table per row; no heredocs, no pipes out of `tomlctl`.
+`<slug>`, `<id>`, `<scratch>` and `<round>` mean what they mean in [run-milestone.md](run-milestone.md): the flow, the milestone, the session scratchpad, and the launch count of this milestone in the session; `<run_id>` is the run the drain's lane check printed. Payloads for `tomlctl` are `.toml` record files staged in `<scratch>` with the Write tool, a `[[record]]` table per row; no heredocs, no pipes out of `tomlctl`.
 
 ## 8. Tangential discoveries
 
-The candidates are the `tangential` entries of the attempts [drain.md](drain.md), step 3, recorded for this run, each `{kind, area, summary, why}`, and one `flaky-test` candidate for each command whose outcome is `flaky` in the list runner's compact result of each gate run this milestone recorded ([gate.md](gate.md), step 7), or in that run directory's `result.json` when the result is no longer in this conversation, which is not a note and so is never recorded as an attempt: its `area` is the path the failed test lives in when its id names one, else the command's crate or package, its `summary` names the command and its `failed_ids`, and its `why` says the test failed and then passed on a narrow rerun or a retry. A tangential entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input ([replan.md](replan.md)) and not a candidate. Each other one is a backlog candidate, and the `backlog-capture` skill owns what earns a row. Never mint blind: stage one JSON object per candidate (`summary`, `kind`, `area`) in `<scratch>/implement-<id>-<round>-tangential.ndjson` with the Write tool, then check them against the store in one read:
+Read the run's attempts for what they carry beyond the work:
 
 ```bash
-tomlctl backlog check --ndjson <scratch>/implement-<id>-<round>-tangential.ndjson --template '{line} {verdict} {summary}'
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --select task,tangential,sources --lines
 ```
 
-Mint only what the verdict allows: nothing on `duplicate` or `duplicate-id`, nothing on `likely-duplicate` until you have read the named row and found yours a different problem, and on `related` mint with `--related <the candidate id>`:
-
-```bash
-tomlctl backlog add --summary "<summary>" --kind <kind> --area <area> --context "<why it matters>" --origin implement-v2 --flow <slug> --auto-base-sha
-```
-
-The summary and context are an agent's words, so quote them into the command only when they hold no quote or `$`; otherwise stage the row as a JSON object and pass it with `--json '@<path>'`. A write to `.claude/backlog.toml` goes into the flow-store commit, not the milestone commit.
-
-**Sources outlive the flow.** A worker records each outside value it verified in its note's `[[sources]]`, which [drain.md](drain.md), step 3, stores on its attempt; read them with `tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --select task,sources --lines`. Promote each into `docs/references/<topic>.md` with the Write or Edit tool, `<topic>` being the outside service or library the claim is about, lowercased and hyphenated (`cloudflare-workers`, `strapi`, `docker-hub`), one file per topic, opened with a `# <topic>` title when new. Each value is one `##` heading, the claim, followed by its `url` or `query`, its `how_verified`, its `fetched_at` date, its `version` when set, and `from: <slug> task <n>`. Skip a source whose url (or query) and claim that file already holds. You are the only writer of `docs/references/`, which workers, investigators and elaboration read before they search; each file you wrote goes in the flow-store commit (step 10).
+**Trigger:** read [finish-reentry.md](finish-reentry.md), section "8. Tangential discoveries", when an attempt it prints holds a tangential entry or a source, when a gate run of this milestone recorded a command `flaky`, or when another step named a backlog candidate for here: an escalation, a visual note, a base failure, or a handover proposal that is follow-on work. That section checks each candidate against the backlog before minting, and promotes each source into `docs/references/`. A tangential entry reporting breakage this milestone's own work caused in a file no row holds is a replan input ([replan.md](replan.md)), not a candidate. With none of these, there is nothing to capture.
 
 ## 9. Handovers
 
-A worker proposes a handover in its note and its index entry's `handover`: a step after landing that only a person can perform, with how to tell it is done. Only you write one. Read the proposal in the note and decide whether it is real: a step an agent could perform is not a handover, so it becomes a fix task in this milestone ([replan.md](replan.md), "New tasks") or, when it is follow-on work, a backlog candidate (step 8). Stage each real one in `<scratch>/implement-<id>-<round>-handover.toml`:
-
-```toml
-[[record]]
-reason = "restart"
-action = "Restart the Claude Code session."
-when = "After the milestone commit"
-done_when = "`tomlctl --version` in the new session prints the new version"
-source_task = 7
-```
-
-```bash
-tomlctl plan handover set --slug <slug> --new --ndjson <scratch>/implement-<id>-<round>-handover.toml
-```
-
-`--new` refuses a row carrying an `id`, so a new handover never overwrites one already recorded; to change a recorded handover, stage a row naming its `id` and call without `--new`.
-
-`reason` is one of `restart`, `permissions`, `attended`, `observe`, `credentials` and `external`, whose meanings are in [plan.md](../../tomlctl/references/plan.md), section "`plan handover set`"; a proposal none of them fits is not human-only. `action`, `when` and `done_when` must each stand without the plan beside them, and `source_task` is the proposing task. `plan check` reports an undone handover missing any of them as an error, which the next invocation's pre-flight stops on.
-
-A third-party console label, CLI flag or other platform fact you write into `action` or `done_when`, from the worker's proposal or your own, follows the outside-facts rule of [SKILL.md](../SKILL.md), section "Your role".
-
-A handover proposed in the note but empty in the index, or the other way round, is still a proposal: the note is the fuller account.
-
-**The look is not a handover** where the milestone's captures can settle it. On a milestone with `ui_states`, a proposal asking the user to review the look of a state, or to reproduce a visual defect, is work the visual pass does: write no handover for it. A state it names that the pass captures is judged there, by [visual.md](visual.md); one the pass does not capture is a look entry or a `ui_states` gap for the replan ([replan.md](replan.md)), not a person's step.
+**Trigger:** read [finish-reentry.md](finish-reentry.md), section "9. Handovers", when an index entry's `handover` is not `''` or an attempt records a handover proposal. Only you write a handover, and only for a step no agent can perform; that section judges each proposal and records the real ones. With no proposal, there is nothing to write.
 
 ## 10. Commit
 
@@ -61,17 +30,20 @@ tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work
 
 - `untracked_by_folder`: untracked paths that reached the list only through a folder entry, such as a stray `.env` or a scratch file. Look at each: one that is the work's own output is staged with the rest; any other stays out of the commit, its line removed from the path file below, and the report says so with one `reconcile` line per path, `needs_person` left out.
 - `unmatched`: row files that match no changed path and no ignore rule. Nothing to stage: the row named a file it left unchanged, or one an earlier commit already holds.
-- `ignored`: `{path, rule}` for each row file the repository's ignore rules hide. Stage none of them and never `git add -f`: the ignore rules are the repository's. The report's record call builds one `reconcile` line per path itself ([report.md](report.md)), unless `tomlctl.flowStoresTracked` is true, so the user can add an exception or accept that the file stays local.
+- `ignored`: `{path, rule}` for each row file the repository's ignore rules hide. Stage none of them and never `git add -f`: the ignore rules are the repository's. The report's record call builds one `reconcile` line per path itself ([report.md](report.md)), as the clone's tracking mode allows, so the user can add an exception or accept that the file stays local.
+- `stage` and `paths`: what `git add` takes and what the commit takes as its pathspec. They differ on a rename staged in an earlier session, which reads as a staged deletion of the old path that `git add` refuses and the commit needs, and on a file added and deleted again within the milestone, which `git add` must drop from the index and the commit cannot name.
+- `gone`: paths on neither disk nor `HEAD`, such as a file made and deleted again in the milestone. Nothing to commit.
 
-Then write the list to a path file, one unquoted path per line, and stage exactly those paths and commit with the same file as pathspec, so nothing else already in the index rides along and a folder's thousand files never meet the command-line limit:
+Then write the two lists to path files, one unquoted path per line, stage exactly the stage list and commit with the paths list as pathspec, so nothing else already in the index rides along and a folder's thousand files never meet the command-line limit:
 
 ```bash
+tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get stage > <scratch>/implement-<id>-work-stage.txt
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths > <scratch>/implement-<id>-work-paths.txt
-git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-work-paths.txt
+git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-work-stage.txt
 git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-work-paths.txt
 ```
 
-Remove an `untracked_by_folder` path you leave out from that file with the Edit tool before the `git add`. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
+Remove an `untracked_by_folder` path you leave out from both files with the Edit tool before the `git add`. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the stage list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
 
 **The message** comes from the `commit-conventions` skill, applied to the staged tree. Draft it there; never write one directly. Its body is drafted from what the milestone's attempts record, never from the staged diff and memory alone. Read it once before drafting:
 
@@ -98,7 +70,13 @@ tomlctl backlog reconcile --flow <slug> --apply
 
 When the milestone holds an apply row, reconcile its findings here too, by [apply-rows.md](apply-rows.md), section "Reconcile".
 
-**The flow-store commit.** The stores, the run's notes, the gate logs, the backlog and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too. When the Next rule below ends the invocation at this milestone, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then list its paths in a second call, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
+**The flow-store commit.** The stores, the run's notes, the gate logs, the backlog and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too. When the Next rule below ends the invocation at this milestone, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then read the flow list once, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
+
+```bash
+tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow
+```
+
+**Local mode.** When it prints `"mode": "local"`, this clone keeps its flow stores out of git (`tomlctl flow tracking` reads `local`): there is no flow-store commit. Skip the rest of this step, including the reference files of step 8, which stay uncommitted for the user, and say in the report's For the record that the flow's records stayed local and no flow-store commit was made ([report.md](report.md)). The stamp written above still names the milestone commit, which is in git. Otherwise list its paths and commit them:
 
 ```bash
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow --get paths > <scratch>/implement-<id>-flow-paths.txt
@@ -106,15 +84,15 @@ git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-fl
 git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
 ```
 
-The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, and each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The same call without `--get` prints `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, unless `tomlctl.flowStoresTracked` is true, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
+The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, and each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The call without `--get` above printed `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, unless `tomlctl flow tracking` reads `tracked`, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
 
 ### Stamping on re-entry
 
-A milestone whose rows are all `done` with an empty `commit` is one whose run ended between the commit and the stamp, or before the gate. When `HEAD` is a milestone commit holding the rows' files, so that `tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths` prints nothing and `git -c core.quotePath=false show --name-only --format= HEAD` lists them, stamp `HEAD`'s sha as above, then, when the milestone holds an apply row, run [apply-rows.md](apply-rows.md) **Reconcile** before the flow-store commit, and make the flow-store commit. A milestone whose plan store holds a `[[gate_accept]]` row of kind `accept` for its last gate round, read as the visual acceptance is read (`tomlctl items list .claude/flows/<slug>/plan.toml --array gate_accept --where milestone=<id> --where kind=accept --select round --lines`, against the highest round its `[[gate_round]]` rows hold), is never gated again: it goes on as a gate that passed, to the visual pass or the commit. Otherwise a milestone holding no apply row runs the gate again from [gate.md](gate.md), step 7, and one holding an apply row goes back through [drain.md](drain.md), step 6, "When every row is done", first: the **Reproduce check** when a row fixes a finding, then the **Settle drain** when a row settles one, then the gate. Running the settle drain again is safe: it skips a finding an earlier pass recorded. On a milestone with `ui_states`, a gate that passes here runs the visual pass again before the commit, by [visual.md](visual.md), its round counted from the `visual <id> round ` reasons already minted; when the user accepted that round, its step 2 finds the `[[visual_accept]]` row, captures nothing and goes straight to the commit.
+**Trigger:** read [finish-reentry.md](finish-reentry.md), section "Stamping on re-entry", when a later invocation finds a milestone whose rows are all `done` with an empty `commit`: its run ended between the commit and the stamp, or before the gate. That section stamps it from `HEAD` when `HEAD` holds its work, and otherwise sends it back through the gate.
 
 ### Remove the base tree
 
-Once the flow-store commit of the flow's last milestone has landed, `plan emit schedule` reporting every milestone `done` or `empty`, remove the repository's one base tree that the base reruns of [gate-fix.md](gate-fix.md) kept between milestones:
+Once the flow-store commit of the flow's last milestone has landed, or its milestone commit in local mode, `plan emit schedule` reporting every milestone `done` or `empty`, remove the repository's one base tree that the base reruns of [gate-fix.md](gate-fix.md) kept between milestones:
 
 ```bash
 tomlctl gate base remove
@@ -132,29 +110,4 @@ The report, with how it is recorded in the plan store, is in [report.md](report.
 
 ## Parked rows at the next invocation
 
-The skill's Re-entry runs this before run-milestone step 3, for each milestone the schedule reports `parked` before the pick, as well as for the milestone about to run, and for each parked row of it:
-
-```bash
-tomlctl tasks list --slug <slug> --where checkpoint=<id> --where status=parked --select id,title --lines
-```
-
-A row parked on a question its worker posted is settled from the question, not the note: one left with an open question on the `plan` ledger is asked that question's own prompt and options, and one whose question is already answered is reset without asking, both by [questions.md](questions.md), section "At the drain", whose bound decision is the record of the answer in place of the constraint below.
-
-Read each other row's note: its `Status:` line, its evidence and the decision it says would unblock it. Ask the user through `AskUserQuestion` by the `v2-dialogue` skill, one question per row and at most four per call, with options drawn from the note: unblock it as the note proposes (recommended, its decision in the description), drop the task, or leave it parked, the question ending "or pick Other and tell me" for another way to unblock it. The answer is the picked option's label, or its description where that carries the decision, unless the user's note on the selection overrides it; when Other is picked, its text is the answer.
-
-The answer must reach the store as a plan field, because moving `status` back to `pending` writes no `[[changes]]` row and so records no answer. Record it in `spec.constraints`, where the next worker reads it in its view, in the same row that unparks the task, with the answer as the `reason`:
-
-```toml
-[[record]]
-id = 12
-status = "pending"
-reason = "user: keep the v1 field name; the rename belongs to a later plan"
-[record.spec]
-constraints = ["<each constraint the spec already holds>", "Keep the v1 field name `parked_at`"]
-```
-
-```bash
-tomlctl tasks update --slug <slug> --ndjson <scratch>/implement-<id>-unpark.toml
-```
-
-An answer that changes more than a constraint, such as the task's outcome or its files, moves those fields in the same row. A task the user drops goes with `tomlctl tasks remove <n> --slug <slug> --force --reason '<the answer>'`, which re-points its dependents at its own needs; any edit it left in its files is the user's to keep or discard, and the next pre-flight names those files until someone does. A row left parked stays parked; the milestone runs its disjoint work and cannot gate.
+**Trigger:** read [finish-reentry.md](finish-reentry.md), section "Parked rows at the next invocation", when the skill's Re-entry finds a milestone the schedule reports `parked` before the pick, or the milestone about to run holds a `parked` row. That section settles a row parked on a question from the question, asks the user about each other one, and records the answer on the row it unparks. A milestone with no parked row reads none of it.

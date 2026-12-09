@@ -166,6 +166,40 @@ add --json '@<file>'` for one row and `backlog add-many --ndjson <file>` for sev
 file keeps any `$`, quote or backtick in the text inert; interpolating that text into a quoted
 argument instead hands whoever wrote the file a shell. See [Idioms](#idioms).
 
+## Where it lands
+
+**A harness defect goes to the dev-tools backlog.** A defect, gap or papercut in `tomlctl`, in a
+v2 engine skill, carrier, agent or saved Workflow, or in this skill itself, belongs to the
+dev-tools repository, where that code lives, even when you met it while working in another repo.
+A capture in the other repo's backlog is never seen by anyone who can fix it, and is lost outright
+when that repo keeps its stores local. Run the `backlog check` and the `backlog add` from the
+dev-tools checkout, in one Bash call each (`cd <dev-tools root> && tomlctl backlog check ...`),
+since tomlctl resolves the store from the repository it runs in:
+
+- `--area` is the dev-tools path that holds the defect, such as `tomlctl/src/gate` or
+  `claude/skills/implement-v2-engine`, never a path of the other repo;
+- `--evidence` points only into dev-tools' tracked source; what the other repo showed, such as a
+  command and its output, goes into `--context` in words;
+- `--flow` is left out, since the flow in force belongs to the other repo, and `--origin` is the
+  command as usual;
+- `--context` describes the other repo by its stack, such as "a .NET repo with MTP tests", never by
+  its name or path, because the dev-tools backlog is public.
+
+The dev-tools checkout is the repository this skill's files are linked from. When no checkout is
+reachable from this machine, mint nothing in the other repo: give the user the summary, kind, area
+and context to file there themselves. A defect in the other repo's own configuration, such as a
+wrong command in its `.claude/gates.toml`, stays in that repo's backlog.
+
+**The first capture in a clone asks the tracking question.** Whether a clone keeps its flow and
+tomlctl stores, the backlog among them, in git is chosen once per clone. Before the first
+`backlog add` in a session, read the mode with `tomlctl flow tracking --get mode`. When it prints
+`unset`, ask the tracking question and act on the pick by the Flow tracking part of the
+`plan-v2-engine` skill's `references/open-and-challenge.md`, section 1: the question, `--set`,
+and on `local` the still-tracked check with its one untrack commit. `tracked` or `local` asks
+nothing. A session that cannot ask, such as an unattended sweep, mints without asking and leaves
+the mode unset. A capture routed to the dev-tools backlog reads dev-tools' mode, not the other
+repo's.
+
 ## Minting
 
 The field that earns the item its keep is `--context`: how to work around the issue, or what

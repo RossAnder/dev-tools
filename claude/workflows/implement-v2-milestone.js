@@ -16,18 +16,21 @@ export const meta = {
 // free slot is filled, in args order, with a task whose `needs` and `after` ids
 // all returned `done`, whose files no running task holds, and which a full
 // compile cap does not hold back. A task marked `builds` runs its own building
-// check, so it starts only once the pool is empty and nothing starts beside it;
-// while one is ready and waiting, no other task starts, so it is never starved.
+// check, so at most `max_build_parallel` (default 2) of those run at once; the
+// build lock serialises their builds, and the cap bounds the wait on it.
 // A task behind a non-`done` return is reported `blocked` and never dispatched. Nothing is
 // retried; the engine's drain decides what runs again. `error` is a thrown
 // error or a bad return, and null otherwise. A worker agent type the runtime
 // cannot find fails every launch alike, so the first such throw stops new starts:
 // the tasks in flight drain, the rest are reported `blocked`, and `errors` gets
-// one line for it. `escalations` sits last so a cut result loses those texts first.
-const SCRIPT_VERSION = '7'
+// one line for it. The first return carrying `drain: true` stops new starts the
+// same way: the tasks in flight finish, the rest are reported `held`, and the
+// index gains `drained: true`. `escalations` sits last so a cut result loses those texts first.
+const SCRIPT_VERSION = '8'
 const MAX_PARALLEL = 8
+const DEFAULT_BUILD_PARALLEL = 2
 const MAX_NEEDS_FILES = 16
-const ESCALATION_CHARS = 300
+const ESCALATION_CHARS = 2000
 const MISSING_AGENT = /agent type\b.*\bnot found/i
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
@@ -53,6 +56,7 @@ const RETURN_SCHEMA = {
     handover: { type: 'string' },
     needs_files: { type: 'array', items: { type: 'string' } },
     escalate: { type: 'string' },
+    drain: { type: 'boolean' },
   },
   required: ['task', 'status', 'note', 'files_touched', 'deviations', 'handover'],
   additionalProperties: false,
@@ -61,9 +65,15 @@ const RETURN_SCHEMA = {
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
+// Set by the first return carrying `drain: true`; once set, nothing new starts.
+let drained = false
 
 const a = args || {}
-const index = (tasks) => ({ slug: a.slug || null, milestone: a.milestone || null, tasks, errors, script_version: SCRIPT_VERSION, escalations })
+const index = (tasks) => ({
+  slug: a.slug || null, milestone: a.milestone || null, tasks, errors, script_version: SCRIPT_VERSION,
+  ...(drained ? { drained: true } : {}),
+  escalations,
+})
 
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
@@ -100,6 +110,10 @@ const argProblems = () => {
   const compileCap = a.max_compile_parallel
   if (compileCap !== undefined && (!Number.isInteger(compileCap) || compileCap < 1 || compileCap > MAX_PARALLEL)) {
     problems.push(`max_compile_parallel ${JSON.stringify(compileCap)} must be an integer from 1 to ${MAX_PARALLEL} when present`)
+  }
+  const buildCap = a.max_build_parallel
+  if (buildCap !== undefined && (!Number.isInteger(buildCap) || buildCap < 1 || buildCap > MAX_PARALLEL)) {
+    problems.push(`max_build_parallel ${JSON.stringify(buildCap)} must be an integer from 1 to ${MAX_PARALLEL} when present`)
   }
   if (!Array.isArray(a.tasks) || !a.tasks.length) {
     problems.push('tasks must be a non-empty array')
@@ -190,7 +204,7 @@ Fetch your task with the first command, run as given; run the second only when y
 - \`tomlctl plan view --slug ${a.slug} --for worker --task ${t.id}\`
 - \`tomlctl tasks show ${t.id} --slug ${a.slug} --with spec\`
 
-Carry out this one task as your procedure says, write your note at that path, and return only \`{task, status, note, files_touched, deviations, handover}\`, adding \`needs_files\` when you fail because the task needs files outside its own.`
+Carry out this one task as your procedure says, write your note at that path, and return only \`{task, status, note, files_touched, deviations, handover}\`, adding \`needs_files\` when you fail because the task needs files outside its own, and \`drain: true\` when your last act finds a drain request.`
 
 // `note` is compared by suffix because a worker may report the path it resolved.
 const namesNote = (returned, expected) => {
@@ -234,6 +248,10 @@ const toEntry = (t, ret) => {
   if (!ret) {
     fail(`task ${t.id}: worker returned nothing; its row may still read in-progress`)
     return entry(t.id, 'no-return', {})
+  }
+  if (ret.drain === true && !drained) {
+    drained = true
+    log(`task ${t.id} returned drain: true; no further task starts, the tasks in flight finish`)
   }
   if (typeof ret.escalate === 'string' && ret.escalate.trim()) {
     const text = ret.escalate.trim()
@@ -306,15 +324,15 @@ const COMPILE_CAP = a.max_compile_parallel === undefined ? a.max_parallel : a.ma
 const compiles = (t) => t.files.some((f) => /(\.rs|(^|\/)cargo\.toml)$/.test(fileKey(f)))
 const compilingInFlight = () => [...inFlight.values()].filter((r) => compiles(r.t)).length
 
+const BUILD_CAP = a.max_build_parallel === undefined ? DEFAULT_BUILD_PARALLEL : a.max_build_parallel
 const builds = (t) => t.builds === true
-const buildingInFlight = () => [...inFlight.values()].some((r) => builds(r.t))
+const buildingInFlight = () => [...inFlight.values()].filter((r) => builds(r.t)).length
 
 const isDone = (id) => results.has(id) && results.get(id).status === 'done'
-const buildWaiting = () => pending.some((t) => builds(t) && gates(t).every(isDone))
 const canStart = (t) => gates(t).every(isDone)
   && !t.files.some((f) => held.some((h) => overlaps(ownerKey(f), h)))
   && (!compiles(t) || compilingInFlight() < COMPILE_CAP)
-  && (builds(t) ? inFlight.size === 0 : !buildingInFlight() && !buildWaiting())
+  && (!builds(t) || buildingInFlight() < BUILD_CAP)
 
 const start = (t) => {
   t.files.forEach((f) => held.push(ownerKey(f)))
@@ -339,6 +357,14 @@ while (pending.length || inFlight.size) {
       pending.forEach((t) => {
         log(`task ${t.id}: not started, the worker agent type is not loaded`)
         results.set(t.id, entry(t.id, 'blocked', {}))
+      })
+      break
+    }
+  } else if (drained) {
+    if (!inFlight.size) {
+      pending.forEach((t) => {
+        log(`task ${t.id}: held, a drain was requested before it started`)
+        results.set(t.id, entry(t.id, 'held', {}))
       })
       break
     }
