@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-03
+last_updated = 2026-12-09
 
 [[inputs]]
 id = "I1"
@@ -108,3 +108,36 @@ flow = "v2-run-loop"
 items = ["23"]
 answers = "I6"
 picked = ["Recapture first, one full gate at the end (Recommended): cheapest; a test broken by a visual fix shows only at the end, and gate.md plus the next-step printout need a follow-up edit"]
+
+[[inputs]]
+id = "I8"
+kind = "question"
+author = "implement-v2"
+status = "handled"
+created = 2026-12-09T21:07:52Z
+ledger = "plan"
+flow = "v2-soak-fixes"
+items = ["41"]
+prompt = "Task 41 (milestone pool: replace the exclusive build slot with a build cap of 2) has a spec conflict. The plan's decision D10 and the task's outcome say independent build tasks should run in parallel up to the cap, citing three fix tasks that ran one after another. But the task's detail says rows owning a reproducer must keep running alone, and only 'plain' build rows move to the cap. In the code, the launch args mark a task `builds` only when it owns a reproducer (tomlctl/src/plan/emit.rs, launch args: a worker-run accept check that writes the build), so every build task the pool sees IS a reproducer row, and there are no plain ones. Choice: (A) Reproducers share the cap: fix tasks run two at a time; a sibling's half-finished edit can make a reproducer's confirm-it-fails run read noise, which the worker then treats as inconclusive rather than as 'does not reproduce'. Faster fix rounds, slightly weaker confirm step. (B) Reproducers stay exclusive: keep today's one-at-a-time behaviour; the cap then governs nothing the engine emits today, the parallelism outcome is not met and the accept check that the exclusive slot is gone must be rewritten by a replan. (C) Park the task for a replan that changes tomlctl's launch args to carry a separate flag (outside this milestone)."
+choice = "single"
+options = [
+    "A: reproducers share the cap",
+    "B: reproducers stay exclusive",
+    "C: park for a replan",
+]
+handled = 2026-12-09T21:09:21Z
+handled_by = "user"
+handled_note = "answered by I9"
+answered_by = "I9"
+
+[[inputs]]
+id = "I9"
+kind = "answer"
+author = "user"
+status = "new"
+created = 2026-12-09T21:09:21Z
+ledger = "plan"
+flow = "v2-soak-fixes"
+items = ["41"]
+answers = "I8"
+picked = ["A: reproducers share the cap"]

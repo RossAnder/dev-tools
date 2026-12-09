@@ -16486,7 +16486,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16496,6 +16496,11 @@ context = """gate-fix.md counts rounds with `--where-prefix "reason=gate <id> ro
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-4cf79310"
@@ -16506,7 +16511,7 @@ tags = [
     "implement-v2",
     "plan-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16516,6 +16521,17 @@ context = "Seen 2026-12-09: mid-run, the user added an optimisation milestone P 
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks add-before-to-plan-milestone-add, add-follow-up-milestones-and-insertion-to-elaboration)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = [
+    "add-before-to-plan-milestone-add",
+    "add-follow-up-milestones-and-insertion-to-elaboration",
+]
+resolved_commits = [
+    "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4",
+    "203dd839dc390dc2a61a530d2596078419034226",
+]
 
 [[backlog]]
 id = "B-6d0196ce"
@@ -16526,7 +16542,7 @@ tags = [
     "implement-v2",
     "plan-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16536,6 +16552,11 @@ context = "Seen 2026-12-09: a milestone's whole-archive gate could not pass with
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-88ad5205"
@@ -17028,7 +17049,7 @@ tags = [
     "plan-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17038,6 +17059,11 @@ context = "Seen 2026-12-07 in a bun monorepo: the proposed gates.toml had none o
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks make-the-planner-propose-a-complete-gates-config)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["make-the-planner-propose-a-complete-gates-config"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-c991b08d"
@@ -17074,7 +17100,7 @@ tags = [
     "implement-v2",
     "performance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17084,6 +17110,11 @@ context = "Seen 2026-12-09: three independent fix tasks ran one after another (a
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks stop-starting-tasks-on-a-workers-drain-return-and-replace-the-build-slot-with-a-cap)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["stop-starting-tasks-on-a-workers-drain-return-and-replace-the-build-slot-with-a-cap"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-8c0943ea"
@@ -17272,7 +17303,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17283,6 +17314,11 @@ base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 related = ["B-59bb2e72"]
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks rewrite-the-gate-step-for-resume-progress-and-a-stop-to-fix)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["rewrite-the-gate-step-for-resume-progress-and-a-stop-to-fix"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-d521acf3"
@@ -17293,7 +17329,7 @@ tags = [
     "plan-v2",
     "implement-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17307,6 +17343,11 @@ related = [
 ]
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks add-follow-up-milestones-and-insertion-to-elaboration)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["add-follow-up-milestones-and-insertion-to-elaboration"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-bea4fb12"
@@ -17314,7 +17355,7 @@ kind = "annoyance"
 summary = "two plan-v2 sessions running at once trip each other's fan-out write check, each asking the user to accept the other's writes"
 area = "claude/skills/plan-v2-engine"
 tags = ["plan-v2"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17324,6 +17365,11 @@ context = "Seen 2026-12-07 in a bun monorepo: five questions across two sessions
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks let-two-plan-sessions-run-at-once-without-asking-about-each-others-notes)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["let-two-plan-sessions-run-at-once-without-asking-about-each-others-notes"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-ff59b075"
@@ -17334,7 +17380,7 @@ tags = [
     "v2",
     "dialogue",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17344,6 +17390,11 @@ context = "Since 2026-12-08 the client answers a question with option previews w
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-16258b81"
@@ -17354,7 +17405,7 @@ tags = [
     "v2",
     "dialogue",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17364,6 +17415,11 @@ context = "Seen 2026-12-08..09: one design decision took five question rounds ov
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-961f5026"
@@ -17493,7 +17549,7 @@ kind = "annoyance"
 summary = "review-v2.js cuts escalation text at 300 characters, so the orchestrator digs the full text out of the Workflow output file"
 area = "claude/workflows/review-v2.js"
 tags = ["review-v2"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17503,6 +17559,11 @@ context = "Seen 2026-12-07: ESCALATION_CHARS = 300. Fix: raise the cap or have t
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks stop-cutting-escalation-text-at-300-characters)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["stop-cutting-escalation-text-at-300-characters"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-60a34c2c"
@@ -17582,7 +17643,7 @@ tags = [
     "v2",
     "context",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17592,6 +17653,11 @@ context = "Seen 2026-12-08..09: one plan session read 142K characters of referen
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks move-the-engines-conditional-sections-behind-triggers)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["move-the-engines-conditional-sections-behind-triggers"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-d0fbb6b0"
@@ -17599,7 +17665,7 @@ kind = "direction"
 summary = "harness defects found in a consumer repo land in that repo's backlog rather than dev-tools'"
 area = "claude/skills/backlog-capture"
 tags = ["backlog"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17609,6 +17675,11 @@ context = "Seen 2026-12-09: two runner and base-tree defects were filed in a con
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks ask-the-tracking-choice-through-the-verb-and-approve-in-local-mode)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["ask-the-tracking-choice-through-the-verb-and-approve-in-local-mode"]
+resolved_commits = ["203dd839dc390dc2a61a530d2596078419034226"]
 
 [[backlog]]
 id = "B-06c197e6"
@@ -17914,3 +17985,51 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "Two copies of the exclude-pattern matcher can drift; a pub(crate) helper in flow::tracking would serve both. Found by v2-soak-fixes task 33, which did not hold that file."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-378ae54f"
+kind = "debt"
+summary = "plan-engine.md's step table still reads the gate rule as 'the latest run is a narrow run that passed' without naming the closing-run rule, though next.rs applies gate_passed"
+area = "claude/skills/tomlctl/references/plan-engine.md"
+tags = []
+status = "open"
+created = 2026-12-09T21:22:36Z
+last_seen = 2026-12-09T21:22:36Z
+seen_count = 1
+dedup_id = "378ae54fc4a56e6c"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "An orchestrator reading only plan-engine.md could expect a closing full run that plan next no longer asks for. Found by v2-soak-fixes task 38."
+base_sha = "507cc9f97cabc3d731cf524c781df7df343be88b"
+
+[[backlog]]
+id = "B-681d3dda"
+kind = "debt"
+summary = "plan run report --include audit reads transcript_dirs only from the milestone's latest implement run, so earlier relaunch rounds of the same milestone are not audited unless the orchestrator passes every run's directories by hand"
+area = "tomlctl/src/plan/run_report.rs"
+tags = []
+status = "open"
+created = 2026-12-09T21:22:36Z
+last_seen = 2026-12-09T21:22:36Z
+seen_count = 1
+dedup_id = "681d3dda77c4a1a8"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "A relaunch after a replan or a gate fix round is common; reading the union of every implement:<id> run's transcript_dirs would remove the remaining hand step in report.md. Found by v2-soak-fixes task 39."
+base_sha = "507cc9f97cabc3d731cf524c781df7df343be88b"
+
+[[backlog]]
+id = "B-cf1fd493"
+kind = "debt"
+summary = "apply-rows.md, visual.md and questions.md still cite drain.md steps 7 to 10 and drain.md's parked-rows section, which now live in gate.md, finish.md and finish-reentry.md"
+area = "claude/skills/implement-v2-engine/references"
+tags = []
+status = "open"
+created = 2026-12-09T21:22:36Z
+last_seen = 2026-12-09T21:22:36Z
+seen_count = 1
+dedup_id = "cf1fd493a1dc22af"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "The pointers resolve through drain.md's opening paragraph and stub, but cost an extra hop; repoint them at the new files. Found by v2-soak-fixes task 48."
+base_sha = "507cc9f97cabc3d731cf524c781df7df343be88b"

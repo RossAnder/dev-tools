@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 4
-D = 17
+D = 18
 H = 2
 Q = 12
 
@@ -387,6 +387,28 @@ check = ""
 surfaced = false
 vetoed = false
 
+[[decision]]
+id = "D18"
+decision = "Reproducer rows share the milestone pool's build cap: every task marked `builds` runs under the cap of 2, with no exclusive build slot left; a reproducer's confirm-it-fails run spoiled by a sibling's in-flight edit is read as inconclusive, not as 'does not reproduce'"
+why = "the user answered question I8 while task 41 ran"
+provenance = "user-stated"
+door = "two-way"
+binds = ["41"]
+evidence = "inputs I8: Task 41 has a spec conflict: D10 and the outcome put build tasks on a shared cap while the detail kept reproducer rows exclusive, and the launch args mark `builds` only on reproducer rows; answered by I9"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "B: reproducers stay exclusive"
+because = "the user picked A: reproducers share the cap"
+
+[[decision.rejected]]
+option = "C: park for a replan"
+because = "the user picked A: reproducers share the cap"
+
 [[contract]]
 id = "C1"
 kind = "interface"
@@ -672,6 +694,59 @@ milestones = "912b90d68c8f8552"
 rest = "a0a4c7462d2f5efa"
 rows = "4674fa4622c43309"
 specs = "343a104ce02b965c"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "239d8523f542f9ab86981af8407d26f0b3e50215222a4d44b70e3a758035070e"
+run_id = "wf_0e3fd7b2-939"
+started = 2026-12-09T21:04:42Z
+finished = 2026-12-09T21:18:01Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+]
+digest_at = 2026-12-09T21:03:56Z
+
+[run.store_digest]
+changes = "5a694b577c7c1cff"
+milestones = "912b90d68c8f8552"
+rest = "a0a4c7462d2f5efa"
+rows = "4e9bdcc10e230f80"
+specs = "343a104ce02b965c"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "be8cffd44e594ad0c84f74f17f0c5428ec1c2c8f3759950b28bade5ac7456a89"
+run_id = "wf_85abaafb-2c4"
+started = 2026-12-09T21:20:22Z
+finished = 2026-12-09T21:21:21Z
+skip_reason = ""
+outcome = "ok"
+tasks = [59]
+digest_at = 2026-12-09T21:20:10Z
+
+[run.store_digest]
+changes = "b9ba05f50f50ac65"
+milestones = "912b90d68c8f8552"
+rest = "a0a4c7462d2f5efa"
+rows = "94c679b095711f62"
+specs = "29f527ecd7f170f4"
 
 [[handover]]
 id = "H1"
@@ -3756,6 +3831,499 @@ result = "pass"
 
 [[attempt.checks]]
 command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/gate_no_files_form/)'"
+result = "pass"
+
+[[attempt]]
+task = 36
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "option previews removed from the v2 dialogue rule and every engine instruction; problem-first rule added"
+block = "present"
+files_touched = [
+    "claude/skills/v2-dialogue/SKILL.md",
+    "claude/skills/plan-v2-engine/references/ui-layout.md",
+    "claude/skills/review-v2-engine/references/triage-and-close.md",
+    "claude/skills/review-v2-engine/references/compose.md",
+    "claude/commands/review-plan-v2.md",
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "claude/skills/implement-v2-engine/references/apply-rows.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -qi 'give options a .preview' claude/skills/v2-dialogue/SKILL.md && ! grep -qiE 'a .preview' claude/skills/plan-v2-engine/references/ui-layout.md claude/skills/review-v2-engine/references/triage-and-close.md claude/commands/review-plan-v2.md claude/skills/implement-v2-engine/references/visual.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qiE 'reject[a-z]* (option )?previews|previews? (are|is) rejected' claude/skills/v2-dialogue/SKILL.md"
+result = "pass"
+
+[[attempt]]
+task = 37
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "gate.md now covers resuming a stopped or timed-out run, watching progress.json, and a written stop-to-fix procedure"
+block = "present"
+files_touched = ["claude/skills/implement-v2-engine/references/gate.md"]
+tangential = []
+
+[[attempt.deviations]]
+what = "The overrun watch is a bash loop over `tomlctl json get --raw` reads of progress.json, run as a Monitor, printing one line the first time each command overruns"
+why = "No jq; tomlctl json get reads a dotted path from a JSON file (probed: `current.overrun` exits 1 when `current` is null, so the loop checks `current` first). Alternatives: poll from the orchestrator turn by turn (costs turns, misses overruns between turns), or read the whole file each poll (more output). The loop is the cheapest watch that fires once per command"
+means = ""
+
+[[attempt.deviations]]
+what = "Stop to fix names `TaskStop` with the launch's `taskId` for stopping the runner"
+why = "That is how reentry.md and the plan-v2 references already stop a live background run; the action said only 'stop the background runner task'"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q -- '--resume' claude/skills/implement-v2-engine/references/gate.md && grep -q 'progress.json' claude/skills/implement-v2-engine/references/gate.md && grep -qi 'stop to fix' claude/skills/implement-v2-engine/references/gate.md"
+result = "pass"
+
+[[attempt]]
+task = 38
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = 'gate-fix.md now follows the installed closing-run, base-attribution and round-count rules and gains "Re-scope at the gate"'
+block = "present"
+files_touched = ["claude/skills/implement-v2-engine/references/gate-fix.md"]
+
+[[attempt.deviations]]
+what = "The round count reads every gate_round row of the milestone whose outcome is not pass (--where-not outcome=pass), and skips a run whose only failures are routed base failures; rounds opened = highest such round + 1"
+why = "plan.toml's gate_round rows carry outcome pass/fail (next.rs treats any non-pass as failed); a run left red only by routed base failures opens no fix round, so counting it would spend a round the old prefix count never spent"
+means = ""
+
+[[attempt.deviations]]
+what = "Re-scope step 2 shows --defer in the example and says a milestone added this way holds no rows, so the closing report names /plan-v2 --elaborate for it; it also carries the moved gate's --gate-rerun and --gate-lock"
+why = "plan milestone add creates no task rows; a deferred milestone is how the plan gets rows for it before it runs. --before is described as the alternative placement"
+means = ""
+
+[[attempt.deviations]]
+what = "The re-scoped milestone's full run is recorded as round n+1 and counts against the cap"
+why = "plan run gate records the --after-round full list in round n+1 (plan-run.md, Narrow runs), and the gate-record count reads the failed run of round n as opening round n+1; this keeps the count structural, per D11"
+means = ""
+
+[[attempt.tangential]]
+kind = "question"
+area = "tomlctl/src/plan/next.rs"
+summary = "plan-engine.md's step table still reads the gate rule as 'the latest run is a narrow run that passed' without naming the closing-run rule, though next.rs applies gate_passed (!stands)"
+why = "an orchestrator reading only plan-engine.md could expect a closing full run that plan next no longer asks for"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -q 'where-prefix "reason=gate' claude/skills/implement-v2-engine/references/gate-fix.md && grep -qi 're-scope at the gate' claude/skills/implement-v2-engine/references/gate-fix.md"""
+result = "pass"
+
+[[attempt]]
+task = 39
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "the commit step stages the stage list, local mode skips the flow-store commit, run start records the transcript directory and the report overrides audits by ref"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/report.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+]
+
+[[attempt.deviations]]
+what = "The kept transcript-path file is now written `<runs>/transcripts-<run_id>.txt` in run-milestone.md instead of `<runs>/transcripts-<runId>.txt`"
+why = "The accept check forbids the literal `transcripts-<runId>` in run-milestone.md while the action says to keep the file that drain.md step 3 and requests.md read; both of those already name it `transcripts-<run_id>.txt`, so the placeholder was aligned with them and the file itself is unchanged"
+means = "keeping the launch step's <runs>/transcripts-<runId>.txt"
+
+[[attempt.deviations]]
+what = "report.md keeps one narrow use of --transcripts: when a milestone launched more than one implement run, pass every run's recorded directories, read with `items list --array run --select run_id,transcript_dirs`"
+why = "plan run report reads only the latest unskipped implement run's transcript_dirs (run_report.rs latest_run), and given directories replace the recorded ones, so a relaunch round would otherwise go unaudited; the old per-file loop over the kept .txt files is gone"
+means = "drop report.md's --transcripts loop"
+
+[[attempt.deviations]]
+what = "The local-mode note in the close is a printed For the record line, not a stored report entry"
+why = "report entries have fixed kinds glimpse reads and none fits an informational mode line; printing it keeps the stored kinds unchanged"
+means = "say so in the close"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/run_report.rs"
+summary = "plan run report --include audit reads transcript_dirs only from the milestone's latest implement run, so earlier relaunch rounds of the same milestone are not audited unless the orchestrator passes every run's directories by hand"
+why = "a relaunch after a replan is common; reading the union of every implement:<id> run's transcript_dirs would remove the remaining hand step in report.md"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'get stage' claude/skills/implement-v2-engine/references/finish.md && grep -q 'transcript-dir' claude/skills/implement-v2-engine/references/run-milestone.md && ! grep -q 'transcripts-<runId>' claude/skills/implement-v2-engine/references/run-milestone.md && ! grep -q -- '--transcripts <dir>' claude/skills/implement-v2-engine/references/report.md"
+result = "pass"
+
+[[attempt]]
+task = 40
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "the drain and re-entry steps name `plan drain`, and the engine names the progress feed"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/reentry.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A drained milestone runs drain steps 1 to 5a and step 6's replan as usual, but relaunches nothing and runs no gate, going straight to finish.md step 8's report"
+why = "The action says relaunch nothing and report the held rows; skipping the gate too keeps a paused milestone from committing in the session the user paused. The same shape the drain already uses for a missing worker agent type"
+means = "detail (no means given)"
+
+[[attempt.deviations]]
+what = "The drain request is written with --by user; a same-session resume clears it with --clear and relaunches from run-milestone step 3"
+why = "The verb defaults --by to orchestrator, but the pause comes from the user; the same-session resume case is not named in the action but would otherwise leave every relaunched worker returning drain: true"
+means = "detail (no means given)"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'plan drain' claude/skills/implement-v2-engine/references/drain.md && grep -q 'plan drain' claude/skills/implement-v2-engine/references/reentry.md"
+result = "pass"
+
+[[attempt]]
+task = 41
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "the pool stops on a drain return and counts build tasks against a cap of 2; workers read the drain file last"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-v2-milestone.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+
+[[attempt.deviations]]
+what = "Reproducer rows share the build cap with every other builds row; none keeps an exclusive start"
+why = "The detail asked that reproducer rows keep running alone and only plain writes_build rows move to the cap, but plan emit launch-args sets builds only for a row owning a worker-run accept check that writes the build (tomlctl/src/plan/emit.rs, the builds field of the launch-args task), so every builds row is a reproducer row and the detail conflicted with D10 and the outcome. Asked the user as question I8; the answer picked 'A: reproducers share the cap'."
+means = "detail: reproducer rows keep their exclusive start"
+
+[[attempt.deviations]]
+what = "scripts/shared-blocks.toml left unchanged"
+why = "Both worker bodies already sit under the plan-worker-procedure block and the edits kept the block byte-identical; verify-shared-blocks.sh reports parity OK, so the manifest needed no entry"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-v2-engine/references"
+summary = "replan.md (New tasks), gate-fix.md and run-milestone.md still say the pool runs builds rows one at a time, and the launch-args description does not name max_build_parallel"
+why = "The engine text now disagrees with the milestone Workflow, which counts builds rows against a cap of 2 (max_build_parallel); those files were held by sibling tasks"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'builds(t) ? inFlight.size === 0' claude/workflows/implement-v2-milestone.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'drained' claude/workflows/implement-v2-milestone.js && grep -q 'drained' claude/workflows/tests/harness.test.mjs && grep -q 'drain.json' claude/agents/plan-worker-lite.md && grep -q 'drain.json' claude/agents/plan-worker-deep.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt]]
+task = 42
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "ESCALATION_CHARS raised to 2000 in all six scripts, tests and agent text updated"
+block = "present"
+files_touched = [
+    "claude/workflows/review-v2.js",
+    "claude/workflows/plan-v2-investigate.js",
+    "claude/workflows/plan-v2-prove.js",
+    "claude/workflows/plan-v2-review.js",
+    "claude/workflows/implement-v2-visual.js",
+    "claude/workflows/implement-v2-milestone.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/ui-inspector.md",
+    "claude/agents/plan-review-lead.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'ESCALATION_CHARS = 300' claude/workflows/*.js"
+result = "pass"
+
+[[attempt]]
+task = 43
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "Open, approve, flow-less review and first backlog capture now read and set the clone's tracking mode through `tomlctl flow tracking`; local mode approves with no flow commits; harness defects route to the dev-tools backlog."
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/references/open-and-challenge.md",
+    "claude/skills/plan-v2-engine/references/approve.md",
+    "claude/skills/review-v2-engine/SKILL.md",
+    "claude/skills/backlog-capture/SKILL.md",
+]
+
+[[attempt.deviations]]
+what = "The tracking question and its still-tracked/untrack procedure are written once, in open-and-challenge.md section 1, and the review SKILL and backlog-capture point at that section rather than restating it"
+why = "one procedure for one per-clone question keeps the three entry points from drifting; the cross-skill pointer follows the existing form open-and-challenge uses for research-methods' supply-chain-intel.md"
+means = ""
+
+[[attempt.deviations]]
+what = "In a tracked clone, Open now always runs the git check-ignore check (it used to skip it when the settings record read true), and offers a third option, keep them local, when a path is ignored"
+why = "the old skip rested on the settings key that this task replaces; the check is one cheap command and still catches an ignore rule that plan approve would refuse after authoring"
+means = ""
+
+[[attempt.deviations]]
+what = "A no-pick on the tracking question sets nothing and Open proceeds as for tracked; an unattended backlog capture mints without asking and leaves the mode unset"
+why = "the spec does not say what an unanswered question does; leaving the mode unset is easy to unwind and makes the next entry point ask again"
+means = ""
+
+[[attempt.deviations]]
+what = "Before --untrack, the procedure requires an empty index (git diff --cached --name-only) so the one untrack commit holds only the removals"
+why = "git commit takes everything staged, and the soak's hand-untrack swept in other edits risk; a pathspec commit cannot be used because --only re-reads the working copies the removal keeps"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/review-v2-engine/references"
+summary = "agent-waves.md, compose.md and plan-flow.md still say escalations are cut to 300 characters while SKILL.md now says 2000"
+why = "an orchestrator reading the references meets a cut length that disagrees with the skill body and the Workflow scripts"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'flow tracking' claude/skills/plan-v2-engine/references/open-and-challenge.md && grep -q 'flow tracking' claude/skills/plan-v2-engine/references/approve.md && grep -q 'dev-tools' claude/skills/backlog-capture/SKILL.md"
+result = "pass"
+
+[[attempt]]
+task = 44
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "/plan-v2 --add-milestone is a written procedure in elaborate.md, with --before insertion and the three record shapes the soak tripped on"
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/references/elaborate.md",
+    "claude/skills/plan-v2-engine/SKILL.md",
+    "claude/commands/plan-v2.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The follow-up milestone is always added with --defer, and --before is added on top when it must run earlier, rather than --before instead of --defer"
+why = "tomlctl/src/tasks/milestones.rs own_state reads a non-deferred milestone with no rows as `empty`, and elaborate.md section 1 refuses any state but `deferred`; tomlctl/src/plan/milestone.rs add accepts --before and --defer together. Without --defer the new milestone could not be elaborated"
+means = "action: --before <id> when it must run earlier, --defer otherwise"
+
+[[attempt.deviations]]
+what = "A milestone the schedule reads `started` or `unstamped` is excluded as a --before target, and the position is asked through AskUserQuestion after the goal is given in plain chat"
+why = "plan milestone add refuses only a target whose rows are all done and committed; a milestone a running /implement-v2 already picked would gain an `after` entry it never waits on. The position is a pick among known alternatives, so v2-dialogue routes it to AskUserQuestion; the goal is open, so plain chat as the detail says"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "fail"
+
+[[attempt.checks]]
+command = "grep -qi 'follow-up milestone' claude/skills/plan-v2-engine/references/elaborate.md && grep -q -- '--before' claude/skills/plan-v2-engine/references/elaborate.md"
+result = "pass"
+
+[[attempt]]
+task = 45
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "fanout-check.sh excludes other slugs' open-run flow directories and the backlog store, and cold-read.md says 2000"
+block = "present"
+files_touched = [
+    "claude/skills/plan-v2-engine/scripts/fanout-check.sh",
+    "claude/skills/plan-v2-engine/references/cold-read.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'open_runs' claude/skills/plan-v2-engine/scripts/fanout-check.sh"
+result = "pass"
+
+[[attempt]]
+task = 46
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "gates.toml proposal now covers every key; preview instructions removed"
+block = "present"
+files_touched = ["claude/skills/plan-v2-engine/references/write-and-prove.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'runners' claude/skills/plan-v2-engine/references/write-and-prove.md && grep -q 'rerun_max_s' claude/skills/plan-v2-engine/references/write-and-prove.md"
+result = "pass"
+
+[[attempt]]
+task = 47
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "review engine now uses --flow-bounds and review escalation record --index; escalation cut says 2000"
+block = "present"
+files_touched = [
+    "claude/skills/review-v2-engine/SKILL.md",
+    "claude/skills/review-v2-engine/references/agent-waves.md",
+    "claude/skills/review-v2-engine/references/compose.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -rq 'flow-bounds' claude/skills/review-v2-engine && grep -rq 'escalation record .*--index' claude/skills/review-v2-engine"
+result = "pass"
+
+[[attempt]]
+task = 48
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "conditional sections of drain.md, finish.md and plan-flow.md moved behind triggers; requests.md read gated on a request for the run"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/drain-leftovers.md",
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/finish-reentry.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/review-v2-engine/references/plan-flow.md",
+    "claude/skills/review-v2-engine/references/plan-flow-after.md",
+    "claude/skills/plan-v2-engine/SKILL.md",
+]
+
+[[attempt.deviations]]
+what = "drain.md keeps a short stub for 'The attempts' that still runs `plan run notes` and names the keys it prints; only the key table, the problem-to-report rule, the entries read and the checks mapping moved"
+why = "Recording the attempts runs on every drain, so the command cannot sit behind a trigger; only its interpretation is conditional"
+means = "move drain.md's attempts section into drain-leftovers.md"
+
+[[attempt.deviations]]
+what = "Each drain and finish stub keeps the cheap read that decides its trigger (the done-attempts checks list, commit-notes, the two in-progress lists, an attempts tangential/sources list), so the trigger is a command's output rather than a judgement"
+why = "A trigger has to be decidable without reading the moved section"
+means = "each read only when its trigger fires"
+
+[[attempt.deviations]]
+what = "drain.md's 'Parked rows at the next invocation' stub is kept, pointing straight at finish-reentry.md; only the step 7 to 11 stubs were deleted, and the file's opening paragraph now maps steps 7 to 11 to gate.md and finish.md"
+why = "questions.md and run-milestone.md cite that drain.md section by name, and apply-rows.md, visual.md and questions.md still cite drain.md steps 8 to 10, which the opening paragraph now resolves"
+means = "delete drain.md's step 7-11 stubs"
+
+[[attempt.deviations]]
+what = "The requests.md gate lists every request of the run, applied or not (`plan request list --where run_id=<run_id>`), not only unapplied ones"
+why = "A worker that wrote `plan request applied` itself must still be caught by requests.md's ruling audit, and its request reads applied"
+means = "gate requests.md on plan request list showing a request for the run"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-v2-engine/references"
+summary = "apply-rows.md, visual.md and questions.md still cite drain.md steps 7 to 10 and drain.md's parked-rows section, which now live in gate.md, finish.md and finish-reentry.md"
+why = "The pointers resolve through drain.md's opening paragraph and stub, but cost an extra hop; repointing them needs files this task did not hold"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "test -f claude/skills/implement-v2-engine/references/finish-reentry.md && test -f claude/skills/implement-v2-engine/references/drain-leftovers.md && test $(wc -c < claude/skills/implement-v2-engine/references/drain.md) -lt 27000"
+result = "pass"
+
+[[attempt]]
+task = 49
+run_id = "wf_0e3fd7b2-939"
+milestone = "C"
+status = "done"
+summary = "carriers now require the milestone B capabilities; CLAUDE.md records them"
+block = "present"
+files_touched = [
+    "claude/commands/implement-v2.md",
+    "claude/commands/apply-v2.md",
+    "claude/commands/plan-v2.md",
+    "claude/skills/review-v2-engine/SKILL.md",
+    "CLAUDE.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'plan_drain' claude/commands/implement-v2.md && grep -q 'flow_tracking' claude/commands/plan-v2.md"
+result = "pass"
+
+[[attempt]]
+task = 59
+run_id = "wf_85abaafb-2c4"
+milestone = "C"
+status = "done"
+summary = "gate-fix.md and run-milestone.md describe the shared build cap"
+block = "present"
+files_touched = [
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -qi 'one at a time' claude/skills/implement-v2-engine/references/gate-fix.md && grep -q 'max_build_parallel' claude/skills/implement-v2-engine/references/gate-fix.md && grep -q 'max_build_parallel' claude/skills/implement-v2-engine/references/run-milestone.md"
 result = "pass"
 
 [[gate_round]]
@@ -8949,6 +9517,163 @@ failed_ids = []
 log = ""
 source = "accept:50:0"
 
+[[gate_round]]
+milestone = "C"
+round = 0
+seq = 1
+at = 2026-12-09T21:22:21Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -qi 'give options a .preview' claude/skills/v2-dialogue/SKILL.md && ! grep -qiE 'a .preview' claude/skills/plan-v2-engine/references/ui-layout.md claude/skills/review-v2-engine/references/triage-and-close.md claude/commands/review-plan-v2.md claude/skills/implement-v2-engine/references/visual.md"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -qiE 'reject[a-z]* (option )?previews|previews? (are|is) rejected' claude/skills/v2-dialogue/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """! grep -q 'where-prefix "reason=gate' claude/skills/implement-v2-engine/references/gate-fix.md && grep -qi 're-scope at the gate' claude/skills/implement-v2-engine/references/gate-fix.md"""
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'get stage' claude/skills/implement-v2-engine/references/finish.md && grep -q 'transcript-dir' claude/skills/implement-v2-engine/references/run-milestone.md && ! grep -q 'transcripts-<runId>' claude/skills/implement-v2-engine/references/run-milestone.md && ! grep -q -- '--transcripts <dir>' claude/skills/implement-v2-engine/references/report.md"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'plan drain' claude/skills/implement-v2-engine/references/drain.md && grep -q 'plan drain' claude/skills/implement-v2-engine/references/reentry.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -q 'builds(t) ? inFlight.size === 0' claude/workflows/implement-v2-milestone.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'drained' claude/workflows/implement-v2-milestone.js && grep -q 'drained' claude/workflows/tests/harness.test.mjs && grep -q 'drain.json' claude/agents/plan-worker-lite.md && grep -q 'drain.json' claude/agents/plan-worker-deep.md"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'flow tracking' claude/skills/plan-v2-engine/references/open-and-challenge.md && grep -q 'flow tracking' claude/skills/plan-v2-engine/references/approve.md && grep -q 'dev-tools' claude/skills/backlog-capture/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -qi 'follow-up milestone' claude/skills/plan-v2-engine/references/elaborate.md && grep -q -- '--before' claude/skills/plan-v2-engine/references/elaborate.md"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -rq 'flow-bounds' claude/skills/review-v2-engine && grep -rq 'escalation record .*--index' claude/skills/review-v2-engine"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "test -f claude/skills/implement-v2-engine/references/finish-reentry.md && test -f claude/skills/implement-v2-engine/references/drain-leftovers.md && test $(wc -c < claude/skills/implement-v2-engine/references/drain.md) -lt 27000"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 22
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/harness.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-09T13:31:35Z
 milestone = "A"
@@ -8965,6 +9690,193 @@ needs_person = true
 kind = "audit"
 task = 0
 text = "run implement:A not audited: no transcript directory was kept"
+path = ""
+needs_person = true
+
+[[report]]
+at = 2026-12-09T21:24:07Z
+milestone = "C"
+why = "milestones B and C committed; every milestone of the flow is done"
+
+[[report.entries]]
+kind = "reconcile"
+task = 34
+text = "task 34 escalated: review-v2-engine SKILL.md and references/compose.md still described the manual bounds procedure and the NDJSON glue; milestone C's task 47 already pointed them at review run start --flow-bounds and review escalation record --index"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 37
+text = "task 37 escalated: gate-fix.md's round count had to follow gate.md's gate_round count (D11); task 38 landed that change in the same run"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 40
+text = "task 40 escalated: drain.md names the index's drained: true and held status from task 41; the milestone Workflow uses those exact names"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 41
+text = "task 41 escalated: gate-fix.md and run-milestone.md still said build rows run one at a time and did not name max_build_parallel; fix task 59 corrected both before the gate"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 44
+text = "task 44 escalated: its cli::dispatch::tests check failed on workflow_scripts_logic_passes_under_node while task 41 was mid-edit of the Workflow harness; the same subset passed in tasks 42 and 49 after the last harness edit and in the milestone gate, so the row was kept done rather than set failed"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 17
+text = "task 17 Q5 p1 granted: the heartbeat reuses tracking.rs's pattern list, made pub(crate)"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 17
+text = "task 17 Q5 p2 granted: plan/gate/run_dir.rs's struct literal gains the new field"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 20
+text = "task 20 Q6 p1 granted: mod report is private, so run_list reaches the failed cases' report time only through a re-export in runner/mod.rs"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 20
+text = "task 20 Q6 p2 granted: the task's rerun_budget tests live in gate_run_list.rs"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 20
+text = "task 20 Q6 p3 granted: gate.md documents the rerun_max_s and rerun timing keys"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 25
+text = "task 25 Q7 p1 granted: gate-list's --narrow output is printed only in emit.rs, which must surface the dropped gates"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 25
+text = "task 25 Q7 p2 granted: the narrow_owned and narrow_build tests live in plan_emit.rs"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 25
+text = "task 25 Q7 p3 granted: the setup-failure test belongs with gate run-list's integration tests"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 27
+text = "task 27 Q8 p1 granted: glimpse reads the milestone standing from the snapshot, so gate_passed goes through snapshot.rs"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 27
+text = "task 27 Q8 p2 granted: mod gate is private to plan, so the snapshot reaches gate_passed through a re-export in plan/mod.rs"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 29
+text = "task 29 Q9 p1 granted: gate-list loads the plan store only in emit.rs, where entries are sized before the run dir is written"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 29
+text = "task 29 Q9 p2 granted: tasks/add.rs must take the new accept key expected_s"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 29
+text = "task 29 Q9 p3 granted: the accept echo in tasks/show.rs must carry expected_s"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 29
+text = "task 29 Q9 p4 granted: a test-only Accept literal in tasks/update.rs needs the new field to compile"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 29
+text = "task 29 Q9 p5 granted: a test-only Accept literal in plan/store.rs needs the new field to compile"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 30
+text = "task 30 Q10 p1 granted: the new warning fires on an existing clean-report test's fixture in plan_check.rs"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 32
+text = "task 32 Q11 p1 granted: the run dir's header is built from the milestone, round and scope only gate-list in emit.rs holds"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 33
+text = "task 33 Q12 p1 granted: gates-config.md documents where the gates config is read from, which the task changes for an ignored file"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a79793a1e2fc76750: cd C:/Users/rossa/dev/dev-tools && tomlctl plan task-check --slug v2-soak-fixes --task 41 --list; bash scripts/verify-shared-blocks.sh 2>&1 | tail -3 — breach"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 35
+text = 'H1 from task 35 (attended): Close every running tomlctl.exe, then run `cargo install --path tomlctl` from the dev-tools root (if it still fails with os error 5, rename ~/.cargo/bin/tomlctl.exe to tomlctl.old.exe and run it again). — when: Before the next /implement-v2 session, or whenever no tomlctl process is running.; done when: `tomlctl capabilities --require plan_progress,review_flow_bounds` prints {"ok":true}.'
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 27
+text = "H2 from task 27 (attended): Close every running glimpse.exe, then run `cargo install --path glimpse` from the dev-tools root. — when: With tomlctl's install, whenever no glimpse process is running.; done when: A fresh glimpse shows whether each milestone's gate passed."
 path = ""
 needs_person = true
 

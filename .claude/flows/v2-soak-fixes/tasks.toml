@@ -1889,6 +1889,28 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "describe-the-shared-build-cap-in-gate-fixmd-and-run-milestonemd"
+outcome = "gate-fix.md and run-milestone.md describe the milestone pool as claude/workflows/implement-v2-milestone.js now runs it: a task marked builds, which plan emit launch-args sets on a row owning a worker-run building check such as a fix row's reproducer, counts against max_build_parallel (default 2) alongside max_parallel and max_compile_parallel, with no exclusive build slot"
+constraints = [
+    "Read the cap's name, default and meaning from claude/workflows/implement-v2-milestone.js's header comment and its BUILD_CAP code, not from memory",
+    "Change only the sentences about build rows and the pool's caps; leave every other step as it stands",
+    "Touch no file outside this task's files",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Neither file says build rows run one at a time, and both name the build cap"
+check = "! grep -qi 'one at a time' claude/skills/implement-v2-engine/references/gate-fix.md && grep -q 'max_build_parallel' claude/skills/implement-v2-engine/references/gate-fix.md && grep -q 'max_build_parallel' claude/skills/implement-v2-engine/references/run-milestone.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -2257,6 +2279,15 @@ old = ""
 new = "Keep the probe test's plan check clean beside the new no-files-form warning"
 actor = "orchestrator"
 reason = "gate B round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean: plan check now reports plan/gate-no-files-form for the fixture's gate `true` in milestones A and B, where the test expects no findings; passes at base"
+
+[[changes]]
+at = 2026-12-09T21:19:40Z
+ref = "describe-the-shared-build-cap-in-gate-fixmd-and-run-milestonemd"
+field = "*"
+old = ""
+new = "Describe the shared build cap in gate-fix.md and run-milestone.md"
+actor = "orchestrator"
+reason = "escalation from task 41: after task 41 replaced the exclusive build slot with the max_build_parallel cap (D18), gate-fix.md's 'Mint the milestone's own failures' still says the pool runs writes_build reproducer rows one at a time, and run-milestone.md's pool description names only max_parallel and max_compile_parallel"
 
 [[items]]
 id = 1
@@ -3301,7 +3332,7 @@ id = 36
 ref = "drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first"
 title = "Drop option previews from the dialogue rule and state the problem first"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3321,15 +3352,15 @@ deps_note = ""
 action = "Remove rule 3's preview instruction and every instruction elsewhere to give an AskUserQuestion option a preview; put content that differs between options into the option description or into the chat text before the question; record under Platform limits that the client rejects option previews; add a rule that a question states the problem in plain terms before its options and a handover's action is numbered concrete steps."
 detail = "Since 2026-12-08 the client rejects previews with an input validation error; nine sessions lost a call each. Leave every other meaning of preview (apply-v2's selection preview, a dry-run preview) untouched. Where visual.md says an escalation is cut to 300 characters, say 2000. Keep v2-dialogue's rule numbers: the new problem-first rule takes rule 3's slot, since implement-v2-engine's questions.md cites rule 7 and report.md cites rule 5 by number."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 37
 ref = "rewrite-the-gate-step-for-resume-progress-and-a-stop-to-fix"
 title = "Rewrite the gate step for resume, progress and a stop to fix"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3341,15 +3372,15 @@ deps_note = ""
 action = "After a stopped or timed-out run, relaunch with gate run-list --resume <prior dir> instead of the whole list; arm a Monitor on the run's progress.json that reports an overrun (elapsed past 1.5 x expected) and tell the user the current command, its elapsed and expected time when they ask; add a 'Stop to fix' section: stop the background runner task, then on POSIX end what it left with gate reap as 'A stopped runner' says, leave the stopped run unrecorded, mint the fix row with reason 'gate <id> stopped: <why>' outside the round count, then resume."
 detail = "Rounds are counted from the milestone's recorded gate_round rows (D11), not from changes-row reasons: rewrite step 3's sentence that the rounds already spent come from the `gate <id> round` reasons to say so, and describe the stop-to-fix run as unrecorded, adding no gate_round row."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 38
 ref = "rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate"
 title = "Rewrite the fix rounds for the closing rule, base attribution, round counting and re-scoping at the gate"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3361,15 +3392,15 @@ deps_note = ""
 action = "Replace the closing full run with plan next's verdict on a covering narrow pass (and the close = full opt-out); say a narrow run can be accepted on the user's say-so; describe the unchecked base verdict and base skip for a new target and the setup tier; count rounds from the milestone's gate_round rows; add 'Re-scope at the gate': on the user's say-so record the decision, plan milestone add --defer or --before for the moved proof, plan milestone update restating the remaining gates, tasks update dropping the moved accept checks, then gate-list --after-round."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 39
 ref = "bring-the-commits-run-start-and-report-in-line-with-local-mode-staging-and-audit-refs"
 title = "Bring the commits, run start and report in line with local mode, staging and audit refs"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3385,15 +3416,15 @@ deps_note = ""
 action = "Stage with commit-paths' stage list and commit with its paths list; skip the flow-store commit when commit-paths --for flow prints mode local and say so in the close; pass --transcript-dir on the implement run start and drop report.md's --transcripts loop, keeping the launch step's <runs>/transcripts-<runId>.txt that drain.md step 3 and requests.md read for agents audit; override audit verdicts by ref."
 detail = "finish.md and report.md read the tracked settings key flowStoresTracked to decide the flow-store commit and the reconcile lines; replace those reads with tomlctl flow tracking. Where run-milestone.md says an escalation is cut to 300 characters, say 2000."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 40
 ref = "add-the-drain-request-and-progress-feed-to-the-drain-and-re-entry-steps"
 title = "Add the drain request and progress feed to the drain and re-entry steps"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3409,15 +3440,15 @@ deps_note = ""
 action = "When the user asks to pause, run plan drain --request, wait for the Workflow's drained index, relaunch nothing, and report the held rows; at re-entry clear the request with plan drain --clear before the next launch; tell the user progress.json and plan progress exist for a display."
 detail = "drain.md names task-check's record as result.json in <runs>/checks/task-<n>/ in two places; it is task-result.json now. Where drain.md says an escalation is cut to 300 characters, say 2000. In implement-v2-engine SKILL.md, the step table's drain row names the drain request, and one line says progress.json and plan progress exist for a display."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 41
 ref = "stop-starting-tasks-on-a-workers-drain-return-and-replace-the-build-slot-with-a-cap"
 title = "Stop starting tasks on a worker's drain return and replace the build slot with a cap"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3435,15 +3466,15 @@ deps_note = ""
 action = "In the pool, stop starting tasks after the first return carrying drain: true, report unstarted rows as held and set drained: true on the index; drop the exclusive builds slot and count builds tasks against a build cap (args max_build_parallel, default 2); in both worker bodies, read .implement-v2-runs/<slug>/drain.json as the last act and return drain: true when present, and read a noise or not_run reproducer result as inconclusive; keep the shared blocks byte-identical."
 detail = "A row owning a reproducer (a worker-run accept check whose Writes build line reads yes) keeps its exclusive start, because the worker's confirm-it-fails-first step makes two build calls and relies on the build being its alone; only plain writes_build rows move to the shared cap. The shared worker procedure's reproducer paragraph keeps that rule; update its wording to say only reproducer rows run alone. The harness tests asserting the exclusive slot for plain build rows are rewritten."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 42
 ref = "stop-cutting-escalation-text-at-300-characters"
 title = "Stop cutting escalation text at 300 characters"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3468,15 +3499,15 @@ deps_note = ""
 action = "Raise ESCALATION_CHARS to 2000 in every saved Workflow script."
 detail = "harness.test.mjs asserts the 300-character cut in five tests (review-v2, plan-v2-review, plan-v2-investigate, plan-v2-prove, implement-v2-milestone); move each to the new cap. The agents' 'Keep it to 300 characters; the Workflow cuts a longer one' lines become 'Keep it short; the Workflow cuts past 2000 characters', byte-identical across the two worker bodies."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 43
 ref = "ask-the-tracking-choice-through-the-verb-and-approve-in-local-mode"
 title = "Ask the tracking choice through the verb and approve in local mode"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3493,15 +3524,15 @@ deps_note = ""
 action = "Replace Open's ignored-paths check and the never-record-false rule with tomlctl flow tracking: when the mode is unset, ask tracked or local (local recommended only when the user says the repo must carry no flow files), set it, and on local with still-tracked paths offer --untrack in one commit the user confirms; skip the approval's plan commit and flow-store commit in local mode; ask the same at a flow-less review's first store write and at a first backlog capture; add backlog-capture's routing rule that a tomlctl or v2 engine defect found in another repo is captured in the dev-tools backlog; update the escalation cut wording; drop the instruction to give options a preview, as the dialogue rule now does."
 detail = "open-and-challenge.md and approve.md read the tracked settings key tomlctl.flowStoresTracked; replace those reads with the verb. Where open-and-challenge.md and the review SKILL.md say an escalation is cut to 300 characters, say 2000."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 44
 ref = "add-follow-up-milestones-and-insertion-to-elaboration"
 title = "Add follow-up milestones and insertion to elaboration"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3517,15 +3548,15 @@ deps_note = ""
 action = "Add a 'Follow-up milestone' entry path: /plan-v2 <slug> --add-milestone on an approved or running plan records the decision, runs plan milestone add (--before <id> when it must run earlier, --defer otherwise) and elaborates it by the existing procedure; show the exact record shapes that the soak's three refusals tripped on (no id on --new, rejected entries as {option, because}, a reason on every task add)."
 detail = "--add-milestone takes no value: the orchestrator asks for the milestone's goal in plain chat. Add it to the engine's Arguments section and to the carrier's flag table."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 45
 ref = "let-two-plan-sessions-run-at-once-without-asking-about-each-others-notes"
 title = "Let two plan sessions run at once without asking about each other's notes"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3540,15 +3571,15 @@ deps_note = ""
 action = "Make fanout-check.sh exclude docs/flows/<other>/ and .claude/flows/<other>/ for every other slug with an open plan run (tomlctl flow list, then plan stage open_runs), and .claude/backlog.toml with its sidecar, and print the excluded slugs; say so in the cold read."
 detail = "Where cold-read.md says an escalation is cut to 300 characters, say 2000. tomlctl flow list includes v1 flows, for which plan stage fails: treat that failure as no open run."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 46
 ref = "make-the-planner-propose-a-complete-gates-config"
 title = "Make the planner propose a complete gates config"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3560,15 +3591,15 @@ deps_note = ""
 action = "In the gates.toml proposal, cover for each gate: runner, or runners for a wrapper; files, fix and paths for each format, lint and type-check gate; needs for a --no-build test; transient patterns for a network command; retry for a timing-sensitive one; rerun_max_s for a long suite; and expected_s on a long accept check; with one example entry per key; and drop every instruction to give an AskUserQuestion option a preview, putting the differing content in the option description or the chat text before the question."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 47
 ref = "point-the-review-engine-at-computed-bounds-and-index-fed-escalations"
 title = "Point the review engine at computed bounds and index-fed escalations"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3588,15 +3619,15 @@ deps_note = ""
 action = "Use review run start --flow-bounds for a flow-bound run in place of the hand rule, keeping the rule's text as what the verb computes; record a wave's escalations with review escalation record --index <file>."
 detail = "The hand rule lives in review-v2-engine SKILL.md, Stage 1, Bounds and scope: the 'flow-bound run whose task rows carry commit stamps' case and its Follow-up commits paragraph. Replace that case with the --flow-bounds call, keeping a one-line statement of what the verb computes. Where agent-waves.md and compose.md say an escalation is cut to 300 characters, say 2000."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 48
 ref = "move-the-engines-conditional-sections-behind-triggers"
 title = "Move the engines' conditional sections behind triggers"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3622,15 +3653,15 @@ deps_note = ""
 action = "Gate the read of requests.md on plan request list showing a request for the run; move finish.md's tangential, handovers, re-entry stamping and parked re-ask sections into finish-reentry.md, drain.md's attempts, done-rows-whose-check-failed, required-checks-left-not-run and rows-left-in-progress sections into drain-leftovers.md, and plan-flow.md sections 10-13 into plan-flow-after.md, each read only when its trigger fires; delete drain.md's step 7-11 stubs; keep every rule; in plan-flow.md drop the instruction to give options a preview, as the dialogue rule now does."
 detail = "Where plan-flow.md says an escalation is cut to 300 characters, say 2000. The unconditional read of requests.md is in implement-v2-engine SKILL.md's step table; gate it there too, and update that file's reference index for the moved sections. Each moved section leaves a stub heading with its old number linking to the new file, so pointers from review-plan-v2.md and approve.md to plan-flow.md sections 10-12 keep working."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 49
 ref = "require-the-new-capabilities-in-the-carriers-and-record-the-soak-changes-in-claudemd"
 title = "Require the new capabilities in the carriers and record the soak changes in CLAUDE.md"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3651,8 +3682,8 @@ deps_note = ""
 action = "Add the capability names milestone B registered that each carrier's engine now depends on to its pre-flight --require list; in CLAUDE.md name flow tracking under Planning v2, progress and drain under Implement v2, and keep both lists in step."
 detail = "review-v2.md has no --require list; the review engine's capability list is in review-v2-engine SKILL.md's pre-flight, which takes review_flow_bounds."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
 
 [[items]]
 id = 50
@@ -3857,3 +3888,29 @@ detail = ""
 acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
+
+[[items]]
+id = 59
+ref = "describe-the-shared-build-cap-in-gate-fixmd-and-run-milestonemd"
+title = "Describe the shared build cap in gate-fix.md and run-milestone.md"
+effort = "S"
+status = "done"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+]
+needs = [
+    38,
+    48,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "203dd839dc390dc2a61a530d2596078419034226"
