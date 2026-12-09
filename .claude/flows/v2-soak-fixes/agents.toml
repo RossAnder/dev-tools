@@ -2140,3 +2140,873 @@ turns = 8
 task_ids = []
 started_at = "2026-12-09T13:01:28.6268487Z"
 ended_at = "2026-12-09T13:02:00.8178375Z"
+
+[[agents]]
+id = "A73"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a548714b29a433dfa"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T13:35:33.3053904Z"
+updated_at = "2026-12-09T13:43:50.8799899Z"
+ended_at = "2026-12-09T13:43:50.8799899Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a548714b29a433dfa.jsonl'
+summary = ""
+context_tokens = 167143
+
+[agents.usage]
+input = 64
+cache_write = 146654
+cache_read = 3903211
+output = 42236
+turns = 31
+
+[[agents.segments]]
+task_ids = [1]
+started_at = "2026-12-09T13:35:33.3053904Z"
+ended_at = "2026-12-09T13:43:50.8799899Z"
+
+[[agents]]
+id = "A74"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a725183baf2cc93b8"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T13:35:35.5568264Z"
+updated_at = "2026-12-09T13:45:58.6612423Z"
+ended_at = "2026-12-09T13:45:58.6612423Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a725183baf2cc93b8.jsonl'
+summary = ""
+context_tokens = 152015
+
+[agents.usage]
+input = 96
+cache_write = 131350
+cache_read = 5203027
+output = 32663
+turns = 47
+
+[[agents.segments]]
+task_ids = [4]
+started_at = "2026-12-09T13:35:35.5568264Z"
+ended_at = "2026-12-09T13:45:58.6612423Z"
+
+[[agents]]
+id = "A75"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a0e67d4d59dd5221e"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T13:43:50.9714799Z"
+updated_at = "2026-12-09T13:51:58.5655321Z"
+ended_at = "2026-12-09T13:51:58.5655321Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a0e67d4d59dd5221e.jsonl'
+summary = ""
+context_tokens = 141612
+
+[agents.usage]
+input = 94
+cache_write = 121013
+cache_read = 4993821
+output = 29856
+turns = 46
+
+[[agents.segments]]
+task_ids = [2]
+started_at = "2026-12-09T13:43:50.9714799Z"
+ended_at = "2026-12-09T13:51:58.5655321Z"
+
+[[agents]]
+id = "A76"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "ac81651be0cf4b6e7"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T13:45:58.6921896Z"
+updated_at = "2026-12-09T13:51:08.8496833Z"
+ended_at = "2026-12-09T13:51:08.8496833Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-ac81651be0cf4b6e7.jsonl'
+summary = ""
+context_tokens = 117161
+
+[agents.usage]
+input = 50
+cache_write = 96595
+cache_read = 2128692
+output = 23690
+turns = 24
+
+[[agents.segments]]
+task_ids = [7]
+started_at = "2026-12-09T13:45:58.6921896Z"
+ended_at = "2026-12-09T13:51:08.8496833Z"
+
+[[agents]]
+id = "A77"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "adf0b6517658da216"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T13:51:08.863594Z"
+updated_at = "2026-12-09T14:03:11.9037171Z"
+ended_at = "2026-12-09T14:03:11.9037171Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-adf0b6517658da216.jsonl'
+summary = ""
+context_tokens = 203606
+
+[agents.usage]
+input = 160
+cache_write = 182924
+cache_read = 11686381
+output = 45296
+turns = 79
+
+[[agents.segments]]
+task_ids = [9]
+started_at = "2026-12-09T13:51:08.863594Z"
+ended_at = "2026-12-09T14:03:11.9037171Z"
+
+[[agents]]
+id = "A78"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "ad6e1a877b95ab77e"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T13:51:58.6541529Z"
+updated_at = "2026-12-09T14:04:01.5635855Z"
+ended_at = "2026-12-09T14:04:01.5635855Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-ad6e1a877b95ab77e.jsonl'
+summary = ""
+context_tokens = 121334
+
+[agents.usage]
+input = 66
+cache_write = 100799
+cache_read = 3097494
+output = 21613
+turns = 32
+
+[[agents.segments]]
+task_ids = [3]
+started_at = "2026-12-09T13:51:58.6541529Z"
+ended_at = "2026-12-09T14:04:01.5635855Z"
+
+[[agents]]
+id = "A79"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a1a5e86dfccb4cc6f"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:03:11.9407854Z"
+updated_at = "2026-12-09T14:10:59.3221649Z"
+ended_at = "2026-12-09T14:10:59.3221649Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a1a5e86dfccb4cc6f.jsonl'
+summary = ""
+context_tokens = 101008
+
+[agents.usage]
+input = 46
+cache_write = 80600
+cache_read = 1798840
+output = 15500
+turns = 22
+
+[[agents.segments]]
+task_ids = [6]
+started_at = "2026-12-09T14:03:11.9407854Z"
+ended_at = "2026-12-09T14:10:59.3221649Z"
+
+[[agents]]
+id = "A80"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a7a80f94971bc5a63"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:04:01.6101669Z"
+updated_at = "2026-12-09T14:11:24.4375056Z"
+ended_at = "2026-12-09T14:11:24.4375056Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a7a80f94971bc5a63.jsonl'
+summary = ""
+context_tokens = 91625
+
+[agents.usage]
+input = 44
+cache_write = 91257
+cache_read = 1538282
+output = 7350
+turns = 20
+
+[[agents.segments]]
+task_ids = [5]
+started_at = "2026-12-09T14:04:01.6101669Z"
+ended_at = "2026-12-09T14:11:24.4375056Z"
+
+[[agents]]
+id = "A81"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a73c056939b30173a"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:10:59.3667497Z"
+updated_at = "2026-12-09T14:29:46.1797576Z"
+ended_at = "2026-12-09T14:29:46.1797576Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a73c056939b30173a.jsonl'
+summary = ""
+context_tokens = 187436
+
+[agents.usage]
+input = 164
+cache_write = 326768
+cache_read = 10568394
+output = 43792
+turns = 80
+
+[[agents.segments]]
+task_ids = [8]
+started_at = "2026-12-09T14:10:59.3667497Z"
+ended_at = "2026-12-09T14:29:46.1797576Z"
+
+[[agents]]
+id = "A82"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a764feaade226bad6"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:11:24.4567098Z"
+updated_at = "2026-12-09T14:14:36.2945521Z"
+ended_at = "2026-12-09T14:14:36.2945521Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a764feaade226bad6.jsonl'
+summary = ""
+context_tokens = 88888
+
+[agents.usage]
+input = 40
+cache_write = 68896
+cache_read = 1309544
+output = 7702
+turns = 18
+
+[[agents.segments]]
+task_ids = [10]
+started_at = "2026-12-09T14:11:24.4567098Z"
+ended_at = "2026-12-09T14:14:36.2945521Z"
+
+[[agents]]
+id = "A83"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a76c601636703dd18"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:14:36.3793648Z"
+updated_at = "2026-12-09T14:31:08.1009833Z"
+ended_at = "2026-12-09T14:31:08.1009833Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a76c601636703dd18.jsonl'
+summary = ""
+context_tokens = 191684
+
+[agents.usage]
+input = 142
+cache_write = 170973
+cache_read = 9990474
+output = 43135
+turns = 69
+
+[[agents.segments]]
+task_ids = [11]
+started_at = "2026-12-09T14:14:36.3793648Z"
+ended_at = "2026-12-09T14:31:08.1009833Z"
+
+[[agents]]
+id = "A84"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a231142430a2ed708"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:29:46.2720282Z"
+updated_at = "2026-12-09T14:32:42.9972692Z"
+ended_at = "2026-12-09T14:32:42.9972692Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a231142430a2ed708.jsonl'
+summary = ""
+context_tokens = 80815
+
+[agents.usage]
+input = 22
+cache_write = 80317
+cache_read = 610166
+output = 4302
+turns = 10
+
+[[agents.segments]]
+task_ids = [12]
+started_at = "2026-12-09T14:29:46.2720282Z"
+ended_at = "2026-12-09T14:32:42.9972692Z"
+
+[[agents]]
+id = "A85"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a17175910310ef201"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:31:08.154774Z"
+updated_at = "2026-12-09T14:34:36.2288918Z"
+ended_at = "2026-12-09T14:34:36.2288918Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a17175910310ef201.jsonl'
+summary = ""
+context_tokens = 76213
+
+[agents.usage]
+input = 30
+cache_write = 56243
+cache_read = 897157
+output = 5039
+turns = 14
+
+[[agents.segments]]
+task_ids = [13]
+started_at = "2026-12-09T14:31:08.154774Z"
+ended_at = "2026-12-09T14:34:36.2288918Z"
+
+[[agents]]
+id = "A86"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a9910d3742ddd3d29"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:32:43.0529886Z"
+updated_at = "2026-12-09T14:38:54.764694Z"
+ended_at = "2026-12-09T14:38:54.764694Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a9910d3742ddd3d29.jsonl'
+summary = ""
+context_tokens = 106264
+
+[agents.usage]
+input = 48
+cache_write = 85636
+cache_read = 1919787
+output = 19680
+turns = 23
+
+[[agents.segments]]
+task_ids = [14]
+started_at = "2026-12-09T14:32:43.0529886Z"
+ended_at = "2026-12-09T14:38:54.764694Z"
+
+[[agents]]
+id = "A87"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "aa0c55ccc896d0104"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:34:36.2666819Z"
+updated_at = "2026-12-09T14:38:54.1746615Z"
+ended_at = "2026-12-09T14:38:54.1746615Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-aa0c55ccc896d0104.jsonl'
+summary = ""
+context_tokens = 126211
+
+[agents.usage]
+input = 58
+cache_write = 105596
+cache_read = 2623455
+output = 16139
+turns = 28
+
+[[agents.segments]]
+task_ids = [15]
+started_at = "2026-12-09T14:34:36.2666819Z"
+ended_at = "2026-12-09T14:38:54.1746615Z"
+
+[[agents]]
+id = "A88"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a8c81715abf2599bf"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:38:54.1858239Z"
+updated_at = "2026-12-09T14:40:56.0410768Z"
+ended_at = "2026-12-09T14:40:56.0410768Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_06621c28-624\agent-a8c81715abf2599bf.jsonl'
+summary = ""
+context_tokens = 68873
+
+[agents.usage]
+input = 16
+cache_write = 48942
+cache_read = 401607
+output = 2354
+turns = 7
+
+[[agents.segments]]
+task_ids = [16]
+started_at = "2026-12-09T14:38:54.1858239Z"
+ended_at = "2026-12-09T14:40:56.0410768Z"
+
+[[agents]]
+id = "A89"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "afd2649391564ac0c"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:43:06.0359046Z"
+updated_at = "2026-12-09T14:44:28.1327522Z"
+ended_at = "2026-12-09T14:44:28.1327522Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-afd2649391564ac0c.jsonl'
+summary = ""
+context_tokens = 68951
+
+[agents.usage]
+input = 14
+cache_write = 49034
+cache_read = 343318
+output = 1393
+turns = 6
+
+[[agents.segments]]
+task_ids = [5]
+started_at = "2026-12-09T14:43:06.0359046Z"
+ended_at = "2026-12-09T14:44:28.1327522Z"
+
+[[agents]]
+id = "A90"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a6b6fe5894e81a46b"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:43:06.1710069Z"
+updated_at = "2026-12-09T14:44:08.7209293Z"
+ended_at = "2026-12-09T14:44:08.7209293Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-a6b6fe5894e81a46b.jsonl'
+summary = ""
+context_tokens = 68390
+
+[agents.usage]
+input = 16
+cache_write = 48398
+cache_read = 405517
+output = 1920
+turns = 7
+
+[[agents.segments]]
+task_ids = [10]
+started_at = "2026-12-09T14:43:06.1710069Z"
+ended_at = "2026-12-09T14:44:08.7209293Z"
+
+[[agents]]
+id = "A91"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "abd0a72903341b08c"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:44:08.7602544Z"
+updated_at = "2026-12-09T14:45:52.9494583Z"
+ended_at = "2026-12-09T14:45:52.9494583Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-abd0a72903341b08c.jsonl'
+summary = ""
+context_tokens = 94179
+
+[agents.usage]
+input = 20
+cache_write = 73609
+cache_read = 625616
+output = 3724
+turns = 9
+
+[[agents.segments]]
+task_ids = [8]
+started_at = "2026-12-09T14:44:08.7602544Z"
+ended_at = "2026-12-09T14:45:52.9494583Z"
+
+[[agents]]
+id = "A92"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a877da1cc047cdd9e"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:44:28.1856408Z"
+updated_at = "2026-12-09T14:45:50.7114488Z"
+ended_at = "2026-12-09T14:45:50.7114488Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-a877da1cc047cdd9e.jsonl'
+summary = ""
+context_tokens = 83592
+
+[agents.usage]
+input = 18
+cache_write = 63031
+cache_read = 512736
+output = 3685
+turns = 8
+
+[[agents.segments]]
+task_ids = [11]
+started_at = "2026-12-09T14:44:28.1856408Z"
+ended_at = "2026-12-09T14:45:50.7114488Z"
+
+[[agents]]
+id = "A93"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "aaf3abb07f855ccd4"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:45:50.7448955Z"
+updated_at = "2026-12-09T14:46:31.9671708Z"
+ended_at = "2026-12-09T14:46:31.9671708Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-aaf3abb07f855ccd4.jsonl'
+summary = ""
+context_tokens = 66758
+
+[agents.usage]
+input = 14
+cache_write = 46808
+cache_read = 331585
+output = 1404
+turns = 6
+
+[[agents.segments]]
+task_ids = [12]
+started_at = "2026-12-09T14:45:50.7448955Z"
+ended_at = "2026-12-09T14:46:31.9671708Z"
+
+[[agents]]
+id = "A94"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a51a6d3148207931c"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:45:53.002638Z"
+updated_at = "2026-12-09T14:46:45.1784049Z"
+ended_at = "2026-12-09T14:46:45.1784049Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-a51a6d3148207931c.jsonl'
+summary = ""
+context_tokens = 67716
+
+[agents.usage]
+input = 14
+cache_write = 47744
+cache_read = 334272
+output = 1453
+turns = 6
+
+[[agents.segments]]
+task_ids = [13]
+started_at = "2026-12-09T14:45:53.002638Z"
+ended_at = "2026-12-09T14:46:45.1784049Z"
+
+[[agents]]
+id = "A95"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "ac1a1e9969875dc64"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:46:32.0010292Z"
+updated_at = "2026-12-09T14:47:26.8463215Z"
+ended_at = "2026-12-09T14:47:26.8463215Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-ac1a1e9969875dc64.jsonl'
+summary = ""
+context_tokens = 78200
+
+[agents.usage]
+input = 18
+cache_write = 57741
+cache_read = 495132
+output = 3319
+turns = 8
+
+[[agents.segments]]
+task_ids = [14]
+started_at = "2026-12-09T14:46:32.0010292Z"
+ended_at = "2026-12-09T14:47:26.8463215Z"
+
+[[agents]]
+id = "A96"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a2bca8a80b9f6153b"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:46:45.1997111Z"
+updated_at = "2026-12-09T14:47:44.8294348Z"
+ended_at = "2026-12-09T14:47:44.8294348Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-a2bca8a80b9f6153b.jsonl'
+summary = ""
+context_tokens = 83866
+
+[agents.usage]
+input = 22
+cache_write = 63452
+cache_read = 670309
+output = 4103
+turns = 10
+
+[[agents.segments]]
+task_ids = [15]
+started_at = "2026-12-09T14:46:45.1997111Z"
+ended_at = "2026-12-09T14:47:44.8294348Z"
+
+[[agents]]
+id = "A97"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a7b01b699383013bf"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T14:47:26.8818846Z"
+updated_at = "2026-12-09T14:48:33.7761961Z"
+ended_at = "2026-12-09T14:48:33.7761961Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_d76fce65-6d4\agent-a7b01b699383013bf.jsonl'
+summary = ""
+context_tokens = 65870
+
+[agents.usage]
+input = 14
+cache_write = 45937
+cache_read = 329632
+output = 1249
+turns = 6
+
+[[agents.segments]]
+task_ids = [16]
+started_at = "2026-12-09T14:47:26.8818846Z"
+ended_at = "2026-12-09T14:48:33.7761961Z"
+
+[[agents]]
+id = "A98"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a0d1451cfd44d3ba8"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T15:09:29.0174576Z"
+updated_at = "2026-12-09T15:11:26.7631047Z"
+ended_at = "2026-12-09T15:11:26.7631047Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_fcc2c788-2f7\agent-a0d1451cfd44d3ba8.jsonl'
+summary = ""
+context_tokens = 67830
+
+[agents.usage]
+input = 16
+cache_write = 47902
+cache_read = 395309
+output = 2494
+turns = 7
+
+[[agents.segments]]
+task_ids = [51]
+started_at = "2026-12-09T15:09:29.0174576Z"
+ended_at = "2026-12-09T15:11:26.7631047Z"
+
+[[agents]]
+id = "A99"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a9017100662b6d047"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T15:11:26.8352967Z"
+updated_at = "2026-12-09T15:14:43.0987516Z"
+ended_at = "2026-12-09T15:14:43.0987516Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_fcc2c788-2f7\agent-a9017100662b6d047.jsonl'
+summary = ""
+context_tokens = 92190
+
+[agents.usage]
+input = 52
+cache_write = 71684
+cache_read = 1849235
+output = 9935
+turns = 25
+
+[[agents.segments]]
+task_ids = [52]
+started_at = "2026-12-09T15:11:26.8352967Z"
+ended_at = "2026-12-09T15:14:43.0987516Z"
+
+[[agents]]
+id = "A100"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a3f427298f700ff65"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T15:14:43.1503614Z"
+updated_at = "2026-12-09T15:17:34.6956525Z"
+ended_at = "2026-12-09T15:17:34.6956525Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_fcc2c788-2f7\agent-a3f427298f700ff65.jsonl'
+summary = ""
+context_tokens = 87262
+
+[agents.usage]
+input = 22
+cache_write = 66966
+cache_read = 681586
+output = 4136
+turns = 10
+
+[[agents.segments]]
+task_ids = [53]
+started_at = "2026-12-09T15:14:43.1503614Z"
+ended_at = "2026-12-09T15:17:34.6956525Z"
+
+[[agents]]
+id = "A101"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a609a9c166ab287ad"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T15:17:34.7197112Z"
+updated_at = "2026-12-09T15:19:51.6469382Z"
+ended_at = "2026-12-09T15:19:51.6469382Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_fcc2c788-2f7\agent-a609a9c166ab287ad.jsonl'
+summary = ""
+context_tokens = 75802
+
+[agents.usage]
+input = 24
+cache_write = 55432
+cache_read = 692794
+output = 4602
+turns = 11
+
+[[agents.segments]]
+task_ids = [54]
+started_at = "2026-12-09T15:17:34.7197112Z"
+ended_at = "2026-12-09T15:19:51.6469382Z"
+
+[[agents]]
+id = "A102"
+harness = "claude-code"
+session_id = "32b325b2-8dcb-405d-9d28-67b059871e98"
+agent_id = "a86902b5df991ed09"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-09T15:41:37.9957791Z"
+updated_at = "2026-12-09T15:48:37.7853668Z"
+ended_at = "2026-12-09T15:48:37.7853668Z"
+transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\32b325b2-8dcb-405d-9d28-67b059871e98\subagents\workflows\wf_8c009463-134\agent-a86902b5df991ed09.jsonl'
+summary = ""
+context_tokens = 87155
+
+[agents.usage]
+input = 36
+cache_write = 66752
+cache_read = 1220408
+output = 6516
+turns = 17
+
+[[agents.segments]]
+task_ids = [55]
+started_at = "2026-12-09T15:41:37.9957791Z"
+ended_at = "2026-12-09T15:48:37.7853668Z"

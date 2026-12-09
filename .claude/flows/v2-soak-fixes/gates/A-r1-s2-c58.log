@@ -1,0 +1,68 @@
+warning: unused import: `std::io::Write`
+ --> tomlctl\src\tasks\list.rs:9:5
+  |
+9 | use std::io::Write as _;
+  |     ^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `mode` is never used
+  --> tomlctl\src\flow\tracking.rs:91:15
+   |
+91 | pub(crate) fn mode(root: &Path) -> Mode {
+   |               ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tomlctl` (lib) generated 2 warnings
+warning: `tomlctl` (lib test) generated 2 warnings (2 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
+────────────
+ Nextest run ID b1ff5bd3-6d10-4707-9c26-1f5c5c420e13 with nextest profile: default
+    Starting 4146 tests across 4 binaries (1 test skipped)
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::backlog
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::inputs
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::items
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::tasks
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        FAIL [ 131.912s] (2886/4146) tomlctl::it output_options::every_case_honours_the_output_options::core
+  stdout ───
+
+    running 1 test
+    test output_options::every_case_honours_the_output_options::core has been running for over 60 seconds
+    test output_options::every_case_honours_the_output_options::core ... FAILED
+
+    failures:
+
+    failures:
+        output_options::every_case_honours_the_output_options::core
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2172 filtered out; finished in 131.51s
+
+  stderr ───
+
+    thread 'output_options::every_case_honours_the_output_options::core' (45336) panicked at tomlctl\tests\output_options.rs:2882:5:
+    `gate run-list --run-dir gate-list-run`: a failed --get on a write left different files than the plain write
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [>240.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it plan_lifecycle::a_plan_runs_from_open_to_drift
+        SLOW [>300.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>360.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>420.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+        SLOW [>120.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+────────────
+     Summary [ 786.803s] 4146 tests run: 4145 passed (10 slow), 1 failed, 1 skipped
+        FAIL [ 131.912s] (2886/4146) tomlctl::it output_options::every_case_honours_the_output_options::core
+error: test run failed

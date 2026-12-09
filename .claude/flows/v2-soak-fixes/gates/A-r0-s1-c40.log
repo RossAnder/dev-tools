@@ -1,0 +1,200 @@
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.306s] ( 655/4146) tomlctl gate::runner::dotnet::tests::an_unreadable_or_unknown_global_json_runner_is_not_recognised
+  stdout ───
+
+    running 1 test
+    test gate::runner::dotnet::tests::an_unreadable_or_unknown_global_json_runner_is_not_recognised ... FAILED
+
+    failures:
+
+    failures:
+        gate::runner::dotnet::tests::an_unreadable_or_unknown_global_json_runner_is_not_recognised
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1971 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'gate::runner::dotnet::tests::an_unreadable_or_unknown_global_json_runner_is_not_recognised' (41548) panicked at tomlctl\src\gate\runner\dotnet.rs:850:13:
+    { not json
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.363s] ( 657/4146) tomlctl gate::runner::dotnet::tests::each_platform_writes_a_trx_report_under_the_given_directory
+  stdout ───
+
+    running 1 test
+    test gate::runner::dotnet::tests::each_platform_writes_a_trx_report_under_the_given_directory ... FAILED
+
+    failures:
+
+    failures:
+        gate::runner::dotnet::tests::each_platform_writes_a_trx_report_under_the_given_directory
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1971 filtered out; finished in 0.02s
+
+  stderr ───
+
+    thread 'gate::runner::dotnet::tests::each_platform_writes_a_trx_report_under_the_given_directory' (13224) panicked at tomlctl\src\gate\runner\dotnet.rs:935:9:
+    assertion `left == right` failed
+      left: "--results-directory {report_dir} --logger 'trx;LogFileName={report_name}'"
+     right: "--results-directory {report_dir} --report-xunit-trx --report-xunit-trx-filename {report_name}"
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.395s] ( 663/4146) tomlctl gate::runner::dotnet::tests::the_mtp_rerun_names_each_failed_method_after_the_double_dash
+  stdout ───
+
+    running 1 test
+    test gate::runner::dotnet::tests::the_mtp_rerun_names_each_failed_method_after_the_double_dash ... FAILED
+
+    failures:
+
+    failures:
+        gate::runner::dotnet::tests::the_mtp_rerun_names_each_failed_method_after_the_double_dash
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1971 filtered out; finished in 0.02s
+
+  stderr ───
+
+    thread 'gate::runner::dotnet::tests::the_mtp_rerun_names_each_failed_method_after_the_double_dash' (30420) panicked at tomlctl\src\gate\runner\dotnet.rs:995:9:
+    assertion `left == right` failed
+      left: "cd C:UsersrossaAppDataLocalTemp.tmpDPcoms && dotnet test --project tests/App.Tests --filter {ids_filter:FullyQualifiedName} -- --filter-class Ns.Calc --output Detailed RunConfiguration.TreatNoTestsAsError=true"
+     right: "cd C:\\Users\\rossa\\AppData\\Local\\Temp\\.tmpDPcoms && dotnet test --project tests/App.Tests -- --output Detailed --filter-method {ids_methods}"
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.398s] ( 664/4146) tomlctl gate::runner::dotnet::tests::the_runner_variable_overrides_global_json_and_an_unknown_value_falls_back
+  stdout ───
+
+    running 1 test
+    test gate::runner::dotnet::tests::the_runner_variable_overrides_global_json_and_an_unknown_value_falls_back ... FAILED
+
+    failures:
+
+    failures:
+        gate::runner::dotnet::tests::the_runner_variable_overrides_global_json_and_an_unknown_value_falls_back
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1971 filtered out; finished in 0.02s
+
+  stderr ───
+
+    thread 'gate::runner::dotnet::tests::the_runner_variable_overrides_global_json_and_an_unknown_value_falls_back' (27096) panicked at tomlctl\src\gate\runner\dotnet.rs:833:9:
+    assertion `left == right` failed
+      left: Some("vstest")
+     right: Some("mtp")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.412s] ( 666/4146) tomlctl gate::runner::dotnet::tests::the_vstest_rerun_filters_by_fully_qualified_name_and_fails_on_no_tests
+  stdout ───
+
+    running 1 test
+    test gate::runner::dotnet::tests::the_vstest_rerun_filters_by_fully_qualified_name_and_fails_on_no_tests ... FAILED
+
+    failures:
+
+    failures:
+        gate::runner::dotnet::tests::the_vstest_rerun_filters_by_fully_qualified_name_and_fails_on_no_tests
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1971 filtered out; finished in 0.02s
+
+  stderr ───
+
+    thread 'gate::runner::dotnet::tests::the_vstest_rerun_filters_by_fully_qualified_name_and_fails_on_no_tests' (9548) panicked at tomlctl\src\gate\runner\dotnet.rs:976:9:
+    assertion `left == right` failed
+      left: "cd C:UsersrossaAppDataLocalTemp.tmp39t1Mc && dotnet test tests/App.Tests --no-build --filter {ids_filter:FullyQualifiedName} -- RunConfiguration.MaxCpuCount=1 RunConfiguration.TreatNoTestsAsError=true"
+     right: "cd C:\\Users\\rossa\\AppData\\Local\\Temp\\.tmp39t1Mc && dotnet test tests/App.Tests --no-build --filter {ids_filter:FullyQualifiedName} -- RunConfiguration.MaxCpuCount=1 RunConfiguration.TreatNoTestsAsError=true"
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.286s] (1062/4146) tomlctl output::tests::template_renders_after_select_from_selected_paths_only
+  stdout ───
+
+    running 1 test
+    test output::tests::template_renders_after_select_from_selected_paths_only ... FAILED
+
+    failures:
+
+    failures:
+        output::tests::template_renders_after_select_from_selected_paths_only
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1971 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'output::tests::template_renders_after_select_from_selected_paths_only' (40796) panicked at tomlctl\src\output.rs:2423:36:
+    called `Result::unwrap_err()` on an `Ok` value: ()
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::backlog
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::inputs
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::items
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::tasks
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        FAIL [ 120.178s] (2880/4146) tomlctl::it output_options::every_case_honours_the_output_options::core
+  stdout ───
+
+    running 1 test
+    test output_options::every_case_honours_the_output_options::core has been running for over 60 seconds
+    test output_options::every_case_honours_the_output_options::core ... FAILED
+
+    failures:
+
+    failures:
+        output_options::every_case_honours_the_output_options::core
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2172 filtered out; finished in 119.99s
+
+  stderr ───
+
+    thread 'output_options::every_case_honours_the_output_options::core' (40576) panicked at tomlctl\tests\output_options.rs:2877:5:
+    `gate run --run-dir gate-run --id c1 --timeout-s 60 -- git check-ref-format refs/heads/main`: a failed --get on a write left different files than the plain write
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [> 60.000s] (─────────) tomlctl::it plan_drift::stale_stamps_after_a_rebase_name_their_rebased_commits
+        FAIL [   2.041s] (3035/4146) tomlctl::it plan_emit::run_dir_report_path_is_absolute_under_the_directory
+  stdout ───
+
+    running 1 test
+    test plan_emit::run_dir_report_path_is_absolute_under_the_directory ... FAILED
+
+    failures:
+
+    failures:
+        plan_emit::run_dir_report_path_is_absolute_under_the_directory
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2172 filtered out; finished in 1.69s
+
+  stderr ───
+
+    thread 'plan_emit::run_dir_report_path_is_absolute_under_the_directory' (43752) panicked at tomlctl\tests\plan_emit.rs:3554:5:
+    the report argument names the absolute path, quoted: cd web && vitest run --reporter=default --reporter=json --outputFile.json='C:\Users\rossa\AppData\Local\Temp\.tmpvHrxWK\.implement-v2-runs\fixture\gate-1\c1.report'
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [>240.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it plan_lifecycle::a_plan_runs_from_open_to_drift
+        SLOW [>300.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>360.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>420.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+        SLOW [>120.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+────────────
+     Summary [ 759.418s] 4146 tests run: 4135 passed (11 slow), 11 failed, 1 skipped
+        FAIL [   0.334s] ( 650/4146) tomlctl gate::runner::dotnet::tests::a_dotnet_command_keeps_its_scope_and_selection
+        FAIL [   0.326s] ( 651/4146) tomlctl gate::runner::dotnet::tests::a_failure_limit_or_stop_on_fail_stops_an_mtp_run_with_no_run_everything_argument
+        FAIL [   0.335s] ( 652/4146) tomlctl gate::runner::dotnet::tests::a_global_json_naming_the_testing_platform_makes_dotnet_test_mtp
+        FAIL [   0.306s] ( 655/4146) tomlctl gate::runner::dotnet::tests::an_unreadable_or_unknown_global_json_runner_is_not_recognised
+        FAIL [   0.363s] ( 657/4146) tomlctl gate::runner::dotnet::tests::each_platform_writes_a_trx_report_under_the_given_directory
+        FAIL [   0.395s] ( 663/4146) tomlctl gate::runner::dotnet::tests::the_mtp_rerun_names_each_failed_method_after_the_double_dash
+        FAIL [   0.398s] ( 664/4146) tomlctl gate::runner::dotnet::tests::the_runner_variable_overrides_global_json_and_an_unknown_value_falls_back
+        FAIL [   0.412s] ( 666/4146) tomlctl gate::runner::dotnet::tests::the_vstest_rerun_filters_by_fully_qualified_name_and_fails_on_no_tests
+        FAIL [   0.286s] (1062/4146) tomlctl output::tests::template_renders_after_select_from_selected_paths_only
+        FAIL [ 120.178s] (2880/4146) tomlctl::it output_options::every_case_honours_the_output_options::core
+        FAIL [   2.041s] (3035/4146) tomlctl::it plan_emit::run_dir_report_path_is_absolute_under_the_directory
+error: test run failed

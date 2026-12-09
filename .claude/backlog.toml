@@ -16271,7 +16271,7 @@ kind = "debt"
 summary = "scope_dir, workspace_root and join_rel exist twice, in plan/gate/record.rs and plan/task_check.rs"
 area = "tomlctl/src/plan/gate/record.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-07T00:25:57Z
 last_seen = 2026-12-07T00:25:57Z
 seen_count = 1
@@ -16282,6 +16282,11 @@ context = "Reported by v2-verify-early task 16, which could not edit record.rs. 
 base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks move-command-path-scoping-into-gaterunner-as-path_scope)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["move-command-path-scoping-into-gaterunner-as-path_scope"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-25aad6c7"
@@ -16344,7 +16349,7 @@ tags = [
     "implement-v2",
     "commit",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16354,6 +16359,11 @@ context = "Seen 2026-12-09 committing a milestone that renamed a project (git in
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks make-commit-paths-list-only-paths-git-add-and-git-commit-accept)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["make-commit-paths-list-only-paths-git-add-and-git-commit-accept"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-4bb877d1"
@@ -16430,7 +16440,7 @@ tags = [
     "audit",
     "dotnet",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16441,6 +16451,11 @@ base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 evidence = ["tomlctl/src/agents/audit.rs:423"]
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-index-changing-git)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-index-changing-git"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-59bb2e72"
@@ -16531,7 +16546,7 @@ tags = [
     "implement-v2",
     "audit",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16541,6 +16556,11 @@ context = "report.md says an override row carries the built line's text with the
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-the-run-row)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-the-run-row"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-0cd907e7"
@@ -16548,7 +16568,7 @@ kind = "annoyance"
 summary = "tasks list has no --with spec, so reading specs of a filtered set of rows needs tasks show with the ids"
 area = "tomlctl/src/tasks"
 tags = ["tasks"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16558,6 +16578,11 @@ context = "`tomlctl tasks list --slug s --where-in id=... --grep ... --with spec
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-2cd5bde4"
@@ -16565,7 +16590,7 @@ kind = "annoyance"
 summary = "backlog list has no --flow filter for the rows one flow minted"
 area = "tomlctl/src/backlog"
 tags = ["backlog"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16575,6 +16600,11 @@ context = "Rows minted by a flow carry flow = <slug>, but `tomlctl backlog list 
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks add-flow-to-backlog-list)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["add-flow-to-backlog-list"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-25e2f830"
@@ -16710,7 +16740,7 @@ tags = [
     "gate",
     "windows",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16720,6 +16750,11 @@ context = "Seen 2026-12-04 in a TS consumer repo: --at C:/... made mklink fail w
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks normalise-the-base-trees-at-path-before-mklink)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["normalise-the-base-trees-at-path-before-mklink"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-0afeeedc"
@@ -16959,7 +16994,7 @@ tags = [
     "implement-v2",
     "audit",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16969,6 +17004,11 @@ context = "Seen 2026-12-07: 'time bunx vitest --run <one file>' was a breach whi
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-index-changing-git)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-index-changing-git"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-e0f0f089"
@@ -16999,7 +17039,7 @@ tags = [
     "plan-v2",
     "implement-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17009,6 +17049,11 @@ context = "Seen 2026-12-09 in a repo that keeps flow records off its develop bra
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks make-plan-drift-flag-an-approval-or-commit-stamp-that-is-not-an-ancestor-of-head)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["make-plan-drift-flag-an-approval-or-commit-stamp-that-is-not-an-ancestor-of-head"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-c98c2eb0"
@@ -17036,7 +17081,7 @@ kind = "bug"
 summary = "plan check does not flag a task spec that tells a worker to change the git index with git rm, add or mv"
 area = "tomlctl/src/plan"
 tags = ["plan-v2"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17046,6 +17091,11 @@ context = "Seen 2026-12-07: a spec said 'git rm' a file, the worker staged the d
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks make-plan-check-flag-a-spec-that-tells-a-worker-to-change-the-git-index)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["make-plan-check-flag-a-spec-that-tells-a-worker-to-change-the-git-index"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-0ec82f56"
@@ -17056,7 +17106,7 @@ tags = [
     "tasks",
     "implement-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17066,6 +17116,11 @@ context = "Seen 2026-12-09: a mistyped sha was stamped on a row and caught only 
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-45b0f95b"
@@ -17195,7 +17250,7 @@ tags = [
     "tomlctl",
     "output",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17205,6 +17260,11 @@ context = "About 15 refusals across soak sessions 2026-12-04..09, mostly plan vi
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-a2dcae31"
@@ -17215,7 +17275,7 @@ tags = [
     "tomlctl",
     "output",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17225,6 +17285,11 @@ context = "About 10 refusals across soak sessions, including plan probes --recor
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-92c66fec"
@@ -17235,7 +17300,7 @@ tags = [
     "tomlctl",
     "review-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17245,6 +17310,11 @@ context = "Nine refusals at review stage 0 across soak sessions in a bun monorep
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks give-review-list-and-review-show-count-and-count-by)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["give-review-list-and-review-show-count-and-count-by"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-e9bb06bf"
@@ -17255,7 +17325,7 @@ tags = [
     "tomlctl",
     "implement-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17265,6 +17335,11 @@ context = "Eight refusals across soak sessions ('available fields: tasks'). Fix:
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-c98df8f9"
@@ -17272,7 +17347,7 @@ kind = "annoyance"
 summary = "tasks update --ndjson refuses a dotted spec key with a message saying a spec changes only through tasks update --ndjson, the verb in use"
 area = "tomlctl/src/tasks"
 tags = ["tasks"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17282,6 +17357,11 @@ context = "Seen 2026-12-07: the real fault was the key spec.outcome; the refusal
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-d0058d7b"
@@ -17343,7 +17423,7 @@ tags = [
     "implement-v2",
     "audit",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17353,6 +17433,11 @@ context = "Seen 2026-12-09 at every report: a loop over transcripts-*.txt rebuil
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-the-run-row)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-the-run-row"]
+resolved_commits = ["ef8c5c57e"]
 
 [[backlog]]
 id = "B-78f86e57"
@@ -17390,3 +17475,99 @@ context = "Seen 2026-12-09: two runner and base-tree defects were filed in a con
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+
+[[backlog]]
+id = "B-06c197e6"
+kind = "bug"
+summary = "plan task-check's fix form reports a file a concurrent sibling worker changed as one its own formatter fix changed"
+area = "tomlctl/src/plan/task_check.rs"
+tags = []
+status = "open"
+created = 2026-12-09T16:09:56Z
+last_seen = 2026-12-09T16:09:56Z
+seen_count = 1
+dedup_id = "06c197e69df1731d"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "Seen in v2-soak-fixes milestone A: task 2's first task-check reported its rustfmt fix form as having changed tomlctl/src/agents/audit.rs, a sibling's file, beside its own run_notes.rs. The changed-paths report appears to count any file that changed in the tree while the fix ran. Confirm the fix form never rewrote the sibling file, then scope the report to the task's own files."
+base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+
+[[backlog]]
+id = "B-c7830309"
+kind = "bug"
+summary = "plan run report breaches a worker that runs a cheap-tier milestone gate verbatim, while agents audit allows the same run"
+area = "tomlctl/src/plan/run_report.rs"
+tags = []
+status = "open"
+created = 2026-12-09T16:09:56Z
+last_seen = 2026-12-09T16:09:56Z
+seen_count = 1
+dedup_id = "c783030962107f9b"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "After v2-soak-fixes task 7, agents audit allows a cheap-tier gate run verbatim (e.g. bun run check), but run_report.rs's Allowed::segment returns the worker-check verdict for a verbatim gate before it consults audit::worker_run, so the two verdicts disagree. Fix: let segment() fall through to worker_run when the gate is tiered cheap. Until then override such report lines by ref."
+base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+
+[[backlog]]
+id = "B-3b903616"
+kind = "debt"
+summary = "plan-store reference does not list the run row's transcript_dirs or the report entry's ref key"
+area = "claude/skills/tomlctl/references/plan-store.md"
+tags = []
+status = "open"
+created = 2026-12-09T16:09:56Z
+last_seen = 2026-12-09T16:09:56Z
+seen_count = 1
+dedup_id = "3b90361608cdcf24"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "v2-soak-fixes task 8 added transcript_dirs to [[run]] rows and ref to report entries; plan-run.md documents them, plan-store.md's key lists do not. Add both keys to the store-shape reference."
+base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+
+[[backlog]]
+id = "B-67fefc5b"
+kind = "question"
+summary = "plan run start stores transcript_dirs as absolute machine-local paths in plan.toml, which is committed when flow stores are tracked"
+area = "tomlctl/src/plan/records.rs"
+tags = []
+status = "open"
+created = 2026-12-09T16:09:56Z
+last_seen = 2026-12-09T16:09:56Z
+seen_count = 1
+dedup_id = "67fefc5bd49a79b8"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "The transcript directory sits under the user's Claude config directory, so a committed plan.toml carries a home-directory path into a public repository. Decide whether to store it relative to the config dir, keep it in the git-ignored run directory instead, or accept it."
+base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+
+[[backlog]]
+id = "B-2ec44f3d"
+kind = "debt"
+summary = "no output emitter prints a row array already filtered by the query without applying the global --where filters again, so tasks list --with copies write_emitted"
+area = "tomlctl/src/output.rs"
+tags = []
+status = "open"
+created = 2026-12-09T16:09:56Z
+last_seen = 2026-12-09T16:09:56Z
+seen_count = 1
+dedup_id = "2ec44f3d906a457b"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "A list-like verb whose query already applied the filters has to bypass print_report to avoid filtering twice; tasks list --with copies a few lines of write_emitted to do it. A print_report variant taking the already-filtered rows would remove the copy."
+base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+
+[[backlog]]
+id = "B-214924a0"
+kind = "debt"
+summary = "three integration test files each carry their own helper that makes an empty commit and returns its sha"
+area = "tomlctl/tests/common/mod.rs"
+tags = []
+status = "open"
+created = 2026-12-09T16:09:56Z
+last_seen = 2026-12-09T16:09:56Z
+seen_count = 1
+dedup_id = "214924a027d47490"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "tasks update now resolves a commit value with git rev-parse, so any test stamping a commit needs a real one; tasks_write, tasks_audit and tasks_import each grew a small helper. Move one into tests/common/mod.rs."
+base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
