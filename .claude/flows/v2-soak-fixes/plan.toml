@@ -1,4 +1,4 @@
-schema_version = 4
+schema_version = 7
 last_updated = 2026-12-09
 
 [binding]
@@ -435,6 +435,15 @@ tasks = [
 ]
 provides = ""
 consumes = ""
+
+[[approval]]
+commit = "939e76b4c0b90e0f19de527e450047fd81253a65"
+at = 2026-12-09T13:07:59Z
+brief_sha256 = "b25469cd17a8f292dd60295e9494e7d2765a43dbe031023f73a7a46a6cc98d77"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive the delta"
 
 [[run]]
 step = "investigate"

@@ -1102,3 +1102,10 @@ last_used = "2026-12-06T21:55:46.580131954Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "v2-soak-fixes"
+last_used = "2026-12-09T13:07:59.4971505Z"
+
+[active.binding]
+branch = "main"
