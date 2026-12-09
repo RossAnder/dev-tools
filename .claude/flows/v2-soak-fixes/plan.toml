@@ -494,3 +494,22 @@ started = 2026-12-09T11:07:31Z
 finished = 2026-12-09T13:04:10Z
 skip_reason = ""
 outcome = "ok"
+
+[[report]]
+at = 2026-12-09T13:14:46Z
+milestone = "A"
+why = "Stopped before milestone A: Cargo.lock has uncommitted changes no task holds"
+
+[[report.entries]]
+kind = "out-of-lane"
+task = 0
+text = "Cargo.lock — no task"
+path = "Cargo.lock"
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "run implement:A not audited: no transcript directory was kept"
+path = ""
+needs_person = true
