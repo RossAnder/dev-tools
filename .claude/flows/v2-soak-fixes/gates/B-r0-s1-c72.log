@@ -1,0 +1,102 @@
+warning: unused import: `std::io::Write`
+ --> tomlctl\src\tasks\list.rs:9:5
+  |
+9 | use std::io::Write as _;
+  |     ^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tomlctl` (lib) generated 1 warning
+warning: `tomlctl` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s
+────────────
+ Nextest run ID 8bfef0b0-becc-4b30-990c-c90ad8729446 with nextest profile: default
+    Starting 4247 tests across 4 binaries (1 test skipped)
+        FAIL [   0.445s] ( 762/4247) tomlctl gate::runner::tests::report_arguments_are_filled_for_a_path
+  stdout ───
+
+    running 1 test
+    test gate::runner::tests::report_arguments_are_filled_for_a_path ... FAILED
+
+    failures:
+
+    failures:
+        gate::runner::tests::report_arguments_are_filled_for_a_path
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2037 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'gate::runner::tests::report_arguments_are_filled_for_a_path' (40600) panicked at tomlctl\src\gate\runner\mod.rs:1792:9:
+    assertion `left == right` failed
+      left: Some("--results-directory '/run/dir' --logger 'trx;LogFilePrefix=a.trx'")
+     right: Some("--results-directory '/run/dir' --logger 'trx;LogFileName=a.trx'")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::backlog
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::inputs
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::items
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::tasks
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        FAIL [ 147.896s] (3016/4247) tomlctl::it output_options::every_case_honours_the_output_options::core
+  stdout ───
+
+    running 1 test
+    test output_options::every_case_honours_the_output_options::core has been running for over 60 seconds
+    test output_options::every_case_honours_the_output_options::core ... FAILED
+
+    failures:
+
+    failures:
+        output_options::every_case_honours_the_output_options::core
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2207 filtered out; finished in 147.70s
+
+  stderr ───
+
+    thread 'output_options::every_case_honours_the_output_options::core' (42652) panicked at tomlctl\tests\output_options.rs:2899:5:
+    `gate run-list --run-dir gate-list-run`: a failed --get on a write left different files than the plain write: ["gate-list-run\\progress.json", "gate-list-run\\result.json"]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [>240.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        FAIL [   2.389s] (3267/4247) tomlctl::it plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean
+  stdout ───
+
+    running 1 test
+    test plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean ... FAILED
+
+    failures:
+
+    failures:
+        plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2207 filtered out; finished in 1.95s
+
+  stderr ───
+
+    thread 'plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean' (42864) panicked at tomlctl\tests\plan_probes.rs:781:5:
+    assertion `left == right` failed: {"ok":true,"findings":[{"class":"plan/gate-no-files-form","severity":"warning","ids":[1],"detail":"milestone `A`'s gate `true` is a cheap check the runner tiers before the suites, and no `[[gate]]` entry of `.claude/gates.toml` gives it a `files` form, so `plan task-check` cannot run it over a task's files and a worker's slip waits for the gate: declare its `files` form, with `paths`, there"},{"class":"plan/gate-no-files-form","severity":"warning","ids":[2],"detail":"milestone `B`'s gate `true` is a cheap check the runner tiers before the suites, and no `[[gate]]` entry of `.claude/gates.toml` gives it a `files` form, so `plan task-check` cannot run it over a task's files and a worker's slip waits for the gate: declare its `files` form, with `paths`, there"}]}
+      left: Array [Object {"class": String("plan/gate-no-files-form"), "severity": String("warning"), "ids": Array [Number(1)], "detail": String("milestone `A`'s gate `true` is a cheap check the runner tiers before the suites, and no `[[gate]]` entry of `.claude/gates.toml` gives it a `files` form, so `plan task-check` cannot run it over a task's files and a worker's slip waits for the gate: declare its `files` form, with `paths`, there")}, Object {"class": String("plan/gate-no-files-form"), "severity": String("warning"), "ids": Array [Number(2)], "detail": String("milestone `B`'s gate `true` is a cheap check the runner tiers before the suites, and no `[[gate]]` entry of `.claude/gates.toml` gives it a `files` form, so `plan task-check` cannot run it over a task's files and a worker's slip waits for the gate: declare its `files` form, with `paths`, there")}]
+     right: Array []
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [> 60.000s] (─────────) tomlctl::it plan_lifecycle::a_plan_runs_from_open_to_drift
+        SLOW [>300.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>360.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>420.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+────────────
+     Summary [ 747.433s] 4247 tests run: 4244 passed (10 slow), 3 failed, 1 skipped
+        FAIL [   0.445s] ( 762/4247) tomlctl gate::runner::tests::report_arguments_are_filled_for_a_path
+        FAIL [ 147.896s] (3016/4247) tomlctl::it output_options::every_case_honours_the_output_options::core
+        FAIL [   2.389s] (3267/4247) tomlctl::it plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean
+error: test run failed

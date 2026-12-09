@@ -37,3 +37,21 @@ A VSTest `--filter` value escapes `\ ( ) & | = ! ~` with a backslash, and a comm
 - how_verified: read the Character escaping section
 - fetched_at: 2026-12-07
 - from: v2-verify-early task 5
+
+## VSTest TRX logger: LogFilePrefix for a multi-project run
+
+VSTest's TRX logger takes `LogFilePrefix=<prefix>` and appends the target framework and a timestamp, so each project and framework of a solution writes its own file in one results directory, where `LogFileName` gives every project the same file.
+
+- url: https://github.com/microsoft/vstest/blob/main/docs/RFCs/0029-Dotnet-Test-MultiTarget-Project-Trx-Logger.md
+- how_verified: Context7 /microsoft/vstest query on the trx logger LogFilePrefix parameter
+- fetched_at: 2026-12-09
+- from: v2-soak-fixes task 21
+
+## Microsoft.Testing.Platform --ignore-exit-code
+
+Microsoft.Testing.Platform's `--ignore-exit-code` (or `TESTINGPLATFORM_EXITCODE_IGNORE`) ignores exit code 8, zero tests ran, and the run then exits 0; it does not hide failed tests or session failures.
+
+- url: https://github.com/microsoft/testfx/blob/main/docs/affected-test-selection.md
+- how_verified: Context7 /microsoft/testfx query on --ignore-exit-code and exit code 8
+- fetched_at: 2026-12-09
+- from: v2-soak-fixes task 21

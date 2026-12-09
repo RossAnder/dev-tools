@@ -989,7 +989,7 @@ check = "grep -q 'No selection translates' tomlctl/src/gate/runner/dotnet.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+at = "54068406969acdf87c56adf017664cf36e8a6dd2"
 neg_rc = 0
 verdict = "holds"
 
@@ -1273,7 +1273,7 @@ check = "grep -q 'fn refuse_uncommitted' tomlctl/src/plan/approve.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+at = "54068406969acdf87c56adf017664cf36e8a6dd2"
 neg_rc = 0
 verdict = "holds"
 
@@ -1812,6 +1812,83 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "expect-the-per-project-trx-logger-prefix-in-the-report-argument-unit-test"
+outcome = "The report-argument unit test expects the dotnet runner's current TRX template, LogFilePrefix, and passes"
+constraints = [
+    "Change only the test's expectation; the LogFilePrefix template in gate/runner/dotnet.rs is the intended behaviour from task 21 and stays",
+    "Touch no file outside this task's files",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The report-argument unit test passes"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- gate::runner::tests::report_arguments_are_filled_for_a_path"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "mask-the-timing-in-gate-run-lists-progress-and-result-files-in-the-output-options-snapshot"
+outcome = "The core output-options case passes on every run: the snapshot that compares a failed --get's files with a plain write's masks the run-to-run values milestone B added to gate run-list's progress.json and result.json, and still compares every other byte"
+constraints = [
+    "Change only the snapshot's masking in tests/output_options.rs; do not change what gate run-list writes",
+    "Mask only values that vary between two identical runs, such as times, durations and pids; a mask that hides a real difference in content defeats the test",
+    "Touch no file outside this task's files",
+]
+premises = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The core output-options case passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=output_options::every_case_honours_the_output_options::core)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Extend the existing timing mask next to the duration regex in snapshot()"
+binding = "suggested"
+detail = "Milestone A's tasks 52 and 55 masked durations there for result.json and blocks.txt; the new keys are of the same kind"
+
+[[specs]]
+ref = "keep-the-probe-tests-plan-check-clean-beside-the-new-no-files-form-warning"
+outcome = "The probe test's plan check reports no findings again, and plan/gate-no-files-form still warns on a recognised cheap gate, such as cargo clippy or cargo fmt, that has no files form"
+constraints = [
+    "If `true` reaches the warning only because an unrecognised command defaults to the cheap tier, narrow the warning in plan/check.rs to gates a runner or a [[gate]] entry actually tiers cheap; otherwise give the test's fixture a gate the warning rightly ignores, keeping the test's subject (re-probing a finished row) unchanged",
+    "Keep the existing gate_no_files_form tests passing",
+    "Touch no file outside this task's files",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The re-probe test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The warning's own tests still pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/gate_no_files_form/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -2081,6 +2158,105 @@ old = "[5,15,9,8,4,29,52]"
 new = "[5,15,9,8,4,29,52,55]"
 actor = "orchestrator"
 reason = "carried from gate A round 1: fix row 55 edits tomlctl/tests/output_options.rs first, so this row builds on it"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "write-gate-results-and-progress-as-each-command-finishes"
+field = "files"
+old = '["tomlctl/src/gate/run_list.rs","tomlctl/src/gate/run_dir.rs","tomlctl/src/gate/run.rs","tomlctl/tests/gate_run_list.rs","claude/skills/tomlctl/references/gate.md"]'
+new = '["tomlctl/src/gate/run_list.rs","tomlctl/src/gate/run_dir.rs","tomlctl/src/gate/run.rs","tomlctl/tests/gate_run_list.rs","claude/skills/tomlctl/references/gate.md","tomlctl/src/flow/tracking.rs","tomlctl/src/plan/gate/run_dir.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q5: tracking.rs's pattern list made pub(crate) for the heartbeat's reuse; plan/gate/run_dir.rs's struct literal gains the new field"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "budget-the-in-runner-rerun-of-a-long-failure"
+field = "files"
+old = '["tomlctl/src/gate/run_list.rs","tomlctl/src/gate/run_dir.rs","tomlctl/src/gate/runner/report.rs","tomlctl/src/gates_config.rs","tomlctl/src/plan/gate/run_dir.rs","claude/skills/tomlctl/references/gates-config.md"]'
+new = '["tomlctl/src/gate/run_list.rs","tomlctl/src/gate/run_dir.rs","tomlctl/src/gate/runner/report.rs","tomlctl/src/gates_config.rs","tomlctl/src/plan/gate/run_dir.rs","claude/skills/tomlctl/references/gates-config.md","tomlctl/src/gate/runner/mod.rs","tomlctl/tests/gate_run_list.rs","claude/skills/tomlctl/references/gate.md"]'
+actor = "orchestrator"
+reason = "granted scope Q6: runner/mod.rs re-exports the report time run_list needs; the rerun_budget tests live in gate_run_list.rs; gate.md documents the new rerun keys"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates"
+field = "files"
+old = '["tomlctl/src/plan/gate/list.rs","tomlctl/src/gate/runner/dotnet.rs","tomlctl/src/gate/runner/mod.rs","tomlctl/src/gates_config.rs","tomlctl/src/gate/run_list.rs","claude/skills/tomlctl/references/gates-config.md","claude/skills/tomlctl/references/plan-engine.md"]'
+new = '["tomlctl/src/plan/gate/list.rs","tomlctl/src/gate/runner/dotnet.rs","tomlctl/src/gate/runner/mod.rs","tomlctl/src/gates_config.rs","tomlctl/src/gate/run_list.rs","claude/skills/tomlctl/references/gates-config.md","claude/skills/tomlctl/references/plan-engine.md","tomlctl/src/plan/emit.rs","tomlctl/tests/plan_emit.rs","tomlctl/tests/gate_run_list.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q7: emit.rs prints the narrow list's dropped gates; plan_emit.rs and gate_run_list.rs hold the accept check's narrow_owned, narrow_build and setup-failure tests"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"
+field = "files"
+old = '["tomlctl/src/plan/gate/list.rs","tomlctl/src/plan/gate/record.rs","tomlctl/src/plan/next.rs","tomlctl/src/gates_config.rs","glimpse/src/model/plan.rs","glimpse/src/plan_state.rs","claude/skills/tomlctl/references/gates-config.md","claude/skills/tomlctl/references/plan-run.md"]'
+new = '["tomlctl/src/plan/gate/list.rs","tomlctl/src/plan/gate/record.rs","tomlctl/src/plan/next.rs","tomlctl/src/gates_config.rs","glimpse/src/model/plan.rs","glimpse/src/plan_state.rs","claude/skills/tomlctl/references/gates-config.md","claude/skills/tomlctl/references/plan-run.md","tomlctl/src/tasks/snapshot.rs","tomlctl/src/plan/mod.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q8: snapshot.rs carries gate_passed on each milestone for glimpse; plan/mod.rs re-exports gate_passed to the snapshot"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-to-the-gate"
+field = "files"
+old = '["tomlctl/src/plan/gate/list.rs","tomlctl/src/plan/gate/run_dir.rs","tomlctl/src/plan/task_check.rs","tomlctl/src/tasks/schema.rs","claude/skills/tomlctl/references/tasks-store.md","claude/skills/tomlctl/references/plan-task-check.md"]'
+new = '["tomlctl/src/plan/gate/list.rs","tomlctl/src/plan/gate/run_dir.rs","tomlctl/src/plan/task_check.rs","tomlctl/src/tasks/schema.rs","claude/skills/tomlctl/references/tasks-store.md","claude/skills/tomlctl/references/plan-task-check.md","tomlctl/src/plan/emit.rs","tomlctl/src/tasks/add.rs","tomlctl/src/tasks/show.rs","tomlctl/src/tasks/update.rs","tomlctl/src/plan/store.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q9: emit.rs sizes the gate list's entries before writing the run dir; tasks/add.rs and tasks/show.rs author and echo the accept's expected_s; tasks/update.rs and plan/store.rs test literals gain the new field"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form"
+field = "files"
+old = '["tomlctl/src/plan/task_check.rs","tomlctl/src/plan/check.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/plan-task-check.md"]'
+new = '["tomlctl/src/plan/task_check.rs","tomlctl/src/plan/check.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/plan-task-check.md","tomlctl/tests/plan_check.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q10: an existing clean-report test in plan_check.rs meets the new plan/gate-no-files-form warning"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "add-the-milestone-progress-feed-and-the-drain-request"
+field = "files"
+old = '["tomlctl/src/plan/progress.rs","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/tasks/update.rs","tomlctl/src/plan/records.rs","tomlctl/src/plan/gate/run_dir.rs","tomlctl/src/gate/run_dir.rs","tomlctl/tests/plan_progress.rs","tomlctl/tests/it.rs","tomlctl/tests/output_options.rs","claude/skills/tomlctl/references/plan-progress.md","claude/skills/tomlctl/SKILL.md"]'
+new = '["tomlctl/src/plan/progress.rs","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/tasks/update.rs","tomlctl/src/plan/records.rs","tomlctl/src/plan/gate/run_dir.rs","tomlctl/src/gate/run_dir.rs","tomlctl/tests/plan_progress.rs","tomlctl/tests/it.rs","tomlctl/tests/output_options.rs","claude/skills/tomlctl/references/plan-progress.md","claude/skills/tomlctl/SKILL.md","tomlctl/src/plan/emit.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q11: emit.rs passes the milestone, round and scope header to the list writer"
+
+[[changes]]
+at = 2026-12-09T20:06:22Z
+ref = "run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-config-in-local-mode"
+field = "files"
+old = '["tomlctl/src/plan/approve.rs","tomlctl/src/plan/commit_paths.rs","tomlctl/src/plan/run_report.rs","tomlctl/src/plan/stage.rs","tomlctl/src/gates_config.rs","tomlctl/tests/plan_run_records.rs","tomlctl/tests/plan_approve.rs","tomlctl/tests/plan_commit_paths.rs","tomlctl/tests/plan_stage.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/plan-run.md","claude/skills/tomlctl/references/plan-engine.md"]'
+new = '["tomlctl/src/plan/approve.rs","tomlctl/src/plan/commit_paths.rs","tomlctl/src/plan/run_report.rs","tomlctl/src/plan/stage.rs","tomlctl/src/gates_config.rs","tomlctl/tests/plan_run_records.rs","tomlctl/tests/plan_approve.rs","tomlctl/tests/plan_commit_paths.rs","tomlctl/tests/plan_stage.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/plan-run.md","claude/skills/tomlctl/references/plan-engine.md","claude/skills/tomlctl/references/gates-config.md"]'
+actor = "orchestrator"
+reason = "granted scope Q12: gates-config.md says an ignored .claude/gates.toml is read from the working tree"
+
+[[changes]]
+at = 2026-12-09T20:30:53Z
+ref = "expect-the-per-project-trx-logger-prefix-in-the-report-argument-unit-test"
+field = "*"
+old = ""
+new = "Expect the per-project TRX logger prefix in the report-argument unit test"
+actor = "orchestrator"
+reason = "gate B round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails gate::runner::tests::report_arguments_are_filled_for_a_path, expected --logger 'trx;LogFileName=a.trx', got 'trx;LogFilePrefix=a.trx' after task 21 moved the dotnet TRX template to LogFilePrefix; passes at base"
+
+[[changes]]
+at = 2026-12-09T20:30:53Z
+ref = "mask-the-timing-in-gate-run-lists-progress-and-result-files-in-the-output-options-snapshot"
+field = "*"
+old = ""
+new = "Mask the timing in gate run-list's progress and result files in the output-options snapshot"
+actor = "orchestrator"
+reason = "gate B round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails output_options::every_case_honours_the_output_options::core: `gate run-list --run-dir gate-list-run`: a failed --get on a write left different files than the plain write: progress.json and result.json; passes at base, so milestone B's new progress.json and result.json keys differ run to run"
+
+[[changes]]
+at = 2026-12-09T20:30:53Z
+ref = "keep-the-probe-tests-plan-check-clean-beside-the-new-no-files-form-warning"
+field = "*"
+old = ""
+new = "Keep the probe test's plan check clean beside the new no-files-form warning"
+actor = "orchestrator"
+reason = "gate B round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails plan_probes::re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean: plan check now reports plan/gate-no-files-form for the fixture's gate `true` in milestones A and B, where the test expects no findings; passes at base"
 
 [[items]]
 id = 1
@@ -2531,7 +2707,7 @@ id = 17
 ref = "write-gate-results-and-progress-as-each-command-finishes"
 title = "Write gate results and progress as each command finishes"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2542,6 +2718,8 @@ files = [
     "tomlctl/src/gate/run.rs",
     "tomlctl/tests/gate_run_list.rs",
     "claude/skills/tomlctl/references/gate.md",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
 ]
 needs = [
     1,
@@ -2554,15 +2732,15 @@ deps_note = ""
 action = "Before the first launch, write result.json and blocks.txt with every row not_run/stopped and state running; after each command ends, rewrite both atomically; add state (running, done, stopped) and a per-row tree digest (sha256 of HEAD plus the dirty-files map) to result.json; publish progress.json on every transition and on a 5 s heartbeat from the launch poll closure and from the build-lock wait loop (current.phase lock); read each list.toml entry's optional expected_s into commands[].expected_s and current.expected_s, with overrun true once elapsed_s exceeds 1.5 x expected_s."
 detail = "On Windows a stopped runner runs no handler (stop::install is a no-op), so only files written as the run goes survive. Use the retrying persist helper in io.rs for every rename. Take a row's tree digest when its outcome is final, after any fix attempt, over HEAD plus the dirty-files map with the run directory and every path under the roots design/tracking.md's exclude block lists removed, whatever the tracking mode (design/gate-rules.md#resume), so a relaunch on an unchanged tree reproduces it and a flow-store write between the runs does not change it. Compute it in one function that task 18 reuses for the current tree."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 18
 ref = "resume-a-stopped-gate-run-from-its-prior-directory"
 title = "Resume a stopped gate run from its prior directory"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2581,15 +2759,15 @@ deps_note = ""
 action = "Add gate run-list --resume <prior dir>: credit each command whose prior row matches by command, runner and fix text, passed (pass, fixed or flaky), with an equal tree digest; copy its log and id files under the new id, keep outcome and duration_s, add credited_from, spend no budget."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 19
 ref = "scope-transient-retries-add-network-defaults-and-a-retry-once-key"
 title = "Scope transient retries, add network defaults and a retry-once key"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2608,15 +2786,15 @@ deps_note = ""
 action = "Apply transient patterns only when the failing attempt parsed no failed test ids; prepend the built-in network patterns unless transient_defaults = false; add [[gate]] keys transient (extra patterns for that entry) and retry = 1 (retry a failing attempt once whatever its log says, a pass recorded flaky), carried through list.toml."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 20
 ref = "budget-the-in-runner-rerun-of-a-long-failure"
 title = "Budget the in-runner rerun of a long failure"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2628,6 +2806,9 @@ files = [
     "tomlctl/src/gates_config.rs",
     "tomlctl/src/plan/gate/run_dir.rs",
     "claude/skills/tomlctl/references/gates-config.md",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/tests/gate_run_list.rs",
+    "claude/skills/tomlctl/references/gate.md",
 ]
 needs = [19]
 coupling = []
@@ -2635,15 +2816,15 @@ deps_note = ""
 action = "Add duration_s to ReportCase from TRX duration and JUnit time; add rerun_max_s per [[gate]] with a list default of 300; skip the rerun with rerun.skipped = long and estimate_s when the failed cases' summed duration exceeds it, else cap its timeout; record rerun.duration_s and a row total_s over every launch."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 21
 ref = "read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test"
 title = "Read every dotnet project's report and judge a rerun flaky per test"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2663,15 +2844,15 @@ deps_note = ""
 action = "Give each command a report directory <D>/<id>.reports cleared per attempt; inject VSTest --results-directory with LogFilePrefix and no fixed MTP report filename; read and union every *.trx there; take failed ids as the report's plus the log's; append --ignore-exit-code 8 to the MTP rerun and inject the report arguments into the rerun; call a rerun flaky only when every originally failed id passed in it; drop TreatNoTestsAsError on solution or multi-project VSTest reruns."
 detail = 'The report path is fixed when the list is written, in plan/gate/run_dir.rs (dir.join(format!("{id}.report"))), and fills list.toml report.path and the {report_dir}/{report_name} template words; move it to a directory there.'
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 22
 ref = "prove-dotnet-accept-checks-from-the-suites-fully-qualified-names"
 title = "Prove dotnet accept checks from the suite's fully qualified names"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2690,15 +2871,15 @@ deps_note = ""
 action = "Join TRX UnitTestResult/@testId to UnitTest/TestMethod @className and @name, write the FQNs beside .log.passed as .log.passed.fqn, give Pattern a qualified-name field, and implement Dotnet::narrows for FullyQualifiedName=, FullyQualifiedName~, a bare value, --filter-class and --filter-method under the scope rule."
 detail = "Dotnet::narrows returns None today because a log's ids are display names. The soak's .NET milestone spent 1157 s on per-class accept checks against a 286 s solution suite that had already run them. Proof ids are read in record.rs ids() and judged in its proof judge(); make that path read .log.passed.fqn for a dotnet gate and enforce the --project-under---solution storage rule there. Write the failed tests' FQNs beside .log.ids as .log.ids.fqn too, and have ids() read both for a dotnet gate: judge() matches failed ids before passed ones, and a failed id with no FQN makes the proof not_run, never pass. A gate that runs several test projects proves only when the number of distinct TRX storage assemblies in its reports directory equals the number of per-assembly summary lines its log holds (VSTest's per-assembly result lines, or MTP's per-module summary); otherwise the proof falls back to running the check. The unit test narrows_no_dotnet_selection asserts None for forms this task makes provable: rewrite it to the new behaviour."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 23
 ref = "prove-accept-checks-through-a-multi-runner-wrapper-gate"
 title = "Prove accept checks through a multi-runner wrapper gate"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2719,15 +2900,15 @@ deps_note = ""
 action = "Accept runners = [{runner, report, match}] on a [[gate]] entry; have run-list read each inner runner's report and write ids per runner (<id>.<runner>.log.passed and .log.ids); prove an accept check only through the inner runner whose match recognises it."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 24
 ref = "run-and-list-each-distinct-filled-rerun-once"
 title = "Run and list each distinct filled rerun once"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2754,15 +2935,15 @@ deps_note = ""
 action = "In run-list, memoise reruns by filled text within a run directory so a later entry reuses the first's rerun log and facts; in narrow_list emit one entry per distinct filled text whose narrows lists every full command it stands for, with stands_for, full_command, base_list and the record's row mapping following the text-to-commands map."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 25
 ref = "keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates"
 title = "Keep a narrow list to the milestone's current commands and carry its build gates"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2775,6 +2956,9 @@ files = [
     "tomlctl/src/gate/run_list.rs",
     "claude/skills/tomlctl/references/gates-config.md",
     "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/gate_run_list.rs",
 ]
 needs = [24]
 coupling = []
@@ -2782,15 +2966,15 @@ deps_note = ""
 action = "Drop from narrow_list every entry whose full command the milestone no longer owns and print it under dropped; add needs_build to a recognised command (dotnet --no-build from preceding dotnet build or msbuild gates, otherwise a [[gate]] needs key); put those build gates first in a narrow list as ordinary entries and in a base list as a setup tier that writes no block, recording later entries not_run when setup fails."
 detail = "plan-engine.md's narrow-list section gains dropped, and its line saying a source reads round:<n> when the full list no longer names the command goes, since such a command is now dropped."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 26
 ref = "leave-a-base-failure-with-no-ids-unchecked-and-skip-a-command-whose-target-is-new"
 title = "Leave a base failure with no ids unchecked and skip a command whose target is new"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2805,15 +2989,15 @@ deps_note = ""
 action = "In apply_base, a base Fail with no parsed ids where the milestone run had ids leaves the command unchecked with the base summary kept; base_whole_failed only when the milestone run also failed whole. In mark, set base = skip when the recognised command has at least one target path (scope paths, manifest path, cd, via runner::path_scope) and every one of them exists in the working tree but not at HEAD; a command with no target path keeps today's rule on the paths its log names. Test that a command with one old and one new target path, and one with no target path, do not read base skip."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 27
 ref = "close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"
 title = "Close a milestone on a covering narrow pass and accept a narrow run"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2827,6 +3011,8 @@ files = [
     "glimpse/src/plan_state.rs",
     "claude/skills/tomlctl/references/gates-config.md",
     "claude/skills/tomlctl/references/plan-run.md",
+    "tomlctl/src/tasks/snapshot.rs",
+    "tomlctl/src/plan/mod.rs",
 ]
 needs = [
     25,
@@ -2838,15 +3024,15 @@ deps_note = ""
 action = "Implement the closing-run predicate as one public function of tomlctl's library, called by gate_passed, plan next and glimpse's gate_standing; honour a top-level close = full in .claude/gates.toml; keep the closing full run owed on the flow's last milestone (the last in schedule order, deferred milestones counted); let plan run gate --accept of kind accept take a narrow run when (a), (c), (d) and (e) hold."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 28
 ref = "relink-workspace-packages-into-a-base-tree"
 title = "Relink workspace packages into a base tree"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2861,15 +3047,15 @@ deps_note = ""
 action = "For a linked node_modules (and an overlaid packages/*/node_modules), make a real directory and link each entry from the main tree, except entries that are links resolving inside the main worktree (workspace packages), which point to the same path in the base tree. An @scope directory is treated the same way one level down: made a real directory, its workspace links repointed into the base tree and its other entries linked from the main tree. The accept test covers a scoped workspace link."
 detail = "Linking node_modules whole made a bun monorepo resolve workspace packages from both trees: at base 580 tests failed with a plugin already registered."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 29
 ref = "size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-to-the-gate"
 title = "Size gate entries from recorded durations and let a long accept check go to the gate"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2881,6 +3067,11 @@ files = [
     "tomlctl/src/tasks/schema.rs",
     "claude/skills/tomlctl/references/tasks-store.md",
     "claude/skills/tomlctl/references/plan-task-check.md",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/plan/store.rs",
 ]
 needs = [
     27,
@@ -2891,15 +3082,15 @@ deps_note = ""
 action = "Write expected_s into each list.toml entry from the duration_s of the latest passing run of that command text in the plan store; accept an expected_s key on an accept entry; have task-check skip an entry whose expected_s exceeds its budget, recording deferred_to_gate, and have gate-list set that entry's timeout from expected_s."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 30
 ref = "report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form"
 title = "Report an empty task-check and warn on a cheap gate with no files form"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2909,6 +3100,7 @@ files = [
     "tomlctl/src/plan/check.rs",
     "claude/skills/tomlctl/references/plan.md",
     "claude/skills/tomlctl/references/plan-task-check.md",
+    "tomlctl/tests/plan_check.rs",
 ]
 needs = [
     29,
@@ -2919,15 +3111,15 @@ deps_note = ""
 action = "Task-check's empty list already records the outcome no_checks (task 2); add a `message` key to task-check's printed line for that outcome, naming .claude/gates.toml as where files forms are declared; add a plan check warning class plan/gate-no-files-form for a milestone format, lint or type-check gate the runner tiers cheap that has no files form, and register it in plan.md."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 31
 ref = "run-the-test-classes-of-a-dotnet-tasks-own-test-files-in-task-check"
 title = "Run the test classes of a dotnet task's own test files in task-check"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2945,15 +3137,15 @@ deps_note = ""
 action = "For a dotnet milestone, derive the test classes declared in the task's own .cs or .fs test files (namespace plus class) and add one --filter-class (MTP) or FullyQualifiedName~ (VSTest) check over them to the task's list, in the project the files belong to."
 detail = "A test file is a .cs or .fs file of the task whose nearest enclosing .csproj or .fsproj is a test project (IsTestProject, or a Microsoft.NET.Test.Sdk or Microsoft.Testing.Platform runner reference); other files add nothing. A milestone is dotnet when one of its gates is a recognised dotnet test command. The check is that gate's command with its target replaced by the test project (under MTP the --solution or --project value becomes --project <the test project>; under VSTest the positional project, solution or directory path becomes the test project's path, positionally), any --filter and --no-build removed, and the class filter added in the gate's platform form."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 32
 ref = "add-the-milestone-progress-feed-and-the-drain-request"
 title = "Add the milestone progress feed and the drain request"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2972,6 +3164,7 @@ files = [
     "tomlctl/tests/output_options.rs",
     "claude/skills/tomlctl/references/plan-progress.md",
     "claude/skills/tomlctl/SKILL.md",
+    "tomlctl/src/plan/emit.rs",
 ]
 needs = [
     5,
@@ -2988,15 +3181,15 @@ deps_note = ""
 action = "Add plan progress --slug (print and refresh .implement-v2-runs/<slug>/progress.json) and plan drain --slug [--request | --clear] (drain.json); refresh the progress file as a side effect of every task-store status write, every implement: run start or finish and every drain request, warning on stderr on a failed refresh; list the new reference under the tomlctl skill's References."
 detail = "The gate field of the milestone feed reads the newest list.toml under .implement-v2-runs/<slug>/ whose directory is not a -base- run: plan emit gate-list --run-dir writes milestone, round and scope keys at the top of list.toml for this (plan/gate/run_dir.rs prepare is task 1's file; add the three keys there through the gate::run_dir list writer, which this task may extend only by those keys)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 33
 ref = "run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-config-in-local-mode"
 title = "Run plan approve, the flow-store commit, the report, stage and the gates config in local mode"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3014,6 +3207,7 @@ files = [
     "claude/skills/tomlctl/references/plan.md",
     "claude/skills/tomlctl/references/plan-run.md",
     "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/gates-config.md",
 ]
 needs = [
     4,
@@ -3028,15 +3222,15 @@ deps_note = ""
 action = "Read flow::tracking::mode in each consumer design/tracking.md lists: approve skips the ignored-file refusal for the plan's own files in local mode; commit-paths --for flow prints empty paths with mode local; run_report replaces flow_stores_tracked with the mode; stage reports an unrecoverable brief rather than failing; the gates config is read from the working tree when ignored."
 detail = "run_report.rs's private flow_stores_tracked reads the tracked settings key and returns false for both unset and untracked; its tests in tests/plan_run_records.rs and the reconcile-line wording in references/plan-run.md change with it."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 34
 ref = "compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"
 title = "Compute a flow review's bounds and take Workflow wave results as written"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3055,15 +3249,15 @@ deps_note = ""
 action = "Add review run start --flow-bounds: compute base, head and scope from the flow's task commit stamps and their follow-up commits up to HEAD by the rule in review-v2-engine SKILL.md's Bounds and scope, refusing stamps not on one ancestry line; let review escalation record take --index <path>, the Workflow index JSON as written, reading its escalations array."
 detail = "An orchestrator followed the stamps but missed a later commit touching 19 of the flow's files, wasting a run; others wrote node -e glue to reshape wave results into NDJSON 16 times in one session."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 35
 ref = "bump-the-version-and-register-the-new-capabilities"
 title = "Bump the version and register the new capabilities"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3099,8 +3293,8 @@ deps_note = ""
 action = "Bump tomlctl's minor version and add capability names flow_tracking, commit_paths_stage, audit_ref, drift_stale_stamps, milestone_before, gate_resume, gate_progress, transient_scope, rerun_budget, dotnet_proofs, wrapper_runners, narrow_owned, closing_run, task_expected_s, plan_progress, plan_drain, review_flow_bounds to FEATURES, the capabilities test and the README feature table."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 36
@@ -3465,7 +3659,7 @@ id = 50
 ref = "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode"
 title = "Prove a flow leaves git status clean in local and tracked mode"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3486,8 +3680,8 @@ deps_note = ""
 action = "Add an integration test that, in a temp git repo set first to local and then to tracked mode, runs the verbs a flow writes through (flow tracking --set, plan open, plan decide, plan milestone add, tasks add-many, plan approve, plan task-check, plan emit gate-list --run-dir, gate run-list over a trivial passing command, plan run gate, plan progress, backlog add, review run start) and asserts, with git status --porcelain --ignored=no --untracked-files=all so an untracked directory is listed file by file rather than collapsed into one line: in local mode it lists no path under .claude/ or docs/flows/ or .implement-v2-runs/ or .review-v2-runs/; in tracked mode it lists no .claude/.locks/ or .implement-v2-runs/ path."
 detail = "This is the brief's success criterion for untracked records, which no per-verb test proves on its own. Register the file in tests/it.rs. Use the existing fixture helpers in tests/common for the temp repo."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
 [[items]]
 id = 51
@@ -3600,3 +3794,66 @@ detail = ""
 acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
+
+[[items]]
+id = 56
+ref = "expect-the-per-project-trx-logger-prefix-in-the-report-argument-unit-test"
+title = "Expect the per-project TRX logger prefix in the report-argument unit test"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/gate/runner/mod.rs"]
+needs = [25]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
+
+[[items]]
+id = 57
+ref = "mask-the-timing-in-gate-run-lists-progress-and-result-files-in-the-output-options-snapshot"
+title = "Mask the timing in gate run-list's progress and result files in the output-options snapshot"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/tests/output_options.rs"]
+needs = [32]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
+
+[[items]]
+id = 58
+ref = "keep-the-probe-tests-plan-check-clean-beside-the-new-no-files-form-warning"
+title = "Keep the probe test's plan check clean beside the new no-files-form warning"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/tests/plan_probes.rs",
+    "tomlctl/src/plan/check.rs",
+]
+needs = [30]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-deep"
+commit = "85d502c4874624297f9531a4e64c5d76031ffa67"

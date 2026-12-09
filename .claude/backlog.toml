@@ -16329,7 +16329,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16339,6 +16339,11 @@ context = "Seen 2026-12-09 in a .NET consumer repo: a milestone added tests/X.Ar
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks leave-a-base-failure-with-no-ids-unchecked-and-skip-a-command-whose-target-is-new)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["leave-a-base-failure-with-no-ids-unchecked-and-skip-a-command-whose-target-is-new"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-d998e516"
@@ -16374,7 +16379,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16385,6 +16390,11 @@ base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 evidence = ["tomlctl/src/plan/gate/list.rs:382"]
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-66c5bb86"
@@ -16396,7 +16406,7 @@ tags = [
     "gate",
     "performance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16407,6 +16417,11 @@ base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 evidence = ["tomlctl/src/plan/gate/list.rs:382"]
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks run-and-list-each-distinct-filled-rerun-once)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["run-and-list-each-distinct-filled-rerun-once"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-0abcb6c4"
@@ -16419,7 +16434,7 @@ tags = [
     "performance",
     "dotnet",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16429,6 +16444,11 @@ context = "Seen 2026-12-09 in a .NET milestone: the full list held `dotnet test 
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks prove-dotnet-accept-checks-from-the-suites-fully-qualified-names)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["prove-dotnet-accept-checks-from-the-suites-fully-qualified-names"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-330bd8c3"
@@ -16526,7 +16546,7 @@ tags = [
     "implement-v2",
     "task-check",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T09:47:39Z
 last_seen = 2026-12-09T09:47:39Z
 seen_count = 1
@@ -16536,6 +16556,11 @@ context = "Seen 2026-12-09: a task whose accept check ingests a 2 GB archive ran
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-to-the-gate)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-to-the-gate"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-ab0365b8"
@@ -16616,7 +16641,7 @@ tags = [
     "gate",
     "performance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16626,6 +16651,11 @@ context = "Seen 2026-12-09 in a .NET consumer repo: the list's transient pattern
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks scope-transient-retries-add-network-defaults-and-a-retry-once-key)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["scope-transient-retries-add-network-defaults-and-a-retry-once-key"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-66220885"
@@ -16636,7 +16666,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16646,6 +16676,11 @@ context = "Seen 2026-12-07 in a .NET feeds repo: a package-check gate command co
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks scope-transient-retries-add-network-defaults-and-a-retry-once-key)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["scope-transient-retries-add-network-defaults-and-a-retry-once-key"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-f6ba1fb2"
@@ -16657,7 +16692,7 @@ tags = [
     "gate",
     "dotnet",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16667,6 +16702,11 @@ context = "Seen 2026-12-09: the gate log warned that it was overwriting the resu
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-2d8f34b4"
@@ -16678,7 +16718,7 @@ tags = [
     "gate",
     "dotnet",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16688,6 +16728,11 @@ context = "Seen 2026-12-08 in a .NET consumer repo: the rerun log shows the proj
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-dcc492c8"
@@ -16698,7 +16743,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16708,6 +16753,11 @@ context = "Seen 2026-12-09 in a .NET repo whose gates are a Release build then d
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-7f7e9e62"
@@ -16719,7 +16769,7 @@ tags = [
     "gate",
     "bun",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16729,6 +16779,11 @@ context = "Seen 2026-12-09 in a bun monorepo: at base, 580 tests failed with a p
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks relink-workspace-packages-into-a-base-tree)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["relink-workspace-packages-into-a-base-tree"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-b7f82c4c"
@@ -16765,7 +16820,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16775,6 +16830,11 @@ context = "Seen 2026-12-04 and 2026-12-07 in a TS consumer repo: a timing bench 
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks scope-transient-retries-add-network-defaults-and-a-retry-once-key)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["scope-transient-retries-add-network-defaults-and-a-retry-once-key"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-d0011118"
@@ -16786,7 +16846,7 @@ tags = [
     "gate",
     "performance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16796,6 +16856,11 @@ context = "Seen 2026-12-09 in a .NET consumer repo: three gate runs stopped mid-
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks resume-a-stopped-gate-run-from-its-prior-directory)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["resume-a-stopped-gate-run-from-its-prior-directory"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-c7670e3d"
@@ -16807,7 +16872,7 @@ tags = [
     "gate",
     "performance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16817,6 +16882,11 @@ context = "Seen 2026-12-09: two long archive tests failed (592 s and 479 s) and 
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks budget-the-in-runner-rerun-of-a-long-failure)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["budget-the-in-runner-rerun-of-a-long-failure"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-13ea09d2"
@@ -16827,7 +16897,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16837,6 +16907,11 @@ context = "Seen 2026-12-09: the user asked three times during one milestone's ga
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks write-gate-results-and-progress-as-each-command-finishes)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["write-gate-results-and-progress-as-each-command-finishes"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-fb6827e1"
@@ -16848,7 +16923,7 @@ tags = [
     "gate",
     "performance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16858,6 +16933,11 @@ context = "Seen 2026-12-07..09 in a bun monorepo: the user's standing rule is na
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-10963959"
@@ -16868,7 +16948,7 @@ tags = [
     "implement-v2",
     "gate",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16878,6 +16958,11 @@ context = "Seen 2026-12-09 in a bun monorepo: the user picked an option reading 
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-87d7f41e"
@@ -16889,7 +16974,7 @@ tags = [
     "gate",
     "performance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16903,6 +16988,11 @@ related = [
 ]
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks prove-accept-checks-through-a-multi-runner-wrapper-gate)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["prove-accept-checks-through-a-multi-runner-wrapper-gate"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-4d9adcba"
@@ -16913,7 +17003,7 @@ tags = [
     "implement-v2",
     "task-check",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16923,6 +17013,11 @@ context = "Seen in three consumer repos 2026-12-07..09: with no gates.toml, ever
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-6931cd21"
@@ -16954,7 +17049,7 @@ tags = [
     "task-check",
     "dotnet",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -16964,6 +17059,11 @@ context = "Seen 2026-12-08: a task's task-check list held only its accept filter
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks run-the-test-classes-of-a-dotnet-tasks-own-test-files-in-task-check)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["run-the-test-classes-of-a-dotnet-tasks-own-test-files-in-task-check"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-bb078967"
@@ -17019,7 +17119,7 @@ tags = [
     "implement-v2",
     "plan-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17029,6 +17129,17 @@ context = "Seen in all four consumer repos run 2026-12-04..09: lane-check stoppe
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks route-every-runs-root-literal-through-flowtracking, prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = [
+    "route-every-runs-root-literal-through-flowtracking",
+    "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode",
+]
+resolved_commits = [
+    "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4",
+    "85d502c4874624297f9531a4e64c5d76031ffa67",
+]
 
 [[backlog]]
 id = "B-7b5da23b"
@@ -17064,7 +17175,7 @@ tags = [
     "implement-v2",
     "plan-v2",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17074,6 +17185,14 @@ context = "Seen 2026-12-08..09: the user sanctioned committing records then clea
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-config-in-local-mode, prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = [
+    "run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-config-in-local-mode",
+    "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode",
+]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-5fd53bac"
@@ -17128,7 +17247,7 @@ kind = "direction"
 summary = "there is no procedure to pause or drain a running milestone Workflow without killing tasks mid-edit"
 area = "claude/skills/implement-v2-engine"
 tags = ["implement-v2"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17138,6 +17257,11 @@ context = "Seen 2026-12-09: the user asked to pause soon without killing the wor
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks add-the-milestone-progress-feed-and-the-drain-request)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["add-the-milestone-progress-feed-and-the-drain-request"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-55de17c6"
@@ -17386,7 +17510,7 @@ kind = "bug"
 summary = "review-v2 --slug reviews only the flow's milestone commits, not later commits up to HEAD that touch the same files"
 area = "claude/skills/review-v2-engine"
 tags = ["review-v2"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17396,6 +17520,11 @@ context = "Seen 2026-12-07: a commit after the milestones touched 19 of the flow
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-be77d724"
@@ -17403,7 +17532,7 @@ kind = "annoyance"
 summary = "the review orchestrator writes node -e glue to turn Workflow wave results into --ndjson for escalations, cells and scope"
 area = "claude/skills/review-v2-engine"
 tags = ["review-v2"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T10:10:25Z
 last_seen = 2026-12-09T10:10:25Z
 seen_count = 1
@@ -17413,6 +17542,11 @@ context = "Seen 2026-12-09: 16 such scripts in one session and 8 in another, and
 base_sha = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
 promoted = 2026-12-09
 promoted_to = "v2-soak-fixes"
+resolved = 2026-12-09
+resolution = "resolved by flow `v2-soak-fixes` (tasks compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written)"
+resolved_flow = "v2-soak-fixes"
+resolved_tasks = ["compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"]
+resolved_commits = ["85d502c4874624297f9531a4e64c5d76031ffa67"]
 
 [[backlog]]
 id = "B-32323fb5"
@@ -17571,3 +17705,212 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "tasks update now resolves a commit value with git rev-parse, so any test stamping a commit needs a real one; tasks_write, tasks_audit and tasks_import each grew a small helper. Move one into tests/common/mod.rs."
 base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+
+[[backlog]]
+id = "B-49bf4d1f"
+kind = "annoyance"
+summary = "blocks.txt prints 'retried: transient' for a retry made by the `retry` key too, since CommandResult.retried is a bool"
+area = "tomlctl/src/gate/run_list.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "49bf4d1f3ddc8491"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "A reader of blocks.txt cannot tell a network retry from a timing retry; the outcome (pass vs flaky) is the only distinction. Fixing it means a retry reason in result.json and the blocks parser in plan/gate/blocks.rs. Found by v2-soak-fixes task 19."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-a2aa09fe"
+kind = "debt"
+summary = "read_report_ids and failed_duration_s each parse the same report file after a failed attempt. A failure that reaches the rerun reads its report twice"
+area = "tomlctl/src/gate/runner/mod.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "a2aa09fe8ed5c4b1"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "Cheap for small reports, but a large TRX report is parsed twice. One read returning both the ids and the case durations would drop the second parse. Found by v2-soak-fixes task 20."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-978be116"
+kind = "question"
+summary = "The MTP per-module summary line regex and whether xUnit.net v3's MTP TRX carries TestDefinitions with storage were taken from the one mtp.log fixture and not confirmed against a live MTP run"
+area = "tomlctl/src/gate/runner/dotnet.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "978be1165d7830ec"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "If an MTP TRX gives no definitions, MTP proofs stay not_run (safe, but no time saved). A live MTP solution log would confirm the module-line count. Found by v2-soak-fixes task 22."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-be05ca26"
+kind = "debt"
+summary = "The pytest adapter maps no report to ids (its report spec is console), so a pytest runner inside a wrapper never gets per-runner id files, and its accept checks are never proved through the wrapper"
+area = "tomlctl/src/gate/runner/python.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "be05ca2699a30e7e"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "A wrapper running pytest with --junitxml could prove pytest checks if the adapter mapped JUnit cases to pytest node ids. Found by v2-soak-fixes task 23."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-a0974748"
+kind = "debt"
+summary = "A .NET runner inside a wrapper proves nothing, since only a single-runner gate writes the fully qualified name files its proofs need"
+area = "tomlctl/src/plan/gate/record.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "a0974748ca747f7b"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "A wrapper driving dotnet test pays for its .NET accept checks twice: the gate cannot prove them, so they run again. Found by v2-soak-fixes task 23."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-5621b3ec"
+kind = "debt"
+summary = "A base list keeps one entry per failing command, so two failing full commands that share one deduplicated narrow entry put the same command text into the base run twice, and it runs twice"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "5621b3ecd3073626"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "The positional base-row contract needs one row per failing command. Only the filled rerun is memoised, not the whole script, so a base rerun still pays for the duplicate. Found by v2-soak-fixes task 24."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-f2842d96"
+kind = "debt"
+summary = "A TRX (dotnet) entry's rerun template is rewritten with that entry's own report path, so two dotnet entries never fill to identical text, and rerun deduplication never applies to them"
+area = "tomlctl/src/plan/gate/run_dir.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "f2842d961cddca49"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "For dotnet, a gate and an accept check that fail the same test still rerun it twice. Found by v2-soak-fixes task 24."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-33ba9567"
+kind = "debt"
+summary = "narrow_list and gate_sets read the gates config with no request grants, while emit's full list passes plan.requests, so a milestone granted .claude/gates.toml can judge narrow ownership and build carry-over against a different config than its full list used"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "33ba9567473bce02"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "Both call milestone_config(tasks, &[], ...). When the two configs differ, narrow ownership or build carry-over could disagree with the full list. Found by v2-soak-fixes task 25."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-ee889462"
+kind = "debt"
+summary = "the snapshot `milestones` row in tasks-store.md lists only id, gates, elaboration, defer_reason, after and gate_probes; it now also carries `gate_passed: true` for a milestone whose gate stands passed"
+area = "claude/skills/tomlctl/references/tasks-store.md"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "ee8894628657b15e"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "A reader of the reference will not know about the key glimpse's Milestones section reads; the snapshot writes it only when true. Found by v2-soak-fixes task 27."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+related = ["B-893dd46e"]
+
+[[backlog]]
+id = "B-655f99ad"
+kind = "debt"
+summary = "the GateScope vocabulary doc says a narrow run 'can never pass the gate', which the closing-run rule now contradicts"
+area = "tomlctl/src/plan/schema.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "655f99adfa7eccee"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "A stale doc comment on the schema type misleads whoever edits the gate code next; the closing-run rule (gate_passed in plan/gate/list.rs) lets a covering narrow pass close a milestone. Found by v2-soak-fixes task 27."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-59b16ef7"
+kind = "debt"
+summary = "The plan emit gate-list section of plan-engine.md does not say list.toml entries carry expected_s from the last passing run, nor that an accept entry's expected_s rides on the printed entry"
+area = "claude/skills/tomlctl/references/plan-engine.md"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "59b16ef751d85e8c"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "The gate-list reference should name the new key beside timeout_s. Found by v2-soak-fixes task 29, which did not hold the file."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-4493fe40"
+kind = "debt"
+summary = "The snapshot's accept projection does not show expected_s"
+area = "tomlctl/src/tasks/snapshot.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "4493fe40d41a6dbe"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "glimpse would not display a check's declared duration. Found by v2-soak-fixes task 29."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+
+[[backlog]]
+id = "B-42e71bb7"
+kind = "debt"
+summary = "run_report's under_exclude_block duplicates gate::run_list's excluded matcher over flow::tracking::PATTERNS"
+area = "tomlctl/src/plan/run_report.rs"
+tags = []
+status = "open"
+created = 2026-12-09T20:58:44Z
+last_seen = 2026-12-09T20:58:44Z
+seen_count = 1
+dedup_id = "42e71bb7e1e838af"
+origin = "implement-v2"
+flow = "v2-soak-fixes"
+context = "Two copies of the exclude-pattern matcher can drift; a pub(crate) helper in flow::tracking would serve both. Found by v2-soak-fixes task 33, which did not hold that file."
+base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
