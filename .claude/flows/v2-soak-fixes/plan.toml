@@ -1,0 +1,487 @@
+schema_version = 4
+last_updated = 2026-12-09
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+C = 4
+D = 17
+
+[[decision]]
+id = "D1"
+decision = "Untracked mode keeps flow and tomlctl stores as local-only ignored files: the choice is stored per clone in git config (tomlctl.flowStores = tracked|local) and the ignore rules in a marked block of .git/info/exclude, so nothing tracked changes; no side-ref or worktree copy of the stores is built in this plan"
+why = "every tomlctl verb resolves stores relative to the repo root, so a side ref or orphan worktree would need store-path redirection through the whole CLI; local ignored stores need only approve, the flow-store commit and the report to learn the mode"
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "claude/skills/plan-v2-engine/references/open-and-challenge.md",
+    "4",
+    "33",
+    "43",
+]
+rejected = []
+evidence = "notes/off-branch-records.md; approve.rs refuse_uncommitted refuses ignored plan files; worktree.rs git status reads without --ignored; structure-challenge.md claim 4"
+if_false = "untracked stores have no history: git clean -x or deleting the clone destroys them, and a second machine starts with no flows; a side-ref backup would be a further milestone"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D2"
+decision = "Support multi-runner wrapper gates: a [[gate]] entry for a wrapper such as bun run gates declares its inner runners, the runner writes one report per inner runner and tags each passed and failed id with its runner, so proofs cover an accept check of any inner runner without one runner's pattern matching another's ids"
+why = "the id files carry no runner per id, so a pattern from one runner could falsely prove against another runner's ids"
+provenance = "user-stated"
+door = "two-way"
+class = "compromise"
+binds = [
+    "tomlctl/src/gates_config.rs",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "23",
+]
+rejected = []
+evidence = "notes/proof-coverage.md answer 3; gate entry has one runner and one report"
+if_false = "reportdesignkit keeps paying about 20 minutes over six lists until its gates are split, or this plan grows a milestone tagging ids by runner with one report per inner runner"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = true
+
+[[decision]]
+id = "D3"
+decision = "Milestone progress is a file: tomlctl rewrites .implement-v2-runs/<slug>/progress.json whenever a task row's status changes (and the orchestrator's launch and drain records), alongside each gate run's progress.json, both in one documented shape; a read verb prints the same JSON"
+why = "the milestone Workflow script cannot write files, but every worker status change already goes through tomlctl, which can refresh the file as a side effect"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/workflows/implement-v2-milestone.js",
+    "tomlctl/src/gate/run_list.rs",
+    "17",
+    "32",
+]
+rejected = []
+evidence = "notes/workflow-drain.md answer 2; notes/runner-resilience.md answer 8; harness.test.mjs shows no file access in the Workflow runtime"
+if_false = "a consumer polls a command instead of a file, or the milestone feed is only as fresh as the orchestrator's own writes"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D4"
+decision = "Switching a repo that already tracks its flow stores to untracked mode offers to untrack them in one commit the user confirms (git rm --cached of the existing flow and tomlctl files, keeping the working copies), rather than leaving that to the user"
+why = "ignore rules never untrack files already tracked, so without it a switched repo keeps committing its stores"
+provenance = "user-confirmed"
+door = "one-way"
+class = "ux"
+binds = [
+    "claude/skills/plan-v2-engine/references/open-and-challenge.md",
+    "4",
+    "43",
+]
+rejected = []
+evidence = "notes/off-branch-records.md failure modes; tradewinds-portal handover untracked them by hand and a rebase then collided"
+if_false = "the user runs git rm --cached by hand, as the soak's handover did"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D5"
+decision = """Skip the closing full-list run when a passing narrow round covered every failure of the full run before it (the gate-attribution rule: R narrow, round F+1, passed or only routed base failures, F has no not_run, every F failure in R's list, no gate or accept added since F, only F's fix rows added) and the milestone is not the flow's last, with a project opt-out close = "full" in .claude/gates.toml; the flow's last milestone always runs the closing full run"""
+why = "the user chose skip-when-covered; the opt-out keeps the old behaviour for a project that wants it"
+provenance = "user-stated"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/plan/gate/list.rs",
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "27",
+    "38",
+]
+rejected = []
+evidence = "the user's answer in this session (Closing run: skip when covered); notes/gate-attribution.md rule; counter-evidence: a filled rerun rechecks only the failed ids, so a fix row could break a test that passed in F unnoticed until the next milestone's gate"
+if_false = "a fix row that breaks a passing test commits; the next milestone's gate catches it, and the last milestone always runs the full list"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D6"
+decision = "Land the work in three milestones: A builds the four seams the structure challenge named (one typed gate run-directory contract in gate/, task-check's own result file and type, one path-scope helper in gate::runner, one flow::tracking module) together with the tomlctl quick wins; B builds every tomlctl gate, runner, progress, drain and untracked-mode feature on those seams and installs tomlctl and glimpse; C rewrites the engine prose, Workflow scripts, agent bodies and dialogue rule against the installed binary"
+why = "the seams are gated before about thirty feature tasks build on them, and the harness prose then names only verbs the installed binary has"
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "docs/flows/v2-soak-fixes/notes/structure-challenge.md",
+    "docs/flows/v2-soak-fixes/brief.md",
+]
+evidence = "the user's direction pick in this session; structure-challenge.md claims 1-4, each verified in source (run_list.rs writes result.json once at the end, task_check.rs writes result.json into the runner's dir, scope_dir exists in record.rs and task_check.rs, run_report.rs flow_stores_tracked is a private bool)"
+if_false = "the seams land inside feature milestones and parallel feature tasks contend for run_list.rs and record.rs"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "One tomlctl milestone holding the seams and every feature"
+because = "one very large gate with bigger fix rounds and no replan point after the refactor"
+
+[[decision.rejected]]
+option = "Pain first with the refactor done lazily"
+because = "parallel tasks collide in run_list.rs and record.rs, and prose would name verbs not yet installed"
+
+[[decision]]
+id = "D7"
+decision = "Adopt the structure challenge's targeted restructure as the plan's own: gate::run_dir owns list.toml, the outcome vocabulary, result.json and the id files; task-check writes its own task-result file read through one function; scope_dir, workspace_root and join_rel move once into gate::runner as path_scope with a workspace-root adapter hook; flow::tracking owns the tri-state tracking mode, the runs root and the self-ignoring lock and run directories"
+why = "each seam removes an edit that the soak fixes would otherwise make in two or three places, and the task-check file collision would lose credit once results are written mid-run"
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+]
+evidence = "read run_list.rs:355-365, task_check.rs:34,122,208, list.rs:34,526-539, record.rs:413-436; backlog B-41a0dcac already records the scope helper duplication"
+if_false = "feature tasks repeat the same edit in several files and the incremental result writes collide with task-check"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep the present structure and extend in place"
+because = "stopped-run credit forces mirrored string handling in record.rs and run_list.rs, and task-check's result.json would be overwritten by the runner's incremental writes"
+
+[[decision]]
+id = "D8"
+decision = "A stopped or timed-out gate run is resumed with gate run-list --resume <prior dir>, crediting prior passes whose tree digest matches; the stopped run itself is not recorded in the plan store"
+why = "on Windows a killed runner runs no handler, so only incrementally written results survive, and resume needs no new record kind"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/gate/run_list.rs",
+    "claude/skills/implement-v2-engine/references/gate.md",
+    "18",
+    "37",
+]
+evidence = "notes/runner-resilience.md answers 1-2; structure-challenge.md claim 1; run_list.rs:1131 stop::install is a no-op on Windows"
+if_false = "a stopped run would be recorded and its remainder gated as a rerun"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Record the stopped run and gate the rest through the --rerun merge"
+because = "prepare refuses an occupied run dir and the record would need a new stop reason handled in record.rs, for the same credit"
+
+[[decision]]
+id = "D9"
+decision = "The milestone Workflow learns of a drain only through a worker's return field drain: true, read by each worker from .implement-v2-runs/<slug>/drain.json as its last act; on the first such return the pool starts nothing new"
+why = "the Workflow runtime gives the script no file access and no mid-run input, and the pool starts work only after a return"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/workflows/implement-v2-milestone.js",
+    "32",
+    "40",
+    "41",
+]
+evidence = "notes/workflow-drain.md answer 1; harness.test.mjs shows the script's globals hold no fs"
+if_false = "a drain would need TaskStop, killing workers mid-edit"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A probe agent before each start reading the request file"
+because = "one extra agent per start for the same effect"
+
+[[decision.rejected]]
+option = "The /workflows pause key"
+because = "user-only, and the script never resumes a paused run"
+
+[[decision]]
+id = "D10"
+decision = "Drop the exclusive pool slot for writes_build tasks; count them against a build cap (default 2) beside the compile cap"
+why = "task-check already serialises builds through the build lock, and the exclusive slot serialised independent fix tasks and stalled the pool's refill"
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/workflows/implement-v2-milestone.js",
+    "41",
+]
+evidence = "notes/workflow-drain.md answer 3; implement-v2-milestone.js:313-317"
+if_false = "build tasks keep running one at a time"
+revisit_if = "build lock waits exceed the lock's 240 s"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep the exclusive slot"
+because = "three independent fix tasks ran one after another, about 4.5 minutes a round"
+
+[[decision]]
+id = "D11"
+decision = "Count fix rounds from the milestone's recorded gate_round rows (the highest round with a failed full or narrow run), not from changes-row reason prefixes"
+why = "the gate record already holds the round structurally, so no new field is needed and a reason's wording can no longer spend or hide a round"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/implement-v2-engine/references/gate-fix.md",
+    "38",
+]
+evidence = "tasks/schema.rs Change has no round field; gate-fix.md counts by --where-prefix reason"
+if_false = "a changes-row field carries the round"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Add a round field to changes rows"
+because = "a schema change for a fact plan.toml's gate_round rows already hold"
+
+[[decision]]
+id = "D12"
+decision = "Ship the network transient patterns on by default behind the no-parsed-ids guard, opt out with transient_defaults = false; default rerun_max_s 300; the retry-once key is opt-in per gate"
+why = "the guard makes the defaults safe for test failures, and retrying any non-test command by default would hide real failures"
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/gates_config.rs",
+    "19",
+    "20",
+]
+rejected = []
+evidence = "notes/runner-resilience.md answers 3-5; notes/gate-attribution.md answer 5"
+if_false = "projects must opt in to network retries, or long reruns keep running"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D13"
+decision = "An accept entry may carry expected_s; plan task-check skips an entry whose expected_s exceeds its budget and records it deferred_to_gate, and gate-list sizes that entry's timeout from expected_s"
+why = "a 2 GB ingest check was killed twice at the task-check budget and then timed out the gate at 900 s"
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "29",
+]
+rejected = []
+evidence = "backlog B-88ad5205; task_check.rs runs only worker-owned accept checks"
+if_false = "long checks stay gate-owned only by hand marking"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D14"
+decision = "Audit rows carry a short ref (agent id plus the first 8 hex of the command's sha256), and a plan run report override row may name the ref instead of the full command text; the transcript directories are recorded on the implement run row by plan run start --transcript-dir and read back by report --include audit"
+why = "byte-exact command overrides and a shell loop rebuilding --transcripts flags were improvised at every report"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "8",
+    "39",
+]
+rejected = []
+evidence = "backlog B-ab0365b8, B-32323fb5; run_report.rs:62-90 takes --transcripts"
+if_false = "overrides stay byte-exact and the loop stays"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D15"
+decision = "The audit strips time, timeout <n>, nice and env assignments before judging a command, treats a dotnet build naming one .csproj or .fsproj as a compile check, and treats a command matching a gate the runner module tiers cheap as a worker's own check"
+why = "each false breach went to the user or needed a hand-built override"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/agents/audit.rs",
+    "7",
+]
+rejected = []
+evidence = "backlog B-330bd8c3, B-8c0943ea; audit.rs DEFAULT_PATTERNS and worker_run read the first word"
+if_false = "the false breaches continue"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D16"
+decision = "Cut the reference reads by gating requests.md on a pending request, splitting the conditional sections of finish.md, run-milestone.md, drain.md and plan-flow.md into their own files behind explicit triggers, and deleting drain.md's step stubs; add no markdown-section verb"
+why = "the conditional sections are about 30-40K per session and splitting drops no rule; a section verb would be new machinery for references that are only 8-25% of the context at compaction"
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/review-v2-engine/references/plan-flow.md",
+    "48",
+]
+evidence = "notes/reference-size.md answer and caveat"
+if_false = "sessions keep reading about 140K of references"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A heading-addressed tomlctl read verb"
+because = "new machinery for a share of context that cannot prevent compaction alone"
+
+[[decision]]
+id = "D17"
+decision = "No milestone of this plan is a UI milestone: the work is CLI, engine prose and Workflow scripts; the progress feeds are files for a later glimpse or mod display"
+why = "nothing here adds or reshapes a screen; building the display is a non-goal"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = ["docs/flows/v2-soak-fixes/brief.md"]
+rejected = []
+evidence = "brief Non-goals; the repo's ui-capture config serves glimpse, which this plan does not change visibly"
+if_false = "a milestone would declare capture states"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "gate::run_dir owns the outcome vocabulary and the result types the runner and the record share"
+check = "grep -q 'pub(crate) enum Outcome' tomlctl/src/gate/run_dir.rs && grep -q 'pub(crate) enum NotRunReason' tomlctl/src/gate/run_dir.rs"
+tasks = [
+    1,
+    17,
+    18,
+]
+provides = "gate::run_dir"
+consumes = "gate::run_list incremental results and resume"
+
+[[contract]]
+id = "C2"
+kind = "interface"
+claim = "flow::tracking exposes mode(root) and runs_root(root) for every consumer of the tracking mode and the runs directory"
+check = "grep -q 'pub(crate) fn mode' tomlctl/src/flow/tracking.rs && grep -q 'pub(crate) fn runs_root' tomlctl/src/flow/tracking.rs"
+tasks = [
+    4,
+    5,
+    33,
+]
+provides = "flow::tracking"
+consumes = "runs-root call sites and local-mode consumers"
+
+[[contract]]
+id = "C3"
+kind = "interface"
+claim = "gate::runner::path_scope resolves a command's scope directory and workspace root for the record and task-check"
+check = "grep -q 'pub(crate) fn path_scope' tomlctl/src/gate/runner/mod.rs"
+tasks = [
+    3,
+    26,
+    31,
+]
+provides = "gate::runner::path_scope"
+consumes = "base attribution and dotnet task classes"
+
+[[contract]]
+id = "C4"
+kind = "invariant"
+claim = "the gate and milestone progress files share the schema, kind, state and updated_at envelope"
+check = """grep -q 'gate-run-list' tomlctl/src/gate/run_list.rs && grep -q 'updated_at' tomlctl/src/gate/run_list.rs && grep -q 'updated_at' tomlctl/src/plan/progress.rs && grep -q '"milestone"' tomlctl/src/plan/progress.rs"""
+tasks = [
+    17,
+    32,
+]
+provides = ""
+consumes = ""
+
+[[run]]
+step = "investigate"
+workflow = "plan-v2-investigate"
+args_hash = "9e129c1461c0b343e75ae481d5b9ed71b52c2cc78cfbcd09766b1fc930111b95"
+run_id = "wf_312e5ab8-ad3"
+session = "34ff1cac-8cad-49b1-9270-08bdc03e8daa"
+started = 2026-12-09T10:17:45Z
+finished = 2026-12-09T10:23:50Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "34ff1cac-8cad-49b1-9270-08bdc03e8daa"
+started = 2026-12-09T10:24:19Z
+finished = 2026-12-09T10:30:59Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "34ff1cac-8cad-49b1-9270-08bdc03e8daa"
+started = 2026-12-09T10:34:43Z
+finished = 2026-12-09T10:34:43Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-v2-prove"
+args_hash = "90a21ac5e150104c1463b825a2bb172485f48bcb28f4caf192b8e90d73439947"
+run_id = "wf_6208647b-5d1"
+session = "34ff1cac-8cad-49b1-9270-08bdc03e8daa"
+started = 2026-12-09T10:55:09Z
+finished = 2026-12-09T11:03:23Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-v2-review"
+run_id = "wf_b01ddfc9-ddc"
+session = "34ff1cac-8cad-49b1-9270-08bdc03e8daa"
+started = 2026-12-09T11:07:31Z
+finished = 2026-12-09T13:04:10Z
+skip_reason = ""
+outcome = "ok"

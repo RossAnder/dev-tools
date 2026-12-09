@@ -1,0 +1,18 @@
+slug = "v2-soak-fixes"
+plan_path = "docs/flows/v2-soak-fixes/brief.md"
+status = "draft"
+created = 2026-12-09
+updated = 2026-12-09
+scope = []
+
+[tasks]
+total = 0
+completed = 0
+in_progress = 0
+
+[artifacts]
+review_ledger = ".claude/flows/v2-soak-fixes/review-ledger.toml"
+optimise_findings = ".claude/flows/v2-soak-fixes/optimise-findings.toml"
+execution_record = ".claude/flows/v2-soak-fixes/execution-record.toml"
+plan_review_findings = ".claude/flows/v2-soak-fixes/plan-review-findings.toml"
+tasks = ".claude/flows/v2-soak-fixes/tasks.toml"

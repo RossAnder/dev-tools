@@ -1,0 +1,3161 @@
+schema_version = 6
+last_updated = 2026-12-09
+plan_path = ""
+last_import_refs = []
+
+[policy]
+checkpoints = "milestones"
+max_parallel = 6
+commit_granularity = "per-task"
+origin = "plan"
+note = ""
+
+[[checkpoints]]
+id = "A"
+rationale = "The four seams (gate run-directory contract, task-check result file, runner path scope, flow tracking module) and the tomlctl quick wins land, gated, so feature work builds on them"
+
+[[checkpoints]]
+id = "B"
+rationale = "Every tomlctl gate, runner, proof, attribution, progress, drain and untracked-mode feature lands on the seams, and tomlctl and glimpse are installed"
+
+[[checkpoints]]
+id = "C"
+rationale = "The engines, Workflow scripts, agents and dialogue rule use the installed features and carry the procedures the soak improvised"
+
+[[file_notes]]
+ref = "give-the-gate-run-directory-one-typed-contract-in-gaterun_dir"
+file = "tomlctl/src/gate/run_dir.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-flow-tracking-module-and-its-verb"
+file = "tomlctl/src/flow/tracking.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-flow-tracking-module-and-its-verb"
+file = "tomlctl/tests/flow_tracking.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "make-plan-check-flag-a-spec-that-tells-a-worker-to-change-the-git-index"
+file = "tomlctl/src/plan/check/git_index.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-milestone-progress-feed-and-the-drain-request"
+file = "tomlctl/src/plan/progress.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-milestone-progress-feed-and-the-drain-request"
+file = "tomlctl/tests/plan_progress.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-milestone-progress-feed-and-the-drain-request"
+file = "claude/skills/tomlctl/references/plan-progress.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"
+file = "tomlctl/src/review/bounds.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "move-the-engines-conditional-sections-behind-triggers"
+file = "claude/skills/implement-v2-engine/references/finish-reentry.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "move-the-engines-conditional-sections-behind-triggers"
+file = "claude/skills/implement-v2-engine/references/drain-leftovers.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "move-the-engines-conditional-sections-behind-triggers"
+file = "claude/skills/review-v2-engine/references/plan-flow-after.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode"
+file = "tomlctl/tests/flow_tracking_e2e.rs"
+note = "(new)"
+
+[[backlog_links]]
+ref = "move-command-path-scoping-into-gaterunner-as-path_scope"
+closes = ["B-41a0dcac"]
+refs = []
+
+[[backlog_links]]
+ref = "route-every-runs-root-literal-through-flowtracking"
+closes = ["B-e0f0f089"]
+refs = []
+
+[[backlog_links]]
+ref = "make-commit-paths-list-only-paths-git-add-and-git-commit-accept"
+closes = ["B-d998e516"]
+refs = []
+
+[[backlog_links]]
+ref = "stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-index-changing-git"
+closes = [
+    "B-330bd8c3",
+    "B-8c0943ea",
+]
+refs = []
+
+[[backlog_links]]
+ref = "key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-the-run-row"
+closes = [
+    "B-ab0365b8",
+    "B-32323fb5",
+]
+refs = []
+
+[[backlog_links]]
+ref = "fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal"
+closes = [
+    "B-0cd907e7",
+    "B-0ec82f56",
+    "B-c98df8f9",
+]
+refs = []
+
+[[backlog_links]]
+ref = "add-flow-to-backlog-list"
+closes = ["B-2cd5bde4"]
+refs = []
+
+[[backlog_links]]
+ref = "apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows"
+closes = [
+    "B-961f5026",
+    "B-a2dcae31",
+    "B-e9bb06bf",
+]
+refs = []
+
+[[backlog_links]]
+ref = "give-review-list-and-review-show-count-and-count-by"
+closes = ["B-92c66fec"]
+refs = []
+
+[[backlog_links]]
+ref = "make-plan-check-flag-a-spec-that-tells-a-worker-to-change-the-git-index"
+closes = ["B-5fd53bac"]
+refs = []
+
+[[backlog_links]]
+ref = "make-plan-drift-flag-an-approval-or-commit-stamp-that-is-not-an-ancestor-of-head"
+closes = ["B-7b5da23b"]
+refs = []
+
+[[backlog_links]]
+ref = "add-before-to-plan-milestone-add"
+closes = ["B-4cf79310"]
+refs = []
+
+[[backlog_links]]
+ref = "normalise-the-base-trees-at-path-before-mklink"
+closes = ["B-b7f82c4c"]
+refs = []
+
+[[backlog_links]]
+ref = "write-gate-results-and-progress-as-each-command-finishes"
+closes = ["B-13ea09d2"]
+refs = []
+
+[[backlog_links]]
+ref = "resume-a-stopped-gate-run-from-its-prior-directory"
+closes = ["B-d0011118"]
+refs = []
+
+[[backlog_links]]
+ref = "scope-transient-retries-add-network-defaults-and-a-retry-once-key"
+closes = [
+    "B-25e2f830",
+    "B-66220885",
+    "B-0afeeedc",
+]
+refs = []
+
+[[backlog_links]]
+ref = "budget-the-in-runner-rerun-of-a-long-failure"
+closes = ["B-c7670e3d"]
+refs = []
+
+[[backlog_links]]
+ref = "read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test"
+closes = [
+    "B-f6ba1fb2",
+    "B-2d8f34b4",
+]
+refs = []
+
+[[backlog_links]]
+ref = "prove-dotnet-accept-checks-from-the-suites-fully-qualified-names"
+closes = ["B-0abcb6c4"]
+refs = []
+
+[[backlog_links]]
+ref = "prove-accept-checks-through-a-multi-runner-wrapper-gate"
+closes = ["B-87d7f41e"]
+refs = []
+
+[[backlog_links]]
+ref = "run-and-list-each-distinct-filled-rerun-once"
+closes = ["B-66c5bb86"]
+refs = []
+
+[[backlog_links]]
+ref = "keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates"
+closes = [
+    "B-4bb877d1",
+    "B-dcc492c8",
+]
+refs = []
+
+[[backlog_links]]
+ref = "leave-a-base-failure-with-no-ids-unchecked-and-skip-a-command-whose-target-is-new"
+closes = ["B-994ab6a1"]
+refs = []
+
+[[backlog_links]]
+ref = "close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"
+closes = [
+    "B-fb6827e1",
+    "B-10963959",
+]
+refs = []
+
+[[backlog_links]]
+ref = "relink-workspace-packages-into-a-base-tree"
+closes = ["B-7f7e9e62"]
+refs = []
+
+[[backlog_links]]
+ref = "size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-to-the-gate"
+closes = ["B-88ad5205"]
+refs = []
+
+[[backlog_links]]
+ref = "report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form"
+closes = ["B-4d9adcba"]
+refs = []
+
+[[backlog_links]]
+ref = "run-the-test-classes-of-a-dotnet-tasks-own-test-files-in-task-check"
+closes = ["B-c991b08d"]
+refs = []
+
+[[backlog_links]]
+ref = "add-the-milestone-progress-feed-and-the-drain-request"
+closes = ["B-45b0f95b"]
+refs = []
+
+[[backlog_links]]
+ref = "run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-config-in-local-mode"
+closes = ["B-c98c2eb0"]
+refs = []
+
+[[backlog_links]]
+ref = "compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"
+closes = [
+    "B-60a34c2c",
+    "B-be77d724",
+]
+refs = []
+
+[[backlog_links]]
+ref = "drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first"
+closes = [
+    "B-ff59b075",
+    "B-16258b81",
+]
+refs = []
+
+[[backlog_links]]
+ref = "rewrite-the-gate-step-for-resume-progress-and-a-stop-to-fix"
+closes = ["B-55de17c6"]
+refs = []
+
+[[backlog_links]]
+ref = "rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate"
+closes = [
+    "B-59bb2e72",
+    "B-6d0196ce",
+]
+refs = []
+
+[[backlog_links]]
+ref = "stop-starting-tasks-on-a-workers-drain-return-and-replace-the-build-slot-with-a-cap"
+closes = ["B-bb078967"]
+refs = []
+
+[[backlog_links]]
+ref = "stop-cutting-escalation-text-at-300-characters"
+closes = ["B-d0058d7b"]
+refs = []
+
+[[backlog_links]]
+ref = "ask-the-tracking-choice-through-the-verb-and-approve-in-local-mode"
+closes = ["B-d0fbb6b0"]
+refs = []
+
+[[backlog_links]]
+ref = "add-follow-up-milestones-and-insertion-to-elaboration"
+closes = [
+    "B-d521acf3",
+    "B-4cf79310",
+]
+refs = []
+
+[[backlog_links]]
+ref = "let-two-plan-sessions-run-at-once-without-asking-about-each-others-notes"
+closes = ["B-bea4fb12"]
+refs = []
+
+[[backlog_links]]
+ref = "make-the-planner-propose-a-complete-gates-config"
+closes = ["B-6931cd21"]
+refs = []
+
+[[backlog_links]]
+ref = "move-the-engines-conditional-sections-behind-triggers"
+closes = ["B-78f86e57"]
+refs = []
+
+[[backlog_links]]
+ref = "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode"
+closes = [
+    "B-c98c2eb0",
+    "B-e0f0f089",
+]
+refs = []
+
+[[specs]]
+ref = "give-the-gate-run-directory-one-typed-contract-in-gaterun_dir"
+outcome = "One module owns the gate run directory's files: list.toml entries, Outcome with NotRunReason, CommandResult, RunListResult, result.json and the .log.ids/.log.passed readers, and the runner, the list writer and the record use only it."
+constraints = [
+    "No change in behaviour or in any file's bytes on disk: list.toml, result.json and blocks.txt keep their exact shapes.",
+    "gate::run_dir reads no flow store.",
+    "Touch no file outside this task's files.",
+]
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = ["tomlctl/src/gate/run_list.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the run directory module exists and owns the outcome vocabulary"
+check = "grep -q 'pub(crate) enum Outcome' tomlctl/src/gate/run_dir.rs && grep -q 'pub(crate) enum NotRunReason' tomlctl/src/gate/run_dir.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the runner no longer defines the outcome types itself"
+check = "! grep -q 'enum Outcome' tomlctl/src/gate/run_list.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the gate record reads the run directory through the shared module"
+check = "grep -q 'gate::run_dir' tomlctl/src/plan/gate/record.rs && grep -q 'gate::run_dir' tomlctl/src/plan/gate/run_dir.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the module round-trips a list entry and a result through its own writer and reader"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate::run_dir::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "run_list.rs defines Outcome today"
+check = "grep -q 'enum Outcome' tomlctl/src/gate/run_list.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "record.rs parses list.toml itself"
+check = "grep -q 'list.toml' tomlctl/src/plan/gate/record.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "give-plan-task-check-its-own-result-file-and-type"
+outcome = "task-check's record lives in task-result.json, typed and read through one function by plan/gate/list.rs and plan/run_notes.rs, and the runner's result.json in the same directory is never overwritten by it."
+constraints = [
+    "Keep the digest and checks fields and their meaning.",
+    "Touch no file outside this task's files.",
+]
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "task-check writes task-result.json"
+check = "grep -q 'task-result.json' tomlctl/src/plan/task_check.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the gate list no longer reads a result.json it shares with the runner"
+check = """! grep -q 'const TASK_RESULT: &str = "result.json"' tomlctl/src/plan/gate/list.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a runner result.json left in a task's check directory does not erase the task's credit, and an empty list records no_checks"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/task_result_file|no_checks_outcome/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "task-check writes result.json today"
+check = """grep -q 'const RESULT: &str = "result.json"' tomlctl/src/plan/task_check.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "move-command-path-scoping-into-gaterunner-as-path_scope"
+outcome = "One path-scope function in gate::runner resolves a command's scope directory and workspace root for cargo and package.json workspaces, and both the gate record and task-check call it."
+constraints = [
+    "The cargo behaviour is unchanged.",
+    "Touch no file outside this task's files.",
+]
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "neither the record nor task-check defines its own workspace root"
+check = "! grep -qs 'fn workspace_root' tomlctl/src/plan/gate/record.rs tomlctl/src/plan/task_check.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a package.json workspace member resolves to the workspace root"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/path_scope/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "both files define workspace_root today"
+check = "grep -q 'fn workspace_root' tomlctl/src/plan/gate/record.rs && grep -q 'fn workspace_root' tomlctl/src/plan/task_check.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "add-the-flow-tracking-module-and-its-verb"
+outcome = "A user can set a repo's flow stores to tracked or local once per clone with one verb, local mode writes an idempotent exclude block and can untrack already-tracked stores, the mode reads as Unset, Tracked or Local (with the legacy settings key read as Tracked), and the lock directory ignores itself."
+constraints = [
+    "Write only .git/config, the exclude file and the index (for --untrack); change no tracked file.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/tracking.md#mode",
+    "design/tracking.md#setting-it",
+    "design/tracking.md#exclude-block",
+    "design/tracking.md#self-ignoring-directories",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "set local writes the git config key and the exclude block once however often it runs, reads back as local, and --untrack leaves the working copies in place; set tracked removes the block; an existing lock directory with no .gitignore gains one"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^flow_tracking::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the flag table documents the verb"
+check = "grep -q 'flow tracking' claude/skills/tomlctl/references/flow.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "route-every-runs-root-literal-through-flowtracking"
+outcome = "Every place tomlctl builds or creates the runs directory goes through flow::tracking, so a fresh repo's .implement-v2-runs ignores itself."
+constraints = [
+    "Test fixtures may keep literal paths.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/tracking.md#self-ignoring-directories",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no module declares its own runs-root constant"
+check = '''! grep -rqE 'const [A-Z_]+: &str = "\.implement-v2-runs' tomlctl/src'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a runs directory created by tomlctl in a fresh repo holds a .gitignore of *"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/runs_root_ignores_itself/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "make-commit-paths-list-only-paths-git-add-and-git-commit-accept"
+outcome = "plan emit commit-paths --for work prints a stage list and a paths list that git --literal-pathspecs add and commit with --pathspec-from-file accept in every combination of staged rename, staged deletion and created-then-deleted path, and names dropped paths under gone."
+constraints = [
+    "--for flow is unchanged here.",
+    "Keep the ignored and untracked_by_folder keys.",
+    "Touch no file outside this task's files.",
+]
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a staged rename, a staged deletion and a created-then-deleted path all commit with the printed lists"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the soak's two shapes are tested"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/staged_rename|created_then_deleted/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the output keys are documented"
+check = "grep -qiE '`gone`[^.]*dropped|dropped[^.]*`gone`' claude/skills/tomlctl/references/plan-engine.md && grep -q 'stage list' claude/skills/tomlctl/references/plan-engine.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "git status is read with --no-renames"
+check = "grep -q -- '--no-renames' tomlctl/src/plan/worktree.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-index-changing-git"
+outcome = "agents audit reports no breach for a wrapped narrow test run, a single-project dotnet build or a cheap-tier gate command, keeps reporting whole builds and suites, and reports a worker's index-changing git command."
+constraints = [
+    "The default-pattern tests in audit.rs keep passing except where this task deliberately changes a case.",
+    "Touch no file outside this task's files.",
+]
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "time-prefixed narrow runs and single-project dotnet builds pass, a solution build and git rm are breaches"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/agents::audit::/) | test(/^agents_audit::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the new cases are tested"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/time_prefix|single_project_build|git_index_breach/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "dotnet build is a default breach pattern"
+check = "grep -qF 'dotnet' tomlctl/src/agents/audit.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-the-run-row"
+outcome = "An audit verdict is overridden by naming its short ref, and the run report finds the milestone's transcript directories from the run row without flags."
+constraints = [
+    "An override by full command text still works.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an override naming a ref replaces that row and an unknown ref is refused"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/audit_ref/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "report --include audit reads the transcript directories recorded by plan run start"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/transcript_dir/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the new flag and key are documented"
+check = "grep -q 'transcript-dir' claude/skills/tomlctl/references/plan-run.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal"
+outcome = "tasks list prints specs for a filtered set, a mistyped commit sha is refused, and a dotted spec key gets a refusal that names the key and the nested form."
+constraints = [
+    "An empty commit value (clearing a stamp) stays accepted.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the three behaviours hold"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/list_with_spec|commit_unresolved|dotted_spec_key/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "add-flow-to-backlog-list"
+outcome = "tomlctl backlog list --flow <slug> lists the rows that flow minted."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "list --flow returns only that flow's rows"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/list_flow_filter/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows"
+outcome = "The three shaping refusals the soak hit most no longer occur, and each remaining refusal names what to use instead."
+constraints = [
+    "JSON output bytes are unchanged for every existing valid flag combination.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "max-chars truncates text output, a template implies its selection, rows aliases the row set"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/max_chars_text|template_implies_select|rows_alias/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "give-review-list-and-review-show-count-and-count-by"
+outcome = "review list --count and --count-by <field> print counts instead of refusing."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = ["tomlctl/src/backlog/query.rs"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "review list counts and buckets findings"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/review_list_count/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "make-plan-check-flag-a-spec-that-tells-a-worker-to-change-the-git-index"
+outcome = "plan check reports a spec telling a worker to stage, unstage, move or commit through git."
+constraints = [
+    "A git read (status, diff, show, log) is never reported.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a spec holding git rm is reported and one holding git diff is not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/spec_git_index/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "make-plan-drift-flag-an-approval-or-commit-stamp-that-is-not-an-ancestor-of-head"
+outcome = "plan drift no longer reports ok when the plan's approval or a task stamp was rewritten by a rebase, and names the rebased commit to re-stamp with when it can find it."
+constraints = [
+    "A stamp that does not resolve keeps its existing refusal.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a rebased stamp is listed with its replacement and ok is false"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_drift::.*stale/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "add-before-to-plan-milestone-add"
+outcome = "A milestone can be added to run before an existing one, without --milestone on every run."
+constraints = [
+    "--after keeps its meaning.",
+    "Refuse --before naming a milestone that is not stored, or whose rows are all done with a commit stamp.",
+    "On an audited store, the named milestone's after edit gets its own changes entry carrying the call's --reason.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a milestone added --before B is scheduled before B"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::.*before/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "normalise-the-base-trees-at-path-before-mklink"
+outcome = "gate base add --at C:/... links its directories on Windows."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a forward-slash --at reaches mklink with backslashes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/at_separators/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "write-gate-results-and-progress-as-each-command-finishes"
+outcome = "A gate run killed at any point leaves a valid result.json and blocks.txt recording what passed, and a running gate publishes progress.json in the documented shape."
+constraints = [
+    "A run that completes writes the same final result.json as today plus the new keys.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/progress.md#envelope",
+    "design/progress.md#gate-run",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a run killed after its second command leaves both passes recorded and the rest not_run stopped"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_run_list::.*(killed|progress)/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "resume-a-stopped-gate-run-from-its-prior-directory"
+outcome = "A gate relaunched after a stop or a timeout reruns only the commands that had not passed on the same tree."
+constraints = [
+    "A tree mismatch credits nothing.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#resume",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a resumed run credits matching passes and reruns the rest; a changed tree credits nothing"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_run_list::.*resume/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "scope-transient-retries-add-network-defaults-and-a-retry-once-key"
+outcome = "A real test failure never triggers a whole-command retry, a network blip does by default, and a timing-sensitive command can be marked to retry once."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#transients",
+    "design/gate-rules.md#retry-key",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a test failure whose text matches a transient is not retried; a DNS failure is; retry = 1 records flaky on a second-attempt pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_run_list::.*(transient_scoped|network_default|retry_once)/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "budget-the-in-runner-rerun-of-a-long-failure"
+outcome = "A failed test that took minutes is not rerun to the same failure past the budget, and result.json records every launch's time."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#rerun-budget",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a long failed case skips the rerun and a short one reruns with a capped timeout"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/rerun_budget/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test"
+outcome = "A solution-wide dotnet gate records every project's failed and passed ids, and an MTP or VSTest solution rerun that passes the failed tests is recorded flaky."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#dotnet-reports",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "two projects' TRX files are both read, and an MTP rerun exiting 8 in an id-less project still reads flaky"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/(trx_per_project|mtp_exit_8)/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "prove-dotnet-accept-checks-from-the-suites-fully-qualified-names"
+outcome = "A dotnet accept check filtered by class, method or FullyQualifiedName under a solution or project gate is proved from the gate's own run and never run again, and an unprovable form still runs."
+constraints = [
+    "Never prove from display names.",
+    "Touch no file outside this task's files.",
+]
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#dotnet-proofs",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "each listed filter form proves against a fixture TRX and a negated or trait filter does not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/dotnet_fqn_proof/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "Dotnet::narrows returns no pattern today"
+check = "grep -q 'No selection translates' tomlctl/src/gate/runner/dotnet.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "prove-accept-checks-through-a-multi-runner-wrapper-gate"
+outcome = "A wrapper gate such as bun run gates that runs vitest and other runners proves each inner runner's accept checks from its own results, and no runner's pattern matches another's ids."
+constraints = [
+    "A single-runner wrapper keeps today's path.",
+    "Touch no file outside this task's files.",
+    "A wrapper entry also writes the union of its runners' ids to <id>.log.passed and <id>.log.ids, so failed-id recording, narrow reruns and base attribution read it as today; only proofs read the per-runner <id>.<runner>.log.* files.",
+    "run-list reads an inner runner's report only when the file was modified after the attempt started; an older report counts as unwritten, so the log's ids stand and it proves nothing.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#wrapper-gates",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a vitest accept check under a two-runner wrapper is proved and a pytest-shaped one is not matched against vitest ids"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/wrapper_runners/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "run-and-list-each-distinct-filled-rerun-once"
+outcome = "A gate command and an accept check that fail the same test run that test once, in the full list and in the narrow list."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#rerun-de-duplication",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "two entries with identical filled reruns launch one rerun and narrow to one entry naming both"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/rerun_dedup/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates"
+outcome = "A narrow round never reruns a command the user moved out of the milestone, and a --no-build test is never rerun, at the milestone or at base, without its build."
+constraints = [
+    "stands_for keeps reading the unfiltered run.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#narrow-ownership",
+    "design/gate-rules.md#build-carry-over",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a removed gate is dropped from the narrow list and a --no-build test brings its build"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/narrow_(owned|build)/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "leave-a-base-failure-with-no-ids-unchecked-and-skip-a-command-whose-target-is-new"
+outcome = "A gate command that fails at base only because its test project does not exist there is never routed to the user as a base failure."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#base-attribution",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a missing-project base failure reads unchecked and a new-target command reads base skip"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/base_(no_ids|new_target)/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"
+outcome = "A passing narrow round that covered every failure of the full run before it stands as a passed gate, a project can keep the closing full run, and a user's accept on a narrow run is taken."
+constraints = [
+    "gate_passed and plan next never disagree.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/gate-rules.md#closing-run",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "each of the five conditions failing keeps the full run owed, all holding closes the gate, and close = full always keeps it"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/closing_run/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "an accept on a covering narrow run is recorded"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/accept_narrow/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "relink-workspace-packages-into-a-base-tree"
+outcome = "A bun or npm workspace's base tree resolves its own workspace packages, so base attribution works on a monorepo."
+constraints = [
+    "A non-workspace node_modules keeps its whole-directory link.",
+    "Touch no file outside this task's files.",
+    "In a reused tree, a real node_modules or @scope directory an earlier relink made is filled again in place, not refused; the accept test also runs the relink on a reused default tree.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-b"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a workspace link resolves into the base tree and a registry package stays linked from the main tree"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_base::.*workspace/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-to-the-gate"
+outcome = "A gate's progress shows an expected time per command, and an accept check known to outlast the worker's budget runs first at the gate with a timeout that fits it."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/progress.md#gate-run",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "expected_s comes from the last pass and a long accept check is deferred to the gate"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/expected_duration/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form"
+outcome = "A worker never sees a silent pass when nothing was checked, and a plan whose cheap gates cannot be narrowed to files is warned before approval."
+constraints = [
+    "no_checks does not fail the task.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-b"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an empty list reports no_checks and a cheap gate with no files form is warned"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/no_checks_reported|gate_no_files_form/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "run-the-test-classes-of-a-dotnet-tasks-own-test-files-in-task-check"
+outcome = "A dotnet worker's task-check runs every test class in the test files it changed, not only its accept filters."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-b"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a task holding test files gets one class-filtered check per test project, its filter covering every class those files declare"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/dotnet_task_classes/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "add-the-milestone-progress-feed-and-the-drain-request"
+outcome = "A milestone's progress is a file a consumer can poll, refreshed as workers change their rows, and the orchestrator can request a drain the workers will see."
+constraints = [
+    "A failed refresh never fails the write that triggered it.",
+    "Touch no file outside this task's files.",
+    "The milestone feed's state is draining while drain.json exists and an implement:<milestone> run is open, running while one is open without it, done when none is open and every row of the milestone is done, and stopped otherwise; started_at is the open run's start, or the latest implement run's when none is open; plan drain --request takes --by <who>, defaulting to orchestrator.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/progress.md#envelope",
+    "design/progress.md#milestone",
+    "design/progress.md#drain-request",
+    "design/tracking.md#self-ignoring-directories",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a status write refreshes the file, the verb prints the same object, and a drain request appears in it"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_progress::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-config-in-local-mode"
+outcome = "A repo in local mode approves, commits and reports a v2 plan without any flow or tomlctl file being tracked."
+constraints = [
+    "Tracked mode behaves as today.",
+    "Touch no file outside this task's files.",
+]
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/tracking.md#consumers-in-local-mode",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "in a repo in local mode plan approve succeeds with the plan's own files ignored"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/local_mode_approve/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "in local mode plan emit commit-paths --for flow prints empty paths and mode local"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/local_mode_commit_paths/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "in local mode plan run report prints no reconcile line for an ignored path under the exclude-block roots and still prints one for an ignored work file; in tracked mode its output is unchanged"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/local_mode_report/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "in local mode plan stage reports a deleted brief as unrecoverable instead of naming git restore from the approval commit"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/local_mode_stage/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "when .claude/gates.toml is ignored the gates config is read from the working tree, not from HEAD"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/local_mode_gates_config/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "approve refuses ignored plan files today"
+check = "grep -q 'fn refuse_uncommitted' tomlctl/src/plan/approve.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"
+outcome = "A flow-bound review's range reaches HEAD whenever later commits touch the flow's files, computed rather than judged, and a wave's escalations are recorded straight from its index."
+constraints = [
+    "Explicit --base and --head keep working.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-b"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a follow-up commit touching a stamped file extends head to HEAD, and an index file's escalations are recorded"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/flow_bounds|escalation_index/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "bump-the-version-and-register-the-new-capabilities"
+outcome = "tomlctl capabilities --require names every feature milestone C's engines depend on."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-b"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the capabilities test passes with the new names"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the new names are registered"
+check = "grep -q 'plan_progress' tomlctl/src/cli/types/mod.rs && grep -q 'flow_tracking' tomlctl/src/cli/types/mod.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first"
+outcome = "No v2 engine instruction asks for an option preview, and questions and handovers state the problem plainly."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no v2 instruction asks for an option preview"
+check = "! grep -qi 'give options a .preview' claude/skills/v2-dialogue/SKILL.md && ! grep -qiE 'a .preview' claude/skills/plan-v2-engine/references/ui-layout.md claude/skills/review-v2-engine/references/triage-and-close.md claude/commands/review-plan-v2.md claude/skills/implement-v2-engine/references/visual.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the platform limit is recorded"
+check = "grep -qiE 'reject[a-z]* (option )?previews|previews? (are|is) rejected' claude/skills/v2-dialogue/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "rewrite-the-gate-step-for-resume-progress-and-a-stop-to-fix"
+outcome = "An orchestrator resumes a stopped gate, reports its progress from the file, and stops a gate to fix by a written procedure."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-c",
+    "design/gate-rules.md#resume",
+    "design/progress.md#gate-run",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the gate step names resume, progress and the stop-to-fix procedure"
+check = "grep -q -- '--resume' claude/skills/implement-v2-engine/references/gate.md && grep -q 'progress.json' claude/skills/implement-v2-engine/references/gate.md && grep -qi 'stop to fix' claude/skills/implement-v2-engine/references/gate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate"
+outcome = "The fix-round procedure matches the installed gate rules and covers moving a gate out of a milestone mid-gate."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-c",
+    "design/gate-rules.md#closing-run",
+    "design/gate-rules.md#base-attribution",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "rounds are counted from gate records and the re-scope procedure exists"
+check = """! grep -q 'where-prefix "reason=gate' claude/skills/implement-v2-engine/references/gate-fix.md && grep -qi 're-scope at the gate' claude/skills/implement-v2-engine/references/gate-fix.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "bring-the-commits-run-start-and-report-in-line-with-local-mode-staging-and-audit-refs"
+outcome = "A milestone commits cleanly after staged renames, runs in local mode without a flow-store commit, and reports without hand-rebuilt flags or byte-exact overrides."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-c",
+    "design/tracking.md#consumers-in-local-mode",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the commit step stages the stage list and the report overrides by ref"
+check = "grep -q 'get stage' claude/skills/implement-v2-engine/references/finish.md && grep -q 'transcript-dir' claude/skills/implement-v2-engine/references/run-milestone.md && ! grep -q 'transcripts-<runId>' claude/skills/implement-v2-engine/references/run-milestone.md && ! grep -q -- '--transcripts <dir>' claude/skills/implement-v2-engine/references/report.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "add-the-drain-request-and-progress-feed-to-the-drain-and-re-entry-steps"
+outcome = "A user's pause request drains the milestone by procedure and the next session resumes it."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-c",
+    "design/progress.md#drain-request",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the drain and re-entry steps name the verbs"
+check = "grep -q 'plan drain' claude/skills/implement-v2-engine/references/drain.md && grep -q 'plan drain' claude/skills/implement-v2-engine/references/reentry.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "stop-starting-tasks-on-a-workers-drain-return-and-replace-the-build-slot-with-a-cap"
+outcome = "A drain request stops new launches while running tasks finish, and independent build tasks run in parallel up to the cap."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-c",
+    "design/progress.md#drain-request",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the harness shows a drain return stopping new starts and two build tasks running together"
+check = "node --test claude/workflows/tests/harness.test.mjs"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the exclusive build slot is gone"
+check = "! grep -q 'builds(t) ? inFlight.size === 0' claude/workflows/implement-v2-milestone.js"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the pool stops on a drain return, reports drained on its index, the harness asserts it, and both worker bodies read the drain file"
+check = "grep -q 'drained' claude/workflows/implement-v2-milestone.js && grep -q 'drained' claude/workflows/tests/harness.test.mjs && grep -q 'drain.json' claude/agents/plan-worker-lite.md && grep -q 'drain.json' claude/agents/plan-worker-deep.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "stop-cutting-escalation-text-at-300-characters"
+outcome = "An escalation reaches the orchestrator whole in every normal case."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no script cuts at 300"
+check = "! grep -q 'ESCALATION_CHARS = 300' claude/workflows/*.js"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "ask-the-tracking-choice-through-the-verb-and-approve-in-local-mode"
+outcome = "The tracking choice is asked once per clone by every entry point that first writes a store, local mode approves without commits of flow files, and harness defects are captured where the harness lives."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-c",
+    "design/tracking.md#setting-it",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "Open and approve use the tracking verb"
+check = "grep -q 'flow tracking' claude/skills/plan-v2-engine/references/open-and-challenge.md && grep -q 'flow tracking' claude/skills/plan-v2-engine/references/approve.md && grep -q 'dev-tools' claude/skills/backlog-capture/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "add-follow-up-milestones-and-insertion-to-elaboration"
+outcome = "Adding a milestone to a running plan, before or after the others, is a written procedure."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "elaboration names the follow-up path and --before"
+check = "grep -qi 'follow-up milestone' claude/skills/plan-v2-engine/references/elaborate.md && grep -q -- '--before' claude/skills/plan-v2-engine/references/elaborate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "let-two-plan-sessions-run-at-once-without-asking-about-each-others-notes"
+outcome = "A second planning session's writes no longer stop the first one's fan-out check."
+constraints = [
+    "A slug with no open run stays checked.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the script names the other open runs it excludes"
+check = "grep -q 'open_runs' claude/skills/plan-v2-engine/scripts/fanout-check.sh"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "make-the-planner-propose-a-complete-gates-config"
+outcome = "A plan's first gates.toml makes proofs, task-check, transients and the closing rule work."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the proposal names the new keys"
+check = "grep -q 'runners' claude/skills/plan-v2-engine/references/write-and-prove.md && grep -q 'rerun_max_s' claude/skills/plan-v2-engine/references/write-and-prove.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "point-the-review-engine-at-computed-bounds-and-index-fed-escalations"
+outcome = "A flow review's range and its escalations come from verbs, not hand work."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the engine uses the new flags"
+check = "grep -rq 'flow-bounds' claude/skills/review-v2-engine && grep -rq 'escalation record .*--index' claude/skills/review-v2-engine"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "move-the-engines-conditional-sections-behind-triggers"
+outcome = "A milestone or plan session reads about 30-40K less reference text with no rule lost."
+constraints = [
+    "Every moved section is linked from where it was, with its trigger.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the split files exist and the core files shrank"
+check = "test -f claude/skills/implement-v2-engine/references/finish-reentry.md && test -f claude/skills/implement-v2-engine/references/drain-leftovers.md && test $(wc -c < claude/skills/implement-v2-engine/references/drain.md) -lt 27000"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "require-the-new-capabilities-in-the-carriers-and-record-the-soak-changes-in-claudemd"
+outcome = "A carrier refuses an installed tomlctl that lacks the features its engine uses."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = ["design/direction.md#milestone-c"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "implement-v2 requires the progress and drain features"
+check = "grep -q 'plan_drain' claude/commands/implement-v2.md && grep -q 'flow_tracking' claude/commands/plan-v2.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "cad29023c8a9b96f822aac007d7d1fd84a8fbf44"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode"
+outcome = "A flow run end to end in a fresh repo leaves git status free of flow and tomlctl files in local mode, and free of lock and run files in tracked mode."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/tracking.md#consumers-in-local-mode",
+    "design/tracking.md#self-ignoring-directories",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the end-to-end flow leaves git status clean in both modes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^flow_tracking_e2e::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[milestones]]
+id = "A"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+]
+elaboration = "upfront"
+defer_reason = ""
+ui = false
+
+[[milestones.gate_reruns]]
+gate = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+rerun = "cargo nextest run --manifest-path tomlctl/Cargo.toml -- --exact {ids}"
+
+[[milestones.gate_reruns]]
+gate = "bash scripts/gate-stamp.sh run dispatch-tests"
+rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
+
+[[milestones]]
+id = "B"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-glimpse",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo install --path tomlctl",
+    "cargo install --path glimpse",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["A"]
+external_gates = [
+    "cargo install --path tomlctl",
+    "cargo install --path glimpse",
+]
+ui = false
+
+[[milestones.gate_reruns]]
+gate = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+rerun = "cargo nextest run --manifest-path tomlctl/Cargo.toml -- --exact {ids}"
+
+[[milestones.gate_reruns]]
+gate = "bash scripts/gate-stamp.sh run dispatch-tests"
+rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
+
+[[milestones]]
+id = "C"
+gates = [
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "bash scripts/verify-shared-blocks.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["B"]
+ui = false
+
+[[milestones.gate_reruns]]
+gate = "bash scripts/gate-stamp.sh run dispatch-tests"
+rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
+
+[[items]]
+id = 1
+ref = "give-the-gate-run-directory-one-typed-contract-in-gaterun_dir"
+title = "Give the gate run directory one typed contract in gate::run_dir"
+effort = "L"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/run_dir.rs",
+    "tomlctl/src/gate/mod.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "tomlctl/src/plan/gate/record.rs",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Move the list.toml entry type with its read and write, the outcome vocabulary and the result types out of run_list.rs into a new gate::run_dir module, and make plan/gate/run_dir.rs and plan/gate/record.rs read and write through it."
+detail = "Today list.toml has three hand-rolled codecs (written in plan/gate/run_dir.rs, parsed in gate/run_list.rs and again in plan/gate/record.rs RunDir) and record.rs matches outcome and not_run reason strings by literal. The new module reads no flow store, which keeps gate/mod.rs's rule. Behaviour stays identical: the existing suite is the proof."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 2
+ref = "give-plan-task-check-its-own-result-file-and-type"
+title = "Give plan task-check its own result file and type"
+effort = "M"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "tomlctl/tests/gate_replay.rs",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+needs = [1]
+coupling = []
+deps_note = ""
+action = "Write task-check's record to task-result.json as a TaskResult type with one reader, used by the gate list's pending-check credit and by run notes, and map outcomes through the shared Outcome instead of string lists. Also update the doc comments in task_check.rs and run_notes.rs that name task-check's result.json."
+detail = "task-check runs the list runner into its dir, which writes result.json, and then overwrites that same path with {task, digest, checks}. Once milestone B writes result.json after every command, a task-check stopped mid-run would leave the runner's schema there and both readers would silently lose credit. TaskResult gains a field outcome with values pass, fail and no_checks; an empty check list records no_checks, task-check exits 0 for it, and the gate list's pending-check credit and run notes treat no_checks as a record holding no checks (nothing to credit, nothing failed). The integration tests in plan_run_records.rs, plan_emit.rs and plan_task_check.rs that seed or read task-check's result.json move to task-result.json. Update every mention of task-check's result.json in the tomlctl references (plan-task-check.md, plan-run.md's attempt checks, plan.md's task-check entry, plan-engine.md's gate-list pending checks, the tomlctl SKILL.md reference line) to task-result.json; mentions of the runner's own result.json stay."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 3
+ref = "move-command-path-scoping-into-gaterunner-as-path_scope"
+title = "Move command path scoping into gate::runner as path_scope"
+effort = "M"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gate/runner/js.rs",
+    "tomlctl/src/gate/runner/cargo.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/task_check.rs",
+]
+needs = [
+    1,
+    2,
+]
+coupling = []
+deps_note = ""
+action = "Replace the two copies of scope_dir, workspace_root and join_rel (in plan/gate/record.rs and plan/task_check.rs) with one runner::path_scope(command, config, root), whose workspace root comes from an adapter hook: cargo [workspace] and package.json workspaces."
+detail = "The copies have diverged: only task-check handles an unrecognised command's cd. Keep the union of both behaviours. A cargo command's member is its --manifest-path package directory, as today. A JS command's member is its cd or --cwd directory; its scope stays that directory exactly as today (base marking joins log paths under it), and its workspace root is the nearest ancestor up to the repo root whose package.json declares workspaces, or that holds pnpm-workspace.yaml, or the member itself when none does."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 4
+ref = "add-the-flow-tracking-module-and-its-verb"
+title = "Add the flow tracking module and its verb"
+effort = "L"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/flow/mod.rs",
+    "tomlctl/src/flow/dispatch.rs",
+    "tomlctl/src/cli/types/flow.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/tests/flow_tracking.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/common/mod.rs",
+    "claude/skills/tomlctl/references/flow.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Add flow::tracking with the tri-state Mode (read by mode(root)), runs_root(root) and the self-ignoring lock and runs directories, and the verb tomlctl flow tracking [--set tracked|local [--untrack]] as design/tracking.md specifies."
+detail = "io.rs creates .claude/.locks with no ignore at all; route that creation and every use of the directory through the module so it gets a .gitignore holding * whenever the module finds none there, including a directory an older tomlctl created; test that a pre-existing lock directory gains one. Never overwrite an existing .gitignore. The exclude block lives in the common git dir's info/exclude, so a linked worktree shares it. --untrack runs git rm --cached -r --quiet on the still-tracked paths and commits nothing. tests/common/mod.rs notes that fixture lock files travel with the cached .git, which tracks them: adjust the fixture setup there if the new .gitignore changes what a fixture repo commits or lists."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 5
+ref = "route-every-runs-root-literal-through-flowtracking"
+title = "Route every runs-root literal through flow::tracking"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "tomlctl/src/gate/run.rs",
+]
+needs = [
+    1,
+    2,
+    3,
+    4,
+]
+coupling = []
+deps_note = ""
+action = "Replace each non-test .implement-v2-runs literal (the RUNS_DIR and GATE_RUNS_DIR consts, the BUILD_LOCK path and holders.rs's format!) with flow::tracking::runs_root, and create the directory through the module so it carries its self-ignoring .gitignore."
+detail = "A run directory a caller names under the runs root (plan emit gate-list --run-dir in plan/gate/run_dir.rs prepare, gate run --run-dir in gate/run.rs launch) is created only after runs_root has made the root with its .gitignore; test that a gate list into a fresh repo leaves the root ignoring itself."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 6
+ref = "make-commit-paths-list-only-paths-git-add-and-git-commit-accept"
+title = "Make commit-paths list only paths git add and git commit accept"
+effort = "M"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/tests/plan_commit_paths.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = [2]
+coupling = []
+deps_note = ""
+action = "Split --for work's output into stage (paths git add can take: present in the worktree, or in the index and deleted but not yet staged) and paths (the commit pathspec: paths that will be in the index or HEAD once stage is added), and report a path absent from the worktree and from HEAD under gone, leaving it out of paths; a gone path the index still holds (status AD) stays in stage, so git add removes its index entry."
+detail = "git status runs with --no-renames, so a rename staged in an earlier session reads as a staged deletion of the old path: git add on it fails 'pathspec did not match any files'. A path created and deleted within the milestone that was once staged reads as AD and is in neither index nor HEAD after git add, so git commit's pathspec refuses it. Both appeared in four consumer repos. paths is the set that will be in the index or HEAD once stage is added: stage, plus paths already staged, plus tracked changed paths, less gone; a new untracked file the milestone created is therefore in both stage and paths. The unmatched key stays."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 7
+ref = "stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-index-changing-git"
+title = "Stop the audit flagging compile checks and wrapped narrow runs, and flag index-changing git"
+effort = "M"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/tests/agents_audit.rs",
+    "claude/skills/tomlctl/references/agents.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Before judging a command, strip leading time, timeout <n>, nice and env/VAR=value prefixes; treat a dotnet build naming exactly one .csproj or .fsproj as a compile check; treat a command matching a gate the runner module tiers cheap as the worker's own check; and add default patterns for git rm, git add, git mv, git stage and git restore --staged, which change the index workers never touch."
+detail = "A whole-solution dotnet build (a .sln or .slnx, or no target) stays a breach. Soak evidence: 'time bunx vitest --run <file>' was a breach while 'timeout 300 bunx vitest --run <file>' passed; single-project dotnet builds and bun run check (the gate's svelte-check) went to the user. A spec once told a worker to git rm a file and the deletion leaked into an orchestrator commit."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 8
+ref = "key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-the-run-row"
+title = "Key audit overrides by a short ref and record transcript directories on the run row"
+effort = "M"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+needs = [
+    7,
+    2,
+]
+coupling = []
+deps_note = ""
+action = "Give each audit row a ref (agent id, a colon, the first 8 hex of the sha256 of the collapsed command) and let a plan run report override row name ref instead of the command text; add plan run start --transcript-dir <dir> (repeatable) stored on the run row, which report --include audit reads when --transcripts is absent."
+detail = "Overriding needed the built line's command byte for byte, and a mismatch silently added a second entry. Every report rebuilt --transcripts flags from side files with a shell loop. An override row carries the ref in a new key ref, beside the existing text key, and names one or the other. --transcript-dir is accepted only on an implement:<milestone> step, as --store-digest is; report --include audit reads it from the latest non-skipped implement:<milestone> run row of the milestone."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 9
+ref = "fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-refusal"
+title = "Fix three tasks verb gaps: list --with spec, a verified --commit, a dotted-key refusal"
+effort = "M"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/tasks/list.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/dispatch.rs",
+    "tomlctl/src/cli/types/tasks.rs",
+    "tomlctl/tests/tasks_write.rs",
+    "tomlctl/tests/tasks_audit.rs",
+    "tomlctl/tests/tasks_import.rs",
+    "tomlctl/tests/tasks_read.rs",
+    "claude/skills/tomlctl/references/tasks.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Accept --with (the same parts as tasks show) on tasks list; make tasks update refuse a commit value that git rev-parse --verify <value>^{commit} does not resolve, naming it; and make tasks update --ndjson name a dotted key such as spec.outcome and the nested form it should take, instead of telling the caller to use the verb already in use."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 10
+ref = "add-flow-to-backlog-list"
+title = "Add --flow to backlog list"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "claude/skills/tomlctl/references/backlog.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Add --flow <slug> to backlog list as an exact match on the row's flow field, beside the other convenience filters."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 11
+ref = "apply-output-shaping-to-text-output-let-a-template-imply-its-selection-and-alias-rows"
+title = "Apply output shaping to text output, let a template imply its selection, and alias rows"
+effort = "M"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/output.rs",
+    "tomlctl/src/output/text.rs",
+    "tomlctl/src/output/template.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "claude/skills/tomlctl/references/output-options.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Make --max-chars truncate a command's text output instead of refusing; make a --template path outside --select extend the selection rather than refuse; and let rows in a --select, --get or --template path name the command's row-set field whatever it is called (tasks for commit-notes and run notes)."
+detail = "About 100 refusals across the soak sessions came from these three, the commonest being '--max-chars does not apply to this command's text output', '--template path X is not under a --select path' and 'available fields: tasks'. --select on text output stays refused; its message names a JSON form of the command from a table in output.rs keyed by the command's subcommand path (plan view text -> plan view --for digest or tasks show <id> --with spec; plan check has none), and names none for a command the table lacks."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 12
+ref = "give-review-list-and-review-show-count-and-count-by"
+title = "Give review list and review show --count and --count-by"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/review/query.rs",
+    "claude/skills/tomlctl/references/review.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Accept the shared --count and --count-by aggregation flags on review list and review show, as items list does."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 13
+ref = "make-plan-check-flag-a-spec-that-tells-a-worker-to-change-the-git-index"
+title = "Make plan check flag a spec that tells a worker to change the git index"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/git_index.rs",
+    "claude/skills/tomlctl/references/plan.md",
+]
+needs = [2]
+coupling = []
+deps_note = ""
+action = "Add a finding class plan/spec-git-index that reports a row whose action, detail, means or accept checks hold git rm, git add, git mv, git stage, git commit or git restore --staged; register the class in plan.md's class table."
+detail = "Finding classes are string literals on the class: field or a helper's first argument, never a const, and need their row in references/plan.md: the dispatch tests check both."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 14
+ref = "make-plan-drift-flag-an-approval-or-commit-stamp-that-is-not-an-ancestor-of-head"
+title = "Make plan drift flag an approval or commit stamp that is not an ancestor of HEAD"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/drift.rs",
+    "tomlctl/tests/plan_drift.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = [6]
+coupling = []
+deps_note = ""
+action = "Report under stale_stamps each approval commit and task commit stamp that resolves but is not an ancestor of HEAD (git merge-base --is-ancestor), with a candidate replacement: the commit on HEAD's first-parent history whose patch-id matches, when one does; ok is false while any is listed."
+detail = "After a rebase the approved_commit and the milestone's stamps pointed at commits no longer on the branch, yet drift printed ok."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 15
+ref = "add-before-to-plan-milestone-add"
+title = "Add --before to plan milestone add"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_milestone.rs",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+]
+needs = [8]
+coupling = []
+deps_note = ""
+action = "Add --before <id> to plan milestone add: insert the new checkpoint and milestone rows directly before that milestone, and add the new id to the named milestone's after list, so the schedule runs it first; refuse a deferred named milestone's approval-time rules exactly as --after does."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 16
+ref = "normalise-the-base-trees-at-path-before-mklink"
+title = "Normalise the base tree's --at path before mklink"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/gate/base.rs"]
+needs = []
+coupling = []
+deps_note = ""
+action = "Convert the --at path's forward slashes to backslashes on Windows before it reaches mklink, as the other link paths already are."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 17
+ref = "write-gate-results-and-progress-as-each-command-finishes"
+title = "Write gate results and progress as each command finishes"
+effort = "L"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/gate/run_dir.rs",
+    "tomlctl/src/gate/run.rs",
+    "tomlctl/tests/gate_run_list.rs",
+    "claude/skills/tomlctl/references/gate.md",
+]
+needs = [
+    1,
+    5,
+]
+coupling = []
+deps_note = ""
+action = "Before the first launch, write result.json and blocks.txt with every row not_run/stopped and state running; after each command ends, rewrite both atomically; add state (running, done, stopped) and a per-row tree digest (sha256 of HEAD plus the dirty-files map) to result.json; publish progress.json on every transition and on a 5 s heartbeat from the launch poll closure and from the build-lock wait loop (current.phase lock); read each list.toml entry's optional expected_s into commands[].expected_s and current.expected_s, with overrun true once elapsed_s exceeds 1.5 x expected_s."
+detail = "On Windows a stopped runner runs no handler (stop::install is a no-op), so only files written as the run goes survive. Use the retrying persist helper in io.rs for every rename. Take a row's tree digest when its outcome is final, after any fix attempt, over HEAD plus the dirty-files map with the run directory and every path under the roots design/tracking.md's exclude block lists removed, whatever the tracking mode (design/gate-rules.md#resume), so a relaunch on an unchanged tree reproduces it and a flow-store write between the runs does not change it. Compute it in one function that task 18 reuses for the current tree."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 18
+ref = "resume-a-stopped-gate-run-from-its-prior-directory"
+title = "Resume a stopped gate run from its prior directory"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/gate/run_dir.rs",
+    "tomlctl/src/gate/mod.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/tests/gate_run_list.rs",
+    "claude/skills/tomlctl/references/gate.md",
+]
+needs = [17]
+coupling = []
+deps_note = ""
+action = "Add gate run-list --resume <prior dir>: credit each command whose prior row matches by command, runner and fix text, passed (pass, fixed or flaky), with an equal tree digest; copy its log and id files under the new id, keep outcome and duration_s, add credited_from, spend no budget."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 19
+ref = "scope-transient-retries-add-network-defaults-and-a-retry-once-key"
+title = "Scope transient retries, add network defaults and a retry-once key"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/gate/run_dir.rs",
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "tomlctl/tests/gate_run_list.rs",
+    "claude/skills/tomlctl/references/gates-config.md",
+]
+needs = [18]
+coupling = []
+deps_note = ""
+action = "Apply transient patterns only when the failing attempt parsed no failed test ids; prepend the built-in network patterns unless transient_defaults = false; add [[gate]] keys transient (extra patterns for that entry) and retry = 1 (retry a failing attempt once whatever its log says, a pass recorded flaky), carried through list.toml."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 20
+ref = "budget-the-in-runner-rerun-of-a-long-failure"
+title = "Budget the in-runner rerun of a long failure"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/gate/run_dir.rs",
+    "tomlctl/src/gate/runner/report.rs",
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "claude/skills/tomlctl/references/gates-config.md",
+]
+needs = [19]
+coupling = []
+deps_note = ""
+action = "Add duration_s to ReportCase from TRX duration and JUnit time; add rerun_max_s per [[gate]] with a list default of 300; skip the rerun with rerun.skipped = long and estimate_s when the failed cases' summed duration exceeds it, else cap its timeout; record rerun.duration_s and a row total_s over every launch."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 21
+ref = "read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test"
+title = "Read every dotnet project's report and judge a rerun flaky per test"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "tomlctl/src/gate/runner/report.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+]
+needs = [20]
+coupling = []
+deps_note = ""
+action = "Give each command a report directory <D>/<id>.reports cleared per attempt; inject VSTest --results-directory with LogFilePrefix and no fixed MTP report filename; read and union every *.trx there; take failed ids as the report's plus the log's; append --ignore-exit-code 8 to the MTP rerun and inject the report arguments into the rerun; call a rerun flaky only when every originally failed id passed in it; drop TreatNoTestsAsError on solution or multi-project VSTest reruns."
+detail = 'The report path is fixed when the list is written, in plan/gate/run_dir.rs (dir.join(format!("{id}.report"))), and fills list.toml report.path and the {report_dir}/{report_name} template words; move it to a directory there.'
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 22
+ref = "prove-dotnet-accept-checks-from-the-suites-fully-qualified-names"
+title = "Prove dotnet accept checks from the suite's fully qualified names"
+effort = "L"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gate/runner/report.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/tests/fixtures/gate_runner/dotnet/vstest.trx",
+]
+needs = [21]
+coupling = []
+deps_note = ""
+action = "Join TRX UnitTestResult/@testId to UnitTest/TestMethod @className and @name, write the FQNs beside .log.passed as .log.passed.fqn, give Pattern a qualified-name field, and implement Dotnet::narrows for FullyQualifiedName=, FullyQualifiedName~, a bare value, --filter-class and --filter-method under the scope rule."
+detail = "Dotnet::narrows returns None today because a log's ids are display names. The soak's .NET milestone spent 1157 s on per-class accept checks against a 286 s solution suite that had already run them. Proof ids are read in record.rs ids() and judged in its proof judge(); make that path read .log.passed.fqn for a dotnet gate and enforce the --project-under---solution storage rule there. Write the failed tests' FQNs beside .log.ids as .log.ids.fqn too, and have ids() read both for a dotnet gate: judge() matches failed ids before passed ones, and a failed id with no FQN makes the proof not_run, never pass. A gate that runs several test projects proves only when the number of distinct TRX storage assemblies in its reports directory equals the number of per-assembly summary lines its log holds (VSTest's per-assembly result lines, or MTP's per-module summary); otherwise the proof falls back to running the check. The unit test narrows_no_dotnet_selection asserts None for forms this task makes provable: rewrite it to the new behaviour."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 23
+ref = "prove-accept-checks-through-a-multi-runner-wrapper-gate"
+title = "Prove accept checks through a multi-runner wrapper gate"
+effort = "L"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/gate/run_dir.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "claude/skills/tomlctl/references/gates-config.md",
+]
+needs = [22]
+coupling = []
+deps_note = ""
+action = "Accept runners = [{runner, report, match}] on a [[gate]] entry; have run-list read each inner runner's report and write ids per runner (<id>.<runner>.log.passed and .log.ids); prove an accept check only through the inner runner whose match recognises it."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 24
+ref = "run-and-list-each-distinct-filled-rerun-once"
+title = "Run and list each distinct filled rerun once"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/tests/gate_run_list.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/gate_replay.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/gate.md",
+]
+needs = [
+    23,
+    14,
+]
+coupling = []
+deps_note = ""
+action = "In run-list, memoise reruns by filled text within a run directory so a later entry reuses the first's rerun log and facts; in narrow_list emit one entry per distinct filled text whose narrows lists every full command it stands for, with stands_for, full_command, base_list and the record's row mapping following the text-to-commands map."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 25
+ref = "keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build-gates"
+title = "Keep a narrow list to the milestone's current commands and carry its build gates"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = [24]
+coupling = []
+deps_note = ""
+action = "Drop from narrow_list every entry whose full command the milestone no longer owns and print it under dropped; add needs_build to a recognised command (dotnet --no-build from preceding dotnet build or msbuild gates, otherwise a [[gate]] needs key); put those build gates first in a narrow list as ordinary entries and in a base list as a setup tier that writes no block, recording later entries not_run when setup fails."
+detail = "plan-engine.md's narrow-list section gains dropped, and its line saying a source reads round:<n> when the full list no longer names the command goes, since such a command is now dropped."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 26
+ref = "leave-a-base-failure-with-no-ids-unchecked-and-skip-a-command-whose-target-is-new"
+title = "Leave a base failure with no ids unchecked and skip a command whose target is new"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/plan/gate/record.rs"]
+needs = [
+    24,
+    3,
+]
+coupling = []
+deps_note = ""
+action = "In apply_base, a base Fail with no parsed ids where the milestone run had ids leaves the command unchecked with the base summary kept; base_whole_failed only when the milestone run also failed whole. In mark, set base = skip when the recognised command has at least one target path (scope paths, manifest path, cd, via runner::path_scope) and every one of them exists in the working tree but not at HEAD; a command with no target path keeps today's rule on the paths its log names. Test that a command with one old and one new target path, and one with no target path, do not read base skip."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 27
+ref = "close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"
+title = "Close a milestone on a covering narrow pass and accept a narrow run"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/gates_config.rs",
+    "glimpse/src/model/plan.rs",
+    "glimpse/src/plan_state.rs",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+needs = [
+    25,
+    26,
+    8,
+]
+coupling = []
+deps_note = ""
+action = "Implement the closing-run predicate as one public function of tomlctl's library, called by gate_passed, plan next and glimpse's gate_standing; honour a top-level close = full in .claude/gates.toml; keep the closing full run owed on the flow's last milestone (the last in schedule order, deferred milestones counted); let plan run gate --accept of kind accept take a narrow run when (a), (c), (d) and (e) hold."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 28
+ref = "relink-workspace-packages-into-a-base-tree"
+title = "Relink workspace packages into a base tree"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/tests/gate_base.rs",
+]
+needs = [16]
+coupling = []
+deps_note = ""
+action = "For a linked node_modules (and an overlaid packages/*/node_modules), make a real directory and link each entry from the main tree, except entries that are links resolving inside the main worktree (workspace packages), which point to the same path in the base tree. An @scope directory is treated the same way one level down: made a real directory, its workspace links repointed into the base tree and its other entries linked from the main tree. The accept test covers a scoped workspace link."
+detail = "Linking node_modules whole made a bun monorepo resolve workspace packages from both trees: at base 580 tests failed with a plugin already registered."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 29
+ref = "size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-to-the-gate"
+title = "Size gate entries from recorded durations and let a long accept check go to the gate"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+needs = [
+    27,
+    17,
+]
+coupling = []
+deps_note = ""
+action = "Write expected_s into each list.toml entry from the duration_s of the latest passing run of that command text in the plan store; accept an expected_s key on an accept entry; have task-check skip an entry whose expected_s exceeds its budget, recording deferred_to_gate, and have gate-list set that entry's timeout from expected_s."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 30
+ref = "report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form"
+title = "Report an empty task-check and warn on a cheap gate with no files form"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+needs = [
+    29,
+    13,
+]
+coupling = []
+deps_note = ""
+action = "Task-check's empty list already records the outcome no_checks (task 2); add a `message` key to task-check's printed line for that outcome, naming .claude/gates.toml as where files forms are declared; add a plan check warning class plan/gate-no-files-form for a milestone format, lint or type-check gate the runner tiers cheap that has no files form, and register it in plan.md."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 31
+ref = "run-the-test-classes-of-a-dotnet-tasks-own-test-files-in-task-check"
+title = "Run the test classes of a dotnet task's own test files in task-check"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/gate/runner/dotnet.rs",
+]
+needs = [
+    30,
+    25,
+]
+coupling = []
+deps_note = ""
+action = "For a dotnet milestone, derive the test classes declared in the task's own .cs or .fs test files (namespace plus class) and add one --filter-class (MTP) or FullyQualifiedName~ (VSTest) check over them to the task's list, in the project the files belong to."
+detail = "A test file is a .cs or .fs file of the task whose nearest enclosing .csproj or .fsproj is a test project (IsTestProject, or a Microsoft.NET.Test.Sdk or Microsoft.Testing.Platform runner reference); other files add nothing. A milestone is dotnet when one of its gates is a recognised dotnet test command. The check is that gate's command with its target replaced by the test project (under MTP the --solution or --project value becomes --project <the test project>; under VSTest the positional project, solution or directory path becomes the test project's path, positionally), any --filter and --no-build removed, and the class filter added in the gate's platform form."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 32
+ref = "add-the-milestone-progress-feed-and-the-drain-request"
+title = "Add the milestone progress feed and the drain request"
+effort = "L"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "tomlctl/src/gate/run_dir.rs",
+    "tomlctl/tests/plan_progress.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-progress.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+needs = [
+    5,
+    15,
+    9,
+    8,
+    4,
+    29,
+]
+coupling = []
+deps_note = ""
+action = "Add plan progress --slug (print and refresh .implement-v2-runs/<slug>/progress.json) and plan drain --slug [--request | --clear] (drain.json); refresh the progress file as a side effect of every task-store status write, every implement: run start or finish and every drain request, warning on stderr on a failed refresh; list the new reference under the tomlctl skill's References."
+detail = "The gate field of the milestone feed reads the newest list.toml under .implement-v2-runs/<slug>/ whose directory is not a -base- run: plan emit gate-list --run-dir writes milestone, round and scope keys at the top of list.toml for this (plan/gate/run_dir.rs prepare is task 1's file; add the three keys there through the gate::run_dir list writer, which this task may extend only by those keys)."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 33
+ref = "run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-config-in-local-mode"
+title = "Run plan approve, the flow-store commit, the report, stage and the gates config in local mode"
+effort = "L"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_approve.rs",
+    "tomlctl/tests/plan_commit_paths.rs",
+    "tomlctl/tests/plan_stage.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = [
+    4,
+    6,
+    8,
+    27,
+    30,
+    14,
+]
+coupling = []
+deps_note = ""
+action = "Read flow::tracking::mode in each consumer design/tracking.md lists: approve skips the ignored-file refusal for the plan's own files in local mode; commit-paths --for flow prints empty paths with mode local; run_report replaces flow_stores_tracked with the mode; stage reports an unrecoverable brief rather than failing; the gates config is read from the working tree when ignored."
+detail = "run_report.rs's private flow_stores_tracked reads the tracked settings key and returns false for both unset and untracked; its tests in tests/plan_run_records.rs and the reconcile-line wording in references/plan-run.md change with it."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 34
+ref = "compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"
+title = "Compute a flow review's bounds and take Workflow wave results as written"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/escalation.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/mod.rs",
+    "claude/skills/tomlctl/references/review-runs.md",
+    "claude/skills/tomlctl/references/review.md",
+]
+needs = [12]
+coupling = []
+deps_note = ""
+action = "Add review run start --flow-bounds: compute base, head and scope from the flow's task commit stamps and their follow-up commits up to HEAD by the rule in review-v2-engine SKILL.md's Bounds and scope, refusing stamps not on one ancestry line; let review escalation record take --index <path>, the Workflow index JSON as written, reading its escalations array."
+detail = "An orchestrator followed the stamps but missed a later commit touching 19 of the flow's files, wasting a run; others wrote node -e glue to reshape wave results into NDJSON 16 times in one session."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 35
+ref = "bump-the-version-and-register-the-new-capabilities"
+title = "Bump the version and register the new capabilities"
+effort = "S"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/Cargo.toml",
+    "Cargo.lock",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+]
+needs = [
+    4,
+    6,
+    8,
+    14,
+    15,
+    18,
+    19,
+    20,
+    22,
+    23,
+    25,
+    27,
+    29,
+    30,
+    32,
+    33,
+    34,
+]
+coupling = []
+deps_note = ""
+action = "Bump tomlctl's minor version and add capability names flow_tracking, commit_paths_stage, audit_ref, drift_stale_stamps, milestone_before, gate_resume, gate_progress, transient_scope, rerun_budget, dotnet_proofs, wrapper_runners, narrow_owned, closing_run, task_expected_s, plan_progress, plan_drain, review_flow_bounds to FEATURES, the capabilities test and the README feature table."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 36
+ref = "drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first"
+title = "Drop option previews from the dialogue rule and state the problem first"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/v2-dialogue/SKILL.md",
+    "claude/skills/plan-v2-engine/references/ui-layout.md",
+    "claude/skills/review-v2-engine/references/triage-and-close.md",
+    "claude/skills/review-v2-engine/references/compose.md",
+    "claude/commands/review-plan-v2.md",
+    "claude/skills/implement-v2-engine/references/visual.md",
+    "claude/skills/implement-v2-engine/references/apply-rows.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Remove rule 3's preview instruction and every instruction elsewhere to give an AskUserQuestion option a preview; put content that differs between options into the option description or into the chat text before the question; record under Platform limits that the client rejects option previews; add a rule that a question states the problem in plain terms before its options and a handover's action is numbered concrete steps."
+detail = "Since 2026-12-08 the client rejects previews with an input validation error; nine sessions lost a call each. Leave every other meaning of preview (apply-v2's selection preview, a dry-run preview) untouched. Where visual.md says an escalation is cut to 300 characters, say 2000. Keep v2-dialogue's rule numbers: the new problem-first rule takes rule 3's slot, since implement-v2-engine's questions.md cites rule 7 and report.md cites rule 5 by number."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 37
+ref = "rewrite-the-gate-step-for-resume-progress-and-a-stop-to-fix"
+title = "Rewrite the gate step for resume, progress and a stop to fix"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["claude/skills/implement-v2-engine/references/gate.md"]
+needs = []
+coupling = []
+deps_note = ""
+action = "After a stopped or timed-out run, relaunch with gate run-list --resume <prior dir> instead of the whole list; arm a Monitor on the run's progress.json that reports an overrun (elapsed past 1.5 x expected) and tell the user the current command, its elapsed and expected time when they ask; add a 'Stop to fix' section: stop the background runner task, then on POSIX end what it left with gate reap as 'A stopped runner' says, leave the stopped run unrecorded, mint the fix row with reason 'gate <id> stopped: <why>' outside the round count, then resume."
+detail = "Rounds are counted from the milestone's recorded gate_round rows (D11), not from changes-row reasons: rewrite step 3's sentence that the rounds already spent come from the `gate <id> round` reasons to say so, and describe the stop-to-fix run as unrecorded, adding no gate_round row."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 38
+ref = "rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counting-and-re-scoping-at-the-gate"
+title = "Rewrite the fix rounds for the closing rule, base attribution, round counting and re-scoping at the gate"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["claude/skills/implement-v2-engine/references/gate-fix.md"]
+needs = []
+coupling = []
+deps_note = ""
+action = "Replace the closing full run with plan next's verdict on a covering narrow pass (and the close = full opt-out); say a narrow run can be accepted on the user's say-so; describe the unchecked base verdict and base skip for a new target and the setup tier; count rounds from the milestone's gate_round rows; add 'Re-scope at the gate': on the user's say-so record the decision, plan milestone add --defer or --before for the moved proof, plan milestone update restating the remaining gates, tasks update dropping the moved accept checks, then gate-list --after-round."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 39
+ref = "bring-the-commits-run-start-and-report-in-line-with-local-mode-staging-and-audit-refs"
+title = "Bring the commits, run start and report in line with local mode, staging and audit refs"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/report.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Stage with commit-paths' stage list and commit with its paths list; skip the flow-store commit when commit-paths --for flow prints mode local and say so in the close; pass --transcript-dir on the implement run start and drop report.md's --transcripts loop, keeping the launch step's <runs>/transcripts-<runId>.txt that drain.md step 3 and requests.md read for agents audit; override audit verdicts by ref."
+detail = "finish.md and report.md read the tracked settings key flowStoresTracked to decide the flow-store commit and the reconcile lines; replace those reads with tomlctl flow tracking. Where run-milestone.md says an escalation is cut to 300 characters, say 2000."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 40
+ref = "add-the-drain-request-and-progress-feed-to-the-drain-and-re-entry-steps"
+title = "Add the drain request and progress feed to the drain and re-entry steps"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/reentry.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "When the user asks to pause, run plan drain --request, wait for the Workflow's drained index, relaunch nothing, and report the held rows; at re-entry clear the request with plan drain --clear before the next launch; tell the user progress.json and plan progress exist for a display."
+detail = "drain.md names task-check's record as result.json in <runs>/checks/task-<n>/ in two places; it is task-result.json now. Where drain.md says an escalation is cut to 300 characters, say 2000. In implement-v2-engine SKILL.md, the step table's drain row names the drain request, and one line says progress.json and plan progress exist for a display."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 41
+ref = "stop-starting-tasks-on-a-workers-drain-return-and-replace-the-build-slot-with-a-cap"
+title = "Stop starting tasks on a worker's drain return and replace the build slot with a cap"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/workflows/implement-v2-milestone.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "scripts/shared-blocks.toml",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "In the pool, stop starting tasks after the first return carrying drain: true, report unstarted rows as held and set drained: true on the index; drop the exclusive builds slot and count builds tasks against a build cap (args max_build_parallel, default 2); in both worker bodies, read .implement-v2-runs/<slug>/drain.json as the last act and return drain: true when present, and read a noise or not_run reproducer result as inconclusive; keep the shared blocks byte-identical."
+detail = "A row owning a reproducer (a worker-run accept check whose Writes build line reads yes) keeps its exclusive start, because the worker's confirm-it-fails-first step makes two build calls and relies on the build being its alone; only plain writes_build rows move to the shared cap. The shared worker procedure's reproducer paragraph keeps that rule; update its wording to say only reproducer rows run alone. The harness tests asserting the exclusive slot for plain build rows are rewritten."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 42
+ref = "stop-cutting-escalation-text-at-300-characters"
+title = "Stop cutting escalation text at 300 characters"
+effort = "S"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/workflows/review-v2.js",
+    "claude/workflows/plan-v2-investigate.js",
+    "claude/workflows/plan-v2-prove.js",
+    "claude/workflows/plan-v2-review.js",
+    "claude/workflows/implement-v2-visual.js",
+    "claude/workflows/implement-v2-milestone.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/ui-inspector.md",
+    "claude/agents/plan-review-lead.md",
+]
+needs = [41]
+coupling = []
+deps_note = ""
+action = "Raise ESCALATION_CHARS to 2000 in every saved Workflow script."
+detail = "harness.test.mjs asserts the 300-character cut in five tests (review-v2, plan-v2-review, plan-v2-investigate, plan-v2-prove, implement-v2-milestone); move each to the new cap. The agents' 'Keep it to 300 characters; the Workflow cuts a longer one' lines become 'Keep it short; the Workflow cuts past 2000 characters', byte-identical across the two worker bodies."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 43
+ref = "ask-the-tracking-choice-through-the-verb-and-approve-in-local-mode"
+title = "Ask the tracking choice through the verb and approve in local mode"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/plan-v2-engine/references/open-and-challenge.md",
+    "claude/skills/plan-v2-engine/references/approve.md",
+    "claude/skills/review-v2-engine/SKILL.md",
+    "claude/skills/backlog-capture/SKILL.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Replace Open's ignored-paths check and the never-record-false rule with tomlctl flow tracking: when the mode is unset, ask tracked or local (local recommended only when the user says the repo must carry no flow files), set it, and on local with still-tracked paths offer --untrack in one commit the user confirms; skip the approval's plan commit and flow-store commit in local mode; ask the same at a flow-less review's first store write and at a first backlog capture; add backlog-capture's routing rule that a tomlctl or v2 engine defect found in another repo is captured in the dev-tools backlog; update the escalation cut wording; drop the instruction to give options a preview, as the dialogue rule now does."
+detail = "open-and-challenge.md and approve.md read the tracked settings key tomlctl.flowStoresTracked; replace those reads with the verb. Where open-and-challenge.md and the review SKILL.md say an escalation is cut to 300 characters, say 2000."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 44
+ref = "add-follow-up-milestones-and-insertion-to-elaboration"
+title = "Add follow-up milestones and insertion to elaboration"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/plan-v2-engine/references/elaborate.md",
+    "claude/skills/plan-v2-engine/SKILL.md",
+    "claude/commands/plan-v2.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Add a 'Follow-up milestone' entry path: /plan-v2 <slug> --add-milestone on an approved or running plan records the decision, runs plan milestone add (--before <id> when it must run earlier, --defer otherwise) and elaborates it by the existing procedure; show the exact record shapes that the soak's three refusals tripped on (no id on --new, rejected entries as {option, because}, a reason on every task add)."
+detail = "--add-milestone takes no value: the orchestrator asks for the milestone's goal in plain chat. Add it to the engine's Arguments section and to the carrier's flag table."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 45
+ref = "let-two-plan-sessions-run-at-once-without-asking-about-each-others-notes"
+title = "Let two plan sessions run at once without asking about each other's notes"
+effort = "S"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/plan-v2-engine/scripts/fanout-check.sh",
+    "claude/skills/plan-v2-engine/references/cold-read.md",
+]
+needs = []
+coupling = []
+deps_note = ""
+action = "Make fanout-check.sh exclude docs/flows/<other>/ and .claude/flows/<other>/ for every other slug with an open plan run (tomlctl flow list, then plan stage open_runs), and .claude/backlog.toml with its sidecar, and print the excluded slugs; say so in the cold read."
+detail = "Where cold-read.md says an escalation is cut to 300 characters, say 2000. tomlctl flow list includes v1 flows, for which plan stage fails: treat that failure as no open run."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 46
+ref = "make-the-planner-propose-a-complete-gates-config"
+title = "Make the planner propose a complete gates config"
+effort = "S"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["claude/skills/plan-v2-engine/references/write-and-prove.md"]
+needs = []
+coupling = []
+deps_note = ""
+action = "In the gates.toml proposal, cover for each gate: runner, or runners for a wrapper; files, fix and paths for each format, lint and type-check gate; needs for a --no-build test; transient patterns for a network command; retry for a timing-sensitive one; rerun_max_s for a long suite; and expected_s on a long accept check; with one example entry per key; and drop every instruction to give an AskUserQuestion option a preview, putting the differing content in the option description or the chat text before the question."
+detail = ""
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 47
+ref = "point-the-review-engine-at-computed-bounds-and-index-fed-escalations"
+title = "Point the review engine at computed bounds and index-fed escalations"
+effort = "S"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/review-v2-engine/SKILL.md",
+    "claude/skills/review-v2-engine/references/survey.md",
+    "claude/skills/review-v2-engine/references/agent-waves.md",
+    "claude/skills/review-v2-engine/references/compose.md",
+]
+needs = [
+    36,
+    43,
+]
+coupling = []
+deps_note = ""
+action = "Use review run start --flow-bounds for a flow-bound run in place of the hand rule, keeping the rule's text as what the verb computes; record a wave's escalations with review escalation record --index <file>."
+detail = "The hand rule lives in review-v2-engine SKILL.md, Stage 1, Bounds and scope: the 'flow-bound run whose task rows carry commit stamps' case and its Follow-up commits paragraph. Replace that case with the --flow-bounds call, keeping a one-line statement of what the verb computes. Where agent-waves.md and compose.md say an escalation is cut to 300 characters, say 2000."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 48
+ref = "move-the-engines-conditional-sections-behind-triggers"
+title = "Move the engines' conditional sections behind triggers"
+effort = "M"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/skills/implement-v2-engine/references/drain.md",
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "claude/skills/implement-v2-engine/references/run-milestone.md",
+    "claude/skills/implement-v2-engine/references/finish-reentry.md",
+    "claude/skills/implement-v2-engine/references/drain-leftovers.md",
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "claude/skills/review-v2-engine/references/plan-flow.md",
+    "claude/skills/review-v2-engine/references/plan-flow-after.md",
+    "claude/skills/plan-v2-engine/SKILL.md",
+]
+needs = [
+    39,
+    40,
+    44,
+]
+coupling = []
+deps_note = ""
+action = "Gate the read of requests.md on plan request list showing a request for the run; move finish.md's tangential, handovers, re-entry stamping and parked re-ask sections into finish-reentry.md, drain.md's attempts, done-rows-whose-check-failed, required-checks-left-not-run and rows-left-in-progress sections into drain-leftovers.md, and plan-flow.md sections 10-13 into plan-flow-after.md, each read only when its trigger fires; delete drain.md's step 7-11 stubs; keep every rule; in plan-flow.md drop the instruction to give options a preview, as the dialogue rule now does."
+detail = "Where plan-flow.md says an escalation is cut to 300 characters, say 2000. The unconditional read of requests.md is in implement-v2-engine SKILL.md's step table; gate it there too, and update that file's reference index for the moved sections. Each moved section leaves a stub heading with its old number linking to the new file, so pointers from review-plan-v2.md and approve.md to plan-flow.md sections 10-12 keep working."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 49
+ref = "require-the-new-capabilities-in-the-carriers-and-record-the-soak-changes-in-claudemd"
+title = "Require the new capabilities in the carriers and record the soak changes in CLAUDE.md"
+effort = "S"
+status = "pending"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "claude/commands/implement-v2.md",
+    "claude/commands/apply-v2.md",
+    "claude/commands/plan-v2.md",
+    "claude/skills/review-v2-engine/SKILL.md",
+    "CLAUDE.md",
+]
+needs = [
+    44,
+    47,
+]
+coupling = []
+deps_note = ""
+action = "Add the capability names milestone B registered that each carrier's engine now depends on to its pre-flight --require list; in CLAUDE.md name flow tracking under Planning v2, progress and drain under Implement v2, and keep both lists in step."
+detail = "review-v2.md has no --require list; the review engine's capability list is in review-v2-engine SKILL.md's pre-flight, which takes review_flow_bounds."
+acceptance = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 50
+ref = "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode"
+title = "Prove a flow leaves git status clean in local and tracked mode"
+effort = "M"
+status = "pending"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = [
+    "tomlctl/tests/flow_tracking_e2e.rs",
+    "tomlctl/tests/it.rs",
+]
+needs = [
+    33,
+    32,
+    18,
+    29,
+    34,
+]
+coupling = []
+deps_note = ""
+action = "Add an integration test that, in a temp git repo set first to local and then to tracked mode, runs the verbs a flow writes through (flow tracking --set, plan open, plan decide, plan milestone add, tasks add-many, plan approve, plan task-check, plan emit gate-list --run-dir, gate run-list over a trivial passing command, plan run gate, plan progress, backlog add, review run start) and asserts, with git status --porcelain --ignored=no --untracked-files=all so an untracked directory is listed file by file rather than collapsed into one line: in local mode it lists no path under .claude/ or docs/flows/ or .implement-v2-runs/ or .review-v2-runs/; in tracked mode it lists no .claude/.locks/ or .implement-v2-runs/ path."
+detail = "This is the brief's success criterion for untracked records, which no per-verb test proves on its own. Register the file in tests/it.rs. Use the existing fixture helpers in tests/common for the temp repo."
+acceptance = ""
+agent = ""
+commit = ""
