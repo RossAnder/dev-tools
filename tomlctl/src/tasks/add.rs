@@ -723,12 +723,11 @@ fn accept_entry(entry: &SpecObject<'_>, mode: SpecMode) -> Result<Accept> {
     };
     let expected_s = match entry.get("expected_s") {
         None | Some(JsonValue::Null) => None,
-        Some(JsonValue::Number(n)) if n.as_u64().is_some() => n.as_u64(),
+        Some(JsonValue::Number(n)) if n.as_i64().is_some_and(|v| v >= 0) => n.as_u64(),
         Some(other) => {
             return Err(entry.refuse(format!(
-                "`{}` must be a non-negative whole number of seconds, got {}",
+                "`{}` must be a non-negative whole number of seconds, got {other}",
                 entry.path("expected_s"),
-                json_type_name(other)
             )));
         }
     };

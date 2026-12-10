@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..')
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
+const CUT_MARK = ' [cut; see note]'
 const GLOBALS = ['args', 'agent', 'parallel', 'pipeline', 'phase', 'log', 'workflow']
 
 const load = (file) => {
@@ -152,13 +153,15 @@ test('implement-v2-visual: twelve states with several long defects each return u
       defects: Array.from({ length: 3 }, () => ({ class: 'overlap', location: long, detail: long })),
       note: lineOf(prompt, 'note'),
     })),
-    escalate: 'y'.repeat(300),
+    escalate: long,
   }))
   const out = await rt.run(visualArgs({ slug: 'a-twenty-char-slug-x', states, controls }))
   assert.equal(out.states.length, 12)
   assert.ok(out.states.every((s) => s.defects.length === 1 && s.defects_cut === 2))
   assert.equal(out.escalations.length, 3)
-  assert.ok(JSON.stringify(out).length < 7000, `${JSON.stringify(out).length} characters`)
+  const bare = JSON.stringify({ ...out, escalations: [] }).length
+  assert.ok(bare < 7000, `${bare} characters`)
+  assert.ok(out.escalations.every((e) => e.text.endsWith(CUT_MARK)))
 })
 
 test('implement-v2-visual: a blank escalate is dropped and a padded one trimmed', async () => {

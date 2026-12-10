@@ -29,7 +29,7 @@ Two gates, with the input drain between them:
 tomlctl --version
 ```
 
-This command needs 0.17 or later: the `backlog` group landed in 0.6, `backlog reconcile` and `backlog list --live` in 0.10, the `inputs` group and `backlog triage --expect-status` in 0.13, and `backlog edit --tier` and `backlog focus` in 0.17. Below that the verbs and flags used here do not exist and fail with a clap usage error; halt and tell the user to reinstall with `cargo xtask install tomlctl`.
+This command needs 0.31 or later: the `backlog` group landed in 0.6, `backlog reconcile` and `backlog list --live` in 0.10, the `inputs` group and `backlog triage --expect-status` in 0.13, and `backlog edit --tier` and `backlog focus` in 0.17, and `flow tracking` in 0.31. Below that the verbs and flags used here do not exist and fail with a clap usage error; halt and tell the user to reinstall with `cargo xtask install tomlctl`.
 
 ### Drain user inputs
 

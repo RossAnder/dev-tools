@@ -199,7 +199,8 @@ fn touched(root: &Path, verb: &[&str], revs: &[String]) -> Result<Vec<Touched>> 
 
 /// The flow's own stores and records, which alone never carry a run to `HEAD`.
 fn flow_record(slug: &str, path: &str) -> bool {
-    path == ".claude/backlog.toml"
+    path.starts_with(".claude/backlog.toml")
+        || path.starts_with(".claude/inputs.toml")
         || path.starts_with(&format!(".claude/flows/{slug}/"))
         || path.starts_with(&format!("docs/flows/{slug}/"))
 }

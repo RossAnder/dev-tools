@@ -566,7 +566,8 @@ pub(in crate::plan) fn latest_run<'a>(
 }
 
 /// Whether the milestone's gate stands passed, by its latest run by round then
-/// `seq`: a full run that passed or failed only on routed base failures, a
+/// `seq`: a full run that passed or failed only on routed base failures with
+/// nothing but proofs left `not_run`, a
 /// narrow run [`Closing::closes`] lets stand, or any run of a round an
 /// `accept` settled. `plan run gate`, `plan next` and the snapshot all read
 /// the gate through this one function.
@@ -593,10 +594,11 @@ pub(crate) fn gate_passed(
         return Ok(true);
     }
     match latest.scope {
-        GateScope::Full => Ok(latest.outcome == GateOutcome::Pass || {
-            let stands = stands_for(plan, tasks, latest, root)?;
-            only_routed_base(plan, milestone, latest, &stands)
-        }),
+        GateScope::Full => Ok(latest.outcome == GateOutcome::Pass
+            || (none_unrun(latest) && {
+                let stands = stands_for(plan, tasks, latest, root)?;
+                only_routed_base(plan, milestone, latest, &stands)
+            })),
         GateScope::Narrow => Ok(closing_run(plan, tasks, latest, root)?.closes()),
     }
 }
@@ -610,10 +612,11 @@ const STATE_EMPTY: &str = "empty";
 pub(crate) struct Closing {
     /// R is narrow, its round is F's plus one, and F is its round's latest run.
     pub(crate) order: bool,
-    /// R passed, or failed only on base failures a `base` acceptance waives.
+    /// R passed, or failed only on base failures a `base` acceptance waives
+    /// and left nothing but proofs `not_run`.
     pub(crate) outcome: bool,
     /// F left nothing `not_run`, and R ran a narrowing of each command F
-    /// failed or timed out.
+    /// failed and each command F timed out whole.
     pub(crate) coverage: bool,
     /// Every command the milestone's gate list names now was among F's.
     pub(crate) commands: bool,
@@ -666,9 +669,11 @@ pub(crate) fn closing_run(
         && latest_run(plan, milestone, full.round).is_some_and(|last| last.seq == full.seq);
 
     let stands = stands_for(plan, tasks, run, root)?;
-    closing.outcome =
-        run.outcome == GateOutcome::Pass || only_routed_base(plan, milestone, run, &stands);
+    closing.outcome = run.outcome == GateOutcome::Pass
+        || (none_unrun(run) && only_routed_base(plan, milestone, run, &stands));
 
+    // A rerun of only the ids a timed-out command failed before its budget ran
+    // out leaves every test it never reached unproved.
     closing.coverage = !full
         .commands
         .iter()
@@ -678,8 +683,9 @@ pub(crate) fn closing_run(
             .iter()
             .filter(|ran| matches!(ran.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
             .all(|failed| {
-                run.commands.iter().any(|ran| {
-                    full_commands(&stands, &ran.command).contains(&failed.command.as_str())
+                run.commands.iter().any(|ran| match failed.outcome {
+                    CommandOutcome::Timeout => ran.command == failed.command,
+                    _ => full_commands(&stands, &ran.command).contains(&failed.command.as_str()),
                 })
             });
 
@@ -776,6 +782,14 @@ pub(in crate::plan) fn only_routed_base(
                     .all(|id| waivers.iter().any(|ids| ids.contains(id)));
             whole || by_ids
         })
+}
+
+/// `run` left no command `not_run` other than a proof, the rule a recorded
+/// round's outcome applies, so a tier its failure stopped keeps it from passing.
+fn none_unrun(run: &GateRound) -> bool {
+    !run.commands
+        .iter()
+        .any(|c| c.outcome == CommandOutcome::NotRun && c.source.is_empty())
 }
 
 /// The rule `plan run gate --base` records against, as `plan run gate` reads it.
@@ -1738,6 +1752,80 @@ reason = "replan: a new row"
         let facts = closing(&plan, &tasks, root.path());
         assert!(facts.close_full && !facts.closes(), "{facts:?}");
         assert!(!gate_passed(&plan, &tasks, "A", root.path()).unwrap());
+    }
+
+    /// Milestone A's full round 0 holding `gate` as `outcome` with failed ids a
+    /// and b, then a narrow round 1 that ran `narrow` and passed.
+    fn narrowed(outcome: &str, narrow: &str) -> PlanStore {
+        let text = format!(
+            "schema_version = 8\n\
+             \n[[gate_round]]\nmilestone = \"A\"\nround = 0\nseq = 1\n\
+             at = 2026-11-06T12:00:00Z\nscope = \"full\"\noutcome = \"{outcome}\"\n\
+             \n[[gate_round.commands]]\ncommand = {GATE:?}\noutcome = \"{outcome}\"\n\
+             failed_ids = [\"a\", \"b\"]\n\
+             \n[[gate_round]]\nmilestone = \"A\"\nround = 1\nseq = 1\n\
+             at = 2026-11-06T13:00:00Z\nscope = \"narrow\"\noutcome = \"pass\"\n\
+             \n[[gate_round.commands]]\ncommand = {narrow:?}\noutcome = \"pass\"\n"
+        );
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        crate::plan::schema::from_toml(&doc).expect("fixture is a plan store")
+    }
+
+    #[test]
+    fn closing_run_timeout_is_covered_only_by_a_whole_rerun() {
+        let root = tempfile::tempdir().unwrap();
+        let mut tasks = tasks(&[GATE], true, "");
+        tasks
+            .milestones
+            .iter_mut()
+            .find(|spec| spec.id == "A")
+            .expect("milestone A")
+            .gate_reruns
+            .push(crate::tasks::schema::GateRerun {
+                gate: GATE.to_string(),
+                rerun: format!("{GATE} {{ids}}"),
+            });
+        let filled = format!("{GATE} 'a' 'b'");
+
+        let failed = narrowed("fail", &filled);
+        let facts = closing(&failed, &tasks, root.path());
+        assert!(facts.coverage && facts.closes(), "{facts:?}");
+
+        let timed_out = narrowed("timeout", &filled);
+        let facts = closing(&timed_out, &tasks, root.path());
+        assert!(!facts.coverage && !facts.closes(), "{facts:?}");
+        assert!(!gate_passed(&timed_out, &tasks, "A", root.path()).unwrap());
+
+        let whole = narrowed("timeout", GATE);
+        let facts = closing(&whole, &tasks, root.path());
+        assert!(facts.coverage && facts.closes(), "{facts:?}");
+    }
+
+    /// Milestone A's full round 0: `GATE` failed on id a, which also failed at
+    /// base and a `base` acceptance waives, and `suite` recorded as `suite_outcome`.
+    fn waived_base(suite: &str, suite_outcome: &str) -> PlanStore {
+        let text = format!(
+            "schema_version = 8\n\
+             \n[[gate_round]]\nmilestone = \"A\"\nround = 0\nseq = 1\n\
+             at = 2026-11-06T12:00:00Z\nscope = \"full\"\noutcome = \"fail\"\n\
+             \n[[gate_round.commands]]\ncommand = {GATE:?}\noutcome = \"fail\"\n\
+             failed_ids = [\"a\"]\nbase_checked = true\nbase_failed_ids = [\"a\"]\n\
+             \n[[gate_round.commands]]\ncommand = {suite:?}\noutcome = \"{suite_outcome}\"\n\
+             \n[[gate_accept]]\nmilestone = \"A\"\nround = 0\nat = 2026-11-06T12:10:00Z\n\
+             kind = \"base\"\nwhy = \"fails at base\"\n\
+             \n[[gate_accept.commands]]\ncommand = {GATE:?}\nfailed_ids = [\"a\"]\n"
+        );
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        crate::plan::schema::from_toml(&doc).expect("fixture is a plan store")
+    }
+
+    #[test]
+    fn gate_passed_needs_every_command_run_beside_waived_base_failures() {
+        let root = tempfile::tempdir().unwrap();
+        let suite = "make test";
+        let tasks = tasks(&[GATE, suite], true, "");
+        assert!(gate_passed(&waived_base(suite, "pass"), &tasks, "A", root.path()).unwrap());
+        assert!(!gate_passed(&waived_base(suite, "not_run"), &tasks, "A", root.path()).unwrap());
     }
 
     #[test]

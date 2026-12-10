@@ -126,7 +126,7 @@ with `--round 0` is refused, since round 0 is the milestone's first full run.
 
 The milestone's gate stands passed, as `gate_passed` prints and `plan next` reads it, when its latest run,
 by `round` then `seq`, is a full run that passed or failed only on base failures a `base` acceptance
-waives, a narrow run the closing-run rule lets stand, or a run of a round an `accept` settled. A full
+waives with no command but a proof left `not_run`, a narrow run the closing-run rule lets stand, or a run of a round an `accept` settled. A full
 record's completeness check reads the whitespace carry from the previous round's latest full run, round 1
 reading round 0's. A store holding a narrow run is stamped `8`.
 
@@ -134,9 +134,12 @@ reading round 0's. A store holding a narrow run is stamped `8`.
 the passed gate, and no closing full run is owed, when all of these hold:
 
 - **(a) Order.** R's round is F's plus one, and F is the latest run of its round.
-- **(b) Outcome.** R passed, or its only failures are base failures a `base` acceptance waives.
-- **(c) Coverage.** F holds no `not_run` command, and R ran a command standing for each command F
-  failed or timed out, matched through the narrow list's `narrows`.
+- **(b) Outcome.** R passed, or its only failures are base failures a `base` acceptance waives and
+  it left no command but a proof `not_run`.
+- **(c) Coverage.** F holds no `not_run` command, R ran a command standing for each command F
+  failed, matched through the narrow list's `narrows`, and R reran each command F timed out whole,
+  its text the same as F's. A rerun of only the ids a timed-out command failed before its budget ran
+  out does not cover it.
 - **(d) No new commands.** Every command the milestone's gate list names now was among F's commands.
 - **(e) No new rows.** Every row of the milestone added after F is one of F's fix rows, and none was
   added after R.

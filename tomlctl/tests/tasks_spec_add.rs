@@ -403,6 +403,32 @@ fn accept_external_effect_is_refused_unless_the_gate_runs_it() {
 }
 
 #[test]
+fn accept_expected_s_keeps_a_whole_number_and_refuses_the_rest() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, FIXTURE);
+    let entry = json!({"check": "true", "kind": "guard", "writes_build": false,
+                       "expected_s": 1800});
+    let envelope = add_many(&root, &row_with_spec(&json!({"accept": [entry]})));
+    let id = envelope["rows"][0]["id"].to_string();
+
+    let out = cli(&root)
+        .args(["tasks", "show", &id, "--slug", TASKS_SLUG, "--with", "spec"])
+        .assert()
+        .success();
+    let shown: Value = serde_json::from_slice(&out.get_output().stdout).expect("stdout is JSON");
+    assert_eq!(shown["spec"]["accept"][0]["expected_s"], json!(1800));
+    assert_sidecar_matches(&store);
+
+    for bad in [json!(-1), json!("long"), json!(1.5)] {
+        let entry = json!({"check": "true", "kind": "guard", "writes_build": false,
+                           "expected_s": bad});
+        let row = row_with_spec(&json!({"accept": [entry]}));
+        assert_refused(&row, "expected_s");
+        assert_refused(&row, &format!("got {bad}"));
+    }
+}
+
+#[test]
 fn a_spec_with_no_effect_keeps_its_stamp() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);

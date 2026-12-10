@@ -463,11 +463,57 @@ impl Adapter for Cargo {
 }
 
 /// The nearest directory from the repo-relative `member` up to the
-/// repository root whose `Cargo.toml` declares a `[workspace]`.
+/// repository root whose `Cargo.toml` declares a `[workspace]` that owns the
+/// member: the member is the root itself, or is listed in `members` and not
+/// under an `exclude` entry.
 fn workspace_root(root: &Path, member: &str) -> Option<String> {
     nearest_up(member, |dir| {
-        fs::read_to_string(root.join(dir).join("Cargo.toml"))
-            .is_ok_and(|text| text.lines().any(|line| line.trim() == "[workspace]"))
+        let Ok(text) = fs::read_to_string(root.join(dir).join("Cargo.toml")) else {
+            return false;
+        };
+        let Ok(manifest) = text.parse::<toml::Table>() else {
+            return false;
+        };
+        let Some(workspace) = manifest.get("workspace").and_then(|v| v.as_table()) else {
+            return false;
+        };
+        if dir == member {
+            return true;
+        }
+        let rel = if dir.is_empty() {
+            member
+        } else {
+            member
+                .strip_prefix(dir)
+                .map_or(member, |r| r.trim_start_matches('/'))
+        };
+        let entries = |key: &str| -> Vec<String> {
+            workspace
+                .get(key)
+                .and_then(|v| v.as_array())
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| item.as_str())
+                        .map(|item| {
+                            item.trim_start_matches("./")
+                                .trim_end_matches('/')
+                                .to_string()
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let excluded = entries("exclude")
+            .iter()
+            .any(|entry| rel == entry || rel.starts_with(&format!("{entry}/")));
+        let listed = entries("members").iter().any(|entry| {
+            globset::GlobBuilder::new(entry)
+                .literal_separator(true)
+                .build()
+                .is_ok_and(|glob| glob.compile_matcher().is_match(rel))
+        });
+        listed && !excluded
     })
 }
 

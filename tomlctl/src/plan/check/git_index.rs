@@ -25,23 +25,40 @@ fn find(text: &str) -> Option<String> {
     pattern().find(text).map(|m| m.as_str().trim().to_string())
 }
 
+fn lead_in() -> &'static Regex {
+    static LEAD: OnceLock<Regex> = OnceLock::new();
+    LEAD.get_or_init(|| {
+        Regex::new(r#"(?i)(?:^|[.;!?\n]\s*|\b(?:run|then|use)\s+)[`"']?$"#)
+            .expect("the lead-in pattern is valid")
+    })
+}
+
+/// The first index-changing git command in prose that reads as an instruction:
+/// it opens a clause or follows `run`, `then` or `use`.
+fn find_prose(text: &str) -> Option<String> {
+    pattern()
+        .find_iter(text)
+        .find(|m| lead_in().is_match(&text[..m.start()]))
+        .map(|m| m.as_str().trim().to_string())
+}
+
 fn first_hit(row: &TaskRow, spec: Option<&TaskSpec>) -> Option<(&'static str, String)> {
-    if let Some(hit) = find(&row.action) {
+    if let Some(hit) = find_prose(&row.action) {
         return Some(("action", hit));
     }
-    if let Some(hit) = find(&row.detail) {
+    if let Some(hit) = find_prose(&row.detail) {
         return Some(("detail", hit));
     }
     let spec = spec?;
     for means in &spec.means {
-        if let Some(hit) = find(&means.text).or_else(|| find(&means.detail)) {
+        if let Some(hit) = find_prose(&means.text).or_else(|| find_prose(&means.detail)) {
             return Some(("means", hit));
         }
     }
     for accept in &spec.accept {
         let hit = find(&accept.check)
             .or_else(|| find(&accept.positive))
-            .or_else(|| find(&accept.behaviour));
+            .or_else(|| find_prose(&accept.behaviour));
         if let Some(hit) = hit {
             return Some(("accept", hit));
         }
@@ -71,7 +88,22 @@ pub(super) fn git_index_findings(tasks: &Store) -> Vec<Finding> {
 
 #[cfg(test)]
 mod tests {
-    use super::find;
+    use super::{find, find_prose};
+
+    #[test]
+    fn spec_git_index_prose_needs_an_instruction() {
+        assert!(
+            find_prose("add default patterns for git rm, git add, git mv and git stage").is_none()
+        );
+        assert!(find_prose("reports a row whose action holds git rm").is_none());
+        assert!(find_prose("--untrack runs git rm --cached").is_none());
+        assert!(
+            find_prose("reads as a staged deletion of the old path: git add on it fails").is_none()
+        );
+        assert!(find_prose("then git rm the old file").is_some());
+        assert!(find_prose("Edit it. git add -A").is_some());
+        assert!(find_prose("run `git commit -m x`").is_some());
+    }
 
     #[test]
     fn spec_git_index_reports_a_write() {

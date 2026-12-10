@@ -87,22 +87,71 @@ fn workspace_root() -> Result<PathBuf, String> {
 }
 
 /// Cargo's bin directory, resolved as `cargo install` resolves it:
-/// `CARGO_INSTALL_ROOT`, then `CARGO_HOME`, then `.cargo` under the home directory.
+/// `CARGO_INSTALL_ROOT`, then `install.root` from the cargo config files above the
+/// repository root and under the cargo home, then `CARGO_HOME`, then `.cargo` under
+/// the home directory.
 fn bin_dir() -> Result<PathBuf, String> {
     let nonempty = |key: &str| env::var_os(key).filter(|value| !value.is_empty());
     if let Some(install_root) = nonempty("CARGO_INSTALL_ROOT") {
         return Ok(PathBuf::from(install_root).join("bin"));
-    }
-    if let Some(cargo_home) = nonempty("CARGO_HOME") {
-        return Ok(PathBuf::from(cargo_home).join("bin"));
     }
     let home = if cfg!(windows) {
         nonempty("USERPROFILE")
     } else {
         nonempty("HOME")
     };
-    home.map(|home| PathBuf::from(home).join(".cargo").join("bin"))
+    let cargo_home = nonempty("CARGO_HOME")
+        .map(PathBuf::from)
+        .or_else(|| home.map(|home| PathBuf::from(home).join(".cargo")));
+    let mut config_dirs: Vec<PathBuf> = workspace_root()?
+        .ancestors()
+        .map(|dir| dir.join(".cargo"))
+        .collect();
+    config_dirs.extend(cargo_home.clone());
+    for dir in &config_dirs {
+        for file in ["config.toml", "config"] {
+            let Ok(text) = fs::read_to_string(dir.join(file)) else {
+                continue;
+            };
+            if let Some(root) = install_root_setting(&text) {
+                let base = dir.parent().unwrap_or(dir);
+                return Ok(base.join(root).join("bin"));
+            }
+        }
+    }
+    cargo_home
+        .map(|dir| dir.join("bin"))
         .ok_or_else(|| "cannot find cargo's bin directory: set CARGO_HOME".to_string())
+}
+
+/// The `root` string in a cargo config's `[install]` table, when it sets one.
+fn install_root_setting(config: &str) -> Option<String> {
+    let mut in_install = false;
+    for line in config.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_install = line.trim_end() == "[install]";
+            continue;
+        }
+        if !in_install {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        if key.trim() != "root" {
+            continue;
+        }
+        let value = value.split('#').next().unwrap_or("").trim();
+        let unquoted = value
+            .strip_prefix('"')
+            .and_then(|v| v.strip_suffix('"'))
+            .or_else(|| value.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')));
+        if let Some(root) = unquoted.filter(|root| !root.is_empty()) {
+            return Some(root.to_string());
+        }
+    }
+    None
 }
 
 /// Builds one crate's release binary and returns its path.
@@ -166,12 +215,16 @@ fn place(built: &Path, bin_dir: &Path, name: &str) -> Result<(), String> {
         }
     };
     if let Err(e) = fs::rename(&staged, &dest) {
-        if moved_aside {
-            let _ = fs::rename(&aside, &dest);
-        }
+        let outcome = if !moved_aside {
+            "nothing was installed".to_string()
+        } else if fs::rename(&aside, &dest).is_ok() {
+            "the old one is back".to_string()
+        } else {
+            format!("the old copy is left at {}", aside.display())
+        };
         let _ = fs::remove_file(&staged);
         return Err(format!(
-            "cannot move the new {name} into place: {e}; the old one is back"
+            "cannot move the new {name} into place: {e}; {outcome}"
         ));
     }
     println!(
@@ -287,5 +340,51 @@ mod tests {
         assert!(current.exists());
         assert!(other.exists());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn place_fixture(label: &str) -> (PathBuf, PathBuf) {
+        let dir = env::temp_dir().join(format!("xtask-place-{label}-{}", stamp()));
+        fs::create_dir_all(&dir).unwrap();
+        let built = dir.join("built.bin");
+        fs::write(&built, b"new").unwrap();
+        let bin = dir.join("bin");
+        fs::create_dir_all(&bin).unwrap();
+        (built, bin)
+    }
+
+    fn leftovers(bin: &Path) -> Vec<String> {
+        fs::read_dir(bin)
+            .unwrap()
+            .flatten()
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| name.contains(".new-") || name.contains(".old-"))
+            .collect()
+    }
+
+    #[test]
+    fn place_replaces_an_existing_binary() {
+        let (built, bin) = place_fixture("replace");
+        let dest = bin.join(format!("tomlctl{}", env::consts::EXE_SUFFIX));
+        fs::write(&dest, b"old").unwrap();
+        place(&built, &bin, "tomlctl").unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"new");
+        assert!(leftovers(&bin).is_empty(), "{:?}", leftovers(&bin));
+        fs::remove_dir_all(built.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn place_installs_when_nothing_is_installed() {
+        let (built, bin) = place_fixture("fresh");
+        let dest = bin.join(format!("tomlctl{}", env::consts::EXE_SUFFIX));
+        place(&built, &bin, "tomlctl").unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"new");
+        fs::remove_dir_all(built.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn install_root_is_read_from_the_install_table_only() {
+        let config = "[build]\nroot = \"no\"\n[install]\nroot = \"D:/tools\" # c\n";
+        assert_eq!(install_root_setting(config).as_deref(), Some("D:/tools"));
+        assert_eq!(install_root_setting("[build]\nroot = \"x\"\n"), None);
     }
 }

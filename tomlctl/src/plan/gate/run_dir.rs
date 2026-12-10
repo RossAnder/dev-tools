@@ -213,7 +213,7 @@ pub(in crate::plan) fn write_headed(
             written.runners = gate
                 .into_iter()
                 .flat_map(|g| &g.runners)
-                .filter_map(inner_report)
+                .map(inner_report)
                 .collect();
         }
         if !entry.skip {
@@ -257,14 +257,14 @@ pub(in crate::plan) fn write_headed(
 }
 
 /// The report a wrapper's inner runner leaves, in its declared format or else
-/// the runner's own; none for a runner with neither, whose ids stay in the
-/// wrapper's log.
-fn inner_report(inner: &InnerRunner) -> Option<InnerReport> {
-    Some(InnerReport {
+/// the runner's own; no format for a runner with neither, whose ids are read
+/// from the wrapper's log.
+fn inner_report(inner: &InnerRunner) -> InnerReport {
+    InnerReport {
         runner: inner.runner.clone(),
         report: inner.report.clone(),
-        format: inner.format.or_else(|| report_format(&inner.runner))?,
-    })
+        format: inner.format.or_else(|| report_format(&inner.runner)),
+    }
 }
 
 fn write_script(dir: &Path, name: &str, text: &str) -> Result<()> {
@@ -396,7 +396,7 @@ mod tests {
         write(dir.path(), &entries, &config, &[], 30).unwrap();
 
         let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
-        let runners: Vec<(&str, &str, ReportFormat)> = list.entries[0]
+        let runners: Vec<(&str, &str, Option<ReportFormat>)> = list.entries[0]
             .runners
             .iter()
             .map(|inner| (inner.runner.as_str(), inner.report.as_str(), inner.format))
@@ -405,8 +405,9 @@ mod tests {
         assert_eq!(
             runners,
             [
-                ("vitest", "r/v.json", ReportFormat::VitestJson),
-                ("bun", "r/*.xml", ReportFormat::Junit),
+                ("vitest", "r/v.json", Some(ReportFormat::VitestJson)),
+                ("bun", "r/*.xml", Some(ReportFormat::Junit)),
+                ("pytest", "r/py.xml", None),
             ]
         );
         assert_eq!(list.entries[0].runner, None);

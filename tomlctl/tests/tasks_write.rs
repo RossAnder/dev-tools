@@ -571,6 +571,9 @@ fn update_refuses_a_commit_unresolved_by_git() {
         (&["--commit", "0d1bf49"][..], ""),
         (&["--set", "commit=0d1bf49"][..], ""),
         (&["--commit=--not-a-sha"][..], ""),
+        (&["--commit", "HEAD"][..], ""),
+        (&["--commit", "main"][..], ""),
+        (&["--set", "commit=HEAD~1"][..], ""),
         (
             &["--ndjson", "-"][..],
             "{\"id\":1,\"commit\":\"0d1bf49\"}\n",
@@ -594,7 +597,9 @@ fn update_refuses_a_commit_unresolved_by_git() {
         let message = err["message"].as_str().unwrap();
         assert!(message.contains("names no commit"), "{extra:?}: {message}");
         assert!(
-            message.contains("0d1bf49") || message.contains("--not-a-sha"),
+            ["0d1bf49", "--not-a-sha", "`HEAD`", "`main`", "`HEAD~1`"]
+                .iter()
+                .any(|value| message.contains(value)),
             "{extra:?}: {message}"
         );
         assert_eq!(snapshot(&store), before, "{extra:?}");

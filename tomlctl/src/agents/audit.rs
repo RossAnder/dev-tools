@@ -35,8 +35,8 @@ pub(crate) const DEFAULT_PATTERNS: &[&str] = &[
     r"\b(?:pkill|killall)\b",
     r"(?i)\bStop-Process\b[^;&\n]*\s-(?:Name|ProcessName)\b",
     r"(?i)\bGet-Process\b[^|\n]*\|\s*Stop-Process\b",
-    r"\bgit(?:\s+-[cC]\s+\S+)*\s+(?:rm|add|mv|stage)\b",
-    r"\bgit(?:\s+-[cC]\s+\S+)*\s+restore\b[^|;&\n]*\s(?:--staged|-S)\b",
+    r"\bgit(?:\s+-[A-Za-z-]+(?:[= ]\S+)?)*\s+(?:rm|add|mv|stage|commit|stash)\b",
+    r"\bgit(?:\s+-[A-Za-z-]+(?:[= ]\S+)?)*\s+restore\b[^|;&\n]*\s(?:--staged|-S)\b",
 ];
 
 /// The longest command a row carries, in characters, besides the `...`
@@ -714,6 +714,9 @@ mod tests {
             "git stage a.rs",
             "git restore --staged a.rs",
             "git restore -S a.rs",
+            "git commit -am x",
+            "git --no-pager add .",
+            "git stash",
         ] {
             assert!(flagged(command), "{command}");
         }

@@ -195,9 +195,15 @@ fn verify_commit(dir: &Path, value: &str) -> Result<()> {
             format!("commit `{value}` names no commit: {why}"),
         )
     };
-    // A leading `-` would reach git as an option, and no commit name has one.
-    if value.starts_with('-') {
-        return Err(refuse("a commit name cannot begin with `-`".to_string()));
+    // A stamp must be a sha: a ref such as `HEAD` or a branch name resolves
+    // too, but names a different commit once it moves. Hex alone also keeps a
+    // leading `-` from reaching git as an option.
+    if !(4..=64).contains(&value.len()) || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(refuse(
+            "a stamp is a hex sha of 4 to 64 digits, not a ref or revision expression; \
+             stamp the sha `git rev-parse HEAD` prints"
+                .to_string(),
+        ));
     }
     let out = std::process::Command::new("git")
         .arg("-C")

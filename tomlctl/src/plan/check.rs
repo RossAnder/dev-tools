@@ -7,7 +7,8 @@
 //! `plan/gate-unrecognised`,
 //! `plan/generated-output-unheld`, `plan/handover-blocks-done`, `plan/milestone-no-gate`,
 //! `plan/milestone-order-unqualified`, `plan/needs-gate-effect`, `plan/probe-absent`,
-//! `plan/proof-unreadable`, `plan/ui-accept-structural`, `plan/ui-capture-missing` and
+//! `plan/proof-unreadable`, `plan/spec-git-index`, `plan/ui-accept-structural`,
+//! `plan/ui-capture-missing` and
 //! `plan/ui-milestone-no-states`,
 //! and `plan/file-only-chain` and `plan/milestone-width` are info; every other class
 //! raised here, `plan/handover-blocks-unknown` among them, is an error.

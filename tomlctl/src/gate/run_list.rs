@@ -349,7 +349,8 @@ fn copy_if_present(from: &Path, to: &Path) -> Result<bool> {
 }
 
 /// The digest of the tree a command's outcome was reached on: `HEAD` and the
-/// content of every modified or untracked file at `at`, leaving out each of
+/// content of every file that differs from it, staged or not, or is
+/// untracked at `at`, leaving out each of
 /// `run_dirs` and every flow-store root, so writing a store or a run's own
 /// files between two runs leaves it unchanged. None when git cannot say.
 pub(crate) fn tree_digest(at: &Path, run_dirs: &[PathBuf]) -> Option<String> {
@@ -414,25 +415,40 @@ fn git_at(at: &Path, args: &[&str]) -> Option<Vec<u8>> {
 /// the file is deleted.
 type DirtyFiles = BTreeMap<String, Option<Vec<u8>>>;
 
-/// The work tree's top and the digest of each file git reports modified or
-/// untracked there, keyed by its repo-relative path; none when git cannot
-/// say. A deleted file's digest is none.
+/// The work tree's top and the digest of each file that differs from `HEAD`,
+/// staged or not, or is untracked there, keyed by its repo-relative path;
+/// none when git cannot say. A deleted file's digest is none. Before the
+/// first commit every indexed file counts as differing.
 fn dirty_listing(at: &Path) -> Option<(PathBuf, DirtyFiles)> {
     let top = git_at(at, &["rev-parse", "--show-toplevel"])?;
     let top = PathBuf::from(String::from_utf8_lossy(&top).trim());
-    let listed = git_at(
+    let changed = match git_at(at, &["rev-parse", "--verify", "-q", "HEAD"]) {
+        Some(_) => git_at(
+            at,
+            &[
+                "diff",
+                "HEAD",
+                "--name-only",
+                "--no-renames",
+                "--no-ext-diff",
+                "-z",
+            ],
+        )?,
+        None => git_at(at, &["ls-files", "-z", "--full-name", "--cached"])?,
+    };
+    let untracked = git_at(
         at,
         &[
             "ls-files",
             "-z",
             "--full-name",
-            "--modified",
             "--others",
             "--exclude-standard",
         ],
     )?;
-    let files = listed
+    let files = changed
         .split(|b| *b == 0)
+        .chain(untracked.split(|b| *b == 0))
         .filter(|p| !p.is_empty())
         .map(|p| {
             let rel = String::from_utf8_lossy(p).into_owned();
@@ -613,16 +629,27 @@ impl Runner<'_> {
             && attempt.facts.failed.is_empty()
             && self.is_transient(entry, &log)?;
         let by_key = attempt.outcome() == Outcome::Fail && entry.retry > 0 && !transient;
+        // A later phase the budget or a stop cuts leaves the failure an
+        // earlier run reached standing, with the cut as the row's reason;
+        // only a first run that was itself cut is `not_run`.
+        let mut cut = None;
         if transient || by_key {
             self.set_phase(Phase::Retry, &log);
-            keep_log(&log, &self.dir.join(format!("{id}.first.log")))?;
-            attempt = self.attempt(entry, &script, &log)?;
-            total_s += attempt.duration_s();
+            let first_log = self.dir.join(format!("{id}.first.log"));
+            keep_log(&log, &first_log)?;
+            let again = self.attempt(entry, &script, &log)?;
             retried = Some(if transient {
                 Retry::Transient
             } else {
                 Retry::Key
             });
+            if let Some(reason) = again.cut() {
+                keep_log(&first_log, &log)?;
+                cut = Some(reason);
+            } else {
+                total_s += again.duration_s();
+                attempt = again;
+            }
         }
         if let Some(reason) = attempt.cut() {
             return Ok(CommandResult::not_run(entry, reason));
@@ -646,6 +673,7 @@ impl Runner<'_> {
         // rerun is cut off at that budget. A filled text an earlier entry of
         // this run already reran is not run again: its log and facts stand.
         if outcome == Outcome::Fail
+            && cut.is_none()
             && let Some(template) = &entry.rerun
             && (1..=MAX_RERUN_IDS).contains(&failed.len())
             && let Some(filled) = fill_rerun(template, &failed)
@@ -673,63 +701,77 @@ impl Runner<'_> {
                                 format!("copying {} to {}", ran.log.display(), rerun_log.display())
                             })?;
                         }
-                        ran
+                        Some(ran)
                     }
                     None => {
                         let budget_s = entry.timeout_s.min(rerun_max_s);
-                        let ran = match self.rerun(entry, &filled, &rerun_log, budget_s)? {
-                            Ok(ran) => ran,
-                            Err(reason) => return Ok(CommandResult::not_run(entry, reason)),
-                        };
-                        if ran.timed_out {
-                            self.clear_locks(entry)?;
+                        match self.rerun(entry, &filled, &rerun_log, budget_s)? {
+                            Ok(ran) => {
+                                if ran.timed_out {
+                                    self.clear_locks(entry)?;
+                                }
+                                self.reruns.borrow_mut().insert(filled.clone(), ran.clone());
+                                total_s += ran.duration_s;
+                                Some(ran)
+                            }
+                            Err(reason) => {
+                                cut = Some(reason);
+                                rerun = Some(RerunResult {
+                                    command: filled.clone(),
+                                    skipped: Some(reason.as_str().into()),
+                                    estimate_s,
+                                    ..RerunResult::default()
+                                });
+                                None
+                            }
                         }
-                        self.reruns.borrow_mut().insert(filled.clone(), ran.clone());
-                        total_s += ran.duration_s;
-                        ran
                     }
                 };
-                let facts = &ran.facts;
-                if let (Some(names), Some(rerun_names)) = (&mut qualified, ran.qualified.clone()) {
-                    for (id, found) in rerun_names.by_id {
-                        names.by_id.entry(id).or_default().extend(found);
-                    }
-                }
-                match ran.exit {
-                    Some(code) => {
-                        if rerun_is_flaky(code, &failed, facts) {
-                            outcome = Outcome::Flaky;
-                            passed.append(&mut failed);
+                if let Some(ran) = ran {
+                    let facts = &ran.facts;
+                    if let (Some(names), Some(rerun_names)) =
+                        (&mut qualified, ran.qualified.clone())
+                    {
+                        for (id, found) in rerun_names.by_id {
+                            names.by_id.entry(id).or_default().extend(found);
                         }
-                        rerun = Some(RerunResult {
-                            command: filled,
-                            exit: Some(code),
-                            summary: facts.summary.clone(),
-                            duration_s: ran.duration_s,
-                            skipped: None,
-                            estimate_s,
-                        });
                     }
-                    None => {
-                        rerun = Some(RerunResult {
-                            command: filled,
-                            exit: Some(127),
-                            estimate_s,
-                            ..RerunResult::default()
-                        });
+                    match ran.exit {
+                        Some(code) => {
+                            if rerun_is_flaky(code, &failed, facts) {
+                                outcome = Outcome::Flaky;
+                                passed.append(&mut failed);
+                            }
+                            rerun = Some(RerunResult {
+                                command: filled,
+                                exit: Some(code),
+                                summary: facts.summary.clone(),
+                                duration_s: ran.duration_s,
+                                skipped: None,
+                                estimate_s,
+                            });
+                        }
+                        None => {
+                            rerun = Some(RerunResult {
+                                command: filled,
+                                exit: Some(127),
+                                estimate_s,
+                                ..RerunResult::default()
+                            });
+                        }
                     }
+                    let recovered: BTreeSet<&String> = facts
+                        .passed
+                        .iter()
+                        .filter(|p| !facts.failed.contains(p))
+                        .collect();
+                    failed.retain(|f| !recovered.contains(f));
+                    passed.extend(recovered.into_iter().cloned());
                 }
-                let recovered: BTreeSet<&String> = facts
-                    .passed
-                    .iter()
-                    .filter(|p| !facts.failed.contains(p))
-                    .collect();
-                failed.retain(|f| !recovered.contains(f));
-                passed.extend(recovered.into_iter().cloned());
             }
         }
 
-        if outcome == Outcome::Fail && entry.fix.is_some() {
+        if outcome == Outcome::Fail && cut.is_none() && entry.fix.is_some() {
             let fix_script = self.dir.join(format!("{id}.fix.sh"));
             let fix_log = self.dir.join(format!("{id}.fix.log"));
             self.set_phase(Phase::Fix, &fix_log);
@@ -737,31 +779,37 @@ impl Runner<'_> {
             let run =
                 self.launch_script(&format!("{id}-fix"), &fix_script, &fix_log, entry.timeout_s)?;
             match run {
-                Run::Budget => return Ok(CommandResult::not_run(entry, NotRunReason::Budget)),
-                Run::Stopped => return Ok(CommandResult::not_run(entry, NotRunReason::Stopped)),
+                Run::Budget => cut = Some(NotRunReason::Budget),
+                Run::Stopped => cut = Some(NotRunReason::Stopped),
                 Run::Done(launched) => total_s += launched.duration_s,
                 Run::NotStarted => {}
             }
-            let after = self.dirty_files();
-            keep_log(&log, &self.dir.join(format!("{id}.unfixed.log")))?;
-            self.set_phase(Phase::Fix, &log);
-            attempt = self.attempt(entry, &script, &log)?;
-            if let Some(reason) = attempt.cut() {
-                return Ok(CommandResult::not_run(entry, reason));
+            if cut.is_none() {
+                let after = self.dirty_files();
+                let unfixed_log = self.dir.join(format!("{id}.unfixed.log"));
+                keep_log(&log, &unfixed_log)?;
+                self.set_phase(Phase::Fix, &log);
+                let fixed = self.attempt(entry, &script, &log)?;
+                if let Some(reason) = fixed.cut() {
+                    keep_log(&unfixed_log, &log)?;
+                    cut = Some(reason);
+                } else {
+                    attempt = fixed;
+                    total_s += attempt.duration_s();
+                    outcome = match attempt.outcome() {
+                        Outcome::Pass | Outcome::Flaky => Outcome::Fixed,
+                        other => other,
+                    };
+                    if outcome == Outcome::Timeout {
+                        self.clear_locks(entry)?;
+                    }
+                    failed = attempt.facts.failed.clone();
+                    passed = attempt.facts.passed.clone();
+                    qualified = attempt.qualified.clone();
+                    inner = attempt.inner.clone();
+                    fix_paths = Some(changed(&before, &after));
+                }
             }
-            total_s += attempt.duration_s();
-            outcome = match attempt.outcome() {
-                Outcome::Pass | Outcome::Flaky => Outcome::Fixed,
-                other => other,
-            };
-            if outcome == Outcome::Timeout {
-                self.clear_locks(entry)?;
-            }
-            failed = attempt.facts.failed.clone();
-            passed = attempt.facts.passed.clone();
-            qualified = attempt.qualified.clone();
-            inner = attempt.inner.clone();
-            fix_paths = Some(changed(&before, &after));
         }
 
         let failed = sorted(failed);
@@ -785,7 +833,7 @@ impl Runner<'_> {
             command: entry.command.clone(),
             tier: entry.tier().to_string(),
             outcome,
-            reason: None,
+            reason: cut,
             exit: attempt.exit(),
             duration_s: attempt.duration_s(),
             total_s,
@@ -1036,8 +1084,8 @@ impl Runner<'_> {
         }
     }
 
-    /// The digest of each file git reports modified or untracked, keyed by
-    /// its repo-relative path; empty when git cannot say.
+    /// The digest of each file that differs from `HEAD` or is untracked,
+    /// keyed by its repo-relative path; empty when git cannot say.
     fn dirty_files(&self) -> DirtyFiles {
         dirty_listing(self.at())
             .map(|(_, files)| files)
@@ -1359,6 +1407,9 @@ fn blocks(result: &RunListResult) -> String {
                 if let Some(retry) = c.retried {
                     block.push_str(&format!("retried: {}\n", retry.as_str()));
                 }
+                if let Some(reason) = c.reason {
+                    block.push_str(&format!("cut: {}\n", reason.as_str()));
+                }
                 if let Some(rerun) = &c.rerun {
                     let ended = match (&rerun.skipped, rerun.exit) {
                         (Some(skipped), _) => format!(
@@ -1490,14 +1541,17 @@ const REPORT_CLOCK_SLACK: Duration = Duration::from_millis(100);
 
 /// The ids each inner runner of the wrapper `entry` gives from its report,
 /// read only when every file the report names under `base` was modified at
-/// or after `since`. A runner with no such file, an older one, or a report
-/// that cannot be read gives none, so its ids are the log's and it proves
-/// nothing.
+/// or after `since`. A runner with no report format, no such file, an older
+/// one, or a report that cannot be read gives none, so its ids are the log's
+/// and it proves nothing.
 fn inner_ids(entry: &ListEntry, base: &Path, since: SystemTime) -> BTreeMap<String, ReportIds> {
     let since = since.checked_sub(REPORT_CLOCK_SLACK).unwrap_or(since);
     let root = shown(base);
     let mut found = BTreeMap::new();
     for inner in &entry.runners {
+        let Some(format) = inner.format else {
+            continue;
+        };
         let files = report_files(base, &inner.report);
         let fresh = |file: &PathBuf| {
             fs::metadata(file)
@@ -1510,7 +1564,7 @@ fn inner_ids(entry: &ListEntry, base: &Path, since: SystemTime) -> BTreeMap<Stri
         let mut failed = BTreeSet::new();
         let mut passed = BTreeSet::new();
         let read = files.iter().try_for_each(|file| {
-            let ids = read_report_ids(&inner.runner, file, inner.format, Some(&root))
+            let ids = read_report_ids(&inner.runner, file, format, Some(&root))
                 .ok()
                 .flatten()?;
             failed.extend(ids.failed);
@@ -1719,6 +1773,45 @@ mod tests {
         ] {
             assert!(!excluded(path, run), "{path}");
         }
+    }
+
+    #[test]
+    fn the_tree_digest_sees_staged_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = dir.path();
+        let git = |args: &[&str]| {
+            let ok = Command::new("git")
+                .arg("-C")
+                .arg(at)
+                .args([
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@t",
+                    "-c",
+                    "core.autocrlf=false",
+                ])
+                .args(args)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .unwrap()
+                .success();
+            assert!(ok, "git {args:?}");
+        };
+        git(&["init", "-q"]);
+        fs::write(at.join("f.txt"), "base\n").unwrap();
+        git(&["add", "f.txt"]);
+        git(&["commit", "-q", "-m", "base"]);
+        let clean = tree_digest(at, &[]).expect("a digest");
+        fs::write(at.join("f.txt"), "one\n").unwrap();
+        git(&["add", "f.txt"]);
+        let one = tree_digest(at, &[]).expect("a digest");
+        fs::write(at.join("f.txt"), "two\n").unwrap();
+        git(&["add", "f.txt"]);
+        let two = tree_digest(at, &[]).expect("a digest");
+        assert_ne!(clean, one);
+        assert_ne!(one, two);
     }
 
     #[test]

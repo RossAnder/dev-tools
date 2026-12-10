@@ -790,16 +790,60 @@ fn gate_probe_must_name_a_gate() {
         String::from_utf8_lossy(&out.get_output().stdout).contains("plan/gate-probe-unknown")
     };
     assert!(!reports_unknown(&root));
-    milestone(
-        &root,
-        "update",
-        &["--id", "A", "--gate", "cargo nextest run"],
-    )
-    .success();
+
+    // A probe naming a gate no longer the milestone's, written by hand, is reported.
+    let mut doc = read_store(&store);
+    doc["milestones"][0]["gates"] = toml::Value::Array(vec!["cargo nextest run".into()]);
+    fs::write(&store, toml::to_string(&doc).unwrap()).unwrap();
     assert!(
         reports_unknown(&root),
         "a probe whose gate was replaced is reported"
     );
+}
+
+#[test]
+fn replacing_the_gate_list_drops_the_probe_of_a_removed_gate() {
+    let (_tmp, root) = sandbox();
+    let store = seed_v2(&root, FIXTURE);
+    milestone(
+        &root,
+        "add",
+        &[
+            "--id",
+            "A",
+            "--goal",
+            "g",
+            "--gate",
+            "cargo test",
+            "--gate",
+            "bash scripts/link.sh",
+            "--gate-probe",
+            "cargo test :: cargo test --no-run",
+            "--gate-probe",
+            "bash scripts/link.sh :: bash scripts/link.sh --dry-run",
+        ],
+    )
+    .success();
+
+    milestone(
+        &root,
+        "update",
+        &["--id", "A", "--gate", "bash scripts/link.sh"],
+    )
+    .success();
+    assert_eq!(
+        gate_probes(&read_store(&store)),
+        vec![(
+            "bash scripts/link.sh".to_string(),
+            "bash scripts/link.sh --dry-run".to_string()
+        )],
+        "the kept gate's probe stays and the removed gate's goes"
+    );
+    let out = cli(&root)
+        .args(["plan", "check", "--slug", TASKS_SLUG])
+        .assert();
+    let stdout = String::from_utf8_lossy(&out.get_output().stdout).into_owned();
+    assert!(!stdout.contains("plan/gate-probe-unknown"), "{stdout}");
 }
 
 fn after_of(doc: &toml::Value, index: usize) -> Vec<String> {

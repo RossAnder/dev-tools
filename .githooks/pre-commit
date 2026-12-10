@@ -83,6 +83,11 @@ if grep -Eq '^glimpse/.*\.rs$' <<<"$STAGED"; then
   gate fmt-glimpse
 fi
 
+# xtask is a separate package too, which neither fmt check above ever covers.
+if grep -Eq '^xtask/.*\.rs$' <<<"$STAGED"; then
+  gate fmt-xtask
+fi
+
 # glimpse compiles all of tomlctl's library, with no feature gate narrowing it, so any
 # library source can break glimpse's build; only the binary's main.rs is outside it.
 # The clippy runs over the whole workspace, so tomlctl compiles once. With --locked, a

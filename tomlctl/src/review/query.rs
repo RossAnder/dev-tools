@@ -209,8 +209,11 @@ pub(crate) fn list(target: &Target, args: ReviewListArgs) -> Result<()> {
             )));
         }
     }
-    if let Some(shape) = aggregate(&rows, args.count, args.count_by.as_deref()) {
-        return print_report(shape, Rows::Top);
+    if args.count || args.count_by.is_some() {
+        filter_rows(&mut rows)?;
+        if let Some(shape) = aggregate(&rows, args.count, args.count_by.as_deref()) {
+            return print_aggregate(shape);
+        }
     }
     let mut report = Map::new();
     report.insert("for".into(), json!(role.as_str()));
@@ -290,8 +293,11 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
         items.push(JsonValue::Object(row));
     }
 
-    if let Some(shape) = aggregate(&items, args.count, args.count_by.as_deref()) {
-        return print_report(shape, Rows::Top);
+    if args.count || args.count_by.is_some() {
+        filter_rows(&mut items)?;
+        if let Some(shape) = aggregate(&items, args.count, args.count_by.as_deref()) {
+            return print_aggregate(shape);
+        }
     }
     let mut report = Map::new();
     report.insert("for".into(), json!(role.as_str()));
@@ -300,6 +306,17 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
     }
     report.insert("items".into(), JsonValue::Array(items));
     print_report(JsonValue::Object(report), Rows::Field("items"))
+}
+
+/// Applies the global `--where*` filters to the rows an aggregation counts.
+fn filter_rows(rows: &mut Vec<JsonValue>) -> Result<()> {
+    crate::query::json_rows::filter(rows, &crate::output::opts().filters.predicates()?)
+}
+
+/// Prints an aggregation object; the filters were applied to its rows, so
+/// the output path must not filter the object again.
+fn print_aggregate(shape: JsonValue) -> Result<()> {
+    crate::output::print_query(shape, crate::output::opts().lines, None, false)
 }
 
 /// `--count` and `--count-by` replace the report with the aggregation over

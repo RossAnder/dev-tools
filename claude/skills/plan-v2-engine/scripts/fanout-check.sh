@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: fanout-check.sh snapshot|check <scratch-dir> <slug> [--exclude <path>]... <note-path>...
-# With any --exclude, the backlog store is excluded too, and HEAD may move
+# The backlog store is always excluded, as are the open plan runs of other slugs.
+# With any --exclude, HEAD may move
 # through commits that touch only excluded paths, note paths, the flow's
 # store and run-note directories or the backlog store.
 set -u
@@ -51,24 +52,40 @@ done
 specs+=(":(exclude).claude/flows/$slug")
 specs+=(":(exclude).claude/backlog.toml" ":(exclude).claude/backlog.toml.sha256")
 
+mkdir -p "$scratch" || die "cannot create '$scratch'"
+scratch=$(cd "$scratch" && pwd) || die "cannot enter '$scratch'"
 # Another slug's open plan run writes under its own flow directories. A v1 flow
 # has no plan.toml, so `plan stage` fails for it and it counts as no open run.
+# The list is taken once at snapshot and read back at check, so both captures
+# use the same pathspecs.
 other_open=()
-while IFS= read -r other; do
-    other=${other%$'\r'}
-    [ -n "$other" ] && [ "$other" != "$slug" ] || continue
-    [[ "$other" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || continue
-    open_runs=$(tomlctl plan stage --slug "$other" --get open_runs --lines 2> /dev/null) || continue
-    [ -n "$open_runs" ] || continue
-    other_open+=("$other")
+if [ "$mode" = snapshot ]; then
+    while IFS= read -r other; do
+        other=${other%$'\r'}
+        [ -n "$other" ] && [ "$other" != "$slug" ] || continue
+        [[ "$other" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || continue
+        open_runs=$(tomlctl plan stage --slug "$other" --get open_runs --lines 2> /dev/null) || continue
+        [ -n "$open_runs" ] || continue
+        other_open+=("$other")
+    done < <(tomlctl flow list --get slug --lines 2> /dev/null)
+    if [ "${#other_open[@]}" -gt 0 ]; then
+        printf '%s\n' "${other_open[@]}" > "$scratch/other-open.txt"
+    else
+        : > "$scratch/other-open.txt"
+    fi
+elif [ -f "$scratch/other-open.txt" ]; then
+    while IFS= read -r other; do
+        other=${other%$'\r'}
+        [[ "$other" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] && other_open+=("$other")
+    done < "$scratch/other-open.txt"
+fi
+for other in "${other_open[@]}"; do
     specs+=(":(exclude)docs/flows/$other" ":(exclude).claude/flows/$other")
-done < <(tomlctl flow list --get slug --lines 2> /dev/null)
+done
 if [ "${#other_open[@]}" -gt 0 ]; then
     printf 'fanout-check: excluded open_runs of other slugs: %s\n' "${other_open[*]}" >&2
 fi
 
-mkdir -p "$scratch" || die "cannot create '$scratch'"
-scratch=$(cd "$scratch" && pwd) || die "cannot enter '$scratch'"
 top=$(git rev-parse --show-toplevel) || die "not inside a git work tree"
 cd "$top" || die "cannot enter '$top'"
 

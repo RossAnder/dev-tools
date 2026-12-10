@@ -18,9 +18,10 @@ export const meta = {
 // A state carries its first DEFECTS_PER_STATE defects, with `defects_cut`
 // counting the rest, and each defect's location and detail are cut to fixed
 // lengths ending in CUT_MARK; the full list stays in the inspector's note. That
-// keeps a twelve-state index, escalations included, under the 8,000-character
-// result limit, as the twelve-state test in tests/visual.test.mjs checks. `escalations` come
-// last, each capped, so a truncated result loses those texts first.
+// keeps a twelve-state index's states under the 8,000-character result limit, as
+// the twelve-state test in tests/visual.test.mjs checks; `escalations` come
+// last, each capped at ESCALATION_CHARS, so a result they push over the limit
+// loses those texts first and the engine reads the output file.
 const SCRIPT_VERSION = '2'
 const GROUP_SIZE = 4
 const DEFECTS_PER_STATE = 1

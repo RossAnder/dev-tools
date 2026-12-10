@@ -453,6 +453,15 @@ fn refuse_uncommitted(root: &Path, slug: &str) -> Result<()> {
     if dirty.is_empty() {
         return Ok(());
     }
+    if local {
+        return Err(refuse(format!(
+            "the flow's files are still tracked or staged in local tracking mode, which keeps \
+             them out of git; run `tomlctl flow tracking --set local --untrack` and commit \
+             that removal, since a local-mode approval never holds the plan; `git status` \
+             reports: {}",
+            dirty.join(", ")
+        )));
+    }
     Err(refuse(format!(
         "commit the flow's files first, since the approval names a commit that holds the \
          plan; `git status` reports: {}",

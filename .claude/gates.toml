@@ -19,13 +19,20 @@ files = "out=$(rustfmt --edition 2024 --check < {file}) && ! printf '%s' \"$out\
 fix = "out=$(rustfmt --edition 2024 < {file}) && printf '%s\\n' \"$out\" > {file}"
 paths = ["glimpse/**/*.rs"]
 
+[[gate]]
+match = '^bash scripts/gate-stamp\.sh run fmt-xtask$'
+tier = "cheap"
+files = "out=$(rustfmt --edition 2024 --check < {file}) && ! printf '%s' \"$out\" | grep -q 'Diff in'"
+fix = "out=$(rustfmt --edition 2024 < {file}) && printf '%s\\n' \"$out\" > {file}"
+paths = ["xtask/**/*.rs"]
+
 # Clippy cannot be narrowed to files, so it runs whole, once per task that
 # touches its paths.
 [[gate]]
 match = '^bash scripts/gate-stamp\.sh run workspace-clippy$'
 tier = "cheap"
 files = "cargo clippy --workspace --locked"
-paths = ["tomlctl/**/*.rs", "glimpse/**/*.rs", "Cargo.toml", "Cargo.lock"]
+paths = ["tomlctl/**/*.rs", "glimpse/**/*.rs", "xtask/**/*.rs", "xtask/Cargo.toml", "Cargo.toml", "Cargo.lock"]
 build_lock = true
 
 # gate-stamp.sh takes no further arguments, so a rerun names the step's own

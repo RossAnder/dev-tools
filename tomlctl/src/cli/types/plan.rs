@@ -524,7 +524,7 @@ pub(crate) struct PlanRunGateArgs {
     #[arg(
         long = "narrow",
         conflicts_with_all = ["base", "accept"],
-        help = "Record a fix round's narrow run, checked against exactly `plan emit gate-list --narrow <round - 1>`; a narrow run never passes the gate"
+        help = "Record a fix round's narrow run, checked against exactly `plan emit gate-list --narrow <round - 1>`; a narrow run passes the gate only when the closing-run rule lets it stand"
     )]
     pub(crate) narrow: bool,
     #[arg(

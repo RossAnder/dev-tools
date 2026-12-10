@@ -1059,3 +1059,156 @@ fn recheck_scope_needs_rechecks_and_a_known_value() {
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
     assert!(stderr.contains("set by tomlctl"), "{stderr}");
 }
+
+impl Repo {
+    /// Stamps the opened flow's two rows with `second` and `third`.
+    fn stamp_flow(&self, second: &str, third: &str) {
+        let tasks = format!(
+            "{FLOW_TASKS}commit = \"{second}\"\n\n[[items]]\nid = 2\nref = \"more\"\ntitle = \"More\"\neffort = \"S\"\nstatus = \"done\"\ncheckpoint = \"A\"\nfiles = [\"src/b.rs\"]\naction = \"more\"\ncommit = \"{third}\"\n"
+        );
+        fs::write(
+            self.root
+                .join(".claude/flows")
+                .join(FLOW)
+                .join("tasks.toml"),
+            tasks,
+        )
+        .unwrap();
+    }
+
+    fn flow_bounds_args(&self, family: &str) -> Vec<String> {
+        [
+            "review",
+            "run",
+            "start",
+            "--slug",
+            FLOW,
+            "--command",
+            "review-v2",
+            "--family",
+            family,
+            "--depth",
+            "quick",
+            "--flow-bounds",
+            "--builtin",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .chain(std::iter::once(self.builtin.display().to_string()))
+        .collect()
+    }
+}
+
+#[test]
+fn flow_bounds_stores_the_stamped_range_and_prints_stamps_and_follow_ups() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    fs::write(repo.root.join("src/b.rs"), "b\n").unwrap();
+    git(&repo.root, &["add", "src/b.rs"]);
+    git(&repo.root, &["commit", "-q", "-m", "third"]);
+    let third = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&second, &third);
+
+    let out = repo
+        .tomlctl()
+        .args(repo.flow_bounds_args("code"))
+        .assert()
+        .success();
+    let printed: JsonValue = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(
+        printed["base"],
+        repo.first.as_str(),
+        "the oldest stamp's parent"
+    );
+    assert_eq!(printed["head"], third.as_str());
+    assert_eq!(printed["stamps"], json!([second, third]));
+    assert_eq!(printed["follow_ups"], json!([]));
+    let mut scope: Vec<String> = printed["scope"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().to_string())
+        .collect();
+    scope.sort();
+    assert_eq!(scope, ["docs/x.md", "src/a.rs", "src/b.rs"]);
+
+    let run = repo.flow_run(0);
+    assert_eq!(run["base"].as_str(), Some(repo.first.as_str()));
+    assert_eq!(run["head"].as_str(), Some(third.as_str()));
+    let mut stored: Vec<&str> = run["scope"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    stored.sort();
+    assert_eq!(stored, ["docs/x.md", "src/a.rs", "src/b.rs"]);
+
+    fs::write(repo.root.join("src/b.rs"), "b\nc\n").unwrap();
+    git(&repo.root, &["add", "src/b.rs"]);
+    git(&repo.root, &["commit", "-q", "-m", "follow up"]);
+    let fourth = git(&repo.root, &["rev-parse", "HEAD"]);
+    let out = repo
+        .tomlctl()
+        .args(repo.flow_bounds_args("code"))
+        .assert()
+        .success();
+    let printed: JsonValue = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(
+        printed["follow_ups"],
+        json!([{"sha": fourth, "subject": "follow up"}])
+    );
+    assert!(
+        printed["head"].is_null(),
+        "a follow-up leaves the head open"
+    );
+}
+
+#[test]
+fn flow_bounds_refuses_a_plan_run_a_supplied_scope_and_a_scope_store() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let head = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&head, &head);
+
+    let out = repo
+        .tomlctl()
+        .args(repo.flow_bounds_args("plan"))
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(stderr.contains("plan-family"), "{stderr}");
+
+    let out = repo
+        .tomlctl()
+        .args(repo.flow_bounds_args("code"))
+        .args(["--set-json", r#"scope=["src/**"]"#])
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(stderr.contains("scope"), "{stderr}");
+
+    let out = repo
+        .tomlctl()
+        .args([
+            "review",
+            "run",
+            "start",
+            "--scope",
+            SCOPE,
+            "--command",
+            "review-v2",
+            "--family",
+            "code",
+            "--depth",
+            "quick",
+            "--flow-bounds",
+            "--builtin",
+        ])
+        .arg(&repo.builtin)
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(stderr.contains("--flow-bounds"), "{stderr}");
+}

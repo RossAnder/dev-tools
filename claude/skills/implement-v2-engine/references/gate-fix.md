@@ -115,7 +115,7 @@ When the narrow run fails, it is a failed round like any other: rerun at base, r
 tomlctl plan next --slug <slug>
 ```
 
-The narrow run stands as the passed gate, and no closing full run is owed, when it covered every failure of the full run before it: it is round `<n+1>` and that full run is the latest run of round `<n>`; that full run left no command `not_run`, and every command it failed or timed out has an entry in the narrow run; no gate or accept check was added to the milestone since; every row added since is one of that round's fix rows, none added after the narrow run; and another milestone of the flow follows this one, deferred milestones counted. The flow's last milestone always owes the closing full run, since no later gate would catch a regression a fix row brought in, and a project whose `.claude/gates.toml` sets `close = "full"` at its top level owes it on every milestone. When `gate_passed` is true, `plan next` names the step after the gate, `visual` or `commit`: go there, and name in the gate summary of the closing report that the narrow run of round `<n+1>` closed the gate. When `plan next` names `gate` instead, run the full list once, built against the round whose failure opened this fix round, into the round's next directory:
+The narrow run stands as the passed gate, and no closing full run is owed, when it covered every failure of the full run before it: it is round `<n+1>` and that full run is the latest run of round `<n>`; that full run left no command `not_run`, every command it failed has an entry in the narrow run, and every command it timed out was rerun whole there, since a rerun of only the ids it failed before the timeout leaves the tests it never reached unproved; no gate or accept check was added to the milestone since; every row added since is one of that round's fix rows, none added after the narrow run; and another milestone of the flow follows this one, deferred milestones counted. The flow's last milestone always owes the closing full run, since no later gate would catch a regression a fix row brought in, and a project whose `.claude/gates.toml` sets `close = "full"` at its top level owes it on every milestone. When `gate_passed` is true, `plan next` names the step after the gate, `visual` or `commit`: go there, and name in the gate summary of the closing report that the narrow run of round `<n+1>` closed the gate. When `plan next` names `gate` instead, run the full list once, built against the round whose failure opened this fix round, into the round's next directory:
 
 ```bash
 tomlctl plan emit gate-list --slug <slug> --milestone <id> --after-round <n> --run-dir <D>
@@ -147,17 +147,17 @@ A gate command or a gate-owned accept check fails because what it proves cannot 
    tomlctl plan decide --slug <slug> --ndjson <scratch>/implement-<id>-<n>-rescope.toml --new
    ```
 
-2. **Give the moved proof a milestone.** Add one holding each moved command as a gate, with `--defer` to append it for elaboration once the work it waits on is planned, or `--before <later>` to place it ahead of a stored milestone `<later>`, which then runs after it; carry each moved gate's `--gate-rerun` and `--gate-lock` with it:
+2. **Give the moved proof a milestone.** Add one holding each moved command as a gate, with `--defer` to append it for elaboration once the work it waits on is planned, or `--before <later>` to place it ahead of a stored milestone `<later>`, which then runs after it; carry each moved gate's `--gate-rerun`, `--gate-lock` and `--gate-probe` with it:
 
    ```bash
    tomlctl plan milestone add --slug <slug> --id <new> --goal '<what the moved proof shows>' --gate '<moved command>' --defer --reason '<the decision id and why>'
    ```
 
    A milestone added this way holds no rows. Name it in the closing report with `/plan-v2 <slug> --elaborate <new>`, which gives it the rows and gates its proof needs before it runs.
-3. **Restate the remaining gates.** `--gate` and `--external-gate` replace the whole lists, so give every gate the milestone keeps, each of its own kind, and restate `--gate-rerun`, `--gate-lock` and `--gate-probe` for the kept gates only, since an entry naming a removed gate is refused:
+3. **Restate the remaining gates.** `--gate` and `--external-gate` replace the whole lists, so give every gate the milestone keeps, each of its own kind. The update drops the reruns, locks and probes of the removed gates by itself and keeps the kept gates' entries, so pass `--gate-rerun`, `--gate-lock` or `--gate-probe` only to change a kept gate's entries: each replaces its whole list, and an entry naming a removed gate is refused:
 
    ```bash
-   tomlctl plan milestone update --slug <slug> --id <id> --gate '<kept gate>' --gate-rerun '<kept gate> :: <template>' --reason '<the decision id>: re-scoped at gate <id> round <n>'
+   tomlctl plan milestone update --slug <slug> --id <id> --gate '<kept gate>' --reason '<the decision id>: re-scoped at gate <id> round <n>'
    ```
 
 4. **Drop the moved accept checks.** For each row the decision binds, read its spec with `tomlctl tasks show <task> --slug <slug> --with spec`, then re-issue its `accept` list without the moved entries, the rest passed back as printed, in one audited update staged as a `.toml` record file, `reason` opening `<the decision id>: re-scoped at gate <id> round <n>: `:

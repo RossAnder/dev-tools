@@ -620,9 +620,10 @@ pub(crate) enum AgentsOp {
         /// The launch's transcript directory.
         #[arg(long = "transcripts", value_name = "DIR")]
         transcripts: std::path::PathBuf,
-        /// Regex a command must match; repeatable. Without one, the build and
-        /// test-suite runs of the common toolchains, and a `bun`/`node` eval
-        /// command naming a file under `scripts/`, are reported.
+        /// Regex a command must match; repeatable. Without one: builds and suite
+        /// runs, a `bun`/`node` eval of a `scripts/` file, a kill by image name
+        /// (`taskkill /IM`, `pkill`, `killall`, `Stop-Process -Name`), and a git
+        /// index change (`rm`, `add`, `mv`, `stage`, `restore --staged`).
         #[arg(long = "pattern", value_name = "REGEX")]
         pattern: Vec<String>,
         /// A gate command, taken literally; repeatable. A command containing

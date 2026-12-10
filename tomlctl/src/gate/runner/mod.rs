@@ -1547,6 +1547,37 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
     }
 
     #[test]
+    fn path_scope_gives_an_excluded_cargo_member_its_own_root() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(
+            root,
+            "Cargo.toml",
+            "[workspace] # root\nmembers = [\"crates/*\"]\nexclude = [\"crates/skip\"]\n",
+        );
+        write(root, "crates/a/Cargo.toml", "[package]\nname = \"a\"\n");
+        write(
+            root,
+            "crates/skip/Cargo.toml",
+            "[package]\nname = \"skip\"\n",
+        );
+        write(root, "other/Cargo.toml", "[package]\nname = \"other\"\n");
+        let own = |path: &str| (path.to_string(), path.to_string());
+        assert_eq!(
+            scope_of(root, "cargo clippy --manifest-path crates/skip/Cargo.toml"),
+            own("crates/skip")
+        );
+        assert_eq!(
+            scope_of(root, "cargo clippy --manifest-path other/Cargo.toml"),
+            own("other")
+        );
+        assert_eq!(
+            scope_of(root, "cargo clippy --manifest-path crates/a/Cargo.toml"),
+            (String::new(), String::new())
+        );
+    }
+
+    #[test]
     fn path_scope_resolves_a_package_json_workspace_member_to_the_workspace_root() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();

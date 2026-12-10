@@ -4,7 +4,7 @@
 //! agent's returned text. A call without `--rerun` records a new run of the
 //! round; with it, the call merges into the round's latest run, replacing the
 //! commands it names. With `--narrow`, the run is a fix round's narrow run,
-//! held to exactly the narrow list and never passing the gate. The tail of each non-pass command's log is kept under
+//! held to exactly the narrow list; it passes the gate only when the closing-run rule lets it stand ([`list::Closing::closes`]). The tail of each non-pass command's log is kept under
 //! `.claude/flows/<slug>/gates/`; a log that cannot be read stores `""` and
 //! never fails the record. A failing run also records the digests of every
 //! file the milestone's rows name. With `--base`, the rows are instead the

@@ -14,6 +14,7 @@ use crate::nav::Target;
 use crate::theme::Theme;
 use crate::view::details::{INDENT, indented, section};
 use crate::view::doc::Link;
+use crate::view::fmt::duration;
 use crate::view::markdown;
 
 /// Appends the spec sections of `task` to `out` and their links to `links`, each
@@ -185,7 +186,7 @@ fn accept(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
         }
         if let Some(expected_s) = entry.expected_s {
             facts.push(label("expected", theme));
-            facts.push(Span::styled(format!("{expected_s}s"), theme.facet));
+            facts.push(Span::styled(duration(expected_s), theme.facet));
             facts.push(Span::raw("  "));
         }
         facts.push(label("probe", theme));
@@ -482,8 +483,9 @@ mod tests {
             accept[2],
             "    kind forward  owner worker  probe healthy at c3d4e5f"
         );
+        assert!(!accept[2].contains("expected"), "{accept:?}");
         assert!(
-            accept[5].ends_with("probe vacuous at c3d4e5f"),
+            accept[5].ends_with("expected 30m00s  probe vacuous at c3d4e5f"),
             "{accept:?}"
         );
         let changes = after(&lines, "Changes");

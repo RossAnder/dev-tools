@@ -192,7 +192,9 @@ wrong command in its `.claude/gates.toml`, stays in that repo's backlog.
 
 **The first capture in a clone asks the tracking question.** Whether a clone keeps its flow and
 tomlctl stores, the backlog among them, in git is chosen once per clone. Before the first
-`backlog add` in a session, read the mode with `tomlctl flow tracking --get mode`. When it prints
+`backlog add` in a session, read the mode with `tomlctl flow tracking --get mode`. On a binary
+without the verb (a clap usage error naming `tracking`), mint without asking, leave the mode unset,
+and tell the user to run `cargo xtask install tomlctl`. When it prints
 `unset`, ask the tracking question and act on the pick by the Flow tracking part of the
 `plan-v2-engine` skill's `references/open-and-challenge.md`, section 1: the question, `--set`,
 and on `local` the still-tracked check with its one untrack commit. `tracked` or `local` asks

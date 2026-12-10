@@ -929,6 +929,24 @@ fn patch_milestone(
             gate_probes_json(&old),
             gate_probes_json(&spec.gate_probes),
         ));
+    } else if patch.gates.is_some()
+        && spec
+            .gate_probes
+            .iter()
+            .any(|p| !spec.gates.contains(&p.gate))
+    {
+        let kept: Vec<GateProbe> = spec
+            .gate_probes
+            .iter()
+            .filter(|p| spec.gates.contains(&p.gate))
+            .cloned()
+            .collect();
+        let old = std::mem::replace(&mut spec.gate_probes, kept);
+        changes.push((
+            "gate_probes",
+            gate_probes_json(&old),
+            gate_probes_json(&spec.gate_probes),
+        ));
     }
     if let Some(pairs) = &patch.gate_reruns {
         let reruns = gate_reruns_for(id, pairs, &spec.gates)?;

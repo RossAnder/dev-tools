@@ -702,18 +702,18 @@ Feature meanings:
 | `plan_request_declared_configs` | a `plan request` writes item may target a declared project config, such as `.claude/gates.toml`, though a `.sha256` sidecar sits beside it |
 | `flow_tracking` | a project can keep every flow and tomlctl file out of git, chosen once through the flow tracking setting |
 | `commit_paths_stage` | `plan commit-paths` can stage the paths it lists |
-| `audit_ref` | `agents audit` takes a git ref to audit against |
+| `audit_ref` | each `audit` entry of `plan run report` carries a `ref`, `<agent>:<hex>`, and an `--ndjson` `audit` row naming that `ref` overrides the entry |
 | `drift_stale_stamps` | `plan drift` reports commit stamps that no longer match the history |
 | `milestone_before` | a milestone can be inserted before another in a running plan |
 | `gate_resume` | `gate run-list` keeps the credit for what passed in a stopped or timed-out run and resumes from it |
 | `gate_progress` | a running gate publishes its progress in a machine-readable feed |
-| `transient_scope` | a transient retry fires only for the scope a transient pattern declares |
+| `transient_scope` | a transient pattern judges only a failure whose runner parsed no failed test id, and a `[[gate]]` entry's own `transient` patterns apply to that command alone |
 | `rerun_budget` | a failed command's reruns are bounded by a budget, so a long failed test is not rerun to the same failure |
 | `dotnet_proofs` | dotnet VSTest and MTP reports prove accept checks and flag flaky tests |
 | `wrapper_runners` | a wrapper command that runs several runners is read as each of them |
 | `narrow_owned` | a narrow list follows the milestone's current gates and attributes ownership of its ids |
 | `closing_run` | a passing narrow fix round that covered every failed command closes the milestone |
-| `task_expected_s` | a task carries the expected seconds its check takes |
+| `task_expected_s` | an `accept` entry of a task's spec can carry `expected_s`, the whole seconds its check is expected to take, which `plan emit gate-list` carries as the entry's `expected_s` |
 | `plan_progress` | a running milestone publishes its progress in a machine-readable feed |
 | `plan_drain` | a running milestone can be asked to drain without killing tasks mid-edit |
 | `review_flow_bounds` | a review run can be bounded by a flow's range |

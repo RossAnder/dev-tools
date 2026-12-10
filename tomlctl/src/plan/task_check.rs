@@ -723,8 +723,7 @@ fn quote(path: &str) -> String {
 /// A failed check whose log names repo paths, none among the task's files once
 /// resolved against the check's scope, and no failed test id.
 fn is_noise(result: &CommandResult, files: &[String], config: &GatesConfig, root: &Path) -> bool {
-    if result.outcome.as_str() != "fail" || !result.failed_ids.is_empty() || result.paths.is_empty()
-    {
+    if result.outcome != Outcome::Fail || !result.failed_ids.is_empty() || result.paths.is_empty() {
         return false;
     }
     let scope = path_scope(&result.command, config, root).dir;

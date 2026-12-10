@@ -106,4 +106,38 @@ fresh
 snap --exclude ex/e.txt "$note"
 expect "10 excludes differing from the snapshot's exit 3" 3 "differ" --exclude a.txt "$note"
 
+fresh
+snap "$note"
+echo changed > .claude/backlog.toml
+expect "11 no --exclude and a backlog store edit passes" 0 - "$note"
+
+# A stub tomlctl lists one other slug; $stub_run is what its plan stage prints.
+stub_bin="$work/stub-bin"
+mkdir -p "$stub_bin"
+cat > "$stub_bin/tomlctl" << 'STUB'
+#!/usr/bin/env bash
+case "$1 $2" in
+    "flow list") echo other ;;
+    "plan stage") [ -n "${STUB_RUN:-}" ] && echo "$STUB_RUN"; exit 0 ;;
+esac
+STUB
+chmod +x "$stub_bin/tomlctl"
+orig_path=$PATH
+
+fresh
+export PATH="$stub_bin:$orig_path" STUB_RUN=run1
+snap "$note"
+mkdir -p docs/flows/other
+echo w > docs/flows/other/w.md
+expect "12 write under another slug's open run passes" 0 "excluded open_runs of other slugs: other" "$note"
+
+fresh
+export STUB_RUN=
+snap "$note"
+mkdir -p docs/flows/other
+echo w > docs/flows/other/w.md
+expect "13 write under another slug without an open run exits 1" 1 "untracked changed" "$note"
+export PATH=$orig_path
+unset STUB_RUN
+
 [ "$failures" -eq 0 ]

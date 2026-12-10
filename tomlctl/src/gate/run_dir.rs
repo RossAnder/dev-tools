@@ -192,7 +192,8 @@ pub(crate) struct ListEntry {
     /// absent.
     pub(crate) rerun_max_s: Option<u64>,
     /// The test runners a wrapper command runs, each read from its own
-    /// report; empty for any other command.
+    /// report or, with no report format, from the log; empty for any other
+    /// command.
     pub(crate) runners: Vec<InnerReport>,
 }
 
@@ -203,7 +204,8 @@ pub(crate) struct InnerReport {
     pub(crate) runner: String,
     /// A path or glob, relative to the directory the list runs in.
     pub(crate) report: String,
-    pub(crate) format: ReportFormat,
+    /// None for a runner whose ids are read from the wrapper's log.
+    pub(crate) format: Option<ReportFormat>,
 }
 
 impl ListEntry {
@@ -481,7 +483,8 @@ fn list_header(table: &Table) -> Result<Option<ListHeader>> {
 }
 
 /// A row's `runners`, each a table of a valid `runner` id named once, a
-/// `report` and a `format` other than `console`.
+/// `report` and, unless its ids are read from the log, a `format` other than
+/// `console`.
 fn inner_reports(row: &Table, at: &str) -> Result<Vec<InnerReport>> {
     let items = match row.get("runners") {
         None => return Ok(Vec::new()),
@@ -508,10 +511,16 @@ fn inner_reports(row: &Table, at: &str) -> Result<Vec<InnerReport>> {
                 "{at}: runner `{runner}` must be a valid id named once"
             )));
         }
-        let format_text = field("format")?;
-        let format = ReportFormat::parse(&format_text)
-            .filter(|format| *format != ReportFormat::Console)
-            .ok_or_else(|| refusal(format!("{at}: unknown report format `{format_text}`")))?;
+        let format = match string(table, "format", at)? {
+            None => None,
+            Some(format_text) => Some(
+                ReportFormat::parse(&format_text)
+                    .filter(|format| *format != ReportFormat::Console)
+                    .ok_or_else(|| {
+                        refusal(format!("{at}: unknown report format `{format_text}`"))
+                    })?,
+            ),
+        };
         runners.push(InnerReport {
             runner,
             report: field("report")?,
@@ -605,10 +614,9 @@ fn entry_table(entry: &ListEntry) -> Table {
                 let mut written = Table::new();
                 written.insert("runner".into(), TomlValue::String(inner.runner.clone()));
                 written.insert("report".into(), TomlValue::String(inner.report.clone()));
-                written.insert(
-                    "format".into(),
-                    TomlValue::String(inner.format.as_str().into()),
-                );
+                if let Some(format) = inner.format {
+                    written.insert("format".into(), TomlValue::String(format.as_str().into()));
+                }
                 TomlValue::Table(written)
             })
             .collect();
@@ -1050,12 +1058,17 @@ mod tests {
                         InnerReport {
                             runner: "vitest".into(),
                             report: "web/reports/vitest.json".into(),
-                            format: ReportFormat::VitestJson,
+                            format: Some(ReportFormat::VitestJson),
+                        },
+                        InnerReport {
+                            runner: "bun".into(),
+                            report: "reports/bun-*.xml".into(),
+                            format: Some(ReportFormat::Junit),
                         },
                         InnerReport {
                             runner: "pytest".into(),
-                            report: "reports/py-*.xml".into(),
-                            format: ReportFormat::Junit,
+                            report: "reports/py.xml".into(),
+                            format: None,
                         },
                     ],
                     ..entry("c3")

@@ -182,6 +182,7 @@
             "run_by": "",
             "covered_by": "",
             "owner": "worker",
+            "expected_s": 1800,
             "probeable": true,
             "probe": { "at": "c3d4e5f", "neg_rc": 0, "pos_rc": 0, "verdict": "vacuous" }
           }

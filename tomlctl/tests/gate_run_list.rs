@@ -856,6 +856,127 @@ tier = "task"
 }
 
 #[test]
+fn budget_a_rerun_the_budget_cuts_leaves_the_failure_standing() {
+    let Some((_dir, root, bash)) = setup() else {
+        return;
+    };
+    stage(
+        &root,
+        RUN_DIR,
+        r#"
+[[command]]
+id = "c1"
+command = "cargo test"
+runner = "libtest"
+rerun = "sleep 60; echo {ids}"
+"#,
+        &[(
+            "c1.sh",
+            "printf 'test a::b ... FAILED\\ntest c::d ... ok\\n\
+             test result: FAILED. 1 passed; 1 failed\\n'\nexit 101\n",
+        )],
+    );
+    let started = Instant::now();
+    let done = run_list(&root, &bash, &["--budget-s", "5"]);
+    assert!(started.elapsed() < Duration::from_secs(40));
+    assert_eq!(done.code, Some(1), "{}", done.stdout);
+    let c1 = row(&result(&root), "c1");
+    assert_eq!(c1["outcome"], json!("fail"), "{c1}");
+    assert_eq!(c1["reason"], json!("budget"), "{c1}");
+    assert_eq!(c1["failed_ids"], json!(["a::b"]), "{c1}");
+    assert_eq!(c1["exit"], json!(101), "{c1}");
+    assert_eq!(c1["rerun"]["skipped"], json!("budget"), "{c1}");
+    assert!(
+        c1["tail"].as_str().unwrap().contains("a::b ... FAILED"),
+        "{c1}"
+    );
+    let run = root.join(RUN_DIR);
+    assert_eq!(lines(&run.join("c1.log.ids")), ["a::b"]);
+    let blocks = blocks(&root);
+    assert!(blocks.contains("outcome: fail\n"), "{blocks}");
+    assert!(blocks.contains("cut: budget\n"), "{blocks}");
+}
+
+#[test]
+fn budget_a_retry_the_budget_cuts_keeps_the_first_failure() {
+    let Some((_dir, root, bash)) = setup() else {
+        return;
+    };
+    stage(
+        &root,
+        RUN_DIR,
+        r#"
+[[command]]
+id = "c1"
+command = "timing sensitive"
+retry = 1
+"#,
+        &[(
+            "c1.sh",
+            "if [ -f tried ]; then sleep 60; fi\ntouch tried\necho 'first failure'\nexit 1\n",
+        )],
+    );
+    let started = Instant::now();
+    let done = run_list(&root, &bash, &["--budget-s", "5"]);
+    assert!(started.elapsed() < Duration::from_secs(40));
+    assert_eq!(done.code, Some(1), "{}", done.stdout);
+    let c1 = row(&result(&root), "c1");
+    assert_eq!(c1["outcome"], json!("fail"), "{c1}");
+    assert_eq!(c1["reason"], json!("budget"), "{c1}");
+    assert_eq!(c1["exit"], json!(1), "{c1}");
+    assert_eq!(c1["retried_by"], json!("retry"), "{c1}");
+    assert!(
+        c1["tail"].as_str().unwrap().contains("first failure"),
+        "{c1}"
+    );
+    let log = fs::read_to_string(root.join(RUN_DIR).join("c1.log")).unwrap();
+    assert!(log.contains("first failure"), "{log}");
+}
+
+#[test]
+fn wrapper_a_log_read_runner_keeps_its_failures_beside_a_fresh_report() {
+    let Some((_dir, root, bash)) = setup() else {
+        return;
+    };
+    let vitest = r#"{"testResults":[{"name":"web/a.test.ts","assertionResults":[{"ancestorTitles":["a"],"title":"adds","status":"passed"}]}]}"#;
+    let script = format!(
+        "mkdir -p out\nprintf '%s' '{vitest}' > out/vitest.json\n\
+         echo 'FAILED tests/test_x.py::test_x - assert 0'\n\
+         echo '=========== 1 failed, 1 passed in 0.10s ==========='\nexit 1\n"
+    );
+    stage(
+        &root,
+        RUN_DIR,
+        r#"
+[[command]]
+id = "c1"
+command = "bun run gates"
+runners = [
+  { runner = "vitest", report = "out/vitest.json", format = "vitest-json" },
+  { runner = "pytest", report = "out/py.xml" },
+]
+"#,
+        &[("c1.sh", &script)],
+    );
+    let done = run_list(&root, &bash, &[]);
+    assert_eq!(done.code, Some(1), "{}", done.stdout);
+    let c1 = row(&result(&root), "c1");
+    assert_eq!(c1["outcome"], json!("fail"), "{c1}");
+    let failed = c1["failed_ids"].as_array().unwrap();
+    assert!(
+        failed.contains(&json!("tests/test_x.py::test_x")),
+        "the log-read runner's failure was dropped: {c1}"
+    );
+    let run = root.join(RUN_DIR);
+    assert!(
+        lines(&run.join("c1.log.ids")).contains(&"tests/test_x.py::test_x".to_string()),
+        "{:?}",
+        lines(&run.join("c1.log.ids"))
+    );
+    assert!(blocks(&root).contains("tests/test_x.py::test_x"));
+}
+
+#[test]
 fn cwd_every_script_runs_from_the_directory_cwd_names() {
     let Some((_dir, root, bash)) = setup() else {
         return;

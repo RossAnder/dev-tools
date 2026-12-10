@@ -649,3 +649,38 @@ fn tasks_show_reports_a_recorded_premise_probe() {
     );
     assert!(shown["spec"]["accept"][1].get("run_by").is_none());
 }
+
+const PASSED_GATE: &str = r#"schema_version = 1
+
+[[gate_round]]
+milestone = "A"
+round = 0
+seq = 1
+at = 2026-11-06T12:00:00Z
+outcome = "pass"
+commands = [{ command = "cargo test", outcome = "pass", duration_s = 10, summary = "", failed_ids = [], log = "" }]
+"#;
+
+#[test]
+fn a_passed_full_gate_and_an_accept_duration_are_asserted() {
+    let (_tmp, root) = sandbox();
+    let store = v2_store().replacen(
+        "kind = \"forward\", positive = \"\", writes_build = false,",
+        "kind = \"forward\", positive = \"\", writes_build = false, expected_s = 1800,",
+        1,
+    );
+    seed_tasks(&root, &store);
+    assert_eq!(
+        snapshot(&root)["milestones"][0].get("gate_passed"),
+        None,
+        "no plan store reads as not passed"
+    );
+
+    fs::write(flow_dir(&root).join("plan.toml"), PASSED_GATE).unwrap();
+    let snap = snapshot(&root);
+    assert_eq!(snap["milestones"][0]["gate_passed"], json!(true));
+    assert_eq!(
+        snap["tasks"][3]["spec"]["accept"][0]["expected_s"],
+        json!(1800)
+    );
+}

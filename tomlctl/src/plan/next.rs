@@ -296,14 +296,14 @@ fn step(
             .gate_rounds
             .iter()
             .any(|run| run.milestone == milestone && run.scope == GateScope::Full);
-        // A narrow run left red only by routed base failures goes on to the
-        // full list, as one that passed does, unless the closing-run rule
-        // lets it stand.
+        // A run left red only by routed base failures goes on to the full
+        // list, as a narrow one that passed does, unless it stands: a full
+        // run that left a command not run does not.
         let gate = no_full
             || latest.is_some_and(|run| {
-                (run.scope == GateScope::Narrow
-                    && (run.outcome == GateOutcome::Pass || only_routed)
-                    && !stands)
+                ((run.scope == GateScope::Narrow && run.outcome == GateOutcome::Pass)
+                    || only_routed)
+                    && !stands
                     || added_after(tasks, &refs, &run.at)
                     || (failed && next_round_rows(tasks, &refs, milestone, run.round))
             });

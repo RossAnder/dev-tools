@@ -149,13 +149,13 @@ as one reading the file on stdin.
 ## What the loader enforces
 
 - A missing file is an empty config, with `transient_defaults` on.
-- A top-level key other than `transient`, `transient_defaults` and `gate`, or a `[[gate]]` key
-  outside the table above, is refused.
+- A top-level key other than `transient`, `transient_defaults`, `close` and `gate`, or a `[[gate]]`
+  key outside the table above, is refused.
 - `match` must be present and non-blank, and it and each `transient` entry, top-level or in a
   `[[gate]]`, must compile as a regex.
 - `tier` must be `cheap` or `suite`, `timeout_s` and `rerun_max_s` positive integers, `retry` `0` or `1`, and
   `build_lock` and `transient_defaults` booleans; every other string key, when present, must be
-  non-blank.
+  non-blank. `close` must be `covered` or `full`.
 - A `files` or `fix` form given without `paths` is refused, and `paths`, when present, must be a
   non-empty array of valid globs.
 - `runner` and `runners` are refused together. `runners` must be a non-empty array of tables, each

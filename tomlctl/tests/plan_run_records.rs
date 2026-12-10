@@ -2666,16 +2666,32 @@ fn narrow_flow() -> (tempfile::TempDir, PathBuf) {
 
 /// [`narrow_flow`] with row 2's add entry stamped `minted`.
 fn narrow_flow_minted_at(minted: &str) -> (tempfile::TempDir, PathBuf) {
+    narrow_flow_shaped(minted, false)
+}
+
+/// [`narrow_flow_minted_at`], with a second milestone after the first when
+/// `later`.
+fn narrow_flow_shaped(minted: &str, later: bool) -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
+    let mut checkpoints = vec![json!({ "id": MILESTONE, "rationale": "this one" })];
+    let mut milestones = vec![json!({
+        "id": MILESTONE,
+        "gates": [NARROW_SUITE, NARROW_LINT],
+        "gate_reruns": [{ "gate": NARROW_SUITE, "rerun": "cargo test {ids}" }],
+    })];
+    let mut items = vec![row(1, "done"), row(2, "done")];
+    if later {
+        checkpoints.push(json!({ "id": "next", "rationale": "after" }));
+        milestones.push(json!({ "id": "next", "gates": [] }));
+        let mut pending = row(3, "pending");
+        pending["checkpoint"] = json!("next");
+        items.push(pending);
+    }
     let doc = json!({
         "schema_version": 6,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
-        "milestones": [{
-            "id": MILESTONE,
-            "gates": [NARROW_SUITE, NARROW_LINT],
-            "gate_reruns": [{ "gate": NARROW_SUITE, "rerun": "cargo test {ids}" }],
-        }],
-        "items": [row(1, "done"), row(2, "done")],
+        "checkpoints": checkpoints,
+        "milestones": milestones,
+        "items": items,
         "specs": [{
             "ref": "row-2",
             "outcome": "it holds",
@@ -2878,6 +2894,32 @@ fn base_waiver(command: &str) -> Value {
 }
 
 #[test]
+fn a_passing_narrow_run_stands_when_a_later_milestone_follows() {
+    let (_dir, root) = narrow_flow_shaped("2000-01-01T00:00:00Z", true);
+    let out = stdout_json(
+        &narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success(),
+    );
+    assert_eq!(out["gate_passed"], json!(true), "{out}");
+    approve(&root);
+
+    let step = next_step(&root);
+    assert_eq!(step["step"], json!("commit"), "{step}");
+}
+
+#[test]
+fn a_passing_narrow_run_owes_the_full_list_when_no_milestone_follows() {
+    let (_dir, root) = narrow_flow_shaped("2000-01-01T00:00:00Z", false);
+    let out = stdout_json(
+        &narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success(),
+    );
+    assert_eq!(out["gate_passed"], json!(false), "{out}");
+    approve(&root);
+
+    let step = next_step(&root);
+    assert_eq!(step["step"], json!("gate"), "{step}");
+}
+
+#[test]
 fn a_full_run_base_waiver_routes_the_same_failure_in_the_next_narrow_run() {
     let (_dir, root) = narrow_flow_minted_at("2000-01-01T00:00:00Z");
     base(&root, 0, &[failed(NARROW_RERUN, &["a::b"])]).success();
@@ -2937,6 +2979,42 @@ fn a_narrow_run_base_waiver_routes_the_same_failure_in_the_following_full_run() 
         json!("commit"),
         "a full run red only on a routed base failure passes the gate: {out}"
     );
+}
+
+#[test]
+fn a_full_run_red_only_on_waived_base_with_a_command_not_run_owes_the_gate() {
+    let (_dir, root) = narrow_flow_minted_at("2000-01-01T00:00:00Z");
+    base(&root, 0, &[failed(NARROW_RERUN, &["a::b"])]).success();
+    gate_accept(&root, 0, &base_waiver(NARROW_SUITE)).success();
+    gate(
+        &root,
+        1,
+        false,
+        &[
+            failed(NARROW_SUITE, &["a::b"]),
+            passed(NARROW_LINT),
+            passed(NARROW_CHECK),
+        ],
+    )
+    .success();
+    let mut doc: toml::Value = toml::from_str(&plan_text(&root)).unwrap();
+    let rounds = doc["gate_round"].as_array_mut().unwrap();
+    let last = rounds.last_mut().unwrap();
+    for command in last["commands"].as_array_mut().unwrap() {
+        if command["command"].as_str() == Some(NARROW_LINT) {
+            command["outcome"] = toml::Value::String("not_run".into());
+        }
+    }
+    fs::write(
+        flow_dir(&root).join("plan.toml"),
+        toml::to_string(&doc).unwrap(),
+    )
+    .unwrap();
+    base(&root, 1, &[failed(NARROW_SUITE, &["a::b"])]).success();
+    approve(&root);
+
+    let out = next_step(&root);
+    assert_eq!(out["step"], json!("gate"), "{out}");
 }
 
 #[test]
