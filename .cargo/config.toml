@@ -1,0 +1,5 @@
+# Aliases only. Cargo reads this file for every build started under the repo root,
+# lumina's and statusline's included, so a rustflag here would reach them: keep
+# rustflags in each crate's own `.cargo/config.toml`.
+[alias]
+xtask = "run --quiet --package xtask --"

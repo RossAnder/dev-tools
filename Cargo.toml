@@ -1,9 +1,10 @@
-# One lockfile and one `target/` for tomlctl and the glimpse crate that links it.
-# statusline has no `[workspace]` of its own, so it must be excluded or its builds
-# fail; lumina is its own workspace root. Rustflags stay in each member's
-# `.cargo/config.toml`, never a root one, so they never reach lumina or statusline.
+# One lockfile and one `target/` for tomlctl, the glimpse crate that links it, and
+# the xtask installer. statusline has no `[workspace]` of its own, so it must be
+# excluded or its builds fail; lumina is its own workspace root. Rustflags stay in
+# each member's `.cargo/config.toml`; the root one holds only the `xtask` alias, so
+# no flag reaches lumina or statusline.
 [workspace]
-members = ["tomlctl", "glimpse"]
+members = ["tomlctl", "glimpse", "xtask"]
 exclude = ["statusline", "lumina"]
 resolver = "3"
 

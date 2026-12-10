@@ -1,0 +1,286 @@
+//! Workspace tasks for dev-tools, run as `cargo xtask <task>` from the repo root.
+//!
+//! `install [tomlctl] [glimpse]` builds each named binary and puts it in cargo's
+//! bin directory without needing the running copies stopped first. Windows refuses
+//! to overwrite a running executable but lets it be renamed, and a renamed one keeps
+//! running from its new name. So the installed binary is renamed aside to
+//! `<name>.old-<stamp>`, the new build is moved into place, and old copies no
+//! process still holds are deleted. A long `tomlctl gate run-list` that runs this
+//! install as one of its own commands finishes on the build it started with, and
+//! every later call starts the new one.
+//!
+//! Each crate builds from its own directory, so its `.cargo/config.toml` rustflags
+//! apply as they do for `cargo install --path <crate>`, into its own target
+//! directory under `target/install/`, away from the shared `target/`. Cargo's install
+//! metadata is not updated, so `cargo install --list` shows what cargo last wrote.
+
+use std::env;
+use std::ffi::OsString;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const CRATES: [&str; 2] = ["tomlctl", "glimpse"];
+
+const USAGE: &str = "usage: cargo xtask install [tomlctl] [glimpse]\n\
+    builds each named binary (both when none is named) and installs it into cargo's bin \
+    directory, moving a running copy aside instead of failing on it";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = env::args().skip(1).collect();
+    match args.split_first() {
+        Some((task, names)) if task == "install" => match install(names) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => {
+                eprintln!("xtask install: {message}");
+                ExitCode::FAILURE
+            }
+        },
+        _ => {
+            eprintln!("{USAGE}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn install(names: &[String]) -> Result<(), String> {
+    let crates = pick(names)?;
+    let root = workspace_root()?;
+    let bin_dir = bin_dir()?;
+    fs::create_dir_all(&bin_dir)
+        .map_err(|e| format!("cannot create {}: {e}", bin_dir.display()))?;
+    for name in crates {
+        let built = build(&root, name)?;
+        place(&built, &bin_dir, name)?;
+    }
+    Ok(())
+}
+
+/// The crates `names` picks, once each in the order named; every crate when
+/// none is named.
+fn pick(names: &[String]) -> Result<Vec<&'static str>, String> {
+    if names.is_empty() {
+        return Ok(CRATES.to_vec());
+    }
+    let mut picked = Vec::new();
+    for name in names {
+        let Some(known) = CRATES.iter().find(|known| **known == name.as_str()) else {
+            return Err(format!(
+                "unknown crate `{name}`; expected one of {CRATES:?}"
+            ));
+        };
+        if !picked.contains(known) {
+            picked.push(*known);
+        }
+    }
+    Ok(picked)
+}
+
+/// The repository root: the parent of this crate's directory.
+fn workspace_root() -> Result<PathBuf, String> {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(Path::to_path_buf)
+        .ok_or_else(|| "xtask's manifest directory has no parent".to_string())
+}
+
+/// Cargo's bin directory, resolved as `cargo install` resolves it:
+/// `CARGO_INSTALL_ROOT`, then `CARGO_HOME`, then `.cargo` under the home directory.
+fn bin_dir() -> Result<PathBuf, String> {
+    let nonempty = |key: &str| env::var_os(key).filter(|value| !value.is_empty());
+    if let Some(install_root) = nonempty("CARGO_INSTALL_ROOT") {
+        return Ok(PathBuf::from(install_root).join("bin"));
+    }
+    if let Some(cargo_home) = nonempty("CARGO_HOME") {
+        return Ok(PathBuf::from(cargo_home).join("bin"));
+    }
+    let home = if cfg!(windows) {
+        nonempty("USERPROFILE")
+    } else {
+        nonempty("HOME")
+    };
+    home.map(|home| PathBuf::from(home).join(".cargo").join("bin"))
+        .ok_or_else(|| "cannot find cargo's bin directory: set CARGO_HOME".to_string())
+}
+
+/// Builds one crate's release binary and returns its path.
+fn build(root: &Path, name: &str) -> Result<PathBuf, String> {
+    let cargo = env::var_os("CARGO").unwrap_or_else(|| OsString::from("cargo"));
+    let target_dir = root.join("target").join("install").join(name);
+    println!("xtask install: building {name}");
+    let status = Command::new(&cargo)
+        .current_dir(root.join(name))
+        .args([
+            "build",
+            "--release",
+            "--locked",
+            "--package",
+            name,
+            "--target-dir",
+        ])
+        .arg(&target_dir)
+        .status()
+        .map_err(|e| format!("cannot run cargo for {name}: {e}"))?;
+    if !status.success() {
+        return Err(format!(
+            "building {name} failed ({status}); nothing was installed for it"
+        ));
+    }
+    let built = target_dir
+        .join("release")
+        .join(format!("{name}{}", env::consts::EXE_SUFFIX));
+    if built.is_file() {
+        Ok(built)
+    } else {
+        Err(format!(
+            "cargo reported success but {} is missing",
+            built.display()
+        ))
+    }
+}
+
+/// Moves the installed binary aside, puts the new build in its place, and removes
+/// the old copies nothing holds any more.
+fn place(built: &Path, bin_dir: &Path, name: &str) -> Result<(), String> {
+    let suffix = env::consts::EXE_SUFFIX;
+    let stamp = stamp();
+    let dest = bin_dir.join(format!("{name}{suffix}"));
+    let staged = bin_dir.join(format!(".{name}.new-{stamp}{suffix}"));
+    if let Err(e) = fs::copy(built, &staged) {
+        let _ = fs::remove_file(&staged);
+        return Err(format!(
+            "cannot copy {name} into {}: {e}",
+            bin_dir.display()
+        ));
+    }
+
+    let aside = bin_dir.join(format!("{name}.old-{stamp}{suffix}"));
+    let moved_aside = match fs::rename(&dest, &aside) {
+        Ok(()) => true,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => false,
+        Err(e) => {
+            let _ = fs::remove_file(&staged);
+            return Err(format!("cannot move the installed {name} aside: {e}"));
+        }
+    };
+    if let Err(e) = fs::rename(&staged, &dest) {
+        if moved_aside {
+            let _ = fs::rename(&aside, &dest);
+        }
+        let _ = fs::remove_file(&staged);
+        return Err(format!(
+            "cannot move the new {name} into place: {e}; the old one is back"
+        ));
+    }
+    println!(
+        "xtask install: installed {} ({})",
+        dest.display(),
+        version(&dest)
+    );
+
+    let in_use = remove_old_copies(bin_dir, name, suffix);
+    if in_use > 0 {
+        println!(
+            "xtask install: {in_use} older {name} still running; it finishes on its old build, \
+             and a later install removes the file. Restart a long-lived {name} to pick up this one."
+        );
+    }
+    Ok(())
+}
+
+/// A name part that differs between two installs, even two in the same second.
+fn stamp() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs());
+    format!("{secs}-{}", std::process::id())
+}
+
+/// The first line `<binary> --version` prints, or a note that it printed none.
+fn version(binary: &Path) -> String {
+    Command::new(binary)
+        .arg("--version")
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| {
+            String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .next()
+                .map(|line| line.trim().to_string())
+        })
+        .filter(|line| !line.is_empty())
+        .unwrap_or_else(|| "no --version output".to_string())
+}
+
+/// Deletes every `<name>.old-*` copy it can and returns how many are still held
+/// by a running process.
+fn remove_old_copies(bin_dir: &Path, name: &str, suffix: &str) -> usize {
+    let prefix = format!("{name}.old-");
+    let Ok(entries) = fs::read_dir(bin_dir) else {
+        return 0;
+    };
+    let mut in_use = 0;
+    for entry in entries.flatten() {
+        let file_name = entry.file_name();
+        let Some(file_name) = file_name.to_str() else {
+            continue;
+        };
+        if file_name.starts_with(&prefix)
+            && file_name.ends_with(suffix)
+            && fs::remove_file(entry.path()).is_err()
+        {
+            in_use += 1;
+        }
+    }
+    in_use
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(list: &[&str]) -> Vec<String> {
+        list.iter().map(|name| (*name).to_string()).collect()
+    }
+
+    #[test]
+    fn no_name_picks_every_crate() {
+        assert_eq!(pick(&[]).unwrap(), CRATES);
+    }
+
+    #[test]
+    fn named_crates_are_picked_once_in_the_order_named() {
+        assert_eq!(
+            pick(&names(&["glimpse", "tomlctl", "glimpse"])).unwrap(),
+            ["glimpse", "tomlctl"]
+        );
+    }
+
+    #[test]
+    fn an_unknown_crate_is_refused() {
+        let err = pick(&names(&["tomlctl", "lumina"])).unwrap_err();
+        assert!(err.contains("unknown crate `lumina`"), "{err}");
+    }
+
+    #[test]
+    fn old_copies_of_the_named_binary_alone_are_removed() {
+        let dir = env::temp_dir().join(format!("xtask-old-copies-{}", stamp()));
+        fs::create_dir_all(&dir).unwrap();
+        let suffix = env::consts::EXE_SUFFIX;
+        let file = |name: String| {
+            fs::write(dir.join(&name), b"x").unwrap();
+            dir.join(name)
+        };
+        let old = file(format!("tomlctl.old-1-2{suffix}"));
+        let current = file(format!("tomlctl{suffix}"));
+        let other = file(format!("glimpse.old-1-2{suffix}"));
+        assert_eq!(remove_old_copies(&dir, "tomlctl", suffix), 0);
+        assert!(!old.exists());
+        assert!(current.exists());
+        assert!(other.exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}

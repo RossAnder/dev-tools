@@ -209,7 +209,7 @@ Applies to every read/write of `review-ledger.toml` and `optimise-findings.toml`
 
 **Writers.** The orchestrator of the running carrier is the only *agent* writer; sub-agents never write a ledger. The user is the other writer: glimpse writes control fields directly — status dispositions with their companion field (the transitions above, `reopen_rationale` and `discard_reason` included) and review/optimise `severity`, `effort` and `category` — each guarded by the same compare-and-set. glimpse never writes item content, ids, `rounds`, `dedup_id`, `first_flagged` or `depends_on`, and never bumps a ledger's `last_updated`.
 
-If `tomlctl` is unavailable, install it: `cargo install --path tomlctl`.
+If `tomlctl` is unavailable, install it: `cargo xtask install tomlctl`.
 
 #### Key-order convention (for serialisers that don't preserve order)
 

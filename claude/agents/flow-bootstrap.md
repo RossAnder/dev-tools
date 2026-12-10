@@ -52,7 +52,7 @@ Run the steps below in order. Stop early on the first hard error and emit `{"ok"
 2. **Pre-flight version check.** Run `tomlctl --version`. If stdout's version (matching regex `tomlctl (\d+)\.(\d+)`) is below 0.15 — i.e. major < 0 OR (major == 0 AND minor < 15) — halt and emit:
 
    ```json
-   {"ok":false,"errors":["tomlctl ≥0.15.0 required; run \"cargo install --path tomlctl\" to upgrade"],"warnings":[],"resolved":null,"doctor":null,"plans_directory":null}
+   {"ok":false,"errors":["tomlctl ≥0.15.0 required; run \"cargo xtask install tomlctl\" to upgrade"],"warnings":[],"resolved":null,"doctor":null,"plans_directory":null}
    ```
 
    Do not proceed to step 3 on a version mismatch.
@@ -110,7 +110,7 @@ Success (resolved + doctor + plans_directory):
 Version mismatch (halt at step 2):
 
 ```json
-{"ok":false,"errors":["tomlctl ≥0.15.0 required; run \"cargo install --path tomlctl\" to upgrade"],"warnings":[],"resolved":null,"doctor":null,"plans_directory":null}
+{"ok":false,"errors":["tomlctl ≥0.15.0 required; run \"cargo xtask install tomlctl\" to upgrade"],"warnings":[],"resolved":null,"doctor":null,"plans_directory":null}
 ```
 
 No flow resolves (step 3 succeeds with `resolved: false`; step 4 skipped):

@@ -15,7 +15,7 @@ entry point for the same code. No carrier, orchestrator or sub-agent calls eithe
 writes the store: `items`, `set` and `set-json` are never pointed at it. A flow that needs to
 know what an agent did reads the execution record, which stays the durable audit trail.
 glimpse compiles in its own copy of tomlctl, so an `agents.toml` schema change needs
-`cargo install --path glimpse` as well as `cargo install --path tomlctl`.
+`cargo xtask install glimpse` as well as `cargo xtask install tomlctl`.
 
 **Tracked with the flow.** `agents.toml` and its `.sha256` sidecar live under
 `.claude/flows/<slug>/` and are committed with the flow's other stores: the drain's flow-store

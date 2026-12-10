@@ -16,7 +16,7 @@ tomlctl capabilities
 # {"version":"…","features":["raw","lines","dedupe_by","dry_run","agent_context","output_options",...],"global_flags":{...},"commands":{...}}
 ```
 
-Check every name a carrier needs in one call with `--require`, a comma-delimited list matched against `features` and `subcommands`. All present prints `{"ok":true}` and exits 0; any missing exits 1 with one error naming every missing entry and `cargo install --path tomlctl`. A binary older than `capabilities_require` rejects the flag itself with clap's exit 2, which a carrier reads as stale too:
+Check every name a carrier needs in one call with `--require`, a comma-delimited list matched against `features` and `subcommands`. All present prints `{"ok":true}` and exits 0; any missing exits 1 with one error naming every missing entry and `cargo xtask install tomlctl`. A binary older than `capabilities_require` rejects the flag itself with clap's exit 2, which a carrier reads as stale too:
 
 ```bash
 tomlctl capabilities --require plan_emit,plan_records_new,review  # {"ok":true}

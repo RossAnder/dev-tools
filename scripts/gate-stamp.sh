@@ -34,7 +34,7 @@ ROOTS[plan-corpus]='tomlctl docs/plans .claude/backlog.toml Cargo.toml Cargo.loc
 COMMAND[fmt-glimpse]='cargo fmt --manifest-path glimpse/Cargo.toml -- --check'
 ROOTS[fmt-glimpse]='glimpse'
 COMMAND[workspace-clippy]='cargo clippy --workspace --locked'
-ROOTS[workspace-clippy]='glimpse tomlctl Cargo.toml Cargo.lock'
+ROOTS[workspace-clippy]='glimpse tomlctl xtask Cargo.toml Cargo.lock'
 
 usage() {
   printf 'usage: %s run [<id>...] | check [<id>] | command <id>\n  ids: %s\n' \

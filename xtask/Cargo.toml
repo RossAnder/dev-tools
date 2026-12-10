@@ -1,0 +1,12 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+description = "Workspace tasks for dev-tools, run as `cargo xtask <task>` from the repo root"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "xtask"
+path = "src/main.rs"

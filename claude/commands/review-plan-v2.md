@@ -32,7 +32,7 @@ Invoke the `tomlctl` skill and the `flow-contract-flow-context` skill as the eng
 
 When `envelope.resolved.slug` is set and `.claude/flows/<slug>/plan.toml` exists, the run is in flow mode. Bind `<flow>` to that slug and run `plan-flow.md` section 1 in place of the steps below:
 
-- check the installed binary in one call, `tomlctl capabilities --require review_apply,capabilities_require,tasks_show_ref`. Exit 1 or 2 means a stale binary: print the error, name `cargo install --path tomlctl` in the dev-tools checkout and a restart, and stop;
+- check the installed binary in one call, `tomlctl capabilities --require review_apply,capabilities_require,tasks_show_ref`. Exit 1 or 2 means a stale binary: print the error, name `cargo xtask install tomlctl` in the dev-tools checkout and a restart, and stop;
 - skip the plans-directory prompt and plan resolution: the plan is the flow's records, and no `<plan>` path is bound;
 - skip both the engine's `review sync-v1` and step 3's import, since `tasks import-plan` refuses a v2 flow;
 - read `tomlctl plan stage --slug <flow>`. On `approved`, `running` or `done`, `plan-flow.md` section 12 governs every edit this run makes. Settle any unfinished plan-family review run by section 13 first.

@@ -89,6 +89,6 @@ fi
 # tomlctl version bump or dependency change blocks until the root Cargo.lock is
 # refreshed and staged in the same commit.
 LINKED=$(grep -Ev '^tomlctl/src/main\.rs$' <<<"$STAGED" || true)
-if grep -Eq '^(Cargo\.(toml|lock)|tomlctl/(Cargo\.toml|src/.+\.rs))$' <<<"$LINKED"; then
+if grep -Eq '^(Cargo\.(toml|lock)|(tomlctl|xtask)/(Cargo\.toml|src/.+\.rs))$' <<<"$LINKED"; then
   gate workspace-clippy
 fi

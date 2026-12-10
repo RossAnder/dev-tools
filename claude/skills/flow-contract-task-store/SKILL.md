@@ -465,7 +465,7 @@ tomlctl tasks show <id>,<id> --slug <slug> --with absent --select id,absent --li
 - the store is absent after an import that claimed to succeed;
 - `tomlctl tasks` is unrecognised — a stale binary on `PATH`.
 
-The diagnostic names the two recoveries: `cargo install --path tomlctl` for the stale binary, and a `git revert` of the four carrier adoptions to fall back to the prose frontier. It **never proceeds on partial store output**. A frontier computed from a store that failed its own checks dispatches the wrong tasks in the wrong order, and it does so silently.
+The diagnostic names the two recoveries: `cargo xtask install tomlctl` for the stale binary, and a `git revert` of the four carrier adoptions to fall back to the prose frontier. It **never proceeds on partial store output**. A frontier computed from a store that failed its own checks dispatches the wrong tasks in the wrong order, and it does so silently.
 
 ### 14. Recovery after a failed write
 

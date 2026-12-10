@@ -145,10 +145,10 @@ One-time, per machine:
 
 ```bash
 # from the dev-tools repo root
-cargo install --path tomlctl
+cargo xtask install tomlctl
 ```
 
-That drops `tomlctl` into `~/.cargo/bin/` (already on PATH if Rust is installed). Verify:
+That drops `tomlctl` into `~/.cargo/bin/` (already on PATH if Rust is installed). A running `tomlctl`, such as a long `gate run-list`, is moved aside rather than blocking the install: it finishes on its old build and the next call starts the new one. Verify:
 
 ```bash
 tomlctl --version
@@ -156,7 +156,7 @@ tomlctl --version
 
 ## Feature-gate with `tomlctl capabilities`
 
-`tomlctl capabilities` emits a stable JSON document with `version`, `features`, `subcommands`, and `commands` keys, so a carrier feature-gates at boot without parsing `--help` prose. Check every name a carrier needs in one call; any missing exits 1 naming each one and `cargo install --path tomlctl`:
+`tomlctl capabilities` emits a stable JSON document with `version`, `features`, `subcommands`, and `commands` keys, so a carrier feature-gates at boot without parsing `--help` prose. Check every name a carrier needs in one call; any missing exits 1 naming each one and `cargo xtask install tomlctl`:
 
 ```bash
 tomlctl capabilities --require plan_emit,plan_records_new,review  # {"ok":true}

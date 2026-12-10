@@ -6,11 +6,13 @@ Built because `python3 -c "import tomllib"` is unreliable on Windows Git Bash, a
 
 ## Install
 
+From the repo root:
+
 ```bash
-cargo install --path .
+cargo xtask install tomlctl
 ```
 
-Requires Rust 1.85+.
+It builds the release binary and installs it into cargo's bin directory, moving a running `tomlctl` aside rather than failing on it, so a long gate run never has to be stopped first. The minimum Rust version is `rust-version` in `Cargo.toml`.
 
 ## Usage
 
@@ -677,7 +679,7 @@ Feature meanings:
 | `review_same_as_advisory` | an advisory linked by `same_as` settles with its target |
 | `review_schedule_constraint` | `review schedule --constraint <GLOB>=<RULE>` appends a rule to each minted task holding a matching file |
 | `tasks_show_ref` | `tasks show` takes a task's `ref` or `task:<ref>` in place of its id |
-| `capabilities_require` | `capabilities --require <name>[,<name>...]` prints `{"ok":true}` when every name is an advertised feature or subcommand, and otherwise exits 1 naming each missing one and `cargo install --path tomlctl` |
+| `capabilities_require` | `capabilities --require <name>[,<name>...]` prints `{"ok":true}` when every name is an advertised feature or subcommand, and otherwise exits 1 naming each missing one and `cargo xtask install tomlctl` |
 | `gate_metadata` | a gate run records its scope, rerun template and owed commands, and a gate entry may declare its lock file |
 | `gate_narrow` | a fix round's gate run is narrow, rerunning only the failed tests and the fix rows' own checks, and is never read as a passed gate |
 | `gate_reap` | `gate run` starts a command in a named job or session, and `gate reap` ends everything it started and removes a declared lock whose holder is dead |

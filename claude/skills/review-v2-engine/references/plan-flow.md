@@ -37,7 +37,7 @@ Sections 10 to 13 keep a stub here naming the trigger on which their file is rea
    tomlctl capabilities --require review_apply,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_addressed,review_digest_with,capabilities_require,tasks_show_ref,review_apply_digest_refresh,review_converted_from
    ```
 
-   Exit 1 or 2 means a stale binary: print the error, name `cargo install --path tomlctl` in the dev-tools checkout and a restart, and stop.
+   Exit 1 or 2 means a stale binary: print the error, name `cargo xtask install tomlctl` in the dev-tools checkout and a restart, and stop.
 2. Bind `<slug>`. `/plan-v2` has it already. `/review-plan-v2` takes it from the envelope its engine stage 0 built.
 3. Skip the engine's stage 0 steps 4 and 6. Step 4's `review sync-v1` reads v1 ledgers, and the plan family never exports to one. Step 6's task import is refused on a v2 flow. Step 5's listing of parked advisory and open blocked findings still runs.
 4. Read where the plan stands:

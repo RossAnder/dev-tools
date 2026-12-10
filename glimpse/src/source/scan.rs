@@ -364,7 +364,7 @@ impl Fetcher for InProcessFetcher {
 pub(crate) fn with_reinstall_hint(message: String) -> String {
     if message.contains("newer than the supported") {
         format!(
-            "{message} (glimpse embeds its own tomlctl: reinstall it with `cargo install --path glimpse`)"
+            "{message} (glimpse embeds its own tomlctl: reinstall it with `cargo xtask install glimpse` from the dev-tools repo root)"
         )
     } else {
         message
@@ -719,7 +719,7 @@ pub(super) mod tests {
         let too_new = "tasks store schema_version 9 is newer than the supported 1 — upgrade";
         let hinted = with_reinstall_hint(too_new.to_string());
         assert!(hinted.starts_with(too_new), "{hinted}");
-        assert!(hinted.contains("cargo install --path glimpse"), "{hinted}");
+        assert!(hinted.contains("cargo xtask install glimpse"), "{hinted}");
         assert_eq!(with_reinstall_hint("boom".into()), "boom");
     }
 }

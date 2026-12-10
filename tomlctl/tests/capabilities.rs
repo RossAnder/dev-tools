@@ -2112,7 +2112,7 @@ fn require_of_missing_names_fails_naming_each() {
     for expected in [
         "no_such_feature",
         "also_missing",
-        "cargo install --path tomlctl",
+        "cargo xtask install tomlctl",
     ] {
         assert!(
             stderr.contains(expected),

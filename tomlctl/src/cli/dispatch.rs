@@ -305,7 +305,7 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
                     crate::errors::ErrorKind::Validation,
                     "require",
                     format!(
-                        "this tomlctl ({}) lacks {}; reinstall it with `cargo install --path tomlctl`",
+                        "this tomlctl ({}) lacks {}; reinstall it with `cargo xtask install tomlctl` from the dev-tools repo root",
                         env!("CARGO_PKG_VERSION"),
                         missing.join(", ")
                     ),

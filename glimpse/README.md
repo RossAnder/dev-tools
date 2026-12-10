@@ -22,9 +22,11 @@ ledger's `last_updated`.
 
 ## Install
 
+From the repo root (a running glimpse is moved aside, not a blocker; restart it to
+pick up the new build):
+
 ```
-cargo install --path tomlctl
-cargo install --path glimpse
+cargo xtask install tomlctl glimpse
 glimpse setup --dry-run
 glimpse setup
 ```
@@ -32,8 +34,8 @@ glimpse setup
 glimpse never runs the `tomlctl` binary: it builds snapshots, lists flows, reads
 and writes ledgers and input records, and records hook events with a copy of
 tomlctl's code linked in at build time. That
-copy changes only when glimpse is rebuilt, so rerun `cargo install --path glimpse`
-whenever tomlctl changes, not just `cargo install --path tomlctl`.
+copy changes only when glimpse is rebuilt, so rerun `cargo xtask install glimpse`
+whenever tomlctl changes, not just `cargo xtask install tomlctl`.
 
 `glimpse setup` makes up to three edits, each only if it is not already there, and prints
 what it did. `--dry-run` prints the same report and writes nothing.
