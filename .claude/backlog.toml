@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-09
+last_updated = 2026-12-10
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -17687,7 +17687,7 @@ kind = "bug"
 summary = "plan task-check's fix form reports a file a concurrent sibling worker changed as one its own formatter fix changed"
 area = "tomlctl/src/plan/task_check.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T16:09:56Z
 last_seen = 2026-12-09T16:09:56Z
 seen_count = 1
@@ -17696,6 +17696,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "Seen in v2-soak-fixes milestone A: task 2's first task-check reported its rustfmt fix form as having changed tomlctl/src/agents/audit.rs, a sibling's file, beside its own run_notes.rs. The changed-paths report appears to count any file that changed in the tree while the fix ran. Confirm the fix form never rewrote the sibling file, then scope the report to the task's own files."
 base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+resolved = 2026-12-10
+resolution = "plan task-check now reports a fixed check's paths only among the task's own files (task_check::own_paths); the fix form is filled with those files alone, so a sibling's file in the whole-tree diff was never its change."
 
 [[backlog]]
 id = "B-c7830309"
@@ -17703,7 +17705,7 @@ kind = "bug"
 summary = "plan run report breaches a worker that runs a cheap-tier milestone gate verbatim, while agents audit allows the same run"
 area = "tomlctl/src/plan/run_report.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T16:09:56Z
 last_seen = 2026-12-09T16:09:56Z
 seen_count = 1
@@ -17712,6 +17714,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "After v2-soak-fixes task 7, agents audit allows a cheap-tier gate run verbatim (e.g. bun run check), but run_report.rs's Allowed::segment returns the worker-check verdict for a verbatim gate before it consults audit::worker_run, so the two verdicts disagree. Fix: let segment() fall through to worker_run when the gate is tiered cheap. Until then override such report lines by ref."
 base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+resolved = 2026-12-10
+resolution = "run_report Allowed::segment lets a verbatim gate run through when audit::worker_run allows it (cheap tier, narrowed test), matching agents audit; plan-run.md updated."
 
 [[backlog]]
 id = "B-3b903616"
@@ -17719,7 +17723,7 @@ kind = "debt"
 summary = "plan-store reference does not list the run row's transcript_dirs or the report entry's ref key"
 area = "claude/skills/tomlctl/references/plan-store.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T16:09:56Z
 last_seen = 2026-12-09T16:09:56Z
 seen_count = 1
@@ -17728,6 +17732,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "v2-soak-fixes task 8 added transcript_dirs to [[run]] rows and ref to report entries; plan-run.md documents them, plan-store.md's key lists do not. Add both keys to the store-shape reference."
 base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+resolved = 2026-12-10
+resolution = "plan-store.md lists [[run]] transcript_dirs and the audit report entry's ref."
 
 [[backlog]]
 id = "B-67fefc5b"
@@ -17751,7 +17757,7 @@ kind = "debt"
 summary = "no output emitter prints a row array already filtered by the query without applying the global --where filters again, so tasks list --with copies write_emitted"
 area = "tomlctl/src/output.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T16:09:56Z
 last_seen = 2026-12-09T16:09:56Z
 seen_count = 1
@@ -17760,6 +17766,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "A list-like verb whose query already applied the filters has to bypass print_report to avoid filtering twice; tasks list --with copies a few lines of write_emitted to do it. A print_report variant taking the already-filtered rows would remove the copy."
 base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+resolved = 2026-12-10
+resolution = "output::print_filtered_rows prints a pre-filtered row array under every option but --where*; tasks list --with uses it instead of its write_emitted copy."
 
 [[backlog]]
 id = "B-214924a0"
@@ -17767,7 +17775,7 @@ kind = "debt"
 summary = "three integration test files each carry their own helper that makes an empty commit and returns its sha"
 area = "tomlctl/tests/common/mod.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T16:09:56Z
 last_seen = 2026-12-09T16:09:56Z
 seen_count = 1
@@ -17776,6 +17784,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "tasks update now resolves a commit value with git rev-parse, so any test stamping a commit needs a real one; tasks_write, tasks_audit and tasks_import each grew a small helper. Move one into tests/common/mod.rs."
 base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+resolved = 2026-12-10
+resolution = "tests/common::empty_commit replaces the helpers in tasks_write, tasks_audit and tasks_import."
 
 [[backlog]]
 id = "B-49bf4d1f"
@@ -17783,7 +17793,7 @@ kind = "annoyance"
 summary = "blocks.txt prints 'retried: transient' for a retry made by the `retry` key too, since CommandResult.retried is a bool"
 area = "tomlctl/src/gate/run_list.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17792,6 +17802,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "A reader of blocks.txt cannot tell a network retry from a timing retry; the outcome (pass vs flaky) is the only distinction. Fixing it means a retry reason in result.json and the blocks parser in plan/gate/blocks.rs. Found by v2-soak-fixes task 19."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+resolved = 2026-12-10
+resolution = "CommandResult.retried is now Option<Retry>; result.json carries retried_by (transient|retry) beside retried, and blocks.txt prints the reason. The blocks parser already ignored the value. gate.md and plan-run.md updated."
 
 [[backlog]]
 id = "B-a2aa09fe"
@@ -17840,6 +17852,7 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "A wrapper running pytest with --junitxml could prove pytest checks if the adapter mapped JUnit cases to pytest node ids. Found by v2-soak-fixes task 23."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+related = ["B-a0974748"]
 
 [[backlog]]
 id = "B-a0974748"
@@ -17856,6 +17869,7 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "A wrapper driving dotnet test pays for its .NET accept checks twice: the gate cannot prove them, so they run again. Found by v2-soak-fixes task 23."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+related = ["B-be05ca26"]
 
 [[backlog]]
 id = "B-5621b3ec"
@@ -17872,6 +17886,7 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "The positional base-row contract needs one row per failing command. Only the filled rerun is memoised, not the whole script, so a base rerun still pays for the duplicate. Found by v2-soak-fixes task 24."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+related = ["B-f2842d96"]
 
 [[backlog]]
 id = "B-f2842d96"
@@ -17888,6 +17903,7 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "For dotnet, a gate and an accept check that fail the same test still rerun it twice. Found by v2-soak-fixes task 24."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+related = ["B-5621b3ec"]
 
 [[backlog]]
 id = "B-33ba9567"
@@ -17895,7 +17911,7 @@ kind = "debt"
 summary = "narrow_list and gate_sets read the gates config with no request grants, while emit's full list passes plan.requests, so a milestone granted .claude/gates.toml can judge narrow ownership and build carry-over against a different config than its full list used"
 area = "tomlctl/src/plan/gate/list.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17904,6 +17920,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "Both call milestone_config(tasks, &[], ...). When the two configs differ, narrow ownership or build carry-over could disagree with the full list. Found by v2-soak-fixes task 25."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+resolved = 2026-12-10
+resolution = "gate_sets, gate_commands, narrow_owned, the closing-run read and plan run gate's run-dir marking now pass plan.requests to milestone_config, so every reader judges against the config the emitted full list used."
 
 [[backlog]]
 id = "B-ee889462"
@@ -17911,7 +17929,7 @@ kind = "debt"
 summary = "the snapshot `milestones` row in tasks-store.md lists only id, gates, elaboration, defer_reason, after and gate_probes; it now also carries `gate_passed: true` for a milestone whose gate stands passed"
 area = "claude/skills/tomlctl/references/tasks-store.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17921,6 +17939,8 @@ flow = "v2-soak-fixes"
 context = "A reader of the reference will not know about the key glimpse's Milestones section reads; the snapshot writes it only when true. Found by v2-soak-fixes task 27."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
 related = ["B-893dd46e"]
+resolved = 2026-12-10
+resolution = "tasks-store.md's snapshot milestones row names gate_passed."
 
 [[backlog]]
 id = "B-655f99ad"
@@ -17928,7 +17948,7 @@ kind = "debt"
 summary = "the GateScope vocabulary doc says a narrow run 'can never pass the gate', which the closing-run rule now contradicts"
 area = "tomlctl/src/plan/schema.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17937,6 +17957,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "A stale doc comment on the schema type misleads whoever edits the gate code next; the closing-run rule (gate_passed in plan/gate/list.rs) lets a covering narrow pass close a milestone. Found by v2-soak-fixes task 27."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+resolved = 2026-12-10
+resolution = "GateScope doc says a narrow run passes the gate only when the closing-run rule lets it stand."
 
 [[backlog]]
 id = "B-59b16ef7"
@@ -17944,7 +17966,7 @@ kind = "debt"
 summary = "The plan emit gate-list section of plan-engine.md does not say list.toml entries carry expected_s from the last passing run, nor that an accept entry's expected_s rides on the printed entry"
 area = "claude/skills/tomlctl/references/plan-engine.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17953,6 +17975,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "The gate-list reference should name the new key beside timeout_s. Found by v2-soak-fixes task 29, which did not hold the file."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+resolved = 2026-12-10
+resolution = "plan-engine.md's run-directory list.toml keys name expected_s (latest passing run, else the declared figure) and the 2x timeout floor; the gate-list key table notes an accept entry's expected_s."
 
 [[backlog]]
 id = "B-4493fe40"
@@ -17960,7 +17984,7 @@ kind = "debt"
 summary = "The snapshot's accept projection does not show expected_s"
 area = "tomlctl/src/tasks/snapshot.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17969,6 +17993,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "glimpse would not display a check's declared duration. Found by v2-soak-fixes task 29."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+resolved = 2026-12-10
+resolution = "tasks snapshot's accept projection carries expected_s when declared; glimpse's task spec view shows it as 'expected Ns'."
 
 [[backlog]]
 id = "B-42e71bb7"
@@ -17976,7 +18002,7 @@ kind = "debt"
 summary = "run_report's under_exclude_block duplicates gate::run_list's excluded matcher over flow::tracking::PATTERNS"
 area = "tomlctl/src/plan/run_report.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17985,6 +18011,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "Two copies of the exclude-pattern matcher can drift; a pub(crate) helper in flow::tracking would serve both. Found by v2-soak-fixes task 33, which did not hold that file."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+resolved = 2026-12-10
+resolution = "flow::tracking::excluded is the one exclude-pattern matcher; run_report and gate::run_list call it."
 
 [[backlog]]
 id = "B-378ae54f"
@@ -17992,7 +18020,7 @@ kind = "debt"
 summary = "plan-engine.md's step table still reads the gate rule as 'the latest run is a narrow run that passed' without naming the closing-run rule, though next.rs applies gate_passed"
 area = "claude/skills/tomlctl/references/plan-engine.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T21:22:36Z
 last_seen = 2026-12-09T21:22:36Z
 seen_count = 1
@@ -18001,6 +18029,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "An orchestrator reading only plan-engine.md could expect a closing full run that plan next no longer asks for. Found by v2-soak-fixes task 38."
 base_sha = "507cc9f97cabc3d731cf524c781df7df343be88b"
+resolved = 2026-12-10
+resolution = "plan-engine.md's gate step and gate-stands rule name the closing-run rule."
 
 [[backlog]]
 id = "B-681d3dda"
@@ -18008,7 +18038,7 @@ kind = "debt"
 summary = "plan run report --include audit reads transcript_dirs only from the milestone's latest implement run, so earlier relaunch rounds of the same milestone are not audited unless the orchestrator passes every run's directories by hand"
 area = "tomlctl/src/plan/run_report.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T21:22:36Z
 last_seen = 2026-12-09T21:22:36Z
 seen_count = 1
@@ -18017,6 +18047,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "A relaunch after a replan or a gate fix round is common; reading the union of every implement:<id> run's transcript_dirs would remove the remaining hand step in report.md. Found by v2-soak-fixes task 39."
 base_sha = "507cc9f97cabc3d731cf524c781df7df343be88b"
+resolved = 2026-12-10
+resolution = "plan run report --include audit reads the union of transcript_dirs over every unskipped implement:<id> run of the milestone; report.md, plan-run.md and the --transcripts help updated."
 
 [[backlog]]
 id = "B-cf1fd493"
@@ -18024,7 +18056,7 @@ kind = "debt"
 summary = "apply-rows.md, visual.md and questions.md still cite drain.md steps 7 to 10 and drain.md's parked-rows section, which now live in gate.md, finish.md and finish-reentry.md"
 area = "claude/skills/implement-v2-engine/references"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T21:22:36Z
 last_seen = 2026-12-09T21:22:36Z
 seen_count = 1
@@ -18033,3 +18065,5 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "The pointers resolve through drain.md's opening paragraph and stub, but cost an extra hop; repoint them at the new files. Found by v2-soak-fixes task 48."
 base_sha = "507cc9f97cabc3d731cf524c781df7df343be88b"
+resolved = 2026-12-10
+resolution = "apply-rows.md, visual.md and questions.md point at gate.md step 7, finish.md steps 8-10 and finish-reentry.md's parked-rows section."
