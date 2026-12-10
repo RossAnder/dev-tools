@@ -18069,3 +18069,24 @@ context = "The pointers resolve through drain.md's opening paragraph and stub, b
 base_sha = "507cc9f97cabc3d731cf524c781df7df343be88b"
 resolved = 2026-12-10
 resolution = "apply-rows.md, visual.md and questions.md point at gate.md step 7, finish.md steps 8-10 and finish-reentry.md's parked-rows section."
+
+[[backlog]]
+id = "B-4ddae376"
+kind = "direction"
+summary = "A proof left not_run while its covering gate ran and passed still lets the round pass, so its accept check is neither run nor proved"
+area = "tomlctl/src/plan/gate"
+tags = ["correctness"]
+status = "open"
+created = 2026-12-10T12:09:46Z
+last_seen = 2026-12-10T12:09:46Z
+seen_count = 1
+dedup_id = "4ddae376e1130a30"
+origin = "review-v2"
+flow = "v2-soak-fixes"
+context = """
+The gate list drops a proved accept check from its commands (list.rs:368-372). evaluate_proofs and judge (record.rs:664, 726-736) then mark the proof not_run even when the covering gate finished and passed: its inner runner left no fresh report, it left no fully qualified names, or it ran no assembly of the check's project. round_outcome ignores a not_run proof, so the round passes and gate_passed is true although the check never ran and nothing proved it. The documented exemption assumes the gate's own not_run or timeout row already blocks the pass, which does not hold once the gate passed. The doc's list of not_run reasons also omits these three.
+Challenges: claude/skills/tomlctl/references/plan-run.md:108, Proofs: 'A failed proof fails the round as any failed accept check does ...; a not_run one does not', pinned by the_round_outcome_follows_its_commands in record.rs
+Alternative: Keep not_run proofs non-blocking, but have plan run gate print them and have the engine's gate step run their checks as commands before the commit.
+Adoption cost: Make a not_run proof whose covering gate finished as pass or flaky fail the round, or re-list its check as a command in the next run. Update plan-run.md's Proofs paragraph and the round_outcome test. About one function and a doc paragraph."""
+base_sha = "90b32a2310e1166ded6d3dda2c7da68506a9ddbf"
+evidence = ["tomlctl/src/plan/gate/record.rs:1463"]

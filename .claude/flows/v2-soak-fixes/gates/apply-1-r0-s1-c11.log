@@ -1,0 +1,45 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.08s
+────────────
+ Nextest run ID 443cf628-19d7-4054-b7c5-87b75ac824a9 with nextest profile: default
+    Starting 4265 tests across 4 binaries (1 test skipped)
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::backlog
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::inputs
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::items
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::tasks
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::flow
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [>120.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::core
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::review
+        SLOW [>180.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>240.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>300.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it plan_lifecycle::a_plan_runs_from_open_to_drift
+        SLOW [>360.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [>420.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::a_large_standard_scope_keeps_sweepers_in_the_pool_and_matched_lenses_before_repeats
+        SLOW [>480.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::context_free_cells_are_proposed_within_a_sixth_of_the_ceiling
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::context_free_is_refused_at_quick
+        SLOW [> 60.000s] (─────────) tomlctl::it review_propose_admission::reserve_leaves_its_cells_unused
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_runs::flow_bounds_stores_the_stamped_range_and_prints_stamps_and_follow_ups
+        SLOW [> 60.000s] (─────────) tomlctl::it review_runs::run_ids_never_reuse_a_removed_id
+        SLOW [>540.000s] (─────────) tomlctl::it output_options::every_case_honours_the_output_options::plan
+        SLOW [> 60.000s] (─────────) tomlctl::it review_runs::run_list_orders_by_id_and_filters_open_and_finished
+        SLOW [>120.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [>120.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_runs::run_start_records_head_and_measures_to_it
+        SLOW [> 60.000s] (─────────) tomlctl::it review_runs::run_start_refuses_a_project_layer_changed_after_head
+        SLOW [> 60.000s] (─────────) tomlctl::it review_runs::run_start_refuses_a_project_layer_the_range_changes
+        SLOW [> 60.000s] (─────────) tomlctl::it review_runs::run_start_refuses_an_uncommitted_project_layer
+        SLOW [>180.000s] (─────────) tomlctl::it review_replay::u3_proposal_meets_the_success_criteria
+        SLOW [>180.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+        SLOW [>240.000s] (─────────) tomlctl::it review_replay::u5_proposal_meets_the_success_criteria
+        SLOW [> 60.000s] (─────────) tomlctl::it review_survey::survey_diff_stops_at_head
