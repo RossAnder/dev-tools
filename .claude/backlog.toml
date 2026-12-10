@@ -17741,7 +17741,7 @@ kind = "question"
 summary = "plan run start stores transcript_dirs as absolute machine-local paths in plan.toml, which is committed when flow stores are tracked"
 area = "tomlctl/src/plan/records.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-09T16:09:56Z
 last_seen = 2026-12-09T16:09:56Z
 seen_count = 1
@@ -17750,6 +17750,8 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 context = "The transcript directory sits under the user's Claude config directory, so a committed plan.toml carries a home-directory path into a public repository. Decide whether to store it relative to the config dir, keep it in the git-ignored run directory instead, or accept it."
 base_sha = "9b38e4ecdbe26d8b225d3a928c868caa05f5f309"
+resolved = 2026-12-10
+resolution = "Fixed in 7a4eed75: plan run start no longer takes --transcript-dir and plan.toml holds no transcript_dirs; plan run report --include audit reads each implement run's directory from the git-ignored .implement-v2-runs/<slug>/transcripts-<run_id>.txt the launch already keeps, and records a not-audited entry per run without one."
 
 [[backlog]]
 id = "B-2ec44f3d"
