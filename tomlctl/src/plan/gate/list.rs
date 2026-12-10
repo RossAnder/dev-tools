@@ -108,7 +108,7 @@ pub(in crate::plan) fn owed_commands(
     round: u32,
     root: &Path,
 ) -> Result<Vec<String>> {
-    let mut commands = gate_sets(tasks, milestone, root)?.commands;
+    let mut commands = gate_sets(tasks, &plan.requests, milestone, root)?.commands;
     if round > 0
         && let Some(run) = whitespace_round(plan, tasks, milestone, round - 1, root)
     {
@@ -200,9 +200,15 @@ pub(in crate::plan) fn milestone_config(
 }
 
 /// The gate list of `milestone` under the gates config [`milestone_config`]
-/// reads with no request granting it.
-pub(in crate::plan) fn gate_sets(tasks: &Store, milestone: &str, root: &Path) -> Result<GateSets> {
-    let config = milestone_config(tasks, &[], milestone, root)?;
+/// reads with `requests`, the plan's, granting it, as the emitted full list
+/// reads it.
+pub(in crate::plan) fn gate_sets(
+    tasks: &Store,
+    requests: &[Request],
+    milestone: &str,
+    root: &Path,
+) -> Result<GateSets> {
+    let config = milestone_config(tasks, requests, milestone, root)?;
     gate_sets_with(tasks, milestone, root, &config)
 }
 
@@ -677,7 +683,7 @@ pub(crate) fn closing_run(
                 })
             });
 
-    let gates = milestone_config(tasks, &[], milestone, root)?;
+    let gates = milestone_config(tasks, &plan.requests, milestone, root)?;
     closing.close_full = gates.config.close_full;
     closing.commands = gate_sets_with(tasks, milestone, root, &gates)?
         .commands
@@ -814,7 +820,7 @@ pub(in crate::plan) fn narrow_owned(
     round: u32,
     root: &Path,
 ) -> Result<NarrowList> {
-    let gates = milestone_config(tasks, &[], milestone, root)?;
+    let gates = milestone_config(tasks, &plan.requests, milestone, root)?;
     let full = gate_sets_with(tasks, milestone, root, &gates)?;
     let owned = owned_commands(tasks, milestone, &full, &gates.config, root);
     let mut commands: Vec<JsonValue> = Vec::new();
@@ -955,7 +961,7 @@ fn narrow_unfiltered(
              {round}, and there is none"
         ))
     })?;
-    let full = gate_sets(tasks, milestone, root)?;
+    let full = gate_sets(tasks, &plan.requests, milestone, root)?;
     let stands_for = stands_for(plan, tasks, run, root)?;
     let mut list: Vec<JsonValue> = Vec::new();
     let mut narrowed: BTreeSet<String> = BTreeSet::new();
@@ -1138,7 +1144,7 @@ pub(in crate::plan) fn base_list(
     config: &GatesConfig,
 ) -> Result<Vec<RunEntry>> {
     let narrow = narrow_list(plan, tasks, milestone, round, root)?;
-    let full = gate_sets(tasks, milestone, root)?;
+    let full = gate_sets(tasks, &plan.requests, milestone, root)?;
     let known: Vec<JsonValue> = full.commands.iter().chain(&full.held).cloned().collect();
     let run = latest_run(plan, milestone, round).ok_or_else(|| {
         refuse(format!(
@@ -1440,7 +1446,7 @@ expected_s = 1800
         let doc: toml::Value = toml::from_str(text).expect("fixture parses");
         let tasks = crate::tasks::schema::from_toml(&doc).expect("fixture is a task store");
         let root = tempfile::tempdir().unwrap();
-        let sets = gate_sets(&tasks, "A", root.path()).unwrap();
+        let sets = gate_sets(&tasks, &[], "A", root.path()).unwrap();
         let entry = sets
             .commands
             .iter()

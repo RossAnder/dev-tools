@@ -47,6 +47,8 @@ pub(crate) struct Accept {
     pub(crate) writes_build: bool,
     pub(crate) run_by: String,
     pub(crate) covered_by: String,
+    /// The check's declared duration in seconds, when it declares one.
+    pub(crate) expected_s: Option<u64>,
     /// Who runs the check, as tomlctl derives it; never re-derived here.
     pub(crate) owner: String,
     /// `false` exactly when the probe emitter skips the entry.

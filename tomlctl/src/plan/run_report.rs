@@ -17,6 +17,7 @@ use toml::value::Datetime;
 use super::commit_paths;
 use super::emit::{gate_commands, load_milestone_store};
 use super::schema::{PlanStore, Report, ReportEntry, ReportKind, Run, RunState};
+use super::schema_request::Request;
 use super::store;
 use super::view::undone_handovers;
 use crate::agents::audit;
@@ -83,7 +84,7 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
         Mode::Tracked => Vec::new(),
         Mode::Local => ignored_entries(slug, &tasks, &milestone, &root)?
             .into_iter()
-            .filter(|entry| !under_exclude_block(&entry.path))
+            .filter(|entry| !tracking::excluded(&entry.path))
             .collect(),
         Mode::Unset => ignored_entries(slug, &tasks, &milestone, &root)?,
     };
@@ -100,7 +101,7 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
         };
         let mut computed = Vec::new();
         if with_audit && !dirs.is_empty() {
-            computed = audit_entries(&tasks, &milestone, &root, &dirs)?;
+            computed = audit_entries(&tasks, &plan.requests, &milestone, &root, &dirs)?;
         } else if with_audit {
             computed.push(ReportEntry {
                 kind: ReportKind::Audit,
@@ -183,12 +184,24 @@ fn latest_run_id(plan: &PlanStore, milestone: &str) -> String {
     )
 }
 
-/// The transcript directories the milestone's latest unskipped
-/// `implement:` run recorded.
+/// The transcript directories every unskipped `implement:` run of the
+/// milestone recorded, once each in run order, so a relaunch after a replan
+/// or a gate fix round is audited with the run before it.
 fn recorded_transcripts(plan: &PlanStore, milestone: &str) -> Vec<PathBuf> {
-    latest_run(plan, milestone)
-        .map(|run| run.transcript_dirs.iter().map(PathBuf::from).collect())
-        .unwrap_or_default()
+    let step = format!("{STEP_PREFIX}{milestone}");
+    let mut out: Vec<PathBuf> = Vec::new();
+    for dir in plan
+        .runs
+        .iter()
+        .filter(|run| run.step == step && run.state() != RunState::Skipped)
+        .flat_map(|run| &run.transcript_dirs)
+    {
+        let dir = PathBuf::from(dir);
+        if !out.contains(&dir) {
+            out.push(dir);
+        }
+    }
+    out
 }
 
 /// The computed entries with each row that overrides one put in its place,
@@ -270,14 +283,16 @@ fn collapse(text: &str) -> String {
 /// One entry per audited command in each transcript directory, in directory
 /// then transcript order, judged against the milestone's accept checks and
 /// the worker checks. A milestone gate command is never an allowed accept
-/// check, so a worker's verbatim gate run is a breach unless it is a worker check.
+/// check, so a worker's verbatim gate run is a breach unless it is a worker
+/// check or a worker's own run.
 fn audit_entries(
     tasks: &Store,
+    requests: &[Request],
     milestone: &str,
     root: &Path,
     transcripts: &[PathBuf],
 ) -> Result<Vec<ReportEntry>> {
-    let gates = gate_commands(tasks, milestone, root)?;
+    let gates = gate_commands(tasks, requests, milestone, root)?;
     let config = audit::load_config(root)?;
     let allowed = allowed_checks(tasks, milestone, &gates, config);
     let mut out = Vec::new();
@@ -368,12 +383,13 @@ impl Allowed {
             || self.gates.iter().any(|gate| seg.contains(gate.as_str()))
     }
 
-    /// A gate run verbatim is allowed only as a worker check, so an accept
-    /// check that is a prefix of a gate cannot let the gate through.
+    /// A gate run verbatim is allowed only as a worker check or a worker's
+    /// own run, such as a cheap-tier gate, as `agents audit` reads one, so an
+    /// accept check that is a prefix of a gate cannot let the gate through.
     fn segment(&self, seg: &str) -> bool {
         let worker = self.worker.iter().any(|check| extends(seg, check));
         if self.gates.iter().any(|gate| runs_verbatim(seg, gate)) {
-            return worker;
+            return worker || narrow_test(seg, &self.config);
         }
         worker || narrow_test(seg, &self.config) || self.accepts(seg)
     }
@@ -561,22 +577,6 @@ fn handover_entries(plan: &PlanStore) -> Vec<ReportEntry> {
             needs_person: true,
         })
         .collect()
-}
-
-/// Whether a repo-relative path lies under a root the local mode's exclude
-/// block names, which hides it on purpose.
-fn under_exclude_block(path: &str) -> bool {
-    let path = path.trim_end_matches('/');
-    tracking::PATTERNS.iter().any(|pattern| {
-        let pattern = pattern.trim_start_matches('/');
-        if let Some(prefix) = pattern.strip_suffix('*') {
-            path.starts_with(prefix)
-        } else if let Some(dir) = pattern.strip_suffix('/') {
-            path == dir || path.starts_with(&format!("{dir}/"))
-        } else {
-            path == pattern
-        }
-    })
 }
 
 fn ignored_entries(
@@ -864,6 +864,25 @@ mod tests {
     }
 
     #[test]
+    fn a_cheap_tier_gate_run_verbatim_is_allowed_as_agents_audit_allows_it() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".claude")).unwrap();
+        std::fs::write(
+            dir.path().join(crate::gates_config::CONFIG),
+            "[[gate]]\nmatch = '^bun run check'\ntier = \"cheap\"\n",
+        )
+        .unwrap();
+        let config = audit::load_config(dir.path()).unwrap();
+        let gates = ["bun run check".to_string(), "bun run lint".to_string()];
+        let allowed = Allowed::new(["bun run check"], &gates, config);
+        for command in ["bun run check", "bun run check 2>&1 | tail -5"] {
+            assert!(allowed.command(command), "allowed: {command}");
+            assert!(audit::worker_run(command, &allowed.config), "{command}");
+        }
+        assert!(!allowed.command("bun run lint"), "breach: bun run lint");
+    }
+
+    #[test]
     fn a_gate_run_verbatim_or_a_whole_suite_stays_a_breach() {
         judge(
             &["cargo nextest run --manifest-path tomlctl/Cargo.toml"],
@@ -996,18 +1015,18 @@ mod tests {
     }
 
     #[test]
-    fn transcript_dirs_come_from_the_latest_unskipped_implement_run_of_the_milestone() {
+    fn transcript_dirs_come_from_every_unskipped_implement_run_of_the_milestone() {
         let mut plan = PlanStore::default();
         assert!(recorded_transcripts(&plan, "A").is_empty());
         plan.runs = vec![
             implement_run("implement:A", false, &["/t/old"]),
-            implement_run("implement:A", false, &["/t/a1", "/t/a2"]),
+            implement_run("implement:A", false, &["/t/a1", "/t/old"]),
             implement_run("implement:B", false, &["/t/b"]),
-            implement_run("implement:A", true, &[]),
+            implement_run("implement:A", true, &["/t/skipped"]),
         ];
         assert_eq!(
             recorded_transcripts(&plan, "A"),
-            [PathBuf::from("/t/a1"), PathBuf::from("/t/a2")]
+            [PathBuf::from("/t/old"), PathBuf::from("/t/a1")]
         );
         assert_eq!(recorded_transcripts(&plan, "B"), [PathBuf::from("/t/b")]);
         assert!(recorded_transcripts(&plan, "C").is_empty());

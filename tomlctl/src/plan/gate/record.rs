@@ -140,7 +140,16 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     let mut staged = parse_rows(&rows)?;
     let proofs = match &run_dir {
         Some(run_dir) => {
-            let gates = list::milestone_config(&tasks, &[], &milestone, &root)?;
+            let requests = if plan_path.is_file() {
+                let read = crate::cli::ReadIntegrityArgs {
+                    verify_integrity: integrity.verify_integrity,
+                    strict_read: false,
+                };
+                store::load(&plan_path, &read)?.requests
+            } else {
+                Vec::new()
+            };
+            let gates = list::milestone_config(&tasks, &requests, &milestone, &root)?;
             for row in &mut staged {
                 run_dir.mark(row, &gates.config, &root);
             }

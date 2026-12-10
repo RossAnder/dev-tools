@@ -32,7 +32,8 @@ use super::reap::clear_lock;
 use super::run::{Ended, Launched, launch};
 use super::run_dir::{
     CLEANUP_TIER, CommandResult, IdFile, ListEntry, NotRunReason, Outcome, RESULT, Report,
-    RerunResult, RunListResult, RunState, id_path, log_path, read_list, runner_log_path, write_ids,
+    RerunResult, Retry, RunListResult, RunState, id_path, log_path, read_list, runner_log_path,
+    write_ids,
 };
 use super::runner::{
     LogFacts, Qualified, ReportFormat, ReportIds, assemblies_path, assembly_name,
@@ -382,19 +383,7 @@ fn hex(bytes: &[u8]) -> String {
 /// flow-store exclude block names.
 fn excluded(path: &str, run_rels: &[String]) -> bool {
     let under = |root: &str| path == root || path.starts_with(&format!("{root}/"));
-    if run_rels.iter().any(|rel| rel.is_empty() || under(rel)) {
-        return true;
-    }
-    crate::flow::tracking::PATTERNS.iter().any(|pattern| {
-        let pattern = pattern.trim_start_matches('/');
-        if let Some(prefix) = pattern.strip_suffix('*') {
-            path.starts_with(prefix)
-        } else if let Some(dir) = pattern.strip_suffix('/') {
-            under(dir)
-        } else {
-            path == pattern
-        }
-    })
+    run_rels.iter().any(|rel| rel.is_empty() || under(rel)) || crate::flow::tracking::excluded(path)
 }
 
 /// `path` relative to `top`, with `/`; none when it lies outside it.
@@ -616,7 +605,7 @@ impl Runner<'_> {
 
         let mut attempt = self.attempt(entry, &script, &log)?;
         let mut total_s = attempt.duration_s();
-        let mut retried = false;
+        let mut retried = None;
         // A transient pattern judges only a failure that named no failed
         // test, so a test whose own output matches one is never rerun whole.
         // The `retry` key retries any failure once, and its pass is `flaky`.
@@ -629,7 +618,11 @@ impl Runner<'_> {
             keep_log(&log, &self.dir.join(format!("{id}.first.log")))?;
             attempt = self.attempt(entry, &script, &log)?;
             total_s += attempt.duration_s();
-            retried = true;
+            retried = Some(if transient {
+                Retry::Transient
+            } else {
+                Retry::Key
+            });
         }
         if let Some(reason) = attempt.cut() {
             return Ok(CommandResult::not_run(entry, reason));
@@ -1328,11 +1321,9 @@ fn blocks(result: &RunListResult) -> String {
             c.summary.as_str()
         };
         let log = c.log.as_deref().unwrap_or("");
-        let retried = if c.retried {
-            " | retried: transient"
-        } else {
-            ""
-        };
+        let retried = c.retried.map_or_else(String::new, |retry| {
+            format!(" | retried: {}", retry.as_str())
+        });
         match c.outcome {
             Outcome::NotRun if c.reason == Some(NotRunReason::Skip) => {
                 entries.push(format!("skip: {}\n", c.command));
@@ -1365,8 +1356,8 @@ fn blocks(result: &RunListResult) -> String {
                     };
                     block.push_str(&format!("failed_ids: {}{more}\n", shown.join(" ")));
                 }
-                if c.retried {
-                    block.push_str("retried: transient\n");
+                if let Some(retry) = c.retried {
+                    block.push_str(&format!("retried: {}\n", retry.as_str()));
                 }
                 if let Some(rerun) = &c.rerun {
                     let ended = match (&rerun.skipped, rerun.exit) {

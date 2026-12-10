@@ -48,6 +48,22 @@ pub(crate) const PATTERNS: &[&str] = &[
     "/.review-v2-runs/",
 ];
 
+/// Whether the repo-relative, `/`-separated `path` is one of [`PATTERNS`] or
+/// lies under one, as git reads the exclude block.
+pub(crate) fn excluded(path: &str) -> bool {
+    let path = path.trim_end_matches('/');
+    PATTERNS.iter().any(|pattern| {
+        let pattern = pattern.trim_start_matches('/');
+        if let Some(prefix) = pattern.strip_suffix('*') {
+            path.starts_with(prefix)
+        } else if let Some(dir) = pattern.strip_suffix('/') {
+            path == dir || path.starts_with(&format!("{dir}/"))
+        } else {
+            path == pattern
+        }
+    })
+}
+
 /// Whether a clone keeps its flow stores in git.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Mode {

@@ -310,6 +310,7 @@ command = "cargo build"
     let c1 = row(&result(&root), "c1");
     assert_eq!(c1["outcome"], json!("pass"));
     assert_eq!(c1["retried"], json!(true));
+    assert_eq!(c1["retried_by"], json!("transient"));
     assert!(blocks(&root).contains("| retried: transient"));
     assert!(root.join(RUN_DIR).join("c1.first.log").is_file());
 }
@@ -458,6 +459,8 @@ command = "no retry"
     let c1 = row(&result, "c1");
     assert_eq!(c1["outcome"], json!("flaky"));
     assert_eq!(c1["retried"], json!(true));
+    assert_eq!(c1["retried_by"], json!("retry"));
+    assert!(blocks(&root).contains("retried: retry\n"));
     assert!(root.join(RUN_DIR).join("c1.first.log").is_file());
     let c2 = row(&result, "c2");
     assert_eq!(c2["outcome"], json!("fail"));

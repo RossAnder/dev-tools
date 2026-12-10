@@ -60,7 +60,7 @@ The exemption covers those paths and their sidecars only. Any other path under `
 
 ## Reproduce check
 
-Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `fixes`, before the gate (step 7). A milestone where no row fixes a finding skips it and goes straight to the gate. The gate proves the build; this step asks of each fixed finding whether the failure or cleanup it describes can still occur in the working tree, so a passing gate is not the only evidence a finding is gone.
+Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `fixes`, before the gate ([gate.md](gate.md), step 7). A milestone where no row fixes a finding skips it and goes straight to the gate. The gate proves the build; this step asks of each fixed finding whether the failure or cleanup it describes can still occur in the working tree, so a passing gate is not the only evidence a finding is gone.
 
 You never run a build, a test or a gate in this conversation to settle a verdict. The verifiers judge, and where you settle one yourself you read the cited code.
 
@@ -176,13 +176,13 @@ Then relaunch through [run-milestone.md](run-milestone.md), step 3, and come bac
 tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-prefix "reason=reproduce <id> round " --select ref,reason --lines
 ```
 
-The highest `<n>` printed is the rounds spent. A check that still finds a finding reproducing after round 2 mints nothing: go on from [drain.md](drain.md), step 8, without the gate or the commit, leave the milestone uncommitted, and report it in `needs_human` with each finding, its store, its latest citation and the round count. The fix rows stay `done` and their edits stay in place for the user.
+The highest `<n>` printed is the rounds spent. A check that still finds a finding reproducing after round 2 mints nothing: go on from [finish.md](finish.md), step 8, without the gate or the commit, leave the milestone uncommitted, and report it in `needs_human` with each finding, its store, its latest citation and the round count. The fix rows stay `done` and their edits stay in place for the user.
 
 A milestone cannot reach its commit with a finding outstanding: the gate runs only once this check leaves no finding `reproduces` or unsettled, and the one milestone-wide accept check every fix row carries, `review reproduce-status --flow <slug> --milestone <id> <store-flag> --expect gone`, covers every finding the milestone's rows fix in that store and fails the gate if any is not `gone`. One such check runs per store the milestone links.
 
 ## Settle drain
 
-Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `settles`, after the reproduce check and before the gate (step 7). A settle milestone, which `apply-v2-engine` adds before its fix milestone when a selected finding is blocked on evidence, has no gates, so its commit follows this step directly. This is the one point where the user is asked about the proposals, so every proposal of the milestone is judged before any is recorded.
+Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `settles`, after the reproduce check and before the gate ([gate.md](gate.md), step 7). A settle milestone, which `apply-v2-engine` adds before its fix milestone when a selected finding is blocked on evidence, has no gates, so its commit follows this step directly. This is the one point where the user is asked about the proposals, so every proposal of the milestone is judged before any is recorded.
 
 A settle row's `files` is one proposal file, `docs/flows/<slug>/notes/settle/<F>.md`, and its worker writes that file beside its run note. List the rows, their links and their findings:
 
@@ -231,7 +231,7 @@ The milestone commit then holds the proposal files, which are its rows' `files`;
 These rules replace [replan.md](replan.md)'s for a `failed` or `parked` apply row only. Plan rows keep that step's rules, its **Never up a tier** among them.
 
 - **A fix worker cannot reclassify.** A return on an apply row that says the task needs a decision or more evidence is `failed`, whatever status the worker wrote: the review already judged the finding fixable, and a settle task is where evidence is found.
-- **A `parked` return on an apply row is read as `failed`** unless the note's reason is one a handover covers: `restart`, `permissions`, `attended`, `observe`, `credentials` or `external` ([drain.md](drain.md), step 9). Set such a row `failed` with `tomlctl tasks update <n> --slug <slug> --status failed` before the replan.
+- **A `parked` return on an apply row is read as `failed`** unless the note's reason is one a handover covers: `restart`, `permissions`, `attended`, `observe`, `credentials` or `external` ([finish.md](finish.md), step 9). Set such a row `failed` with `tomlctl tasks update <n> --slug <slug> --status failed` before the replan.
 - **A request is not a failure.** A fix worker asks for a file or a spec correction by [requests.md](requests.md), as any worker does. A grant is applied at the drain's Granted requests step, before these rules run, and its `granted scope` or `granted amend` reason never counts toward `apply failure <n>`.
 - **An amend keeps what the fix fixes.** A change item on an apply row is denied when it touches the milestone-wide `review reproduce-status` accept check (**Reproduce check**, above) or moves the outcome away from the finding being gone, which is reclassifying the finding: triage owns that, and the first bullet holds for it.
 - **A missing file widens the row, never the tier.** A `failed` return with a non-empty `needs_files`, the route a fix worker takes when its scope request was denied or went unanswered, is widened by [replan.md](replan.md), "Widening a row from `needs_files`", park rules included, instead of the tier table below: moving the row up a tier leaves its `files` as they were, and it would fail again for the same file. The widening's `needs_files from` reason is no `apply failure <n>` either. A row whose return also fails on something the widening does not cover takes the tier table for that.
@@ -262,7 +262,7 @@ These rules replace [replan.md](replan.md)'s for a `failed` or `parked` apply ro
 
 ## Reconcile
 
-Runs in [drain.md](drain.md), step 10, after the milestone commit is stamped on its rows and before the flow-store commit, when the milestone holds an apply row.
+Runs in [finish.md](finish.md), step 10, after the milestone commit is stamped on its rows and before the flow-store commit, when the milestone holds an apply row.
 
 For each distinct store the milestone's links name, from the listing under **Apply rows**, with its store flag:
 
@@ -275,4 +275,4 @@ It moves each finding scheduled into `<slug>` by its task's state, by the table 
 
 A refusal stops the engine before the flow-store commit, as a failed commit does: make no flow-store commit, leave the milestone commit and its stamps in place, and report the store and the refusal in `needs_human`, so the user fixes the store and the reconcile and the flow-store commit are made by hand or by a later invocation.
 
-**Staging.** The two `plan emit commit-paths` calls of [drain.md](drain.md), step 10, decide what each commit stages: `--for flow` lists every reconciled store with its sidecar, outside the flow's directory too, and `--for work` never does. A milestone is still exactly two commits.
+**Staging.** The two `plan emit commit-paths` calls of [finish.md](finish.md), step 10, decide what each commit stages: `--for flow` lists every reconciled store with its sidecar, outside the flow's directory too, and `--for work` never does. A milestone is still exactly two commits.

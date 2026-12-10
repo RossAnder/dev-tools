@@ -1513,6 +1513,19 @@ pub(crate) fn print_report(report: JsonValue, rows: Rows) -> Result<()> {
     write_emitted(emit(report, Shape::Rows(rows), Style::Pretty, o)?, o)
 }
 
+/// `print_report` for a top-level row array a query has already filtered:
+/// every output option applies but the `--where*` filters, since a second
+/// pass over rows a projection left a filtered field out of would drop them
+/// all.
+pub(crate) fn print_filtered_rows(rows: Vec<JsonValue>) -> Result<()> {
+    let o = OutputOpts {
+        filters: Default::default(),
+        ..opts().clone()
+    };
+    let report = JsonValue::Array(rows);
+    write_emitted(emit(report, Shape::Rows(Rows::Top), Style::Pretty, &o)?, &o)
+}
+
 /// The multi-id read contract: one row prints as the single object, any other
 /// count as a top-level row array.
 pub(crate) fn print_one_or_rows(mut rows: Vec<JsonValue>) -> Result<()> {

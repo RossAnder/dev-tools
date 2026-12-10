@@ -71,6 +71,30 @@ impl Outcome {
     }
 }
 
+/// Why a failing command was run a second time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Retry {
+    /// A transient pattern matched a failure that named no failed test.
+    Transient,
+    /// The entry's `retry` key, whatever the log said.
+    Key,
+}
+
+impl Retry {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Retry::Transient => "transient",
+            Retry::Key => "retry",
+        }
+    }
+
+    fn parse(text: &str) -> Option<Retry> {
+        [Retry::Transient, Retry::Key]
+            .into_iter()
+            .find(|retry| retry.as_str() == text)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum NotRunReason {
     /// An earlier tier ended with a failure.
@@ -750,7 +774,8 @@ pub(crate) struct CommandResult {
     pub(crate) paths: Vec<String>,
     /// The last lines of the log, for a `fail` or a `timeout` only.
     pub(crate) tail: String,
-    pub(crate) retried: bool,
+    /// Why the command was retried, when it was.
+    pub(crate) retried: Option<Retry>,
     pub(crate) rerun: Option<RerunResult>,
     /// The log of the command's last full run, absolute, with `/`.
     pub(crate) log: Option<String>,
@@ -778,7 +803,7 @@ impl CommandResult {
             failed_ids: Vec::new(),
             paths: Vec::new(),
             tail: String::new(),
-            retried: false,
+            retried: None,
             rerun: None,
             log: None,
             tree: None,
@@ -802,7 +827,8 @@ impl CommandResult {
             "failed_ids": self.failed_ids,
             "paths": self.paths,
             "tail": self.tail,
-            "retried": self.retried,
+            "retried": self.retried.is_some(),
+            "retried_by": self.retried.map(Retry::as_str),
             "rerun": rerun,
             "log": self.log,
             "tree": self.tree,
@@ -837,7 +863,17 @@ impl CommandResult {
             failed_ids: texts("failed_ids"),
             paths: texts("paths"),
             tail: text("tail"),
-            retried: row["retried"].as_bool().unwrap_or_default(),
+            // A `result.json` written before `retried_by` was kept reads
+            // its retry as transient, the only kind it then printed.
+            retried: row["retried_by"]
+                .as_str()
+                .and_then(Retry::parse)
+                .or_else(|| {
+                    row["retried"]
+                        .as_bool()
+                        .unwrap_or_default()
+                        .then_some(Retry::Transient)
+                }),
             rerun,
             log: row["log"].as_str().map(str::to_string),
             tree: row["tree"].as_str().map(str::to_string),
@@ -1119,7 +1155,7 @@ mod tests {
                     failed_ids: vec!["a::b".into()],
                     paths: vec!["src/a.rs".into()],
                     tail: "last\n".into(),
-                    retried: true,
+                    retried: Some(Retry::Key),
                     rerun: Some(RerunResult {
                         command: "cargo test a::b".into(),
                         exit: Some(0),

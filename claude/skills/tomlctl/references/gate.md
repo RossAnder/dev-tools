@@ -160,7 +160,7 @@ last `not_run:` line naming every other command not run; a cleanup entry writes 
 list's blocks answer the round's failing commands one for one. `result.json` holds every command
 with its real outcome, `reason`, `exit`, `duration_s` (its last full run), `total_s` (every launch
 of it: the run, a retry, the rerun, a fix and the run after it), `summary`, every `failed_id`,
-`paths`, `tail`, `retried`, `rerun`, `log`, `tree` and `credited_from` (`null` unless **Resume**
+`paths`, `tail`, `retried`, `retried_by` (`transient` for a transient pattern's retry, `retry` for the `retry` key's, `null` when not retried), `rerun`, `log`, `tree` and `credited_from` (`null` unless **Resume**
 credited it), and at its top a `state`: `running`, `done`, or
 `stopped` when a stop ended the run. `tree` is the sha256 of `HEAD` and of every modified or
 untracked file's content as git lists them where the scripts run, taken once the command's outcome

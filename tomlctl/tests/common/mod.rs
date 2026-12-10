@@ -882,6 +882,27 @@ pub fn git_command(dir: &Path) -> std::process::Command {
     cmd
 }
 
+/// One empty commit with `message` in the repository at `root`, as its full
+/// sha: a stamped `commit` must name a real one.
+pub fn empty_commit(root: &Path, message: &str) -> String {
+    let git = |args: &[&str]| {
+        let out = git_command(root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(["-c", "commit.gpgsign=false"])
+            .args(args)
+            .output()
+            .expect("git runs");
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    git(&["commit", "-q", "--allow-empty", "-m", message]);
+    git(&["rev-parse", "HEAD"])
+}
+
 pub fn git_available() -> bool {
     git_command(Path::new("."))
         .arg("--version")

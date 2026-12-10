@@ -218,7 +218,8 @@ vocabulary!(
 
 vocabulary!(
     /// What a gate run ran: the milestone's whole gate list, or a fix round's
-    /// narrow list, which can never pass the gate.
+    /// narrow list, which passes the gate only when the closing-run rule
+    /// (`plan::gate::list::closing_run`) lets it stand.
     GateScope {
         Full => "full",
         Narrow => "narrow",

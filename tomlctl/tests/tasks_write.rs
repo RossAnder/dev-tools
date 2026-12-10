@@ -169,24 +169,7 @@ commit = ""
 /// `N` empty commits in the sandbox's repository, oldest first, as full shas:
 /// a stamped `commit` must name one.
 fn commits<const N: usize>(root: &Path) -> [String; N] {
-    std::array::from_fn(|index| {
-        let git = |args: &[&str]| {
-            let out = common::git_command(root)
-                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-                .args(["-c", "commit.gpgsign=false"])
-                .args(args)
-                .output()
-                .unwrap();
-            assert!(
-                out.status.success(),
-                "git {args:?}: {}",
-                String::from_utf8_lossy(&out.stderr)
-            );
-            String::from_utf8_lossy(&out.stdout).trim().to_string()
-        };
-        git(&["commit", "-q", "--allow-empty", "-m", &format!("c{index}")]);
-        git(&["rev-parse", "HEAD"])
-    })
+    std::array::from_fn(|index| common::empty_commit(root, &format!("c{index}")))
 }
 
 fn sidecar_of(store: &Path) -> Vec<u8> {

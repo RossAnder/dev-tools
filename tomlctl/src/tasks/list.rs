@@ -6,8 +6,6 @@
 //! because it lives on the CLI variant rather than in `QueryArgs`. `--with`
 //! keeps the query's row choice and prints each picked row as `show` does.
 
-use std::io::Write as _;
-
 use anyhow::{Result, anyhow};
 use serde_json::Value as JsonValue;
 
@@ -17,7 +15,7 @@ use crate::cli::{
     LegacyShortcuts, QueryArgs, ReadIntegrityArgs, ShowPart, TasksTarget, read_integrity_opts,
 };
 use crate::io::{read_doc, strict_read_check};
-use crate::output::{self, OutputOpts, Rows, Shape, Style};
+use crate::output::{self, OutputOpts};
 use crate::query::{self, Query};
 
 /// The array the store keeps its rows in, and the reason the whole `items`
@@ -38,7 +36,7 @@ pub(crate) fn dispatch(
     if !with.is_empty() {
         let store = store::load(&path, &integrity)?;
         let rows = shown_rows(&store, &with, &query_args, output::opts())?;
-        return print_shown(rows);
+        return output::print_filtered_rows(rows);
     }
     strict_read_check(&path, integrity.strict_read)?;
     let opts = read_integrity_opts(&integrity);
@@ -92,31 +90,6 @@ fn shown_rows(
             show::show(store, id, with)
         })
         .collect()
-}
-
-/// Prints the shown rows under every output option but the `--where*`
-/// filters, which the query has already applied: a second pass over rows a
-/// part left a filtered field out of would drop them all.
-fn print_shown(rows: Vec<JsonValue>) -> Result<()> {
-    let opts = OutputOpts {
-        filters: Default::default(),
-        ..output::opts().clone()
-    };
-    let emitted = output::emit(
-        JsonValue::Array(rows),
-        Shape::Rows(Rows::Top),
-        Style::Pretty,
-        &opts,
-    )?;
-    output::stdout_stream(|out| Ok(out.write_all(&emitted.stdout)?))?;
-    if !opts.json_errors {
-        emitted
-            .warnings
-            .iter()
-            .chain(&emitted.notice)
-            .for_each(crate::invocation::stderr_line);
-    }
-    Ok(())
 }
 
 #[cfg(test)]

@@ -280,7 +280,7 @@ The envelope's keys, in emission order:
 | `policy` | `checkpoints`, `max_parallel`, `commit_granularity` — the notes and `origin` are not carried |
 | `running_milestone` | the `<id>` of the oldest open run in `plan.toml` whose `step` is `implement:<id>`, `""` with no such run or no `plan.toml` |
 | `tasks` | one object per row in store order: `id`, `ref`, `title`, `effort`, `status`, `checkpoint`, `phase`, `files`, `needs`, `coupling`, `deps_note`, `action`, `detail`, `acceptance`, `agent`, `commit`, then the v2 keys below |
-| task `spec` | the row's spec, absent when the store holds none for its `ref`: `outcome`, `constraints`, `means`, `executor`, `design`, `precedent`, `accept`, `premises`; each accept and premise entry carries `probeable`, `false` when the probe emitter would skip it, and `probe` once recorded |
+| task `spec` | the row's spec, absent when the store holds none for its `ref`: `outcome`, `constraints`, `means`, `executor`, `design`, `precedent`, `accept`, `premises`; each accept and premise entry carries `probeable`, `false` when the probe emitter would skip it, and `probe` once recorded, and an accept entry `expected_s` when it declares one |
 | task `file_notes` | object of path to note for the row's `ref`, `{}` when none |
 | task `closes`, `refs` | the backlog ids of the row's backlog link, `[]` when none |
 | task `finding` | `{store, fixes, settles}` from the row's finding link, absent when none |
@@ -290,7 +290,7 @@ The envelope's keys, in emission order:
 | `checkpoints` | per group: `id`, `rationale`, `members`, `maximal`, `valid_cut`, `commits`, `verification` |
 | `record` | every execution-record entry verbatim plus `task_id`; `checkpoint` entries also carry `checkpoint_ids` |
 | `agents` | every `[[agents]]` row of `agents.toml` verbatim, unknown keys included |
-| `milestones` | one object per `[[milestones]]` row, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after` and `gate_probes` (`gate`, `probe`, `verdict`, `at`); the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
+| `milestones` | one object per `[[milestones]]` row, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
 | `changes` | the `[[changes]]` trail in stored order: `at`, `ref`, `field`, `old`, `new`, `actor`, `reason` |
 | `plan` | the `plan.toml` store as JSON in its own shape, `null` when the flow has no `plan.toml` |
 

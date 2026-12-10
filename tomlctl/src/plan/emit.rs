@@ -19,6 +19,7 @@ use super::gate::list::{
 };
 use super::gate::run_dir::{self, RunEntry};
 use super::schema::{CheckResult, PlanStore, RunState};
+use super::schema_request::Request;
 use super::store;
 use crate::cli::{
     PlanEmitCommitNotesArgs, PlanEmitGateListArgs, PlanEmitLaunchArgs, PlanEmitOp,
@@ -312,7 +313,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
             ));
         };
         refuse_unlisted_holds(&hold, &commands)?;
-        let full = gate_sets(&tasks, &milestone, &root)?;
+        let full = gate_sets(&tasks, &plan.requests, &milestone, &root)?;
         if base {
             let mut held: BTreeSet<String> = full
                 .held
@@ -543,9 +544,15 @@ fn stamp_ids(entries: &mut [JsonValue], ids: &[String]) {
     }
 }
 
-/// Every command the milestone's gate list names, `commands` then `held`.
-pub(super) fn gate_commands(tasks: &Store, milestone: &str, root: &Path) -> Result<Vec<String>> {
-    let sets = gate_sets(tasks, milestone, root)?;
+/// Every command the milestone's gate list names, `commands` then `held`,
+/// under the gates config `requests` grant as the emitted list reads it.
+pub(super) fn gate_commands(
+    tasks: &Store,
+    requests: &[Request],
+    milestone: &str,
+    root: &Path,
+) -> Result<Vec<String>> {
+    let sets = gate_sets(tasks, requests, milestone, root)?;
     Ok(sets
         .commands
         .iter()

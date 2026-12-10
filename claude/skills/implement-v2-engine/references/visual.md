@@ -1,6 +1,6 @@
 # The visual pass
 
-What a milestone that declares capture states runs after its gate passes and before its commit: capturing every state, checking the capture is whole, launching independent inspectors over it, reading their verdicts, and minting fix tasks for what they saw, two fix rounds at most (**The round cap**, below). A milestone with no `ui_states` skips this file and goes from the gate straight to the commit ([drain.md](drain.md), steps 7 and 10).
+What a milestone that declares capture states runs after its gate passes and before its commit: capturing every state, checking the capture is whole, launching independent inspectors over it, reading their verdicts, and minting fix tasks for what they saw, two fix rounds at most (**The round cap**, below). A milestone with no `ui_states` skips this file and goes from the gate straight to the commit ([gate.md](gate.md), step 7, and [finish.md](finish.md), step 10).
 
 `<slug>`, `<id>` and `<scratch>` mean what they mean in [run-milestone.md](run-milestone.md) and [drain.md](drain.md): the flow, the milestone and the session scratchpad. The capture contract (`.claude/ui-capture.toml`, the command's flags, the per-state outputs and `geometry.json`) is the `ui-capture` skill's; the inspector's procedure is the `ui-inspector` agent's.
 
@@ -147,7 +147,7 @@ mkdir -p docs/flows/<slug>/notes/run/visual-<id>-<r>/
 cp <dir>/<state>.png <dir>/<state>.txt <dir>/geometry.json docs/flows/<slug>/notes/run/visual-<id>-<r>/
 ```
 
-Run the `cp` once per state, copying only the files that exist. The copies, with the inspector notes, go in the flow-store commit, which already stages `docs/flows/<slug>/notes/run/` ([drain.md](drain.md), step 10). Every path given to the user names the copy, never `<dir>`.
+Run the `cp` once per state, copying only the files that exist. The copies, with the inspector notes, go in the flow-store commit, which already stages `docs/flows/<slug>/notes/run/` ([finish.md](finish.md), step 10). Every path given to the user names the copy, never `<dir>`.
 
 **Then each state.**
 
@@ -259,7 +259,7 @@ run_by = "gate"
 
 A missing `geometry.json` key is not caught by that check's exit; the next pass's capture check (step 4) catches it again. When no file in the repo can be named, such as a `command` that runs an installed tool, mint nothing: leave the milestone uncommitted and report the capture failure in `needs_human`.
 
-Then relaunch through [run-milestone.md](run-milestone.md), step 3. **A visual fix round is not gated.** When every row is `done` again, skip the gate ([drain.md](drain.md), step 7), as the drain's "When every row is done" (step 6) routes it by the round last minted, and run this pass again from step 1 under the next round: the gate passed before this pass, and the round's narrow list would hold nothing the next capture does not already run, since a visual fix row's only gate-owned check is a capture failure's. The full gate runs once, after the pass is done, by **The closing gate** (below).
+Then relaunch through [run-milestone.md](run-milestone.md), step 3. **A visual fix round is not gated.** When every row is `done` again, skip the gate ([gate.md](gate.md), step 7), as the drain's "When every row is done" (step 6) routes it by the round last minted, and run this pass again from step 1 under the next round: the gate passed before this pass, and the round's narrow list would hold nothing the next capture does not already run, since a visual fix row's only gate-owned check is a capture failure's. The full gate runs once, after the pass is done, by **The closing gate** (below).
 
 **The last pass mints nothing.** The cap is the one **The round cap** (step 2) states, apart from the gate's own fix rounds and the reproduce check's. A defect or a capture failure found on the last pass, pass `r` = 3, mints nothing.
 
@@ -276,7 +276,7 @@ tomlctl items list .claude/flows/<slug>/plan.toml --array gate_round --where mil
 tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-prefix "reason=visual <id> round " --select ref,at --lines
 ```
 
-- **No visual fix row was added after the latest full run**, by the two `at` values: the gate already covers every edit, so go to the commit ([drain.md](drain.md), step 10).
+- **No visual fix row was added after the latest full run**, by the two `at` values: the gate already covers every edit, so go to the commit ([finish.md](finish.md), step 10).
 - **Otherwise** run the full gate list once, by [gate.md](gate.md), as a full run after its last passed round. On a pass, go to the commit. On a fail, the gate's own fix rounds follow, narrow as [gate-fix.md](gate-fix.md) runs them, then its full run; once that passes, this pass runs again from step 1 under the same round, since the gate's fixes can change the look and no visual fix row was minted to raise `<r>`. A recaptured pass that is done reaches this section again and finds no visual fix row after the latest full run.
 
 A last pass the user accepted is not asked again when the closing gate sends the milestone back here: step 2 finds its `[[visual_accept]]` row and comes straight to this section.

@@ -590,7 +590,7 @@ pub(crate) struct PlanRunReportArgs {
         long = "transcripts",
         value_name = "DIR",
         requires = "include",
-        help = "A directory of `agent-*.jsonl` transcripts for `--include audit`; repeatable; absent, the directories the milestone's latest implement: run recorded"
+        help = "A directory of `agent-*.jsonl` transcripts for `--include audit`; repeatable; absent, the directories every unskipped implement: run of the milestone recorded"
     )]
     pub(crate) transcripts: Vec<std::path::PathBuf>,
     #[command(flatten)]

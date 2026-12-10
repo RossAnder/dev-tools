@@ -115,19 +115,12 @@ fn stage(plan_body: &str) -> (tempfile::TempDir, PathBuf) {
 /// A repository at `root` holding one empty commit, returned as its full sha:
 /// a stamped `commit` must name one.
 fn empty_commit(root: &Path) -> String {
-    let git = |args: &[&str]| {
-        let out = common::git_command(root)
-            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-            .args(["-c", "commit.gpgsign=false"])
-            .args(args)
-            .output()
-            .expect("git runs");
-        assert!(out.status.success(), "git {args:?}");
-        String::from_utf8_lossy(&out.stdout).trim().to_string()
-    };
-    git(&["init", "-q", "."]);
-    git(&["commit", "-q", "--allow-empty", "-m", "c"]);
-    git(&["rev-parse", "HEAD"])
+    let init = common::git_command(root)
+        .args(["init", "-q", "."])
+        .status()
+        .expect("git runs");
+    assert!(init.success(), "git init");
+    common::empty_commit(root, "c")
 }
 
 fn write_plan(root: &Path, body: &str) {

@@ -105,7 +105,7 @@ Then end the turn. The worker resumes on the question's status by itself, and th
 This loop and the request procedure ([requests.md](requests.md), whose `plan request add` and `plan request rule` write `[[request]]` records to `plan.toml`) are the only things that write while a run is live. This loop writes only `.claude/inputs.toml`, through `inputs answer` and the release's `inputs handle`, and `plan.toml`, never `tasks.toml`. The lane check's store digest covers `tasks.toml` alone, so the decision is no store change there. `.claude/inputs.toml` and its `.sha256` sidecar are tracked, outside the flow's directories, and modified by both the worker's `inputs add` and your writes:
 
 - **Lane check.** `plan emit lane-check` exempts both, as it does the backlog store, so they never appear under `out_of_lane` ([drain.md](drain.md), step 3), and the pre-flight's clean-tree check exempts them too ([run-milestone.md](run-milestone.md), step 1).
-- **The flow-store commit.** Both land in the second commit, whose paths `plan emit commit-paths --for flow` lists ([drain.md](drain.md), step 10), so the next pre-flight's clean-tree check does not stop on them.
+- **The flow-store commit.** Both land in the second commit, whose paths `plan emit commit-paths --for flow` lists ([finish.md](finish.md), step 10), so the next pre-flight's clean-tree check does not stop on them.
 
 ## At the drain
 
@@ -124,7 +124,7 @@ Settle it before the drain's other handling of parked rows ([drain.md](drain.md)
   ```
 
   The row keeps its `agent`, so its partial edits stay its own, and the relaunched worker reads the answer in its view as a decision binding the task. The decision is the record of the answer, so the row needs no `spec.constraints` entry for it.
-- **Still open** (`new`). Ask it as the parked re-ask does ([drain.md](drain.md), section "Parked rows at the next invocation"), but with the question's own prompt and options, by step 2 above, and record the pick by step 3 before resetting the row. A user who leaves it unanswered leaves the row parked.
+- **Still open** (`new`). Ask it as the parked re-ask does ([finish-reentry.md](finish-reentry.md), section "Parked rows at the next invocation"), but with the question's own prompt and options, by step 2 above, and record the pick by step 3 before resetting the row. A user who leaves it unanswered leaves the row parked.
 - **Released** (`handled` with a `handled_note` opening `released:`). Ask it the same way. `inputs answer` refuses a handled question, so record the pick by step 3's decision binding alone, with `evidence` naming `<qid>` as released and the pick taken at the drain, then reset the row. A user who leaves it unanswered leaves the row parked, and the question stays released.
 
 The same holds at the next invocation's parked re-ask: a parked row with an open or released `plan` question is asked that question, and one with an answered question is reset as above without asking.

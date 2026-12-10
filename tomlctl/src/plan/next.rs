@@ -268,7 +268,7 @@ fn step(
         return Ok(Some(("visual", None)));
     }
 
-    let sets = gate_sets(tasks, milestone, reviews.root)?;
+    let sets = gate_sets(tasks, &plan.requests, milestone, reviews.root)?;
     let gated = !(sets.commands.is_empty() && sets.held.is_empty());
     let latest: Option<&GateRound> = plan
         .gate_rounds

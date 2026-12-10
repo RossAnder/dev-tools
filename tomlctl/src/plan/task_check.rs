@@ -424,6 +424,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
             *count = json!(count.as_u64().unwrap_or(0) + 1);
         }
         let reason = result.reason.map(NotRunReason::as_str);
+        let paths = own_paths(result.outcome, &result.paths, &row.files);
         rows.push(RecordedCheck {
             id: id.clone(),
             kind: check.kind.to_string(),
@@ -433,7 +434,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
             reason: result.reason,
             summary: result.summary.clone(),
             failed_ids: result.failed_ids.clone(),
-            paths: result.paths.clone(),
+            paths: paths.clone(),
             tail: result.tail.clone(),
         });
         let outcome = outcome.as_str();
@@ -446,7 +447,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
                 "outcome": outcome,
                 "summary": result.summary,
                 "failed_ids": shown,
-                "paths": result.paths,
+                "paths": paths,
                 "tail": result.tail,
             });
             if let Some(reason) = reason {
@@ -733,6 +734,20 @@ fn is_noise(result: &CommandResult, files: &[String], config: &GatesConfig, root
         .any(|path| join_rel(&scope, path).is_some_and(|resolved| among(&resolved, files)))
 }
 
+/// The paths a check's result names, less, for a `fixed` check, any outside `files`.
+/// A fix form is filled with the task's own files, but its changed paths are
+/// read from the whole tree, which a sibling worker may be editing meanwhile.
+fn own_paths(outcome: Outcome, paths: &[String], files: &[String]) -> Vec<String> {
+    if outcome != Outcome::Fixed {
+        return paths.to_vec();
+    }
+    paths
+        .iter()
+        .filter(|path| among(&normal_path(path), files))
+        .cloned()
+        .collect()
+}
+
 /// Whether the repo-relative `path` is one of `files` or lies under one of
 /// its directory entries.
 fn among(path: &str, files: &[String]) -> bool {
@@ -842,6 +857,14 @@ mod tests {
             "fmt a.rs && fmt b.rs"
         );
         assert_eq!(fill("clippy --all", &["a.rs"]), "clippy --all");
+    }
+
+    #[test]
+    fn a_fixed_check_names_only_the_task_files_the_fix_changed() {
+        let paths = ["src/own.rs".to_string(), "src/sibling.rs".to_string()];
+        let files = ["src/own.rs".to_string()];
+        assert_eq!(own_paths(Outcome::Fixed, &paths, &files), ["src/own.rs"]);
+        assert_eq!(own_paths(Outcome::Fail, &paths, &files), paths);
     }
 
     #[test]

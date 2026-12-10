@@ -183,6 +183,11 @@ fn accept(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
             facts.push(Span::styled(owner, theme.badge));
             facts.push(Span::raw("  "));
         }
+        if let Some(expected_s) = entry.expected_s {
+            facts.push(label("expected", theme));
+            facts.push(Span::styled(format!("{expected_s}s"), theme.facet));
+            facts.push(Span::raw("  "));
+        }
         facts.push(label("probe", theme));
         facts.extend(verdict(
             entry.probeable,
