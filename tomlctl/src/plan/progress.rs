@@ -258,7 +258,7 @@ fn latest_gate(root: &Path, slug: &str, milestone: &str) -> Option<JsonValue> {
             found.push(((n, k), path));
         }
     }
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
     found.into_iter().find_map(|(_, path)| {
         let header = crate::gate::run_dir::read_header(&path).ok()??;
         (header.milestone == milestone).then(|| {

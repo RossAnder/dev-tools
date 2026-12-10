@@ -421,10 +421,14 @@ fn git_at(at: &Path, args: &[&str]) -> Option<Vec<u8>> {
         .map(|out| out.stdout)
 }
 
+/// Each dirty file's repo-relative path and its content digest, none when
+/// the file is deleted.
+type DirtyFiles = BTreeMap<String, Option<Vec<u8>>>;
+
 /// The work tree's top and the digest of each file git reports modified or
 /// untracked there, keyed by its repo-relative path; none when git cannot
 /// say. A deleted file's digest is none.
-fn dirty_listing(at: &Path) -> Option<(PathBuf, BTreeMap<String, Option<Vec<u8>>>)> {
+fn dirty_listing(at: &Path) -> Option<(PathBuf, DirtyFiles)> {
     let top = git_at(at, &["rev-parse", "--show-toplevel"])?;
     let top = PathBuf::from(String::from_utf8_lossy(&top).trim());
     let listed = git_at(
@@ -1041,7 +1045,7 @@ impl Runner<'_> {
 
     /// The digest of each file git reports modified or untracked, keyed by
     /// its repo-relative path; empty when git cannot say.
-    fn dirty_files(&self) -> BTreeMap<String, Option<Vec<u8>>> {
+    fn dirty_files(&self) -> DirtyFiles {
         dirty_listing(self.at())
             .map(|(_, files)| files)
             .unwrap_or_default()
@@ -1289,10 +1293,7 @@ fn overrun(elapsed_s: u64, expected_s: u64) -> bool {
 }
 
 /// The paths whose state differs between two `dirty_files` listings.
-fn changed(
-    before: &BTreeMap<String, Option<Vec<u8>>>,
-    after: &BTreeMap<String, Option<Vec<u8>>>,
-) -> Vec<String> {
+fn changed(before: &DirtyFiles, after: &DirtyFiles) -> Vec<String> {
     let mut paths: BTreeSet<String> = after
         .iter()
         .filter(|(path, digest)| before.get(*path) != Some(digest))
