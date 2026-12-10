@@ -427,7 +427,7 @@ downstream flow-command templates can feature-gate at boot without parsing
                "gates_config", "gate_runner", "gate_extract", "gate_run_list",
                "gate_base_overlay", "plan_gate_proofs", "plan_task_check",
                "plan_view_latest_holder", "plan_request_declared_configs",
-               "flow_tracking", "commit_paths_stage", "audit_ref", "drift_stale_stamps", "milestone_before", "gate_resume", "gate_progress", "transient_scope", "rerun_budget", "dotnet_proofs", "wrapper_runners", "narrow_owned", "closing_run", "task_expected_s", "plan_progress", "plan_drain", "review_flow_bounds"],
+               "flow_tracking", "commit_paths_stage", "audit_ref", "drift_stale_stamps", "milestone_before", "gate_resume", "gate_progress", "transient_scope", "rerun_budget", "dotnet_proofs", "wrapper_runners", "narrow_owned", "closing_run", "task_expected_s", "plan_progress", "plan_drain", "review_flow_bounds", "report_kept_transcripts"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
@@ -717,3 +717,4 @@ Feature meanings:
 | `plan_progress` | a running milestone publishes its progress in a machine-readable feed |
 | `plan_drain` | a running milestone can be asked to drain without killing tasks mid-edit |
 | `review_flow_bounds` | a review run can be bounded by a flow's range |
+| `report_kept_transcripts` | `plan run report --include audit` reads each implement run's transcript directory from the file its launch kept in the git-ignored run directory, and `plan run start` takes no `--transcript-dir` |

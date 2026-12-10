@@ -805,7 +805,6 @@ pub(super) fn run_start(args: PlanRunStartArgs) -> Result<()> {
         }
         _ => super::lane::run_store_digest(&args.target.slug, &args.step, &tasks, &started),
     };
-    let transcript_dirs = transcript_dirs(&args.step, &args.transcript_dirs)?;
     mutate_plan(&args.target.slug, &args.integrity, |plan| {
         plan.runs.push(Run {
             step: args.step.clone(),
@@ -821,46 +820,12 @@ pub(super) fn run_start(args: PlanRunStartArgs) -> Result<()> {
             tasks: tasks.clone(),
             store_digest: store_digest.clone(),
             digest_at,
-            transcript_dirs: transcript_dirs.clone(),
         });
         Ok(())
     })?;
     refresh_progress(&args.target.slug, &args.step);
     print_ok(json!({"ok": true}))?;
     Ok(())
-}
-
-/// Each `--transcript-dir` made absolute against the working directory, so a
-/// report run from elsewhere finds it, once each in the order given.
-fn transcript_dirs(step: &str, dirs: &[std::path::PathBuf]) -> Result<Vec<String>> {
-    if dirs.is_empty() {
-        return Ok(Vec::new());
-    }
-    if !step.starts_with("implement:") {
-        return Err(refusal(format!(
-            "`--transcript-dir` is taken only on an `implement:<id>` step, not `{step}`"
-        )));
-    }
-    let mut out: Vec<String> = Vec::new();
-    for dir in dirs {
-        if dir.as_os_str().is_empty() {
-            return Err(refusal("`--transcript-dir` is empty"));
-        }
-        let absolute = std::path::absolute(dir).map_err(|err| {
-            refusal(format!(
-                "`--transcript-dir {}` cannot be made absolute: {err}",
-                dir.display()
-            ))
-        })?;
-        let mut text = absolute.to_string_lossy().into_owned();
-        if cfg!(windows) {
-            text = text.replace('\\', "/");
-        }
-        if !out.contains(&text) {
-            out.push(text);
-        }
-    }
-    Ok(out)
 }
 
 fn is_open_run_of(run: &Run, step: &str) -> bool {
@@ -969,7 +934,6 @@ pub(super) fn run_skip(args: PlanRunSkipArgs) -> Result<()> {
             tasks: Vec::new(),
             store_digest: Default::default(),
             digest_at: None,
-            transcript_dirs: Vec::new(),
         });
         Ok(())
     })?;
@@ -1147,33 +1111,5 @@ mod tests {
             assert!(message.contains(named), "{row}: {message}");
         }
         assert_eq!(plan, before);
-    }
-
-    #[test]
-    fn a_transcript_dir_is_taken_only_on_an_implement_step_and_made_absolute() {
-        use std::path::PathBuf;
-        assert!(transcript_dirs("review", &[]).unwrap().is_empty());
-        let err = transcript_dirs("review", &[PathBuf::from("t")]).expect_err("refused");
-        assert!(err.to_string().contains("implement:"), "{err}");
-        assert!(transcript_dirs("implement:A", &[PathBuf::new()]).is_err());
-
-        let dirs = transcript_dirs(
-            "implement:A",
-            &[
-                PathBuf::from("t/a"),
-                PathBuf::from("t/a"),
-                PathBuf::from("t/b"),
-            ],
-        )
-        .unwrap();
-        assert_eq!(dirs.len(), 2, "{dirs:?}");
-        assert!(
-            dirs.iter()
-                .all(|dir| std::path::Path::new(dir).is_absolute())
-        );
-        assert!(
-            dirs[0].ends_with("t/a") && dirs[1].ends_with("t/b"),
-            "{dirs:?}"
-        );
     }
 }

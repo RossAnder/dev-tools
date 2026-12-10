@@ -427,9 +427,6 @@ pub(crate) struct Run {
     /// When `store_digest` was taken, if before `started`; the lane check's
     /// window opens here instead. Omitted from the TOML while `None`.
     pub(crate) digest_at: Option<Datetime>,
-    /// The directories of the run's worker transcripts, which `plan run
-    /// report --include audit` reads when given none. Omitted while empty.
-    pub(crate) transcript_dirs: Vec<String>,
 }
 
 /// Where a `[[run]]` row stands, derived from its fields and never stored.
@@ -1216,7 +1213,6 @@ fn run_from_toml(table: &Table, context: &str) -> Result<Run> {
                     .ok_or_else(|| anyhow!("{context}: `digest_at` is not a datetime: `{raw}`"))?,
             ),
         },
-        transcript_dirs: str_array(table, "transcript_dirs"),
     })
 }
 
@@ -1235,7 +1231,6 @@ fn run_to_toml(run: &Run) -> TomlValue {
         tasks,
         store_digest,
         digest_at,
-        transcript_dirs,
     } = run;
     let mut table = Table::new();
     table.insert("step".to_string(), TomlValue::String(step.clone()));
@@ -1297,12 +1292,6 @@ fn run_to_toml(run: &Run) -> TomlValue {
     }
     if let Some(at) = digest_at {
         table.insert("digest_at".to_string(), TomlValue::Datetime(*at));
-    }
-    if !transcript_dirs.is_empty() {
-        table.insert(
-            "transcript_dirs".to_string(),
-            str_arr_value(transcript_dirs),
-        );
     }
     TomlValue::Table(table)
 }
@@ -2150,7 +2139,6 @@ pub(crate) mod tests {
                         ("specs".to_string(), "fedcba9876543210".to_string()),
                     ]),
                     digest_at: Some(at("2026-11-05T11:59:58Z")),
-                    transcript_dirs: vec!["/tmp/transcripts/a".to_string()],
                 },
                 Run {
                     step: "review".to_string(),
@@ -2166,7 +2154,6 @@ pub(crate) mod tests {
                     tasks: Vec::new(),
                     store_digest: BTreeMap::new(),
                     digest_at: None,
-                    transcript_dirs: Vec::new(),
                 },
             ],
             handovers: vec![Handover {
@@ -2916,10 +2903,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_run_transcript_dirs_round_trip() {
-        let read = from_toml(&to_toml(&fixture())).expect("parses");
-        assert_eq!(read.runs[0].transcript_dirs, ["/tmp/transcripts/a"]);
-        assert!(read.runs[1].transcript_dirs.is_empty());
+    fn a_stored_run_transcript_dirs_key_is_dropped() {
+        let mut raw = to_toml(&fixture());
+        record_mut(&mut raw, "run").insert(
+            "transcript_dirs".to_string(),
+            TomlValue::Array(vec![TomlValue::String("/home/x/t".to_string())]),
+        );
+        let read = from_toml(&raw).expect("parses");
+        assert!(to_toml(&read)["run"][0].get("transcript_dirs").is_none());
     }
 
     #[test]
@@ -3152,7 +3143,6 @@ pub(crate) mod tests {
             "tasks",
             "store_digest",
             "digest_at",
-            "transcript_dirs",
         ] {
             assert!(doc["run"][0].get(key).is_some(), "{key}: {doc}");
             assert!(doc["run"][1].get(key).is_none(), "{key}: {doc}");

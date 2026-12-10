@@ -1957,6 +1957,7 @@ fn capabilities_features_contains_every_plan_feature() {
         "plan_progress",
         "plan_drain",
         "review_flow_bounds",
+        "report_kept_transcripts",
     ];
     for name in expected {
         assert!(

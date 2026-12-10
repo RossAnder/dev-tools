@@ -308,6 +308,7 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_progress",
     "plan_drain",
     "review_flow_bounds",
+    "report_kept_transcripts",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

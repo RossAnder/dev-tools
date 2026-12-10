@@ -279,7 +279,6 @@ id is then never minted again.
 | `tasks` | The task ids the launch dispatched, from `plan run start --tasks`, in the order given with repeats dropped. Absent while empty, so a skip and a row written without the flag carry none. `plan emit reproduce-units --since-launch` reads the latest `implement:<id>` run's list, and treats a run with none as touching every unit. |
 | `store_digest` | A table of the task store's digest by section (`rows`, `specs`, `milestones`, `changes`, `rest`), each a 16-hex SHA-256 prefix, on an `implement:<id>` step: the one `plan emit launch-args` took before the launch, from `plan run start --store-digest`, or one `plan run start` took itself. Absent on any other step and on a run written before the key existed. `plan emit lane-check` compares it. |
 | `digest_at` | When `store_digest` was taken, from `plan run start --digest-at`. `plan emit lane-check` opens its window here, at `started` when absent. Absent on a run whose digest `plan run start` took itself. |
-| `transcript_dirs` | The directories of the run's `agent-*.jsonl` worker transcripts, from `plan run start --transcript-dir`, on an `implement:<id>` step only: each made absolute against the working directory, `/`-separated, once each in the order given. `plan run report --include audit` reads those of every unskipped `implement:<id>` run of the milestone. Absent while empty. |
 
 | `[[handover]]` key | Meaning |
 |---|---|

@@ -92,28 +92,31 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
     let with_handovers = wants(INCLUDE_HANDOVERS);
     let plan_path = store::resolve(slug)?;
     let at = crate::time::now_toml_datetime()?;
+    let runs_dir = root.join(tracking::RUNS_DIR).join(slug);
 
     let (entries, replaced) = store::mutate(&plan_path, &integrity, |plan| {
-        let dirs = if transcripts.is_empty() {
-            recorded_transcripts(plan, &milestone)
+        let (dirs, unaudited) = if transcripts.is_empty() {
+            kept_transcripts(plan, &milestone, &root, &runs_dir)
         } else {
-            transcripts
+            (transcripts, Vec::new())
         };
         let mut computed = Vec::new();
-        if with_audit && !dirs.is_empty() {
-            computed = audit_entries(&tasks, &plan.requests, &milestone, &root, &dirs)?;
-        } else if with_audit {
-            computed.push(ReportEntry {
+        if with_audit {
+            if !dirs.is_empty() {
+                computed = audit_entries(&tasks, &plan.requests, &milestone, &root, &dirs)?;
+            }
+            let mut unaudited = unaudited;
+            if dirs.is_empty() && unaudited.is_empty() {
+                unaudited.push(latest_run_id(plan, &milestone));
+            }
+            computed.extend(unaudited.into_iter().map(|run| ReportEntry {
                 kind: ReportKind::Audit,
                 task: 0,
-                text: format!(
-                    "run {} not audited: no transcript directory was kept",
-                    latest_run_id(plan, &milestone)
-                ),
+                text: format!("run {run} not audited: no transcript directory was kept"),
                 r#ref: String::new(),
                 path: String::new(),
                 needs_person: true,
-            });
+            }));
         }
         if with_handovers {
             computed.extend(handover_entries(plan));
@@ -184,24 +187,51 @@ fn latest_run_id(plan: &PlanStore, milestone: &str) -> String {
     )
 }
 
-/// The transcript directories every unskipped `implement:` run of the
-/// milestone recorded, once each in run order, so a relaunch after a replan
-/// or a gate fix round is audited with the run before it.
-fn recorded_transcripts(plan: &PlanStore, milestone: &str) -> Vec<PathBuf> {
+/// The kept transcript file of the run `run_id` under the flow's run
+/// directory `runs_dir`, which the launch writes with the path on the
+/// Workflow result's `Transcript dir:` line.
+fn kept_file(runs_dir: &Path, run_id: &str) -> PathBuf {
+    runs_dir.join(format!("transcripts-{run_id}.txt"))
+}
+
+/// The transcript directories the launches of every unskipped `implement:`
+/// run of the milestone kept, once each in run order, so a relaunch after a
+/// replan or a gate fix round is audited with the run before it; and each
+/// such run that kept none, by its run id, or its step when it has none. A
+/// kept directory is the first non-empty line of the run's kept file, taken
+/// from `root` when relative, and counts only while it exists. The files sit
+/// in the git-ignored run directory, so no machine-local path reaches the
+/// plan store.
+fn kept_transcripts(
+    plan: &PlanStore,
+    milestone: &str,
+    root: &Path,
+    runs_dir: &Path,
+) -> (Vec<PathBuf>, Vec<String>) {
     let step = format!("{STEP_PREFIX}{milestone}");
-    let mut out: Vec<PathBuf> = Vec::new();
-    for dir in plan
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    let mut unaudited: Vec<String> = Vec::new();
+    for run in plan
         .runs
         .iter()
         .filter(|run| run.step == step && run.state() != RunState::Skipped)
-        .flat_map(|run| &run.transcript_dirs)
     {
-        let dir = PathBuf::from(dir);
-        if !out.contains(&dir) {
-            out.push(dir);
+        let kept = Some(run.run_id.as_str())
+            .filter(|id| !id.is_empty() && !id.contains(['/', '\\']))
+            .and_then(|id| std::fs::read_to_string(kept_file(runs_dir, id)).ok())
+            .and_then(|text| {
+                let line = text.lines().map(str::trim).find(|line| !line.is_empty())?;
+                Some(root.join(line))
+            })
+            .filter(|dir| dir.is_dir());
+        match kept {
+            Some(dir) if !dirs.contains(&dir) => dirs.push(dir),
+            Some(_) => {}
+            None if run.run_id.is_empty() => unaudited.push(run.step.clone()),
+            None => unaudited.push(run.run_id.clone()),
         }
     }
-    out
+    (dirs, unaudited)
 }
 
 /// The computed entries with each row that overrides one put in its place,
@@ -991,12 +1021,12 @@ mod tests {
         );
     }
 
-    fn implement_run(step: &str, skipped: bool, dirs: &[&str]) -> Run {
+    fn implement_run(step: &str, skipped: bool, run_id: &str) -> Run {
         Run {
             step: step.to_string(),
             workflow: String::new(),
             args_hash: String::new(),
-            run_id: String::new(),
+            run_id: run_id.to_string(),
             session: String::new(),
             started: "2026-12-01T10:00:00Z".parse().expect("a datetime"),
             finished: None,
@@ -1010,26 +1040,52 @@ mod tests {
             tasks: Vec::new(),
             store_digest: Default::default(),
             digest_at: None,
-            transcript_dirs: dirs.iter().map(|dir| (*dir).to_string()).collect(),
         }
     }
 
     #[test]
-    fn transcript_dirs_come_from_every_unskipped_implement_run_of_the_milestone() {
+    fn transcript_dirs_come_from_the_kept_files_of_every_unskipped_implement_run() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        let runs = root.join(".implement-v2-runs").join("s");
+        std::fs::create_dir_all(&runs).unwrap();
+        for dir in ["t/old", "t/b", "t/skipped"] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        let keep = |run_id: &str, text: &str| {
+            std::fs::write(kept_file(&runs, run_id), text).unwrap();
+        };
+        keep("wf_1", "t/old\n");
+        keep("wf_2", "\n  t/old  \n");
+        keep("wf_4", "t/b\n");
+        keep("wf_5", "t/skipped\n");
+        keep("wf_6", "t/gone\n");
         let mut plan = PlanStore::default();
-        assert!(recorded_transcripts(&plan, "A").is_empty());
+        assert_eq!(kept_transcripts(&plan, "A", root, &runs), (vec![], vec![]));
         plan.runs = vec![
-            implement_run("implement:A", false, &["/t/old"]),
-            implement_run("implement:A", false, &["/t/a1", "/t/old"]),
-            implement_run("implement:B", false, &["/t/b"]),
-            implement_run("implement:A", true, &["/t/skipped"]),
+            implement_run("implement:A", false, "wf_1"),
+            implement_run("implement:A", false, "wf_2"),
+            implement_run("implement:A", false, "wf_3"),
+            implement_run("implement:B", false, "wf_4"),
+            implement_run("implement:A", true, "wf_5"),
+            implement_run("implement:A", false, "wf_6"),
+            implement_run("implement:A", false, ""),
         ];
         assert_eq!(
-            recorded_transcripts(&plan, "A"),
-            [PathBuf::from("/t/old"), PathBuf::from("/t/a1")]
+            kept_transcripts(&plan, "A", root, &runs),
+            (
+                vec![root.join("t/old")],
+                vec![
+                    "wf_3".to_string(),
+                    "wf_6".to_string(),
+                    "implement:A".to_string()
+                ]
+            )
         );
-        assert_eq!(recorded_transcripts(&plan, "B"), [PathBuf::from("/t/b")]);
-        assert!(recorded_transcripts(&plan, "C").is_empty());
+        assert_eq!(
+            kept_transcripts(&plan, "B", root, &runs),
+            (vec![root.join("t/b")], vec![])
+        );
     }
 
     #[test]

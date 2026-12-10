@@ -414,12 +414,6 @@ pub(crate) struct PlanRunStartArgs {
         help = "The `digest_at` plan emit launch-args printed beside `--store-digest`; the lane check's window opens there"
     )]
     pub(crate) digest_at: Option<String>,
-    #[arg(
-        long = "transcript-dir",
-        value_name = "DIR",
-        help = "A directory of the run's `agent-*.jsonl` worker transcripts, stored on an implement: run for `plan run report --include audit`; repeatable"
-    )]
-    pub(crate) transcript_dirs: Vec<std::path::PathBuf>,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
@@ -590,7 +584,7 @@ pub(crate) struct PlanRunReportArgs {
         long = "transcripts",
         value_name = "DIR",
         requires = "include",
-        help = "A directory of `agent-*.jsonl` transcripts for `--include audit`; repeatable; absent, the directories every unskipped implement: run of the milestone recorded"
+        help = "A directory of `agent-*.jsonl` transcripts for `--include audit`; repeatable; absent, the directory each unskipped implement: run of the milestone kept in `.implement-v2-runs/<slug>/transcripts-<run_id>.txt`"
     )]
     pub(crate) transcripts: Vec<std::path::PathBuf>,
     #[command(flatten)]

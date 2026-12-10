@@ -2041,46 +2041,65 @@ fn report_audit_ref_override_replaces_that_row_and_an_unknown_ref_is_refused() {
 }
 
 #[test]
-fn report_include_audit_reads_the_transcript_dirs_plan_run_start_recorded() {
+fn report_include_audit_reads_each_implement_runs_kept_transcript_file() {
     let (_dir, root) = report_flow();
     let dir = transcripts(&root, &["cargo build"]);
-    cli(&root)
-        .args(["plan", "run", "start", "--slug", TASKS_SLUG])
-        .args([
-            "--step",
-            &format!("implement:{MILESTONE}"),
-            "--run-id",
-            "wf_8",
-        ])
-        .args(["--transcript-dir", &dir])
-        .assert()
-        .success();
+    for run_id in ["wf_8", "wf_9"] {
+        cli(&root)
+            .args(["plan", "run", "start", "--slug", TASKS_SLUG])
+            .args([
+                "--step",
+                &format!("implement:{MILESTONE}"),
+                "--run-id",
+                run_id,
+            ])
+            .assert()
+            .success();
+    }
+    // Only wf_8's launch kept its transcript directory, in the git-ignored
+    // run directory rather than the plan store.
+    let runs = root.join(".implement-v2-runs").join(TASKS_SLUG);
+    fs::create_dir_all(&runs).unwrap();
+    fs::write(runs.join("transcripts-wf_8.txt"), format!("{dir}\n")).unwrap();
     let out = stdout_json(&report_with(&root, &["--include", "audit"], None).success());
     assert_eq!(
         verdicts(&out),
-        [(audit_text("cargo build", "breach"), true)],
+        [
+            (audit_text("cargo build", "breach"), true),
+            (
+                format!("run {RUN_ID} not audited: no transcript directory was kept"),
+                true
+            ),
+            (
+                "run wf_9 not audited: no transcript directory was kept".to_string(),
+                true
+            ),
+        ],
         "{out}"
     );
+    let stored = plan_text(&root);
+    assert!(!stored.contains("transcript_dirs"), "{stored}");
+    assert!(!stored.contains(&dir), "{stored}");
 }
 
 #[test]
-fn plan_run_start_refuses_a_transcript_dir_off_an_implement_step() {
+fn plan_run_start_takes_no_transcript_dir() {
     let (_dir, root) = report_flow();
     let before = plan_text(&root);
-    let assert = cli(&root)
-        .args(["--error-format", "json"])
+    cli(&root)
         .args([
-            "plan", "run", "start", "--slug", TASKS_SLUG, "--step", "review",
+            "plan",
+            "run",
+            "start",
+            "--slug",
+            TASKS_SLUG,
+            "--step",
+            "implement:A",
         ])
         .args(["--transcript-dir", "transcripts"])
         .assert()
-        .failure();
-    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
-    assert_eq!(
-        parse_json_error_envelope(&stderr)["kind"],
-        json!("validation"),
-        "{stderr}"
-    );
+        .failure()
+        .code(2);
     assert_eq!(plan_text(&root), before);
 }
 

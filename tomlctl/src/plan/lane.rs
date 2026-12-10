@@ -756,7 +756,6 @@ mod tests {
             tasks: vec![1],
             store_digest: BTreeMap::new(),
             digest_at: Some(open),
-            transcript_dirs: Vec::new(),
         };
         assert!(trail_writes(&tasks, &run).is_empty());
         let taken = store_digest(&tasks, &[1], &open);
@@ -878,7 +877,6 @@ mod tests {
             tasks: vec![1],
             store_digest: BTreeMap::new(),
             digest_at: None,
-            transcript_dirs: Vec::new(),
         };
         let fields = |run: &Run| -> Vec<String> {
             trail_writes(&tasks, run)
@@ -1025,7 +1023,6 @@ mod tests {
             tasks: vec![1],
             store_digest: BTreeMap::new(),
             digest_at: None,
-            transcript_dirs: Vec::new(),
         }
     }
 
