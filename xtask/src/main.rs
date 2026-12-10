@@ -182,9 +182,14 @@ fn place(built: &Path, bin_dir: &Path, name: &str) -> Result<(), String> {
 
     let in_use = remove_old_copies(bin_dir, name, suffix);
     if in_use > 0 {
+        let copies = if in_use == 1 {
+            format!("an older {name} is")
+        } else {
+            format!("{in_use} older copies of {name} are")
+        };
         println!(
-            "xtask install: {in_use} older {name} still running; it finishes on its old build, \
-             and a later install removes the file. Restart a long-lived {name} to pick up this one."
+            "xtask install: {copies} still running and finish on the old build; a later install \
+             removes the old files. Restart a long-lived {name} to pick up this one."
         );
     }
     Ok(())
