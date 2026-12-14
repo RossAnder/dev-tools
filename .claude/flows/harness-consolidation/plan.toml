@@ -1321,7 +1321,7 @@ action = "Start a new Claude Code session before milestone E: elaborate it there
 when = "After milestone D's commits, before milestone E starts."
 done_when = "Milestone E's elaboration and run happen in a session started after milestone D's commit."
 source_task = 63
-done = false
+done = true
 blocks = [
     68,
     69,
@@ -1341,6 +1341,7 @@ blocks = [
     83,
     84,
 ]
+note = "User confirmed at milestone E's pick (2026-12-14) that E was elaborated and is being run in sessions started after milestone D's commit b4db80d4."
 
 [[handover]]
 id = "H2"
