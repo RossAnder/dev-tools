@@ -68,16 +68,8 @@ seen_count = 1
 dedup_id = "3333333333333333"
 "#;
 
-const TASKS: &str = r#"schema_version = 1
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first", "second", "third"]
-
-[policy]
-checkpoints = "single"
-max_parallel = 2
-commit_granularity = "per-task"
-note = ""
 
 [[items]]
 id = 1
@@ -88,10 +80,8 @@ status = "pending"
 files = ["src/a.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -104,10 +94,8 @@ status = "pending"
 files = ["src/b.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -120,10 +108,8 @@ status = "pending"
 files = ["src/c.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;

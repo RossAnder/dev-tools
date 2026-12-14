@@ -143,7 +143,7 @@ fn store(root: &Path) -> PathBuf {
 /// store as `record` requires.
 fn flow() -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
-    seed_tasks(&root, "schema_version = 1\n");
+    seed_tasks(&root, &common::tasks_store_head(&[]));
     (dir, root)
 }
 
@@ -364,7 +364,7 @@ fn a_second_stop_replaces_the_usage_rather_than_adding_to_it() {
 
 fn ledger_line(slug: &str) -> String {
     user_line(&format!(
-        "ledger: .claude/flows/{slug}/review-v2.toml\nReview them."
+        "ledger: .claude/flows/{slug}/review.toml\nReview them."
     ))
 }
 

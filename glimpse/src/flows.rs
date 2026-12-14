@@ -106,6 +106,15 @@ pub(crate) fn repo_root(cwd: &Path) -> Option<PathBuf> {
     })
 }
 
+/// Writes the layout stamp under `root`, which tomlctl requires before it reads a
+/// repository that already holds flow stores.
+#[cfg(test)]
+pub(crate) fn stamp_layout(root: &Path) {
+    let stamp = root.join(tomlctl::layout::LAYOUT_STAMP);
+    std::fs::create_dir_all(stamp.parent().expect("the stamp has a parent")).expect("claude dir");
+    std::fs::write(stamp, tomlctl::layout::LAYOUT_STAMP_CONTENT).expect("layout stamp");
+}
+
 fn git_toplevel(cwd: &Path) -> Option<PathBuf> {
     Command::new("git")
         .args(["rev-parse", "--show-toplevel"])

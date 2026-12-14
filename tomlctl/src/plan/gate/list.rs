@@ -66,7 +66,7 @@ pub(in crate::plan) fn whitespace_round<'a>(
     let files: BTreeSet<String> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
         .filter(|file| !file.is_empty())
         .collect();
@@ -168,7 +168,7 @@ pub(in crate::plan) fn milestone_config(
     let rows: BTreeSet<u32> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .map(|row| row.id)
         .collect();
     let in_files = tasks
@@ -320,7 +320,7 @@ pub(in crate::plan) fn gate_sets_with(
         .into_iter()
         .flat_map(|spec| spec.external_gates.iter().map(String::as_str))
         .collect();
-    for row in tasks.items.iter().filter(|row| row.checkpoint == milestone) {
+    for row in tasks.items.iter().filter(|row| row.milestone == milestone) {
         if let Some(spec) = spec_of(tasks, row) {
             marked.extend(
                 spec.accept
@@ -357,7 +357,7 @@ pub(in crate::plan) fn gate_sets_with(
     let mut members: Vec<&TaskRow> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .collect();
     members.sort_unstable_by_key(|row| row.id);
     for row in members {
@@ -408,7 +408,7 @@ pub(in crate::plan) fn gate_sets_with(
     let files: Vec<String> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .flat_map(|row| row.files.iter().cloned())
         .collect();
     let generators = crate::generated::load(root)
@@ -475,7 +475,7 @@ pub(in crate::plan) fn add_pending(
     let mut members: Vec<&TaskRow> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .collect();
     members.sort_unstable_by_key(|row| row.id);
     let mut pending: Vec<JsonValue> = Vec::new();
@@ -721,7 +721,7 @@ fn rows_since(tasks: &Store, milestone: &str, full: &GateRound, run: &GateRound)
     let refs: BTreeSet<&str> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .map(|row| row.r#ref.as_str())
         .collect();
     let fixes: BTreeSet<&str> = fix_rows(tasks, milestone, full.round, &full.at)
@@ -945,7 +945,7 @@ fn owned_commands(
             .map(|accept| accept.check.clone());
         owned.extend(check);
     }
-    for row in tasks.items.iter().filter(|row| row.checkpoint == milestone) {
+    for row in tasks.items.iter().filter(|row| row.milestone == milestone) {
         owned.extend(
             task_check::build(tasks, row, full, config, root)
                 .into_iter()
@@ -1342,7 +1342,7 @@ fn fix_rows<'a>(
     let mut rows: Vec<&TaskRow> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone && refs.contains(row.r#ref.as_str()))
+        .filter(|row| row.milestone == milestone && refs.contains(row.r#ref.as_str()))
         .collect();
     rows.sort_unstable_by_key(|row| row.id);
     rows
@@ -1428,14 +1428,11 @@ mod expected_duration_tests {
     #[test]
     fn expected_duration_of_a_gate_accept_check_sizes_its_timeout() {
         let text = r#"
-schema_version = 1
-
-[[checkpoints]]
-id = "A"
-rationale = "first"
+schema_version = 8
 
 [[milestones]]
 id = "A"
+rationale = "first"
 gates = []
 
 [[items]]
@@ -1444,7 +1441,7 @@ ref = "one"
 title = "One"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["src/one.rs"]
 
 [[specs]]
@@ -1502,14 +1499,11 @@ mod closing_run_tests {
         let gates: Vec<String> = gates.iter().map(|gate| format!("{gate:?}")).collect();
         let mut text = format!(
             r#"
-schema_version = 1
-
-[[checkpoints]]
-id = "A"
-rationale = "first"
+schema_version = 8
 
 [[milestones]]
 id = "A"
+rationale = "first"
 gates = [{}]
 
 [[items]]
@@ -1518,7 +1512,7 @@ ref = "one"
 title = "One"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["src/one.rs"]
 
 [[items]]
@@ -1527,7 +1521,7 @@ ref = "fix"
 title = "Fix"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["src/one.rs"]
 
 [[changes]]
@@ -1544,12 +1538,9 @@ reason = "gate A round 1: the suite failed"
         if later {
             text.push_str(
                 r#"
-[[checkpoints]]
-id = "B"
-rationale = "second"
-
 [[milestones]]
 id = "B"
+rationale = "second"
 gates = []
 
 [[items]]
@@ -1558,7 +1549,7 @@ ref = "three"
 title = "Three"
 effort = "S"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["src/three.rs"]
 "#,
             );
@@ -1707,7 +1698,7 @@ ref = "planned"
 title = "Planned"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["src/four.rs"]
 
 [[changes]]

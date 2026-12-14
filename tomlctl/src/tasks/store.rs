@@ -15,7 +15,8 @@ use crate::cli::{
 };
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{
-    mutate_doc, on_missing_for, read_doc, repo_or_cwd_root, strict_read_check, warn_if_created,
+    OnMissing, mutate_doc, on_missing_for, read_doc, repo_or_cwd_root, strict_read_check,
+    warn_if_created,
 };
 
 /// Basename of the per-flow store, and the key `io::seed_doc_for` matches on.
@@ -73,7 +74,15 @@ pub(crate) fn mutate<T>(
     f: impl FnOnce(&mut Store) -> Result<T>,
 ) -> Result<T> {
     let today = crate::time::today_toml_date()?;
-    let on_missing = on_missing_for(path, integrity.no_create)?;
+    // A missing store starts as an empty one at this binary's version, never
+    // from the generic flow-file seed, which `from_toml` would refuse.
+    let on_missing = match on_missing_for(path, integrity.no_create)? {
+        OnMissing::Create(_) => OnMissing::Create(schema::to_toml(&Store {
+            last_updated: Some(today),
+            ..Store::default()
+        })),
+        refuse => refuse,
+    };
     let mut outcome = None;
     let created = mutate_doc(
         path,
@@ -83,7 +92,6 @@ pub(crate) fn mutate<T>(
         |doc| {
             let mut store = schema::from_toml(doc)?;
             outcome = Some(f(&mut store)?);
-            store.prune_minted_refs();
             store.last_updated = Some(today);
             *doc = schema::to_toml(&store);
             Ok(())
@@ -150,34 +158,26 @@ mod tests {
             let path = store_path(root);
             assert!(!path.exists(), "precondition: the store must not exist");
 
-            // The seed only reaches the store because `tasks.toml` is in
-            // `io`'s schema-seeded set; drop it there and this is a bare `{}`.
-            let seed = crate::io::seed_doc_for(&path).expect("the seed builds");
-            assert_eq!(
-                seed.get("schema_version").and_then(TomlValue::as_integer),
-                Some(1),
-                "tasks.toml must seed schema_version = 1, got: {seed:?}"
-            );
-            assert!(
-                seed.get("last_updated")
-                    .is_some_and(|v| v.as_datetime().is_some()),
-                "tasks.toml must seed a `last_updated` date, got: {seed:?}"
-            );
-
-            let plan = mutate(&path, &write_args(), |store| {
-                store.plan_path = "docs/plans/whimsical-hugging-puppy.md".to_string();
-                Ok(store.plan_path.clone())
+            let audited = mutate(&path, &write_args(), |store| {
+                store.audit = true;
+                Ok(store.audit)
             })
             .expect("the missing store is created");
-            assert_eq!(plan, "docs/plans/whimsical-hugging-puppy.md");
+            assert!(audited);
 
             let on_disk = read_toml(&path).expect("the written store parses");
             assert_eq!(
                 on_disk
                     .get("schema_version")
                     .and_then(TomlValue::as_integer),
-                Some(1),
-                "the seeded schema_version must survive the round-trip"
+                Some(schema::SCHEMA_VERSION),
+                "a created store is written at this binary's version"
+            );
+            assert!(
+                on_disk
+                    .get("last_updated")
+                    .is_some_and(|v| v.as_datetime().is_some()),
+                "a created store carries a `last_updated` date, got: {on_disk:?}"
             );
 
             assert!(
@@ -193,13 +193,13 @@ mod tests {
         with_root(|root| {
             let path = store_path(root);
             mutate(&path, &write_args(), |store| {
-                store.last_import_refs = vec!["seed-the-store".to_string()];
+                store.id_high_water = 7;
                 Ok(())
             })
             .expect("the store is written");
 
             let store = load(&path, &read_args(true)).expect("the store loads");
-            assert_eq!(store.last_import_refs, vec!["seed-the-store".to_string()]);
+            assert_eq!(store.id_high_water, 7);
             assert!(
                 store.last_updated.is_some(),
                 "every mutation restamps last_updated"

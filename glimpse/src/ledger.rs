@@ -400,6 +400,7 @@ pub(crate) fn backlog_fixture() -> Ledger {
     std::fs::create_dir_all(&claude).expect("claude dir");
     let backlog = include_str!("../tests/fixtures/backlog.toml");
     std::fs::write(claude.join("backlog.toml"), backlog).expect("backlog");
+    crate::flows::stamp_layout(&root);
     let read = tomlctl::ledger_read(&root, &LedgerRef::Backlog);
     let _ = std::fs::remove_dir_all(&root);
     Ledger::from_value(read.expect("fixture reads"), LedgerRef::Backlog).expect("fixture loads")

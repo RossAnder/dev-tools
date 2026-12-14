@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 use crate::common;
 use common::{cli, parse_json_error_envelope, sandbox};
 
-const STORE: &str = "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\n\
+const STORE: &str = "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\n\
                      family = \"code\"\ndepth = \"quick\"\nstarted = \"2026-10-12T10:00:00Z\"\n\
                      base = \"abc\"\nscope = [\"src/**\"]\nagents = 2\n";
 
 fn seed_store(root: &Path) -> PathBuf {
-    let store = root.join(".claude/review-v2/t.toml");
+    let store = common::scope_review_store_path(root, "t");
     std::fs::create_dir_all(store.parent().unwrap()).unwrap();
     std::fs::write(&store, STORE).unwrap();
     store

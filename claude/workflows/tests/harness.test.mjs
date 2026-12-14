@@ -1,5 +1,5 @@
-// Runs the saved Workflow scripts review-v2.js, plan-v2-review.js,
-// plan-v2-investigate.js, plan-v2-prove.js and implement-v2-milestone.js under
+// Runs the saved Workflow scripts review-pipeline.js, plan-review.js,
+// plan-investigate.js, plan-prove.js and implement-milestone.js under
 // stubbed runtime globals. A script's top-level
 // `return` makes it unimportable as a module, so each is loaded as the body of an
 // AsyncFunction whose parameters are the globals, and its `return` becomes the
@@ -39,11 +39,11 @@ const load = (file) => {
 }
 
 const SCRIPTS = {
-  'review-v2-pipeline': load('review-v2.js'),
-  'plan-v2-review': load('plan-v2-review.js'),
-  'implement-v2-milestone': load('implement-v2-milestone.js'),
-  'plan-v2-investigate': load('plan-v2-investigate.js'),
-  'plan-v2-prove': load('plan-v2-prove.js'),
+  'review-pipeline': load('review-pipeline.js'),
+  'plan-review': load('plan-review.js'),
+  'implement-milestone': load('implement-milestone.js'),
+  'plan-investigate': load('plan-investigate.js'),
+  'plan-prove': load('plan-prove.js'),
 }
 
 const settle = async (run) => {
@@ -133,7 +133,7 @@ const reviewArgs = (extra) => ({
 
 const finding = (id, fields) => ({ id, route: 'verifier', kind: 'defect', severity: 'major', ...fields })
 
-test('review-v2: a wave with a cell, a panel, a minor batch and a checker pool with one reroute counts every launch', async () => {
+test('review-pipeline: a wave with a cell, a panel, a minor batch and a checker pool with one reroute counts every launch', async () => {
   const rt = runtime(reviewResponder(
     {
       C1: {
@@ -148,7 +148,7 @@ test('review-v2: a wave with a cell, a panel, a minor batch and a checker pool w
     },
     { checker: (ids) => ({ verdicts: ids.map((f) => ({ finding: f, verdict: 'unsettled' })) }) },
   ))
-  const out = await rt.run('review-v2-pipeline', reviewArgs())
+  const out = await rt.run('review-pipeline', reviewArgs())
   // cell 1 + panel 3 + minor batch 1 + checker 1 + reroute 1
   assert.equal(out.agents, 7)
   assert.equal(rt.calls.length, out.agents)
@@ -161,10 +161,10 @@ test('review-v2: a wave with a cell, a panel, a minor batch and a checker pool w
   assert.deepEqual(out.cells, [{ id: 'C1', status: 'covered', findings: 4, escalated: 0 }])
 })
 
-test('review-v2: an escalation is capped at 2000 characters', async () => {
+test('review-pipeline: an escalation is capped at 2000 characters', async () => {
   const long = 'x'.repeat(2500)
   const rt = runtime(reviewResponder({ C1: { status: 'covered', findings: [], escalate: [long, 'short', { lens: 'auth' }] } }))
-  const out = await rt.run('review-v2-pipeline', reviewArgs())
+  const out = await rt.run('review-pipeline', reviewArgs())
   assert.equal(out.escalations.length, 3)
   assert.equal(out.escalations[0].text, 'x'.repeat(2000))
   assert.equal(out.escalations[1].text, 'short')
@@ -172,10 +172,10 @@ test('review-v2: an escalation is capped at 2000 characters', async () => {
   assert.ok(out.escalations.every((e) => e.cell === 'C1'))
 })
 
-test('review-v2: batch_defects batches two singles and keeps a same_as row single', async () => {
+test('review-pipeline: batch_defects batches two singles and keeps a same_as row single', async () => {
   const findings = [finding('F1'), finding('F2'), finding('F3', { same_as: true })]
   const batched = runtime(reviewResponder({ C1: { status: 'covered', findings } }))
-  const out = await batched.run('review-v2-pipeline', reviewArgs({ batch_defects: true }))
+  const out = await batched.run('review-pipeline', reviewArgs({ batch_defects: true }))
   assert.equal(out.agents, 3)
   const batch = batched.calls.find((c) => c.opts.label === 'verify C1 defect x2')
   assert.ok(batch, 'one defect batch for the cell')
@@ -184,7 +184,7 @@ test('review-v2: batch_defects batches two singles and keeps a same_as row singl
   assert.equal(out.verified, 3)
 
   const unbatched = runtime(reviewResponder({ C1: { status: 'covered', findings } }))
-  const plain = await unbatched.run('review-v2-pipeline', reviewArgs())
+  const plain = await unbatched.run('review-pipeline', reviewArgs())
   assert.deepEqual(labels(unbatched.calls, 'verify ').sort(), ['verify F1', 'verify F2', 'verify F3'])
   assert.equal(plain.agents, 4)
 })
@@ -210,9 +210,9 @@ const reproduceResponder = (checkerVerdicts) => (prompt, opts) => {
   throw new Error(`no canned return for ${opts.agentType}`)
 }
 
-test('review-v2 reproduce: a checker unit goes to the checker; an unsettled checker finding goes to a verifier', async () => {
+test('review-pipeline reproduce: a checker unit goes to the checker; an unsettled checker finding goes to a verifier', async () => {
   const rt = runtime(reproduceResponder({ F1: 'gone', F2: 'unsettled', F3: 'gone' }))
-  const out = await rt.run('review-v2-pipeline', reproduceArgs([
+  const out = await rt.run('review-pipeline', reproduceArgs([
     { task: 'fix-a', files: ['a.rs'], findings: ['F1', 'F2'], route: 'checker' },
     { task: 'fix-b', files: ['b.rs'], findings: ['F3'], route: 'checker' },
     { task: 'fix-c', files: ['c.rs'], findings: ['F4'] },
@@ -227,9 +227,9 @@ test('review-v2 reproduce: a checker unit goes to the checker; an unsettled chec
   assert.deepEqual(out.errors, [])
 })
 
-test('review-v2 reproduce: an unsettled checker finding goes to a verifier', async () => {
+test('review-pipeline reproduce: an unsettled checker finding goes to a verifier', async () => {
   const rt = runtime(reproduceResponder({ F1: 'unsettled' }))
-  const out = await rt.run('review-v2-pipeline', reproduceArgs([
+  const out = await rt.run('review-pipeline', reproduceArgs([
     { task: 'fix-a', files: ['a.rs'], findings: ['F1'], route: 'checker' },
   ]))
   assert.deepEqual(rt.calls.map((c) => c.opts.agentType), ['review-checker', 'review-verifier'])
@@ -237,9 +237,9 @@ test('review-v2 reproduce: an unsettled checker finding goes to a verifier', asy
   assert.ok(rt.logs.some((l) => l.includes('fix-a: F1 not settled gone by the checker')))
 })
 
-test('review-v2: a dead cell agent fills a no-return row and a thrown one an error row', async () => {
+test('review-pipeline: a dead cell agent fills a no-return row and a thrown one an error row', async () => {
   const rt = runtime(reviewResponder({ C1: null, C2: new Error('boom') }))
-  const out = await rt.run('review-v2-pipeline', reviewArgs({
+  const out = await rt.run('review-pipeline', reviewArgs({
     cells: [{ id: 'C1', agentType: 'review-finder' }, { id: 'C2', agentType: 'review-sweeper' }],
   }))
   assert.deepEqual(out.cells, [
@@ -249,12 +249,12 @@ test('review-v2: a dead cell agent fills a no-return row and a thrown one an err
   assert.ok(out.errors.some((e) => e.startsWith('cell C1: agent returned nothing')))
 
   const repro = runtime(() => null)
-  const unit = await repro.run('review-v2-pipeline', reproduceArgs([{ task: 'fix-a', files: [], findings: ['F1'] }]))
+  const unit = await repro.run('review-pipeline', reproduceArgs([{ task: 'fix-a', files: [], findings: ['F1'] }]))
   assert.equal(unit.units[0].status, 'no-return')
   assert.ok(unit.errors.some((e) => e.includes('F1 unchecked')))
 })
 
-const LEDGER = 'ledger: .claude/flows/demo/review-v2.toml'
+const LEDGER = 'ledger: .claude/flows/demo/review.toml'
 const planArgs = (extra) => ({
   slug: 'demo',
   run: 'U1',
@@ -283,7 +283,7 @@ const planResponder = ({ survey, baselines, settle: settleRet, verifier } = {}) 
   }
 }
 
-test('plan-v2-review: baseline keys match, an unknown key is an error and a none line passes through', async () => {
+test('plan-review: baseline keys match, an unknown key is an error and a none line passes through', async () => {
   const rt = runtime(planResponder({
     survey: {
       digest: 'profile: plan',
@@ -300,7 +300,7 @@ test('plan-v2-review: baseline keys match, an unknown key is an error and a none
       ],
     }),
   }))
-  const out = await rt.run('plan-v2-review', planArgs())
+  const out = await rt.run('plan-review', planArgs())
   const verification = rt.calls.find((c) => c.opts.agentType === 'verification')
   assert.match(verification.prompt, /^- cargo test$/m)
   assert.doesNotMatch(verification.prompt, /no linter/)
@@ -312,7 +312,7 @@ test('plan-v2-review: baseline keys match, an unknown key is an error and a none
   assert.ok(out.errors.some((e) => e.startsWith('baseline build: verification returned no log')))
 })
 
-test('plan-v2-review: the agent total adds the child pipeline\'s agents', async () => {
+test('plan-review: the agent total adds the child pipeline\'s agents', async () => {
   const plan = planResponder({
     survey: { digest: 'profile: plan', verification: [{ key: 'tests', command: 'cargo test' }] },
     baselines: () => ({ baselines: [{ key: 'tests', outcome: 'pass', log: '/logs/tests.log' }] }),
@@ -321,7 +321,7 @@ test('plan-v2-review: the agent total adds the child pipeline\'s agents', async 
   const rt = runtime((prompt, opts) => (opts.label === 'cell C1 review-finder'
     ? { status: 'covered', findings: [finding('F1')] }
     : plan(prompt, opts)))
-  const out = await rt.run('plan-v2-review', planArgs())
+  const out = await rt.run('plan-review', planArgs())
   assert.equal(out.waves.length, 1)
   assert.equal(out.waves[0].agents, 2)
   // surveyor, verification, compose, settle and audit, plus the wave's two
@@ -331,27 +331,27 @@ test('plan-v2-review: the agent total adds the child pipeline\'s agents', async 
   assert.deepEqual(out.errors, [])
 })
 
-test('plan-v2-review: escalations is empty by default and collects a lead escalate, capped', async () => {
+test('plan-review: escalations is empty by default and collects a lead escalate, capped', async () => {
   const quiet = runtime(planResponder())
-  const plain = await quiet.run('plan-v2-review', recheckArgs())
+  const plain = await quiet.run('plan-review', recheckArgs())
   assert.deepEqual(plain.escalations, [])
   assert.equal(Object.keys(plain).at(-1), 'escalations')
 
   const rt = runtime(planResponder({ settle: { next: null, unverified: [], escalate: `  ${'y'.repeat(2500)}  ` } }))
-  const out = await rt.run('plan-v2-review', recheckArgs())
+  const out = await rt.run('plan-review', recheckArgs())
   assert.deepEqual(out.escalations, [{ from: 'lead settle wave 1', text: 'y'.repeat(2000) }])
   assert.deepEqual(out.errors, [])
 })
 
-test('plan-v2-review: a refused launch still carries escalations', async () => {
+test('plan-review: a refused launch still carries escalations', async () => {
   const rt = runtime(() => { throw new Error('no agent should start') })
-  const out = await rt.run('plan-v2-review', planArgs({ slug: 'Bad Slug' }))
+  const out = await rt.run('plan-review', planArgs({ slug: 'Bad Slug' }))
   assert.deepEqual(rt.calls, [])
   assert.deepEqual(out.escalations, [])
   assert.equal(out.errors.at(-1), 'no agent launched')
 })
 
-test('plan-v2-investigate: an escalate is trimmed and capped, a blank one dropped, and escalations sits last', async () => {
+test('plan-investigate: an escalate is trimmed and capped, a blank one dropped, and escalations sits last', async () => {
   const escalates = { a: 'q'.repeat(2500), b: '   ' }
   const rt = runtime((prompt) => {
     const id = lineOf(prompt, 'lens')
@@ -359,14 +359,14 @@ test('plan-v2-investigate: an escalate is trimmed and capped, a blank one droppe
     return id in escalates ? { ...ret, escalate: escalates[id] } : ret
   })
   const lens = (id) => ({ id, question: `what does ${id} need?` })
-  const out = await rt.run('plan-v2-investigate', { slug: 'demo', lenses: [lens('a'), lens('b'), lens('c')] })
+  const out = await rt.run('plan-investigate', { slug: 'demo', lenses: [lens('a'), lens('b'), lens('c')] })
   assert.deepEqual(out.escalations, [{ lens: 'a', text: 'q'.repeat(2000) }])
   assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.deepEqual(out.notes.map((n) => n.status), ['ok', 'ok', 'ok'])
   assert.deepEqual(out.errors, [])
 })
 
-test('plan-v2-prove: an escalate is trimmed and capped, a blank one dropped, and escalations sits last', async () => {
+test('plan-prove: an escalate is trimmed and capped, a blank one dropped, and escalations sits last', async () => {
   const escalates = { A: 'q'.repeat(2500), B: '   ' }
   const rt = runtime((prompt, opts) => {
     const id = opts.label.replace(/^milestone /, '')
@@ -374,16 +374,16 @@ test('plan-v2-prove: an escalate is trimmed and capped, a blank one dropped, and
     return id in escalates ? { ...ret, escalate: escalates[id] } : ret
   })
   const milestones = [{ id: 'A', tasks: [1] }, { id: 'B', tasks: [2] }, { id: 'C', tasks: [3] }]
-  const out = await rt.run('plan-v2-prove', { slug: 'demo', milestones })
+  const out = await rt.run('plan-prove', { slug: 'demo', milestones })
   assert.deepEqual(out.escalations, [{ milestone: 'A', text: 'q'.repeat(2000) }])
   assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.deepEqual(out.reads.map((r) => r.status), ['ok', 'ok', 'ok'])
   assert.deepEqual(out.errors, [])
 })
 
-test('plan-v2-review: reverify skips an id the lead already returned unverified', async () => {
+test('plan-review: reverify skips an id the lead already returned unverified', async () => {
   const rt = runtime(planResponder({ settle: { next: null, unverified: ['F2'], reverify: ['F2', 'F3'] } }))
-  const out = await rt.run('plan-v2-review', recheckArgs())
+  const out = await rt.run('plan-review', recheckArgs())
   const again = rt.calls.filter((c) => c.opts.label.startsWith('reverify'))
   assert.equal(again.length, 1)
   assert.deepEqual(idsOf(again[0].prompt), ['F3'])
@@ -391,9 +391,9 @@ test('plan-v2-review: reverify skips an id the lead already returned unverified'
   assert.deepEqual(out.errors, [])
 })
 
-test('plan-v2-review: a reverify_single id gets its own dispatch while the rest share one batch', async () => {
+test('plan-review: a reverify_single id gets its own dispatch while the rest share one batch', async () => {
   const rt = runtime(planResponder({ settle: { next: null, unverified: [], reverify: ['F1', 'F3', 'F4'], reverify_single: ['F1'] } }))
-  const out = await rt.run('plan-v2-review', recheckArgs())
+  const out = await rt.run('plan-review', recheckArgs())
   const again = rt.calls.filter((c) => c.opts.label.startsWith('reverify'))
   assert.deepEqual(again.map((c) => c.opts.label).sort(), ['reverify F1', 'reverify x2'])
   const single = again.find((c) => c.opts.label === 'reverify F1')
@@ -406,12 +406,12 @@ test('plan-v2-review: a reverify_single id gets its own dispatch while the rest 
   assert.deepEqual(out.errors, [])
 })
 
-test('plan-v2-review: an id the reverify batch omits counts as unverified', async () => {
+test('plan-review: an id the reverify batch omits counts as unverified', async () => {
   const rt = runtime(planResponder({
     settle: { next: null, unverified: [], reverify: ['F3', 'F4'] },
     verifier: (ids, prompt) => (/^batch: /m.test(prompt) ? { verdicts: [confirmed('F3')] } : confirmed(ids[0])),
   }))
-  const out = await rt.run('plan-v2-review', recheckArgs())
+  const out = await rt.run('plan-review', recheckArgs())
   assert.deepEqual(out.unverified, ['F4'])
   assert.ok(out.errors.some((e) => e.startsWith('reverify batch: no verdict returned for F4')))
 })
@@ -440,9 +440,9 @@ const finish = async (rt, id, status = 'done', extra) => {
   await tick()
 }
 
-test('implement-v2-milestone: a short task starts while a long file-disjoint task is in flight', async () => {
+test('implement-milestone: a short task starts while a long file-disjoint task is in flight', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['long.rs']),
     task(2, ['short.rs']),
     task(3, ['next.rs'], { needs: [2] }),
@@ -457,9 +457,9 @@ test('implement-v2-milestone: a short task starts while a long file-disjoint tas
   assert.deepEqual(out.tasks.map((t) => [t.id, t.status]), [[1, 'done'], [2, 'done'], [3, 'done']])
 })
 
-test('implement-v2-milestone: an after task starts once its target is done', async () => {
+test('implement-milestone: an after task starts once its target is done', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'], { after: [1] })]))
+  const done = rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'], { after: [1] })]))
   await tick()
   assert.deepEqual(started(rt), [1])
   await finish(rt, 1)
@@ -470,9 +470,9 @@ test('implement-v2-milestone: an after task starts once its target is done', asy
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done'])
 })
 
-test('implement-v2-milestone: each worker prompt names its own agent', async () => {
+test('implement-milestone: each worker prompt names its own agent', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'], { executor: 'deep' })]))
+  const done = rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'], { executor: 'deep' })]))
   await tick()
   assert.deepEqual(rt.calls.map((c) => lineOf(c.prompt, 'agent')), ['plan-worker-lite', 'plan-worker-deep'])
   await finish(rt, 1)
@@ -480,9 +480,9 @@ test('implement-v2-milestone: each worker prompt names its own agent', async () 
   await done
 })
 
-test('implement-v2-milestone: an after task is blocked when its target fails', async () => {
+test('implement-milestone: an after task is blocked when its target fails', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'], { after: [1] })]))
+  const done = rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'], { after: [1] })]))
   await tick()
   await finish(rt, 1, 'failed')
   const out = await done
@@ -490,10 +490,10 @@ test('implement-v2-milestone: an after task is blocked when its target fails', a
   assert.deepEqual(out.tasks.map((t) => [t.id, t.status]), [[1, 'failed'], [2, 'blocked']])
 })
 
-test('implement-v2-milestone: two tasks sharing a file are never in flight together', async () => {
+test('implement-milestone: two tasks sharing a file are never in flight together', async () => {
   const rt = runtime(null, { deferred: true })
   // One file, spelled with a different case and separator.
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['src/Lib.rs']),
     task(2, ['src\\lib.rs', 'b.rs']),
     task(3, ['c.rs']),
@@ -513,10 +513,10 @@ test('implement-v2-milestone: two tasks sharing a file are never in flight toget
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
 })
 
-test('implement-v2-milestone: a folder task and a task holding a file under it are never in flight together', async () => {
+test('implement-milestone: a folder task and a task holding a file under it are never in flight together', async () => {
   const rt = runtime(null, { deferred: true })
   // The folder is spelled with a trailing slash, a leading ./ and another case.
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['./Packages/']),
     task(2, ['packages/a.ts']),
     task(3, ['packagesX/b.ts']),
@@ -534,9 +534,9 @@ test('implement-v2-milestone: a folder task and a task holding a file under it a
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
 })
 
-test('implement-v2-milestone: a file task holds back a later folder task over it', async () => {
+test('implement-milestone: a file task holds back a later folder task over it', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['packages/a.ts']),
     task(2, ['packages']),
     task(3, ['packagesX']),
@@ -551,12 +551,12 @@ test('implement-v2-milestone: a file task holds back a later folder task over it
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
 })
 
-test('implement-v2-milestone: needs_files reaches the index', async () => {
+test('implement-milestone: needs_files reaches the index', async () => {
   const rt = runtime((prompt, opts) => {
     const id = Number(opts.label.match(/^task (\d+) /)[1])
     return id === 1 ? workerReturn(1, 'failed', { needs_files: ['other.rs'] }) : workerReturn(id)
   })
-  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])]))
+  const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])]))
   assert.equal(out.tasks[0].status, 'failed')
   assert.deepEqual(out.tasks[0].needs_files, ['other.rs'])
   assert.deepEqual(out.tasks[1].needs_files, [])
@@ -565,7 +565,7 @@ test('implement-v2-milestone: needs_files reaches the index', async () => {
   assert.deepEqual(rt.phases, ['Run'])
 })
 
-test('implement-v2-milestone: a malformed needs_files is dropped and reported, the status kept', async () => {
+test('implement-milestone: a malformed needs_files is dropped and reported, the status kept', async () => {
   const cases = [
     [['../outside.rs'], 'failed'],
     [['src/../../etc/passwd'], 'failed'],
@@ -579,7 +579,7 @@ test('implement-v2-milestone: a malformed needs_files is dropped and reported, t
   ]
   for (const [needs, status] of cases) {
     const rt = runtime(() => workerReturn(1, status, { needs_files: needs }))
-    const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])]))
+    const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])]))
     const what = `${status} ${JSON.stringify(needs).slice(0, 40)}`
     assert.equal(out.tasks[0].status, status, what)
     assert.deepEqual(out.tasks[0].needs_files, [], what)
@@ -589,17 +589,17 @@ test('implement-v2-milestone: a malformed needs_files is dropped and reported, t
   }
 })
 
-test('implement-v2-milestone: sixteen nested needs_files pass', async () => {
+test('implement-milestone: sixteen nested needs_files pass', async () => {
   const needs = Array.from({ length: 16 }, (_, i) => `src/m${i}/mod.rs`)
   const rt = runtime(() => workerReturn(1, 'failed', { needs_files: needs }))
-  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])]))
+  const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])]))
   assert.deepEqual(out.tasks[0].needs_files, needs)
   assert.equal(out.tasks[0].error, null)
 })
 
-test('implement-v2-milestone: max_compile_parallel holds back crate tasks but not the rest', async () => {
+test('implement-milestone: max_compile_parallel holds back crate tasks but not the rest', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['src/a.rs']),
     task(2, ['crate/Cargo.toml']),
     task(3, ['claude/skills/x.md']),
@@ -619,10 +619,10 @@ test('implement-v2-milestone: max_compile_parallel holds back crate tasks but no
   assert.deepEqual(out.errors, [])
 })
 
-test('implement-v2-milestone: without max_compile_parallel, every ready file-disjoint task starts at once', async () => {
+test('implement-milestone: without max_compile_parallel, every ready file-disjoint task starts at once', async () => {
   const ids = Array.from({ length: 12 }, (_, i) => i + 1)
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     ...ids.map((id) => task(id, [`src/m${id}.rs`])),
     task(13, ['src/m1.rs']),
   ]))
@@ -635,9 +635,9 @@ test('implement-v2-milestone: without max_compile_parallel, every ready file-dis
   assert.ok(out.tasks.every((t) => t.status === 'done'))
 })
 
-test('implement-v2-milestone: two builds tasks run together beside other tasks, and a third waits for the default cap', async () => {
+test('implement-milestone: two builds tasks run together beside other tasks, and a third waits for the default cap', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['a.md']),
     task(2, ['b.md'], { builds: true }),
     task(3, ['c.md'], { builds: true }),
@@ -658,9 +658,9 @@ test('implement-v2-milestone: two builds tasks run together beside other tasks, 
   assert.deepEqual(out.errors, [])
 })
 
-test('implement-v2-milestone: max_build_parallel caps builds tasks and leaves the rest alone', async () => {
+test('implement-milestone: max_build_parallel caps builds tasks and leaves the rest alone', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['a.md'], { builds: true }),
     task(2, ['b.md'], { builds: true }),
     task(3, ['c.md']),
@@ -676,19 +676,19 @@ test('implement-v2-milestone: max_build_parallel caps builds tasks and leaves th
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
 })
 
-test('implement-v2-milestone: a malformed max_build_parallel refuses the launch', async () => {
+test('implement-milestone: a malformed max_build_parallel refuses the launch', async () => {
   for (const bad of [0, -1, 1.5, '2', null]) {
     const rt = runtime(() => { throw new Error('no agent should start') })
-    const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])], { max_build_parallel: bad }))
+    const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])], { max_build_parallel: bad }))
     assert.deepEqual(rt.calls, [], `max_build_parallel ${JSON.stringify(bad)}`)
     assert.ok(out.errors.some((e) => e.startsWith('max_build_parallel ')), `max_build_parallel ${JSON.stringify(bad)}`)
     assert.equal(out.errors.at(-1), 'no agent launched')
   }
 })
 
-test('implement-v2-milestone: a drain return stops new starts, lets the tasks in flight finish and reports the rest held', async () => {
+test('implement-milestone: a drain return stops new starts, lets the tasks in flight finish and reports the rest held', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['a.md']),
     task(2, ['b.md']),
     task(3, ['a.md']),
@@ -709,16 +709,16 @@ test('implement-v2-milestone: a drain return stops new starts, lets the tasks in
   assert.deepEqual(Object.keys(out), ['slug', 'milestone', 'tasks', 'errors', 'script_version', 'drained', 'escalations'])
 })
 
-test('implement-v2-milestone: drained is absent when no worker returned drain', async () => {
+test('implement-milestone: drained is absent when no worker returned drain', async () => {
   const rt = runtime((prompt, opts) => workerReturn(taskOf({ opts }), 'done', { drain: false }))
-  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])]))
+  const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])]))
   assert.equal('drained' in out, false)
   assert.deepEqual(out.tasks.map((t) => t.status), ['done'])
 })
 
-test('implement-v2-milestone: builds false schedules as no flag does', async () => {
+test('implement-milestone: builds false schedules as no flag does', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['a.rs'], { builds: false }), task(2, ['b.rs']),
   ]))
   await tick()
@@ -728,42 +728,42 @@ test('implement-v2-milestone: builds false schedules as no flag does', async () 
   await done
 })
 
-test('implement-v2-milestone: a non-boolean builds refuses the launch', async () => {
+test('implement-milestone: a non-boolean builds refuses the launch', async () => {
   for (const bad of ['true', 1, null]) {
     const rt = runtime(() => { throw new Error('no agent should start') })
-    const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'], { builds: bad })]))
+    const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'], { builds: bad })]))
     assert.deepEqual(rt.calls, [], `builds ${JSON.stringify(bad)}`)
     assert.ok(out.errors.some((e) => e.startsWith('task 1: builds ')), `builds ${JSON.stringify(bad)}`)
     assert.equal(out.errors.at(-1), 'no agent launched')
   }
 })
 
-test('implement-v2-milestone: escalations is empty by default and sits last', async () => {
+test('implement-milestone: escalations is empty by default and sits last', async () => {
   const rt = runtime((prompt, opts) => workerReturn(taskOf({ opts })))
-  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])]))
+  const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])]))
   assert.deepEqual(out.escalations, [])
   assert.deepEqual(Object.keys(out), ['slug', 'milestone', 'tasks', 'errors', 'script_version', 'escalations'])
 
-  const refused = await runtime(() => null).run('implement-v2-milestone', milestoneArgs([]))
+  const refused = await runtime(() => null).run('implement-milestone', milestoneArgs([]))
   assert.deepEqual(refused.escalations, [])
 })
 
-test('implement-v2-milestone: an escalate string surfaces capped at 2000 characters', async () => {
+test('implement-milestone: an escalate string surfaces capped at 2000 characters', async () => {
   const rt = runtime((prompt, opts) => {
     const id = taskOf({ opts })
     if (id === 1) return workerReturn(1, 'done', { escalate: 'z'.repeat(2500) })
     if (id === 2) return workerReturn(2, 'parked', { escalate: ' short ' })
     return workerReturn(id, 'done', { escalate: '   ' })
   })
-  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs']), task(3, ['c.rs'])]))
+  const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs']), task(3, ['c.rs'])]))
   assert.deepEqual(out.escalations, [{ task: 1, text: 'z'.repeat(2000) }, { task: 2, text: 'short' }])
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'parked', 'done'])
   assert.deepEqual(out.errors, [])
 })
 
-test('implement-v2-milestone: a thrown agent type not found stops new starts and yields one index error', async () => {
+test('implement-milestone: a thrown agent type not found stops new starts and yields one index error', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-v2-milestone', milestoneArgs([
+  const done = rt.run('implement-milestone', milestoneArgs([
     task(1, ['a.rs']),
     task(2, ['b.rs'], { executor: 'deep' }),
     task(3, ['a.rs']),
@@ -786,21 +786,21 @@ test('implement-v2-milestone: a thrown agent type not found stops new starts and
   assert.deepEqual(out.escalations, [])
 })
 
-test('implement-v2-milestone: another thrown error does not stop the pool', async () => {
+test('implement-milestone: another thrown error does not stop the pool', async () => {
   const rt = runtime((prompt, opts) => {
     const id = taskOf({ opts })
     if (id === 1) throw new Error('boom')
     return workerReturn(id)
   })
-  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])]))
+  const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])]))
   assert.deepEqual(out.tasks.map((t) => [t.id, t.status]), [[1, 'error'], [2, 'done']])
   assert.equal(out.errors.length, 1)
 })
 
-test('implement-v2-milestone: a malformed max_compile_parallel refuses the launch', async () => {
+test('implement-milestone: a malformed max_compile_parallel refuses the launch', async () => {
   for (const bad of [0, -1, 1.5, '2', null]) {
     const rt = runtime(() => { throw new Error('no agent should start') })
-    const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])], { max_compile_parallel: bad }))
+    const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])], { max_compile_parallel: bad }))
     assert.deepEqual(rt.calls, [], `max_compile_parallel ${JSON.stringify(bad)}`)
     assert.deepEqual(out.tasks, [])
     assert.ok(out.errors.some((e) => e.startsWith('max_compile_parallel ')), `max_compile_parallel ${JSON.stringify(bad)}`)

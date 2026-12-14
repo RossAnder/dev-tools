@@ -1761,7 +1761,7 @@ mod tests {
             "runs/gate-A-1-1/result.json",
             ".claude/flows/x/tasks.toml",
             ".claude/backlog.toml.sha256",
-            ".implement-v2-runs/build.lock",
+            ".implement-runs/build.lock",
             "docs/flows/x/notes/a.md",
         ] {
             assert!(excluded(path, run), "{path}");

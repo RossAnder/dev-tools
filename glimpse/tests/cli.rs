@@ -347,7 +347,7 @@ fn closed_rows_on_the_tasks_surface_are_a_runtime_error() {
     );
 }
 
-const LIVE_STORE: &str = "schema_version = 1\n\n[[items]]\nid = 1\nref = \"seed-the-store\"\ntitle = \"Seed the store\"\neffort = \"S\"\nstatus = \"pending\"\nfiles = [\"src/a.rs\"]\n";
+const LIVE_STORE: &str = "schema_version = 8\n\n[[items]]\nid = 1\nref = \"seed-the-store\"\ntitle = \"Seed the store\"\neffort = \"S\"\nstatus = \"pending\"\nfiles = [\"src/a.rs\"]\n";
 
 /// The only case that reads a real flow: with no `PATH`, the frame can come only from
 /// glimpse's own in-process snapshot of the store, and the root, one level above the
@@ -355,12 +355,8 @@ const LIVE_STORE: &str = "schema_version = 1\n\n[[items]]\nid = 1\nref = \"seed-
 #[test]
 fn once_renders_a_live_flow_in_process() {
     let sb = Sandbox::new("once-live");
-    let flow = sb.path("cwd/.claude/flows/live-flow-demo");
-    std::fs::create_dir_all(&flow).expect("the sandbox is writable");
+    stage_flow(&sb, "live-flow-demo", LIVE_STORE);
     std::fs::create_dir_all(sb.path("cwd/nested")).expect("the sandbox is writable");
-    std::fs::write(flow.join("tasks.toml"), LIVE_STORE).expect("the sandbox is writable");
-    std::fs::write(flow.join("context.toml"), "status = \"in-progress\"\n")
-        .expect("the sandbox is writable");
     let out = sb.run_without_path(
         "cwd/nested",
         &["--once", "--slug", "live-flow-demo", "--size", "100x30"],
@@ -372,13 +368,19 @@ fn once_renders_a_live_flow_in_process() {
     assert!(text.contains("1 Seed"), "{text}");
 }
 
-/// Writes a flow's `tasks.toml` and `context.toml` under the sandbox's `cwd`.
+/// Writes a flow's `tasks.toml` and `context.toml` under the sandbox's `cwd`, with the
+/// layout stamp tomlctl requires before it reads a repository holding flow stores.
 fn stage_flow(sb: &Sandbox, slug: &str, store: &str) -> PathBuf {
     let flow = sb.path(&format!("cwd/.claude/flows/{slug}"));
     std::fs::create_dir_all(&flow).expect("the sandbox is writable");
     std::fs::write(flow.join("tasks.toml"), store).expect("the sandbox is writable");
     std::fs::write(flow.join("context.toml"), "status = \"in-progress\"\n")
         .expect("the sandbox is writable");
+    std::fs::write(
+        sb.path("cwd").join(tomlctl::layout::LAYOUT_STAMP),
+        tomlctl::layout::LAYOUT_STAMP_CONTENT,
+    )
+    .expect("the sandbox is writable");
     flow
 }
 

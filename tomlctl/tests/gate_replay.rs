@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use crate::common::{git_available, git_bash, git_command, hex_digest, sandbox, stage_tasks_flow};
 
 const SLUG: &str = "gate-replay";
-const RUNS: &str = ".implement-v2-runs/gate-replay";
+const RUNS: &str = ".implement-runs/gate-replay";
 const BOUND: Duration = Duration::from_secs(120);
 
 const FMT: &str = "cargo fmt --all -- --check";
@@ -98,7 +98,11 @@ fn replay() -> Replay {
     let (dir, root) = sandbox();
     let outside_dir = tempfile::tempdir().unwrap();
     let outside = outside_dir.path().canonicalize().unwrap();
-    fs::write(root.join(".gitignore"), ".implement-v2-runs/\n.claude/\n").unwrap();
+    fs::write(
+        root.join(".gitignore"),
+        format!("{}/\n.claude/\n", tomlctl::layout::IMPLEMENT_RUNS_DIR),
+    )
+    .unwrap();
     put(&root, ".claude/gates.toml", &fixture("gates.toml"));
     for rel in [
         "bin/cargo",
@@ -295,7 +299,7 @@ fn rows(milestone: &str) -> Vec<(u32, Vec<String>, usize)> {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|item| item["checkpoint"].as_str() == Some(milestone))
+        .filter(|item| item["milestone"].as_str() == Some(milestone))
         .map(|item| {
             let spec = specs
                 .iter()
@@ -576,7 +580,7 @@ fn check_of(result: &Value, kind: &str, accept: Option<u64>) -> Value {
         .clone()
 }
 
-const TASK_ONE_RESULT: &str = ".implement-v2-runs/gate-replay/checks/task-1/task-result.json";
+const TASK_ONE_RESULT: &str = ".implement-runs/gate-replay/checks/task-1/task-result.json";
 
 #[test]
 fn early_a_format_slip_in_a_new_file_is_fixed_by_the_task_check() {

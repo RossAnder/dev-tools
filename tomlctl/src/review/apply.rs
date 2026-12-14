@@ -854,7 +854,7 @@ mod tests {
     const SLUG: &str = "applying";
 
     const TASKS: &str = r#"
-schema_version = 1
+schema_version = 8
 
 [[specs]]
 ref = "parse-it"
@@ -887,6 +887,8 @@ door = "two-way"
     /// F1 mechanical path fix, F2 user-tier decision, F3 cited brief edit,
     /// F4 cited edit whose `expect` has drifted.
     const REVIEW: &str = r#"
+schema_version = 3
+
 [[findings]]
 id = "F1"
 run = "U1"
@@ -938,7 +940,7 @@ new = '"parse and tokenise"'
         std::fs::create_dir_all(&flow).unwrap();
         std::fs::write(flow.join("tasks.toml"), TASKS).unwrap();
         std::fs::write(flow.join("plan.toml"), PLAN).unwrap();
-        std::fs::write(flow.join("review-v2.toml"), REVIEW).unwrap();
+        std::fs::write(flow.join(crate::layout::REVIEW_STORE_FILE), REVIEW).unwrap();
         let authored = root.join("docs").join("flows").join(SLUG);
         std::fs::create_dir_all(&authored).unwrap();
         std::fs::write(authored.join(BRIEF_FILE), BRIEF).unwrap();

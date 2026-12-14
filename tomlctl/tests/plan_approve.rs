@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use crate::common;
 use common::{assert_sidecar_matches, committed_fixture, git_command, hex_digest, stdout_json};
+use tomlctl::layout::{LENS_SKILL_DIR, REVIEW_STORE_FILE};
 
 const SLUG: &str = "plan-approve";
 
@@ -30,14 +31,8 @@ door = "two-way"
 binds = ["1"]
 "#;
 
-const TASKS: &str = r#"schema_version = 2
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-11-05
-plan_path = "docs/flows/plan-approve/brief.md"
-last_import_refs = []
-
-[[checkpoints]]
-id = "A"
-rationale = "the store"
 
 [[specs]]
 ref = "add-guard"
@@ -47,6 +42,7 @@ executor = "lite"
 
 [[milestones]]
 id = "A"
+rationale = "the store"
 gates = ["cargo test"]
 elaboration = "upfront"
 defer_reason = ""
@@ -57,7 +53,7 @@ ref = "add-guard"
 title = "Add guard"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 "#;
 
@@ -630,25 +626,25 @@ fn review_ran_needs_a_finished_plan_family_run() {
 
     let (message, kind) = flow.refused(&["--review", "ran"]);
     assert_eq!(kind, "validation");
-    assert!(message.contains("review-v2.toml"), "{message}");
+    assert!(message.contains(REVIEW_STORE_FILE), "{message}");
 
     let run = |family: &str, finished: &str| {
         format!(
-            "[[runs]]\nid = \"U1\"\nfamily = \"{family}\"\ndepth = \"standard\"\n\
+            "{REVIEW_VERSION}[[runs]]\nid = \"U1\"\nfamily = \"{family}\"\ndepth = \"standard\"\n\
              finished = \"{finished}\"\n"
         )
     };
-    flow.write("review-v2.toml", run("plan", "").as_bytes());
+    flow.write(REVIEW_STORE_FILE, run("plan", "").as_bytes());
     flow.refused(&["--review", "ran"]);
 
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         run("code", "2026-11-05T12:00:00Z").as_bytes(),
     );
     flow.refused(&["--review", "ran"]);
 
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         run("plan", "2026-11-05T12:00:00Z").as_bytes(),
     );
     let envelope = flow.approve(&["--review", "ran"]);
@@ -657,7 +653,11 @@ fn review_ran_needs_a_finished_plan_family_run() {
     assert_eq!(plan["approval"][0]["review"].as_str(), Some("ran"));
 }
 
-const FINISHED_RUN: &str = "[[runs]]\nid = \"U1\"\nfamily = \"plan\"\ndepth = \"standard\"\n\
+/// The first line of every review store these tests write.
+const REVIEW_VERSION: &str = "schema_version = 3\n\n";
+
+const FINISHED_RUN: &str = "schema_version = 3\n\n\
+                            [[runs]]\nid = \"U1\"\nfamily = \"plan\"\ndepth = \"standard\"\n\
                             finished = \"2026-11-05T12:00:00Z\"\n";
 
 fn accept_edit_finding(check: &str) -> String {
@@ -679,14 +679,14 @@ fn review_ran_is_refused_for_an_open_user_tier_finding() {
          kind = \"defect\"\nstatus = \"open\"\ntier = \"user\"\ntarget = \"decision:D1.why\"\n\
          summary = \"Why is thin.\"\n"
     );
-    flow.write("review-v2.toml", store.as_bytes());
+    flow.write(REVIEW_STORE_FILE, store.as_bytes());
     let (message, kind) = flow.refused(&["--review", "ran"]);
     assert_eq!(kind, "validation");
     assert!(message.contains("F9"), "{message}");
     assert!(message.contains("user-tier"), "{message}");
 
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         store
             .replace("tier = \"user\"", "tier = \"question\"")
             .replace("kind = \"defect\"", "kind = \"advisory\"")
@@ -697,7 +697,7 @@ fn review_ran_is_refused_for_an_open_user_tier_finding() {
     assert!(message.contains("question-tier"), "{message}");
 
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         store
             .replace("tier = \"user\"", "tier = \"cited\"")
             .as_bytes(),
@@ -712,7 +712,7 @@ fn review_ran_is_refused_while_another_plan_run_is_unfinished() {
         "{FINISHED_RUN}\n[[runs]]\nid = \"U2\"\nfamily = \"plan\"\ndepth = \"quick\"\n\
          rechecks = \"U1\"\n"
     );
-    flow.write("review-v2.toml", store.as_bytes());
+    flow.write(REVIEW_STORE_FILE, store.as_bytes());
     let (message, kind) = flow.refused(&["--review", "ran"]);
     assert_eq!(kind, "validation");
     assert!(message.contains("U2"), "{message}");
@@ -723,7 +723,7 @@ fn review_ran_is_refused_while_another_plan_run_is_unfinished() {
 fn review_ran_is_refused_for_an_applied_accept_edit_left_unprobed() {
     let flow = Flow::clean();
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         format!("{FINISHED_RUN}{}", accept_edit_finding("cargo test retry")).as_bytes(),
     );
     let (message, kind) = flow.refused(&["--review", "ran"]);
@@ -732,7 +732,7 @@ fn review_ran_is_refused_for_an_applied_accept_edit_left_unprobed() {
     assert!(message.contains("unprobed"), "{message}");
 
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         format!("{FINISHED_RUN}{}", accept_edit_finding("cargo test other")).as_bytes(),
     );
     flow.approve(&["--review", "ran"]);
@@ -748,7 +748,7 @@ fn ran(flow: &Flow, args: &[&str]) -> Value {
 fn review_ran_is_refused_after_review_apply_rewrites_an_accept_entry() {
     let flow = Flow::clean();
     let catalogue = tempfile::tempdir().expect("tempdir");
-    let lenses = catalogue.path().join("review-v2-lenses");
+    let lenses = catalogue.path().join(LENS_SKILL_DIR);
     fs::create_dir_all(&lenses).expect("lens dir");
     fs::write(
         lenses.join("vocabulary.toml"),
@@ -758,9 +758,9 @@ fn review_ran_is_refused_after_review_apply_rewrites_an_accept_entry() {
     let builtin = lenses.to_string_lossy().replace('\\', "/");
     let started = "started = \"2026-11-05T12:00:00Z\"\n";
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-plan-v2\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-plan\"\n\
              family = \"plan\"\ndepth = \"standard\"\n{started}\
              catalogue = {{ builtin = \"{builtin}\" }}\n\n\
              [[cells]]\nid = \"C1\"\nrun = \"U1\"\nwave = 1\nslice = [\"src/**\"]\n\
@@ -830,10 +830,10 @@ fn review_ran_is_refused_after_review_apply_rewrites_an_accept_entry() {
         "{applied}"
     );
 
-    let store = fs::read_to_string(flow.path("review-v2.toml")).expect("the review store");
+    let store = fs::read_to_string(flow.path(REVIEW_STORE_FILE)).expect("the review store");
     assert!(store.contains(started), "{store}");
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         store
             .replacen(
                 started,
@@ -866,7 +866,7 @@ fn review_ran_ignores_an_applied_accept_edit_to_an_entry_probes_never_runs() {
     );
     flow.commit();
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         format!("{FINISHED_RUN}{}", accept_edit_finding("cargo test retry")).as_bytes(),
     );
     flow.approve(&["--review", "ran"]);
@@ -1118,9 +1118,7 @@ source_task = 1
 done = true
 "#;
 
-const GATE_TASKS: &str = r#"schema_version = 2
-plan_path = "docs/flows/plan-approve/brief.md"
-last_import_refs = []
+const GATE_TASKS: &str = r#"schema_version = 8
 
 [[specs]]
 ref = "one"
@@ -1182,7 +1180,8 @@ status = "pending"
 files = ["a"]
 "#;
 
-const GATE_REVIEW: &str = r#"
+const GATE_REVIEW: &str = r#"schema_version = 3
+
 [[runs]]
 id = "U1"
 family = "plan"
@@ -1271,7 +1270,7 @@ summary = "Not a plan finding."
 #[test]
 fn gate_lists_applied_edits_and_review_findings_as_risks() {
     let flow = Flow::staged(GATE_PLAN, GATE_TASKS, BRIEF.as_bytes());
-    flow.write("review-v2.toml", GATE_REVIEW.as_bytes());
+    flow.write(REVIEW_STORE_FILE, GATE_REVIEW.as_bytes());
 
     let report = flow.gate();
 
@@ -1331,7 +1330,7 @@ verdict = "confirmed"
 fn gate_risks_take_the_latest_severity_a_verdict_reassessed() {
     let flow = Flow::staged(GATE_PLAN, GATE_TASKS, BRIEF.as_bytes());
     flow.write(
-        "review-v2.toml",
+        REVIEW_STORE_FILE,
         format!("{GATE_REVIEW}{GATE_VERDICTS}").as_bytes(),
     );
 
@@ -1507,7 +1506,7 @@ struct Reviewed {
 impl Reviewed {
     fn new() -> Self {
         let catalogue = tempfile::tempdir().expect("tempdir");
-        let lenses = catalogue.path().join("review-v2-lenses");
+        let lenses = catalogue.path().join(LENS_SKILL_DIR);
         fs::create_dir_all(&lenses).expect("lens dir");
         fs::write(
             lenses.join("vocabulary.toml"),
@@ -1530,7 +1529,7 @@ impl Reviewed {
             "--slug",
             SLUG,
             "--command",
-            "review-plan-v2",
+            "review-plan",
             "--family",
             "plan",
             "--depth",
@@ -1592,9 +1591,9 @@ impl Reviewed {
     /// adds `src/c.rs` to the row's files; returns the run and the finding.
     fn confirmed_files_fix(&self) -> (String, String) {
         let run = self.start(&[]);
-        let store = fs::read_to_string(self.flow.path("review-v2.toml")).expect("the store");
+        let store = fs::read_to_string(self.flow.path(REVIEW_STORE_FILE)).expect("the store");
         self.flow.write(
-            "review-v2.toml",
+            REVIEW_STORE_FILE,
             format!(
                 "{store}\n[[cells]]\nid = \"C1\"\nrun = \"{run}\"\nwave = 1\n\
                  slice = [\"src/**\"]\nconcerns = [\"plan-structure\"]\n\
@@ -1659,7 +1658,7 @@ impl Reviewed {
 
     /// The `plan_digest` entry for the edited target on run `run`.
     fn digest_entry(&self, run: &str) -> Option<String> {
-        let store = self.flow.toml(&self.flow.path("review-v2.toml"));
+        let store = self.flow.toml(&self.flow.path(REVIEW_STORE_FILE));
         store["runs"]
             .as_array()
             .expect("the runs")
@@ -1694,7 +1693,7 @@ impl Reviewed {
 fn an_unchanged_plan_approves_after_a_digested_run() {
     let review = Reviewed::new();
     review.reviewed(&[]);
-    let store = review.flow.toml(&review.flow.path("review-v2.toml"));
+    let store = review.flow.toml(&review.flow.path(REVIEW_STORE_FILE));
     let digest = store["runs"][0]["plan_digest"]
         .as_table()
         .expect("a plan-family run records its digest");
@@ -1760,7 +1759,7 @@ fn only_a_delta_scoped_recheck_clears_a_hand_edit() {
 
     let rechecks = format!("rechecks={full}");
     let plain = review.reviewed(&[&rechecks]);
-    let store = review.flow.toml(&review.flow.path("review-v2.toml"));
+    let store = review.flow.toml(&review.flow.path(REVIEW_STORE_FILE));
     let digest = store["runs"][1]["plan_digest"]
         .as_table()
         .expect("a re-check records the digest of what it re-checks");
@@ -1772,7 +1771,7 @@ fn only_a_delta_scoped_recheck_clears_a_hand_edit() {
     review.flow.refused(&["--review", "ran"]);
 
     review.reviewed(&[&rechecks, "recheck_scope=delta"]);
-    let store = review.flow.toml(&review.flow.path("review-v2.toml"));
+    let store = review.flow.toml(&review.flow.path(REVIEW_STORE_FILE));
     let digest = store["runs"][2]["plan_digest"]
         .as_table()
         .expect("a digest");

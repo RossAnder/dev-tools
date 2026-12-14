@@ -46,7 +46,7 @@ impl Repo {
     fn new() -> Self {
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join("review-lenses");
         for (rel, text) in [
             (
                 "lenses/correctness.md",
@@ -71,16 +71,14 @@ impl Repo {
     }
 
     fn store_path(&self) -> PathBuf {
-        self.root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"))
+        common::scope_review_store_path(&self.root, SCOPE)
     }
 
     /// Seeds run U1 and cell C1 over `src/a.rs`, binding `concern` and
     /// carrying `cell_extra` verbatim.
     fn seed(&self, concern: &str, agent: &str, cell_extra: &str) {
         let text = format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\nfamily = \"code\"\n\
              depth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\n\
              scope = [\"src/**\"]\nsignals = []\ncatalogue = {{ builtin = \"{}\" }}\n\n\
              [[cells]]\nid = \"C1\"\nrun = \"U1\"\nslice = [\"src/a.rs\"]\nconcerns = [\"{concern}\"]\n\
@@ -318,17 +316,17 @@ const SLUG: &str = "s";
 
 /// Seeds a plan-family run and cell C1, sliced by task ref, in flow `SLUG`'s
 /// store, and returns the store path.
-fn seed_flow(repo: &Repo, v2: bool) -> PathBuf {
-    let flow = repo.root.join(".claude/flows").join(SLUG);
+fn seed_flow(repo: &Repo, with_plan: bool) -> PathBuf {
+    let flow = common::flow_dir(&repo.root, SLUG);
     fs::create_dir_all(&flow).unwrap();
-    if v2 {
+    if with_plan {
         fs::write(flow.join("plan.toml"), "schema_version = 1\n").unwrap();
     }
-    let path = flow.join("review-v2.toml");
+    let path = common::flow_review_store_path(&repo.root, SLUG);
     fs::write(
         &path,
         format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-plan-v2\"\nfamily = \"plan\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-plan\"\nfamily = \"plan\"\n\
              depth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\n\
              scope = []\nsignals = []\ncatalogue = {{ builtin = \"{}\" }}\n\n\
              [[cells]]\nid = \"C1\"\nrun = \"U1\"\nslice = [\"add-the-verb\"]\nconcerns = [\"correctness\"]\n\
@@ -358,7 +356,7 @@ fn record_rule_outs(repo: &Repo) -> PathBuf {
 }
 
 #[test]
-fn cover_accepts_ruled_out_on_a_v2_flows_record_files() {
+fn cover_accepts_ruled_out_on_a_flows_record_files() {
     let repo = Repo::new();
     let store = seed_flow(&repo, true);
     cover_flow(&repo, &record_rule_outs(&repo)).success();
@@ -367,7 +365,7 @@ fn cover_accepts_ruled_out_on_a_v2_flows_record_files() {
 }
 
 #[test]
-fn cover_refuses_ruled_out_on_record_files_without_a_v2_plan() {
+fn cover_refuses_ruled_out_on_record_files_without_a_plan() {
     let repo = Repo::new();
     let store = seed_flow(&repo, false);
     let before = fs::read(&store).unwrap();

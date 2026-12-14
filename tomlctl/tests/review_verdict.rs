@@ -11,11 +11,11 @@ use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
 
-const STORE: &str = r#"schema_version = 1
+const STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "deep"
 started = "2026-10-12T10:00:00Z"
@@ -153,7 +153,7 @@ impl Repo {
     /// `ripple`, is mechanical.
     fn with_catalogue() -> Self {
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join(tomlctl::layout::LENS_SKILL_DIR);
         fs::create_dir_all(builtin.join("lenses")).unwrap();
         fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
         fs::write(builtin.join("lenses").join("ripple.md"), RIPPLE_LENS).unwrap();
@@ -169,7 +169,7 @@ impl Repo {
 
     fn seeded(store_text: String, catalogue: Option<tempfile::TempDir>) -> Self {
         let (dir, root) = sandbox();
-        let store = root.join(".claude/review-v2/t.toml");
+        let store = common::scope_review_store_path(&root, SCOPE);
         fs::create_dir_all(store.parent().unwrap()).unwrap();
         fs::write(store, store_text).unwrap();
         Self {
@@ -209,7 +209,7 @@ impl Repo {
     }
 
     fn raw(&self) -> String {
-        fs::read_to_string(self.root.join(".claude/review-v2/t.toml")).unwrap()
+        fs::read_to_string(common::scope_review_store_path(&self.root, SCOPE)).unwrap()
     }
 
     fn store(&self) -> toml::Value {
@@ -442,7 +442,7 @@ fn checker_refute_names_only_the_catalogue_failure_when_it_cannot_be_read() {
         "catalogue = { tree_sha = \"0\", builtin = ",
         1,
     );
-    fs::write(repo.root.join(".claude/review-v2/t.toml"), drifted).unwrap();
+    fs::write(common::scope_review_store_path(&repo.root, SCOPE), drifted).unwrap();
     let refused = repo.batch(&[row("F2", "checker", "refuted")]).failure();
     let err = parse_json_error_envelope(&String::from_utf8_lossy(&refused.get_output().stderr));
     let message = err["message"].as_str().unwrap();
@@ -469,7 +469,7 @@ fn checker_refute_is_refused_when_an_unchecked_catalogue_root_is_gone() {
         .as_ref()
         .unwrap()
         .path()
-        .join("review-v2-lenses");
+        .join(tomlctl::layout::LENS_SKILL_DIR);
     fs::remove_dir_all(builtin).unwrap();
     let refused = repo.batch(&[row("F2", "checker", "refuted")]).failure();
     let stderr = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
@@ -529,7 +529,7 @@ fn panel_counts_each_seat_once_by_its_latest_verdict() {
     let mut text = repo.raw();
     text.push_str(&seeded("F4", 1, "refuted"));
     text.push_str(&seeded("F4", 1, "confirmed"));
-    fs::write(repo.root.join(".claude/review-v2/t.toml"), text).unwrap();
+    fs::write(common::scope_review_store_path(&repo.root, SCOPE), text).unwrap();
 
     repo.batched(&[seat2("F4", "confirmed")]);
     assert_eq!(
@@ -543,7 +543,7 @@ fn panel_counts_each_seat_once_by_its_latest_verdict() {
     let mut text = copied.raw();
     text.push_str(&seeded("F4", 1, "refuted"));
     text.push_str(&seeded("F4", 1, "refuted"));
-    fs::write(copied.root.join(".claude/review-v2/t.toml"), text).unwrap();
+    fs::write(common::scope_review_store_path(&copied.root, SCOPE), text).unwrap();
 
     copied.batched(&[seat2("F4", "refuted")]);
     assert_eq!(
@@ -600,7 +600,7 @@ fn panel_latest_seat_vote_overrides_an_earlier_one() {
             "\n[[verdicts]]\nfinding = \"F4\"\nrun = \"U1\"\nby = \"panel\"\nseat = 1\nverdict = \"{verdict}\"\ncitation = \"src/lib.rs:10\"\nrationale = \"copied\"\n"
         ));
     }
-    fs::write(repo.root.join(".claude/review-v2/t.toml"), text).unwrap();
+    fs::write(common::scope_review_store_path(&repo.root, SCOPE), text).unwrap();
     let mut vote = row("F4", "panel", "confirmed");
     vote["seat"] = json!(2);
     repo.batched(&[vote]);

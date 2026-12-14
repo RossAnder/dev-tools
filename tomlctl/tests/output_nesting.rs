@@ -11,16 +11,8 @@ use common::{TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_tasks};
 /// Task 3 depends on tasks 1 and 2; task 2 depends on task 1. Task 2's detail
 /// names a file it does not claim, so `tasks check` raises an info finding
 /// beside the warning-class ones.
-const TASKS: &str = r#"schema_version = 1
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first", "second", "third"]
-
-[policy]
-checkpoints = "single"
-max_parallel = 2
-commit_granularity = "per-task"
-note = ""
 
 [[items]]
 id = 1
@@ -31,10 +23,8 @@ status = "done"
 files = ["src/a.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -47,10 +37,8 @@ status = "pending"
 files = ["src/b.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = "Mirrors the `docs/spec.md` layout."
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -63,10 +51,8 @@ status = "pending"
 files = ["src/c.rs"]
 needs = [1, 2]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;

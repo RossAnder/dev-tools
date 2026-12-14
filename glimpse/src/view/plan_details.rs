@@ -335,7 +335,7 @@ impl<'a> Builder<'a> {
             self.fact("defer reason", &milestone.defer_reason, theme.warning);
         }
         let goal = snapshot
-            .checkpoints
+            .milestone_groups
             .iter()
             .find(|c| c.id == id)
             .map(|c| c.rationale.as_str())
@@ -383,7 +383,7 @@ impl<'a> Builder<'a> {
         let members: Vec<u32> = snapshot
             .tasks
             .iter()
-            .filter(|t| t.checkpoint == id)
+            .filter(|t| t.milestone == id)
             .map(|t| t.id)
             .collect();
         self.tasks("Tasks", &members);
@@ -588,7 +588,7 @@ impl<'a> Builder<'a> {
         };
         self.title(format!("departure in task {}", attempt.task));
         self.fact("run", &attempt.run_id, theme.secondary);
-        self.fact("milestone", &attempt.milestone, theme.checkpoint);
+        self.fact("milestone", &attempt.milestone, theme.milestone);
         self.body("What", &deviation.what);
         self.body("Why", &deviation.why);
         self.body("Means departed from", &deviation.means);
@@ -702,7 +702,7 @@ impl<'a> Builder<'a> {
                 section(&mut self.out, "Milestone", theme);
                 self.out.push(Line::styled(
                     format!("{INDENT}{milestone}"),
-                    theme.checkpoint,
+                    theme.milestone,
                 ));
                 self.link(
                     format!("milestone {milestone}"),
@@ -957,7 +957,7 @@ mod tests {
         let lines = plain(&doc);
         assert_eq!(lines[0], "implement:B");
         for fact in [
-            "workflow implement-v2-milestone",
+            "workflow implement-milestone",
             "run id wf_3",
             "started 2026-09-28T11:00:00Z",
             "finished 2026-09-28T11:58:00Z",

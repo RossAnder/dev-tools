@@ -7,7 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::common;
-use common::{hex_digest, stage_tasks_flow};
+use common::{hex_digest, stage_tasks_flow, stamp_layout};
 
 const SLUG: &str = "plan-check";
 
@@ -34,14 +34,8 @@ check = "cargo test join"
 tasks = [1]
 "#;
 
-const TASKS: &str = r#"schema_version = 2
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-11-05
-plan_path = "docs/flows/plan-check/brief.md"
-last_import_refs = []
-
-[[checkpoints]]
-id = "A"
-rationale = "the store"
 
 [[specs]]
 ref = "add-guard"
@@ -52,6 +46,7 @@ design = ["design/store.md#locking"]
 
 [[milestones]]
 id = "A"
+rationale = "the store"
 gates = ["cargo nextest run --no-fail-fast"]
 elaboration = "upfront"
 defer_reason = ""
@@ -62,7 +57,7 @@ ref = "add-guard"
 title = "Add guard"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 "#;
 
@@ -98,6 +93,7 @@ impl Flow {
             .expect("canonical root")
             .join("repo");
         let store = stage_tasks_flow(&root, SLUG, "docs/flows/plan-check/brief.md", Some(tasks));
+        stamp_layout(&root);
         let flow = store.parent().expect("flow dir").to_path_buf();
         fs::write(flow.join("plan.toml"), plan).expect("plan.toml");
         let authored = root.join("docs").join("flows").join(SLUG);
@@ -211,8 +207,8 @@ fn the_task_store_engine_runs_too() {
 fn a_linked_backlog_item_is_checked_too() {
     let tasks = swap(
         TASKS,
-        "[[checkpoints]]",
-        "[[backlog_links]]\nref = \"add-guard\"\ncloses = [\"B-m1ss1ng1\"]\nrefs = []\n\n[[checkpoints]]",
+        "[[specs]]",
+        "[[backlog_links]]\nref = \"add-guard\"\ncloses = [\"B-m1ss1ng1\"]\nrefs = []\n\n[[specs]]",
     );
     let flow = Flow::with_tasks(&tasks);
     assert_reports_error(&flow, "backlog/unknown-id");
@@ -588,7 +584,7 @@ fn an_all_digit_bind_names_a_task_even_when_a_file_has_that_name() {
 fn a_row_with_no_spec_and_a_spec_with_no_row_are_both_errors() {
     let extra = format!(
         "{TASKS}\n[[items]]\nid = 2\nref = \"second\"\ntitle = \"Second\"\neffort = \"S\"\n\
-         checkpoint = \"A\"\nfiles = [\"src/b.rs\"]\n"
+         milestone = \"A\"\nfiles = [\"src/b.rs\"]\n"
     );
     assert_reports_error(&Flow::with_tasks(&extra), "plan/task-no-spec");
 
@@ -691,8 +687,12 @@ fn a_milestone_with_no_gate_only_warns() {
         .find("[[milestones]]")
         .expect("the fixture has a milestone");
     let end = TASKS.find("[[items]]").expect("the fixture has a row");
-    let undeclared = format!("{}{}", &TASKS[..start], &TASKS[end..]);
-    assert_reports_warning(&Flow::with_tasks(&undeclared), "plan/milestone-no-gate");
+    let bare = format!(
+        "{}[[milestones]]\nid = \"A\"\nrationale = \"the store\"\n\n{}",
+        &TASKS[..start],
+        &TASKS[end..]
+    );
+    assert_reports_warning(&Flow::with_tasks(&bare), "plan/milestone-no-gate");
 }
 
 #[test]
@@ -1035,8 +1035,8 @@ fn a_row_added_after_approval_is_not_absent_a_probe() {
     let unprobed = swap(TASKS, PROBE, "");
     let audited = swap(
         &unprobed,
-        "last_import_refs = []",
-        "last_import_refs = []\naudit = true",
+        "last_updated = 2026-11-05",
+        "last_updated = 2026-11-05\naudit = true",
     );
     assert_clean(&Flow::with_tasks(&format!("{audited}{ADDED}")));
 
@@ -1061,7 +1061,7 @@ ref = "use-guard"
 title = "Use guard"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["./src/a.rs", "src/b.rs"]
 needs = [1]
 "#;
@@ -1178,12 +1178,9 @@ fn a_contract_a_premise_or_an_approval_quiets_a_shared_file_link() {
 
 /// A second milestone `B` holding row 2, with no needs and its own file.
 const LATER: &str = r#"
-[[checkpoints]]
-id = "B"
-rationale = "the caller"
-
 [[milestones]]
 id = "B"
+rationale = "the caller"
 gates = ["cargo nextest run --no-fail-fast"]
 elaboration = "upfront"
 defer_reason = ""
@@ -1199,7 +1196,7 @@ ref = "call-guard"
 title = "Call guard"
 effort = "S"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["src/c.rs"]
 "#;
 
@@ -1237,11 +1234,11 @@ fn milestone_width_skips_a_row_needing_the_milestone_before_its_own() {
 fn milestone_width_names_a_row_whose_needs_sit_two_milestones_back() {
     let third = swap(
         &swap(LATER, "id = \"B\"", "id = \"C\""),
-        "checkpoint = \"B\"",
-        "checkpoint = \"C\"",
+        "milestone = \"B\"",
+        "milestone = \"C\"",
     );
-    let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"between\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\n\
+                  gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\n";
     let flow = Flow::with_tasks(&format!("{TASKS}{middle}{third}needs = [1]\n"));
     let (code, report) = flow.run();
@@ -1278,13 +1275,13 @@ fn milestone_width_is_not_raised_for_a_deferred_milestone() {
 
 /// `TASKS`, then a deferred milestone `B` with no rows, then `LATER` as `C`.
 fn deferred_between(row_needs: &str) -> String {
-    let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"later\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"later\"\n\
+                  gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
                   defer_reason = \"depends on the guard\"\n";
     let third = swap(
         &swap(LATER, "id = \"B\"", "id = \"C\""),
-        "checkpoint = \"B\"",
-        "checkpoint = \"C\"",
+        "milestone = \"B\"",
+        "milestone = \"C\"",
     );
     format!("{TASKS}{middle}{third}{row_needs}")
 }
@@ -1323,13 +1320,13 @@ fn milestone_width_moves_a_deferred_target_to_the_next_milestone() {
         "defer_reason = \"\"",
         "defer_reason = \"depends on the store\"",
     );
-    let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"between\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\n\
+                  gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\n";
     let third = swap(
         &swap(LATER, "id = \"B\"", "id = \"C\""),
-        "checkpoint = \"B\"",
-        "checkpoint = \"C\"",
+        "milestone = \"B\"",
+        "milestone = \"C\"",
     );
     let moved = widths(&Flow::with_tasks(&format!(
         "{deferred_first}{middle}{third}"
@@ -1353,7 +1350,7 @@ fn later_after(after: &str) -> String {
 }
 
 #[test]
-fn an_after_naming_no_checkpoint_is_an_error() {
+fn an_after_naming_no_milestone_is_an_error() {
     let flow = Flow::with_tasks(&format!("{TASKS}{}", later_after("[\"Z\"]")));
     let classes = flow.classes();
     assert!(
@@ -1437,13 +1434,13 @@ fn milestone_order_counts_after_coupling_and_distant_needs() {
         coupled.class_names()
     );
 
-    let middle = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"between\"\n\n[[milestones]]\n\
-                  id = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\n\
+                  gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\nafter = [\"A\"]\n";
     let third = swap(
         &swap(LATER, "id = \"B\"", "id = \"C\""),
-        "checkpoint = \"B\"",
-        "checkpoint = \"C\"",
+        "milestone = \"B\"",
+        "milestone = \"C\"",
     );
     let chained = swap(
         &third,
@@ -1519,11 +1516,11 @@ fn every_defect_is_reported_in_one_run_sorted_by_class() {
 /// `TASKS`, a deferred milestone `D` holding row 3 with no spec yet, then
 /// `LATER` with `row_needs` appended to its row.
 fn half_written_between(row_needs: &str) -> String {
-    let middle = "\n[[checkpoints]]\nid = \"D\"\nrationale = \"later\"\n\n[[milestones]]\n\
-                  id = \"D\"\ngates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
+    let middle = "\n[[milestones]]\nid = \"D\"\nrationale = \"later\"\n\
+                  gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
                   defer_reason = \"depends on the guard\"\n\n[[items]]\nid = 3\n\
                   ref = \"half-written\"\ntitle = \"Half written\"\neffort = \"S\"\n\
-                  checkpoint = \"D\"\nfiles = [\"src/d.rs\"]\n";
+                  milestone = \"D\"\nfiles = [\"src/d.rs\"]\n";
     format!("{TASKS}{middle}{LATER}{row_needs}")
 }
 
@@ -1582,8 +1579,8 @@ fn a_contract_naming_a_removed_task_fails_every_milestone_scope() {
 fn an_incomplete_handover_fails_every_milestone_scope() {
     let tasks = swap(
         &format!("{TASKS}{LATER}"),
-        "status = \"pending\"\ncheckpoint = \"A\"",
-        "status = \"done\"\ncheckpoint = \"A\"",
+        "status = \"pending\"\nmilestone = \"A\"",
+        "status = \"done\"\nmilestone = \"A\"",
     );
     let plan = format!("{PLAN}\n[[handover]]\nid = \"H1\"\nsource_task = 1\ndone = false\n");
     let flow = Flow::seeded(&tasks, &plan, BRIEF.as_bytes());
@@ -1786,7 +1783,7 @@ fn check_ui_a_malformed_capture_config_is_one_warning() {
 }
 
 #[test]
-fn a_milestone_scope_naming_no_checkpoint_is_refused() {
+fn a_milestone_scope_naming_no_milestone_is_refused() {
     let flow = Flow::with_tasks(TASKS);
     Command::cargo_bin("tomlctl")
         .expect("the binary builds")
@@ -1795,7 +1792,7 @@ fn a_milestone_scope_naming_no_checkpoint_is_refused() {
         .write_stdin("")
         .assert()
         .failure()
-        .stderr(predicates::str::contains("names no checkpoint"));
+        .stderr(predicates::str::contains("names no milestone"));
 }
 
 const CASE_COLLISION: &str = "plan/file-case-collision";
@@ -1860,7 +1857,7 @@ ref = "add-caller"
 title = "Add caller"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/foo.tsx"]
 "#
     );
@@ -1980,8 +1977,8 @@ fn with_external_accept(tasks: &str) -> String {
     )
 }
 
-/// A second row, in milestone `checkpoint`, needing the first and sharing no file.
-fn needing_row(checkpoint: &str) -> String {
+/// A second row, in milestone `milestone`, needing the first and sharing no file.
+fn needing_row(milestone: &str) -> String {
     format!(
         r#"
 [[specs]]
@@ -1995,15 +1992,15 @@ ref = "read-deploy"
 title = "Read deploy"
 effort = "S"
 status = "pending"
-checkpoint = "{checkpoint}"
+milestone = "{milestone}"
 files = ["src/c.rs"]
 needs = [1]
 "#
     )
 }
 
-const MILESTONE_B: &str = "\n[[checkpoints]]\nid = \"B\"\nrationale = \"the reader\"\n\n\
-                           [[milestones]]\nid = \"B\"\ngates = [\"cargo nextest run --no-fail-fast\"]\n\
+const MILESTONE_B: &str = "\n[[milestones]]\nid = \"B\"\nrationale = \"the reader\"\n\
+                           gates = [\"cargo nextest run --no-fail-fast\"]\n\
                            elaboration = \"upfront\"\ndefer_reason = \"\"\n";
 
 #[test]

@@ -209,7 +209,7 @@ pub(super) struct PlanTask {
     id: i64,
     r#ref: String,
     effort: String,
-    checkpoint: String,
+    milestone: String,
     needs: Vec<i64>,
 }
 
@@ -245,7 +245,7 @@ fn load_tasks(path: &Path) -> Result<Vec<PlanTask>> {
                     .unwrap_or(i64::MAX),
                 r#ref,
                 effort: text("effort"),
-                checkpoint: text("checkpoint"),
+                milestone: text("milestone"),
                 needs: t
                     .get("needs")
                     .and_then(TomlValue::as_array)
@@ -256,9 +256,9 @@ fn load_tasks(path: &Path) -> Result<Vec<PlanTask>> {
         .collect())
 }
 
-/// Task refs in dry-run order: L, then M, then checkpoint-maximal tasks,
-/// then by id. A task is checkpoint-maximal when no other member of its
-/// checkpoint group depends on it, directly or transitively.
+/// Task refs in dry-run order: L, then M, then milestone-maximal tasks,
+/// then by id. A task is milestone-maximal when no other member of its
+/// milestone depends on it, directly or transitively.
 fn order_tasks(tasks: &[PlanTask]) -> Vec<String> {
     let needs: BTreeMap<i64, &[i64]> = tasks.iter().map(|t| (t.id, t.needs.as_slice())).collect();
     let reaches = |from: i64, to: i64| {
@@ -277,10 +277,10 @@ fn order_tasks(tasks: &[PlanTask]) -> Vec<String> {
         false
     };
     let maximal = |task: &PlanTask| {
-        !task.checkpoint.is_empty()
-            && !tasks.iter().any(|o| {
-                o.id != task.id && o.checkpoint == task.checkpoint && reaches(o.id, task.id)
-            })
+        !task.milestone.is_empty()
+            && !tasks
+                .iter()
+                .any(|o| o.id != task.id && o.milestone == task.milestone && reaches(o.id, task.id))
     };
     let mut keyed: Vec<(u8, bool, i64, &str)> = tasks
         .iter()

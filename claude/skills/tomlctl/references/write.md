@@ -167,7 +167,7 @@ Each store below has a verb group that validates its writes, so the generic writ
 | `.claude/inputs.toml` | `inputs` |
 | `.claude/flows/<slug>/tasks.toml` | `tasks` |
 | `.claude/flows/<slug>/plan.toml` | `plan` |
-| `.claude/flows/<slug>/review-v2.toml`, `.claude/review-v2/<scope>.toml` | `review` |
+| `.claude/flows/<slug>/review.toml`, `.claude/review/<scope>.toml` | `review` |
 
 `set` and `set-json` aimed at one fail with `kind=validation` before any lock or dry-run. The message names the owning verb and the replacement, then `pass --raw-store to write it generically`.
 

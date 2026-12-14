@@ -423,7 +423,7 @@ mod tests {
     #[test]
     fn a_settle_refute_decides_a_regression_row() {
         let doc: TomlValue = toml::from_str(
-            "schema_version = 2\n\n[[findings]]\nid = \"F1\"\nrun = \"U1\"\ncell = \"C1\"\n\
+            "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nrun = \"U1\"\ncell = \"C1\"\n\
              family = \"code\"\nkind = \"defect\"\nlens = \"correctness\"\nfile = \"src/a.rs\"\n\
              summary = \"s\"\nseverity = \"minor\"\nstatus = \"scheduled\"\nsame_as = \"F0\"\n\
              outcome = \"regression\"\nblocked_on = \"evidence\"\nblocked_missing = \"a trace\"\n\

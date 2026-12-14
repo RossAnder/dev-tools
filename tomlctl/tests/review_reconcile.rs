@@ -1,4 +1,4 @@
-//! `review reconcile` against a sandbox seeded by hand: a v2 flow whose task
+//! `review reconcile` against a sandbox seeded by hand: a flow whose task
 //! store carries `[[finding_links]]`, and a flow-less review store whose
 //! findings are `scheduled` into that flow.
 
@@ -12,13 +12,13 @@ use serde_json::Value as JsonValue;
 use toml::Value;
 
 const SCOPE: &str = "t";
-const REVIEW_STORE: &str = ".claude/review-v2/t.toml";
+const REVIEW_STORE: &str = ".claude/review/t.toml";
 
-const HEADER: &str = r#"schema_version = 2
+const HEADER: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-01T10:00:00Z"
@@ -99,7 +99,7 @@ fn quoted(ids: &[&str]) -> String {
 
 fn tasks_store(tasks: &[Task<'_>], links: &[Link<'_>]) -> String {
     let mut out = String::from(
-        "schema_version = 2\nlast_updated = 2026-09-07\n\n[policy]\ncheckpoints = \"milestones\"\nmax_parallel = 6\ncommit_granularity = \"per-task\"\nnote = \"\"\n\n[[checkpoints]]\nid = \"A\"\nrationale = \"the fixes\"\n",
+        "schema_version = 8\nlast_updated = 2026-09-07\n\n[[milestones]]\nid = \"A\"\nrationale = \"the fixes\"\n",
     );
     for (at, t) in tasks.iter().enumerate() {
         out.push_str(&format!(
@@ -110,7 +110,7 @@ ref = "{r}"
 title = "{r}"
 effort = "S"
 status = "{status}"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 needs = []
 coupling = []

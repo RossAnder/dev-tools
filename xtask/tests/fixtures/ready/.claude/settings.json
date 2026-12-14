@@ -1,0 +1,6 @@
+{
+  "plansDirectory": "docs/plans",
+  "permissions": {
+    "allow": ["Bash(git status)"]
+  }
+}

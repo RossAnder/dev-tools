@@ -36,7 +36,7 @@ fn tomlctl(root: &Path) -> Command {
     cmd
 }
 
-const EMPTY_TASKS: &str = "schema_version = 1\nlast_updated = 2026-09-07\n";
+const EMPTY_TASKS: &str = "schema_version = 8\nlast_updated = 2026-09-07\n";
 
 #[test]
 fn set_json_reads_its_value_from_at_file() {
@@ -61,6 +61,7 @@ fn set_json_reads_its_value_from_at_file() {
 #[test]
 fn tasks_add_many_takes_single_line_rows_on_stdin() {
     let dir = tempfile::tempdir().unwrap();
+    common::stamp_layout(dir.path());
     let store = seed_tasks(dir.path(), EMPTY_TASKS);
 
     tomlctl(dir.path())
@@ -85,6 +86,7 @@ fn tasks_add_many_takes_single_line_rows_on_stdin() {
 #[test]
 fn tasks_add_many_accepts_at_prefixed_ndjson_path() {
     let dir = tempfile::tempdir().unwrap();
+    common::stamp_layout(dir.path());
     let store = seed_tasks(dir.path(), EMPTY_TASKS);
     let rows = dir.path().join("rows.ndjson");
     fs::write(&rows, "{\"title\":\"from @path\",\"effort\":\"S\"}\n").unwrap();
@@ -118,11 +120,12 @@ fn at_file_missing_names_the_path_and_leaves_the_file_alone() {
 #[test]
 fn second_stdin_sentinel_points_at_the_at_form() {
     let dir = tempfile::tempdir().unwrap();
-    let store = dir.path().join(".claude/review-v2/t.toml");
+    common::stamp_layout(dir.path());
+    let store = common::scope_review_store_path(dir.path(), "t");
     fs::create_dir_all(store.parent().unwrap()).unwrap();
     fs::write(
         &store,
-        "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+        "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\nfamily = \"code\"\n\
          depth = \"quick\"\nstarted = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\nscope = [\"src/**\"]\n",
     )
     .unwrap();

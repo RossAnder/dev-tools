@@ -147,20 +147,11 @@ pub(crate) const BLOCKED_ON_FILTERS: &[&str] = &[
 const EXCERPT_CONTEXT: usize = 5;
 /// The most lines one cited range is expanded to.
 const EXCERPT_MAX_LINES: usize = 60;
-/// `review-v2-method`'s worked examples, under the claude dir.
+/// The method skill's worked examples, under its `references/` directory.
 const METHOD_REFERENCES: &[(&str, &str)] = &[
-    (
-        "finding-kinds",
-        "skills/review-v2-method/references/finding-kinds.md",
-    ),
-    (
-        "verifying",
-        "skills/review-v2-method/references/verifying.md",
-    ),
-    (
-        "plan-records",
-        "skills/review-v2-method/references/plan-records.md",
-    ),
+    ("finding-kinds", "finding-kinds.md"),
+    ("verifying", "verifying.md"),
+    ("plan-records", "plan-records.md"),
 ];
 
 pub(crate) fn list(target: &Target, args: ReviewListArgs) -> Result<()> {
@@ -355,17 +346,20 @@ fn role_sees(role: Role, record: Record) -> bool {
         .any(|s| s.record == record && s.vis[role as usize] != Vis::No)
 }
 
-/// The absolute paths of `review-v2-method`'s worked examples, for the roles
+/// The absolute paths of the method skill's worked examples, for the roles
 /// that read them. A preloaded skill reports no base directory, so an agent
 /// can reach them only through these.
 fn references(role: Role) -> Option<JsonValue> {
     if !matches!(role, Role::Finder | Role::Verifier | Role::Checker) {
         return None;
     }
-    let dir = catalogue::claude_dir()?;
+    let dir = catalogue::claude_dir()?
+        .join("skills")
+        .join(crate::layout::METHOD_SKILL_DIR)
+        .join("references");
     let refs: Map<String, JsonValue> = METHOD_REFERENCES
         .iter()
-        .map(|(name, rel)| ((*name).to_string(), json!(slash(&dir.join(rel)))))
+        .map(|(name, file)| ((*name).to_string(), json!(slash(&dir.join(file)))))
         .collect();
     Some(JsonValue::Object(refs))
 }

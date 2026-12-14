@@ -1,24 +1,18 @@
 //! Black-box coverage for `plan milestone add` and `plan milestone update`:
-//! both side tables land in one write, the declared id is accepted by
-//! `tasks add --checkpoint`, and an audited store records and demands a reason.
+//! the milestone row lands in one write, the declared id is accepted by
+//! `tasks add --milestone`, and an audited store records and demands a reason.
 
 use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
 
 use crate::common;
-use common::{TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_tasks};
+use common::{
+    TASKS_SCHEMA_VERSION, TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_tasks,
+};
 
-const FIXTURE: &str = r#"schema_version = 1
+const FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = []
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
 
 [[items]]
 id = 1
@@ -26,29 +20,27 @@ ref = "seed-the-store"
 title = "Seed the store"
 effort = "S"
 status = "pending"
-checkpoint = ""
+milestone = ""
 files = ["src/seed.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
 
 fn audited_fixture() -> String {
     FIXTURE.replacen(
-        "schema_version = 1\n",
-        "schema_version = 2\naudit = true\n",
+        "schema_version = 8\n",
+        "schema_version = 8\naudit = true\n",
         1,
     )
 }
 
 /// The fixture context records a plan document, which `plan open` refuses, so
-/// the marker file makes the flow v2 directly.
-fn seed_v2(root: &Path, toml: &str) -> std::path::PathBuf {
+/// the flow gets its empty plan store directly.
+fn seed_flow(root: &Path, toml: &str) -> std::path::PathBuf {
     let store = seed_tasks(root, toml);
     fs::write(store.with_file_name("plan.toml"), "").unwrap();
     store
@@ -84,9 +76,9 @@ fn refused(root: &Path, op: &str, args: &[&str]) -> Value {
 }
 
 #[test]
-fn add_writes_the_checkpoint_and_the_milestone_together() {
+fn add_writes_the_rationale_and_the_gates_in_one_milestone_row() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
 
     let out = milestone(
         &root,
@@ -105,21 +97,18 @@ fn add_writes_the_checkpoint_and_the_milestone_together() {
     assert_eq!(printed, json!({"ok": true, "id": "A"}));
 
     let doc = read_store(&store);
-    let checkpoints = table(&doc, "checkpoints");
-    assert_eq!(checkpoints.len(), 1);
-    assert_eq!(text(&checkpoints[0], "id"), "A");
-    assert_eq!(text(&checkpoints[0], "rationale"), "the store lands");
     let milestones = table(&doc, "milestones");
     assert_eq!(milestones.len(), 1);
     assert_eq!(text(&milestones[0], "id"), "A");
+    assert_eq!(text(&milestones[0], "rationale"), "the store lands");
     assert_eq!(text(&milestones[0], "elaboration"), "upfront");
     assert_eq!(milestones[0]["gates"][0].as_str(), Some("cargo test"));
 }
 
 #[test]
-fn a_declared_milestone_is_accepted_as_a_task_checkpoint() {
+fn a_declared_milestone_is_accepted_as_a_task_milestone() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     let add_task = |root: &Path| {
         cli(root)
             .args(["tasks", "add", "--slug", TASKS_SLUG])
@@ -128,7 +117,7 @@ fn a_declared_milestone_is_accepted_as_a_task_checkpoint() {
                 "Grouped row",
                 "--effort",
                 "S",
-                "--checkpoint",
+                "--milestone",
                 "A",
             ])
             .assert()
@@ -144,13 +133,13 @@ fn a_declared_milestone_is_accepted_as_a_task_checkpoint() {
         .iter()
         .find(|row| text(row, "title") == "Grouped row")
         .expect("the grouped row landed");
-    assert_eq!(text(grouped, "checkpoint"), "A");
+    assert_eq!(text(grouped, "milestone"), "A");
 }
 
 #[test]
 fn deferring_without_a_reason_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     let before = fs::read(&store).unwrap();
 
     let err = refused(&root, "add", &["--id", "B", "--goal", "g", "--defer"]);
@@ -163,7 +152,7 @@ fn deferring_without_a_reason_is_refused_and_writes_nothing() {
 #[test]
 fn a_deferred_add_records_its_reason() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
 
     milestone(
         &root,
@@ -189,7 +178,7 @@ fn a_deferred_add_records_its_reason() {
 #[test]
 fn a_duplicate_id_is_refused() {
     let (_tmp, root) = sandbox();
-    seed_v2(&root, FIXTURE);
+    seed_flow(&root, FIXTURE);
     milestone(&root, "add", &["--id", "A", "--goal", "g"]).success();
 
     let err = refused(&root, "add", &["--id", "A", "--goal", "again"]);
@@ -200,20 +189,20 @@ fn a_duplicate_id_is_refused() {
 #[test]
 fn update_on_an_unaudited_store_needs_no_reason_and_writes_no_change() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &["--id", "A", "--goal", "old"]).success();
 
     milestone(&root, "update", &["--id", "A", "--goal", "new"]).success();
 
     let doc = read_store(&store);
-    assert_eq!(text(&table(&doc, "checkpoints")[0], "rationale"), "new");
+    assert_eq!(text(&table(&doc, "milestones")[0], "rationale"), "new");
     assert!(table(&doc, "changes").is_empty());
 }
 
 #[test]
 fn update_on_an_audited_store_demands_a_reason_and_records_the_change() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(
         &root,
         "add",
@@ -234,7 +223,7 @@ fn update_on_an_audited_store_demands_a_reason_and_records_the_change() {
     .success();
 
     let doc = read_store(&store);
-    assert_eq!(text(&table(&doc, "checkpoints")[0], "rationale"), "new");
+    assert_eq!(text(&table(&doc, "milestones")[0], "rationale"), "new");
     let changes = table(&doc, "changes");
     let goal = changes
         .iter()
@@ -250,7 +239,7 @@ fn update_on_an_audited_store_demands_a_reason_and_records_the_change() {
 #[test]
 fn an_update_to_the_same_value_writes_no_audit_row() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(
         &root,
         "add",
@@ -311,7 +300,7 @@ fn an_update_to_the_same_value_writes_no_audit_row() {
 #[test]
 fn updating_an_unknown_milestone_is_not_found() {
     let (_tmp, root) = sandbox();
-    seed_v2(&root, FIXTURE);
+    seed_flow(&root, FIXTURE);
 
     let err = refused(&root, "update", &["--id", "Z", "--goal", "g"]);
 
@@ -342,7 +331,7 @@ fn both_verbs_refuse_a_flow_with_no_plan_toml_and_write_nothing() {
 #[test]
 fn adding_on_an_audited_store_demands_a_reason_and_records_it() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     let before = fs::read(&store).unwrap();
 
     for args in [
@@ -374,7 +363,7 @@ fn adding_on_an_audited_store_demands_a_reason_and_records_it() {
 #[test]
 fn elaborating_a_deferred_milestone_moves_it_and_keeps_its_defer_reason() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -406,7 +395,7 @@ fn elaborating_a_deferred_milestone_moves_it_and_keeps_its_defer_reason() {
 #[test]
 fn elaborating_on_an_audited_store_writes_one_change_row() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(
         &root,
         "add",
@@ -444,7 +433,7 @@ fn elaborating_on_an_audited_store_writes_one_change_row() {
 #[test]
 fn elaborating_is_refused_unless_the_milestone_is_deferred() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &["--id", "A", "--goal", "g"]).success();
     milestone(
         &root,
@@ -487,7 +476,7 @@ fn elaborating_is_refused_unless_the_milestone_is_deferred() {
 #[test]
 fn elaborating_makes_plan_check_require_each_accept_check() {
     let (_tmp, root) = sandbox();
-    seed_v2(&root, FIXTURE);
+    seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -505,7 +494,7 @@ fn elaborating_makes_plan_check_require_each_accept_check() {
     cli(&root)
         .args(["tasks", "add-many", "--slug", TASKS_SLUG, "--ndjson", "-"])
         .write_stdin(
-            "{\"title\":\"Later\",\"effort\":\"S\",\"checkpoint\":\"B\",\
+            "{\"title\":\"Later\",\"effort\":\"S\",\"milestone\":\"B\",\
              \"spec\":{\"outcome\":\"o\",\"accept\":[{\"behaviour\":\"b\"}]}}\n",
         )
         .assert()
@@ -531,7 +520,7 @@ fn elaborating_makes_plan_check_require_each_accept_check() {
 #[test]
 fn elaborating_needs_a_reason_and_conflicts_with_deferring() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -568,7 +557,7 @@ fn elaborating_needs_a_reason_and_conflicts_with_deferring() {
 #[test]
 fn audited_gates_are_stored_as_compact_json() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(
         &root,
         "add",
@@ -599,7 +588,7 @@ fn audited_gates_are_stored_as_compact_json() {
 #[test]
 fn clear_gate_empties_the_list_and_counts_as_a_change() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(
         &root,
         "add",
@@ -630,7 +619,7 @@ fn clear_gate_empties_the_list_and_counts_as_a_change() {
 #[test]
 fn clear_gate_beside_gate_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "a"]).success();
     let before = fs::read(&store).unwrap();
 
@@ -665,7 +654,7 @@ fn gate_probes(doc: &toml::Value) -> Vec<(String, String)> {
 #[test]
 fn milestone_gate_probe_round_trips() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -729,7 +718,7 @@ fn milestone_gate_probe_round_trips() {
 #[test]
 fn gate_probe_must_name_a_gate() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     for bad in [
         "cargo build :: cargo build --dry-run",
         "cargo test",
@@ -804,7 +793,7 @@ fn gate_probe_must_name_a_gate() {
 #[test]
 fn replacing_the_gate_list_drops_the_probe_of_a_removed_gate() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -858,7 +847,7 @@ fn after_of(doc: &toml::Value, index: usize) -> Vec<String> {
 }
 
 fn two_milestones(root: &Path) -> std::path::PathBuf {
-    let store = seed_v2(root, FIXTURE);
+    let store = seed_flow(root, FIXTURE);
     milestone(root, "add", &["--id", "A", "--goal", "g"]).success();
     milestone(root, "add", &["--id", "B", "--goal", "g", "--after", "A"]).success();
     store
@@ -917,16 +906,16 @@ fn update_after_replaces_and_clear_after_empties() {
     assert!(after_of(&read_store(&store), 2).is_empty());
 }
 
-fn add_task_in(root: &Path, checkpoint: &str) {
+fn add_task_in(root: &Path, milestone: &str) {
     cli(root)
         .args(["tasks", "add", "--slug", TASKS_SLUG])
         .args([
             "--title",
-            checkpoint,
+            milestone,
             "--effort",
             "S",
-            "--checkpoint",
-            checkpoint,
+            "--milestone",
+            milestone,
         ])
         .assert()
         .success();
@@ -951,12 +940,11 @@ fn a_milestone_added_before_another_is_stored_ahead_and_scheduled_first() {
         &["--id", "C", "--goal", "g", "--after", "A", "--before", "B"],
     )
     .success();
-    for checkpoint in ["A", "C", "B"] {
-        add_task_in(&root, checkpoint);
+    for id in ["A", "C", "B"] {
+        add_task_in(&root, id);
     }
 
     let doc = read_store(&store);
-    assert_eq!(ids_of(&doc, "checkpoints"), ["A", "C", "B"]);
     assert_eq!(ids_of(&doc, "milestones"), ["A", "C", "B"]);
     assert_eq!(after_of(&doc, 1), vec!["A".to_string()]);
     assert_eq!(after_of(&doc, 2), vec!["A".to_string(), "C".to_string()]);
@@ -984,10 +972,10 @@ fn before_naming_an_unknown_or_committed_milestone_is_refused_and_writes_nothing
     let (_tmp, root) = sandbox();
     let committed = FIXTURE
         .replacen("status = \"pending\"", "status = \"done\"", 1)
-        .replacen("checkpoint = \"\"", "checkpoint = \"A\"", 1)
+        .replacen("milestone = \"\"", "milestone = \"A\"", 1)
         .replacen("commit = \"\"", "commit = \"abc1234\"", 1)
-        + "\n[[checkpoints]]\nid = \"A\"\nrationale = \"g\"\n";
-    let store = seed_v2(&root, &committed);
+        + "\n[[milestones]]\nid = \"A\"\nrationale = \"g\"\n";
+    let store = seed_flow(&root, &committed);
     let before = fs::read(&store).unwrap();
 
     for target in ["nope", "A", "C"] {
@@ -1004,7 +992,7 @@ fn before_naming_an_unknown_or_committed_milestone_is_refused_and_writes_nothing
 #[test]
 fn before_on_an_audited_store_records_the_named_milestones_after_edit() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(&root, "add", &["--id", "A", "--goal", "g", "--reason", "r"]).success();
 
     milestone(
@@ -1024,7 +1012,7 @@ fn before_on_an_audited_store_records_the_named_milestones_after_edit() {
     .success();
 
     let doc = read_store(&store);
-    assert_eq!(ids_of(&doc, "checkpoints"), ["Z", "A"]);
+    assert_eq!(ids_of(&doc, "milestones"), ["Z", "A"]);
     let after_row = table(&doc, "changes")
         .iter()
         .find(|row| text(row, "ref") == "milestone:A" && text(row, "field") == "after")
@@ -1065,6 +1053,11 @@ fn stamp(doc: &toml::Value) -> i64 {
     doc["schema_version"].as_integer().unwrap()
 }
 
+/// The first line of a store written at the one version a tasks store holds.
+fn version_line() -> String {
+    format!("schema_version = {TASKS_SCHEMA_VERSION}\n")
+}
+
 fn strings(names: &[&str]) -> Option<Vec<String>> {
     Some(names.iter().map(|name| (*name).to_string()).collect())
 }
@@ -1072,7 +1065,7 @@ fn strings(names: &[&str]) -> Option<Vec<String>> {
 #[test]
 fn milestone_ui_lists_are_set_replaced_and_cleared() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -1091,7 +1084,7 @@ fn milestone_ui_lists_are_set_replaced_and_cleared() {
     )
     .success();
     let doc = read_store(&store);
-    assert_eq!(stamp(&doc), 3, "{doc}");
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION, "{doc}");
     assert_eq!(
         names_of(&doc, 0, "ui_states"),
         strings(&["empty-cart", "full-cart"])
@@ -1121,15 +1114,15 @@ fn milestone_ui_lists_are_set_replaced_and_cleared() {
     assert_eq!(names_of(&doc, 0, "ui_controls"), None, "{doc}");
     assert_eq!(
         stamp(&doc),
-        2,
-        "a store left with no ui list goes back to 2"
+        TASKS_SCHEMA_VERSION,
+        "a store left with no ui list keeps the one version"
     );
 }
 
 #[test]
 fn milestone_ui_refuses_a_bad_or_doubled_name_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     let too_long = "a".repeat(65);
     for bad in [
         vec!["--ui-state", "Upper"],
@@ -1184,11 +1177,11 @@ fn milestone_ui_refuses_a_bad_or_doubled_name_and_writes_nothing() {
 #[test]
 fn milestone_ui_absent_leaves_the_store_as_it_was() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
     let before = fs::read_to_string(&store).unwrap();
     assert!(!before.contains("ui_"), "{before}");
-    assert!(before.starts_with("schema_version = 2\n"), "{before}");
+    assert!(before.starts_with(&version_line()), "{before}");
 
     milestone(&root, "update", &["--id", "A", "--ui-state", "home"]).success();
     milestone(&root, "update", &["--id", "A", "--clear-ui"]).success();
@@ -1198,7 +1191,7 @@ fn milestone_ui_absent_leaves_the_store_as_it_was() {
 #[test]
 fn milestone_ui_update_is_audited_on_an_audited_store() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(&root, "add", &["--id", "A", "--goal", "g", "--reason", "r"]).success();
     let rows_before = table(&read_store(&store), "changes").len();
 
@@ -1228,7 +1221,7 @@ fn milestone_ui_update_is_audited_on_an_audited_store() {
 #[test]
 fn add_external_gate_stores_the_command_once_and_marks_it() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -1252,7 +1245,7 @@ fn add_external_gate_stores_the_command_once_and_marks_it() {
     .success();
 
     let doc = read_store(&store);
-    assert_eq!(stamp(&doc), 4, "{doc}");
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION, "{doc}");
     assert_eq!(
         names_of(&doc, 0, "gates"),
         strings(&["cargo test", "cargo install --path x", "bun run deploy"]),
@@ -1279,7 +1272,7 @@ fn add_external_gate_stores_the_command_once_and_marks_it() {
 #[test]
 fn update_external_gate_replaces_the_gates_and_the_marks_together() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, &audited_fixture());
+    let store = seed_flow(&root, &audited_fixture());
     milestone(
         &root,
         "add",
@@ -1351,7 +1344,7 @@ fn update_external_gate_replaces_the_gates_and_the_marks_together() {
         None,
         "--gate alone leaves no gate marked"
     );
-    assert_eq!(stamp(&doc), 2, "{doc}");
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION, "{doc}");
 
     milestone(
         &root,
@@ -1366,14 +1359,18 @@ fn update_external_gate_replaces_the_gates_and_the_marks_together() {
     )
     .success();
     let doc = read_store(&store);
-    assert_eq!(names_of(&doc, 0, "gates"), strings(&[]), "{doc}");
+    assert_eq!(
+        names_of(&doc, 0, "gates"),
+        None,
+        "a milestone left with no gate is written as its id and rationale: {doc}"
+    );
     assert_eq!(names_of(&doc, 0, "external_gates"), None, "{doc}");
 }
 
 #[test]
 fn clear_gate_beside_external_gate_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -1395,7 +1392,7 @@ fn clear_gate_beside_external_gate_is_refused_and_writes_nothing() {
 #[test]
 fn a_lone_gate_flag_dropping_a_gate_of_the_other_kind_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -1463,23 +1460,12 @@ fn a_lone_gate_flag_dropping_a_gate_of_the_other_kind_is_refused_and_writes_noth
 
 /// Milestone `A` holds two gates and three rows: row 1 with an accept entry,
 /// row 2 with none, and row 3, with an accept entry, outside the milestone.
-const BASELINE_FIXTURE: &str = r#"schema_version = 2
+const BASELINE_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = []
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "g"
 
 [[milestones]]
 id = "A"
+rationale = "g"
 gates = ["cargo test", "bun run parity"]
 elaboration = "upfront"
 defer_reason = ""
@@ -1512,14 +1498,12 @@ ref = "build-the-parity-tool"
 title = "Build the parity tool"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/parity.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -1529,14 +1513,12 @@ ref = "plain-row"
 title = "Plain row"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/plain.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -1546,14 +1528,12 @@ ref = "outside-row"
 title = "Outside row"
 effort = "S"
 status = "pending"
-checkpoint = ""
+milestone = ""
 files = ["src/outside.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -1569,7 +1549,7 @@ fn proofs_of(doc: &toml::Value) -> Vec<&toml::Value> {
 #[test]
 fn add_and_update_record_baseline_gates_and_the_ui_call() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -1590,7 +1570,7 @@ fn add_and_update_record_baseline_gates_and_the_ui_call() {
     )
     .success();
     let doc = read_store(&store);
-    assert_eq!(stamp(&doc), 5, "{doc}");
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION, "{doc}");
     assert_eq!(
         names_of(&doc, 0, "baseline_gates"),
         strings(&["bun run snapshot"]),
@@ -1631,7 +1611,11 @@ fn add_and_update_record_baseline_gates_and_the_ui_call() {
         None,
         "a baseline gate replaced as a gate is dropped: {doc}"
     );
-    assert_eq!(stamp(&doc), 5, "the ui call alone keeps the new stamp");
+    assert_eq!(
+        stamp(&doc),
+        TASKS_SCHEMA_VERSION,
+        "the ui call alone keeps the stamp"
+    );
 
     let err = refused(&root, "update", &["--id", "A", "--ui", "maybe"]);
     assert_eq!(err["kind"], json!("validation"), "{err}");
@@ -1640,7 +1624,7 @@ fn add_and_update_record_baseline_gates_and_the_ui_call() {
 #[test]
 fn a_baseline_gate_naming_no_gate_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     let err = refused(
         &root,
         "add",
@@ -1681,7 +1665,7 @@ fn a_baseline_gate_naming_no_gate_is_refused_and_writes_nothing() {
 #[test]
 fn a_baseline_proof_upserts_by_gate_and_a_null_control_stores_its_task() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, BASELINE_FIXTURE);
+    let store = seed_flow(&root, BASELINE_FIXTURE);
     milestone(
         &root,
         "update",
@@ -1698,7 +1682,7 @@ fn a_baseline_proof_upserts_by_gate_and_a_null_control_stores_its_task() {
     )
     .success();
     let doc = read_store(&store);
-    assert_eq!(stamp(&doc), 5, "{doc}");
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION, "{doc}");
     let proofs = proofs_of(&doc);
     assert_eq!(proofs.len(), 1, "{doc}");
     assert_eq!(text(proofs[0], "verdict"), "fail");
@@ -1735,7 +1719,7 @@ fn a_baseline_proof_upserts_by_gate_and_a_null_control_stores_its_task() {
 #[test]
 fn a_bad_baseline_proof_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, BASELINE_FIXTURE);
+    let store = seed_flow(&root, BASELINE_FIXTURE);
     milestone(
         &root,
         "update",
@@ -1766,7 +1750,7 @@ fn a_bad_baseline_proof_is_refused_and_writes_nothing() {
 #[test]
 fn a_store_without_a_baseline_gate_keeps_its_stamp() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -1774,7 +1758,7 @@ fn a_store_without_a_baseline_gate_keeps_its_stamp() {
     )
     .success();
     let before = fs::read_to_string(&store).unwrap();
-    assert!(before.starts_with("schema_version = 4\n"), "{before}");
+    assert!(before.starts_with(&version_line()), "{before}");
     assert!(
         !before.contains("baseline") && !before.contains("ui ="),
         "{before}"
@@ -1795,7 +1779,7 @@ fn a_store_without_a_baseline_gate_keeps_its_stamp() {
         ],
     )
     .success();
-    assert_eq!(stamp(&read_store(&store)), 5);
+    assert_eq!(stamp(&read_store(&store)), TASKS_SCHEMA_VERSION);
     milestone(&root, "update", &["--id", "A", "--clear-gate"]).success();
     milestone(&root, "update", &["--id", "A", "--external-gate", "deploy"]).success();
     assert_eq!(
@@ -1858,11 +1842,11 @@ const META_ADD: [&str; 18] = [
 #[test]
 fn gate_meta_add_stores_each_flag_and_stamps_version_6() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &META_ADD).success();
 
     let doc = read_store(&store);
-    assert_eq!(stamp(&doc), 6);
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION);
     assert_eq!(
         gate_meta_pairs(&doc, 0, "gate_reruns", "rerun"),
         pairs(&[("cargo nextest run", "cargo nextest run -E {ids_regex}")])
@@ -1881,7 +1865,7 @@ fn gate_meta_add_stores_each_flag_and_stamps_version_6() {
 #[test]
 fn gate_meta_update_replaces_each_list_and_leaves_absent_flags_alone() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &META_ADD).success();
     let before = fs::read_to_string(&store).unwrap();
 
@@ -1921,7 +1905,7 @@ fn gate_meta_update_replaces_each_list_and_leaves_absent_flags_alone() {
 #[test]
 fn gate_meta_naming_an_unknown_gate_or_a_bad_value_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     let base = ["--id", "A", "--goal", "g", "--gate", "cargo test"];
     for (flag, bad) in [
         ("--gate-rerun", "cargo build :: cargo build {ids}"),
@@ -1972,10 +1956,10 @@ fn gate_meta_naming_an_unknown_gate_or_a_bad_value_is_refused_and_writes_nothing
 #[test]
 fn gate_meta_an_old_row_without_the_fields_round_trips_with_its_old_stamp() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
     let before = fs::read_to_string(&store).unwrap();
-    assert!(before.starts_with("schema_version = 2\n"), "{before}");
+    assert!(before.starts_with(&version_line()), "{before}");
     assert!(
         !before.contains("gate_reruns")
             && !before.contains("gate_locks")
@@ -1988,7 +1972,7 @@ fn gate_meta_an_old_row_without_the_fields_round_trips_with_its_old_stamp() {
     assert_eq!(fs::read_to_string(&store).unwrap(), before);
 
     milestone(&root, "update", &["--id", "A", "--base-copy", ".env"]).success();
-    assert_eq!(stamp(&read_store(&store)), 6);
+    assert_eq!(stamp(&read_store(&store)), TASKS_SCHEMA_VERSION);
 
     milestone(&root, "add", &["--id", "B", "--goal", "g", "--gate", "y"]).success();
     let doc = read_store(&store);
@@ -1999,9 +1983,9 @@ fn gate_meta_an_old_row_without_the_fields_round_trips_with_its_old_stamp() {
 }
 
 #[test]
-fn base_overlay_and_cleanup_are_stored_and_stamp_version_7() {
+fn base_overlay_and_cleanup_are_stored_at_the_one_version() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(
         &root,
         "add",
@@ -2023,7 +2007,7 @@ fn base_overlay_and_cleanup_are_stored_and_stamp_version_7() {
     .success();
 
     let doc = read_store(&store);
-    assert_eq!(stamp(&doc), 7);
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION);
     assert_eq!(
         names_of(&doc, 0, "base_overlays"),
         strings(&["web", "tools/gen"])
@@ -2037,10 +2021,10 @@ fn base_overlay_and_cleanup_are_stored_and_stamp_version_7() {
 #[test]
 fn base_overlay_update_replaces_the_list_and_an_empty_cleanup_clears_it() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
     let before = fs::read_to_string(&store).unwrap();
-    assert!(before.starts_with("schema_version = 2\n"), "{before}");
+    assert!(before.starts_with(&version_line()), "{before}");
     assert!(!before.contains("base_"), "{before}");
 
     milestone(
@@ -2057,7 +2041,7 @@ fn base_overlay_update_replaces_the_list_and_an_empty_cleanup_clears_it() {
     )
     .success();
     let doc = read_store(&store);
-    assert_eq!(stamp(&doc), 7);
+    assert_eq!(stamp(&doc), TASKS_SCHEMA_VERSION);
     assert_eq!(names_of(&doc, 0, "base_overlays"), strings(&["web"]));
     assert_eq!(
         text(&table(&doc, "milestones")[0], "base_cleanup"),
@@ -2083,7 +2067,7 @@ fn base_overlay_update_replaces_the_list_and_an_empty_cleanup_clears_it() {
 #[test]
 fn base_overlay_bad_path_is_refused_and_writes_nothing() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     let base = ["--id", "A", "--goal", "g", "--gate", "x"];
     for bad in ["../web", "/abs", ""] {
         let mut args = base.to_vec();
@@ -2121,7 +2105,7 @@ fn track(root: &Path, rel: &str) -> bool {
 #[test]
 fn base_link_tracked_path_is_refused_naming_base_overlay() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     if !track(&root, "web/package.json") {
         return;
     }
@@ -2161,7 +2145,7 @@ fn base_link_tracked_path_is_refused_naming_base_overlay() {
 #[test]
 fn base_link_tracked_check_passes_an_untracked_folder() {
     let (_tmp, root) = sandbox();
-    let store = seed_v2(&root, FIXTURE);
+    let store = seed_flow(&root, FIXTURE);
     if !track(&root, "web/package.json") {
         return;
     }

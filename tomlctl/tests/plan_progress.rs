@@ -7,7 +7,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::common;
-use common::{cli, stage_tasks_flow, stdout_json};
+use common::{
+    TASKS_SCHEMA_VERSION, cli, implement_runs_dir, stage_tasks_flow, stamp_layout, stdout_json,
+};
 
 const SLUG: &str = "plan-progress";
 const MILESTONE: &str = "A";
@@ -24,14 +26,14 @@ impl Flow {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path().canonicalize().expect("canonical root");
         fs::create_dir_all(root.join(".claude")).expect(".claude");
+        stamp_layout(&root);
         let flow = Self { _dir: dir, root };
         let tasks = json!({
-            "schema_version": 2,
-            "checkpoints": [
-                { "id": "A", "rationale": "first" },
-                { "id": "B", "rationale": "second" },
+            "schema_version": TASKS_SCHEMA_VERSION,
+            "milestones": [
+                { "id": "A", "rationale": "first", "gates": [] },
+                { "id": "B", "rationale": "second", "gates": [] },
             ],
-            "milestones": [{ "id": "A", "gates": [] }, { "id": "B", "gates": [] }],
             "items": [row(1, "A"), row(2, "A"), row(3, "B")],
             "specs": [spec(1, "lite"), spec(2, "deep"), spec(3, "lite")],
         });
@@ -69,11 +71,11 @@ impl Flow {
     }
 
     fn flow_dir(&self) -> PathBuf {
-        self.root.join(".claude").join("flows").join(SLUG)
+        common::flow_dir(&self.root, SLUG)
     }
 
     fn runs(&self) -> PathBuf {
-        self.root.join(".implement-v2-runs").join(SLUG)
+        implement_runs_dir(&self.root, SLUG)
     }
 
     fn ok(&self, args: &[&str]) -> Value {
@@ -111,14 +113,14 @@ impl Flow {
     }
 }
 
-fn row(id: u32, checkpoint: &str) -> Value {
+fn row(id: u32, milestone: &str) -> Value {
     json!({
         "id": id,
         "ref": format!("row-{id}"),
         "title": format!("Row {id}"),
         "effort": "S",
         "status": "pending",
-        "checkpoint": checkpoint,
+        "milestone": milestone,
         "files": [format!("src/r{id}.rs")],
     })
 }

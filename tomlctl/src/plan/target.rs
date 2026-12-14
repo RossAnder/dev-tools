@@ -327,10 +327,10 @@ fn digest_of(plan: &PlanStore, tasks: &Store, authored: &Path) -> Result<PlanDig
             put(RecordTarget::SpecField { r#ref, field }, &value);
         }
     }
-    for checkpoint in &tasks.checkpoints {
+    for spec in &tasks.milestones {
         for field in milestone::REVIEW_FIELDS {
-            if let Some(value) = milestone::milestone_value(tasks, &checkpoint.id, field) {
-                let id = checkpoint.id.clone();
+            if let Some(value) = milestone::milestone_value(tasks, &spec.id, field) {
+                let id = spec.id.clone();
                 put(RecordTarget::Milestone { id, field }, &value);
             }
         }
@@ -604,14 +604,11 @@ mod tests {
     }
 
     const TASKS: &str = r#"
-schema_version = 1
-
-[[checkpoints]]
-id = "A"
-rationale = "the parser lands"
+schema_version = 8
 
 [[milestones]]
 id = "A"
+rationale = "the parser lands"
 gates = ["cargo test"]
 elaboration = "upfront"
 defer_reason = ""

@@ -257,7 +257,7 @@ mod tests {
     const BLOCK_NOTE: &str = "Verdict: the cursor stays put\n\n\
 ```toml sources\n\
 read_at = \"207a03a1\"\n\
-dirty = [\"docs/ideas/v2-pipeline.md\"]\n\
+dirty = [\"docs/ideas/pipeline.md\"]\n\
 \n\
 [[source]]\n\
 path = \"glimpse/src/app.rs\"\n\
@@ -265,7 +265,7 @@ line = 902\n\
 claim = \"SwitchSurface leaves the cursor\"\n\
 \n\
 [[source]]\n\
-path = \"docs/ideas/v2-pipeline.md\"\n\
+path = \"docs/ideas/pipeline.md\"\n\
 \n\
 [[source]]\n\
 url = \"https://docs.rs/pulldown-cmark/\"\n\

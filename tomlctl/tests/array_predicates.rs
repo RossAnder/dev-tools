@@ -8,16 +8,8 @@ use std::path::Path;
 use crate::common;
 use common::{TASKS_SLUG, cli, sandbox, seed_tasks};
 
-const STORE: &str = r#"schema_version = 1
+const STORE: &str = r#"schema_version = 8
 last_updated = 2026-10-09
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first", "second", "third"]
-
-[policy]
-checkpoints = "single"
-max_parallel = 2
-commit_granularity = "per-task"
-note = ""
 
 [[items]]
 id = 1
@@ -28,10 +20,8 @@ status = "pending"
 files = ["tomlctl/src/output.rs", "tomlctl/src/lib.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -44,10 +34,8 @@ status = "pending"
 files = ["docs/plans/x.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -60,10 +48,8 @@ status = "pending"
 files = ["claude/commands/implement.md", "tomlctl/src/query.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;

@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use crate::common;
 use common::{
-    TASKS_SLUG, cli, git_bash, git_command, hex_digest, parse_json_error_envelope, sandbox,
-    seed_tasks,
+    TASKS_SCHEMA_VERSION, TASKS_SLUG, cli, git_bash, git_command, hex_digest,
+    parse_json_error_envelope, sandbox, seed_tasks,
 };
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -23,7 +23,7 @@ fn digest(command: &str) -> String {
 
 fn store(accepts: Value) -> String {
     let doc = json!({
-        "schema_version": 2,
+        "schema_version": TASKS_SCHEMA_VERSION,
         "items": [{
             "id": 1,
             "ref": "the-row",
@@ -693,14 +693,22 @@ fn two_tasks(first_status: &str) -> String {
         "probe": { "at": SHA, "neg_rc": 1, "verdict": "healthy" },
     });
     let doc = json!({
-        "schema_version": 2,
-        "checkpoints": [
-            { "id": "A", "rationale": "first" },
-            { "id": "B", "rationale": "second" },
-        ],
+        "schema_version": TASKS_SCHEMA_VERSION,
         "milestones": [
-            { "id": "A", "gates": ["true"], "elaboration": "upfront", "defer_reason": "" },
-            { "id": "B", "gates": ["true"], "elaboration": "upfront", "defer_reason": "" },
+            {
+                "id": "A",
+                "rationale": "first",
+                "gates": ["true"],
+                "elaboration": "upfront",
+                "defer_reason": "",
+            },
+            {
+                "id": "B",
+                "rationale": "second",
+                "gates": ["true"],
+                "elaboration": "upfront",
+                "defer_reason": "",
+            },
         ],
         "items": [
             {
@@ -709,7 +717,7 @@ fn two_tasks(first_status: &str) -> String {
                 "title": "First",
                 "effort": "S",
                 "status": first_status,
-                "checkpoint": "A",
+                "milestone": "A",
                 "files": [FILE],
             },
             {
@@ -717,7 +725,7 @@ fn two_tasks(first_status: &str) -> String {
                 "ref": "second",
                 "title": "Second",
                 "effort": "S",
-                "checkpoint": "B",
+                "milestone": "B",
                 "files": [FILE],
                 "needs": [1],
             },
@@ -794,7 +802,7 @@ fn a_capture_naming_a_row_no_longer_pending_is_refused() {
 }
 
 #[test]
-fn a_milestone_restricts_both_modes_to_its_checkpoint() {
+fn a_milestone_restricts_both_modes_to_its_own_rows() {
     let (_dir, root) = sandbox();
     let path = seed_tasks(&root, &two_tasks("pending"));
 
@@ -991,8 +999,8 @@ fn emit_refuses_a_command_a_script_cannot_carry() {
 /// of `first_status` whose `base` premise must stay out of the script.
 fn premise_store_after(first_status: &str) -> String {
     let doc = json!({
-        "schema_version": 2,
-        "checkpoints": [
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": [
             { "id": "A", "rationale": "first" },
             { "id": "B", "rationale": "second" },
         ],
@@ -1003,14 +1011,14 @@ fn premise_store_after(first_status: &str) -> String {
                 "title": "Done",
                 "effort": "S",
                 "status": first_status,
-                "checkpoint": "A",
+                "milestone": "A",
             },
             {
                 "id": 2,
                 "ref": "the-row",
                 "title": "The row",
                 "effort": "S",
-                "checkpoint": "B",
+                "milestone": "B",
                 "files": [FILE],
             },
         ],
@@ -1754,6 +1762,7 @@ fn gate_store() -> String {
     let milestone = |id: &str, probes: Value| {
         json!({
             "id": id,
+            "rationale": "",
             "gates": ["bash scripts/link.sh", "cargo nextest run"],
             "elaboration": "upfront",
             "defer_reason": "",
@@ -1765,7 +1774,6 @@ fn gate_store() -> String {
     let mut doc: toml::Value =
         toml::from_str(&store(json!([accept("forward", "echo accept-check", "")]))).unwrap();
     let extra = json!({
-        "checkpoints": [{ "id": "A", "rationale": "" }, { "id": "B", "rationale": "" }],
         "milestones": [
             milestone("A", json!([
                 probe("bash scripts/link.sh", GATE_HOLDS),

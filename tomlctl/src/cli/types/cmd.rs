@@ -182,7 +182,7 @@ pub(crate) enum Cmd {
     /// Per-flow task DAG over `.claude/flows/<slug>/tasks.toml` — import a
     /// plan's `## Tasks` section, add and update rows, query them with the
     /// shared `--where` surface, and compute ready-sets, Kahn batches and
-    /// checkpoint closures from the stored `needs` / `coupling` edges.
+    /// milestone closures from the stored `needs` / `coupling` edges.
     Tasks {
         #[command(subcommand)]
         op: TasksOp,
@@ -202,15 +202,15 @@ pub(crate) enum Cmd {
         op: InputsOp,
     },
 
-    /// The v2 review store over `.claude/flows/<slug>/review-v2.toml` or
-    /// `.claude/review-v2/<scope>.toml` — runs, coverage cells, findings and
-    /// verdicts — plus the lens catalogue and the bridge to the v1 ledgers.
+    /// The review store over `.claude/flows/<slug>/review.toml` or
+    /// `.claude/review/<scope>.toml` — runs, coverage cells, findings and
+    /// verdicts — plus the lens catalogue.
     Review {
         #[command(subcommand)]
         op: ReviewOp,
     },
 
-    /// The v2 plan over `.claude/flows/<slug>/plan.toml`,
+    /// The plan over `.claude/flows/<slug>/plan.toml`,
     /// `docs/flows/<slug>/brief.md` and the task store — decisions, contracts, approvals, runs and handovers, the
     /// checks over them, and the projections agents read.
     Plan {

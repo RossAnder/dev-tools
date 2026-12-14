@@ -4,7 +4,7 @@
 //! each layer is a header row followed by one row per task; horizontally each
 //! layer is a column of compact cells, sized to the longest title within the
 //! app's `column_max` (or to `column_override`), showing only the layers that
-//! fit. A checkpoint row follows the layer that completes the checkpoint's group.
+//! fit. A milestone row follows the layer that completes the milestone's group.
 //! With a selection, every row is marked by its relation to it and unrelated rows
 //! are faded, all but their status mark, which always keeps its colour.
 
@@ -20,7 +20,7 @@ use super::{Place, initials, place, text_width, truncate};
 use crate::app::{App, Dir, ListScroll, Navigator};
 use crate::config::{COLUMN_RANGE, Orientation};
 use crate::hook::parse_utc;
-use crate::model::{AgentStatus, Checkpoint, Index, Snapshot, Task, TaskStatus};
+use crate::model::{AgentStatus, Index, MilestoneGroup, Snapshot, Task, TaskStatus};
 
 /// A task row's on-screen rect, for mouse hits.
 pub(crate) type Target = (Rect, u32);
@@ -33,7 +33,7 @@ pub(crate) struct Drawn {
     pub(crate) column: Option<u16>,
 }
 
-/// One layer, plus the checkpoints whose last member sits in it.
+/// One layer, plus the milestone groups whose last member sits in it.
 struct Group {
     label: String,
     ids: Vec<u32>,
@@ -71,8 +71,8 @@ fn groups(snapshot: &Snapshot, index: &Index) -> Vec<Group> {
             closes: Vec::new(),
         });
     }
-    for (pos, checkpoint) in snapshot.checkpoints.iter().enumerate() {
-        let last = checkpoint
+    for (pos, milestone) in snapshot.milestone_groups.iter().enumerate() {
+        let last = milestone
             .members
             .iter()
             .filter_map(|id| index.layer_of(*id))
@@ -259,8 +259,8 @@ fn render_vertical(buf: &mut Buffer, area: Rect, ctx: &Ctx, groups: &[Group]) ->
             ));
         }
         for pos in &group.closes {
-            let checkpoint = &ctx.app.snapshot.checkpoints[*pos];
-            rows.push(Row::plain(checkpoint_line(ctx, checkpoint, width, true)));
+            let milestone = &ctx.app.snapshot.milestone_groups[*pos];
+            rows.push(Row::plain(milestone_line(ctx, milestone, width, true)));
         }
     }
     let height = usize::from(area.height);
@@ -316,8 +316,8 @@ fn render_horizontal(buf: &mut Buffer, area: Rect, ctx: &Ctx, groups: &[Group]) 
             rows.push(task_row(ctx, task, task_line(ctx, task, cell, None)));
         }
         for pos in &group.closes {
-            let checkpoint = &ctx.app.snapshot.checkpoints[*pos];
-            rows.push(Row::plain(checkpoint_line(ctx, checkpoint, cell, false)));
+            let milestone = &ctx.app.snapshot.milestone_groups[*pos];
+            rows.push(Row::plain(milestone_line(ctx, milestone, cell, false)));
         }
         let offset = if selected_row.is_some() {
             let from = ctx.app.layers_scroll.rows;
@@ -553,20 +553,22 @@ fn task_parts(
     (left, right)
 }
 
-/// `◆ A ✓`: the checkpoint id and where its milestone's gate stands by the plan store.
+/// `◆ A ✓`: the milestone id and where its gate stands by the plan store.
 /// A full row is closed with a rule out to `width`.
-fn checkpoint_line(ctx: &Ctx, checkpoint: &Checkpoint, width: usize, ruled: bool) -> Line<'static> {
+fn milestone_line(
+    ctx: &Ctx,
+    milestone: &MilestoneGroup,
+    width: usize,
+    ruled: bool,
+) -> Line<'static> {
     let theme = &ctx.app.theme;
     let mut spans = Vec::new();
     if ruled {
         spans.push(Span::styled("╌╌ ", theme.layer_rule));
     }
-    spans.push(Span::styled(
-        format!("◆ {}", checkpoint.id),
-        theme.checkpoint,
-    ));
+    spans.push(Span::styled(format!("◆ {}", milestone.id), theme.milestone));
     let app = ctx.app;
-    match app.index.gate_standing(&app.snapshot, &checkpoint.id) {
+    match app.index.gate_standing(&app.snapshot, &milestone.id) {
         Some("pass") => spans.push(Span::styled(" ✓", theme.done)),
         Some(_) => spans.push(Span::styled(" ✗", theme.failed)),
         None => {}
@@ -659,7 +661,7 @@ mod tests {
     }
 
     #[test]
-    fn vertical_render_shows_every_task_and_the_checkpoint_rows() {
+    fn vertical_render_shows_every_task_and_the_milestone_rows() {
         let app = app();
         let lines = lines(&draw(&app, Orientation::Vertical, 100, 30));
         for task in &app.snapshot.tasks {
@@ -680,7 +682,7 @@ mod tests {
     }
 
     #[test]
-    fn horizontal_render_shows_every_task_and_the_checkpoint_rows() {
+    fn horizontal_render_shows_every_task_and_the_milestone_rows() {
         let app = app();
         let lines = lines(&draw(&app, Orientation::Horizontal, 160, 20));
         assert!(lines[0].contains("L1 ") && lines[0].contains("L3 "));

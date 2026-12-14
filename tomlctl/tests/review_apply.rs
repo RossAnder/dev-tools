@@ -1,4 +1,4 @@
-//! `tomlctl review apply` over a v2 flow built with `plan open`, `plan decide`,
+//! `tomlctl review apply` over a flow built with `plan open`, `plan decide`,
 //! `plan milestone add` and `tasks add-many`: findings minted by `review add`,
 //! settled by `review verdict`, then written to the records they name. Covers
 //! the tiers, the refusals that write nothing, compare-and-set, repeated edits,
@@ -18,7 +18,7 @@ const SLUG: &str = "applying";
 const TASKS_FILE: &str = ".claude/flows/applying/tasks.toml";
 const PLAN_FILE: &str = ".claude/flows/applying/plan.toml";
 const BRIEF_FILE: &str = "docs/flows/applying/brief.md";
-const STORE: &str = ".claude/flows/applying/review-v2.toml";
+const STORE: &str = ".claude/flows/applying/review.toml";
 const CELLS: usize = 60;
 
 const VOCABULARY: &str = r#"
@@ -36,7 +36,7 @@ const DECISION: &str = r#"{"decision":"Guard-bound-decision.","why":"Guard-bound
 const TASK_RECORDS: &str = r#"[[record]]
 title = "Add the guard"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 action = "Guard-action."
 files = ["src/guard.rs", "src/a.rs", "src/gone.rs"]
 
@@ -58,7 +58,7 @@ writes_build = false
 [[record]]
 title = "Wire the guard"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 needs = [1]
 action = "Wire-action."
 files = ["src/a.rs"]
@@ -77,7 +77,7 @@ writes_build = false
 [[record]]
 title = "Spare work"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 action = "Spare-action."
 files = ["src/a.rs"]
 
@@ -118,7 +118,7 @@ impl Flow {
     fn new() -> Self {
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let lenses = catalogue.path().join("review-v2-lenses");
+        let lenses = catalogue.path().join("review-lenses");
         fs::create_dir_all(&lenses).unwrap();
         fs::write(lenses.join("vocabulary.toml"), VOCABULARY).unwrap();
         let builtin = lenses.to_string_lossy().replace('\\', "/");
@@ -153,9 +153,9 @@ impl Flow {
         let records = flow.payload("tasks.toml", TASK_RECORDS);
         flow.ok(&["tasks", "add-many", "--slug", SLUG, "--ndjson", &records]);
 
-        let mut store = String::from("schema_version = 1\n\n");
+        let mut store = String::from("schema_version = 3\n\n");
         store.push_str(&format!(
-            "[[runs]]\nid = \"U1\"\ncommand = \"review-plan-v2\"\nfamily = \"plan\"\n\
+            "[[runs]]\nid = \"U1\"\ncommand = \"review-plan\"\nfamily = \"plan\"\n\
              depth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\n\
              catalogue = {{ builtin = \"{}\" }}\n\n",
             flow.builtin
@@ -450,7 +450,7 @@ fn a_run_started_with_rechecks_records_the_field() {
         "--slug",
         SLUG,
         "--command",
-        "review-plan-v2",
+        "review-plan",
         "--family",
         "plan",
         "--depth",

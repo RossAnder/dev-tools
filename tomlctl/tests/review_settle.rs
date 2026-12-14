@@ -45,7 +45,7 @@ impl Repo {
         }
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join(tomlctl::layout::LENS_SKILL_DIR);
         fs::create_dir_all(builtin.join("lenses")).unwrap();
         fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
         fs::write(builtin.join("lenses/correctness.md"), LENS).unwrap();
@@ -65,14 +65,12 @@ impl Repo {
     }
 
     fn path(&self) -> PathBuf {
-        self.root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"))
+        common::scope_review_store_path(&self.root, SCOPE)
     }
 
     fn run_row(&self, id: &str, family: &str, started: &str) -> String {
         format!(
-            "[[runs]]\nid = \"{id}\"\ncommand = \"review-v2\"\nfamily = \"{family}\"\n\
+            "[[runs]]\nid = \"{id}\"\ncommand = \"review\"\nfamily = \"{family}\"\n\
              depth = \"quick\"\nstarted = \"{started}\"\nbase = \"abc\"\nscope = [\"src/**\"]\n\
              changed_lines = 10\ncatalogue = {{ builtin = \"{}\" }}\n\n",
             self.builtin
@@ -82,7 +80,7 @@ impl Repo {
     /// Seeds run U1, the cell over `src/**`, then `rows`.
     fn seed(&self, rows: &str) {
         let text = format!(
-            "schema_version = 2\n\n{}{CELL}{rows}",
+            "schema_version = 3\n\n{}{CELL}{rows}",
             self.run_row("U1", "code", "2026-10-12T10:00:00Z")
         );
         let path = self.path();

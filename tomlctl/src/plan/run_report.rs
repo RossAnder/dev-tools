@@ -367,7 +367,7 @@ fn allowed_checks(
     let accept = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .filter_map(|row| tasks.spec_for(&row.r#ref))
         .flat_map(|spec| spec.accept.iter().map(|accept| accept.check.as_str()))
         .filter(|check| !collapsed.contains(&collapse(check)));
@@ -1047,7 +1047,7 @@ mod tests {
     fn transcript_dirs_come_from_the_kept_files_of_every_unskipped_implement_run() {
         let root = tempfile::tempdir().unwrap();
         let root = root.path();
-        let runs = root.join(".implement-v2-runs").join("s");
+        let runs = root.join(".implement-runs").join("s");
         std::fs::create_dir_all(&runs).unwrap();
         for dir in ["t/old", "t/b", "t/skipped"] {
             std::fs::create_dir_all(root.join(dir)).unwrap();

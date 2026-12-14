@@ -1,0 +1,16 @@
+schema_version = 5
+
+[[milestones]]
+id = "A"
+rationale = "the store"
+
+[[items]]
+id = 1
+ref = "seed-the-store"
+title = "Seed the store"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+files = ["src/a.rs"]
+needs = []
+action = "Seed it."

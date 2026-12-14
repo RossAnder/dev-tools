@@ -13,11 +13,11 @@ use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
 
-const STORE: &str = r#"schema_version = 1
+const STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-01T10:00:00Z"
@@ -83,7 +83,7 @@ struct Repo {
 impl Repo {
     fn new() -> Self {
         let (dir, root) = sandbox();
-        let store = root.join(".claude/review-v2/t.toml");
+        let store = common::scope_review_store_path(&root, SCOPE);
         fs::create_dir_all(store.parent().unwrap()).unwrap();
         fs::write(store, STORE).unwrap();
         Self { _dir: dir, root }
@@ -108,7 +108,7 @@ impl Repo {
     }
 
     fn raw(&self) -> String {
-        fs::read_to_string(self.root.join(".claude/review-v2/t.toml")).unwrap()
+        fs::read_to_string(common::scope_review_store_path(&self.root, SCOPE)).unwrap()
     }
 
     fn store(&self) -> toml::Value {
@@ -186,7 +186,7 @@ fn a_reproduction_is_keyed_and_leaves_status_and_verdicts_alone() {
 
     assert_eq!(repo.array("verdicts"), verdicts_before);
     assert_eq!(repo.statuses(), statuses_before);
-    assert_eq!(repo.store()["schema_version"].as_integer(), Some(2));
+    assert_eq!(repo.store()["schema_version"].as_integer(), Some(3));
 }
 
 #[test]
@@ -304,7 +304,7 @@ fn reproduce_status_answers_from_the_current_reproduction() {
     assert_eq!(stdout_json(&out)["ok"], true);
 }
 
-fn task_row(id: u32, r#ref: &str, checkpoint: &str) -> String {
+fn task_row(id: u32, r#ref: &str, milestone: &str) -> String {
     format!(
         r#"
 [[items]]
@@ -313,14 +313,12 @@ ref = "{ref}"
 title = "{ref}"
 effort = "S"
 status = "pending"
-checkpoint = "{checkpoint}"
+milestone = "{milestone}"
 files = ["src/lib.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#
@@ -339,25 +337,17 @@ fn finding_link(r#ref: &str, store: &str, fixes: &[&str]) -> String {
 /// another), whose milestone `A` row fixes F2, and whose milestone `C` has a
 /// row fixing nothing.
 fn seed_flow(repo: &Repo) {
-    let mut toml = String::from(
-        "schema_version = 1\nlast_updated = 2026-09-07\n\n[policy]\ncheckpoints = \"milestones\"\n\
-         max_parallel = 6\ncommit_granularity = \"per-task\"\nnote = \"\"\n",
-    );
-    for id in ["A", "B", "C"] {
-        toml.push_str(&format!(
-            "\n[[checkpoints]]\nid = \"{id}\"\nrationale = \"fixes\"\n"
-        ));
-    }
+    let mut toml = common::tasks_store_head(&["A", "B", "C"]);
     toml.push_str(&task_row(1, "fix-the-retry", "B"));
     toml.push_str(&task_row(2, "fix-the-limit", "B"));
     toml.push_str(&task_row(3, "fix-the-retry-again", "A"));
     toml.push_str(&task_row(4, "tidy-the-docs", "C"));
-    let store = ".claude/review-v2/t.toml";
+    let store = ".claude/review/t.toml";
     toml.push_str(&finding_link("fix-the-retry", store, &["F2"]));
     toml.push_str(&finding_link("fix-the-limit", store, &["F1", "F2"]));
     toml.push_str(&finding_link(
         "fix-the-limit",
-        ".claude/review-v2/other.toml",
+        ".claude/review/other.toml",
         &["F9"],
     ));
     toml.push_str(&finding_link("fix-the-retry-again", store, &["F2"]));

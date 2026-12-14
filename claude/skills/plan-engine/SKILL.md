@@ -1,0 +1,116 @@
+---
+name: plan-engine
+description: "Orchestrator contract for authoring a plan — the role rules, the argument rules, the step table with each step's skip, depth, re-entry and the open-run rule, the saved-Workflow fan-outs, and the Open-to-Approve procedure in its references. Invoked by the /plan carrier after its pre-flight, before the first `tomlctl plan` call; not for direct use."
+---
+
+# Plan engine
+
+This is the orchestrator's half of authoring a plan. The `/plan` carrier checks the session can run it and then invokes this skill; everything from reading the arguments to the approved commit is here and in its references. The agents' half is their own frontmatter and shared blocks: you give each one an assignment, never a restatement of its method.
+
+**Load the `dialogue` skill first.** Invoke it before the first question or report to the user, unless the carrier's pre-flight already did. It is the rule for every question this engine asks and every report it gives: a pick among known alternatives goes through `AskUserQuestion`, an open question goes to plain chat and ends the turn, and the picked label is the reason a record needs. Where this skill or a reference differs from it on how to ask or how to report, it wins.
+
+A plan has no plan document. It lives in `docs/flows/<slug>/` (the brief, `design/` and the agents' notes, all committed) and in `.claude/flows/<slug>/` (`plan.toml` and `tasks.toml`, written only through `tomlctl` verbs). `tomlctl plan stage` computes where it stands from those files alone.
+
+## Your role
+
+You hold the intent, tools hold the code facts, and fresh agents hold no assumptions. So:
+
+- **You own the dialogue and every gate.** A Workflow has no user hook and a subagent has no `AskUserQuestion`, so every question to the user comes from this conversation, shaped by the `dialogue` rule. Ask every ambiguous call that is hard to unwind or is a compromise the user has not made, at any level from the plan's direction to one task's specifics, taste and UX included, whether or not the plan's structure changes; settle by reading what reading can settle. A question an answer opens is asked, never assumed. Aim to build better than the user would specify, while keeping what lands consistent with what they expect.
+- **You own every record.** Decisions, contracts, milestones and task rows are yours to write, never delegated, and an agent's note is never applied without your reading the code it cites.
+- **You read source yourself** for any fact a decision rests on. A note is where to look, not the evidence, which is why this engine has no vet pass.
+- **Intent is frozen in the brief.** Its Intent and Success criteria, a task's `outcome` and an `accept` entry's `behaviour` change only with the user's say-so. Tasks may change freely; that change is audited, not forbidden.
+- **A check that ran outranks a model that agreed.** Settle what a command can settle, and prefer a probed `check` to a judged one.
+
+## Rules
+
+1. **Invoke the `tomlctl` skill before the first `tomlctl` call.** Its guidance canon holds throughout: payloads are `.toml` record files staged with the Write tool in `<scratch>`, never heredocs, never piped, and `tomlctl` output is never piped into a text tool or redirected with `2>/dev/null`: `--select`, `--get`, `--limit` and `--max-chars` trim it at the source, where `head` or `cut` would also hide the notice that says rows were dropped.
+2. **`<scratch>` is the session's scratchpad directory**, or the system temp directory when the session has none. It lies outside the repo, so a Write there never prompts, and it does not outlive the session. Launch args, fan-out snapshots, record files and `--set-file` prose all go there, except that the review step's Workflow args are staged in the review run directory's `payloads/`, as `references/plan-flow.md` section 4 of `review-engine` says; never under `.claude/`, where a Write is a protected-path write, and never under `docs/flows/<slug>/`, which is committed.
+3. **Each fan-out is one saved Workflow**: `plan-investigate` for Investigate, `plan-prove` for the cold read, `plan-review` for Review. Write the args first, then launch. For Investigate and the cold read, a result carrying `error`, or a refused first launch, stops the step: report it and never fall back to the Agent tool. Review alone falls back, to the `review-engine` stages, as its `references/plan-flow.md` section 5 says. After `async_launched` with no `error`, record `plan run start` in the same turn and end the turn; resume on the task notification.
+4. **The challenger is the one Agent dispatch**, one-shot: no `name:`, which would leave its return with no channel, and no `model:`, since model and effort live in the agent's frontmatter.
+5. **Every step writes to disk before the next starts**, so a new session needs no memory of this one. "Where am I" is `tomlctl plan stage --slug <slug>` read with the run rows in `tomlctl plan view --slug <slug> --for digest`, as Re-entry says.
+6. **Writes under `docs/flows/**` prompt in attended `default` mode and are denied under `dontAsk`.** The allow rule that pre-approves them is in [open-and-challenge.md](references/open-and-challenge.md), section "Writing under `docs/flows/`". Name it when a prompt or a denial interrupts a step; add it to no settings file yourself.
+
+## Arguments
+
+Read the arguments before anything else:
+
+- `<slug>`: a first word naming a flow that `tomlctl flow list` lists with a `plan.toml` resumes that plan (Re-entry, below).
+- `--from <id>[,<id>...]`: backlog ids seeding a new plan's brief; passed to `plan open`.
+- `--depth quick|standard|deep`: the depth below; default `standard`.
+- `--milestones few|default`: how the Design step cuts the plan. `default` follows the `How many` rule of `references/write-and-prove.md`; `few` asks for one milestone, with another only where one must be deferred. Default `default`.
+- `--no-review`: a bare flag that records the fixed review skip reason `the user passed --no-review`. Text after it is not a reason; it is part of the discussion.
+- `--review`: a bare flag forcing the Review step to run, whatever you would judge of the plan's risk. Given with `--no-review`, ask through `AskUserQuestion` which one the user meant before Open or re-entry.
+- `--elaborate <id>`: with a slug, runs [references/elaborate.md](references/elaborate.md) for that deferred milestone of an approved or running plan and nothing else. Refused on a plan not yet approved, whose Write and Prove steps cover every milestone.
+- `--add-milestone`: a bare flag, with a slug, that adds a follow-up milestone to an approved or running plan and elaborates it, by the "Follow-up milestone" section of [references/elaborate.md](references/elaborate.md), and nothing else. It takes no value: ask for the milestone's goal in plain chat. Refused on a plan not yet approved, whose Design step adds milestones itself.
+
+Anything else is the discussion being planned.
+
+## Steps
+
+`Run step` is the `--step` name a step records under with `plan run start`, `skip`, `finish` or `abandon`; a step with none records no run.
+
+| Step | Run step | Skipped when | Reference |
+|---|---|---|---|
+| Open | — | Never: the interview before the brief and the read-back after it scale with the work, never to nothing | [open-and-challenge.md](references/open-and-challenge.md) |
+| Investigate | `investigate` | No Unknowns, the backlog evidence already answers them, or `--depth quick` | [open-and-challenge.md](references/open-and-challenge.md) |
+| Structure challenge | `challenge` | No structure to challenge, such as a one-file fix, or `--depth quick` | [open-and-challenge.md](references/open-and-challenge.md) |
+| Surface | `surface` | Nothing passes the three tests, recorded with its reason | [open-and-challenge.md](references/open-and-challenge.md) |
+| Directions | — | Never: two or three directions and the second read-back, at a length scaled to the work's complexity and ambiguity | [write-and-prove.md](references/write-and-prove.md) |
+| Design | — | Never for decisions; `design/` files when no task needs prose | [write-and-prove.md](references/write-and-prove.md) |
+| Surface again | — | Nothing Design raised passes the tests | [write-and-prove.md](references/write-and-prove.md) |
+| Write | — | Never | [write-and-prove.md](references/write-and-prove.md) |
+| Prove | `cold-read` | The store check, premises and probes never; the cold read for a plan of a few deep tasks, or `--depth quick` | [prove.md](references/prove.md); the cold read in [cold-read.md](references/cold-read.md) |
+| Review | `review` | `--no-review`, or you judge the plan low risk and `--review` was not given; otherwise invoke the `review-engine` skill and follow its `references/plan-flow.md`, whose sections 10 to 13 are in `references/plan-flow-after.md`, read once section 9 closes the first run, on an approved flow, or on re-entry to an open review run | [approve.md](references/approve.md) |
+| Approve | — | Never | [approve.md](references/approve.md) |
+
+Every skip is recorded with `plan run skip` and a reason, so each step can be measured and removed. The structure challenge has so far been measured as agreement with a human's choice, not as discrimination between plans that needed a restructure and plans that did not; judge each draft on its evidence.
+
+The references hold the procedure:
+
+- [references/open-and-challenge.md](references/open-and-challenge.md): writing under `docs/flows/`, Open with its interview and read-back, Investigate, the fan-out check around every launch with its script `scripts/fanout-check.sh`, the structure challenge, Surface, and open runs on re-entry.
+- [references/write-and-prove.md](references/write-and-prove.md): the directions step, Design, Surface again and Write.
+- [references/prove.md](references/prove.md): Prove, with its store check, premises, probes and where the plan stands, read only when the plan is proved.
+- [references/cold-read.md](references/cold-read.md): Prove's cold read, with its launch, its results and the cold-read relaunch rule, read only when the cold read runs.
+- [references/ui-layout.md](references/ui-layout.md): the layout step for a milestone that adds or reshapes a UI surface, used by Design and by elaboration: drafted layout options shown to the user, the pick recorded as a decision of class `look`, and the milestone's capture states and look entries.
+- [references/approve.md](references/approve.md): the Review step with its skip table, the gate, the two commits, the approval stamp, and the status transition.
+- [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan, and `--add-milestone`, which adds a follow-up milestone, after the others or `--before` one not yet run, and elaborates it.
+
+## Depth
+
+Depth is not classified upfront. A plan starts minimal and grows on what it finds: located files, a failed premise, a failed probe, a one-way door. Each step's own skip carries that judgement.
+
+| | quick | standard | deep |
+|---|---|---|---|
+| Investigate | skipped | by its skip rule | every Unknown, at most 6 lenses a launch |
+| Structure challenge | skipped | by its skip rule | run |
+| Cold read | skipped | by its skip rule | every upfront milestone |
+| Store check, premises, probes | run | run | run |
+| Review | by its skip rule, at review depth `quick` | by its skip rule | by its skip rule, at review depth `deep` |
+
+Before Review, `quick` launches no Workflow and dispatches no agent. A new third-party dependency needs a dependency card, which only an investigator builds, so a plan that turns out to need one is not a quick plan: say so and continue at `standard`.
+
+## Re-entry
+
+**Resolving the plan.** With a slug, run `tomlctl flow doctor --slug <slug>`, then `tomlctl plan stage --slug <slug>`, and settle any open run by the open-run rule below. `stage` alone is not enough after that: it moves from `open` to `design` on milestones and tasks without reading the run rows, and reports `review` after the probes without checking a cold read. So read the runs:
+
+```bash
+tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
+```
+
+Resume at the earliest step in the step table whose run step has neither a `finished` nor a `skipped` row: `investigate`, `challenge` and `surface` before Design, `cold-read` before Review. Only when none is missing, follow `next`. `--depth`, `--milestones`, `--no-review` and `--review` are not stored; a resumed session takes them from its own arguments. With no slug and arguments that name no new work, list the drafts:
+
+```bash
+tomlctl flow list --status draft
+```
+
+Keep the rows whose flow has a `plan.toml`, and offer them through `AskUserQuestion`, freshest `updated` first, at most four, ending the question with "or pick Other and tell me the new work to plan". Starting a new plan is not an option, since it needs the user to say what the work is: Other's text is that work, and goes to Open as the discussion. With no draft to offer, ask in plain chat what to plan and end the turn. With arguments that name new work, go to Open.
+
+**The open-run rule.** `plan stage` lists each run still open in `open_runs`, and `next` reads `relaunch step <s> or plan run abandon --step <s> --reason <why>` until every one is closed. Settle each before anything else:
+
+- **A run still live in this session**, its notification not yet arrived, is not re-entry. Wait for the notification, or stop it with `TaskStop` and the launch's `taskId`. Never abandon and relaunch over a live run.
+- **Relaunch** an `investigate` or `cold-read` run with `Workflow({name, args, resumeFromRunId})` only when all three hold: the open row's `session` is this session's `CLAUDE_CODE_SESSION_ID`; the args file in `<scratch>` still hashes to the open row's `args_hash`, since the runtime does not hold the args and the store holds only that hash; and nothing a prompt points at has changed since launch, HEAD included, against the `head-before.txt` that launch's fan-out snapshot wrote and by a fan-out check against that snapshot. A relaunch returns the cached result of every agent whose prompt is unchanged, even when a file that prompt points at has changed, and a changed prompt reruns that agent and every one after it, so an edited relaunch buys nothing over a fresh launch.
+- **A `review` run** is never relaunched and never abandoned by this rule: the review store holds what it reached, so resume it from the store by the `review-engine` skill's `references/plan-flow-after.md`, section 13, which also says when the user's dropping the review abandons the row.
+- **An `implement:`, `reproduce:` or `visual:` run** belongs to `/implement`: never abandon or relaunch it. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
+- **Otherwise abandon** with `tomlctl plan run abandon --slug <slug> --step <s> --reason '<why>'`, recompute what is pending from the brief's Unknowns and `notes/`, and launch afresh. A `challenge` run, and any `investigate` or `cold-read` run from another session, is always abandoned.
+
+The detail, and what "nothing changed" means for each step, is in [open-and-challenge.md](references/open-and-challenge.md), section "Open runs on re-entry", for `investigate` and `challenge`, and in [cold-read.md](references/cold-read.md), the "Relaunch" rule, for `cold-read`.

@@ -92,7 +92,7 @@ pub(crate) struct ReviewStatsStore {
     #[arg(
         long = "scope",
         value_name = "SCOPE",
-        help = "Flow-less store `.claude/review-v2/<SCOPE>.toml`"
+        help = "Flow-less store `.claude/review/<SCOPE>.toml`"
     )]
     pub(crate) scope: Option<String>,
     #[arg(long = "all", help = "Every flow store and every flow-less store")]
@@ -243,7 +243,7 @@ fn load_stores(root: &Path, args: &ReviewStatsArgs) -> Result<Vec<Loaded>> {
     Ok(loaded)
 }
 
-/// `.claude/flows/*/review-v2.toml` then `.claude/review-v2/*.toml`, each in
+/// `.claude/flows/*/review.toml` then `.claude/review/*.toml`, each in
 /// name order so `--all` output is stable.
 fn all_store_paths(root: &Path) -> Result<Vec<Candidate>> {
     let claude = root.join(".claude");
@@ -1659,11 +1659,11 @@ mod tests {
     }
 
     const PLAN_STORE: &str = r#"
-schema_version = 1
+schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-plan-v2"
+command = "review-plan"
 family = "plan"
 depth = "standard"
 started = "2026-11-09T10:00:00Z"
@@ -1673,7 +1673,7 @@ agents = 10
 
 [[runs]]
 id = "U2"
-command = "review-plan-v2"
+command = "review-plan"
 family = "plan"
 depth = "quick"
 started = "2026-11-09T11:00:00Z"
@@ -1778,7 +1778,7 @@ verdict = "refuted"
     fn plan_loaded() -> Vec<Loaded> {
         let doc: toml::Value = toml::from_str(PLAN_STORE).expect("fixture parses");
         vec![Loaded {
-            label: ".claude/flows/demo/review-v2.toml".to_string(),
+            label: format!(".claude/flows/demo/{}", crate::layout::REVIEW_STORE_FILE),
             slug: Some("demo".to_string()),
             store: store::from_toml(&doc).expect("fixture loads"),
         }]

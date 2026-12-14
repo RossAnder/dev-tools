@@ -280,12 +280,12 @@ fn reopen(finding: &mut Finding, reason: &str) {
 mod tests {
     use super::*;
 
-    const STORE: &str = ".claude/review-v2/t.toml";
+    const STORE: &str = ".claude/review/t.toml";
 
     #[test]
     fn a_freed_ref_reused_by_another_findings_task_is_not_followed() {
         let review: TomlValue = toml::from_str(
-            "schema_version = 2\n\n[[findings]]\nid = \"F1\"\nrun = \"U1\"\ncell = \"C1\"\n\
+            "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nrun = \"U1\"\ncell = \"C1\"\n\
              family = \"code\"\nkind = \"defect\"\nlens = \"correctness\"\nfile = \"src/a.rs\"\n\
              summary = \"s\"\nseverity = \"minor\"\nstatus = \"scheduled\"\napply_flow = \"x\"\n\
              apply_task = \"fix-alpha\"\napply_task_id = 1\n",
@@ -295,7 +295,7 @@ mod tests {
         let row = |id: u32, r#ref: &str, status: &str, commit: &str| {
             format!(
                 "\n[[items]]\nid = {id}\nref = \"{r}\"\ntitle = \"{r}\"\neffort = \"S\"\n\
-                 status = \"{status}\"\ncheckpoint = \"A\"\nfiles = [\"src/a.rs\"]\nneeds = []\n\
+                 status = \"{status}\"\nmilestone = \"A\"\nfiles = [\"src/a.rs\"]\nneeds = []\n\
                  coupling = []\ndeps_note = \"\"\naction = \"\"\ndetail = \"\"\nacceptance = \"\"\n\
                  agent = \"\"\ncommit = \"{commit}\"\n",
                 r = r#ref
@@ -308,7 +308,7 @@ mod tests {
             )
         };
         let tasks = format!(
-            "schema_version = 2\nlast_updated = 2026-09-07\n\n[[checkpoints]]\nid = \"A\"\n\
+            "schema_version = 8\nlast_updated = 2026-09-07\n\n[[milestones]]\nid = \"A\"\n\
              rationale = \"the fixes\"\n{}{}{}{}",
             row(1, "fix-alpha-bound", "in-progress", ""),
             row(2, "fix-alpha", "done", "4f0c2aa"),

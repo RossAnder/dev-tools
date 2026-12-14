@@ -23,7 +23,7 @@ use crate::query::{self, Query};
 const ARRAY_ITEMS: &str = "items";
 
 /// The text fields `--grep` searches when no `--grep-field` is given.
-const GREP_FIELDS: &[&str] = &["title", "ref", "action", "detail", "acceptance", "files"];
+const GREP_FIELDS: &[&str] = &["title", "ref", "action", "detail", "files"];
 
 pub(crate) fn dispatch(
     target: TasksTarget,
@@ -96,7 +96,7 @@ fn shown_rows(
 mod tests {
     use super::*;
     use crate::query;
-    use crate::tasks::schema::{self, DEFAULT_HEADING_DEPTH, Effort, Status, Store, TaskRow};
+    use crate::tasks::schema::{self, Effort, Status, Store, TaskRow};
     use clap::Parser;
     use serde_json::Value as JsonValue;
     use toml::Value as TomlValue;
@@ -122,17 +122,12 @@ mod tests {
             title: format!("Task {id}"),
             effort: Effort::S,
             status,
-            checkpoint: "A".to_string(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: DEFAULT_HEADING_DEPTH,
+            milestone: "A".to_string(),
             files: vec![format!("tomlctl/src/tasks/t{id}.rs")],
             needs: Vec::new(),
             coupling: Vec::new(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: String::new(),
             commit: String::new(),
         }

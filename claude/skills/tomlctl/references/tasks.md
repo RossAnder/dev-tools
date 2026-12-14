@@ -86,11 +86,11 @@ positional ids; it is not listed in `--help`, so write the ids positionally. Eve
 |---|---|---|
 | `spec` | object | The `spec` part: the row's `[[specs]]` entry (`outcome`, `constraints`, `accept`, `premises`, `means`, `design`, `precedent`, `executor`); the key is absent when the row has no spec. |
 | `id` | id | Always emitted, whatever `--with` selects, so a fetched row can be matched back to the id that was asked for. |
-| `ref`, `title`, `effort`, `status`, `checkpoint`, `needs`, `coupling` | row fields | The `summary` part; field meanings are the [store's](tasks-store.md#store-shape). |
+| `ref`, `title`, `effort`, `status`, `milestone`, `needs`, `coupling` | row fields | The `summary` part; field meanings are the [store's](tasks-store.md#store-shape). |
 | `files` | paths | Under `summary` or `files`. |
 | `file_notes` | object | The `files` part: each claimed path carrying a `[[file_notes]]` entry, mapped to its note; `{}` when none does. |
 | `new_files`, `deleted_files` | paths | The `files` part: the paths whose note marks a created or a removed file, in `files` order; always present, possibly empty. |
-| `action`, `detail`, `acceptance` | text | The `body` part. |
+| `action`, `detail` | text | The `body` part. |
 | `deps[]` | summaries | The `deps` part: the `summary` keys of each direct `needs` ∪ `coupling` target, ascending by id. |
 | `dependents[]` | summaries | The `dependents` part: the `summary` keys of each transitive successor, excluding the row itself. |
 | `absent` | paths | The `absent` part: the row's `files` that do not exist under the repo root (`TOMLCTL_ROOT`, else the git top level), in `files` order; `[]` when every one exists. A path the task declares `(new)` is expected here before it runs. |
@@ -176,7 +176,7 @@ tomlctl tasks ready --slug <slug> --in-flight 3,4
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--in-flight` | comma-separated ids | Tasks currently dispatched. A ready row sharing a file with one of them is reported as held, and a row waiting on one stays in `next` rather than `blocked`. | empty |
-| `--checkpoint` | checkpoint id | Keeps in `ready`, `held`, `next` and `blocked` only the rows whose `checkpoint` is the id; dependencies outside it still gate. An empty id, or one that neither a `[[checkpoints]]` entry nor any row's `checkpoint` carries, is refused (`kind=validation`). | all rows |
+| `--milestone` | milestone id | Keeps in `ready`, `held`, `next` and `blocked` only the rows whose `milestone` is the id; dependencies outside it still gate. An empty id, or one that neither a `[[milestones]]` entry nor any row's `milestone` carries, is refused (`kind=validation`). | all rows |
 
 An `--in-flight` id no row carries is refused, as is a cyclic store: Kahn strands a cycle's
 members and a stranded task reads in a frontier exactly like one that is merely waiting.
@@ -197,28 +197,28 @@ members and a stranded task reads in a frontier exactly like one that is merely 
 ## `tasks closure`
 
 ```bash
-tomlctl tasks closure --slug <slug> --checkpoint A
+tomlctl tasks closure --slug <slug> --milestone A
 tomlctl tasks closure --slug <slug> --task <id> --up
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--checkpoint` | group id | Print a checkpoint group. Conflicts with `--task`. | — |
-| `--task` | id | Print one task's walk. Conflicts with `--checkpoint`. | — |
+| `--milestone` | milestone id | Print a milestone group. Conflicts with `--task`. | — |
+| `--task` | id | Print one task's walk. Conflicts with `--milestone`. | — |
 | `--up` | — | Transitive dependencies (ancestors), inclusive. Conflicts with `--down`. | — |
 | `--down` | — | Transitive dependents (successors), inclusive. Conflicts with `--up`. | — |
 
 Exactly one mode is required, and `--task` requires a direction. Three shapes clap's pairwise
 conflicts cannot catch are refused with `kind=validation`: no mode at all, `--task` with no
-direction, and a direction alongside `--checkpoint` — the last is refused rather than ignored.
-An unknown checkpoint id errors and names the ids `[[checkpoints]]` does hold.
+direction, and a direction alongside `--milestone` — the last is refused rather than ignored.
+An unknown milestone id errors and names the ids `[[milestones]]` does hold.
 
 The two modes print disjoint key sets:
 
 | Key | Value | Meaning |
 |---|---|---|
-| `checkpoint` | group id | `--checkpoint` mode: the group asked for. |
-| `members` | ids, ascending | The rows whose `checkpoint` is the group. |
+| `milestone` | milestone id | `--milestone` mode: the group asked for. |
+| `members` | ids, ascending | The rows whose `milestone` is the group. |
 | `maximal` | ids, ascending | The group's maximal elements — the antichain whose closure is the group. |
 | `dependency_closure` | ids, ascending | Everything the group reaches upward. It coincides with `members` exactly when every dependency already sits in an earlier group, which is the case a reader cannot use to tell them apart — so both are reported. |
 | `valid_cut` | bool | Whether the union of the group with every earlier one is downward-closed: "committable here", not "self-contained". |
@@ -271,7 +271,7 @@ the node cap refuses the whole snapshot, as it does `ready`.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `schema`, `revision`, `slug`, `running_milestone`, `tasks`, `layers`, `frontier`, `edges`, `checkpoints`, `agents`, `milestones`, `changes`, `plan` | envelope | Emitted in this order. Each key's contents, and the `revision` fingerprint a poller compares, are [tasks-store.md](tasks-store.md#the-snapshot-read)'s. |
+| `schema`, `revision`, `slug`, `running_milestone`, `tasks`, `layers`, `frontier`, `edges`, `milestone_groups`, `agents`, `milestones`, `changes`, `plan` | envelope | Emitted in this order. Each key's contents, and the `revision` fingerprint a poller compares, are [tasks-store.md](tasks-store.md#the-snapshot-read)'s. |
 
 ## Store target
 
@@ -299,18 +299,13 @@ The root is `TOMLCTL_ROOT` or the git top level.
 | `dag/unreachable-claim` | warning | `check` — shared file, no directed path either way |
 | `dag/stalled-dependency` | warning | `check` — an `in-progress`, `failed`, `deferred` or `parked` row with pending rows behind it; one finding per blocker, `ids` naming the blocker and `detail` its dependents. A blocker named in `--in-flight` raises nothing; never changes the exit code |
 | `dag/symbol-without-edge` | warning | `check` — a symbol one row's `Action` introduces (`Add`/`Create`/`export` within three words of a backticked identifier) that another row's body names, with no directed path either way; one finding per pair, `ids` naming both. The edge `coupling` exists for and nothing populates. A markdown-only row introduces nothing, and a name two rows introduce raises nothing against a row already reaching one of them |
-| `checkpoint/orphan-task` | warning | `check` — `checkpoint = ""`, or a group id no `[[checkpoints]]` entry declares; one finding per case |
-| `checkpoint/invalid-cut` | error | `check` — prefix union not downward-closed; `ids` are the dependencies that must move earlier |
+| `milestone/orphan-task` | warning | `check` — `milestone = ""`, or a milestone id no `[[milestones]]` entry declares; one finding per case |
+| `milestone/invalid-cut` | error | `check` — prefix union not downward-closed; `ids` are the dependencies that must move earlier |
 | `files/closure` | info | `check` — backticked paths under `packages/`, `apps/`, `docs/` or `scripts/` that a row's `Action` or `Detail` names and its `files` does not claim; one finding per row. A line carrying `read-only`, `model of`, `pattern` or `cite` is skipped. **Never moves the exit code** |
-| `policy/max-parallel-range` | error | `check` |
-| `policy/checkpoints-value` | error | `check` — `policy.checkpoints` outside its vocabulary |
-| `policy/commit-granularity-value` | error | `check` — `policy.commit_granularity` outside its vocabulary |
-| `policy/origin-value` | error | `check` — `policy.origin` neither `plan` nor `default`; only a hand-edited store reaches it |
-| `plan/orphan-row` | warning, or **error** when the row's status is not `pending` | `check` — the `detail` names every orphaned `ref`, which `ids` cannot: two orphaned rows sharing a task number collapse to one id |
 | `backlog/unknown-id` | error | `check` — a linked id in neither the `backlog` nor the `compacted` array of `.claude/backlog.toml`, through a `closes` or a `refs` link; `ids` names every linking task. A missing backlog reads as empty |
 | `backlog/unpromoted` | warning | `check` — a `closes` id whose item is still `open`; `ids` names the closing tasks, and a `refs` link raises nothing |
-| `backlog/claimed-elsewhere` | warning | `check --slug` — a `closes` id whose item is `promoted` to neither the slug nor the store's `plan_path`, `\` and `/` compared alike; `ids` names the closing tasks. Never raised under `--file` or in plan mode |
-| `backlog/closed` | info | `check` — a linked id whose item is `resolved`, `dismissed` or compacted; `ids` names every linking task. Silent for the expected end state: an item `resolved` with `resolved_flow` naming this flow (the slug, or the store's `plan_path` without `--slug`) and a `closes` task in `resolved_tasks` that is `done` with a `commit`. A compacted item keeps no `resolved_tasks`, so any `closes` task `done` with a `commit` counts |
+| `backlog/claimed-elsewhere` | warning | `check --slug` — a `closes` id whose item is `promoted` to another flow than the slug; `ids` names the closing tasks. Never raised under `--file` |
+| `backlog/closed` | info | `check` — a linked id whose item is `resolved`, `dismissed` or compacted; `ids` names every linking task. Silent for the expected end state: an item `resolved` with `resolved_flow` naming this flow's slug and a `closes` task in `resolved_tasks` that is `done` with a `commit`. A compacted item keeps no `resolved_tasks`, so any `closes` task `done` with a `commit` counts |
 
 The four `backlog/*` classes are joined from the store's `[[backlog_links]]` and
 `.claude/backlog.toml`, read only when the store holds a link — a backlog that does not parse
@@ -321,9 +316,6 @@ hand edit leaves one — contributes no id to `ids`; its `detail` names the `ref
 A duplicate id and an edge to an absent task are scanned for *before* any graph is built, which
 is what lets one run report every defect instead of dying on the first, and is why either of
 them suppresses `dag/unbuildable` rather than doubling it.
-
-`plan/orphan-row` fires only on a store that records a last import, so a store the verbs alone
-have written never raises it.
 
 `files/closure` and `dag/symbol-without-edge` are heuristics over a row's prose, and both are
 scoped by what an earlier attempt measured. `files/closure` as a gate flagged 80 of 117 path
@@ -339,5 +331,5 @@ bare path- or identifier-token scan is what measured unusable.
 |---|---|---|
 | `class` | class name | A row of the table above. |
 | `severity` | `error` \| `warning` \| `info` | Only `error` moves the exit code; `info` is reserved for a list a reader judges, and `files/closure` and `backlog/closed` are its members here; `plan check` adds `plan/file-only-chain` and `plan/milestone-width`. |
-| `ids` | ids | The tasks concerned. Empty for the whole-store classes — `dag/unbuildable` and the four `policy/*`. |
+| `ids` | ids | The tasks concerned. Empty for the whole-store class `dag/unbuildable`. |
 | `detail` | text | The diagnostic, naming what `ids` cannot, such as a `ref`. |

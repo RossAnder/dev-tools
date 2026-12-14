@@ -132,15 +132,14 @@ fn item_finding(
     let target = str_field(row, FIELD_PROMOTED_TO);
     if status == STATUS_PROMOTED
         && let Some(flow) = flow
-        && !claims(store, flow, target)
+        && !claims(flow, target)
     {
         return Some(Finding {
             class: "backlog/claimed-elsewhere",
             severity: WARNING,
             ids: task_ids(store, &closers),
             detail: format!(
-                "`{id}` is closed by {} but promoted to `{target}`, which is neither \
-                 `{flow}` nor its plan",
+                "`{id}` is closed by {} but promoted to `{target}`, which is not `{flow}`",
                 quoted_list(&closers, "no task")
             ),
         });
@@ -163,14 +162,7 @@ fn closed_by_own_task(
         return false;
     }
     let resolved_flow = str_field(row, FIELD_RESOLVED_FLOW);
-    let ours = match flow {
-        Some(flow) => claims(store, flow, resolved_flow),
-        None => {
-            !store.plan_path.is_empty()
-                && resolved_flow.replace('\\', "/") == store.plan_path.replace('\\', "/")
-        }
-    };
-    if !ours {
+    if !flow.is_some_and(|flow| claims(flow, resolved_flow)) {
         return false;
     }
     let named: BTreeSet<&str> = row
@@ -187,11 +179,9 @@ fn closed_by_own_task(
         .any(|task| task.status == Status::Done && !task.commit.trim().is_empty())
 }
 
-/// Whether a `promoted_to` names this flow, by slug or by plan path — a
-/// target written on Windows carries `\` where the store's plan path has `/`.
-fn claims(store: &Store, flow: &str, target: &str) -> bool {
-    let target = target.replace('\\', "/");
-    target == flow || (!store.plan_path.is_empty() && target == store.plan_path.replace('\\', "/"))
+/// Whether a `promoted_to` or `resolved_flow` names this flow's slug.
+fn claims(flow: &str, target: &str) -> bool {
+    target == flow
 }
 
 /// The row carrying `id`, and whether it sits in the compacted array.
@@ -226,11 +216,10 @@ fn task_ids(store: &Store, refs: &[&str]) -> Vec<u32> {
 mod tests {
     use super::*;
     use crate::tasks::check::exit_code;
-    use crate::tasks::schema::{BacklogLink, DEFAULT_HEADING_DEPTH, Effort, Status, TaskRow};
+    use crate::tasks::schema::{BacklogLink, Effort, Status, TaskRow};
     use crate::test_support::with_root;
 
     const FLOW: &str = "unified-singing-gem";
-    const PLAN: &str = "docs/plans/unified-singing-gem.md";
 
     fn row(id: u32) -> TaskRow {
         TaskRow {
@@ -239,17 +228,12 @@ mod tests {
             title: format!("Task {id}"),
             effort: Effort::S,
             status: Status::Pending,
-            checkpoint: String::new(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: DEFAULT_HEADING_DEPTH,
+            milestone: String::new(),
             files: Vec::new(),
             needs: Vec::new(),
             coupling: Vec::new(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: String::new(),
             commit: String::new(),
         }
@@ -258,7 +242,6 @@ mod tests {
     /// Tasks 1 and 2, each linking the ids given against its ref.
     fn store(links: &[(u32, &[&str], &[&str])]) -> Store {
         Store {
-            plan_path: PLAN.to_string(),
             backlog_links: links
                 .iter()
                 .map(|(id, closes, refs)| BacklogLink {
@@ -288,13 +271,6 @@ summary = "promoted here by slug"
 status = "promoted"
 promoted = 2026-09-01
 promoted_to = "unified-singing-gem"
-
-[[backlog]]
-id = "B-here0002"
-summary = "promoted here by plan path"
-status = "promoted"
-promoted = 2026-09-01
-promoted_to = 'docs\plans\unified-singing-gem.md'
 
 [[backlog]]
 id = "B-e1se0001"
@@ -359,13 +335,13 @@ promoted_to = "other-flow"
 
     #[test]
     fn a_claim_on_another_flow_is_claimed_elsewhere_and_this_flow_is_not() {
-        let store = store(&[(1, &["B-e1se0001", "B-here0001", "B-here0002"], &[])]);
+        let store = store(&[(1, &["B-e1se0001", "B-here0001"], &[])]);
         let findings = backlog_findings(&store, &backlog(BACKLOG), Some(FLOW));
 
         assert_eq!(
             classes(&findings),
             vec![("backlog/claimed-elsewhere", WARNING, vec![1])],
-            "a claim by slug or by a `\\` plan path is this flow's: {findings:?}"
+            "a claim by slug is this flow's: {findings:?}"
         );
         assert!(findings[0].detail.contains("`other-flow`"), "{findings:?}");
     }
@@ -513,7 +489,7 @@ resolved_flow = "unified-singing-gem"
         });
 
         assert_eq!(missing, TomlValue::Table(toml::map::Map::new()));
-        assert_eq!(items_array(&present, ARRAY_BACKLOG).len(), 6);
+        assert_eq!(items_array(&present, ARRAY_BACKLOG).len(), 5);
         assert_eq!(items_array(&present, ARRAY_COMPACTED).len(), 1);
     }
 }

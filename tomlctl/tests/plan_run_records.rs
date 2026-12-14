@@ -9,7 +9,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::common;
-use common::{TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_tasks, stdout_json};
+use common::{
+    TASKS_SCHEMA_VERSION, TASKS_SLUG, cli, implement_runs_dir, parse_json_error_envelope, sandbox,
+    seed_tasks, stdout_json,
+};
 
 const MILESTONE: &str = "M";
 const RUN_ID: &str = "wf_7";
@@ -21,7 +24,7 @@ fn row(id: u32, status: &str) -> Value {
         "title": format!("Row {id}"),
         "effort": "S",
         "status": status,
-        "checkpoint": MILESTONE,
+        "milestone": MILESTONE,
         "files": [format!("src/row{id}.rs")],
     })
 }
@@ -33,8 +36,8 @@ fn tasks_store(statuses: &[&str]) -> String {
         .map(|(i, status)| row(u32::try_from(i).unwrap() + 1, status))
         .collect();
     let doc = json!({
-        "schema_version": 2,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": MILESTONE, "rationale": "this one" }],
         "items": items,
     });
     toml::to_string(&doc).expect("the fixture serialises")
@@ -51,7 +54,7 @@ fn implement_run(run_id: &str, tasks: &[u32], started: &str) -> String {
 }
 
 fn flow_dir(root: &Path) -> PathBuf {
-    root.join(".claude").join("flows").join(TASKS_SLUG)
+    common::flow_dir(root, TASKS_SLUG)
 }
 
 /// A flow whose task store holds one row per status and whose plan records
@@ -395,9 +398,7 @@ fn a_milestone_with_no_run_is_refused_naming_it() {
 /// Writes the `task-result.json` `plan task-check` leaves for `task`, one check per
 /// `(command, outcome)`.
 fn write_task_result(root: &Path, task: u32, checks: &[(&str, &str)]) {
-    let dir = root
-        .join(".implement-v2-runs")
-        .join(TASKS_SLUG)
+    let dir = implement_runs_dir(root, TASKS_SLUG)
         .join("checks")
         .join(format!("task-{task}"));
     fs::create_dir_all(&dir).unwrap();
@@ -781,13 +782,10 @@ fn gate_with_temp_elsewhere(root: &Path, input: &str, rows: &str) -> assert_cmd:
         .assert()
 }
 
-/// A log file under the sandbox's `.implement-v2-runs/`, where implement-v2
-/// points a gate run's `run_dir`.
+/// A log file under the sandbox's implement runs directory, where the
+/// implement engine points a gate run's `run_dir`.
 fn write_run_log(root: &Path, name: &str, text: &str) -> String {
-    let dir = root
-        .join(".implement-v2-runs")
-        .join(TASKS_SLUG)
-        .join("gate-M-0-1");
+    let dir = implement_runs_dir(root, TASKS_SLUG).join("gate-M-0-1");
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     fs::write(&path, text).unwrap();
@@ -1132,9 +1130,12 @@ fn the_gate_leaf_writes_only_the_gate_round_array() {
 fn base_flow() -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
     let doc = json!({
-        "schema_version": 3,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
-        "milestones": [{ "id": MILESTONE, "gates": ["cargo test", "cargo nextest"] }],
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": [{
+            "id": MILESTONE,
+            "rationale": "this one",
+            "gates": ["cargo test", "cargo nextest"],
+        }],
         "items": [row(1, "done"), row(2, "done")],
     });
     seed_tasks(&root, &toml::to_string(&doc).unwrap());
@@ -1888,9 +1889,8 @@ const WORKER_CHECK: &str = "cargo nextest run -E 'test(/^a::/)'";
 fn report_flow() -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
     let doc = json!({
-        "schema_version": 3,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
-        "milestones": [{ "id": MILESTONE, "gates": [GATE] }],
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": MILESTONE, "rationale": "this one", "gates": [GATE] }],
         "items": [row(1, "done")],
         "specs": [{
             "ref": "row-1",
@@ -2058,7 +2058,7 @@ fn report_include_audit_reads_each_implement_runs_kept_transcript_file() {
     }
     // Only wf_8's launch kept its transcript directory, in the git-ignored
     // run directory rather than the plan store.
-    let runs = root.join(".implement-v2-runs").join(TASKS_SLUG);
+    let runs = implement_runs_dir(&root, TASKS_SLUG);
     fs::create_dir_all(&runs).unwrap();
     fs::write(runs.join("transcripts-wf_8.txt"), format!("{dir}\n")).unwrap();
     let out = stdout_json(&report_with(&root, &["--include", "audit"], None).success());
@@ -2445,10 +2445,10 @@ fn report_rerecord_after_a_later_run_appends() {
 fn visual_flow() -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
     let doc = json!({
-        "schema_version": 3,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "schema_version": TASKS_SCHEMA_VERSION,
         "milestones": [{
             "id": MILESTONE,
+            "rationale": "this one",
             "gates": ["cargo test"],
             "ui_states": ["list-empty", "list-full"],
             "ui_controls": ["list-broken"],
@@ -2673,23 +2673,21 @@ fn narrow_flow_minted_at(minted: &str) -> (tempfile::TempDir, PathBuf) {
 /// `later`.
 fn narrow_flow_shaped(minted: &str, later: bool) -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
-    let mut checkpoints = vec![json!({ "id": MILESTONE, "rationale": "this one" })];
     let mut milestones = vec![json!({
         "id": MILESTONE,
+        "rationale": "this one",
         "gates": [NARROW_SUITE, NARROW_LINT],
         "gate_reruns": [{ "gate": NARROW_SUITE, "rerun": "cargo test {ids}" }],
     })];
     let mut items = vec![row(1, "done"), row(2, "done")];
     if later {
-        checkpoints.push(json!({ "id": "next", "rationale": "after" }));
-        milestones.push(json!({ "id": "next", "gates": [] }));
+        milestones.push(json!({ "id": "next", "rationale": "after", "gates": [] }));
         let mut pending = row(3, "pending");
-        pending["checkpoint"] = json!("next");
+        pending["milestone"] = json!("next");
         items.push(pending);
     }
     let doc = json!({
-        "schema_version": 6,
-        "checkpoints": checkpoints,
+        "schema_version": TASKS_SCHEMA_VERSION,
         "milestones": milestones,
         "items": items,
         "specs": [{
@@ -2709,7 +2707,7 @@ fn narrow_flow_shaped(minted: &str, later: bool) -> (tempfile::TempDir, PathBuf)
             "field": "*",
             "old": "",
             "new": "Row 2",
-            "actor": "implement-v2",
+            "actor": "implement",
             "reason": format!("gate {MILESTONE} round 1: cargo test failed"),
         }],
     });
@@ -3186,9 +3184,12 @@ const PROOF_PATTERN: &str = "test(/^one::/)";
 fn proof_flow() -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
     let doc = json!({
-        "schema_version": 6,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
-        "milestones": [{ "id": MILESTONE, "gates": [PROOF_SUITE, PROOF_LINT] }],
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": [{
+            "id": MILESTONE,
+            "rationale": "this one",
+            "gates": [PROOF_SUITE, PROOF_LINT],
+        }],
         "items": [row(1, "done")],
         "specs": [{
             "ref": "row-1",
@@ -3261,10 +3262,7 @@ fn proof_gate(
     suite: &Ran<'_>,
     with_list: bool,
 ) -> assert_cmd::assert::Assert {
-    let dir = root
-        .join(".implement-v2-runs")
-        .join(TASKS_SLUG)
-        .join("gate-M-0-1");
+    let dir = implement_runs_dir(root, TASKS_SLUG).join("gate-M-0-1");
     fs::create_dir_all(&dir).unwrap();
     let mut blocks = Vec::new();
     for (id, command, ran) in [("c1", PROOF_LINT, lint), ("c2", PROOF_SUITE, suite)] {
@@ -3488,10 +3486,7 @@ fn stopped_gate(
     reason: Option<&str>,
     with_list: bool,
 ) -> assert_cmd::assert::Assert {
-    let dir = root
-        .join(".implement-v2-runs")
-        .join(TASKS_SLUG)
-        .join("gate-M-0-1");
+    let dir = implement_runs_dir(root, TASKS_SLUG).join("gate-M-0-1");
     fs::create_dir_all(&dir).unwrap();
     let log = dir.join("c1.log");
     fs::write(&log, lint.log).unwrap();

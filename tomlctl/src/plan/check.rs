@@ -1,5 +1,5 @@
-//! `plan check`: the task store's own findings plus the classes only a v2 flow
-//! can raise, which read `plan.toml`, the task store's side tables, `brief.md`
+//! `plan check`: the task store's own findings plus the classes only a planned
+//! flow can raise, which read `plan.toml`, the task store's side tables, `brief.md`
 //! and the `design/` documents.
 //!
 //! Warnings are `plan/base-link-tracked`, `plan/baseline-gate-unproved`,
@@ -104,9 +104,7 @@ impl MilestoneScope {
             || finding.class.starts_with("dag/")
             || matches!(
                 finding.class,
-                "checkpoint/invalid-cut"
-                    | "plan/handover-incomplete"
-                    | "plan/handover-task-unknown"
+                "milestone/invalid-cut" | "plan/handover-incomplete" | "plan/handover-task-unknown"
             )
             || finding
                 .ids
@@ -115,18 +113,18 @@ impl MilestoneScope {
     }
 }
 
-/// Refuses a `--milestone` naming no checkpoint.
+/// Refuses a `--milestone` naming no stored milestone.
 fn milestone_scope(
     slug: &str,
     milestone: &str,
     integrity: &ReadIntegrityArgs,
 ) -> Result<MilestoneScope> {
     let tasks = load_store(&resolve_store_path(Some(slug), None)?, integrity)?;
-    if !tasks.checkpoints.iter().any(|c| c.id == milestone) {
+    if !tasks.milestones.iter().any(|m| m.id == milestone) {
         return Err(tagged_err(
             ErrorKind::Validation,
             None,
-            format!("`--milestone {milestone}` names no checkpoint in the store"),
+            format!("`--milestone {milestone}` names no milestone in the store"),
         ));
     }
     let stored: BTreeSet<u32> = tasks.items.iter().map(|row| row.id).collect();
@@ -149,7 +147,7 @@ fn milestone_scope(
     let rows = tasks
         .items
         .iter()
-        .filter(|row| reached.contains(row.checkpoint.as_str()))
+        .filter(|row| reached.contains(row.milestone.as_str()))
         .map(|row| row.id)
         .collect();
     Ok(MilestoneScope {
@@ -664,11 +662,11 @@ fn spec_findings(tasks: &Store, authored: &Path) -> Vec<Finding> {
     for spec in &tasks.specs {
         match tasks.find_ref(&spec.r#ref) {
             Some(row) => {
-                let elaborated = !deferred.contains(row.checkpoint.as_str());
+                let elaborated = !deferred.contains(row.milestone.as_str());
                 let gates: Vec<&str> = tasks
                     .milestones
                     .iter()
-                    .filter(|milestone| milestone.id == row.checkpoint)
+                    .filter(|milestone| milestone.id == row.milestone)
                     .flat_map(|milestone| milestone.gates.iter().map(String::as_str))
                     .collect();
                 findings.extend(row_spec_findings(
@@ -773,7 +771,7 @@ fn row_spec_findings(
                 format!(
                     "task {id}'s `accept[{index}]` is covered by `{}`, which is no gate of \
                      milestone `{}`",
-                    accept.covered_by, row.checkpoint
+                    accept.covered_by, row.milestone
                 ),
             ));
         }
@@ -823,14 +821,12 @@ fn row_spec_findings(
     findings
 }
 
-/// A checkpoint with no `[[milestones]]` row has no gate either, so both lists
-/// are walked.
 fn milestone_findings(tasks: &Store) -> Vec<Finding> {
     let members = |id: &str| -> Vec<u32> {
         let ids: BTreeSet<u32> = tasks
             .items
             .iter()
-            .filter(|row| row.checkpoint == id)
+            .filter(|row| row.milestone == id)
             .map(|row| row.id)
             .collect();
         ids.into_iter().collect()
@@ -838,17 +834,11 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
 
     let mut findings = Vec::new();
     let declared: BTreeSet<&str> = tasks
-        .checkpoints
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
-        .chain(
-            tasks
-                .milestones
-                .iter()
-                .map(|milestone| milestone.id.as_str()),
-        )
+        .map(|milestone| milestone.id.as_str())
         .collect();
-    let stored = checkpoint_order(tasks);
+    let stored = milestone_order(tasks);
     for id in declared {
         let gated = tasks
             .milestones
@@ -880,7 +870,7 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
                     "plan/milestone-after-unknown",
                     members(&milestone.id),
                     format!(
-                        "milestone `{}` is after `{named}`, which names no checkpoint",
+                        "milestone `{}` is after `{named}`, which names no milestone",
                         milestone.id
                     ),
                 )),
@@ -890,7 +880,7 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
                         members(&milestone.id),
                         format!(
                             "milestone `{}` is after `{named}`, which is not stored before it in \
-                             `[[checkpoints]]`",
+                             `[[milestones]]`",
                             milestone.id
                         ),
                     ));
@@ -1061,7 +1051,7 @@ fn proof_unreadable_findings(tasks: &Store, config: &GatesConfig) -> Vec<Finding
         let Some(row) = tasks.find_ref(&spec.r#ref) else {
             continue;
         };
-        let Some(milestone) = tasks.milestones.iter().find(|m| m.id == row.checkpoint) else {
+        let Some(milestone) = tasks.milestones.iter().find(|m| m.id == row.milestone) else {
             continue;
         };
         if milestone.is_deferred() {
@@ -1178,7 +1168,7 @@ fn null_control_gap(tasks: &Store, milestone: &str, task: Option<u32>) -> Option
     let Some(id) = task else {
         return Some("names no task".to_string());
     };
-    let Some(row) = tasks.find(id).filter(|row| row.checkpoint == milestone) else {
+    let Some(row) = tasks.find(id).filter(|row| row.milestone == milestone) else {
         return Some(format!("task {id} is no task of the milestone"));
     };
     if tasks
@@ -1216,7 +1206,7 @@ fn ui_capture_findings(tasks: &Store) -> Vec<Finding> {
 fn needs_gate_effect_findings(tasks: &Store) -> Vec<Finding> {
     let mut findings = Vec::new();
     for row in &tasks.items {
-        if row.status != Status::Pending || row.checkpoint.is_empty() {
+        if row.status != Status::Pending || row.milestone.is_empty() {
             continue;
         }
         let mut visited: BTreeSet<u32> = BTreeSet::new();
@@ -1230,7 +1220,7 @@ fn needs_gate_effect_findings(tasks: &Store) -> Vec<Finding> {
                 continue;
             };
             frontier.extend(reached.needs.iter().copied());
-            if reached.id == row.id || reached.checkpoint != row.checkpoint {
+            if reached.id == row.id || reached.milestone != row.milestone {
                 continue;
             }
             let external = tasks.spec_for(&reached.r#ref).and_then(|spec| {
@@ -1253,7 +1243,7 @@ fn needs_gate_effect_findings(tasks: &Store) -> Vec<Finding> {
                     "task {} needs task {effect_row}, whose gate-run accept `{check}` has an \
                      external effect; that effect exists only after milestone `{}`'s gate, so \
                      task {} cannot observe it while it runs",
-                    row.id, row.checkpoint, row.id
+                    row.id, row.milestone, row.id
                 ),
             });
         }
@@ -1265,7 +1255,7 @@ fn milestone_members(tasks: &Store, id: &str) -> Vec<u32> {
     let ids: BTreeSet<u32> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == id)
+        .filter(|row| row.milestone == id)
         .map(|row| row.id)
         .collect();
     ids.into_iter().collect()
@@ -1295,7 +1285,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
             continue;
         };
         let id = row.id;
-        let milestone = tasks.milestones.iter().find(|m| m.id == row.checkpoint);
+        let milestone = tasks.milestones.iter().find(|m| m.id == row.milestone);
         let states: &[String] = milestone.map_or(&[], |m| m.ui_states.as_slice());
         let controls: &[String] = milestone.map_or(&[], |m| m.ui_controls.as_slice());
         let mut looked = false;
@@ -1311,7 +1301,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
                     format!(
                         "task {id}'s `accept[{index}]` is a `look` entry, and milestone `{}` \
                          declares no `ui_states`",
-                        row.checkpoint
+                        row.milestone
                     ),
                 ));
                 continue;
@@ -1340,7 +1330,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
                     "task {id}'s `accept[{index}]` names {}, which milestone `{}` does not list \
                      in `ui_states`{control}",
                     quoted_list(&unknown, "no state"),
-                    row.checkpoint
+                    row.milestone
                 ),
             ));
         }
@@ -1365,7 +1355,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
                     "task {id} sits in milestone `{}`, which declares `ui_states`, and every \
                      `accept` entry is `writes_build = false` with no `look` entry, so its \
                      behaviour is accepted on reads alone",
-                    row.checkpoint
+                    row.milestone
                 ),
             });
         }
@@ -1391,12 +1381,7 @@ fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
     if globs.is_empty() {
         return Vec::new();
     }
-    let declared: BTreeSet<&str> = tasks
-        .checkpoints
-        .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
-        .chain(tasks.milestones.iter().map(|m| m.id.as_str()))
-        .collect();
+    let declared: BTreeSet<&str> = tasks.milestones.iter().map(|m| m.id.as_str()).collect();
     let mut findings = Vec::new();
     for id in declared {
         let milestone = tasks.milestones.iter().find(|m| m.id == id);
@@ -1405,7 +1390,7 @@ fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
         }
         let mut rows: BTreeSet<u32> = BTreeSet::new();
         let mut files: BTreeSet<String> = BTreeSet::new();
-        for row in tasks.items.iter().filter(|row| row.checkpoint == id) {
+        for row in tasks.items.iter().filter(|row| row.milestone == id) {
             for file in &row.files {
                 let file = normal_path(file);
                 if globs.is_match(&file) {
@@ -1438,22 +1423,16 @@ fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
 /// file holds both edits, which splitting the file before approval would undo.
 fn file_chain_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
     let declared: BTreeSet<&str> = tasks
-        .checkpoints
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
-        .chain(
-            tasks
-                .milestones
-                .iter()
-                .map(|milestone| milestone.id.as_str()),
-        )
+        .map(|milestone| milestone.id.as_str())
         .collect();
     let mut findings = Vec::new();
     for milestone in declared {
         let rows: Vec<&TaskRow> = tasks
             .items
             .iter()
-            .filter(|row| row.checkpoint == milestone)
+            .filter(|row| row.milestone == milestone)
             .collect();
         let member = |id: u32| rows.iter().find(|row| row.id == id).copied();
         let mut links: Vec<(u32, u32, Vec<&str>)> = Vec::new();
@@ -1498,21 +1477,21 @@ fn file_chain_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
     findings
 }
 
-/// Per milestone after the first, in `[[checkpoints]]` order, the rows that
+/// Per milestone after the first, in `[[milestones]]` order, the rows that
 /// could join an earlier one: the milestone after the latest one holding a
 /// direct need, whose gate the row may wait on, or the first when it has no
 /// needs. A deferred milestone is a boundary its plan chose, so it raises
 /// nothing and is never a target: the row is offered the next milestone that is
 /// not deferred instead. A row with a need in no listed milestone is left out.
 fn milestone_width_findings(tasks: &Store) -> Vec<Finding> {
-    let order = checkpoint_order(tasks);
-    let index_of = |checkpoint: &str| order.iter().position(|id| *id == checkpoint);
+    let order = milestone_order(tasks);
+    let index_of = |milestone: &str| order.iter().position(|id| *id == milestone);
     let row_index = |id: u32| {
         tasks
             .items
             .iter()
             .find(|row| row.id == id)
-            .and_then(|row| index_of(&row.checkpoint))
+            .and_then(|row| index_of(&row.milestone))
     };
 
     let deferred = |id: &str| {
@@ -1530,7 +1509,7 @@ fn milestone_width_findings(tasks: &Store) -> Vec<Finding> {
         let rows: Vec<&TaskRow> = tasks
             .items
             .iter()
-            .filter(|row| row.checkpoint == *milestone)
+            .filter(|row| row.milestone == *milestone)
             .collect();
         let mut waiting: Vec<(u32, usize)> = Vec::new();
         for row in &rows {
@@ -1592,7 +1571,7 @@ fn milestone_order_findings(tasks: &Store) -> Vec<Finding> {
         seen
     };
 
-    let order = checkpoint_order(tasks);
+    let order = milestone_order(tasks);
     let mut findings = Vec::new();
     for (index, milestone) in order.iter().enumerate().skip(1) {
         let ups = reach(milestone);
@@ -1609,7 +1588,7 @@ fn milestone_order_findings(tasks: &Store) -> Vec<Finding> {
             severity: WARNING,
             ids: Vec::new(),
             detail: format!(
-                "milestone `{milestone}` does not depend on {}, so /implement-v2 may run it \
+                "milestone `{milestone}` does not depend on {}, so /implement may run it \
                  first; add `--after <id>` to `{milestone}` where the earlier one must go first",
                 quoted_list(&unordered, "no milestone")
             ),
@@ -1618,12 +1597,12 @@ fn milestone_order_findings(tasks: &Store) -> Vec<Finding> {
     findings
 }
 
-/// `[[checkpoints]]` ids in store order, each once.
-fn checkpoint_order(tasks: &Store) -> Vec<&str> {
+/// `[[milestones]]` ids in store order, each once.
+fn milestone_order(tasks: &Store) -> Vec<&str> {
     let mut order: Vec<&str> = Vec::new();
-    for checkpoint in &tasks.checkpoints {
-        if !order.contains(&checkpoint.id.as_str()) {
-            order.push(checkpoint.id.as_str());
+    for milestone in &tasks.milestones {
+        if !order.contains(&milestone.id.as_str()) {
+            order.push(milestone.id.as_str());
         }
     }
     order
@@ -1781,14 +1760,11 @@ mod tests {
     fn gated_store(gates: &str) -> Store {
         let text = format!(
             r#"
-schema_version = 1
-
-[[checkpoints]]
-id = "A"
-rationale = "first"
+schema_version = {SCHEMA_VERSION}
 
 [[milestones]]
 id = "A"
+rationale = "first"
 gates = [{gates}]
 
 [[items]]
@@ -1797,9 +1773,10 @@ ref = "one"
 title = "One"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/one.rs"]
-"#
+"#,
+            SCHEMA_VERSION = crate::tasks::schema::SCHEMA_VERSION
         );
         let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
         crate::tasks::schema::from_toml(&doc).expect("fixture is a task store")

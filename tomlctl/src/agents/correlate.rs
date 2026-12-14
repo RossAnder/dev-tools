@@ -1069,7 +1069,7 @@ mod tests {
     /// slug only in assistant and request-blob lines, past the stop's window.
     fn long_worker_transcript() -> String {
         let mut body = [
-            user_line("[Workflow harness — user request] /implement-v2 my-flow"),
+            user_line("[Workflow harness — user request] /implement my-flow"),
             user_line("slug: my-flow\n- `tomlctl plan view --slug my-flow --for worker --task 11`"),
         ]
         .join("\n");
@@ -1190,7 +1190,7 @@ mod tests {
 
     #[test]
     fn a_ledger_line_names_its_flow() {
-        let text = user_line("ledger: .claude/flows/my-flow/review-v2.toml");
+        let text = user_line("ledger: .claude/flows/my-flow/review.toml");
         assert_eq!(
             dispatch_in(&text, user_text),
             Some(Dispatch {
@@ -1205,7 +1205,7 @@ mod tests {
     fn a_ledger_line_and_a_task_dispatch_must_name_the_same_flow() {
         let agreeing = user_line(
             "tomlctl tasks show 4 --slug my-flow\n\
-             ledger: .claude/flows/my-flow/review-v2.toml",
+             ledger: .claude/flows/my-flow/review.toml",
         );
         assert_eq!(
             dispatch_in(&agreeing, user_text),
@@ -1217,14 +1217,14 @@ mod tests {
         );
         let disagreeing = user_line(
             "tomlctl tasks show 4 --slug my-flow\n\
-             ledger: .claude/flows/other-flow/review-v2.toml",
+             ledger: .claude/flows/other-flow/review.toml",
         );
         assert_eq!(dispatch_in(&disagreeing, user_text), None);
     }
 
     #[test]
-    fn ledger_line_attributes_review_v2_store() {
-        let text = user_line("ledger: .claude/flows/my-flow/review-v2.toml");
+    fn ledger_line_attributes_review_store() {
+        let text = user_line("ledger: .claude/flows/my-flow/review.toml");
         assert_eq!(
             dispatch_in(&text, user_text),
             Some(Dispatch {
@@ -1238,7 +1238,7 @@ mod tests {
     #[test]
     fn a_flowless_ledger_line_is_not_a_dispatch() {
         let text = [
-            user_line("ledger: .claude/reviews/my-scope.toml"),
+            user_line("ledger: .claude/review/my-scope.toml"),
             user_line("ledger: .claude/flows/my-flow/tasks.toml"),
         ]
         .join("\n");
@@ -1249,7 +1249,7 @@ mod tests {
     fn a_ledger_line_below_other_prompt_text_is_still_a_dispatch() {
         let text = user_line(
             "DISPATCH: implement-deep\n\
-             ledger: .claude/flows/my-flow/review-v2.toml",
+             ledger: .claude/flows/my-flow/review.toml",
         );
         assert_eq!(
             dispatch_in(&text, user_text).map(|d| d.slug),

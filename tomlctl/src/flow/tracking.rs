@@ -31,7 +31,7 @@ const CONFIG_KEY: &str = "tomlctl.flowStores";
 /// The runs root's name under the repository root.
 pub(crate) const RUNS_DIR: &str = crate::layout::IMPLEMENT_RUNS_DIR;
 
-const BLOCK_START: &str = "# >>> tomlctl flow stores (local)";
+pub(crate) const BLOCK_START: &str = "# >>> tomlctl flow stores (local)";
 const BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
 
 /// The exclude block's patterns, one per line, in the order written.
@@ -44,6 +44,7 @@ pub(crate) fn patterns() -> Vec<String> {
         "/.claude/backlog-evidence/".to_string(),
         "/.claude/inputs.toml*".to_string(),
         "/.claude/active-flow.toml*".to_string(),
+        "/.claude/layout.toml".to_string(),
         format!("/.claude/{REVIEW_SCOPE_DIR}/"),
         "/.claude/.locks/".to_string(),
         format!("/{IMPLEMENT_RUNS_DIR}/"),
@@ -219,7 +220,7 @@ fn shown(root: &Path, path: &Path) -> String {
 
 /// The exclude file of the repository at `root`: `info/exclude` under the
 /// common git dir, which a linked worktree shares with its main one.
-fn exclude_path(root: &Path) -> Result<PathBuf> {
+pub(crate) fn exclude_path(root: &Path) -> Result<PathBuf> {
     let out = git_ok(root, &["rev-parse", "--git-common-dir"])?;
     let common = PathBuf::from(out.trim());
     let common = if common.is_absolute() {
@@ -233,7 +234,7 @@ fn exclude_path(root: &Path) -> Result<PathBuf> {
 /// Write or remove the marked block in `exclude`, returning what happened:
 /// `written`, `removed`, `unchanged` or `absent`. Any block already there is
 /// replaced, so writing twice changes nothing.
-fn write_block(exclude: &Path, local: bool) -> Result<&'static str> {
+pub(crate) fn write_block(exclude: &Path, local: bool) -> Result<&'static str> {
     let before = match fs::read_to_string(exclude) {
         Ok(text) => Some(text),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,

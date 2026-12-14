@@ -21,14 +21,8 @@ scope = ["src/**"]
 /// A one-milestone task store whose single row has `status` and `commit`.
 fn tasks(status: &str, commit: &str) -> String {
     format!(
-        r#"schema_version = 2
+        r#"schema_version = 8
 last_updated = 2026-11-05
-plan_path = "docs/flows/plan-close/brief.md"
-last_import_refs = []
-
-[[checkpoints]]
-id = "A"
-rationale = "the store"
 
 [[specs]]
 ref = "add-guard"
@@ -38,6 +32,7 @@ executor = "lite"
 
 [[milestones]]
 id = "A"
+rationale = "the store"
 gates = ["cargo test"]
 elaboration = "upfront"
 defer_reason = ""
@@ -49,13 +44,13 @@ title = "Add guard"
 effort = "S"
 status = "{status}"
 commit = "{commit}"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 "#
     )
 }
 
-const FINDINGS: &str = r#"schema_version = 1
+const FINDINGS: &str = r#"schema_version = 3
 
 [[findings]]
 id = "F1"
@@ -204,7 +199,7 @@ fn a_finished_flow_closes_and_leaves_the_registry() {
 #[test]
 fn open_findings_and_backlog_claims_warn_and_still_close() {
     let flow = Flow::done();
-    flow.write("review-v2.toml", FINDINGS);
+    flow.write(tomlctl::layout::REVIEW_STORE_FILE, FINDINGS);
     fs::write(
         flow.root.join(".claude").join("backlog.toml"),
         format!(

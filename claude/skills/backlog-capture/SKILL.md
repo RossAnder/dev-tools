@@ -147,8 +147,8 @@ argument instead hands whoever wrote the file a shell. See [Idioms](#idioms).
 
 ## Where it lands
 
-**A harness defect goes to the dev-tools backlog.** A defect, gap or papercut in `tomlctl`, in a
-v2 engine skill, carrier, agent or saved Workflow, or in this skill itself, belongs to the
+**A harness defect goes to the dev-tools backlog.** A defect, gap or papercut in `tomlctl`, in an
+engine skill, carrier, agent or saved Workflow, or in this skill itself, belongs to the
 dev-tools repository, where that code lives, even when you met it while working in another repo.
 A capture in the other repo's backlog is never seen by anyone who can fix it, and is lost outright
 when that repo keeps its stores local. Run the `backlog check` and the `backlog add` from the
@@ -156,7 +156,7 @@ dev-tools checkout, in one Bash call each (`cd <dev-tools root> && tomlctl backl
 since tomlctl resolves the store from the repository it runs in:
 
 - `--area` is the dev-tools path that holds the defect, such as `tomlctl/src/gate` or
-  `claude/skills/implement-v2-engine`, never a path of the other repo;
+  `claude/skills/implement-engine`, never a path of the other repo;
 - `--evidence` points only into dev-tools' tracked source; what the other repo showed, such as a
   command and its output, goes into `--context` in words;
 - `--flow` is left out, since the flow in force belongs to the other repo, and `--origin` is the
@@ -175,7 +175,7 @@ tomlctl stores, the backlog among them, in git is chosen once per clone. Before 
 without the verb (a clap usage error naming `tracking`), mint without asking, leave the mode unset,
 and tell the user to run `cargo xtask install tomlctl`. When it prints
 `unset`, ask the tracking question and act on the pick by the Flow tracking part of the
-`plan-v2-engine` skill's `references/open-and-challenge.md`, section 1: the question, `--set`,
+`plan-engine` skill's `references/open-and-challenge.md`, section 1: the question, `--set`,
 and on `local` the still-tracked check with its one untrack commit. `tracked` or `local` asks
 nothing. A session that cannot ask, such as an unattended sweep, mints without asking and leaves
 the mode unset. A capture routed to the dev-tools backlog reads dev-tools' mode, not the other
@@ -252,7 +252,7 @@ naming the flow that took it), `dismissed` (`--reason`), or `resolved` (`--resol
 existing flow by slug, and a flow at `complete` is refused. `--external` stores a target
 outside the repo as `external:<ref>` unresolved, and `--allow-closed` accepts a closed flow.
 Work with no flow yet is not promoted: leave its items `open` and plan them with
-`/plan-v2 --from <ids>`, whose approval promotes each item one of its tasks closes.
+`/plan --from <ids>`, whose approval promotes each item one of its tasks closes.
 
 `backlog reconcile` resolves promotions. It joins each `promoted` row to the tasks that close it
 in its flow's task store and buckets it; `--apply` resolves every `ready` row, and `--adopt`

@@ -479,10 +479,10 @@ fn card_lines(app: &App, id: u32, width: usize, summary: u16) -> Vec<Line<'stati
         let effort = super::notice_style(app, task).unwrap_or(theme.effort);
         status.push(Span::styled(format!("  {}", task.effort), effort));
     }
-    if !task.checkpoint.is_empty() {
+    if !task.milestone.is_empty() {
         status.push(Span::styled(
-            format!("  ◆ {}", task.checkpoint),
-            theme.checkpoint,
+            format!("  ◆ {}", task.milestone),
+            theme.milestone,
         ));
     }
     let mut lines = vec![Line::from(status)];

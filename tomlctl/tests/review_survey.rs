@@ -110,7 +110,7 @@ impl Fixture {
         }
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join(tomlctl::layout::LENS_SKILL_DIR);
         fs::create_dir_all(builtin.join("lenses")).unwrap();
         fs::write(builtin.join("lenses/correctness.md"), CORRECTNESS).unwrap();
         let fixture = Self {
@@ -178,9 +178,7 @@ impl Fixture {
     }
 
     fn store_path(&self) -> PathBuf {
-        self.root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"))
+        common::scope_review_store_path(&self.root, SCOPE)
     }
 
     fn tomlctl(&self) -> common::Command {
@@ -206,7 +204,7 @@ impl Fixture {
                 "--scope",
                 SCOPE,
                 "--command",
-                "review-v2",
+                "review",
                 "--family",
                 "code",
                 "--depth",
@@ -233,10 +231,7 @@ impl Fixture {
     }
 
     fn stored_signals(&self) -> toml::Value {
-        let path = self
-            .root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"));
+        let path = self.store_path();
         let doc: toml::Value = toml::from_str(&fs::read_to_string(path).unwrap()).unwrap();
         doc["runs"][0]
             .get("signals")
@@ -1097,7 +1092,7 @@ fn ui_capture_paths_must_be_a_boolean_on_a_diff_signal() {
                 "--scope",
                 SCOPE,
                 "--command",
-                "review-v2",
+                "review",
                 "--family",
                 "code",
                 "--depth",

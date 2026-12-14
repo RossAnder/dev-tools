@@ -1,13 +1,13 @@
 # tomlctl — plan run records reference
 
-The four `plan run` leaves that record what an `/implement-v2` invocation did, in `plan.toml`:
+The four `plan run` leaves that record what an `/implement` invocation did, in `plan.toml`:
 `plan run notes` (one `[[attempt]]` per dispatched task), `plan run gate` (one `[[gate_round]]` per
 gate run, or with `--accept` one `[[gate_accept]]` per settled round), `plan run report` (one `[[report]]` per invocation) and `plan run visual` (one
 `[[visual_accept]]` per accepted visual round). Each takes the required `--slug`
 and the write bundle described in [plan.md](plan.md), which also holds `plan run start`, `finish`,
 `abandon` and `skip` and every other `plan` verb. The arrays' keys are
 [plan-store.md](plan-store.md)'s. Which drain step reaches for each leaf is owned by the
-[`implement-v2-engine`](../../implement-v2-engine/SKILL.md) skill.
+[`implement-engine`](../../implement-engine/SKILL.md) skill.
 
 ## Contents
 
@@ -36,11 +36,11 @@ make the block malformed: that check is left out, the rest of the block is recor
 attempt. A second call over unchanged notes writes the same store.
 
 An attempt's `checks` come from the `task-result.json` that [`plan task-check`](plan-task-check.md)
-left under `.implement-v2-runs/<slug>/checks/task-<n>/` when it exists and parses, one check per
+left under `.implement-runs/<slug>/checks/task-<n>/` when it exists and parses, one check per
 entry with its `command`: an `outcome` of `pass`, `fixed` or `flaky` reads as `pass`, `fail` or
 `timeout` as `fail`, and `noise` or `not_run` as `not-run`; a `no_checks` record gives the attempt
 no checks. Every other key of the attempt still comes from the note, missing or not. A task with no
-such file, one that does not parse, or one that resolves outside `.implement-v2-runs/`, keeps the
+such file, one that does not parse, or one that resolves outside `.implement-runs/`, keeps the
 note's checks.
 
 ```bash
@@ -74,7 +74,7 @@ Records one run of a milestone's gate as a `[[gate_round]]` keyed on (`milestone
 `at` is the time of the call; the round's `outcome` is `pass` when every command is `pass`, `flaky` or a `not_run` proof, `timeout` when every other one timed out or is a `not_run` command left behind one that did, and `fail` otherwise, so a `not_run` command that is not a proof never lets a run pass; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit). A `--blocks` file the list runner left in its run directory also records each command's tier, its proofs and its `base` mark; see [Run directories](#run-directories).
 
 For a row whose outcome is not `pass`, the verb drops the pass lines of its `log` (nextest's `PASS [`, libtest's `test <name> ... ok`), then keeps the last 200, cut to the last 64 KiB, as `.claude/flows/<slug>/gates/<milestone>-r<round>-s<seq>-c<n>.log`, `n` being the command's 1-based position in the round after the merge, and stores that repo-relative path as `log`; a `pass` row, or one with no `log`, stores `""`.
-A relative `log` resolves against the current directory. The verb reads a log only when its real path lies under the OS temp directory, where the verification agent's `mktemp -d` puts it, or under `.implement-v2-runs/` at the repository root, where implement-v2 points a gate run's `run_dir`, since the kept tail is committed with the flow's stores; a log outside both, or one that cannot be read, stores `""` and is listed in `unread`, and never fails the record.
+A relative `log` resolves against the current directory. The verb reads a log only when its real path lies under the OS temp directory, where the verification agent's `mktemp -d` puts it, or under `.implement-runs/` at the repository root, where implement points a gate run's `run_dir`, since the kept tail is committed with the flow's stores; a log outside both, or one that cannot be read, stores `""` and is listed in `unread`, and never fails the record.
 
 When the recorded run is full and its `outcome` is `fail`, after a `--rerun` merge too, the verb also writes its `tree`: one entry per path in the `files` of every row of the milestone, sorted, whether or not it changed, each with `raw`, the SHA-256 of the file's bytes, and `stripped`, the SHA-256 of those bytes with every ASCII whitespace byte (space, tab, LF, form feed, CR) removed. The files are read from disk under the repository root, with no git call; a path that cannot be read as a file stores `"deleted"` for both. A run whose outcome is not `fail`, and a narrow run, store no `tree`. A later [`plan emit gate-list --after-round`](plan-engine.md#plan-emit) compares a round's latest full run's tree with the files as they stand.
 
@@ -200,7 +200,7 @@ Prints `{"ok":true,"milestone":"A","round":2,"kind":"accept"}`.
 
 `summary: none` is the empty summary in both shapes. The command is stored byte for byte, quotes and backslashes included, so `--rerun` replaces the same command rather than adding a second. Blank lines, fence lines and any other line between entries are skipped, except a line starting `outcome: ` that is neither a pass line nor directly after a `command: ` line: it is refused with `kind=validation` naming its line, since a block must open with its `command:` line. Text that yields no row is refused too. A full round (no `--rerun`, no `--base`, no `--narrow`) is also refused when its rows omit any command `plan emit gate-list` prints for the round, less those the previous round carries and those its run directory records as not run (see [Run directories](#run-directories)); the refusal names each missing command.
 
-**Failed ids.** When `<log>.ids` exists beside a block's `log` and lies under the OS temp directory or the repository's `.implement-v2-runs/`, the same rule the kept tail follows, `failed_ids` is its lines, one id each, so an id holding a space and every id past the twentieth are kept. Otherwise the block's `failed_ids:` value is split on spaces and a trailing `(+<n> more)` is dropped.
+**Failed ids.** When `<log>.ids` exists beside a block's `log` and lies under the OS temp directory or the repository's `.implement-runs/`, the same rule the kept tail follows, `failed_ids` is its lines, one id each, so an id holding a space and every id past the twentieth are kept. Otherwise the block's `failed_ids:` value is split on spaces and a trailing `(+<n> more)` is dropped.
 
 ## `plan run report`
 
@@ -219,7 +219,7 @@ tomlctl plan run report --slug <slug> --milestone <id> --why <text> [--ndjson <p
 | `--include` | list | Comma-separated, any of `audit`, `handovers`, `ignored`: the entries the verb builds, described below. | none |
 | `--transcripts` | dir | A directory of `agent-*.jsonl` transcripts for `audit`, read as [`agents audit`](agents.md) reads one; repeatable. Refused without `audit` in `--include`. | the directories the milestone's `implement:` runs kept |
 
-**Kept transcript directories.** A transcript directory is a machine-local path, so it never goes in the plan store, which may be committed. With `--include audit` and no `--transcripts`, the report reads, for every `implement:<milestone>` run that was not skipped, in run order, the file `.implement-v2-runs/<slug>/transcripts-<run_id>.txt` under the repository root, which the launch writes and git ignores: its first non-empty line, trimmed and taken from the repository root when relative, is the run's directory, counted once and only while it exists. So a relaunch is audited with the runs before it. Each such run with no run id, no kept file or a directory that is gone gets its own `run <run_id> not audited: no transcript directory was kept` entry, naming its step when it has no run id. `--transcripts` given replaces them all, and then no not-audited entry is built.
+**Kept transcript directories.** A transcript directory is a machine-local path, so it never goes in the plan store, which may be committed. With `--include audit` and no `--transcripts`, the report reads, for every `implement:<milestone>` run that was not skipped, in run order, the file `.implement-runs/<slug>/transcripts-<run_id>.txt` under the repository root, which the launch writes and git ignores: its first non-empty line, trimmed and taken from the repository root when relative, is the run's directory, counted once and only while it exists. So a relaunch is audited with the runs before it. Each such run with no run id, no kept file or a directory that is gone gets its own `run <run_id> not audited: no transcript directory was kept` entry, naming its step when it has no run id. `--transcripts` given replaces them all, and then no not-audited entry is built.
 
 **Built entries.** Each has `needs_person` `true` unless said otherwise.
 
@@ -250,7 +250,7 @@ tomlctl plan run visual --slug <slug> --milestone <id> --round <n> --accept --js
 |---|---|---|
 | `why` | Why the user accepted the round; refused when blank. | required |
 | `states` | The states accepted, at least one, each one of the milestone's `ui_states` and named once; a `ui_controls` entry is refused, a control not being a state. | required |
-| `looks` | Each `{task, accept}`: a look criterion waived, `accept` being the 0-based index `plan emit gate-list` prints in `visual.looks`. It must name a `run_by = "look"` accept entry of a row whose `checkpoint` is the milestone. | `[]` |
+| `looks` | Each `{task, accept}`: a look criterion waived, `accept` being the 0-based index `plan emit gate-list` prints in `visual.looks`. It must name a `run_by = "look"` accept entry of a row whose `milestone` is the milestone. | `[]` |
 | `defects` | Each `{state, class, location, detail, note}`: a reported defect accepted. `state` is required and one of `states`; the other four are strings that may be empty or absent. | `[]` |
 | `backlog` | The id of the backlog item that follows the waiver up; refused when blank. | required |
 

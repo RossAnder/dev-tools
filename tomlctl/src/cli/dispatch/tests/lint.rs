@@ -39,7 +39,7 @@ fn command_lint_scan_set(claude_dir: &Path) -> Vec<PathBuf> {
         }
     }
 
-    let catalogue = claude_dir.join("skills").join("review-v2-lenses");
+    let catalogue = claude_dir.join("skills").join("review-lenses");
     let flat_dirs = ["lenses", "facets", "methods", "checks"]
         .map(|d| catalogue.join(d))
         .into_iter()
@@ -514,7 +514,7 @@ fn command_lint_scan_set_includes_skill_and_reference_files() {
     fs::create_dir_all(skill.join("templates")).unwrap();
     fs::create_dir_all(claude_dir.join("commands")).unwrap();
     fs::create_dir_all(claude_dir.join("agents")).unwrap();
-    let catalogue = claude_dir.join("skills").join("review-v2-lenses");
+    let catalogue = claude_dir.join("skills").join("review-lenses");
     let catalogue_entries: Vec<PathBuf> = ["lenses", "facets", "methods", "checks"]
         .iter()
         .map(|d| {

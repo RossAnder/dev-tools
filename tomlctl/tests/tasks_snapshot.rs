@@ -17,28 +17,14 @@ use common::{TASKS_SLUG, cli, sandbox, seed_tasks};
 /// 1 → {2, 3}, 1 → 4, 3 → 5, plus a `coupling` edge 2 → 3. Row 3 is the one
 /// `in-progress` row and shares `shared.rs` with 4, so the frontier has a held
 /// claim as well as a wave behind it.
-const STORE: &str = r#"schema_version = 1
+const STORE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = [
-    "scaffold-the-module-tree",
-    "wire-the-graph-engine",
-    "write-the-read-verbs",
-    "render-the-plan",
-    "publish-the-docs",
-]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store and its engine"
 
-[[checkpoints]]
+[[milestones]]
 id = "B"
 rationale = "the renderer and its docs"
 
@@ -48,14 +34,12 @@ ref = "scaffold-the-module-tree"
 title = "Scaffold the module tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = "aaaa111"
 
@@ -65,14 +49,12 @@ ref = "wire-the-graph-engine"
 title = "Wire the graph engine"
 effort = "M"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = "bbbb222"
 
@@ -82,14 +64,12 @@ ref = "write-the-read-verbs"
 title = "Write the read verbs"
 effort = "M"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/read.rs", "tomlctl/src/tasks/shared.rs"]
 needs = [1]
 coupling = [2]
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -99,14 +79,12 @@ ref = "render-the-plan"
 title = "Render the plan"
 effort = "L"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["tomlctl/src/tasks/shared.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -116,14 +94,12 @@ ref = "publish-the-docs"
 title = "Publish the docs"
 effort = "S"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["tomlctl/README.md"]
 needs = [3]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -138,7 +114,7 @@ state = "running"
 "#;
 
 fn flow_dir(root: &Path) -> std::path::PathBuf {
-    root.join(".claude").join("flows").join(TASKS_SLUG)
+    common::flow_dir(root, TASKS_SLUG)
 }
 
 /// A staged flow with the agents file beside the store.
@@ -210,7 +186,7 @@ fn top_level_keys_follow_the_contract_order() {
             "layers",
             "frontier",
             "edges",
-            "checkpoints",
+            "milestone_groups",
             "agents",
             "milestones",
             "changes",
@@ -263,13 +239,13 @@ fn frontier_is_byte_equal_to_ready_with_the_in_progress_row_in_flight() {
 }
 
 #[test]
-fn checkpoints_carry_only_their_group_facts() {
+fn milestone_groups_carry_only_their_group_facts() {
     let (_tmp, root) = sandbox();
     seed_full(&root);
 
     let snap = snapshot(&root);
     assert_eq!(
-        snap["checkpoints"],
+        snap["milestone_groups"],
         json!([
             {
                 "id": "A",
@@ -323,7 +299,7 @@ fn revision_is_stable_and_moves_with_agents_and_plan() {
 }
 
 #[test]
-fn the_context_and_an_execution_record_are_not_read() {
+fn the_context_and_the_review_store_are_not_read() {
     let (_tmp, root) = sandbox();
     seed_full(&root);
     let flow = flow_dir(&root);
@@ -335,7 +311,11 @@ fn the_context_and_an_execution_record_are_not_read() {
         context.replace("status = \"in-progress\"", "status = \"review\""),
     )
     .unwrap();
-    fs::write(flow.join("execution-record.toml"), "schema_version = 1\n").unwrap();
+    fs::write(
+        common::flow_review_store_path(&root, TASKS_SLUG),
+        "schema_version = 3\n",
+    )
+    .unwrap();
     assert_eq!(snapshot(&root)["revision"], first);
 }
 
@@ -354,11 +334,11 @@ fn absent_agents_and_plan_read_as_empty_and_are_not_created() {
     assert!(!flow.join("plan.toml").exists());
 }
 
-/// The side tables a v2 store keys on a row's `ref`, all on row 4, plus a
-/// milestone and a change trail. Accept 0 is a worker check and probed; accept
-/// 1 writes the build, so the gate owns it and no probe runs it. Premise 0 is
-/// a probed `base` premise, 1 waits on pending row 5 and 2 on done row 1.
-const V2_TABLES: &str = r#"
+/// The side tables a store keys on a row's `ref`, all on row 4, plus a change
+/// trail. Accept 0 is a worker check and probed; accept 1 writes the build, so
+/// the gate owns it and no probe runs it. Premise 0 is a probed `base`
+/// premise, 1 waits on pending row 5 and 2 on done row 1.
+const SIDE_TABLES: &str = r#"
 [[specs]]
 ref = "render-the-plan"
 outcome = "the plan renders"
@@ -389,16 +369,9 @@ refs = ["B-2"]
 
 [[finding_links]]
 ref = "render-the-plan"
-store = ".claude/review-v2/demo.toml"
+store = ".claude/review/demo.toml"
 fixes = ["F1"]
 settles = []
-
-[[milestones]]
-id = "A"
-gates = ["cargo test"]
-elaboration = "upfront"
-defer_reason = ""
-gate_probes = [{ gate = "cargo test", probe = "cargo --version", verdict = "holds", at = "abc" }]
 
 [[changes]]
 at = 2026-11-05T12:00:00Z
@@ -410,11 +383,19 @@ actor = "orchestrator"
 reason = "dispatched"
 "#;
 
-fn v2_store() -> String {
-    format!(
-        "{}{V2_TABLES}",
-        STORE.replacen("schema_version = 1", "schema_version = 2", 1)
-    )
+/// The execution facts milestone A carries beside its rationale.
+const MILESTONE_A_FACTS: &str = r#"gates = ["cargo test"]
+elaboration = "upfront"
+defer_reason = ""
+gate_probes = [{ gate = "cargo test", probe = "cargo --version", verdict = "holds", at = "abc" }]
+"#;
+
+/// [`STORE`] with [`SIDE_TABLES`] appended and milestone A's execution facts.
+fn full_store() -> String {
+    let rationale = "rationale = \"the store and its engine\"\n";
+    let with_facts = STORE.replacen(rationale, &format!("{rationale}{MILESTONE_A_FACTS}"), 1);
+    assert_ne!(with_facts, STORE);
+    format!("{with_facts}{SIDE_TABLES}")
 }
 
 /// The task keys a row gains after `commit`, with the optional ones present.
@@ -448,9 +429,9 @@ fn a_store_without_side_tables_gains_only_empty_keys() {
 }
 
 #[test]
-fn a_v2_task_carries_its_spec_notes_and_links() {
+fn a_task_carries_its_spec_notes_and_links() {
     let (_tmp, root) = sandbox();
-    seed_tasks(&root, &v2_store());
+    seed_tasks(&root, &full_store());
 
     let snap = snapshot(&root);
     let task = &snap["tasks"][3];
@@ -467,7 +448,7 @@ fn a_v2_task_carries_its_spec_notes_and_links() {
     assert_eq!(task["refs"], json!(["B-2"]));
     assert_eq!(
         task["finding"],
-        json!({"store": ".claude/review-v2/demo.toml", "fixes": ["F1"], "settles": []})
+        json!({"store": ".claude/review/demo.toml", "fixes": ["F1"], "settles": []})
     );
 
     let spec = &task["spec"];
@@ -524,9 +505,9 @@ fn a_v2_task_carries_its_spec_notes_and_links() {
 }
 
 #[test]
-fn a_v2_store_carries_its_milestones_and_change_trail() {
+fn a_store_carries_its_milestones_and_change_trail() {
     let (_tmp, root) = sandbox();
-    seed_tasks(&root, &v2_store());
+    seed_tasks(&root, &full_store());
 
     let snap = snapshot(&root);
     assert_eq!(
@@ -591,7 +572,7 @@ fn the_plan_store_rides_under_plan_and_is_null_without_one() {
 #[test]
 fn tasks_show_reports_a_recorded_premise_probe() {
     let (_tmp, root) = sandbox();
-    seed_tasks(&root, &v2_store());
+    seed_tasks(&root, &full_store());
 
     let shown = parse(&tasks_stdout(&root, &["show", "4", "--with", "spec"]));
     let premises = &shown["spec"]["premises"];
@@ -621,7 +602,7 @@ commands = [{ command = "cargo test", outcome = "pass", duration_s = 10, summary
 #[test]
 fn a_passed_full_gate_and_an_accept_duration_are_asserted() {
     let (_tmp, root) = sandbox();
-    let store = v2_store().replacen(
+    let store = full_store().replacen(
         "kind = \"forward\", positive = \"\", writes_build = false,",
         "kind = \"forward\", positive = \"\", writes_build = false, expected_s = 1800,",
         1,

@@ -341,7 +341,7 @@ mod tests {
         snap.tasks[1].commit = "abc1234def".to_string();
         snap.tasks[4].commit = "abc1234".to_string();
         snap.tasks[5].finding = Some(FindingLink {
-            store: "review-v2.toml".to_string(),
+            store: "review.toml".to_string(),
             fixes: vec!["F1".to_string()],
             settles: Vec::new(),
         });
@@ -357,7 +357,7 @@ mod tests {
         assert_eq!(ids(&app), [Target::Task(2), Target::Task(5)]);
 
         app.open(Target::Finding {
-            store: "review-v2.toml".to_string(),
+            store: "review.toml".to_string(),
             id: "F1".to_string(),
         });
         assert_eq!(ids(&app), [Target::Task(6)]);

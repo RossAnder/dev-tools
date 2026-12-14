@@ -323,13 +323,13 @@ fn is_linked(store: &Store, id: &str) -> bool {
         .any(|link| link.closes.iter().any(|c| c == id) || link.refs.iter().any(|r| r == id))
 }
 
-/// Refs of the rows whose title, action, detail or acceptance name `id`.
+/// Refs of the rows whose title, action or detail name `id`.
 fn mentions(store: &Store, id: &str) -> Vec<String> {
     store
         .items
         .iter()
         .filter(|row| {
-            [&row.title, &row.action, &row.detail, &row.acceptance]
+            [&row.title, &row.action, &row.detail]
                 .into_iter()
                 .any(|text| names_id(text, id))
         })
@@ -636,7 +636,7 @@ mod tests {
     }
 
     fn seed_tasks(root: &Path, slug: &str, tasks: &[Task], links: &[Link]) {
-        let mut text = format!("schema_version = 1\nplan_path = \"docs/plans/{slug}.md\"\n");
+        let mut text = String::from("schema_version = 8\n");
         for (name, closes, refs) in links {
             text.push_str(&format!(
                 "\n[[backlog_links]]\nref = {name:?}\ncloses = {closes:?}\nrefs = {refs:?}\n"

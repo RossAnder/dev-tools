@@ -387,6 +387,7 @@ mod tests {
             std::fs::create_dir_all(root.join(".claude")).expect("claude dir");
             let backlog = include_str!("../tests/fixtures/backlog.toml");
             std::fs::write(root.join(".claude").join("backlog.toml"), backlog).expect("backlog");
+            crate::flows::stamp_layout(&root);
             // SAFETY: every test here that reads or sets TOMLCTL_ROOT holds `ROOT_ENV`, and
             // no other test in this binary touches it.
             unsafe { std::env::set_var("TOMLCTL_ROOT", &root) };

@@ -141,7 +141,7 @@ fn escape(title: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tasks::schema::{DEFAULT_HEADING_DEPTH, Effort, Status, TaskRow};
+    use crate::tasks::schema::{Effort, Status, TaskRow};
 
     fn row(id: u32, title: &str, needs: &[u32], coupling: &[u32], files: &[&str]) -> TaskRow {
         TaskRow {
@@ -150,17 +150,12 @@ mod tests {
             title: title.to_string(),
             effort: Effort::S,
             status: Status::Pending,
-            checkpoint: String::new(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: DEFAULT_HEADING_DEPTH,
+            milestone: String::new(),
             files: files.iter().map(|f| (*f).to_string()).collect(),
             needs: needs.to_vec(),
             coupling: coupling.to_vec(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: String::new(),
             commit: String::new(),
         }

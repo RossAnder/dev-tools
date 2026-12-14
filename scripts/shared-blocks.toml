@@ -90,7 +90,7 @@ files = [
   "claude/agents/plan-investigator.md",
 ]
 
-# The read-only contract for the v2 plan agents that load no research method.
+# The read-only contract for the plan agents that load no research method.
 [[block]]
 name = "plan-read-only"
 files = [
@@ -124,19 +124,19 @@ files = [
   "claude/agents/plan-review-lead.md",
 ]
 
-# The single note a v2 planning agent writes, the one exception to the read-only
+# The single note a planning agent writes, the one exception to the read-only
 # contract those agents otherwise hold.
 [[block]]
-name = "plan-v2-note-writer"
+name = "plan-note-writer"
 files = [
   "claude/agents/plan-investigator.md",
   "claude/agents/plan-challenger.md",
   "claude/agents/plan-cold-reader.md",
 ]
 
-# The store-writer contract the seven v2 review agents share.
+# The store-writer contract the seven review agents share.
 [[block]]
-name = "review-v2-store-writer"
+name = "review-store-writer"
 files = [
   "claude/agents/review-finder.md",
   "claude/agents/review-finder-cf.md",

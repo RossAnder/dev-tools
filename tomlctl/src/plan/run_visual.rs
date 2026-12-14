@@ -194,13 +194,13 @@ fn check_states(tasks: &Store, milestone: &str, states: &[String]) -> Result<()>
 }
 
 /// Each look names, by the index `plan emit gate-list` prints as `accept`, a
-/// `run_by = "look"` entry of a row whose checkpoint is the milestone.
+/// `run_by = "look"` entry of a row of the milestone.
 fn check_looks(tasks: &Store, milestone: &str, looks: &[WaivedLook]) -> Result<()> {
     for WaivedLook { task, accept } in looks {
         let row = tasks
             .items
             .iter()
-            .find(|row| row.id == *task && row.checkpoint == milestone)
+            .find(|row| row.id == *task && row.milestone == milestone)
             .ok_or_else(|| {
                 refusal(format!(
                     "look task {task} accept {accept}: task {task} is not a row of milestone {milestone}"

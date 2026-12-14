@@ -300,8 +300,8 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
         .as_ref()
         .map_or(&[][..], |plan| plan.requests.as_slice());
     let root = crate::strip_verbatim_drive(repo_or_cwd_root()?);
-    let config = milestone_config(&tasks, requests, &row.checkpoint, &root)?;
-    let sets = gate_sets_with(&tasks, &row.checkpoint, &root, &config)?;
+    let config = milestone_config(&tasks, requests, &row.milestone, &root)?;
+    let sets = gate_sets_with(&tasks, &row.milestone, &root, &config)?;
     let checks = build(&tasks, row, &sets, &config.config, &root);
 
     if list {
@@ -601,7 +601,7 @@ fn files_forms(tasks: &Store, row: &TaskRow, config: &GatesConfig, root: &Path) 
     let gates = tasks
         .milestones
         .iter()
-        .filter(|spec| spec.id == row.checkpoint)
+        .filter(|spec| spec.id == row.milestone)
         .flat_map(|spec| &spec.gates);
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut checks = Vec::new();
@@ -673,7 +673,7 @@ fn class_checks(tasks: &Store, row: &TaskRow, config: &GatesConfig, root: &Path)
     let commands = tasks
         .milestones
         .iter()
-        .filter(|spec| spec.id == row.checkpoint)
+        .filter(|spec| spec.id == row.milestone)
         .flat_map(|spec| &spec.gates)
         .find_map(|gate| recognise(gate, config)?.dotnet_class_checks(root, &files))
         .unwrap_or_default();
@@ -878,14 +878,11 @@ mod tests {
     #[test]
     fn expected_duration_over_the_budget_defers_a_check_to_the_gate() {
         let text = r#"
-schema_version = 1
-
-[[checkpoints]]
-id = "A"
-rationale = "first"
+schema_version = 8
 
 [[milestones]]
 id = "A"
+rationale = "first"
 gates = []
 
 [[items]]
@@ -894,7 +891,7 @@ ref = "one"
 title = "One"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/one.rs"]
 
 [[specs]]
@@ -971,14 +968,11 @@ writes_build = false
     #[test]
     fn dotnet_task_classes_a_task_holding_test_files_gets_one_run_per_test_project() {
         let text = r#"
-schema_version = 1
-
-[[checkpoints]]
-id = "A"
-rationale = "first"
+schema_version = 8
 
 [[milestones]]
 id = "A"
+rationale = "first"
 gates = ["cargo fmt --check", "DOTNET_TEST_RUNNER=VSTest dotnet test App.sln --no-build"]
 
 [[items]]
@@ -987,7 +981,7 @@ ref = "one"
 title = "One"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tests/A.Tests/ATests.cs", "tests/A.Tests/More.cs", "tests/B.Tests/BTests.cs", "src/App/Calc.cs"]
 "#;
         let doc: toml::Value = toml::from_str(text).expect("fixture parses");

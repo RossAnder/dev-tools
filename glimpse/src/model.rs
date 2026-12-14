@@ -29,7 +29,7 @@ pub(crate) struct Snapshot {
     pub(crate) layers: Vec<Vec<u32>>,
     pub(crate) frontier: Frontier,
     pub(crate) edges: Vec<Edge>,
-    pub(crate) checkpoints: Vec<Checkpoint>,
+    pub(crate) milestone_groups: Vec<MilestoneGroup>,
     pub(crate) agents: Vec<Agent>,
     pub(crate) milestones: Vec<plan::Milestone>,
     /// The task store's change trail, in stored order.
@@ -47,15 +47,12 @@ pub(crate) struct Task {
     pub(crate) title: String,
     pub(crate) effort: String,
     pub(crate) status: TaskStatus,
-    pub(crate) checkpoint: String,
-    pub(crate) phase: String,
+    pub(crate) milestone: String,
     pub(crate) files: Vec<String>,
     pub(crate) needs: Vec<u32>,
     pub(crate) coupling: Vec<u32>,
-    pub(crate) deps_note: String,
     pub(crate) action: String,
     pub(crate) detail: String,
-    pub(crate) acceptance: String,
     pub(crate) agent: String,
     pub(crate) commit: String,
     /// `None` when the store holds no spec for the row's `ref`.
@@ -200,7 +197,7 @@ pub(crate) enum EdgeKind {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub(crate) struct Checkpoint {
+pub(crate) struct MilestoneGroup {
     pub(crate) id: String,
     pub(crate) rationale: String,
     pub(crate) members: Vec<u32>,
@@ -275,7 +272,7 @@ pub(crate) struct Index {
     coupled: HashMap<u32, Vec<u32>>,
     overlaps: HashMap<u32, Vec<u32>>,
     agents: HashMap<u32, Vec<usize>>,
-    checkpoint: HashMap<u32, usize>,
+    milestone_group: HashMap<u32, usize>,
     topology: u64,
     plan: plan::PlanIndex,
 }
@@ -345,10 +342,10 @@ impl Snapshot {
             })
             .collect();
 
-        let mut checkpoint = HashMap::new();
-        for (pos, group) in self.checkpoints.iter().enumerate() {
+        let mut milestone_group = HashMap::new();
+        for (pos, group) in self.milestone_groups.iter().enumerate() {
             for id in &group.members {
-                checkpoint.entry(*id).or_insert(pos);
+                milestone_group.entry(*id).or_insert(pos);
             }
         }
 
@@ -359,7 +356,7 @@ impl Snapshot {
             coupled,
             overlaps,
             agents,
-            checkpoint,
+            milestone_group,
             topology: topology_hash(&self.tasks),
             plan: plan::PlanIndex::new(self),
         }
@@ -404,11 +401,15 @@ impl Index {
         })
     }
 
-    /// The checkpoint group listing `id` as a member.
-    pub(crate) fn checkpoint<'s>(&self, snapshot: &'s Snapshot, id: u32) -> Option<&'s Checkpoint> {
-        self.checkpoint
+    /// The milestone group listing `id` as a member.
+    pub(crate) fn milestone_group<'s>(
+        &self,
+        snapshot: &'s Snapshot,
+        id: u32,
+    ) -> Option<&'s MilestoneGroup> {
+        self.milestone_group
             .get(&id)
-            .and_then(|pos| snapshot.checkpoints.get(*pos))
+            .and_then(|pos| snapshot.milestone_groups.get(*pos))
     }
 
     /// Where milestone `id`'s gate stands by the plan store, `None` before its first run.
@@ -433,7 +434,7 @@ impl Index {
         by_graph
             && self
                 .task(snapshot, id)
-                .is_some_and(|task| task.checkpoint != running)
+                .is_some_and(|task| task.milestone != running)
     }
 
     /// `id`'s frontier state while it is pending, `None` for any other status. A pending
@@ -558,7 +559,7 @@ mod tests {
         assert_eq!(snap.tasks[3].status, TaskStatus::InProgress);
         assert_eq!(snap.frontier.held[0].holder, 4);
         assert_eq!(snap.edges.last().map(|e| e.kind), Some(EdgeKind::Overlap));
-        assert_eq!(snap.checkpoints[0].members, [1, 2, 3]);
+        assert_eq!(snap.milestone_groups[0].members, [1, 2, 3]);
         assert_eq!(snap.agents[0].kind, AgentKind::Teammate);
         assert_eq!(snap.agents[1].status, AgentStatus::Running);
     }
@@ -666,7 +667,10 @@ mod tests {
         assert_eq!(index.dependents(8), [] as [u32; 0]);
         assert_eq!(index.coupled(3), [6]);
         assert_eq!(index.coupled(5), [8]);
-        assert_eq!(index.checkpoint(&snap, 7).map(|c| c.id.as_str()), Some("B"));
+        assert_eq!(
+            index.milestone_group(&snap, 7).map(|c| c.id.as_str()),
+            Some("B")
+        );
         assert_eq!(index.gate_standing(&snap, "A"), Some("pass"));
         assert_eq!(index.gate_standing(&snap, "B"), Some("fail"));
         assert_eq!(index.gate_standing(&snap, "C"), None);

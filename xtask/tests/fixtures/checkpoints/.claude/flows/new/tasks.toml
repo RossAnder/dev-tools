@@ -1,0 +1,12 @@
+schema_version = 5
+
+[[checkpoints]]
+id = "A"
+rationale = "the store"
+
+[[checkpoints]]
+id = "Z"
+rationale = "a checkpoint no milestone row holds"
+
+[[milestones]]
+id = "A"

@@ -44,7 +44,7 @@ const CONTRACT: &str =
 const TASK_RECORDS: &str = r#"[[record]]
 title = "Add the guard"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 files = ["src/guard.rs", "src/a.rs"]
 closes = ["B-0aaaaaaa"]
 
@@ -70,7 +70,7 @@ at = "base"
 [[record]]
 title = "Wire the guard"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 needs = [1]
 files = ["src/b.rs"]
 
@@ -87,7 +87,7 @@ writes_build = false
 [[record]]
 title = "Extend the guard"
 effort = "S"
-checkpoint = "B"
+milestone = "B"
 files = ["src/c.rs"]
 
 [record.spec]
@@ -99,7 +99,7 @@ behaviour = "the extension holds"
 [[record]]
 title = "Spare work"
 effort = "S"
-checkpoint = "B"
+milestone = "B"
 files = ["src/d.rs"]
 "#;
 
@@ -399,7 +399,7 @@ fn a_plan_runs_from_open_to_drift() {
         "--step",
         "investigate",
         "--workflow",
-        "plan-v2-investigate",
+        "plan-investigate",
         "--args-hash",
         "h",
     ]);
@@ -500,7 +500,7 @@ fn a_plan_runs_from_open_to_drift() {
     );
     let report = flow.assert_stage(
         "review",
-        "the /plan-v2 Review step, or plan run skip --step review --reason <why>",
+        "the /plan Review step, or plan run skip --step review --reason <why>",
     );
     assert!(blockers(&report).contains("plan review"), "{report}");
 
@@ -674,7 +674,7 @@ fn a_plan_runs_from_open_to_drift() {
     assert_eq!(tombstone["reason"].as_str(), Some("Out of scope."));
     let left = &array(&store, "changes")[2];
     assert_eq!(left["ref"].as_str(), Some("spare-work"));
-    assert_eq!(left["field"].as_str(), Some("checkpoint"));
+    assert_eq!(left["field"].as_str(), Some("milestone"));
     assert_eq!(left["new"].as_str(), Some(""));
 
     let check = flow.plan(&["check"]);

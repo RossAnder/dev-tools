@@ -5,8 +5,8 @@ use clap::Args;
 
 pub(crate) use crate::review::ReviewOp;
 
-/// The store a verb reads or writes: `.claude/flows/<slug>/review-v2.toml`
-/// or `.claude/review-v2/<scope>.toml`.
+/// The store a verb reads or writes: `.claude/flows/<slug>/review.toml`
+/// or `.claude/review/<scope>.toml`.
 #[derive(Args, Clone)]
 #[command(next_help_heading = "Store")]
 #[group(required = true, multiple = false)]
@@ -16,7 +16,7 @@ pub(crate) struct ReviewStore {
     #[arg(
         long = "scope",
         value_name = "SCOPE",
-        help = "Flow-less store `.claude/review-v2/<SCOPE>.toml`"
+        help = "Flow-less store `.claude/review/<SCOPE>.toml`"
     )]
     pub(crate) scope: Option<String>,
 }

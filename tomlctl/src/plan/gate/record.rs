@@ -65,7 +65,7 @@ const SKIP_KEY: &str = "skip";
 pub(super) const DELETED: &str = "deleted";
 
 const GATES_DIR: &str = "gates";
-/// The repo-root directory implement-v2 gives each gate run's `run_dir` under.
+/// The repo-root directory implement gives each gate run's `run_dir` under.
 const TAIL_LINES: usize = 200;
 const TAIL_BYTES: usize = 64 * 1024;
 
@@ -1416,7 +1416,7 @@ fn milestone_files(tasks: &Store, milestone: &str) -> BTreeSet<String> {
     tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
         .filter(|file| !file.is_empty())
         .collect()
@@ -1613,7 +1613,7 @@ fn keep_tail(
 }
 
 /// The bytes of `source` when it resolves to a file under the OS temp
-/// directory or under `root`'s `.implement-v2-runs/`, the two places a gate
+/// directory or under `root`'s `.implement-runs/`, the two places a gate
 /// run writes its logs; any other path, a tracked file included, is refused.
 fn read_gate_log(source: &Path, root: &Path) -> Option<Vec<u8>> {
     let resolved = source.canonicalize().ok()?;

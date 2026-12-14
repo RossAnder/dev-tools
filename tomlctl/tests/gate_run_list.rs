@@ -11,7 +11,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::common::{TASKS_SLUG, cli, git_available, git_bash, git_command, sandbox, seed_tasks};
+use crate::common::{
+    self, TASKS_SLUG, cli, git_available, git_bash, git_command, sandbox, seed_tasks,
+};
 
 /// The longest any one tomlctl call here may take.
 const BOUND: Duration = Duration::from_secs(90);
@@ -691,17 +693,17 @@ fn blocks_the_runner_writes_are_read_back_by_plan_run_gate() {
     };
     let (_dir, root) = sandbox();
     let tasks = json!({
-        "schema_version": 2,
-        "checkpoints": [{ "id": "M", "rationale": "this one" }],
+        "schema_version": common::TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": "M", "rationale": "this one" }],
         "items": [{
             "id": 1, "ref": "row-1", "title": "Row 1", "effort": "S",
-            "status": "done", "checkpoint": "M", "files": ["src/row1.rs"],
+            "status": "done", "milestone": "M", "files": ["src/row1.rs"],
         }],
     });
     seed_tasks(&root, &toml::to_string(&tasks).unwrap());
-    let flow = root.join(".claude").join("flows").join(TASKS_SLUG);
+    let flow = common::flow_dir(&root, TASKS_SLUG);
     fs::write(flow.join("plan.toml"), "schema_version = 2\n").unwrap();
-    let run = ".implement-v2-runs/fixture/r0";
+    let run = &format!("{}/fixture/r0", tomlctl::layout::IMPLEMENT_RUNS_DIR);
     stage(
         &root,
         run,
@@ -786,7 +788,9 @@ fn lock_wait_a_command_past_the_lock_wait_is_not_run() {
     let Some((_dir, root, bash)) = setup() else {
         return;
     };
-    let path = root.join(".implement-v2-runs").join("build.lock");
+    let path = root
+        .join(tomlctl::layout::IMPLEMENT_RUNS_DIR)
+        .join("build.lock");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     let held = File::create(&path).unwrap();
     held.lock().unwrap();

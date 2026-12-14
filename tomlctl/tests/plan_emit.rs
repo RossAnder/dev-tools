@@ -9,8 +9,8 @@ use std::path::Path;
 
 use crate::common;
 use common::{
-    TASKS_SLUG, cli, git_available, git_command, hex_digest, parse_json_error_envelope, sandbox,
-    seed_tasks, stdout_json,
+    TASKS_SCHEMA_VERSION, TASKS_SLUG, cli, git_available, git_command, hex_digest,
+    parse_json_error_envelope, sandbox, seed_tasks, stdout_json,
 };
 
 const MILESTONE: &str = "M";
@@ -40,14 +40,14 @@ fn committed(root: &Path) -> Option<String> {
     Some(String::from_utf8_lossy(&head.stdout).trim().to_string())
 }
 
-fn row(id: u32, status: &str, checkpoint: &str, needs: &[u32], files: &[&str]) -> Value {
+fn row(id: u32, status: &str, milestone: &str, needs: &[u32], files: &[&str]) -> Value {
     json!({
         "id": id,
         "ref": format!("row-{id}"),
         "title": format!("Row {id}"),
         "effort": "S",
         "status": status,
-        "checkpoint": checkpoint,
+        "milestone": milestone,
         "needs": needs,
         "files": files,
     })
@@ -71,16 +71,35 @@ fn premise(check: &str, at: &str, verdict: Option<(&str, &str)>) -> Value {
 }
 
 fn store(items: Vec<Value>, specs: Vec<Value>, extra: Value) -> String {
+    let milestones = json!([
+        { "id": MILESTONE, "rationale": "this one" },
+        { "id": OTHER, "rationale": "a later one" },
+    ]);
+    store_in(milestones, items, specs, extra)
+}
+
+/// A store whose `[[milestones]]` are `milestones`, with `extra` merged over
+/// it: each of its `milestones` entries extends the entry with its id, or
+/// follows the list when no entry has it.
+fn store_in(milestones: Value, items: Vec<Value>, specs: Vec<Value>, extra: Value) -> String {
     let mut doc = json!({
-        "schema_version": 2,
-        "checkpoints": [
-            { "id": MILESTONE, "rationale": "this one" },
-            { "id": OTHER, "rationale": "a later one" },
-        ],
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": milestones,
         "items": items,
         "specs": specs,
     });
-    if let Value::Object(extra) = extra {
+    if let Value::Object(mut extra) = extra {
+        if let Some(Value::Array(given)) = extra.remove("milestones") {
+            let list = doc["milestones"].as_array_mut().unwrap();
+            for entry in given {
+                match list.iter_mut().find(|m| m["id"] == entry["id"]) {
+                    Some(Value::Object(known)) => {
+                        known.extend(entry.as_object().unwrap().clone());
+                    }
+                    _ => list.push(entry),
+                }
+            }
+        }
         doc.as_object_mut().unwrap().extend(extra);
     }
     toml::to_string(&doc).expect("the fixture serialises")
@@ -151,8 +170,8 @@ fn launch_args_apply_the_dispatch_rules() {
         spec(13, "deep", json!([premise(anchor, "base", fails)])),
     ];
     let links = json!({ "finding_links": [
-        { "ref": "row-12", "store": ".claude/review-v2/fixture.toml", "fixes": ["F1"], "settles": [] },
-        { "ref": "row-13", "store": ".claude/review-v2/fixture.toml", "fixes": ["F1"], "settles": [] },
+        { "ref": "row-12", "store": ".claude/review/fixture.toml", "fixes": ["F1"], "settles": [] },
+        { "ref": "row-13", "store": ".claude/review/fixture.toml", "fixes": ["F1"], "settles": [] },
     ]});
     seed_tasks(&root, &store(items, specs, links));
 
@@ -387,7 +406,7 @@ fn lane_fixture_rows(root: &Path, items: Vec<Value>) -> Option<std::path::PathBu
     fs::write(&ignore, ignored).unwrap();
     if git_available() {
         git_command(root)
-            .args(["add", ".gitignore"])
+            .args(["add", ".gitignore", tomlctl::layout::LAYOUT_STAMP])
             .output()
             .unwrap();
     }
@@ -619,8 +638,8 @@ fn lane_flow_doc_edit_is_elaborating_while_a_plan_session_overlaps() {
             "elaborate" => plan_run(&flow, "elaborate:N", "2000-01-01T00:00:00Z", ""),
             "review" => plan_run(&flow, "review", "2000-01-01T00:00:00Z", ""),
             _ => fs::write(
-                flow.join("review-v2.toml"),
-                "schema_version = 1\n\n[[runs]]\nid = \"R1\"\nfamily = \"plan\"\n\
+                flow.join(tomlctl::layout::REVIEW_STORE_FILE),
+                "schema_version = 3\n\n[[runs]]\nid = \"R1\"\nfamily = \"plan\"\n\
                  started = \"2000-01-01T00:00:00Z\"\nfinished = \"\"\n",
             )
             .unwrap(),
@@ -1126,7 +1145,6 @@ fn gate_list_visual_holds_states_controls_and_looks() {
         items,
         specs,
         json!({
-            "schema_version": 3,
             "milestones": [{
                 "id": MILESTONE,
                 "gates": [SUITE],
@@ -1182,7 +1200,6 @@ fn gate_list_holds_marked_gates_and_checks() {
         items,
         specs,
         json!({
-            "schema_version": 4,
             "milestones": [
                 { "id": MILESTONE, "gates": [SUITE, LINT], "external_gates": [LINT] },
                 { "id": OTHER, "gates": ["cargo build --manifest-path y/Cargo.toml"] },
@@ -1227,7 +1244,6 @@ fn gate_meta_list(meta: Value) -> Value {
         items,
         specs,
         json!({
-            "schema_version": 6,
             "milestones": [
                 milestone,
                 { "id": OTHER, "gates": ["cargo build --manifest-path y/Cargo.toml"] },
@@ -1573,7 +1589,6 @@ fn rerun_default_comes_from_the_runner_unless_stored_or_declared() {
         items,
         vec![accept_spec(1, vec![])],
         json!({
-            "schema_version": 6,
             "milestones": [{
                 "id": MILESTONE,
                 "gates": [SUITE, "cargo test --no-fail-fast", "just test", "just web"],
@@ -1749,7 +1764,7 @@ fn write_task_result(root: &Path, task: u32, digest: &str, checks: &[(&str, &str
         .collect();
     write(
         root,
-        &format!(".implement-v2-runs/{TASKS_SLUG}/checks/task-{task}/task-result.json"),
+        &format!(".implement-runs/{TASKS_SLUG}/checks/task-{task}/task-result.json"),
         &json!({ "task": task, "digest": digest, "outcome": outcome, "checks": checks })
             .to_string(),
     );
@@ -1900,7 +1915,7 @@ fn pending_task_result_file_keeps_its_credit_beside_a_runner_result() {
     });
     write(
         &root,
-        &format!(".implement-v2-runs/{TASKS_SLUG}/checks/task-1/result.json"),
+        &format!(".implement-runs/{TASKS_SLUG}/checks/task-1/result.json"),
         &runner.to_string(),
     );
 
@@ -1959,10 +1974,13 @@ fn pending_files_form_carries_its_fix_and_a_listed_command_is_not_repeated() {
 }
 
 const SCOPE: &str = "fixture";
-const SCOPE_STORE: &str = ".claude/review-v2/fixture.toml";
+const SCOPE_STORE: &str = ".claude/review/fixture.toml";
 
 fn flow_store() -> String {
-    format!(".claude/flows/{TASKS_SLUG}/review-v2.toml")
+    format!(
+        ".claude/flows/{TASKS_SLUG}/{}",
+        tomlctl::layout::REVIEW_STORE_FILE
+    )
 }
 
 fn link(row: u32, store: &str, fixes: &[&str]) -> Value {
@@ -1988,7 +2006,7 @@ fn reproduction(finding: &str, milestone: &str, round: u32, verdict: &str) -> Va
 }
 
 fn seed_review(root: &Path, rel: &str, findings: Vec<Value>, reproductions: Vec<Value>) {
-    let mut doc = json!({ "schema_version": 2, "findings": findings });
+    let mut doc = json!({ "schema_version": 3, "findings": findings });
     if !reproductions.is_empty() {
         doc["reproductions"] = json!(reproductions);
     }
@@ -2138,11 +2156,11 @@ fn reproduce_units_one_launch_per_store() {
     );
     assert_eq!(
         launches[0]["run_dir"],
-        format!(".review-v2-runs/apply-{TASKS_SLUG}-{MILESTONE}-2-{TASKS_SLUG}")
+        format!(".review-runs/apply-{TASKS_SLUG}-{MILESTONE}-2-{TASKS_SLUG}")
     );
     assert_eq!(
         launches[1]["run_dir"],
-        format!(".review-v2-runs/apply-{TASKS_SLUG}-{MILESTONE}-1-{SCOPE}"),
+        format!(".review-runs/apply-{TASKS_SLUG}-{MILESTONE}-1-{SCOPE}"),
         "a second store gets its own directory and its own round"
     );
     assert_eq!(
@@ -2188,7 +2206,7 @@ fn reproduce_units_round_follows_the_store() {
     );
     assert_eq!(
         launches[0]["run_dir"],
-        format!(".review-v2-runs/apply-{TASKS_SLUG}-{MILESTONE}-3"),
+        format!(".review-runs/apply-{TASKS_SLUG}-{MILESTONE}-3"),
         "a single store adds no suffix"
     );
 }
@@ -2284,7 +2302,7 @@ fn reproduce_units_relaunch_gets_its_own_run_dir() {
         .iter()
         .map(|l| l[0]["run_dir"].as_str().unwrap())
         .collect();
-    let base = format!(".review-v2-runs/apply-{TASKS_SLUG}-{MILESTONE}-1");
+    let base = format!(".review-runs/apply-{TASKS_SLUG}-{MILESTONE}-1");
     assert_eq!(
         dirs,
         [base.clone(), format!("{base}-r1"), format!("{base}-r2")],
@@ -2467,7 +2485,7 @@ fn reproduce_units_entry_matches_the_pipeline_args() {
             "flow": TASKS_SLUG,
             "milestone": MILESTONE,
             "round": 1,
-            "run_dir": format!(".review-v2-runs/apply-{TASKS_SLUG}-{MILESTONE}-1"),
+            "run_dir": format!(".review-runs/apply-{TASKS_SLUG}-{MILESTONE}-1"),
             "units": [{
                 "task": "row-1",
                 "files": ["src/one.rs"],
@@ -2511,18 +2529,18 @@ fn schedule_picks_the_runnable_milestone_and_reports_why_the_rest_wait() {
     items[0]["agent"] = json!("plan-worker-lite");
     items[0]["commit"] = json!("abc1234");
     let specs = (1..=4).map(|id| spec(id, "lite", json!([]))).collect();
+    let milestones = json!([
+        { "id": "A", "rationale": "first" },
+        { "id": "B", "rationale": "deferred" },
+        { "id": "C", "rationale": "ready" },
+        { "id": "D", "rationale": "last" },
+    ]);
     let extra = json!({
-        "checkpoints": [
-            { "id": "A", "rationale": "first" },
-            { "id": "B", "rationale": "deferred" },
-            { "id": "C", "rationale": "ready" },
-            { "id": "D", "rationale": "last" },
-        ],
         "milestones": [
             { "id": "B", "elaboration": "deferred", "defer_reason": "later", "gates": [] },
         ],
     });
-    let store_path = seed_tasks(&root, &store(items, specs, extra));
+    let store_path = seed_tasks(&root, &store_in(milestones, items, specs, extra));
     fs::write(
         store_path.with_file_name("plan.toml"),
         "schema_version = 2\n",
@@ -2954,7 +2972,7 @@ fn added(id: u32, reason: &str, at: &str) -> Value {
         "field": "*",
         "old": "",
         "new": format!("Row {id}"),
-        "actor": "implement-v2",
+        "actor": "implement",
         "reason": reason,
     })
 }
@@ -2976,7 +2994,6 @@ fn narrow_store(
         items,
         specs,
         json!({
-            "schema_version": 6,
             "milestones": [{ "id": MILESTONE, "gates": names, "gate_reruns": reruns }],
             "changes": changes,
         }),
@@ -3602,7 +3619,7 @@ fn commit_notes_without_a_plan_store_list_every_row_empty() {
     );
 }
 
-const RUN_DIR: &str = ".implement-v2-runs/fixture/gate-1";
+const RUN_DIR: &str = ".implement-runs/fixture/gate-1";
 
 fn emit_run_dir(root: &Path, flags: &[&str]) -> assert_cmd::assert::Assert {
     cli(root)
@@ -3657,7 +3674,7 @@ fn gate_store_with(gates: &[&str], meta: Value) -> String {
     store(
         one_row(),
         vec![accept_spec(1, vec![accept("make check-one", true, None)])],
-        json!({ "schema_version": 6, "milestones": [milestone] }),
+        json!({ "milestones": [milestone] }),
     )
 }
 

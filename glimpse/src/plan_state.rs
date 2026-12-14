@@ -423,7 +423,7 @@ pub(crate) fn rows(
 
     for milestone in &snapshot.milestones {
         let goal = snapshot
-            .checkpoints
+            .milestone_groups
             .iter()
             .find(|c| c.id == milestone.id)
             .map(|c| c.rationale.clone())
@@ -431,7 +431,7 @@ pub(crate) fn rows(
         let members = snapshot
             .tasks
             .iter()
-            .filter(|t| t.checkpoint == milestone.id);
+            .filter(|t| t.milestone == milestone.id);
         let total = members.clone().count();
         let done = members.filter(|t| t.status == TaskStatus::Done).count();
         let rounds = plan

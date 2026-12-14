@@ -7,8 +7,8 @@ what changed under an approved plan, and the
 check, whether a run stayed in its lane, and the paths each of a milestone's commits stages. Both take the required `--slug` and the read bundle (`--verify-integrity`, `--strict-read`)
 described in [plan.md](plan.md), which also holds every other `plan` verb and the
 [check classes](plan.md#check-classes) `plan stage` reads. Which step of planning or execution reaches
-for them is owned by the [`plan-v2-engine`](../../plan-v2-engine/SKILL.md) and
-[`implement-v2-engine`](../../implement-v2-engine/SKILL.md) skills.
+for them is owned by the [`plan-engine`](../../plan-engine/SKILL.md) and
+[`implement-engine`](../../implement-engine/SKILL.md) skills.
 
 ## Contents
 
@@ -46,7 +46,7 @@ to diagnose a DAG or policy error.
 | `design` | No milestones or no tasks | `plan milestone add` when no milestones, else `tasks add-many` |
 | `write` | `plan/task-no-spec` | `tasks update --ndjson` |
 | `prove` | Any error-class finding, `plan/probe-absent`, or a surfaced decision still `agent-assumed` | By class, below |
-| `review` | Review is unsettled: no `[[run]]` for step `review` with a skip reason, and none of the [`plan approve --review ran`](plan.md#plan-approve) conditions holds. The blockers include `N open user-tier or question-tier findings to accept, veto or answer` | the `/plan-v2` Review step, or `plan run skip --step review --reason <why>` |
+| `review` | Review is unsettled: no `[[run]]` for step `review` with a skip reason, and none of the [`plan approve --review ran`](plan.md#plan-approve) conditions holds. The blockers include `N open user-tier or question-tier findings to accept, veto or answer` | the `/plan` Review step, or `plan run skip --step review --reason <why>` |
 | `ready` | Otherwise | `plan approve` |
 
 At `prove`, `next` is the first row below that has a blocker. Probes come last, because any spec edit
@@ -54,7 +54,7 @@ unprobes the entry it changes.
 
 | Classes | `next` |
 |---|---|
-| `dag/cycle`, `dag/dangling-ref`, `dag/duplicate-number`, `dag/unbuildable`, `checkpoint/invalid-cut`, `plan/orphan-row`, `policy/*` | `tasks check` |
+| `dag/cycle`, `dag/dangling-ref`, `dag/duplicate-number`, `dag/unbuildable`, `milestone/invalid-cut` | `tasks check` |
 | `plan/spec-orphan` | `tasks add-many` (the new row replaces the orphan spec and then needs its own) |
 | `plan/spec-no-outcome`, `plan/spec-no-accept`, `plan/accept-no-check`, `plan/accept-owner-invalid`, `plan/accept-cover-unknown`, `plan/means-required-no-reason`, `plan/design-anchor-dead`, `plan/premise-task-unknown`, `plan/task-no-files`, `backlog/unknown-id` | `tasks update --ndjson` |
 | `plan/contract-no-check`, `plan/contract-task-unknown` | `plan contract` |
@@ -169,12 +169,12 @@ tomlctl plan emit schedule --slug <slug>
 
 ## `plan emit schedule`
 
-Each milestone's state and the milestone `/implement-v2` runs next. It takes no flag beyond `--slug` and
+Each milestone's state and the milestone `/implement` runs next. It takes no flag beyond `--slug` and
 the read bundle, reads `tasks.toml` and the open `elaborate:<id>` runs of `plan.toml`, and writes nothing.
 
 Milestone N is upstream of milestone M when a row of M reaches a row of N through `needs` or `coupling`
-(the edges `tasks closure --checkpoint <M>` walks), N not being M, or when M's `after` names N. Each
-milestone in `[[checkpoints]]` order gets the first state below that fits. A row is **started** when
+(the edges `tasks closure --milestone <M>` walks), N not being M, or when M's `after` names N. Each
+milestone in `[[milestones]]` order gets the first state below that fits. A row is **started** when
 its `agent` is `plan-worker-lite` or `plan-worker-deep` and its `commit` is empty.
 
 | State | When | `on` |
@@ -205,11 +205,11 @@ Prints `{pick, milestones}`:
 | Key | Holds |
 |---|---|
 | `pick` | The milestone id, or `""` when nothing can run. Read it with `--get pick`. |
-| `milestones` | One object per milestone in `[[checkpoints]]` order, read with `--rows milestones`: `id`, `state`, `on` and `left`, the count of its rows not `done`. A `deferred` milestone with an empty `on` is ready to elaborate. |
+| `milestones` | One object per milestone in `[[milestones]]` order, read with `--rows milestones`: `id`, `state`, `on` and `left`, the count of its rows not `done`. A `deferred` milestone with an empty `on` is ready to elaborate. |
 
 ## `plan emit launch-args`
 
-The `implement-v2-milestone` Workflow's input for one milestone, with the rows it leaves out and why.
+The `implement-milestone` Workflow's input for one milestone, with the rows it leaves out and why.
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
@@ -267,7 +267,7 @@ Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command i
 
 The full list, with or without `--after-round` or `--run-dir`, opens with tier `task`: for each row of
 the milestone in id order, each check [`plan task-check`](plan-task-check.md) would run for it (its
-`--list`) that the row's `.implement-v2-runs/<slug>/checks/task-<id>/task-result.json` does not hold as
+`--list`) that the row's `.implement-runs/<slug>/checks/task-<id>/task-result.json` does not hold as
 passed. A check is passed when the file's `digest` equals the digest of the row's `files` as they are
 now, taken by the same function `plan task-check` uses, and a check of the same `kind` and `command`
 there has the outcome `pass`, `fixed` or `flaky`. So a check that is missing, failed, timed out, `noise`
@@ -411,7 +411,7 @@ Prints `{launches}`, each with:
 | `mode` | `"reproduce"`. |
 | `store` | `{"slug"}` or `{"scope"}`. |
 | `flow`, `milestone`, `round` | The flow, the milestone and the round. |
-| `run_dir` | `.review-v2-runs/apply-<slug>-<milestone>-<round>`, then `-<s>` or `-<scope>` when more than one store has units, then `-r<n>` under `--relaunch <n>`. |
+| `run_dir` | `.review-runs/apply-<slug>-<milestone>-<round>`, then `-<s>` or `-<scope>` when more than one store has units, then `-r<n>` under `--relaunch <n>`. |
 | `units` | `task` ref, `files`, `findings` and `route`. A finding several rows fix goes to the highest-id row. `route` is `checker` only when every finding is stored `route = "checker"` with no `direction = "add"`, `instances`, `fix_files` or `target_file`; otherwise `verifier`. |
 
 ## `plan emit lane-check`
@@ -440,16 +440,16 @@ A `files` entry owns the path equal to it and every path beneath it, so a folder
 |---|---|
 | `clean` | `true` only when `out_of_lane` and `store_writes` are empty and `digest` is `matched`. |
 | `run_id` | The run's id, for the report. |
-| `out_of_lane` | `{path, rows}` per uncommitted path that is in no lane: not owned by the `files` of a row the run dispatched or of a row a worker started (`agent` `plan-worker-lite` or `plan-worker-deep`, empty `commit`), not `.claude/backlog.toml`, `.claude/inputs.toml`, the flow's `review-v2.toml` or a review store a `[[finding_links]]` entry names, nor any of their `.sha256`. `rows` are the ids of every row of the store whose `files` own it, empty when none does. Paths under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/` are never listed; a path under the rest of `docs/flows/<slug>/`, such as the brief, the design or a planning note, is listed here unless it goes to `elaborating`. A path ruled `granted` on an unapplied request of a row in the lane counts as in lane too, since the drain has not yet written the grant into that row's `files`; once the request is `applied` the row's `files` carry it. |
+| `out_of_lane` | `{path, rows}` per uncommitted path that is in no lane: not owned by the `files` of a row the run dispatched or of a row a worker started (`agent` `plan-worker-lite` or `plan-worker-deep`, empty `commit`), not `.claude/backlog.toml`, `.claude/inputs.toml`, the flow's `review.toml` or a review store a `[[finding_links]]` entry names, nor any of their `.sha256`. `rows` are the ids of every row of the store whose `files` own it, empty when none does. Paths under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/` are never listed; a path under the rest of `docs/flows/<slug>/`, such as the brief, the design or a planning note, is listed here unless it goes to `elaborating`. A path ruled `granted` on an unapplied request of a row in the lane counts as in lane too, since the drain has not yet written the grant into that row's `files`; once the request is `applied` the row's `files` carry it. |
 | `other_flows` | Each uncommitted path under another flow's `.claude/flows/<x>/` or `docs/flows/<x>/` that no row's `files` names: that flow's own records, which `clean` ignores. A path some row's `files` names stays in `out_of_lane`. |
-| `elaborating` | Each uncommitted path under `docs/flows/<slug>/`, outside `notes/run/`, that no row's `files` owns, while a plan session overlaps the run: an `elaborate:<id>` or `review` run of `plan.toml`, skipped rows aside, or a plan-family run of `.claude/flows/<slug>/review-v2.toml`, that started before the implement run finished and did not finish before it started. Such a session may write the brief, design and notes beside the run, so `clean` ignores these. |
-| `store_writes` | `{source: "trail", ref, task, field, old, new, actor, at}` per `[[changes]]` row written in the run's window, where `task` is the id of the row carrying `ref`, `null` for a milestone or a removed row. Then `{source: "digest", section}` per section of the store whose digest moved since it was taken: `rows`, `specs`, `milestones` (with the checkpoints), `changes` (the rows written before the window) or `rest`. |
+| `elaborating` | Each uncommitted path under `docs/flows/<slug>/`, outside `notes/run/`, that no row's `files` owns, while a plan session overlaps the run: an `elaborate:<id>` or `review` run of `plan.toml`, skipped rows aside, or a plan-family run of `.claude/flows/<slug>/review.toml`, that started before the implement run finished and did not finish before it started. Such a session may write the brief, design and notes beside the run, so `clean` ignores these. |
+| `store_writes` | `{source: "trail", ref, task, field, old, new, actor, at}` per `[[changes]]` row written in the run's window, where `task` is the id of the row carrying `ref`, `null` for a milestone or a removed row. Then `{source: "digest", section}` per section of the store whose digest moved since it was taken: `rows`, `specs`, `milestones`, `changes` (the rows written before the window) or `rest`. |
 | `digest` | `matched`, `changed`, or `unrecorded` for a run whose `plan run start` took no digest, which leaves only the trail to answer. |
 
 The window opens at the run's `digest_at`, or at its `started` when it has none, and closes at its
 `finished`, or now while it is open. The rows, specs, file notes, backlog and finding links and trail
 rows of a milestone deferred at the window's open are left out, and so are those of a row removed
-from it, which the removal's `checkpoint` trail row names.
+from it, which the removal's `milestone` trail row names.
 
 The run's `store_digest` is one 16-hex SHA-256 prefix per section, taken over the task store with
 `last_updated` and every dispatched row's `status` and `agent` left out. `launch-args` takes it

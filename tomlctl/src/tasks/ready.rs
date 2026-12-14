@@ -20,19 +20,19 @@ pub(crate) fn ready(store: &Store, in_flight: &[u32]) -> Result<JsonValue> {
     ready_with(&graph, in_flight)
 }
 
-/// `ready` with every list cut to the rows whose `checkpoint` is `checkpoint`.
+/// `ready` with every list cut to the rows whose `milestone` is `milestone`.
 /// The frontier is built over the whole graph first, so a dependency in
-/// another checkpoint still gates. A checkpoint naming nothing in the store is
+/// another milestone still gates. A milestone naming nothing in the store is
 /// refused rather than read as an empty frontier.
-pub(crate) fn ready_in_checkpoint(
+pub(crate) fn ready_in_milestone(
     store: &Store,
     in_flight: &[u32],
-    checkpoint: &str,
+    milestone: &str,
 ) -> Result<JsonValue> {
-    let declared = store.checkpoints.iter().any(|c| c.id == checkpoint);
-    let claimed = store.items.iter().any(|row| row.checkpoint == checkpoint);
-    if checkpoint.is_empty() || !(declared || claimed) {
-        return Err(refuse(anyhow!("no checkpoint `{checkpoint}` in the store")));
+    let declared = store.milestones.iter().any(|c| c.id == milestone);
+    let claimed = store.items.iter().any(|row| row.milestone == milestone);
+    if milestone.is_empty() || !(declared || claimed) {
+        return Err(refuse(anyhow!("no milestone `{milestone}` in the store")));
     }
 
     let mut frontier = ready(store, in_flight)?;
@@ -40,7 +40,7 @@ pub(crate) fn ready_in_checkpoint(
         id.as_u64()
             .and_then(|id| u32::try_from(id).ok())
             .and_then(|id| store.find(id))
-            .is_some_and(|row| row.checkpoint == checkpoint)
+            .is_some_and(|row| row.milestone == milestone)
     };
     for list in ["ready", "next"] {
         if let Some(JsonValue::Array(ids)) = frontier.get_mut(list) {
@@ -98,7 +98,7 @@ pub(crate) fn ready_with(graph: &Graph<'_>, in_flight: &[u32]) -> Result<JsonVal
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tasks::schema::{DEFAULT_HEADING_DEPTH, Effort, Status, TaskRow};
+    use crate::tasks::schema::{Effort, Status, TaskRow};
 
     fn row(id: u32, needs: &[u32], files: &[&str], status: Status) -> TaskRow {
         TaskRow {
@@ -107,17 +107,12 @@ mod tests {
             title: format!("Task {id}"),
             effort: Effort::S,
             status,
-            checkpoint: "A".to_string(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: DEFAULT_HEADING_DEPTH,
+            milestone: "A".to_string(),
             files: files.iter().map(|file| (*file).to_string()).collect(),
             needs: needs.to_vec(),
             coupling: Vec::new(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: String::new(),
             commit: String::new(),
         }
@@ -202,26 +197,26 @@ mod tests {
 
     /// 2 sits in B behind 1, a pending row of A; 4 sits in B behind 5, a
     /// failed row of A.
-    fn two_checkpoints() -> Store {
-        let in_checkpoint = |row: TaskRow, checkpoint: &str| TaskRow {
-            checkpoint: checkpoint.to_string(),
+    fn two_milestones() -> Store {
+        let in_milestone = |row: TaskRow, milestone: &str| TaskRow {
+            milestone: milestone.to_string(),
             ..row
         };
         store(vec![
-            in_checkpoint(row(1, &[], &["a.rs"], Status::Pending), "A"),
-            in_checkpoint(row(2, &[1], &["b.rs"], Status::Pending), "B"),
-            in_checkpoint(row(3, &[], &["c.rs"], Status::Pending), "B"),
-            in_checkpoint(row(4, &[5], &["d.rs"], Status::Pending), "B"),
-            in_checkpoint(row(5, &[], &["e.rs"], Status::Failed), "A"),
+            in_milestone(row(1, &[], &["a.rs"], Status::Pending), "A"),
+            in_milestone(row(2, &[1], &["b.rs"], Status::Pending), "B"),
+            in_milestone(row(3, &[], &["c.rs"], Status::Pending), "B"),
+            in_milestone(row(4, &[5], &["d.rs"], Status::Pending), "B"),
+            in_milestone(row(5, &[], &["e.rs"], Status::Failed), "A"),
         ])
     }
 
     #[test]
-    fn a_checkpoint_scope_keeps_only_its_rows_while_other_checkpoints_still_gate() {
-        let store = two_checkpoints();
+    fn a_milestone_scope_keeps_only_its_rows_while_other_milestones_still_gate() {
+        let store = two_milestones();
 
         assert_eq!(
-            ready_in_checkpoint(&store, &[], "B").expect("B is claimed"),
+            ready_in_milestone(&store, &[], "B").expect("B is claimed"),
             json!({
                 "ready": [3],
                 "held": [],
@@ -230,16 +225,16 @@ mod tests {
             })
         );
         assert_eq!(
-            ready_in_checkpoint(&store, &[], "A").expect("A is claimed"),
+            ready_in_milestone(&store, &[], "A").expect("A is claimed"),
             json!({"ready": [1], "held": [], "next": [], "blocked": []})
         );
     }
 
     #[test]
-    fn a_checkpoint_no_row_or_entry_carries_is_refused() {
+    fn a_milestone_no_row_or_entry_carries_is_refused() {
         let err =
-            ready_in_checkpoint(&two_checkpoints(), &[], "C").expect_err("C is not in the store");
-        assert!(err.to_string().contains("no checkpoint `C`"), "{err}");
+            ready_in_milestone(&two_milestones(), &[], "C").expect_err("C is not in the store");
+        assert!(err.to_string().contains("no milestone `C`"), "{err}");
     }
 
     #[test]

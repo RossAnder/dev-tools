@@ -91,7 +91,7 @@ pub(crate) fn snapshot(
     let nodes = nodes_of(&store.items);
     let graph = build_or_refuse(&nodes, "the snapshot", Tense::Stored)?;
     let layers = graph.kahn_rounds();
-    let order: Vec<String> = store.checkpoints.iter().map(|c| c.id.clone()).collect();
+    let order: Vec<String> = store.milestones.iter().map(|m| m.id.clone()).collect();
     let groups = graph.groups(&order).map_err(super::graph::refuse)?;
 
     let in_progress: Vec<u32> = store
@@ -103,14 +103,14 @@ pub(crate) fn snapshot(
     let frontier = ready::ready_with(&graph, &in_progress)?;
     let edge_list = edges::edge_list_with(&store, &graph, None)?;
 
-    let checkpoints: Vec<JsonValue> = groups
+    let milestone_groups: Vec<JsonValue> = groups
         .into_iter()
         .map(|group| {
             let rationale = store
-                .checkpoints
+                .milestones
                 .iter()
-                .find(|c| c.id == group.id)
-                .map_or("", |c| c.rationale.as_str());
+                .find(|m| m.id == group.id)
+                .map_or("", |m| m.rationale.as_str());
             json!({
                 "id": group.id,
                 "rationale": rationale,
@@ -149,7 +149,10 @@ pub(crate) fn snapshot(
     out.insert("layers".into(), json!(layers));
     out.insert("frontier".into(), frontier);
     out.insert("edges".into(), edge_list);
-    out.insert("checkpoints".into(), JsonValue::Array(checkpoints));
+    out.insert(
+        "milestone_groups".into(),
+        JsonValue::Array(milestone_groups),
+    );
     out.insert("agents".into(), JsonValue::Array(agents_json));
     // The repository root sits four levels above `.claude/flows/<slug>/tasks.toml`.
     let root = store_path.ancestors().nth(4);
@@ -159,6 +162,7 @@ pub(crate) fn snapshot(
             store
                 .milestones
                 .iter()
+                .filter(|milestone| milestone.has_facts())
                 .map(|milestone| {
                     let mut entry = milestone_json(milestone);
                     // Written only when true, so a reader takes an absent key as false.
@@ -375,15 +379,12 @@ fn row_json(row: &TaskRow) -> JsonValue {
         "title": row.title,
         "effort": row.effort.as_str(),
         "status": row.status.as_str(),
-        "checkpoint": row.checkpoint,
-        "phase": row.phase,
+        "milestone": row.milestone,
         "files": row.files,
         "needs": row.needs,
         "coupling": row.coupling,
-        "deps_note": row.deps_note,
         "action": row.action,
         "detail": row.detail,
-        "acceptance": row.acceptance,
         "agent": row.agent,
         "commit": row.commit,
     })
@@ -395,15 +396,9 @@ mod tests {
     use std::fs;
 
     const STORE: &str = r#"
-schema_version = 1
-plan_path = "docs/plans/demo.md"
+schema_version = 8
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 4
-commit_granularity = "per-checkpoint"
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "foundation"
 
@@ -413,7 +408,7 @@ ref = "lay-the-base"
 title = "Lay the base"
 effort = "S"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 
 [[items]]
@@ -422,7 +417,7 @@ ref = "build-on-it"
 title = "Build on it"
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/b.rs"]
 needs = [1]
 "#;
@@ -471,7 +466,7 @@ needs = [1]
                 "layers",
                 "frontier",
                 "edges",
-                "checkpoints",
+                "milestone_groups",
                 "agents",
                 "milestones",
                 "changes",
@@ -488,15 +483,12 @@ needs = [1]
                 "title",
                 "effort",
                 "status",
-                "checkpoint",
-                "phase",
+                "milestone",
                 "files",
                 "needs",
                 "coupling",
-                "deps_note",
                 "action",
                 "detail",
-                "acceptance",
                 "agent",
                 "commit",
                 "file_notes",
@@ -508,7 +500,7 @@ needs = [1]
         assert_eq!(snap["milestones"], json!([]));
         assert_eq!(snap["changes"], json!([]));
         assert_eq!(
-            snap["checkpoints"][0],
+            snap["milestone_groups"][0],
             json!({
                 "id": "A",
                 "rationale": "foundation",

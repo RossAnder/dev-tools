@@ -1,5 +1,5 @@
 //! The poller's on-demand document reads: an authored flow file, a cited source as its author
-//! saw it, a commit, or a v2 review finding.
+//! saw it, a commit, or a review finding.
 //!
 //! No value from a request reaches a shell: git runs with separate arguments from the repo
 //! root, a sha is passed only when it is 7 to 64 hex digits, and a path only when it is
@@ -39,7 +39,7 @@ pub(crate) enum DocRequest {
     Commit {
         sha: String,
     },
-    /// Finding `id` of the v2 review store at the repo-relative `store`.
+    /// Finding `id` of the review store at the repo-relative `store`.
     Finding {
         store: String,
         id: String,
@@ -398,13 +398,15 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    const STORE: &str = ".claude/review-v2/doc.toml";
+    fn store() -> String {
+        format!(".claude/{}/doc.toml", tomlctl::layout::REVIEW_SCOPE_DIR)
+    }
 
-    const REVIEW: &str = r#"schema_version = 1
+    const REVIEW: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-12T10:00:00Z"
@@ -430,12 +432,13 @@ status = "open"
     #[test]
     fn a_finding_renders_its_fields_as_lines() {
         let root = temp_root("doc-finding");
-        let path = root.join(STORE);
+        let path = root.join(store());
         std::fs::create_dir_all(path.parent().expect("store dir")).expect("dir");
         std::fs::write(&path, REVIEW).expect("store");
+        crate::flows::stamp_layout(&root);
 
         let request = DocRequest::Finding {
-            store: STORE.into(),
+            store: store(),
             id: "F1".into(),
         };
         let doc = fetch(&root, &request).expect("finding");
@@ -448,7 +451,7 @@ status = "open"
         assert!(!doc.markdown);
 
         let missing = DocRequest::Finding {
-            store: STORE.into(),
+            store: store(),
             id: "F9".into(),
         };
         let reason = fetch(&root, &missing).expect_err("no such finding");

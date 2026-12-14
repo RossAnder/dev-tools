@@ -26,7 +26,7 @@ const HANDOVER_SET: &str = "plan handover set --ndjson <rows with the handover i
 const MILESTONE_UPDATE: &str = "plan milestone update --defer --reason <why>";
 const FIX_AND_REPROBE: &str = "tasks update --ndjson, then plan probes --emit";
 const PROBES_EMIT: &str = "plan probes --emit";
-const PLAN_REVIEW: &str = "the /plan-v2 Review step, or plan run skip --step review --reason <why>";
+const PLAN_REVIEW: &str = "the /plan Review step, or plan run skip --step review --reason <why>";
 const AMEND_APPROVAL: &str = "plan approve --amend --review <outcome>";
 
 /// The order `prove` works through its blockers. Probes come last because any
@@ -135,12 +135,7 @@ fn remedy(class: &str) -> &'static str {
         | "dag/dangling-ref"
         | "dag/duplicate-number"
         | "dag/unbuildable"
-        | "checkpoint/invalid-cut"
-        | "plan/orphan-row"
-        | "policy/max-parallel-range"
-        | "policy/checkpoints-value"
-        | "policy/commit-granularity-value"
-        | "policy/origin-value" => TASKS_CHECK,
+        | "milestone/invalid-cut" => TASKS_CHECK,
         "plan/spec-orphan" => TASKS_ADD_MANY,
         "plan/spec-no-outcome"
         | "plan/spec-no-accept"
@@ -359,12 +354,7 @@ mod tests {
             ("dag/dangling-ref", TASKS_CHECK),
             ("dag/duplicate-number", TASKS_CHECK),
             ("dag/unbuildable", TASKS_CHECK),
-            ("checkpoint/invalid-cut", TASKS_CHECK),
-            ("plan/orphan-row", TASKS_CHECK),
-            ("policy/max-parallel-range", TASKS_CHECK),
-            ("policy/checkpoints-value", TASKS_CHECK),
-            ("policy/commit-granularity-value", TASKS_CHECK),
-            ("policy/origin-value", TASKS_CHECK),
+            ("milestone/invalid-cut", TASKS_CHECK),
             ("plan/spec-orphan", TASKS_ADD_MANY),
             ("plan/spec-no-outcome", TASKS_UPDATE),
             ("plan/spec-no-accept", TASKS_UPDATE),

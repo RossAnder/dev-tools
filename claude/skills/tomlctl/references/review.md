@@ -1,6 +1,6 @@
 # tomlctl — review reference
 
-The flag surface of the `tomlctl review` group and the shape of the v2 review store it writes: one store per flow at `.claude/flows/<slug>/review-v2.toml`, or per scope at `.claude/review-v2/<scope>.toml`. How a run is composed, which agent calls which verb and how the orchestrator reads the results are the `review-v2-engine` and `review-v2-method` skills' call, not this one's.
+The flag surface of the `tomlctl review` group and the shape of the review store it writes: one store per flow at `.claude/flows/<slug>/review.toml`, or per scope at `.claude/review/<scope>.toml`. How a run is composed, which agent calls which verb and how the orchestrator reads the results are the `review-engine` and `review-method` skills' call, not this one's.
 
 ## Contents
 
@@ -15,13 +15,13 @@ The flag surface of the `tomlctl review` group and the shape of the v2 review st
 - [Plan records](#plan-records) — flow mode, `target`, `tier`, `proof`, `apply` are [review-dispositions.md](review-dispositions.md#plan-records)
 - [Reads](#reads) — `list`, `show`, `digest`, `recheck-targets`, `report`, `stats`
 - [Dispositions](#dispositions) — `triage` is [review-dispositions.md](review-dispositions.md#dispositions)
-- [Apply through a v2 flow](#apply-through-a-v2-flow) — `schedule`, `settle`, `reconcile`, `anchor`, `reproduce`, `reproduce-status` are [review-apply.md](review-apply.md)
+- [Apply through a flow](#apply-through-a-flow) — `schedule`, `settle`, `reconcile`, `anchor`, `reproduce`, `reproduce-status` are [review-apply.md](review-apply.md)
 - [Catalogue and schema](#catalogue-and-schema) — `catalogue`, `schema`
 
 ## Shared behaviour
 
 - **Store target.** Every verb except `catalogue` and `schema` takes exactly one of `--slug` (the flow store) or `--scope` (the flow-less store); `stats` also accepts `--all`. Both names are validated like a flow slug. The store stamps its own `last_updated`, so no verb takes `--no-stamp`.
-- **Run directory.** `.review-v2-runs/<store-key>/U<n>/` at the repo root, where `<store-key>` is the slug or `scope-<scope>`. `run start` creates it with a `payloads/` subdirectory, where agents stage their NDJSON payloads, and writes a `.gitignore` holding `*` at `.review-v2-runs/` when none is there. It and every `--out` must resolve, symlinks followed, under `.review-v2-runs/` or `.claude/`; `run start`, `plan --propose` and `report` take `--allow-outside` to override that.
+- **Run directory.** `.review-runs/<store-key>/U<n>/` at the repo root, where `<store-key>` is the slug or `scope-<scope>`. `run start` creates it with a `payloads/` subdirectory, where agents stage their NDJSON payloads, and writes a `.gitignore` holding `*` at `.review-runs/` when none is there. It and every `--out` must resolve, symlinks followed, under `.review-runs/` or `.claude/`; `run start`, `plan --propose` and `report` take `--allow-outside` to override that.
 - **Catalogue drift.** A verb that reads a run's catalogue — `survey`, `plan`, `add`, `run finish` and the others that bind or route against it — reloads it from the roots the run recorded and fails `kind=validation` naming `tree_sha` or `config_sha` when either no longer matches the value `run start` recorded; start a new run. A run recorded without `tree_sha` is not checked.
 - **Integrity flags.** The writing verbs (`run *`, `survey`, `plan`, `escalation`, `cover`, `add`, `verdict`, `resolve`, `reproduce`, `apply`, `triage`, `settle`, `schedule`, `reconcile`) carry the write bundle — `--allow-outside`, `--no-write-integrity`, `--verify-integrity`, `--strict-integrity`, `--no-create`. The reading verbs (`run list`, `run show`, `list`, `show`, `anchor`, `reproduce-status`, `digest`, `recheck-targets`, `report`, `stats`, `catalogue`, `schema`) carry `--verify-integrity` and `--strict-read`; `report` also takes `--allow-outside`, for its `--out`. The flag tables below leave both bundles out.
 - **Missing store.** `stats` and `reconcile` read an absent store as empty and create nothing; `run start` seeds one; every other verb fails `kind=not_found`.
@@ -33,14 +33,14 @@ The flag surface of the `tomlctl review` group and the shape of the v2 review st
 ## Store shape
 
 ```toml
-schema_version = 1                 # 2 while the store holds a reproduction or a scheduled finding
+schema_version = 3
 last_updated = 2026-10-12
 
 [id_high_water]                    # prefix → highest id a removal retired
 
 [[runs]]
 id = "U1"
-command = "review-v2"              # review-v2 | optimise-v2 | review-plan-v2
+command = "review"                 # review | optimise | review-plan
 family = "code"                    # code | perf | plan
 depth = "standard"                 # quick | standard | deep
 started = "2026-10-12T10:00:00Z"
@@ -101,11 +101,11 @@ at = 2026-11-12                    # stamped by `reproduce`
 
 Ids are minted inside the write lock with the prefixes `U` (runs), `C` (cells) and `F` (findings); verdicts carry no id and are keyed by (finding, `by`, `seat`), and reproductions by (finding, `flow`, `milestone`, `round`, `by`). Rows are written in field-catalogue order with unknown keys last, and an empty string, list or absent number is omitted.
 
-**Schema version.** Every write stamps `schema_version = 2` while the store holds a `[[reproductions]]` row or a `scheduled` finding, and `1` otherwise, so a store that needs neither stays readable by a binary that predates them. A store stamped above `2` is refused.
+**Schema version.** Every write stamps `schema_version = 3`, the one version this binary reads. A store stamped above `3` is refused as needing a newer tomlctl, and one at any other version, or with none, is refused as a shape this tomlctl no longer reads, naming `cargo xtask migrate`.
 
 **Finding statuses:** `unverified`, `superseded`, `open`, `refuted`, `merged`, `parked`, `dismissed`, `deferred`, `backlogged`, `converted`, `resolved`, `scheduled`. A status owns its companions: `merged` → `merged_into`, `parked` → `park_reason`, `dismissed` → `dismiss_reason`, `deferred` → `defer_reason` + `defer_trigger`, `backlogged` → `backlog_ref`, `converted` → `converted_to` (the minted replacement carries `converted_from`, the advisory id, which is not a companion and which the verifier's projection shows), `resolved` → `resolution` + `resolved` (+ `addressed`, the targets a hand edit changed, set by `triage --addressed`), `open` → `reopen_reason`; the rest own none. Every status write that changes the status, or supplies companions, clears every other status's companions first. `outcome` (`repeat`, `contested`, `reopened`, `regression`, `suppressed`) is set by `resolve`.
 
-**Apply link.** `apply_flow` and `apply_task` name the v2 flow and the task `ref` a `scheduled` finding is held by, and `apply_task_id` that task's numeric id, which a retitle does not change; `schedule` sets them and they are computed, never supplied. They are not companions either: `reconcile`'s move to `resolved` keeps them, and its move back to `open` clears them. `scheduled` owns no companion and, like `superseded`, `merged` and `converted`, is never moved by `triage`; only `reconcile` moves it. As a `resolve` target it reads as `open` does.
+**Apply link.** `apply_flow` and `apply_task` name the flow and the task `ref` a `scheduled` finding is held by, and `apply_task_id` that task's numeric id, which a retitle does not change; `schedule` sets them and they are computed, never supplied. They are not companions either: `reconcile`'s move to `resolved` keeps them, and its move back to `open` clears them. `scheduled` owns no companion and, like `superseded`, `merged` and `converted`, is never moved by `triage`; only `reconcile` moves it. As a `resolve` target it reads as `open` does.
 
 **Blocked findings.** A defect or cleanup that cannot be fixed as written names what it lacks in `blocked_on` — `decision`, `evidence`, `measurement`, `alternatives` or `design` — with its detail fields ([Field catalogue](#field-catalogue)); one without `blocked_on` is fixable. A legacy row stored with the retired `needs-plan` shape and no `blocked_on` reads as blocked on `design`. A block is answered three ways, each clearing `blocked_on`, its detail fields and any legacy `needs-plan` shape and recording `unblocked_by`: a verifier `verdict --unblocks` (`verifier`, with `fix_sketch` and the block it answered as `unblocked_from`), `triage --answer-file` on a decision block (`user`, with `decision_answer`; `blocked_options` is kept), and `settle --accept` on an evidence block (`settle`, with `fix_sketch` and `settle_tier`). These fields are computed and survive every later status. `schedule` and `--all` selections refuse a finding that is still blocked.
 
@@ -118,8 +118,8 @@ The finding fields an agent supplies, with their caps in characters. Every other
 | Kind | Required | Optional |
 |---|---|---|
 | every kind | `kind`, `lens` (one of the cell's concerns; see the cleanup exception below), `file`, `summary` (≤160) | `symbol`, `same_as`, `depends_on` |
-| `defect` | `line` (outside a v2 flow), `severity` (`critical` \| `major` \| `minor`), `failure_scenario` (≤600; aim for 450), `fix` (≤800), `effort`, `counter` (≤300), `grade` (`high` \| `medium` \| `low`), `evidence` (≤5 × 300) | — |
-| `cleanup` | `line` (outside a v2 flow), `edit` (≤800), `direction` (`add` \| `remove` \| `change`), `effort`; `old` (≤400) for `change` and `remove`, and for `add` unless `target_file` names a new file; never required on a plan review, for any direction | `target_file`, `instances` (≤50 paths), `counter` |
+| `defect` | `line` (outside flow mode), `severity` (`critical` \| `major` \| `minor`), `failure_scenario` (≤600; aim for 450), `fix` (≤800), `effort`, `counter` (≤300), `grade` (`high` \| `medium` \| `low`), `evidence` (≤5 × 300) | — |
+| `cleanup` | `line` (outside flow mode), `edit` (≤800), `direction` (`add` \| `remove` \| `change`), `effort`; `old` (≤400) for `change` and `remove`, and for `add` unless `target_file` names a new file; never required on a plan review, for any direction | `target_file`, `instances` (≤50 paths), `counter` |
 | `defect` or `cleanup` | — | `fix_files` (≤8 paths): every file the fix edits or creates beyond the finding's own anchor, test files included; `review schedule` widens the fix task's files by it ([review-apply.md](review-apply.md#tomlctl-review-schedule)) |
 | `defect` or `cleanup`, blocked | `blocked_missing` (≤400) with any block; `blocked_options` (2–6 × 300, each option naming its consequence) for `decision` and `alternatives`; `blocked_metric` (≤200) and `blocked_command` (≤300) for `measurement`; `blocked_contract` (≤600) for `design` | `blocked_on` |
 | `advisory` | `angle` (`risk` \| `challenge` \| `probe` \| `alternative` \| `direction`), `rationale` (≤800), `adoption_cost`; `challenges` when `angle = challenge` | `alternative`, `line` |
@@ -154,7 +154,7 @@ A flow-mode finding's `target` shows in every role but `checker` and `backlog`; 
 
 `blocked_on`, its detail fields and `decision_answer` show in `verifier`, `implementer`, `orchestrator`, `audit` and `report`; `fix_sketch` in `implementer` and `report`; `settle_tier` in `implementer`, `orchestrator`, `audit` and `report`; `unblocked_by` and `unblocked_from` in `finder`, `orchestrator` and `report`; `proposal` and `proposal_at` in `orchestrator` and `report`.
 
-`finder`, `verifier` and `checker` reports also carry `references`, the absolute paths of the `review-v2-method` worked examples (`finding-kinds`, `verifying`, `plan-records`). A cell takes `finder`, `orchestrator` or `report` only.
+`finder`, `verifier` and `checker` reports also carry `references`, the absolute paths of the `review-method` worked examples (`finding-kinds`, `verifying`, `plan-records`). A cell takes `finder`, `orchestrator` or `report` only.
 
 ## Routing
 
@@ -228,7 +228,7 @@ Escalations are the questions a wave's agents raised past their slices, kept on 
 
 `record` stores a batch on the cells named, each `open`, and prints `{ok, recorded: [{id, cell, n, wave, text, status}], skipped}`. A row whose (cell, text) is already stored is skipped, so a replay writes nothing. The batch is all or nothing: a row with an unknown key, a blank or non-string `cell` or `text`, or a cell not in the run refuses the whole call with every reason, and so does an empty batch or an unknown run.
 
-`--index` takes the wave's Workflow index JSON as written, the result the `review-v2-pipeline` Workflow returns, and records its top-level `escalations` array of `{cell, text}` objects, so no glue reshapes it into NDJSON. An index with an empty array records nothing and succeeds; one whose `run` names another run, one without the array, and an entry that is not an object or fails the row rules are refused, entries numbered from 1.
+`--index` takes the wave's Workflow index JSON as written, the result the `review-pipeline` Workflow returns, and records its top-level `escalations` array of `{cell, text}` objects, so no glue reshapes it into NDJSON. An index with an empty array records nothing and succeeds; one whose `run` names another run, one without the array, and an entry that is not an object or fails the row rules are refused, entries numbered from 1.
 
 ```bash
 tomlctl review escalation record --slug <slug> --run U1 --ndjson <run-dir>/payloads/escalations.ndjson
@@ -244,7 +244,7 @@ tomlctl review escalation record --slug <slug> --run U1 --index <run-dir>/payloa
 
 ### `tomlctl review escalation fix`
 
-Takes one `open` escalation and mints the finding the orchestrator wrote for it, through `triage --convert`'s mint path, into the escalating cell: `unverified`, routed to the verifier whatever its kind, with an `orchestrator` verdict; the escalation becomes `fixed` with `finding` set. The row must be a `defect` or `cleanup` with `blocked_on = "evidence"` and a non-blank `blocked_missing`, so it reaches `/apply-v2` through its settle route. Prints `{ok, escalation, status, minted}`. It refuses a malformed id, an unknown cell or escalation, an escalation already `fixed` (naming its finding), a finished run, and a row that fails those rules, writing nothing.
+Takes one `open` escalation and mints the finding the orchestrator wrote for it, through `triage --convert`'s mint path, into the escalating cell: `unverified`, routed to the verifier whatever its kind, with an `orchestrator` verdict; the escalation becomes `fixed` with `finding` set. The row must be a `defect` or `cleanup` with `blocked_on = "evidence"` and a non-blank `blocked_missing`, so it reaches `/apply` through its settle route. Prints `{ok, escalation, status, minted}`. It refuses a malformed id, an unknown cell or escalation, an escalation already `fixed` (naming its finding), a finished run, and a row that fails those rules, writing nothing.
 
 ```bash
 tomlctl review escalation fix C3:1 --slug <slug> --ndjson <run-dir>/payloads/C3-1-finding.ndjson
@@ -443,7 +443,7 @@ tomlctl review report --slug <slug> --run U1 --out <run-dir>/report.md
 |---|---|---|---|
 | `--slug` / `--scope` | name | The store. | required, one of |
 | `--run` | run id | The run reported. | required |
-| `--out` | path | Where the report is written; under `.review-v2-runs/` or `.claude/`, like every `--out`. | required |
+| `--out` | path | Where the report is written; under `.review-runs/` or `.claude/`, like every `--out`. | required |
 | `--allow-outside` | bool | Write `--out` outside those roots. | off |
 
 ### `tomlctl review stats`
@@ -484,9 +484,9 @@ tomlctl review stats --all --yield
 
 `triage`, which moves a finding to its disposition, is documented in [review-dispositions.md](review-dispositions.md#dispositions).
 
-## Apply through a v2 flow
+## Apply through a flow
 
-`schedule`, `settle`, `reconcile`, `anchor`, `reproduce` and `reproduce-status` — fixing code and perf findings through a v2 flow's task store, settling evidence-blocked findings, and the build-free checks a fix task asks — are documented in [review-apply.md](review-apply.md).
+`schedule`, `settle`, `reconcile`, `anchor`, `reproduce` and `reproduce-status` — fixing code and perf findings through a flow's task store, settling evidence-blocked findings, and the build-free checks a fix task asks — are documented in [review-apply.md](review-apply.md).
 
 ## Catalogue and schema
 
@@ -501,7 +501,7 @@ tomlctl review catalogue --family code --signals lang:rust,public-api-change
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--builtin` | dir | The built-in catalogue root. | `<claude dir>/skills/review-v2-lenses` |
+| `--builtin` | dir | The built-in catalogue root. | `<claude dir>/skills/review-lenses` |
 | `--project` | dir | The project layer; a named directory must exist (`kind=not_found`), as for `run start`. | `.claude/review-lenses` under the repo root, when present |
 | `--family` | `code` \| `perf` \| `plan` | Only entries of this family. | every family |
 | `--signals` | `a,b` | Mark the entries these signals match, under `matched`; a name the vocabulary does not declare is refused. | none |

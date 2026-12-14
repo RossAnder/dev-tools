@@ -60,18 +60,18 @@ pub(crate) struct ReviewScheduleArgs {
     )]
     pub(crate) flow: Option<String>,
     #[arg(
-        long = "checkpoint",
+        long = "milestone",
         value_name = "ID",
         required_unless_present = "dry_run",
-        help = "The checkpoint group every minted task joins"
+        help = "The milestone every minted task joins"
     )]
-    pub(crate) checkpoint: Option<String>,
+    pub(crate) milestone: Option<String>,
     #[arg(
-        long = "settle-checkpoint",
+        long = "settle-milestone",
         value_name = "ID",
-        help = "The checkpoint group a settle task joins; without it an evidence-blocked finding is refused"
+        help = "The milestone a settle task joins; without it an evidence-blocked finding is refused"
     )]
-    pub(crate) settle_checkpoint: Option<String>,
+    pub(crate) settle_milestone: Option<String>,
     #[arg(
         long = "max-findings",
         value_name = "N",
@@ -81,7 +81,7 @@ pub(crate) struct ReviewScheduleArgs {
     pub(crate) max_findings: usize,
     #[arg(
         long = "dry-run",
-        help = "Report what would be scheduled, held and refused, and write nothing. --flow and --checkpoint may be left out before the flow exists; an evidence-blocked finding is then listed under `settle` without --settle-checkpoint"
+        help = "Report what would be scheduled, held and refused, and write nothing. --flow and --milestone may be left out before the flow exists; an evidence-blocked finding is then listed under `settle` without --settle-milestone"
     )]
     pub(crate) dry_run: bool,
     #[arg(
@@ -108,8 +108,8 @@ impl super::Verb for ReviewScheduleArgs {
                 ids: &self.ids,
                 all: self.all,
                 flow: self.flow.as_deref().unwrap_or_default(),
-                checkpoint: self.checkpoint.as_deref().unwrap_or_default(),
-                settle_checkpoint: self.settle_checkpoint.as_deref(),
+                milestone: self.milestone.as_deref().unwrap_or_default(),
+                settle_milestone: self.settle_milestone.as_deref(),
                 max_findings: self.max_findings,
                 dry_run: self.dry_run,
                 rules: &rules,
@@ -180,8 +180,8 @@ pub(crate) struct Request<'a> {
     pub(crate) ids: &'a [String],
     pub(crate) all: bool,
     pub(crate) flow: &'a str,
-    pub(crate) checkpoint: &'a str,
-    pub(crate) settle_checkpoint: Option<&'a str>,
+    pub(crate) milestone: &'a str,
+    pub(crate) settle_milestone: Option<&'a str>,
     /// The most findings one fix task holds; 0 for no cap.
     pub(crate) max_findings: usize,
     /// Report what a run would schedule and write nothing. `flow` may then
@@ -288,8 +288,8 @@ pub(crate) fn run(
         store_rel: &store_rel,
         store_flag: &store_flag,
         flow: if unbound { "<flow>" } else { request.flow },
-        checkpoint: request.checkpoint,
-        settle_checkpoint: request.settle_checkpoint.unwrap_or_default(),
+        milestone: request.milestone,
+        settle_milestone: request.settle_milestone.unwrap_or_default(),
         rules: request.rules,
     };
 
@@ -488,7 +488,7 @@ fn selection(
     let mut refused = Vec::new();
     let mut route = |index: usize, block: BlockedOn, refused: &mut Vec<JsonValue>| {
         let f = &stored.findings[index];
-        let settles = request.settle_checkpoint.is_some() || request.dry_run;
+        let settles = request.settle_milestone.is_some() || request.dry_run;
         match settle_refusal(f, block, settles) {
             None => settle.push(index),
             Some(reason) => refused.push(json!({"finding": f.id, "reason": reason})),
@@ -529,8 +529,8 @@ fn blocked(f: &Finding) -> Option<BlockedOn> {
 }
 
 /// Why a finding blocked on `block` gets no settle task, or `None` when it
-/// gets one: only an evidence block, once, and only into a settle checkpoint.
-fn settle_refusal(f: &Finding, block: BlockedOn, settle_checkpoint: bool) -> Option<String> {
+/// gets one: only an evidence block, once, and only into a settle milestone.
+fn settle_refusal(f: &Finding, block: BlockedOn, settle_milestone: bool) -> Option<String> {
     match block {
         BlockedOn::Evidence => {
             let proposal = f.text("proposal").unwrap_or_default().trim();
@@ -539,9 +539,9 @@ fn settle_refusal(f: &Finding, block: BlockedOn, settle_checkpoint: bool) -> Opt
                     "blocked on evidence; its proposal {proposal} is already made, and a \
                      finding has one settle round"
                 ))
-            } else if !settle_checkpoint {
+            } else if !settle_milestone {
                 Some(
-                    "blocked on evidence; pass --settle-checkpoint to schedule its settle task"
+                    "blocked on evidence; pass --settle-milestone to schedule its settle task"
                         .into(),
                 )
             } else {
@@ -819,8 +819,8 @@ struct Compose<'a> {
     store_rel: &'a str,
     store_flag: &'a str,
     flow: &'a str,
-    checkpoint: &'a str,
-    settle_checkpoint: &'a str,
+    milestone: &'a str,
+    settle_milestone: &'a str,
     rules: &'a [ScopedRule],
 }
 
@@ -1039,7 +1039,7 @@ impl Compose<'_> {
         row.insert("files".into(), json!([note]));
         row.insert("file_notes".into(), json!({ note.clone(): "(new)" }));
         row.insert("needs".into(), json!([]));
-        row.insert("checkpoint".into(), json!(self.settle_checkpoint));
+        row.insert("milestone".into(), json!(self.settle_milestone));
         row.insert(
             "action".into(),
             json!(format!(
@@ -1178,7 +1178,7 @@ impl Compose<'_> {
             row.insert("file_notes".into(), JsonValue::Object(file_notes));
         }
         row.insert("needs".into(), json!(needs));
-        row.insert("checkpoint".into(), json!(self.checkpoint));
+        row.insert("milestone".into(), json!(self.milestone));
         row.insert("action".into(), json!(action.join("\n")));
         row.insert("detail".into(), json!(detail.join("\n\n")));
         row.insert(
@@ -1223,7 +1223,7 @@ impl Compose<'_> {
                 "behaviour": "every finding this milestone fixes no longer reproduces",
                 "check": format!(
                     "tomlctl review reproduce-status --flow {} --milestone {} {} --expect gone",
-                    self.flow, self.checkpoint, self.store_flag
+                    self.flow, self.milestone, self.store_flag
                 ),
                 "kind": "forward",
                 "run_by": "gate",

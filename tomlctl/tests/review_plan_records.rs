@@ -1,4 +1,4 @@
-//! Plan-family findings that name a record, driven through the binary over a v2
+//! Plan-family findings that name a record, driven through the binary over a
 //! flow built with `plan open`, `plan decide`, `plan milestone add` and
 //! `tasks add-many`: what `review add` accepts and refuses, the tier stamped at
 //! verdict and at advisory mint, the tier staying frozen, the report's target
@@ -18,7 +18,7 @@ const TASKS_FILE: &str = ".claude/flows/records/tasks.toml";
 const PLAN_FILE: &str = ".claude/flows/records/plan.toml";
 const BRIEF_FILE: &str = "docs/flows/records/brief.md";
 const DESIGN_FILE: &str = "docs/flows/records/design/wiring.md";
-const STORE: &str = ".claude/flows/records/review-v2.toml";
+const STORE: &str = ".claude/flows/records/review.toml";
 const CELLS: usize = 60;
 
 const VOCABULARY: &str = r#"
@@ -43,7 +43,7 @@ const HANDOVER: &str = r#"{"reason":"restart","action":"Restart the session.","w
 const TASK_RECORDS: &str = r#"[[record]]
 title = "Add the guard"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 action = "Guard-action."
 files = ["src/guard.rs", "src/a.rs", "src/gone.rs"]
 
@@ -65,7 +65,7 @@ writes_build = false
 [[record]]
 title = "Wire the guard"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 needs = [1]
 action = "Wire-action."
 files = ["src/a.rs"]
@@ -83,7 +83,7 @@ writes_build = false
 [[record]]
 title = "Spare work"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 
 [record.spec]
@@ -108,7 +108,7 @@ fn write(root: &Path, rel: &str, text: &str) {
 /// run can name.
 fn catalogue() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
-    let builtin = dir.path().join("review-v2-lenses");
+    let builtin = dir.path().join("review-lenses");
     fs::create_dir_all(&builtin).unwrap();
     fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
     let path = builtin.to_string_lossy().replace('\\', "/");
@@ -117,7 +117,7 @@ fn catalogue() -> (tempfile::TempDir, String) {
 
 fn run_entry(id: &str, family: &str, builtin: &str) -> String {
     format!(
-        "[[runs]]\nid = \"{id}\"\ncommand = \"review-plan-v2\"\nfamily = \"{family}\"\n\
+        "[[runs]]\nid = \"{id}\"\ncommand = \"review-plan\"\nfamily = \"{family}\"\n\
          depth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\n\
          catalogue = {{ builtin = \"{builtin}\" }}\n\n"
     )
@@ -179,7 +179,7 @@ impl Flow {
         assert_ne!(emptied, text, "the spare task's outcome was not found");
         fs::write(&tasks, emptied).unwrap();
 
-        let mut store = String::from("schema_version = 1\n\n");
+        let mut store = String::from("schema_version = 3\n\n");
         store.push_str(&run_entry("U1", "plan", &builtin));
         for n in 1..=CELLS {
             store.push_str(&cell_entry(&format!("C{n}"), "U1"));
@@ -896,14 +896,16 @@ impl Scoped {
             "docs/plans/p.md",
             "# Plan\n\n## Tasks\n\n### 1. Add it [S]\n",
         );
-        let mut store = String::from("schema_version = 1\n\n");
+        let mut store = String::from("schema_version = 3\n\n");
         store.push_str(&run_entry("P1", "plan", &builtin));
         store.push_str(&run_entry("K1", "code", &builtin));
         store.push_str(&cell_entry("C1", "P1"));
         store.push_str(&cell_entry("C2", "P1"));
         store.push_str(&cell_entry("C3", "K1"));
         store.push_str(&cell_entry("C4", "K1"));
-        write(&root, ".claude/review-v2/t.toml", &store);
+        let path = common::scope_review_store_path(&root, "t");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, &store).unwrap();
         Self {
             _dir: dir,
             _catalogue: catalogue_dir,

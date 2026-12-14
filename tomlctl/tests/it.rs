@@ -39,6 +39,7 @@ mod items_dry_run;
 mod items_get_ids;
 mod json;
 mod last_updated_stamp;
+mod layout_stamp;
 mod library_facade;
 mod list_grep;
 mod list_limited;

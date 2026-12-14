@@ -13,13 +13,13 @@ user's Claude Code settings, and the `SubagentStart` and `SubagentStop` hooks it
 writes `agents.toml` in-process through `tomlctl::record_agent`; `agents record` stays the CLI
 entry point for the same code. No carrier, orchestrator or sub-agent calls either, and nothing else
 writes the store: `items`, `set` and `set-json` are never pointed at it. A flow that needs to
-know what an agent did reads the execution record, which stays the durable audit trail.
+know what an agent did reads the run records in `plan.toml`, which stay the durable audit trail.
 glimpse compiles in its own copy of tomlctl, so an `agents.toml` schema change needs
 `cargo xtask install glimpse` as well as `cargo xtask install tomlctl`.
 
 **Tracked with the flow.** `agents.toml` and its `.sha256` sidecar live under
 `.claude/flows/<slug>/` and are committed with the flow's other stores: the drain's flow-store
-commit stages them through `plan emit commit-paths --for flow` (implement-v2-engine
+commit stages them through `plan emit commit-paths --for flow` (implement-engine
 `references/drain.md`, step 10, carried out in `references/finish.md`). Each row's
 `transcript_path` is a machine-local transcript path. Do not ignore `.claude/` wholesale to
 keep it local: `flow doctor` flags that, and `plan approve` refuses a flow whose `plan.toml` or
@@ -274,7 +274,7 @@ accepted only when its canonical file name is `rollout-*.jsonl` and carries the 
 
 The **dispatch** is the newest user-authored line in that transcript carrying at least one
 `tasks show <id> --slug <slug>` command — the fetch line every task dispatch prompt contains,
-a v2 worker's `plan view --slug <slug> --for worker --task <id>` counting the same —
+a plan worker's `plan view --slug <slug> --for worker --task <id>` counting the same —
 or a [ledger line](#ledger-attribution), which review dispatches carry. In a Codex rollout that is a user-role `response_item` message's
 `input_text`, or an `inter_agent_communication` item's `content`.
 Its task ids become the segment's task set and its item ids the segment's item set. A line
@@ -333,10 +333,10 @@ and anywhere in the prompt, in the form:
 ledger: .claude/flows/<slug>/<ledger>.toml
 ```
 
-`<ledger>` is `review-v2`. The line's slug selects the flow as a `tasks show` slug does. A ledger
+`<ledger>` is `review`. The line's slug selects the flow as a `tasks show` slug does. A ledger
 dispatch names no task, so its segment's `task_ids` is `[]`.
 
-Only a flow-local path matches. A flow-less review store, `.claude/review-v2/<scope>.toml`, has no
+Only a flow-local path matches. A flow-less review store, `.claude/review/<scope>.toml`, has no
 `agents.toml` to write to, so carriers still emit the line for it and it goes unattributed: the
 agent falls back to session affinity, or to `no-flow`.
 

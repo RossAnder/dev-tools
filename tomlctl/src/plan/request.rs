@@ -282,7 +282,7 @@ fn named_by_task(row: &TaskRow, spec: Option<&TaskSpec>, path: &str) -> bool {
     if already_held(&row.files, path) {
         return true;
     }
-    let mut texts: Vec<&str> = vec![&row.title, &row.action, &row.detail, &row.acceptance];
+    let mut texts: Vec<&str> = vec![&row.title, &row.action, &row.detail];
     if let Some(spec) = spec {
         texts.push(&spec.outcome);
         texts.extend(spec.constraints.iter().map(String::as_str));
@@ -947,14 +947,14 @@ mod tests {
     #[test]
     fn a_writes_payload_parses_canonical_and_refuses_a_repeated_target() {
         let parsed = payload(
-            r#"{"writes":[{"path":".\\.claude\\ui-capture.toml","from":".implement-v2-runs/f/./u.toml"}]}"#,
+            r#"{"writes":[{"path":".\\.claude\\ui-capture.toml","from":".implement-runs/f/./u.toml"}]}"#,
         )
         .expect("parses");
         assert_eq!(
             parsed.writes,
             [(
                 ".claude/ui-capture.toml".to_string(),
-                ".implement-v2-runs/f/u.toml".to_string()
+                ".implement-runs/f/u.toml".to_string()
             )]
         );
         for bad in [

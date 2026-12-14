@@ -1,4 +1,4 @@
-//! `review schedule` against a sandbox seeded by hand: a v2 flow (a task
+//! `review schedule` against a sandbox seeded by hand: a flow (a task
 //! store beside a `plan.toml`) and a flow-less review store. Selected
 //! findings become fix task rows linked through `[[finding_links]]`, and the
 //! findings move to `scheduled`.
@@ -13,13 +13,13 @@ use serde_json::Value as JsonValue;
 use toml::Value;
 
 const SCOPE: &str = "t";
-const REVIEW_STORE: &str = ".claude/review-v2/t.toml";
+const REVIEW_STORE: &str = ".claude/review/t.toml";
 
-const HEADER: &str = r#"schema_version = 1
+const HEADER: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-01T10:00:00Z"
@@ -38,22 +38,12 @@ note = "done"
 "#;
 
 fn tasks_fixture(audit: bool) -> String {
-    let (version, audit) = if audit {
-        (2, "audit = true\n")
-    } else {
-        (1, "")
-    };
+    let audit = if audit { "audit = true\n" } else { "" };
     format!(
         r#"schema_version = {version}
 last_updated = 2026-09-07
 {audit}
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the fixes"
 
@@ -63,17 +53,16 @@ ref = "seed-the-store"
 title = "Seed the store"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["src/seed.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
-"#
+"#,
+        version = common::TASKS_SCHEMA_VERSION,
     )
 }
 
@@ -189,7 +178,7 @@ impl Repo {
     /// A repo whose run records a built-in catalogue carrying [`ROUTING`].
     fn with_catalogue(findings: &[String]) -> Self {
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join(tomlctl::layout::LENS_SKILL_DIR);
         fs::create_dir_all(builtin.join("lenses")).unwrap();
         fs::write(builtin.join("vocabulary.toml"), ROUTING).unwrap();
         let builtin = builtin.to_string_lossy().replace('\\', "/");
@@ -245,7 +234,7 @@ impl Repo {
         cli(&self.root)
             .args(["--error-format", "json", "review", "schedule"])
             .args(args)
-            .args(["--scope", SCOPE, "--flow", TASKS_SLUG, "--checkpoint", "A"])
+            .args(["--scope", SCOPE, "--flow", TASKS_SLUG, "--milestone", "A"])
             .assert()
     }
 
@@ -342,7 +331,7 @@ fn strings(value: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// The one reproduce check every non-`remove` fix row of checkpoint `A` carries.
+/// The one reproduce check every non-`remove` fix row of milestone `A` carries.
 fn milestone_check() -> String {
     format!(
         "tomlctl review reproduce-status --flow {TASKS_SLUG} --milestone A --scope t --expect gone"
@@ -376,7 +365,7 @@ fn a_cleanup_and_a_defect_become_designed_rows() {
     assert_eq!(items(&doc).len(), 3);
     let c = row(&doc, &cleanup_ref);
     assert_eq!(strings(&c["files"]), ["src/a.rs"]);
-    assert_eq!(c["checkpoint"].as_str(), Some("A"));
+    assert_eq!(c["milestone"].as_str(), Some("A"));
     assert_eq!(c["effort"].as_str(), Some("S"));
     assert_eq!(c["status"].as_str(), Some("pending"));
     let cs = spec(&doc, &cleanup_ref);
@@ -852,7 +841,7 @@ fn settle_note(id: &str) -> String {
 #[test]
 fn an_evidence_blocked_finding_becomes_one_settle_task() {
     let repo = Repo::new(&[evidence_bug("F1", EVIDENCE), bug("F2", "src/b.rs", "beta")]);
-    let out = repo.schedule(&["F1,F2", "--settle-checkpoint", "A"]);
+    let out = repo.schedule(&["F1,F2", "--settle-milestone", "A"]);
     let r#ref = settle_ref(&out, "F1");
     assert_eq!(out["settle"].as_array().unwrap().len(), 1, "{out}");
     assert_eq!(out["scheduled"].as_array().unwrap().len(), 1, "{out}");
@@ -863,7 +852,7 @@ fn an_evidence_blocked_finding_becomes_one_settle_task() {
     let note = settle_note("F1");
     let r = row(&doc, &r#ref);
     assert_eq!(strings(&r["files"]), [note.as_str()]);
-    assert_eq!(r["checkpoint"].as_str(), Some("A"));
+    assert_eq!(r["milestone"].as_str(), Some("A"));
     let file_note = doc["file_notes"]
         .as_array()
         .unwrap()
@@ -899,12 +888,12 @@ fn an_evidence_blocked_finding_becomes_one_settle_task() {
 }
 
 #[test]
-fn an_evidence_blocked_finding_is_refused_without_a_settle_checkpoint() {
+fn an_evidence_blocked_finding_is_refused_without_a_settle_milestone() {
     let repo = Repo::new(&[evidence_bug("F1", EVIDENCE)]);
     let tasks_before = fs::read(&repo.tasks).unwrap();
     let out = repo.command(&["F1"]).failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    assert!(stderr.contains("--settle-checkpoint"), "{stderr}");
+    assert!(stderr.contains("--settle-milestone"), "{stderr}");
     assert_eq!(fs::read(&repo.tasks).unwrap(), tasks_before);
 
     let out = repo.schedule(&["--all"]);
@@ -921,7 +910,7 @@ fn a_finding_with_a_proposal_gets_no_second_settle_task() {
     );
     let repo = Repo::new(&[evidence_bug("F1", &blocked)]);
     let tasks_before = fs::read(&repo.tasks).unwrap();
-    let out = repo.command(&["F1", "--settle-checkpoint", "A"]).failure();
+    let out = repo.command(&["F1", "--settle-milestone", "A"]).failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
     assert!(stderr.contains("one settle round"), "{stderr}");
     assert_eq!(fs::read(&repo.tasks).unwrap(), tasks_before);
@@ -930,11 +919,11 @@ fn a_finding_with_a_proposal_gets_no_second_settle_task() {
 #[test]
 fn a_settle_rerun_links_the_live_settle_task() {
     let repo = Repo::new(&[evidence_bug("F1", EVIDENCE)]);
-    let first = repo.schedule(&["F1", "--settle-checkpoint", "A"]);
+    let first = repo.schedule(&["F1", "--settle-milestone", "A"]);
     let r#ref = settle_ref(&first, "F1");
     repo.reopen("F1");
 
-    let again = repo.schedule(&["--all", "--settle-checkpoint", "A"]);
+    let again = repo.schedule(&["--all", "--settle-milestone", "A"]);
     assert_eq!(settle_ref(&again, "F1"), r#ref);
     assert_eq!(again["settle"][0]["action"], "linked");
     assert_eq!(items(&repo.tasks_doc()).len(), 2);
@@ -949,7 +938,7 @@ fn a_settle_flag_leaves_a_measurement_block_waiting_for_trials() {
     let blocked = "blocked_on = \"measurement\"\nblocked_missing = \"the hot path's cost\"\n\
                    blocked_metric = \"ns per row\"\nblocked_command = \"cargo bench\"\n";
     let repo = Repo::new(&[evidence_bug("F1", blocked)]);
-    let out = repo.command(&["F1", "--settle-checkpoint", "A"]).failure();
+    let out = repo.command(&["F1", "--settle-milestone", "A"]).failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
     assert!(stderr.contains("waits for trials"), "{stderr}");
     assert_eq!(items(&repo.tasks_doc()).len(), 1);

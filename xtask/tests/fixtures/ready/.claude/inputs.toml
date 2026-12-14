@@ -1,0 +1,11 @@
+[[inputs]]
+id = "I1"
+kind = "question"
+status = "new"
+ledger = "review"
+
+[[inputs]]
+id = "I2"
+kind = "question"
+status = "new"
+ledger = "plan"

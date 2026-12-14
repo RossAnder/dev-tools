@@ -13,7 +13,7 @@
 
 ```bash
 tomlctl capabilities
-# {"version":"…","features":["raw","lines","dedupe_by","dry_run","agent_context","output_options",...],"global_flags":{...},"commands":{...}}
+# {"version":"…","features":["raw","lines","dry_run","agent_context","output_options",...],"global_flags":{...},"commands":{...}}
 ```
 
 Check every name a carrier needs in one call with `--require`, a comma-delimited list matched against `features` and `subcommands`. All present prints `{"ok":true}` and exits 0; any missing exits 1 with one error naming every missing entry and `cargo xtask install tomlctl`. A binary older than `capabilities_require` rejects the flag itself with clap's exit 2, which a carrier reads as stale too:
@@ -28,7 +28,6 @@ Representative entries:
 |---|---|
 | `count_distinct` | `--count-distinct <FIELD>` on `items list` |
 | `raw` / `lines` | `--raw` / `--lines` output shapes |
-| `dedupe_by` / `dedup_id_auto` | `--dedupe-by <FIELDS>` + auto-populate on every write |
 | `error_format_json` | `--error-format json` + `ErrorKind` taxonomy |
 | `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on every write subcommand (`set`, `set-json`) |
 | `sweep` | `tomlctl sweep -e <regex>` — sorted `file:line` hits over `git ls-files` with `skipped` counts and `coverage_complete` |
@@ -42,9 +41,9 @@ Representative entries:
 | `max_chars` / `omit` / `template_width` / `list_limited` | `--max-chars`; `--omit`; `{path:N}` placeholders; the `limited` header on the list verbs |
 | `field_flags` / `multi_set` / `context_updated_stamp` | `--set` / `--set-json` / `--set-file`; several pairs in one `set`; `updated` refreshed on `context.toml` writes |
 | `show_absent` / `update_ref` / `backlog_check_batch` | `tasks show --with absent`; `ref` in `tasks update` envelopes; `backlog check --ndjson` |
-| `review_store` / `review_add` / `review_survey` / `review_catalogue` | the `review` group over the v2 review store, one feature per verb family ([references/review.md](review.md)) |
-| `tasks_finding_links` / `review_schedule` / `review_reconcile` / `review_anchor` / `review_reproduce` / `review_stats_apply` | review findings fixed through a v2 flow: `[[finding_links]]` on task rows; `review schedule`, `reconcile`, `anchor`, `reproduce` / `reproduce-status` and `stats --apply` ([references/review-apply.md](review-apply.md)) |
-| `review_blocked_on` / `review_settle` / `review_triage_answer` | findings blocked on what they lack: `blocked_on` replaces the `edits` / `needs-plan` shape field, `review list --blocked-on`, `verdict --unblocks`, `schedule --settle-checkpoint`, `review settle`, `triage --answer-file` ([references/review.md](review.md#store-shape), [references/review-apply.md](review-apply.md#tomlctl-review-settle)) |
+| `review_store` / `review_add` / `review_survey` / `review_catalogue` | the `review` group over the review store, one feature per verb family ([references/review.md](review.md)) |
+| `tasks_finding_links` / `review_schedule` / `review_reconcile` / `review_anchor` / `review_reproduce` / `review_stats_apply` | review findings fixed through a flow: `[[finding_links]]` on task rows; `review schedule`, `reconcile`, `anchor`, `reproduce` / `reproduce-status` and `stats --apply` ([references/review-apply.md](review-apply.md)) |
+| `review_blocked_on` / `review_settle` / `review_triage_answer` | findings blocked on what they lack: `blocked_on` replaces the `edits` / `needs-plan` shape field, `review list --blocked-on`, `verdict --unblocks`, `schedule --settle-milestone`, `review settle`, `triage --answer-file` ([references/review.md](review.md#store-shape), [references/review-apply.md](review-apply.md#tomlctl-review-settle)) |
 | `review_fix_files` / `review_schedule_tasks` / `review_addressed` / `review_digest_with` / `review_add_dry_run` / `review_reproduce_checker` | `fix_files` widening a scheduled fix task's files; `schedule --max-findings` and the `tasks` rows of its dry run; `triage --addressed` with `--targets` and `review recheck-targets`; `digest --with`; `add --dry-run` and the cut `cover` note; `by = "checker"` on a reproduction ([references/review.md](review.md), [references/review-apply.md](review-apply.md)) |
 | `accept_run_by` / `reproduce_status_milestone` / `gate_probes` / `plan_emit` / `agents_audit` / `plan_emit_lane_check` | `run_by` and `covered_by` on accept entries with the `Run by:` view line; `reproduce-status --flow --milestone` and the gate-owned check `schedule` mints; `--gate-probe` with `plan probes --gates`; `plan emit launch-args\|gate-list\|reproduce-units` and `plan run start --tasks`; `agents audit`; `plan emit lane-check` with `launch-args --max-compile-parallel` ([references/tasks-store.md](tasks-store.md), [references/review-apply.md](review-apply.md), [references/plan-probes.md](plan-probes.md), [references/plan-engine.md](plan-engine.md), [references/agents.md](agents.md)) |
 | `backlog_next` / `backlog_focus` / `backlog_tier` / `backlog_datetime_stamps` | `backlog next`; `backlog focus`; the `tier` field with `backlog edit --tier`; `Z` datetimes on new captures ([references/backlog-queue.md](backlog-queue.md)) |
@@ -52,6 +51,7 @@ Representative entries:
 | `path_folder_entries` / `lane_check_preflight` / `gate_blocks_strict` | a folder entry in `files` owns every file beneath it across drift, lane-check, commit-paths, request holders and `plan check`; `plan emit lane-check --preflight` and out-of-lane flow docs; `plan run gate --blocks` refusing a line it cannot place or a missing command |
 | `plan_records_new` / `handover_reopen` / `run_report_include` | `--new` on `plan contract` and `plan handover set`; `plan handover reopen`; `plan run report --include audit,handovers,ignored`, replacing a re-recorded run's report |
 | `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
+| `tasks_ready_milestone` | `tasks ready --milestone <ID>`: every list keeps only that milestone's rows, while dependencies in other milestones still gate ([references/tasks.md](tasks.md#tasks-ready)) |
 | `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |
 | `review_same_as_advisory` / `review_schedule_constraint` | an advisory linked by `same_as` settling with its target; `review schedule --constraint <GLOB>=<RULE>` |
 | `capabilities_require` | `capabilities --require <name>[,<name>...]` |

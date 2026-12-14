@@ -210,8 +210,8 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
         "running agent gone quiet",
     ));
     out.push(row(
-        Span::styled("◆ A", theme.checkpoint),
-        "checkpoint, and its milestone's gate verdict",
+        Span::styled("◆ A", theme.milestone),
+        "milestone, and its gate verdict",
     ));
     for (style, text) in [
         (theme.effort, "effort S/M/L"),

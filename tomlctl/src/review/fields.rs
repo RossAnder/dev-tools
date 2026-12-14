@@ -1,4 +1,4 @@
-//! The field catalogue of the v2 review store: every field of its `runs`,
+//! The field catalogue of the review store: every field of its `runs`,
 //! `cells`, `findings` and `verdicts` arrays with its type, the finding kinds
 //! it applies to, when it is required, its family, enum values, length cap,
 //! who may supply it and what each role sees of it. `review add` validates
@@ -1615,7 +1615,7 @@ mod tests {
         use super::super::store::from_toml;
         let store = |extra: &str| {
             let text = format!(
-                "schema_version = 1\n\n[[findings]]\nid = \"F1\"\nrun = \"U1\"\ncell = \"C1\"\nfamily = \"code\"\nkind = \"defect\"\nlens = \"correctness\"\nfile = \"src/a.rs\"\nsummary = \"s\"\nstatus = \"open\"\n{extra}"
+                "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nrun = \"U1\"\ncell = \"C1\"\nfamily = \"code\"\nkind = \"defect\"\nlens = \"correctness\"\nfile = \"src/a.rs\"\nsummary = \"s\"\nstatus = \"open\"\n{extra}"
             );
             let doc: toml::Value = toml::from_str(&text).expect("the fixture parses");
             from_toml(&doc).expect("the fixture reads")
@@ -2148,7 +2148,7 @@ mod tests {
         use super::super::store::{from_toml, to_toml};
         let store_text = |head: &str, ruled_out: &str| {
             format!(
-                "schema_version = 1\n\n[[runs]]\nid = \"U1\"\nfamily = \"code\"\ndepth = \"standard\"\nbase = \"e23b918\"\n{head}scope = [\"src/a.rs\"]\n\n[[cells]]\nid = \"C1\"\nrun = \"U1\"\nslice = [\"src/a.rs\"]\nstatus = \"covered\"\nnote = \"swept\"\n{ruled_out}"
+                "schema_version = 3\n\n[[runs]]\nid = \"U1\"\nfamily = \"code\"\ndepth = \"standard\"\nbase = \"e23b918\"\n{head}scope = [\"src/a.rs\"]\n\n[[cells]]\nid = \"C1\"\nrun = \"U1\"\nslice = [\"src/a.rs\"]\nstatus = \"covered\"\nnote = \"swept\"\n{ruled_out}"
             )
         };
         let with_both = store_text(

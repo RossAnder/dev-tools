@@ -12,16 +12,8 @@ use std::path::{Path, PathBuf};
 use crate::common;
 use common::{TASKS_SLUG, backlog, cli, sandbox, seed_tasks, store_path};
 
-const TASKS_FIXTURE: &str = r#"schema_version = 1
+const TASKS_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first-task", "second-task", "third-task"]
-
-[policy]
-checkpoints = "single"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
 
 [[items]]
 id = 1
@@ -32,10 +24,8 @@ status = "done"
 files = ["a.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "do the first thing"
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -48,10 +38,8 @@ status = "pending"
 files = ["b.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = "do the second thing"
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -64,10 +52,8 @@ status = "pending"
 files = ["c.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = "do the third thing"
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;

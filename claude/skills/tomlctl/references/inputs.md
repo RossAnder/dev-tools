@@ -71,7 +71,7 @@ prints `{"id": "I<n>"}`.
 ```bash
 tomlctl inputs add --json '{"kind":"note","ledger":"plan","flow":"<slug>","items":["3"],"text":"Task 3 is intentional; see the ADR"}'
 tomlctl inputs add --json '{"kind":"capture","capture_kind":"bug","area":"glimpse/src/watch.rs","text":"A rename storm drops the flows watch"}'
-printf '%s' '{"kind":"question","author":"implement-v2","ledger":"plan","flow":"<slug>","prompt":"Re-run the gate?","choice":"single","options":["yes","no"]}' | tomlctl inputs add --json -
+printf '%s' '{"kind":"question","author":"implement","ledger":"plan","flow":"<slug>","prompt":"Re-run the gate?","choice":"single","options":["yes","no"]}' | tomlctl inputs add --json -
 ```
 
 | Flag | Value | Meaning | Default |
@@ -188,7 +188,7 @@ last_updated = 2026-10-02
 [[inputs]]
 id = "I7"
 kind = "question"
-author = "implement-v2"
+author = "implement"
 status = "handled"
 created = 2026-10-02T08:02:51Z
 ledger = "plan"

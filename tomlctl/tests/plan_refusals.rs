@@ -6,15 +6,16 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::common;
-use common::stage_tasks_flow;
+use common::{stage_tasks_flow, stamp_layout};
 
 const SLUG: &str = "v2-flow";
 const PLAN_REL: &str = "docs/plans/v2-flow.md";
-const STORE: &str = "schema_version = 1\nlast_updated = 2026-09-07\n";
+const STORE: &str = "schema_version = 8\nlast_updated = 2026-09-07\n";
 
 fn stage() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().canonicalize().expect("canonical root");
+    stamp_layout(&root);
     let store = stage_tasks_flow(&root, SLUG, PLAN_REL, Some(STORE));
     fs::write(store.parent().expect("flow dir").join("plan.toml"), "").expect("plan.toml");
     (dir, root)

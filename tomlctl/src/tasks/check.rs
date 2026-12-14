@@ -1,4 +1,4 @@
-//! The `check` verb — DAG, checkpoint, policy and plan findings.
+//! The `check` verb — DAG, milestone and file findings.
 //!
 //! Every class raised here is decidable from the store alone; the `backlog/*`
 //! join reads `.claude/backlog.toml` and lives in `backlog_refs`. The shared
@@ -12,15 +12,11 @@
 //! than its fields; what each is worth is stated at its own declaration.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::ops::RangeInclusive;
 
 use super::finding::{ERROR, Finding, INFO, NO_TASK, WARNING, quoted_list, task_list};
 use super::graph::{Graph, nodes_of};
-use super::parse_policy::{CHECKPOINTS_VALUES, GRANULARITY_VALUES, ORIGIN_VALUES};
 use super::schema::{Status, Store, TaskRow};
 use crate::plan::claims::overlaps;
-
-const MAX_PARALLEL: RangeInclusive<u32> = 1..=8;
 
 /// The path roots a `files/closure` candidate must sit under.
 const CLOSURE_ROOTS: &[&str] = &["packages/", "apps/", "docs/", "scripts/"];
@@ -52,16 +48,10 @@ const FILLERS: &[&str] = &[
 /// Infallible: a store too broken to build a graph from still reports why,
 /// and a cycle only suppresses the classes that need reachability.
 pub(crate) fn check(store: &Store, in_flight: &[u32]) -> Vec<Finding> {
-    let mut findings = policy_findings(store);
-    let scanned = {
-        let mut scanned = duplicate_findings(store);
-        scanned.extend(dangling_findings(store));
-        scanned
-    };
-    let build_error_named = !scanned.is_empty();
-    findings.extend(scanned);
+    let mut findings = duplicate_findings(store);
+    findings.extend(dangling_findings(store));
+    let build_error_named = !findings.is_empty();
     findings.extend(orphan_task_findings(store));
-    findings.extend(orphan_row_findings(store));
     findings.extend(closure_findings(store));
     findings.extend(graph_findings(store, build_error_named, in_flight));
     findings.sort_by(|a, b| (a.class, &a.ids).cmp(&(b.class, &b.ids)));
@@ -70,65 +60,6 @@ pub(crate) fn check(store: &Store, in_flight: &[u32]) -> Vec<Finding> {
 
 pub(crate) fn exit_code(findings: &[Finding]) -> i32 {
     i32::from(findings.iter().any(|finding| finding.severity == ERROR))
-}
-
-/// The vocabulary fields are stored as strings so that this — not the reader —
-/// decides what is out of vocabulary, which is why a hand-edited or
-/// externally-produced store is the only one that reaches here in error.
-fn policy_findings(store: &Store) -> Vec<Finding> {
-    let mut findings = Vec::new();
-    let parallel = store.policy.max_parallel;
-    if !MAX_PARALLEL.contains(&parallel) {
-        findings.push(Finding {
-            class: "policy/max-parallel-range",
-            severity: ERROR,
-            ids: Vec::new(),
-            detail: format!(
-                "`policy.max_parallel` is {parallel}, outside the supported range {}–{}",
-                MAX_PARALLEL.start(),
-                MAX_PARALLEL.end()
-            ),
-        });
-    }
-    findings.extend(vocabulary_finding(
-        "policy/checkpoints-value",
-        "policy.checkpoints",
-        &store.policy.checkpoints,
-        &CHECKPOINTS_VALUES,
-    ));
-    findings.extend(vocabulary_finding(
-        "policy/commit-granularity-value",
-        "policy.commit_granularity",
-        &store.policy.commit_granularity,
-        &GRANULARITY_VALUES,
-    ));
-    findings.extend(vocabulary_finding(
-        "policy/origin-value",
-        "policy.origin",
-        &store.policy.origin,
-        &ORIGIN_VALUES,
-    ));
-    findings
-}
-
-fn vocabulary_finding(
-    class: &'static str,
-    field: &str,
-    value: &str,
-    allowed: &[&str],
-) -> Option<Finding> {
-    if allowed.contains(&value) {
-        return None;
-    }
-    Some(Finding {
-        class,
-        severity: ERROR,
-        ids: Vec::new(),
-        detail: format!(
-            "`{field}` is `{value}`, outside the vocabulary {}",
-            allowed.join(", ")
-        ),
-    })
 }
 
 /// `ids` carries the number alone, so the `ref`s are what name which rows
@@ -220,29 +151,29 @@ fn dangling_findings(store: &Store) -> Vec<Finding> {
         .collect()
 }
 
-/// A grouping key that no `[[checkpoints]]` entry declares holds its row no
+/// A grouping key that no `[[milestones]]` entry declares holds its row no
 /// more firmly than an empty one does: the row is in no group's closure and in
 /// no milestone drain, so it lands in the same class.
 fn orphan_task_findings(store: &Store) -> Vec<Finding> {
     let declared: BTreeSet<&str> = store
-        .checkpoints
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
+        .map(|milestone| milestone.id.as_str())
         .collect();
     let undeclared = store
         .items
         .iter()
-        .filter(|row| !row.checkpoint.is_empty() && !declared.contains(row.checkpoint.as_str()))
+        .filter(|row| !row.milestone.is_empty() && !declared.contains(row.milestone.as_str()))
         .collect::<Vec<_>>();
 
     let mut findings = Vec::new();
-    let ungrouped = sorted_ids(store.items.iter().filter(|row| row.checkpoint.is_empty()));
+    let ungrouped = sorted_ids(store.items.iter().filter(|row| row.milestone.is_empty()));
     if !ungrouped.is_empty() {
         findings.push(Finding {
-            class: "checkpoint/orphan-task",
+            class: "milestone/orphan-task",
             severity: WARNING,
             detail: format!(
-                "no checkpoint group holds {} — only the final commit train does",
+                "no milestone holds {} — only the final commit train does",
                 task_list(&ungrouped, NO_TASK)
             ),
             ids: ungrouped,
@@ -253,7 +184,7 @@ fn orphan_task_findings(store: &Store) -> Vec<Finding> {
     if !ids.is_empty() {
         let groups: BTreeSet<&str> = undeclared
             .iter()
-            .map(|row| row.checkpoint.as_str())
+            .map(|row| row.milestone.as_str())
             .collect();
         let named = groups
             .iter()
@@ -261,76 +192,16 @@ fn orphan_task_findings(store: &Store) -> Vec<Finding> {
             .collect::<Vec<String>>()
             .join(", ");
         findings.push(Finding {
-            class: "checkpoint/orphan-task",
+            class: "milestone/orphan-task",
             severity: WARNING,
             detail: format!(
-                "no `[[checkpoints]]` entry declares {named}, named by {} — only the final commit train holds them",
+                "no `[[milestones]]` entry declares {named}, named by {} — only the final commit train holds them",
                 task_list(&ids, NO_TASK)
             ),
             ids,
         });
     }
     findings
-}
-
-/// An empty `last_import_refs` means no import has happened yet, not that
-/// every row is orphaned. A row in `minted_refs` has yet to reach the plan, so
-/// it cannot have left it.
-fn orphan_row_findings(store: &Store) -> Vec<Finding> {
-    if store.last_import_refs.is_empty() {
-        return Vec::new();
-    }
-    let imported: BTreeSet<&str> = store
-        .last_import_refs
-        .iter()
-        .chain(store.minted_refs.iter())
-        .map(String::as_str)
-        .collect::<BTreeSet<&str>>();
-    let orphaned = store
-        .items
-        .iter()
-        .filter(|row| !imported.contains(row.r#ref.as_str()));
-    let pending: Vec<&super::schema::TaskRow> = orphaned
-        .clone()
-        .filter(|row| row.status == Status::Pending)
-        .collect();
-    let settled: Vec<&super::schema::TaskRow> = orphaned
-        .filter(|row| row.status != Status::Pending)
-        .collect();
-
-    let mut findings = Vec::new();
-    if !pending.is_empty() {
-        findings.push(Finding {
-            class: "plan/orphan-row",
-            severity: WARNING,
-            detail: orphan_row_detail(&pending, ""),
-            ids: sorted_ids(pending.into_iter()),
-        });
-    }
-    if !settled.is_empty() {
-        findings.push(Finding {
-            class: "plan/orphan-row",
-            severity: ERROR,
-            detail: orphan_row_detail(
-                &settled,
-                ", and its status is not pending — a render would resurrect it into `## Tasks`",
-            ),
-            ids: sorted_ids(settled.into_iter()),
-        });
-    }
-    findings
-}
-
-/// `ids` deduplicates and the `ref`s do not, so two rows sharing a number are
-/// both named here even though the id list holds one entry.
-fn orphan_row_detail(rows: &[&super::schema::TaskRow], suffix: &str) -> String {
-    let refs: Vec<&str> = rows.iter().map(|row| row.r#ref.as_str()).collect();
-    format!(
-        "the last import did not produce {}, held by {} — renamed or deleted in the \
-         plan{suffix}",
-        quoted_list(&refs, "no `ref`"),
-        task_list(&sorted_ids(rows.iter().copied()), NO_TASK)
-    )
 }
 
 /// Info severity, never warning: as a gate this flagged 80 of 117 path tokens
@@ -553,10 +424,10 @@ fn introduced_symbols(action: &str) -> BTreeSet<String> {
     symbols
 }
 
-/// A row's whole body, since a symbol is as much used in an acceptance command
-/// as in an action.
+/// A row's whole body, since a symbol is as much used in its detail as in its
+/// action.
 fn named_symbols(row: &super::schema::TaskRow) -> BTreeSet<String> {
-    [&row.action, &row.detail, &row.acceptance]
+    [&row.action, &row.detail]
         .into_iter()
         .flat_map(|text| text.lines())
         .flat_map(backticked)
@@ -660,9 +531,9 @@ fn overlap_findings(store: &Store, graph: &Graph<'_>) -> Vec<Finding> {
 /// own members are already in the prefix that failed.
 fn cut_findings(store: &Store, graph: &Graph<'_>) -> Vec<Finding> {
     let order: Vec<String> = store
-        .checkpoints
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.clone())
+        .map(|milestone| milestone.id.clone())
         .collect();
     let Ok(groups) = graph.groups(&order) else {
         return Vec::new();
@@ -684,10 +555,10 @@ fn cut_findings(store: &Store, graph: &Graph<'_>) -> Vec<Finding> {
         }
         let ids: Vec<u32> = outside.into_iter().collect();
         findings.push(Finding {
-            class: "checkpoint/invalid-cut",
+            class: "milestone/invalid-cut",
             severity: ERROR,
             detail: format!(
-                "checkpoint `{}` is not downward-closed: it depends on {}, which no group up to it contains",
+                "milestone `{}` is not downward-closed: it depends on {}, which no group up to it contains",
                 group.id,
                 task_list(&ids, NO_TASK)
             ),
@@ -728,42 +599,31 @@ fn sorted_ids<'a>(rows: impl Iterator<Item = &'a super::schema::TaskRow>) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tasks::schema::{Checkpoint, DEFAULT_HEADING_DEPTH, Effort, TaskRow};
+    use crate::tasks::schema::{Effort, MilestoneSpec, TaskRow};
 
-    fn row(id: u32, needs: &[u32], files: &[&str], checkpoint: &str) -> TaskRow {
+    fn row(id: u32, needs: &[u32], files: &[&str], milestone: &str) -> TaskRow {
         TaskRow {
             id,
             r#ref: format!("task-{id}"),
             title: format!("Task {id}"),
             effort: Effort::S,
             status: Status::Pending,
-            checkpoint: checkpoint.to_string(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: DEFAULT_HEADING_DEPTH,
+            milestone: milestone.to_string(),
             files: files.iter().map(|file| (*file).to_string()).collect(),
             needs: needs.to_vec(),
             coupling: Vec::new(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: String::new(),
             commit: String::new(),
         }
     }
 
-    /// `last_import_refs` covers every row, so `plan/orphan-row` stays quiet
-    /// unless a test removes a ref.
-    fn store(items: Vec<TaskRow>, checkpoints: &[&str]) -> Store {
+    fn store(items: Vec<TaskRow>, milestones: &[&str]) -> Store {
         Store {
-            last_import_refs: items.iter().map(|row| row.r#ref.clone()).collect(),
-            checkpoints: checkpoints
+            milestones: milestones
                 .iter()
-                .map(|id| Checkpoint {
-                    id: (*id).to_string(),
-                    rationale: String::new(),
-                })
+                .map(|id| MilestoneSpec::new(id, ""))
                 .collect(),
             items,
             ..Store::default()
@@ -789,7 +649,7 @@ mod tests {
 
         assert_eq!(
             classes(&findings),
-            vec!["checkpoint/orphan-task", "dag/unreachable-claim"],
+            vec!["dag/unreachable-claim", "milestone/orphan-task"],
             "{findings:?}"
         );
         assert_eq!(exit_code(&findings), 0, "{findings:?}");
@@ -797,9 +657,9 @@ mod tests {
             findings.iter().all(|finding| finding.severity == WARNING),
             "{findings:?}"
         );
-        assert_eq!(findings[0].ids, vec![4]);
-        assert_eq!(findings[1].ids, vec![1, 3]);
-        assert!(findings[1].detail.contains("`a.rs`"), "{findings:?}");
+        assert_eq!(findings[0].ids, vec![1, 3]);
+        assert!(findings[0].detail.contains("`a.rs`"), "{findings:?}");
+        assert_eq!(findings[1].ids, vec![4]);
     }
 
     #[test]
@@ -833,60 +693,11 @@ mod tests {
         );
         let findings = check(&store, &[]);
 
-        assert_eq!(classes(&findings), vec!["checkpoint/invalid-cut"]);
+        assert_eq!(classes(&findings), vec!["milestone/invalid-cut"]);
         assert_eq!(findings[0].severity, ERROR);
         assert_eq!(findings[0].ids, vec![3]);
         assert!(findings[0].detail.contains("`B`"), "{findings:?}");
         assert_eq!(exit_code(&findings), 1);
-    }
-
-    #[test]
-    fn an_unimported_ref_is_an_error_once_the_row_has_left_pending() {
-        let mut store = store(
-            vec![
-                row(1, &[], &["a.rs"], "A"),
-                row(2, &[], &["b.rs"], "A"),
-                row(3, &[], &["c.rs"], "A"),
-            ],
-            &["A"],
-        );
-        store.last_import_refs = vec!["task-1".to_string()];
-        store.items[1].status = Status::Done;
-        let findings = check(&store, &[]);
-
-        assert_eq!(
-            classes(&findings),
-            vec!["plan/orphan-row", "plan/orphan-row"],
-            "{findings:?}"
-        );
-        assert_eq!(findings[0].ids, vec![2]);
-        assert_eq!(findings[0].severity, ERROR);
-        assert!(findings[0].detail.contains("## Tasks"), "{findings:?}");
-        assert_eq!(findings[1].ids, vec![3]);
-        assert_eq!(findings[1].severity, WARNING);
-        assert_eq!(exit_code(&findings), 1);
-    }
-
-    #[test]
-    fn a_minted_row_is_no_orphan_while_an_unminted_one_beside_it_still_is() {
-        let mut store = store(
-            vec![
-                row(1, &[], &["a.rs"], "A"),
-                row(2, &[], &["b.rs"], "A"),
-                row(3, &[], &["c.rs"], "A"),
-                row(4, &[], &["d.rs"], "A"),
-            ],
-            &["A"],
-        );
-        store.last_import_refs = vec!["task-1".to_string()];
-        store.minted_refs = vec!["task-2".to_string(), "task-3".to_string()];
-        store.items[1].status = Status::Done;
-        store.items[3].status = Status::Done;
-        let findings = check(&store, &[]);
-
-        assert_eq!(classes(&findings), vec!["plan/orphan-row"], "{findings:?}");
-        assert_eq!(findings[0].ids, vec![4]);
-        assert_eq!(findings[0].severity, ERROR);
     }
 
     #[test]
@@ -916,16 +727,15 @@ mod tests {
     }
 
     /// The id list holds one entry for a number two rows claim, and a `ref` is
-    /// what every write verb takes, so the refs are the only part of either
+    /// what every write verb takes, so the refs are the only part of the
     /// finding a reader can act on.
     #[test]
-    fn a_duplicate_number_and_an_orphaned_row_each_name_their_rows() {
+    fn a_duplicate_number_names_its_rows() {
         let mut store = store(
             vec![row(1, &[], &["a.rs"], "A"), row(1, &[], &["b.rs"], "A")],
             &["A"],
         );
         store.items[1].r#ref = "task-1-again".to_string();
-        store.last_import_refs = vec!["task-1".to_string()];
         let findings = check(&store, &[]);
 
         let duplicate = findings
@@ -937,13 +747,6 @@ mod tests {
             duplicate.detail.contains("`task-1`, `task-1-again`"),
             "{duplicate:?}"
         );
-
-        let orphan = findings
-            .iter()
-            .find(|finding| finding.class == "plan/orphan-row")
-            .expect("the second row's ref was not imported");
-        assert_eq!(orphan.ids, vec![1], "the id list deduplicates");
-        assert!(orphan.detail.contains("`task-1-again`"), "{orphan:?}");
     }
 
     #[test]
@@ -1002,7 +805,7 @@ mod tests {
     }
 
     #[test]
-    fn a_checkpoint_that_no_entry_declares_orphans_its_task() {
+    fn a_milestone_that_no_entry_declares_orphans_its_task() {
         let store = store(
             vec![row(1, &[], &["a.rs"], "A"), row(2, &[], &["b.rs"], "Z")],
             &["A"],
@@ -1011,7 +814,7 @@ mod tests {
 
         assert_eq!(
             classes(&findings),
-            vec!["checkpoint/orphan-task"],
+            vec!["milestone/orphan-task"],
             "{findings:?}"
         );
         assert_eq!(findings[0].ids, vec![2]);
@@ -1095,7 +898,7 @@ mod tests {
             &["A"],
         );
         store.items[1].action = "Add `read_token` beside the session reader.".to_string();
-        store.items[2].acceptance = "`read_token` returns the parsed claims.".to_string();
+        store.items[2].detail = "`read_token` returns the parsed claims.".to_string();
         let findings = check(&store, &[]);
 
         assert_eq!(
@@ -1173,7 +976,7 @@ mod tests {
         );
         layered.items[0].action = "Add `set_status` in the repo layer.".to_string();
         layered.items[1].action = "Add `set_status` to the tool router.".to_string();
-        layered.items[2].acceptance = "`set_status` rejects an illegal transition.".to_string();
+        layered.items[2].detail = "`set_status` rejects an illegal transition.".to_string();
         assert_eq!(
             classes(&check(&layered, &[])),
             Vec::<&str>::new(),
@@ -1237,57 +1040,5 @@ mod tests {
         ] {
             assert!(findings[0].detail.contains(path), "{path}: {findings:?}");
         }
-    }
-
-    #[test]
-    fn an_out_of_vocabulary_policy_value_names_the_field_and_the_vocabulary() {
-        let mut store = store(vec![row(1, &[], &["a.rs"], "A")], &["A"]);
-        store.policy.checkpoints = "hourly".to_string();
-        store.policy.commit_granularity = "per-hour".to_string();
-        let findings = check(&store, &[]);
-
-        assert_eq!(
-            classes(&findings),
-            vec![
-                "policy/checkpoints-value",
-                "policy/commit-granularity-value"
-            ],
-            "{findings:?}"
-        );
-        assert!(findings[0].detail.contains("hourly"), "{findings:?}");
-        assert!(findings[0].detail.contains("milestones"), "{findings:?}");
-        assert!(findings[1].detail.contains("per-task"), "{findings:?}");
-        assert_eq!(exit_code(&findings), 1);
-    }
-
-    #[test]
-    fn an_out_of_vocabulary_origin_is_an_error() {
-        let mut store = store(vec![row(1, &[], &["a.rs"], "A")], &["A"]);
-        store.policy.origin = "planned".to_string();
-        let findings = check(&store, &[]);
-
-        assert_eq!(
-            classes(&findings),
-            vec!["policy/origin-value"],
-            "{findings:?}"
-        );
-        assert!(findings[0].detail.contains("planned"), "{findings:?}");
-        assert!(findings[0].detail.contains("default"), "{findings:?}");
-        assert_eq!(exit_code(&findings), 1);
-    }
-
-    #[test]
-    fn max_parallel_is_an_error_outside_one_through_eight() {
-        let mut store = store(vec![row(1, &[], &["a.rs"], "A")], &["A"]);
-        for (parallel, expected) in [(0, 1), (1, 0), (8, 0), (9, 1)] {
-            store.policy.max_parallel = parallel;
-            let findings = check(&store, &[]);
-            assert_eq!(exit_code(&findings), expected, "{parallel}: {findings:?}");
-        }
-        store.policy.max_parallel = 9;
-        assert_eq!(
-            classes(&check(&store, &[])),
-            vec!["policy/max-parallel-range"]
-        );
     }
 }

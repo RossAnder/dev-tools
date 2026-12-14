@@ -7,7 +7,7 @@ use crate::common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{cli, parse_json_error_envelope, sandbox};
+use common::{cli, parse_json_error_envelope, sandbox, scope_review_store_path};
 use serde_json::Value as JsonValue;
 
 const SCOPE: &str = "t";
@@ -143,10 +143,10 @@ impl Repo {
         // Not canonicalised: a `\\?\` path takes no `/` separators, and the
         // store records the catalogue root `/`-separated.
         let claude_dir = home.path().join(".claude");
-        let builtin = claude_dir.join("skills/review-v2-lenses");
+        let builtin = claude_dir.join("skills/review-lenses");
         write_catalogue(&builtin);
         let store = format!("{}{}{FINDINGS}", run_row(&builtin), cell_row(&builtin));
-        let path = root.join(".claude/review-v2/t.toml");
+        let path = scope_review_store_path(&root, SCOPE);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, store).unwrap();
         Self {
@@ -207,7 +207,7 @@ fn write_catalogue(builtin: &Path) {
 
 fn run_row(builtin: &Path) -> String {
     format!(
-        "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+        "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\nfamily = \"code\"\n\
          depth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\n\
          catalogue = {{ builtin = \"{}\" }}\n\
          baselines = {{ lint-baseline = \"logs/lint.txt\", profile-baseline = \"none — no profiler\" }}\n\n",
@@ -276,7 +276,7 @@ fn list_in_glob_filters_prior() {
 /// Three blocked defects beside the fixture: F7 a legacy `needs-plan` row in
 /// another run, F8 blocked on evidence, F9 blocked on design.
 fn with_blocked_rows(repo: &Repo) {
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let mut store = fs::read_to_string(&path).unwrap();
     store.push_str(
         "\n[[findings]]\nid = \"F7\"\nrun = \"U2\"\ncell = \"C9\"\nfamily = \"code\"\nkind = \"defect\"\n\
@@ -350,7 +350,7 @@ fn show_for_verifier_omits_grade_and_fix() {
     assert_eq!(
         verifying,
         format!(
-            "{}/skills/review-v2-method/references/verifying.md",
+            "{}/skills/review-method/references/verifying.md",
             slash(&repo.claude_dir)
         )
     );
@@ -446,21 +446,21 @@ fn show_cell_carries_bound_catalogue_paths() {
         cell["method_paths"][0]["path"],
         format!("{builtin}/methods/trace.md")
     );
-    assert_eq!(cell["pack"], ".review-v2-runs/scope-t/U1/pack.md");
+    assert_eq!(cell["pack"], ".review-runs/scope-t/U1/pack.md");
     assert_eq!(cell["baselines"]["lint-baseline"], "logs/lint.txt");
     assert_eq!(cell["baselines"]["profile-baseline"], "none — no profiler");
     assert!(cell.get("agent").is_none(), "{cell}");
     assert_eq!(
         out["references"]["finding-kinds"],
         format!(
-            "{}/skills/review-v2-method/references/finding-kinds.md",
+            "{}/skills/review-method/references/finding-kinds.md",
             slash(&repo.claude_dir)
         )
     );
     assert_eq!(
         out["references"]["plan-records"],
         format!(
-            "{}/skills/review-v2-method/references/plan-records.md",
+            "{}/skills/review-method/references/plan-records.md",
             slash(&repo.claude_dir)
         )
     );
@@ -476,7 +476,7 @@ fn show_cell_names_the_reviewed_documents_on_a_plan_run_only() {
     let cell = repo.json(&["show", "C1", "--for", "finder"]);
     assert!(cell["items"][0].get("plan_documents").is_none(), "{cell}");
 
-    let store = repo.root.join(".claude/review-v2/t.toml");
+    let store = scope_review_store_path(&repo.root, SCOPE);
     let text = fs::read_to_string(&store).expect("store");
     let plan_run = text.replacen(
         "family = \"code\"\ndepth",
@@ -497,14 +497,18 @@ fn show_cell_names_the_reviewed_documents_on_a_plan_run_only() {
 #[test]
 fn show_cell_names_the_flow_only_in_flow_mode() {
     let repo = Repo::new();
-    let scope_store = repo.root.join(".claude/review-v2/t.toml");
+    let scope_store = scope_review_store_path(&repo.root, SCOPE);
     let text = fs::read_to_string(&scope_store).expect("store");
     let plan_run = text.replacen("family = \"code\"\ndepth", "family = \"plan\"\ndepth", 1);
     assert_ne!(plan_run, text, "the fixture's run row moved");
 
-    let flow = repo.root.join(".claude/flows/demo");
+    let flow = common::flow_dir(&repo.root, "demo");
     fs::create_dir_all(&flow).unwrap();
-    fs::write(flow.join("review-v2.toml"), &plan_run).unwrap();
+    fs::write(
+        common::flow_review_store_path(&repo.root, "demo"),
+        &plan_run,
+    )
+    .unwrap();
     let show = |repo: &Repo| -> JsonValue {
         let out = cli(&repo.root)
             .env("CLAUDE_CONFIG_DIR", &repo.claude_dir)
@@ -531,7 +535,7 @@ fn show_cell_names_the_flow_only_in_flow_mode() {
 #[test]
 fn show_for_finder_cf_omits_the_pack() {
     let repo = Repo::new();
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let text = fs::read_to_string(&path).unwrap();
     let text = text
         .replacen(
@@ -556,7 +560,7 @@ fn show_for_finder_cf_omits_the_pack() {
 #[test]
 fn finder_assignment_carries_head_when_the_run_has_one() {
     let repo = Repo::new();
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let text = fs::read_to_string(&path).unwrap();
     let text = text
         .replacen(
@@ -587,7 +591,7 @@ fn finder_assignment_carries_head_when_the_run_has_one() {
 /// Seeds rule-outs: C2 rules out F1's symbol and an unrelated file, and C1
 /// rules out F3's line, which as its own finding it never counts against.
 fn seed_rule_outs(repo: &Repo) {
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let text = fs::read_to_string(&path).unwrap().replacen(
         "facets = [\"rust\"]\nstatus = \"assigned\"\n",
         "facets = [\"rust\"]\nstatus = \"assigned\"\n\
@@ -674,9 +678,9 @@ fn cf_agent_refused_outside_the_variant() {
         .unwrap();
     assert!(added.status.success(), "git add failed");
     fs::write(
-        repo.root.join(".claude/review-v2/t.toml"),
+        scope_review_store_path(&repo.root, SCOPE),
         format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\nfamily = \"code\"\n\
              depth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\n\
              scope = [\"src/**\"]\nsignals = []\ncatalogue = {{ builtin = \"{}\" }}\n",
             slash(&repo.builtin)
@@ -725,7 +729,7 @@ fn cf_agent_refused_outside_the_variant() {
 #[test]
 fn missing_store_reports_one_error_for_reads_and_writes() {
     let repo = Repo::new();
-    fs::remove_file(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    fs::remove_file(scope_review_store_path(&repo.root, SCOPE)).unwrap();
     for args in [
         &["list"][..],
         &["list", "--strict-read"],
@@ -743,7 +747,7 @@ fn missing_store_reports_one_error_for_reads_and_writes() {
         );
     }
     assert!(
-        !repo.root.join(".claude/review-v2/t.toml").exists(),
+        !scope_review_store_path(&repo.root, SCOPE).exists(),
         "a refused write creates no store"
     );
 }

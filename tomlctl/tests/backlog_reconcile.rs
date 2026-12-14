@@ -17,8 +17,8 @@ type Task<'a> = (&'a str, &'a str, &'a str, &'a str);
 /// A link `(ref, closes, refs)`.
 type Link<'a> = (&'a str, &'a [&'a str], &'a [&'a str]);
 
-fn tasks_toml(slug: &str, tasks: &[Task], links: &[Link]) -> String {
-    let mut text = format!("schema_version = 1\nplan_path = \"docs/plans/{slug}.md\"\n");
+fn tasks_toml(tasks: &[Task], links: &[Link]) -> String {
+    let mut text = common::tasks_store_head(&["A"]);
     for (name, closes, refs) in links {
         text.push_str(&format!(
             "\n[[backlog_links]]\nref = {name:?}\ncloses = {closes:?}\nrefs = {refs:?}\n"
@@ -27,7 +27,7 @@ fn tasks_toml(slug: &str, tasks: &[Task], links: &[Link]) -> String {
     for (index, (name, status, commit, detail)) in tasks.iter().enumerate() {
         text.push_str(&format!(
             "\n[[items]]\nid = {}\nref = {name:?}\ntitle = \"Task {name}\"\neffort = \"S\"\n\
-             status = {status:?}\ncommit = {commit:?}\ndetail = {detail:?}\n",
+             status = {status:?}\nmilestone = \"A\"\ncommit = {commit:?}\ndetail = {detail:?}\n",
             index + 1
         ));
     }
@@ -35,7 +35,7 @@ fn tasks_toml(slug: &str, tasks: &[Task], links: &[Link]) -> String {
 }
 
 fn seed_fixture_flow(root: &Path, tasks: &[Task], links: &[Link]) -> PathBuf {
-    seed_tasks(root, &tasks_toml(TASKS_SLUG, tasks, links))
+    seed_tasks(root, &tasks_toml(tasks, links))
 }
 
 /// The fixture flow's `context.toml`, rewritten to sit at `status`.
@@ -400,7 +400,7 @@ fn a_malformed_flow_context_lands_in_skipped_flows_and_not_on_stderr() {
 #[test]
 fn a_run_without_flags_leaves_the_store_and_sidecar_byte_identical() {
     let (_tmp, root) = sandbox();
-    let tasks = seed_tasks(&root, "schema_version = 1\n");
+    let tasks = seed_tasks(&root, &common::tasks_store_head(&[]));
     let added = backlog(
         &root,
         &[
@@ -418,7 +418,6 @@ fn a_run_without_flags_leaves_the_store_and_sidecar_byte_identical() {
     fs::write(
         &tasks,
         tasks_toml(
-            TASKS_SLUG,
             &[("one", "done", "abc1234", &format!("Closes {id}."))],
             &[("one", &[id.as_str()], &[])],
         ),

@@ -186,57 +186,37 @@ fn carrier_invokes_required_skills() {
             &["tomlctl", "backlog-capture", "flow-contract-user-inputs"],
         ),
         (
-            "review-v2.md",
-            &[
-                "tomlctl",
-                "v2-dialogue",
-                "review-v2-engine",
-                "backlog-capture",
-            ],
+            "review.md",
+            &["tomlctl", "dialogue", "review-engine", "backlog-capture"],
         ),
         (
-            "optimise-v2.md",
-            &[
-                "tomlctl",
-                "v2-dialogue",
-                "review-v2-engine",
-                "backlog-capture",
-            ],
+            "optimise.md",
+            &["tomlctl", "dialogue", "review-engine", "backlog-capture"],
         ),
         (
-            "review-plan-v2.md",
-            &[
-                "tomlctl",
-                "v2-dialogue",
-                "review-v2-engine",
-                "backlog-capture",
-            ],
+            "review-plan.md",
+            &["tomlctl", "dialogue", "review-engine", "backlog-capture"],
         ),
         (
-            "plan-v2.md",
-            &[
-                "tomlctl",
-                "v2-dialogue",
-                "plan-v2-engine",
-                "commit-conventions",
-            ],
+            "plan.md",
+            &["tomlctl", "dialogue", "plan-engine", "commit-conventions"],
         ),
         (
-            "implement-v2.md",
+            "implement.md",
             &[
                 "tomlctl",
-                "v2-dialogue",
-                "implement-v2-engine",
+                "dialogue",
+                "implement-engine",
                 "commit-conventions",
                 "backlog-capture",
             ],
         ),
         (
-            "apply-v2.md",
+            "apply.md",
             &[
                 "tomlctl",
-                "v2-dialogue",
-                "apply-v2-engine",
+                "dialogue",
+                "apply-engine",
                 "commit-conventions",
                 "backlog-capture",
             ],
@@ -302,7 +282,7 @@ fn invokes_skill_requires_an_invocation_phrase() {
         "5. **Vet pass** — invoke the `flow-contract-vet-research` skill for the run.",
         "run the `backlog-capture` skill's check-then-add gate before minting",
         "honour the contract — **invoke the `flow-contract-plan-restructure` skill** to load it",
-        "The pipeline belongs to the engine. **Invoke the `review-v2-engine` skill** and run it.",
+        "The pipeline belongs to the engine. **Invoke the `review-engine` skill** and run it.",
         "Invoke the\n`flow-contract-showcase-bundle` skill.",
         "load the `research-methods` skill first",
         "call the `plan-update` skill with literal arg `status`",
@@ -353,14 +333,14 @@ fn invokes_skill_requires_an_invocation_phrase() {
     // Descriptive mentions only: the shape of a carrier whose Run-section
     // handoff was deleted.
     let descriptive_only = "\
-# /implement-v2 — run an approved v2 plan
+# /implement — run an approved plan
 
-> Thin carrier. The `implement-v2-engine` skill owns every step from pre-flight.
+> Thin carrier. The `implement-engine` skill owns every step from pre-flight.
 
-This command is a thin carrier over the `implement-v2-engine` skill.
+This command is a thin carrier over the `implement-engine` skill.
 ";
     assert!(
-        !invokes_skill(descriptive_only, "implement-v2-engine"),
+        !invokes_skill(descriptive_only, "implement-engine"),
         "a carrier that only describes the skill must fail the guard"
     );
 

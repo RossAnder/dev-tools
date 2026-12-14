@@ -137,7 +137,7 @@ fn settle(
         let ids: Vec<u32> = tasks
             .items
             .iter()
-            .filter(|row| row.checkpoint == state.id && row.commit.is_empty())
+            .filter(|row| row.milestone == state.id && row.commit.is_empty())
             .map(|row| row.id)
             .collect();
         entries.push(json!({ "kind": "unstamped", "milestone": state.id, "ids": ids }));
@@ -181,7 +181,7 @@ fn step(
     let rows: Vec<&TaskRow> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .collect();
     let refs: BTreeSet<&str> = rows.iter().map(|row| row.r#ref.as_str()).collect();
     let pending = |row: &&&TaskRow| row.status == Status::Pending;
@@ -491,7 +491,7 @@ impl Reviews<'_> {
         let refs: BTreeSet<&str> = tasks
             .items
             .iter()
-            .filter(|row| row.checkpoint == milestone)
+            .filter(|row| row.milestone == milestone)
             .map(|row| row.r#ref.as_str())
             .collect();
         tasks

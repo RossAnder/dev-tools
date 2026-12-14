@@ -3,9 +3,8 @@
 //!
 //! All three are pure reads over one staged store, so a single fixture carries
 //! every shape they are asked about: a chain, a fork whose two arms claim one
-//! file, two checkpoint groups, and a row the last import no longer names. The
-//! second fixture is that graph with one edge reversed, which is what the
-//! refusal paths are asserted against.
+//! file, and two milestones. The second fixture is that graph with one edge
+//! reversed, which is what the refusal paths are asserted against.
 //!
 //! Exit codes are asserted alongside the JSON: `check` is the one verb whose
 //! findings are carried by the exit status, and a carrier gates on that status
@@ -19,32 +18,18 @@ use crate::common;
 use common::{TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_tasks};
 
 /// 1 → {2, 3} → 4 → 5. Tasks 2 and 3 both claim `graph.rs` with no path
-/// between them (one `dag/unreachable-claim`), task 2 is `in-progress` with 4
-/// and 5 stranded behind it (one `dag/stalled-dependency`), and task 5's `ref`
-/// is absent from `last_import_refs` while still `pending` (one
-/// `plan/orphan-row`). Every row carries a checkpoint, so
-/// `checkpoint/orphan-task` stays quiet and the warning count is exactly three.
-const GRAPH_FIXTURE: &str = r#"schema_version = 1
+/// between them (one `dag/unreachable-claim`), and task 2 is `in-progress`
+/// with 4 and 5 stranded behind it (one `dag/stalled-dependency`). Every row
+/// carries a milestone, so `milestone/orphan-task` stays quiet and the warning
+/// count is exactly two.
+const GRAPH_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = [
-    "scaffold-the-module-tree",
-    "wire-the-graph-engine",
-    "write-the-importer",
-    "wire-the-renderer",
-]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store and its engine"
 
-[[checkpoints]]
+[[milestones]]
 id = "B"
 rationale = "the renderer and its docs"
 
@@ -54,14 +39,12 @@ ref = "scaffold-the-module-tree"
 title = "Scaffold the module tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -71,14 +54,12 @@ ref = "wire-the-graph-engine"
 title = "Wire the graph engine"
 effort = "M"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -88,14 +69,12 @@ ref = "write-the-importer"
 title = "Write the importer"
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs", "tomlctl/src/tasks/import_plan.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -105,14 +84,12 @@ ref = "wire-the-renderer"
 title = "Wire the renderer"
 effort = "L"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["tomlctl/src/tasks/render.rs"]
 needs = [2, 3]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -122,33 +99,22 @@ ref = "publish-the-docs"
 title = "Publish the docs"
 effort = "S"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["tomlctl/README.md"]
 needs = [4]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
 
-/// A three-row loop that is otherwise clean: every ref is imported, every row
-/// has a checkpoint and `max_parallel` is in range, so `dag/cycle` is the only
-/// finding `check` can raise here.
-const CYCLIC_FIXTURE: &str = r#"schema_version = 1
+/// A three-row loop that is otherwise clean: every row has a milestone, so
+/// `dag/cycle` is the only finding `check` can raise here.
+const CYCLIC_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first", "second", "third"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "one group"
 
@@ -158,14 +124,12 @@ ref = "first"
 title = "First"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["a.rs"]
 needs = [3]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -175,14 +139,12 @@ ref = "second"
 title = "Second"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["b.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -192,14 +154,12 @@ ref = "third"
 title = "Third"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["c.rs"]
 needs = [2]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -208,30 +168,18 @@ commit = ""
 /// widening it there has to move this line with it.
 const NODE_CAP: u32 = 512;
 
-/// `count` independent rows: every `ref` imported, every row inside the one
-/// declared group, and a file per row so no pair can overlap. Nothing but the
-/// row count varies, which is what makes the pair of stores below a boundary
-/// rather than two unrelated samples.
+/// `count` independent rows: every row inside the one declared milestone, and
+/// a file per row so no pair can overlap. Nothing but the row count varies,
+/// which is what makes the pair of stores below a boundary rather than two
+/// unrelated samples.
 fn wide_fixture(count: u32) -> String {
-    let mut store = String::from(
-        "schema_version = 1\n\
-         last_updated = 2026-09-07\n\
-         plan_path = \"docs/plans/fixture-tasks-flow.md\"\n\
-         last_import_refs = [\n",
-    );
-    for id in 1..=count {
-        store.push_str(&format!("    \"task-{id}\",\n"));
-    }
-    store.push_str(
-        "]\n\n\
-         [policy]\n\
-         checkpoints = \"milestones\"\n\
-         max_parallel = 6\n\
-         commit_granularity = \"per-task\"\n\
-         note = \"\"\n\n\
-         [[checkpoints]]\n\
+    let mut store = format!(
+        "schema_version = {}\n\
+         last_updated = 2026-09-07\n\n\
+         [[milestones]]\n\
          id = \"A\"\n\
          rationale = \"one group\"\n",
+        common::TASKS_SCHEMA_VERSION
     );
     for id in 1..=count {
         store.push_str(&format!(
@@ -241,14 +189,12 @@ fn wide_fixture(count: u32) -> String {
              title = \"Task {id}\"\n\
              effort = \"S\"\n\
              status = \"pending\"\n\
-             checkpoint = \"A\"\n\
+             milestone = \"A\"\n\
              files = [\"src/file-{id}.rs\"]\n\
              needs = []\n\
              coupling = []\n\
-             deps_note = \"\"\n\
              action = \"\"\n\
              detail = \"\"\n\
-             acceptance = \"\"\n\
              agent = \"\"\n\
              commit = \"\"\n"
         ));
@@ -358,20 +304,20 @@ fn ready_separates_the_dispatchable_frontier_from_a_held_file_claim() {
     );
 }
 
-/// A group reports its members, its antichain (the ids a `CHECKPOINT … after`
-/// marker names), the upward walk that marker prints as its `dependency
-/// closure`, and whether the prefix up to it is downward-closed. Group B is
-/// the pair that keeps `members` and `dependency_closure` apart: the marker
-/// names five ids where the group holds two.
+/// A milestone reports its members, its antichain (the ids its maximal
+/// elements name), the upward walk from them as its `dependency closure`, and
+/// whether the prefix up to it is downward-closed. Milestone B is the pair
+/// that keeps `members` and `dependency_closure` apart: the walk names five
+/// ids where the milestone holds two.
 #[test]
 fn closure_reports_group_membership_and_walks_one_task_both_ways() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, GRAPH_FIXTURE);
 
     assert_eq!(
-        tasks(&root, &["closure", "--checkpoint", "A"]),
+        tasks(&root, &["closure", "--milestone", "A"]),
         json!({
-            "checkpoint": "A",
+            "milestone": "A",
             "members": [1, 2, 3],
             "maximal": [2, 3],
             "dependency_closure": [1, 2, 3],
@@ -379,9 +325,9 @@ fn closure_reports_group_membership_and_walks_one_task_both_ways() {
         })
     );
     assert_eq!(
-        tasks(&root, &["closure", "--checkpoint", "B"]),
+        tasks(&root, &["closure", "--milestone", "B"]),
         json!({
-            "checkpoint": "B",
+            "milestone": "B",
             "members": [4, 5],
             "maximal": [5],
             "dependency_closure": [1, 2, 3, 4, 5],
@@ -399,16 +345,16 @@ fn closure_reports_group_membership_and_walks_one_task_both_ways() {
     );
 }
 
-/// A direction alongside `--checkpoint` is refused rather than dropped: a
+/// A direction alongside `--milestone` is refused rather than dropped: a
 /// silently-ignored `--up` would answer a question nobody asked.
 #[test]
-fn closure_refuses_a_checkpoint_paired_with_a_direction() {
+fn closure_refuses_a_milestone_paired_with_a_direction() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, GRAPH_FIXTURE);
 
     let err = tasks_err(
         &root,
-        &["closure", "--slug", TASKS_SLUG, "--checkpoint", "A", "--up"],
+        &["closure", "--slug", TASKS_SLUG, "--milestone", "A", "--up"],
     );
     assert_eq!(err["kind"], json!("validation"));
     assert!(
@@ -431,12 +377,11 @@ fn closure_refuses_a_checkpoint_paired_with_a_direction() {
 // check
 // ---------------------------------------------------------------------------
 
-/// Three warnings and exit 0: a warning is a report, not a gate. The orphan row
-/// only fires because `last_import_refs` is populated — an unimported store
-/// would otherwise flag every row it holds. The stall names the row a human has
-/// to move, so its `ids` carry the blocker rather than the rows behind it.
+/// Two warnings and exit 0: a warning is a report, not a gate. The stall names
+/// the row a human has to move, so its `ids` carry the blocker rather than the
+/// rows behind it.
 #[test]
-fn check_reports_the_stall_the_overlap_pair_and_the_orphan_row_as_warnings_at_exit_zero() {
+fn check_reports_the_stall_and_the_overlap_pair_as_warnings_at_exit_zero() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, GRAPH_FIXTURE);
 
@@ -446,11 +391,7 @@ fn check_reports_the_stall_the_overlap_pair_and_the_orphan_row_as_warnings_at_ex
     let findings = &envelope["findings"];
     assert_eq!(
         classes(findings),
-        vec![
-            "dag/stalled-dependency",
-            "dag/unreachable-claim",
-            "plan/orphan-row"
-        ],
+        vec!["dag/stalled-dependency", "dag/unreachable-claim"],
         "{envelope}"
     );
     for finding in findings.as_array().unwrap() {
@@ -465,15 +406,14 @@ fn check_reports_the_stall_the_overlap_pair_and_the_orphan_row_as_warnings_at_ex
             .contains("tomlctl/src/tasks/graph.rs"),
         "{envelope}"
     );
-    assert_eq!(findings[2]["ids"], json!([5]));
 }
 
 #[test]
 fn unreachable_claim_skips_done_committed_rows() {
     let (_tmp, root) = sandbox();
     let settled = GRAPH_FIXTURE.replacen(
-        "status = \"pending\"\ncheckpoint = \"A\"\nfiles = [\"tomlctl/src/tasks/graph.rs\", \"tomlctl/src/tasks/import_plan.rs\"]\nneeds = [1]\ncoupling = []\ndeps_note = \"\"\naction = \"\"\ndetail = \"\"\nacceptance = \"\"\nagent = \"\"\ncommit = \"\"",
-        "status = \"done\"\ncheckpoint = \"A\"\nfiles = [\"tomlctl/src/tasks/graph.rs\", \"tomlctl/src/tasks/import_plan.rs\"]\nneeds = [1]\ncoupling = []\ndeps_note = \"\"\naction = \"\"\ndetail = \"\"\nacceptance = \"\"\nagent = \"\"\ncommit = \"abc1234\"",
+        "status = \"pending\"\nmilestone = \"A\"\nfiles = [\"tomlctl/src/tasks/graph.rs\", \"tomlctl/src/tasks/import_plan.rs\"]\nneeds = [1]\ncoupling = []\naction = \"\"\ndetail = \"\"\nagent = \"\"\ncommit = \"\"",
+        "status = \"done\"\nmilestone = \"A\"\nfiles = [\"tomlctl/src/tasks/graph.rs\", \"tomlctl/src/tasks/import_plan.rs\"]\nneeds = [1]\ncoupling = []\naction = \"\"\ndetail = \"\"\nagent = \"\"\ncommit = \"abc1234\"",
         1,
     );
     assert_ne!(settled, GRAPH_FIXTURE);
@@ -481,7 +421,7 @@ fn unreachable_claim_skips_done_committed_rows() {
     let envelope = check_run(&root, 0, &[]);
     assert_eq!(
         classes(&envelope["findings"]),
-        vec!["dag/stalled-dependency", "plan/orphan-row"],
+        vec!["dag/stalled-dependency"],
         "{envelope}"
     );
 
@@ -506,7 +446,7 @@ fn a_row_declared_in_flight_is_not_reported_as_a_stalled_dependency() {
     let declared = check_run(&root, 0, &["--in-flight", "2"]);
     assert_eq!(
         classes(&declared["findings"]),
-        vec!["dag/unreachable-claim", "plan/orphan-row"],
+        vec!["dag/unreachable-claim"],
         "{declared}"
     );
 
@@ -515,11 +455,7 @@ fn a_row_declared_in_flight_is_not_reported_as_a_stalled_dependency() {
     let typo = check_run(&root, 0, &["--in-flight", "99"]);
     assert_eq!(
         classes(&typo["findings"]),
-        vec![
-            "dag/stalled-dependency",
-            "dag/unreachable-claim",
-            "plan/orphan-row"
-        ],
+        vec!["dag/stalled-dependency", "dag/unreachable-claim"],
         "{typo}"
     );
 }
@@ -619,7 +555,7 @@ fn every_non_writing_verb_refuses_a_tampered_sidecar_under_verify_integrity() {
         &["list"],
         &["edges"],
         &["ready"],
-        &["closure", "--checkpoint", "A"],
+        &["closure", "--milestone", "A"],
         &["check"],
         &["snapshot"],
     ];
@@ -672,7 +608,7 @@ fn every_graph_verb_refuses_an_empty_target_as_validation() {
     let cases: [&[&str]; 4] = [
         &["ready"],
         &["snapshot"],
-        &["closure", "--checkpoint", "A"],
+        &["closure", "--milestone", "A"],
         &["check"],
     ];
 

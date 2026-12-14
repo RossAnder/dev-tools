@@ -22,18 +22,10 @@ const PROSE_BLOCK: &str =
 
 const LEDGER: &str = "schema_version = 1\n";
 
-const TASKS_FIXTURE: &str = r#"schema_version = 1
+const TASKS_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["scaffold-the-module-tree", "wire-the-graph-engine"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store and its engine"
 
@@ -43,14 +35,12 @@ ref = "scaffold-the-module-tree"
 title = "Scaffold the module tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -60,14 +50,12 @@ ref = "wire-the-graph-engine"
 title = "Wire the graph engine"
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;

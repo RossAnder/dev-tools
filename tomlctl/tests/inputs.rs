@@ -258,7 +258,7 @@ fn inputs_plan_ledger_questions_target_a_flow_task() {
 
     for refused in [
         r#"{"kind": "question", "author": "plan-worker", "ledger": "plan", "scope": "demo", "items": ["8"], "prompt": "Which?", "choice": "text"}"#,
-        r#"{"kind": "question", "author": "implement-v2", "ledger": "plan", "items": ["8"], "prompt": "Which?", "choice": "text"}"#,
+        r#"{"kind": "question", "author": "implement", "ledger": "plan", "items": ["8"], "prompt": "Which?", "choice": "text"}"#,
     ] {
         let out = cli(&root)
             .args(["--error-format", "json", "inputs", "add", "--json"])

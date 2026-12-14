@@ -113,7 +113,7 @@ pub(super) fn flow_dir(plan_path: &Path) -> &Path {
         .expect("a resolved store path sits in its flow directory")
 }
 
-/// The plan-family part of a flow's `review-v2.toml`, which `plan gate`, `plan approve`
+/// The plan-family part of a flow's `review.toml`, which `plan gate`, `plan approve`
 /// and `plan stage` all read so that none of them can disagree with another.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(super) struct PlanReviewState {
@@ -313,7 +313,7 @@ impl OpenReviewRow {
 
 const KIND_DEFECT: &str = "defect";
 
-/// A flow without `review-v2.toml` has an empty state. Only plan-family runs
+/// A flow without `review.toml` has an empty state. Only plan-family runs
 /// and findings count.
 pub(super) fn plan_review_state(flow_dir: &Path) -> Result<PlanReviewState> {
     let path = flow_dir.join(REVIEW_STORE_FILE);
@@ -696,6 +696,8 @@ mod tests {
     }
 
     const REVIEW_STORE: &str = r#"
+schema_version = 3
+
 [[runs]]
 id = "U1"
 family = "plan"
@@ -904,7 +906,7 @@ summary = "Not a plan finding."
             ]
         );
         assert_eq!(
-            review_state("").unsettled(&Store::default()),
+            review_state("schema_version = 3\n").unsettled(&Store::default()),
             [Unsettled::NoFinishedRun]
         );
         assert_eq!(

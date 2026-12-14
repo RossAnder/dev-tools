@@ -75,18 +75,10 @@ dedup_id = "4444444444444444"
 /// `quokka` sits only in task 2's `detail`, `wombat` only in task 1's
 /// `files`, and `numbat` only in task 1's `agent`, which is not a default
 /// field.
-const TASKS: &str = r#"schema_version = 1
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["scaffold-the-tree", "wire-the-engine"]
 
-[policy]
-checkpoints = "single"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "everything"
 
@@ -96,14 +88,12 @@ ref = "scaffold-the-tree"
 title = "Scaffold the tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/wombat.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "numbat"
 commit = ""
 
@@ -113,14 +103,12 @@ ref = "wire-the-engine"
 title = "Wire the engine"
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/engine.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = "Wire it."
 detail = "The quokka path is the slow one."
-acceptance = ""
 agent = ""
 commit = ""
 "#;

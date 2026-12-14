@@ -1,6 +1,6 @@
-//! The `tomlctl capabilities --require` lists in the `/implement-v2` and
-//! `/apply-v2` carriers: apply-v2 hands its milestones to the implement-v2
-//! engine, so its list must hold every name implement-v2's does, and every
+//! The `tomlctl capabilities --require` lists in the `/implement` and
+//! `/apply` carriers: apply hands its milestones to the implement
+//! engine, so its list must hold every name implement's does, and every
 //! name in either list must be one the verb reports.
 
 use std::collections::BTreeSet;
@@ -38,13 +38,13 @@ fn carrier_capability_lists_agree_and_are_reported() {
         eprintln!("carrier_capabilities: claude/ dir not found, skipping");
         return;
     }
-    let implement = required_names(&read("claude/commands/implement-v2.md"));
-    let apply = required_names(&read("claude/commands/apply-v2.md"));
+    let implement = required_names(&read("claude/commands/implement.md"));
+    let apply = required_names(&read("claude/commands/apply.md"));
 
     let not_in_apply: Vec<&String> = implement.difference(&apply).collect();
     assert!(
         not_in_apply.is_empty(),
-        "apply-v2's capability list lacks names implement-v2 requires: {not_in_apply:?}"
+        "apply's capability list lacks names implement requires: {not_in_apply:?}"
     );
 
     let unknown: Vec<&String> = implement

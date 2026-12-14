@@ -1,4 +1,4 @@
-//! The task DAG engine — Kahn rounds, cycles, closures, frontier, file overlap and checkpoint groups.
+//! The task DAG engine — Kahn rounds, cycles, closures, frontier, file overlap and milestone groups.
 //!
 //! Owns its own `Node` and the one conversion into it, so a stored row reaches
 //! the engine through a single seam and every id handed back is a task id,
@@ -26,7 +26,7 @@ const WORDS: usize = MAX_NODES / 64;
 
 type Bits = [u64; WORDS];
 
-/// One task as the engine sees it. `checkpoint` is the raw store spelling — an
+/// One task as the engine sees it. `milestone` is the raw store spelling — an
 /// author-chosen group id the engine only ever compares.
 #[derive(Debug, Clone)]
 pub(crate) struct Node {
@@ -35,7 +35,7 @@ pub(crate) struct Node {
     pub(crate) needs: Vec<u32>,
     pub(crate) coupling: Vec<u32>,
     pub(crate) status: Status,
-    pub(crate) checkpoint: String,
+    pub(crate) milestone: String,
 }
 
 impl From<&TaskRow> for Node {
@@ -46,7 +46,7 @@ impl From<&TaskRow> for Node {
             needs: row.needs.clone(),
             coupling: row.coupling.clone(),
             status: row.status,
-            checkpoint: row.checkpoint.clone(),
+            milestone: row.milestone.clone(),
         }
     }
 }
@@ -154,8 +154,8 @@ pub(crate) struct Frontier {
     pub(crate) blocked: Vec<Blocked>,
 }
 
-/// `maximal` is the group's antichain under reachability — the ids a
-/// `CHECKPOINT … after` marker names. `valid_cut` covers this group unioned
+/// `maximal` is the group's antichain under reachability, the ids nothing
+/// else in the group depends on. `valid_cut` covers this group unioned
 /// with every earlier one, so an invalid prefix can be repaired by a later
 /// group.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -358,7 +358,7 @@ impl<'a> Graph<'a> {
         Ok(pairs)
     }
 
-    /// `order` is the store's checkpoint order; a task whose `checkpoint`
+    /// `order` is the store's milestone order; a task whose `milestone`
     /// names no entry there belongs to no group and appears in none.
     pub(crate) fn groups(&self, order: &[String]) -> Result<Vec<Group>> {
         let reach = self.reach()?;
@@ -368,7 +368,7 @@ impl<'a> Graph<'a> {
 
         for id in order {
             let members: Vec<usize> = (0..self.nodes.len())
-                .filter(|p| self.nodes[*p].checkpoint == *id)
+                .filter(|p| self.nodes[*p].milestone == *id)
                 .collect();
             for p in &members {
                 bits_set(&mut prefix, *p);
@@ -609,14 +609,14 @@ fn bits_subset(a: &Bits, b: &Bits) -> bool {
 mod tests {
     use super::*;
 
-    fn node(id: u32, needs: &[u32], files: &[&str], checkpoint: &str) -> Node {
+    fn node(id: u32, needs: &[u32], files: &[&str], milestone: &str) -> Node {
         Node {
             id,
             files: files.iter().map(|f| (*f).to_string()).collect(),
             needs: needs.to_vec(),
             coupling: Vec::new(),
             status: Status::Pending,
-            checkpoint: checkpoint.to_string(),
+            milestone: milestone.to_string(),
         }
     }
 
@@ -733,7 +733,7 @@ mod tests {
 
         // 10 needs 8; moving 8 into the later group C leaves A ∪ B open below.
         let mut moved = fixture();
-        find(&mut moved, 8).checkpoint = "C".to_string();
+        find(&mut moved, 8).milestone = "C".to_string();
         let graph = Graph::build(&moved).expect("acyclic fixture builds");
         let groups = graph.groups(&order()).unwrap();
 

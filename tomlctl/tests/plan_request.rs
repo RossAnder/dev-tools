@@ -40,7 +40,7 @@ fn tasks_toml(rows: &[Row]) -> String {
                 "title": format!("Row {}", r.id),
                 "effort": "S",
                 "status": "pending",
-                "checkpoint": MILESTONE,
+                "milestone": MILESTONE,
                 "needs": r.needs,
                 "files": r.files,
                 "detail": r.detail,
@@ -48,15 +48,15 @@ fn tasks_toml(rows: &[Row]) -> String {
         })
         .collect();
     let doc = json!({
-        "schema_version": 2,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "schema_version": common::TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": MILESTONE, "rationale": "this one" }],
         "items": items,
     });
     toml::to_string(&doc).expect("the fixture serialises")
 }
 
 fn flow_dir(root: &Path) -> PathBuf {
-    root.join(".claude").join("flows").join(SLUG)
+    common::flow_dir(root, SLUG)
 }
 
 fn plan_text(root: &Path) -> String {
@@ -482,10 +482,10 @@ fn ui_row() -> Row {
 /// Stages `text` at `name` in the flow's run directory and returns its
 /// repo-relative path.
 fn stage(root: &Path, name: &str, text: &str) -> String {
-    let dir = root.join(".implement-v2-runs").join(SLUG);
+    let dir = common::implement_runs_dir(root, SLUG);
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join(name), text).unwrap();
-    format!(".implement-v2-runs/{SLUG}/{name}")
+    format!("{}/{SLUG}/{name}", tomlctl::layout::IMPLEMENT_RUNS_DIR)
 }
 
 fn add_writes(root: &Path, task: u32, writes: &[(&str, &str)]) -> assert_cmd::assert::Assert {
@@ -536,7 +536,10 @@ fn writes_are_denied_by_tomlctl_for_each_rule() {
     fs::write(root.join(".claude").join("ledger.toml.sha256"), "").unwrap();
     fs::create_dir_all(root.join("elsewhere")).unwrap();
     fs::write(root.join("elsewhere").join("x.toml"), "x = 1\n").unwrap();
-    let missing = format!(".implement-v2-runs/{SLUG}/missing.toml");
+    let missing = format!(
+        "{}/{SLUG}/missing.toml",
+        tomlctl::layout::IMPLEMENT_RUNS_DIR
+    );
 
     let cases: [(&str, &str, &str); 12] = [
         (".claude/../escape.toml", &from, "`..`"),
@@ -720,8 +723,8 @@ fn writes_declared_config_without_a_sidecar_gains_none() {
 fn writes_declared_config_leaves_every_other_sidecar_carrying_target_refused() {
     let (_dir, root) = flow(&[config_row()], &[1]);
     let from = stage(&root, "staged.toml", "x = 1\n");
-    let ledger = ".claude/review-v2/scope.toml";
-    fs::create_dir_all(root.join(".claude/review-v2")).unwrap();
+    let ledger = ".claude/review/scope.toml";
+    fs::create_dir_all(root.join(".claude/review")).unwrap();
     fs::write(root.join(ledger), "").unwrap();
     fs::write(root.join(format!("{ledger}.sha256")), "").unwrap();
     fs::write(root.join(".claude/gates.toml"), "").unwrap();

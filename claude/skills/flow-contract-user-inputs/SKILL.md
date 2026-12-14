@@ -96,11 +96,11 @@ new ──ack──▶ acknowledged ──handle──▶ handled
 |---|---|---|
 | The user, through glimpse or the CLI | `add`, `answer`, `withdraw` | captures, requests, notes; answers; withdrawal of their own `new` records |
 | The orchestrator of an owning carrier | `ack`, `handle`; `add` for `question` records only | the records its Step 0 swept in; the questions it posts |
-| The `/implement-v2` orchestrator | `answer`, only to relay the option the user picked in its own AskUserQuestion for a `plan` ledger question | one `answer` per such question |
+| The `/implement` orchestrator | `answer`, only to relay the option the user picked in its own AskUserQuestion for a `plan` ledger question | one `answer` per such question |
 | A plan worker (`plan-worker-lite`, `plan-worker-deep`) | `add` of one `question` with ledger `plan`, its flow and its own task id in `items`, and nothing else | the question it posts |
 | Other sub-agents (`implement-*`, `research-*`, `verification`, any lens) | none | — |
 
-Apart from the plan worker's one question, the orchestrator is the only agent writer. Any other sub-agent never runs `tomlctl inputs add|answer|withdraw`, and does not run `ack` or `handle` either: the orchestrator reads the records, decides, and records the outcome. A plan worker never runs `ack`, `handle`, `answer` or `withdraw`, and posts no second question for the same decision. The `/implement-v2` orchestrator's `answer` relays the user's own pick from its AskUserQuestion; it is not answering on the user's behalf. No agent answers, withdraws or acknowledges a question by its own judgement: never `answer` a question the user has not picked an option for, and never `withdraw` a record, even one that looks obsolete — handle it with a note instead.
+Apart from the plan worker's one question, the orchestrator is the only agent writer. Any other sub-agent never runs `tomlctl inputs add|answer|withdraw`, and does not run `ack` or `handle` either: the orchestrator reads the records, decides, and records the outcome. A plan worker never runs `ack`, `handle`, `answer` or `withdraw`, and posts no second question for the same decision. The `/implement` orchestrator's `answer` relays the user's own pick from its AskUserQuestion; it is not answering on the user's behalf. No agent answers, withdraws or acknowledges a question by its own judgement: never `answer` a question the user has not picked an option for, and never `withdraw` a record, even one that looks obsolete — handle it with a note instead.
 
 ## Trust boundary
 
@@ -166,7 +166,7 @@ When an `AskUserQuestion` comes back empty — an `acceptEdits`, skill-hosted, h
 - **Make it answerable in glimpse.** `prompt` is a self-contained question; `choice` is `single`, `multi` or `text`; `options` are short, distinct labels and must include the default the run took.
 
 ```bash
-tomlctl inputs add --json '{"kind":"question","author":"implement-v2","ledger":"plan","flow":"<slug>","prompt":"Which layout should the milestone use?","choice":"single","options":["a","b"]}'
+tomlctl inputs add --json '{"kind":"question","author":"implement","ledger":"plan","flow":"<slug>","prompt":"Which layout should the milestone use?","choice":"single","options":["a","b"]}'
 ```
 
 When a later run no longer needs an open question, the orchestrator may retire it with `handle` and a note saying why — that is the one case where a carrier handles a `question`. Answering, re-asking and withdrawing remain the user's.

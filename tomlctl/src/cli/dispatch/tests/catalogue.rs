@@ -3,7 +3,7 @@
 use crate::review::catalogue::Catalogue;
 use std::path::Path;
 
-/// The built-in catalogue under `claude/skills/review-v2-lenses/`, merged with
+/// The built-in catalogue under `claude/skills/review-lenses/`, merged with
 /// this repo's project layer at `.claude/review-lenses/`, must validate clean.
 /// A failure lists every error rather than the first, so one run shows the
 /// whole repair.
@@ -14,7 +14,7 @@ fn catalogue_validates() {
     let builtin = repo_root
         .join("claude")
         .join("skills")
-        .join("review-v2-lenses");
+        .join("review-lenses");
     let project = repo_root.join(".claude").join("review-lenses");
 
     let catalogue = Catalogue::load(&builtin, Some(&project)).unwrap_or_else(|e| {

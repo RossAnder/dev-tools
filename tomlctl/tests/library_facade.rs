@@ -11,19 +11,11 @@ use common::{
     TASKS_SLUG, assert_sidecar_matches, cli, pin_root, sandbox, seed_ledger_in, seed_tasks,
 };
 
-/// Two rows, 1 → 2, with one checkpoint.
-const STORE: &str = r#"schema_version = 1
+/// Two rows, 1 → 2, with one milestone.
+const STORE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["scaffold-the-module-tree", "wire-the-graph-engine"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store and its engine"
 
@@ -33,14 +25,12 @@ ref = "scaffold-the-module-tree"
 title = "Scaffold the module tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = "aaaa111"
 
@@ -50,14 +40,12 @@ ref = "wire-the-graph-engine"
 title = "Wire the graph engine"
 effort = "M"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -1119,13 +1107,13 @@ fn authored_files_linking_outside_the_flow_are_refused() {
     assert!(tomlctl::authored_read(&root, AUTHORED_SLUG, "notes/escape.md").is_err());
 }
 
-const REVIEW_STORE: &str = ".claude/review-v2/facade.toml";
+const REVIEW_STORE: &str = ".claude/review/facade.toml";
 
-const REVIEW: &str = r#"schema_version = 1
+const REVIEW: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-12T10:00:00Z"
@@ -1190,7 +1178,7 @@ fn review_finding_of_an_unknown_id_or_store_names_it() {
 
     let err = tomlctl::review_finding(&root, REVIEW_STORE, "F9").expect_err("unknown id");
     assert!(format!("{err:#}").contains("F9"), "{err:#}");
-    let missing = ".claude/review-v2/absent.toml";
+    let missing = ".claude/review/absent.toml";
     let err = tomlctl::review_finding(&root, missing, "F1").expect_err("unknown store");
     assert!(format!("{err:#}").contains("absent.toml"), "{err:#}");
 }

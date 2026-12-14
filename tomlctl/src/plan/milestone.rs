@@ -1,9 +1,8 @@
 //! `plan milestone add` and `plan milestone update`.
 //!
-//! A milestone is a `[[checkpoints]]` row (the id and its goal, as `rationale`)
-//! plus a `[[milestones]]` row (gates and elaboration), written under one lock
-//! so the id `tasks add --checkpoint` validates against always has both. A
-//! review edit sets one field through the same write as `update`.
+//! A milestone is one `[[milestones]]` row: the id, its goal as `rationale`,
+//! and its gates and elaboration, written under one lock. A review edit sets
+//! one field through the same write as `update`.
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -15,9 +14,9 @@ use crate::cli::{
 use crate::errors::{ErrorKind, tagged_err};
 use crate::output::print_json_compact;
 use crate::tasks::schema::{
-    BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BaselineProof, Change, Checkpoint,
-    DEFAULT_ACTOR, ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock,
-    GateProbe, GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Status, Store,
+    BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BaselineProof, Change, DEFAULT_ACTOR,
+    ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock, GateProbe,
+    GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Status, Store,
 };
 use crate::tasks::{
     ReviewEditOutcome, load_store, mutate_store, resolve_store_path, unwritten_outcome,
@@ -377,7 +376,7 @@ fn check_proof_tasks(store: &Store, id: &str, proofs: &[ProofArg]) -> Result<()>
         let Some(row) = store
             .items
             .iter()
-            .find(|row| row.id == task && row.checkpoint == id)
+            .find(|row| row.id == task && row.milestone == id)
         else {
             return Err(refuse(format!(
                 "`--baseline-proof {}` names task {task}, which is no task of milestone `{id}`",
@@ -456,17 +455,17 @@ fn check_ui_disjoint(id: &str, states: &[String], controls: &[String]) -> Result
     }
 }
 
-/// Refuses an `after` id that is not stored before `id` in `[[checkpoints]]`;
+/// Refuses an `after` id that is not stored before `id` in `[[milestones]]`;
 /// an id not yet stored counts as last.
 fn check_after(store: &Store, id: &str, after: &[String]) -> Result<()> {
     let own = store
-        .checkpoints
+        .milestones
         .iter()
         .position(|entry| entry.id == id)
-        .unwrap_or(store.checkpoints.len());
+        .unwrap_or(store.milestones.len());
     for target in after {
         let earlier = store
-            .checkpoints
+            .milestones
             .iter()
             .position(|entry| &entry.id == target)
             .is_some_and(|index| index < own);
@@ -480,15 +479,10 @@ fn check_after(store: &Store, id: &str, after: &[String]) -> Result<()> {
 }
 
 /// Where a milestone added `--before target` goes: the index of `target` in
-/// `[[checkpoints]]`, and in `[[milestones]]` when it has a row there. Refuses a
-/// target that is not stored, or whose rows are all done and committed, since a
-/// committed milestone has already run.
-fn before_slot(store: &Store, target: &str) -> Result<(usize, Option<usize>)> {
-    let Some(at) = store
-        .checkpoints
-        .iter()
-        .position(|entry| entry.id == target)
-    else {
+/// `[[milestones]]`. Refuses a target that is not stored, or whose rows are all
+/// done and committed, since a committed milestone has already run.
+fn before_slot(store: &Store, target: &str) -> Result<usize> {
+    let Some(at) = store.milestones.iter().position(|entry| entry.id == target) else {
         return Err(refuse(format!(
             "`--before {target}` names no stored milestone"
         )));
@@ -496,7 +490,7 @@ fn before_slot(store: &Store, target: &str) -> Result<(usize, Option<usize>)> {
     let mut rows = store
         .items
         .iter()
-        .filter(|row| row.checkpoint == target)
+        .filter(|row| row.milestone == target)
         .peekable();
     let committed = rows.peek().is_some()
         && rows.all(|row| row.status == Status::Done && !row.commit.trim().is_empty());
@@ -506,8 +500,7 @@ fn before_slot(store: &Store, target: &str) -> Result<(usize, Option<usize>)> {
              has already run"
         )));
     }
-    let spec_at = store.milestones.iter().position(|entry| entry.id == target);
-    Ok((at, spec_at))
+    Ok(at)
 }
 
 pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
@@ -555,26 +548,16 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
                 "this store is audited: pass --reason <text> to add a milestone".to_string(),
             ));
         }
-        if store.checkpoints.iter().any(|entry| entry.id == id)
-            || store.milestones.iter().any(|entry| entry.id == id)
-        {
+        if store.milestones.iter().any(|entry| entry.id == id) {
             return Err(refuse(format!("milestone `{id}` already exists")));
         }
         let slot = match before.as_deref() {
             Some(target) => Some(before_slot(store, target)?),
             None => None,
         };
-        let checkpoint = Checkpoint {
-            id: id.clone(),
-            rationale: args.goal.clone(),
-        };
-        match slot {
-            Some((at, _)) => store.checkpoints.insert(at, checkpoint),
-            None => store.checkpoints.push(checkpoint),
-        }
-        check_after(store, &id, &args.after)?;
         let spec = MilestoneSpec {
             id: id.clone(),
+            rationale: args.goal.clone(),
             gates: gates.clone(),
             elaboration: match args.defer {
                 true => ELABORATION_DEFERRED.to_string(),
@@ -599,10 +582,11 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             base_overlays: base_overlays.clone(),
             base_cleanup: base_cleanup.clone(),
         };
-        match slot.and_then(|(_, spec_at)| spec_at) {
+        match slot {
             Some(at) => store.milestones.insert(at, spec),
             None => store.milestones.push(spec),
         }
+        check_after(store, &id, &args.after)?;
         if store.audit {
             store.changes.push(change(
                 &id,
@@ -831,9 +815,8 @@ struct MilestonePatch {
     defer_reason: Option<String>,
 }
 
-/// Writes `patch` to milestone `id`, adding its `[[milestones]]` row when only
-/// the checkpoint exists, and audits each field that changed under `actor`.
-/// Only a deferred milestone can become `elaborated`, and a milestone left
+/// Writes `patch` to milestone `id` and audits each field that changed under
+/// `actor`. Only a deferred milestone can become `elaborated`, and a milestone left
 /// deferred by the patch needs a `defer_reason`.
 fn patch_milestone(
     store: &mut Store,
@@ -847,54 +830,23 @@ fn patch_milestone(
             "this store is audited: pass --reason <text> to update a milestone".to_string(),
         ));
     }
-    if !store.checkpoints.iter().any(|entry| entry.id == id) {
+    let Some(index) = store.milestones.iter().position(|entry| entry.id == id) else {
         return Err(tagged_err(
             ErrorKind::NotFound,
             None,
             format!("no milestone `{id}` in the store"),
         ));
-    }
+    };
     if let Some(after) = &patch.after {
         check_after(store, id, after)?;
     }
     check_proof_tasks(store, id, &patch.baseline_proofs)?;
-    let checkpoint = store
-        .checkpoints
-        .iter_mut()
-        .find(|entry| entry.id == id)
-        .expect("checkpoint presence checked above");
+    let spec = &mut store.milestones[index];
     let mut changes: Vec<(&str, String, String)> = Vec::new();
     if let Some(goal) = &patch.goal {
-        let old = std::mem::replace(&mut checkpoint.rationale, goal.clone());
+        let old = std::mem::replace(&mut spec.rationale, goal.clone());
         changes.push(("goal", old, goal.clone()));
     }
-    let index = match store.milestones.iter().position(|entry| entry.id == id) {
-        Some(index) => index,
-        None => {
-            store.milestones.push(MilestoneSpec {
-                id: id.to_string(),
-                gates: Vec::new(),
-                elaboration: ELABORATION_UPFRONT.to_string(),
-                defer_reason: String::new(),
-                gate_probes: Vec::new(),
-                after: Vec::new(),
-                ui_states: Vec::new(),
-                ui_controls: Vec::new(),
-                external_gates: Vec::new(),
-                baseline_gates: Vec::new(),
-                baseline_proofs: Vec::new(),
-                ui: None,
-                gate_reruns: Vec::new(),
-                gate_locks: Vec::new(),
-                base_links: Vec::new(),
-                base_copies: Vec::new(),
-                base_overlays: Vec::new(),
-                base_cleanup: String::new(),
-            });
-            store.milestones.len() - 1
-        }
-    };
-    let spec = &mut store.milestones[index];
     if let (Some(flag), Some(gates)) = (patch.lone_gate_flag, &patch.gates) {
         check_lone_gate_flag(id, spec, flag, gates)?;
     }
@@ -1159,8 +1111,8 @@ const ELABORATIONS: [&str; 3] = [
     ELABORATION_ELABORATED,
 ];
 
-/// `goal` is the milestone's `[[checkpoints]]` rationale; the rest live on its
-/// `[[milestones]]` row.
+/// `goal` is the milestone row's `rationale`; the rest are its fields of the
+/// same name.
 pub(super) const REVIEW_FIELDS: [&str; 4] = ["goal", "gates", "elaboration", "defer_reason"];
 
 /// One compare-and-set edit to a milestone field. `expect` is required and
@@ -1271,16 +1223,14 @@ fn milestone_edit(store: &mut Store, edit: &MilestoneEdit<'_>) -> Result<ReviewE
     Ok(ReviewEditOutcome::Applied)
 }
 
-/// The field as a review edit sees it; a milestone with no `[[milestones]]`
-/// row reads as the row `patch_milestone` would add.
+/// The field as a review edit sees it.
 pub(super) fn milestone_value(store: &Store, id: &str, field: &str) -> Option<JsonValue> {
-    let checkpoint = store.checkpoints.iter().find(|entry| entry.id == id)?;
-    let spec = store.milestones.iter().find(|entry| entry.id == id);
+    let spec = store.milestones.iter().find(|entry| entry.id == id)?;
     Some(match field {
-        "goal" => json!(checkpoint.rationale),
-        "gates" => json!(spec.map(|s| s.gates.clone()).unwrap_or_default()),
-        "elaboration" => json!(spec.map_or(ELABORATION_UPFRONT, |s| s.elaboration.as_str())),
-        "defer_reason" => json!(spec.map(|s| s.defer_reason.as_str()).unwrap_or_default()),
+        "goal" => json!(spec.rationale),
+        "gates" => json!(spec.gates),
+        "elaboration" => json!(spec.elaboration),
+        "defer_reason" => json!(spec.defer_reason),
         _ => return None,
     })
 }
@@ -1294,10 +1244,7 @@ mod tests {
             audit: true,
             ..Store::default()
         };
-        store.checkpoints.push(Checkpoint {
-            id: "A".to_string(),
-            rationale: "old goal".to_string(),
-        });
+        store.milestones.push(MilestoneSpec::new("A", "old goal"));
         store
     }
 
@@ -1377,7 +1324,7 @@ mod tests {
                 case.new
             );
         }
-        store.checkpoints.clear();
+        store.milestones.clear();
         let (goal, new) = (json!("old goal"), json!("x"));
         assert!(milestone_edit(&mut store, &edit("goal", Some(&goal), &new)).is_err());
     }

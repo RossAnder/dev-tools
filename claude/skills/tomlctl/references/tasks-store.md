@@ -18,25 +18,17 @@ byte of it is written by a `tasks` or `plan` verb. The flag surface of the verbs
 
 ## Store shape
 
-`.claude/flows/<slug>/tasks.toml` carries the top-level keys below, a `[policy]` table, a
-`[[checkpoints]]` array, optional `[[file_notes]]`, `[[backlog_links]]`, `[[finding_links]]`,
-`[[specs]]`, `[[milestones]]` and `[[changes]]` arrays, and an `[[items]]` array. Keys are written
-in that order and the order is stable across writes, so a write moves only the bytes it changes.
+`.claude/flows/<slug>/tasks.toml` carries the top-level keys below, optional `[[file_notes]]`,
+`[[backlog_links]]`, `[[finding_links]]`, `[[specs]]`, `[[milestones]]` and `[[changes]]` arrays,
+and an `[[items]]` array. Keys are written in that order and the order is stable across writes, so
+a write moves only the bytes it changes.
 
 | Key | Set by |
 |---|---|
-| `schema_version` | seeded to `1` by the auto-create write path; every write re-stamps it `7` while a milestone holds a non-empty `base_overlays` or `base_cleanup`, else `6` while a milestone holds a non-empty `gate_reruns`, `gate_locks`, `base_links` or `base_copies`, else `5` while a milestone holds `baseline_gates`, `baseline_proofs` or `ui`, else `4` while a milestone holds a non-empty `external_gates` or an accept entry holds `effect`, else `3` while a milestone holds `ui_states` or `ui_controls` or an accept entry holds `run_by = "look"` or `states`, else `2` while the store holds `audit`, `id_high_water`, `finding_links`, `specs`, `milestones` or `changes`, else `1`. A binary that knows only `1` refuses a `2` store, one that knows only `2` refuses a `3` store, and one that knows only `3` refuses a `4` store; each binary refuses a stamp above the newest it knows. |
-| `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. Written before `[policy]`. |
-| `id_high_water` | `tasks remove`: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
+| `schema_version` | always `8`, the one version this binary reads and writes; a write to a missing store creates it at `8`. A store at a newer version is refused as needing a newer tomlctl, and one at any other version, or with none, is refused as a shape this tomlctl no longer reads, naming `cargo xtask migrate`. |
 | `last_updated` | a bare TOML date, restamped on every mutation |
-
-`[policy]`: `checkpoints` (`single` \| `milestones` \| `per-batch`), `max_parallel` (1–8) and
-`commit_granularity` (`per-task` \| `per-checkpoint` \| `single-commit`). The three fields are
-stored as strings so `tasks check`, not the reader, decides what is out of vocabulary. An absent
-or partial table falls back to `milestones` / `6` / `per-task`.
-
-`[[checkpoints]]`: `id` and `rationale`, one per milestone, in milestone order. Group
-*membership* is not here — it is the `checkpoint` field on each row.
+| `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. |
+| `id_high_water` | `tasks remove`: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
 
 `[[file_notes]]`: `ref`, `file` and `note` — the annotation a row carries against one of its
 `files` (`(new)` and the like), so `files` itself stays a list of bare paths for the file-claim
@@ -62,13 +54,13 @@ proposes a fix for. Both lists are always written, an empty one as `[]`:
 ```toml
 [[finding_links]]
 ref = "fix-the-retry-bound"
-store = ".claude/review-v2/auth.toml"
+store = ".claude/review/auth.toml"
 fixes = ["F3", "F7"]
 settles = []
 ```
 
 It is the one link from a task to its findings. `tasks add-many` writes it from a row's
-`review_store`, `fixes` and `settles` keys, and it raises `schema_version` to `2`. `tasks remove` drops the row's entry, `tasks update --ref` re-keys
+`review_store`, `fixes` and `settles` keys. `tasks remove` drops the row's entry, `tasks update --ref` re-keys
 it, and `tasks add` and `tasks update --ref` drop any entry already keyed on the `ref` they claim.
 An entry with no `ref`, or with neither `fixes` nor `settles`, is not stored: it is dropped on read
 and on write, and the table is omitted while empty.
@@ -86,7 +78,7 @@ other. A re-issued entry, accept or premise, matching in its other fields keeps 
 already keyed on the `ref` they claim, which is never a `ref` holding a `[[changes]]` trail.
 
 <a id="accept-owner"></a>**Accept owner.** `run_by` says who runs an `accept` check: `worker`, `gate`,
-`covered` or `look`. `covered_by` is the exact command of one gate of the row's checkpoint milestone, set
+`covered` or `look`. `covered_by` is the exact command of one gate of the row's milestone, set
 only with `run_by = "covered"`. Each key is written only when set, so an entry with neither keeps its
 bytes. The effective owner is `run_by`, else `worker` for `writes_build = false` and `gate`
 otherwise; `writes_build` keeps its one meaning, whether running the check builds, tests or writes.
@@ -98,19 +90,18 @@ otherwise; `writes_build` keeps its one meaning, whether running the check build
 | `covered` | Nobody separately: the gate `covered_by` names runs it. `gate-list` proves it as for `gate` when the runner module reads it, and `plan task-check` then runs it as kind `test`; otherwise `gate-list` skips it, trusted unproved, and neither runs it. |
 | `look` | The visual inspector, never a command: the entry carries `states`, the milestone's capture states it is judged on, its `behaviour` is the criterion and its `check` stays empty. Probes skip it, and it never counts as discriminating beside a guard. |
 
-`states` is allowed only with `run_by = "look"`, which needs a non-empty `states` and an empty `check`; a store holding either raises `schema_version` to `3`.
+`states` is allowed only with `run_by = "look"`, which needs a non-empty `states` and an empty `check`.
 
 `effect = "external"` marks a check whose command has an effect outside the working tree, such as a
 deploy or an install. It is allowed only on an entry whose effective owner is `gate`, so no probe
-ever runs it; `external` is the one value, the key is written only when set, and a store holding
-one raises `schema_version` to `4`.
+ever runs it; `external` is the one value, and the key is written only when set.
 
 <a id="accept-expected"></a>`expected_s` is the whole number of seconds the check is expected to
 run, written only when set; a negative or non-integer value is refused on read. [`plan
 task-check`](plan-task-check.md#the-list) does not run a check whose `expected_s` exceeds its
 `--budget-s` and records it `deferred_to_gate`, so the gate's pending tier runs it first. [`plan emit
 gate-list`](plan-engine.md#plan-emit-gate-list) carries it as the entry's `expected_s`, and `--run-dir`
-writes that entry's `timeout_s` as at least twice it. It changes no `schema_version`.
+writes that entry's `timeout_s` as at least twice it.
 
 `tasks add`, `add-many` and `update` refuse an unknown `run_by`,
 `covered` without `covered_by`, `covered_by` without `covered`, an unknown `effect` and `effect` on
@@ -118,18 +109,18 @@ an entry the gate does not run; `plan check` reports the same as
 `plan/accept-owner-invalid`, and a `covered_by` matching no gate of the milestone as
 `plan/accept-cover-unknown`. `plan view` prints the owner as a `Run by:` line under each check.
 
-`[[milestones]]`: `id` (a `[[checkpoints]]` id), `gates`, `gate_probes`, `elaboration` (`upfront`
+`[[milestones]]`: one row per milestone, in milestone order: `id`, `rationale` (the milestone's
+goal), `gates`, `gate_probes`, `elaboration` (`upfront`
 when absent, `deferred`, or `elaborated` once a deferred milestone's tasks exist) and
 `defer_reason`, and `after`, the earlier milestone ids this one runs after, set by
-`plan milestone add|update --after` and omitted while empty. `ui_states` lists the capture states the milestone's visual pass judges and `ui_controls` the planted-defect states the inspector must fail; each is omitted while empty. `external_gates` lists the gates, each the exact command of one of `gates`, whose effect reaches outside the working tree; it is omitted while empty, and a non-empty list raises `schema_version` to `4`. `gate_probes` is a list of `{gate, probe, verdict, at}` tables written as
+`plan milestone add|update --after` and omitted while empty. `ui_states` lists the capture states the milestone's visual pass judges and `ui_controls` the planted-defect states the inspector must fail; each is omitted while empty. `external_gates` lists the gates, each the exact command of one of `gates`, whose effect reaches outside the working tree; it is omitted while empty. `gate_probes` is a list of `{gate, probe, verdict, at}` tables written as
 `[[milestones.gate_probes]]` and omitted while empty: `gate` is one of the milestone's `gates`,
 `probe` a cheap command that fails where that gate cannot pass here, and `verdict` (`holds`, `fails`
 or `broken`) and `at` (the capture's head) are written only by `plan probes --record --gates`
 ([plan-probes.md](plan-probes.md#gate-probes)).
 
 Four gate metadata fields sit beside `gate_probes`, each set by `plan milestone add|update`
-([plan.md](plan.md#plan-milestone-add)) and omitted while empty; any of them non-empty raises
-`schema_version` to `6`. `gate_reruns` is a list of `{gate, rerun}` tables written as
+([plan.md](plan.md#plan-milestone-add)) and omitted while empty. `gate_reruns` is a list of `{gate, rerun}` tables written as
 `[[milestones.gate_reruns]]`, at most one per gate: `rerun` reruns only the named failed tests of
 `gate`, with `{ids}`, `{ids_regex}` or `{ids_each:<flag>}` standing for the failed ids. `gate_locks`
 is a list of `{gate, lock}` tables written as `[[milestones.gate_locks]]`: `lock` is a repo-relative
@@ -138,8 +129,7 @@ directories the base tree links from the main tree instead of installing, such a
 and `base_copies` the repo-relative untracked or ignored files it copies in, such as `.env`. In all
 four, `gate` is one of the milestone's `gates` and a path is repo-relative.
 
-Two base keys follow them, set the same way and omitted while empty; either one raises
-`schema_version` to `7`. `base_overlays` lists the repo-relative directories whose git-ignored files
+Two base keys follow them, set the same way and omitted while empty. `base_overlays` lists the repo-relative directories whose git-ignored files
 the base tree takes from the main tree, for a folder that also holds tracked files, which a
 `base_links` entry cannot name. `base_cleanup` is one command, a string, run after a base rerun to
 clean up what it left behind.
@@ -148,7 +138,7 @@ clean up what it left behind.
 `old`, `new`, `actor` and `reason`. `field` is a row field, `*` for an added or removed row,
 `spec.<field>` for a spec field, or `file_notes`, `closes` or `refs`. `old` and `new` hold a plain
 scalar as it stands and a structured value as compact JSON, so a reader can parse them. The trail
-outlives the row it records, so a removal stays as a tombstone, with a `checkpoint` row naming the
+outlives the row it records, so a removal stays as a tombstone, with a `milestone` row naming the
 milestone the row left, and its `ref` (a `milestone:` key
 excepted) stays retired: `tasks add` suffixes past it and `tasks update --ref` refuses it. A rename
 moves the row's trail to the new `ref`, freeing the old key.
@@ -156,8 +146,9 @@ moves the row's trail to the new `ref`, freeing the old key.
 `[[finding_links]]`, `[[specs]]`, `[[milestones]]` and `[[changes]]` follow `[[backlog_links]]`, in
 that order, and are omitted while empty.
 
-`[[items]]`: `id`, `ref`, `title`, `effort`, `status`, `checkpoint`, `files`, `needs`,
-`coupling`, `deps_note`, `action`, `detail`, `acceptance`, `agent`, `commit`. Per-path
+`[[items]]`: `id`, `ref`, `title`, `effort`, `status`, `milestone`, `files`, `needs`,
+`coupling`, `action`, `detail`, `agent`, `commit`. A row's `milestone` is the id of the
+`[[milestones]]` row holding it, empty for a row no milestone holds. Per-path
 annotations are not on the row — they are `[[file_notes]]` entries keyed by `ref`, as backlog
 links are `[[backlog_links]]` entries.
 
@@ -182,15 +173,15 @@ than keyed to an empty string.
 
 ## Derived graph products
 
-Only `needs`, `coupling` and each row's `checkpoint` are stored. Everything else is recomputed
+Only `needs`, `coupling` and each row's `milestone` are stored. Everything else is recomputed
 on every read: the ready frontier and its file-claim holds, Kahn layers, `closure_up` /
 `closure_down`, `overlap` pairs, and each group's maximal elements and `valid_cut`. A
-checkpoint group is committable exactly when the union of it with every earlier group is a
+milestone group is committable exactly when the union of it with every earlier group is a
 **lower set** under the dependency order; its **antichain of maximal elements** is enough to
 name it, because the closure of those elements is the group.
 
 Determinism is total: ascending id tie-breaks everywhere, layers sorted ascending, groups in
-`[[checkpoints]]` order, edges grouped by kind in declaration order.
+`[[milestones]]` order, edges grouped by kind in declaration order.
 
 ## The 512-node cap
 
@@ -198,8 +189,8 @@ The engine's reachability bitsets are fixed-width, so a store past **512 rows** 
 construction with `graph exceeds 512 tasks`. `ready`, `closure`, `snapshot`,
 `edges --kind overlap` and `add`'s cycle check all surface that as a refusal.
 
-`tasks check` answers differently: it reports its non-graph classes (`policy/*`,
-`dag/duplicate-number`, `dag/dangling-ref`, `checkpoint/orphan-task`, `plan/orphan-row`) and
+`tasks check` answers differently: it reports its non-graph classes
+(`dag/duplicate-number`, `dag/dangling-ref`, `milestone/orphan-task`) and
 raises `dag/unbuildable` in place of the graph-derived ones, so a store above the cap exits `1`
 instead of reading as a clean bill. A duplicate id or a dangling edge already accounts for a
 refusal, and those findings then stand on their own.
@@ -227,7 +218,7 @@ The envelope's keys, in emission order:
 | `revision` | the input fingerprint, below |
 | `slug` | the flow slug |
 | `running_milestone` | the `<id>` of the oldest open run in `plan.toml` whose `step` is `implement:<id>`, `""` with no such run or no `plan.toml` |
-| `tasks` | one object per row in store order: `id`, `ref`, `title`, `effort`, `status`, `checkpoint`, `files`, `needs`, `coupling`, `deps_note`, `action`, `detail`, `acceptance`, `agent`, `commit`, then the keys below |
+| `tasks` | one object per row in store order: `id`, `ref`, `title`, `effort`, `status`, `milestone`, `files`, `needs`, `coupling`, `action`, `detail`, `agent`, `commit`, then the keys below |
 | task `spec` | the row's spec, absent when the store holds none for its `ref`: `outcome`, `constraints`, `means`, `executor`, `design`, `precedent`, `accept`, `premises`; each accept and premise entry carries `probeable`, `false` when the probe emitter would skip it, and `probe` once recorded, and an accept entry `expected_s` when it declares one |
 | task `file_notes` | object of path to note for the row's `ref`, `{}` when none |
 | task `closes`, `refs` | the backlog ids of the row's backlog link, `[]` when none |
@@ -235,9 +226,9 @@ The envelope's keys, in emission order:
 | `layers` | the Kahn layers of the graph in dependency order, each ascending; every row lands in exactly one |
 | `frontier` | the `tasks ready` shape, with every `in-progress` row passed as in flight |
 | `edges` | the `tasks edges` list, every kind |
-| `checkpoints` | per group: `id`, `rationale`, `members`, `maximal`, `valid_cut` |
+| `milestone_groups` | per `[[milestones]]` row: `id`, `rationale`, `members`, `maximal`, `valid_cut` |
 | `agents` | every `[[agents]]` row of `agents.toml` verbatim, unknown keys included |
-| `milestones` | one object per `[[milestones]]` row, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
+| `milestones` | one object per `[[milestones]]` row recording more than its id and rationale, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
 | `changes` | the `[[changes]]` trail in stored order: `at`, `ref`, `field`, `old`, `new`, `actor`, `reason` |
 | `plan` | the `plan.toml` store as JSON in its own shape, `null` when the flow has no `plan.toml` |
 

@@ -67,7 +67,7 @@ pub(crate) struct ReviewReportArgs {
     pub(crate) out: PathBuf,
     #[arg(
         long = "allow-outside",
-        help = "Write --out outside .claude/ and .review-v2-runs/"
+        help = "Write --out outside .claude/ and .review-runs/"
     )]
     pub(crate) allow_outside: bool,
     #[command(flatten)]

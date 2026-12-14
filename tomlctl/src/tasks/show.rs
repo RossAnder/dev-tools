@@ -14,9 +14,7 @@ use clap::ValueEnum;
 use serde_json::{Map as JsonMap, Value as JsonValue, json};
 
 use super::graph::{Graph, nodes_of};
-use super::schema::{
-    Accept, FileKind, ImportOverride, Means, Premise, Probe, Store, TaskRow, TaskSpec,
-};
+use super::schema::{Accept, FileKind, Means, Premise, Probe, Store, TaskRow, TaskSpec};
 use super::store;
 use crate::cli::{ReadIntegrityArgs, ShowPart, TasksTarget};
 use crate::errors::{ErrorKind, tagged_err};
@@ -49,15 +47,14 @@ pub(crate) fn dispatch(
 }
 
 /// The part that prints the top-level field `field`. `id` is on every shape
-/// and the trailing `import_override` / `backlog` keys on every part, so
-/// neither has one.
+/// and the trailing `backlog` key on every part, so neither has one.
 fn part_of(field: &str) -> Option<ShowPart> {
     Some(match field {
-        "ref" | "title" | "effort" | "status" | "checkpoint" | "files" | "needs" | "coupling" => {
+        "ref" | "title" | "effort" | "status" | "milestone" | "files" | "needs" | "coupling" => {
             ShowPart::Summary
         }
         "spec" => ShowPart::Spec,
-        "action" | "detail" | "acceptance" => ShowPart::Body,
+        "action" | "detail" => ShowPart::Body,
         "file_notes" | "new_files" | "deleted_files" => ShowPart::Files,
         "deps" => ShowPart::Deps,
         "dependents" => ShowPart::Dependents,
@@ -180,7 +177,6 @@ pub(crate) fn show(store: &Store, id: u32, parts: &[ShowPart]) -> Result<JsonVal
     if parts.contains(&ShowPart::Body) {
         out.insert("action".to_string(), json!(row.action));
         out.insert("detail".to_string(), json!(row.detail));
-        out.insert("acceptance".to_string(), json!(row.acceptance));
     }
     if parts.contains(&ShowPart::Deps) {
         out.insert("deps".to_string(), JsonValue::Array(deps(store, row)?));
@@ -201,12 +197,6 @@ pub(crate) fn show(store: &Store, id: u32, parts: &[ShowPart]) -> Result<JsonVal
             .collect();
         out.insert("absent".to_string(), json!(absent));
     }
-    if let Some(entry) = store
-        .find_override(&row.r#ref)
-        .filter(|stamped| !stamped.is_empty())
-    {
-        out.insert("import_override".to_string(), stamp(entry));
-    }
     if let Some(link) = store.links_for(&row.r#ref) {
         out.insert(
             "backlog".to_string(),
@@ -214,21 +204,6 @@ pub(crate) fn show(store: &Store, id: u32, parts: &[ShowPart]) -> Result<JsonVal
         );
     }
     Ok(JsonValue::Object(out))
-}
-
-/// The plan values a hand patch replaced, one key per stamped field — so the
-/// row's own `files`/`needs` above are the patch and these are what the import
-/// compares the plan against. Unstamped rows carry no key at all, and the
-/// summaries nested under `deps`/`dependents` never carry one.
-fn stamp(entry: &ImportOverride) -> JsonValue {
-    let mut map = JsonMap::new();
-    if let Some(files) = &entry.files {
-        map.insert("files".to_string(), json!(files));
-    }
-    if let Some(needs) = &entry.needs {
-        map.insert("needs".to_string(), json!(needs));
-    }
-    JsonValue::Object(map)
 }
 
 fn spec_json(spec: &TaskSpec) -> JsonValue {
@@ -345,7 +320,7 @@ fn summary(row: &TaskRow) -> JsonMap<String, JsonValue> {
     map.insert("title".to_string(), json!(row.title));
     map.insert("effort".to_string(), json!(row.effort.as_str()));
     map.insert("status".to_string(), json!(row.status.as_str()));
-    map.insert("checkpoint".to_string(), json!(row.checkpoint));
+    map.insert("milestone".to_string(), json!(row.milestone));
     map.insert("files".to_string(), json!(row.files));
     map.insert("needs".to_string(), json!(row.needs));
     map.insert("coupling".to_string(), json!(row.coupling));
@@ -389,7 +364,7 @@ fn dependents(store: &Store, id: u32) -> Result<Vec<JsonValue>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tasks::schema::{BacklogLink, DEFAULT_HEADING_DEPTH, Effort, FileNote, Status};
+    use crate::tasks::schema::{BacklogLink, Effort, FileNote, Status};
 
     fn row(id: u32, title: &str, needs: &[u32], coupling: &[u32]) -> TaskRow {
         TaskRow {
@@ -398,17 +373,12 @@ mod tests {
             title: title.to_string(),
             effort: Effort::M,
             status: Status::Pending,
-            checkpoint: "A".to_string(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: DEFAULT_HEADING_DEPTH,
+            milestone: "A".to_string(),
             files: vec![format!("tomlctl/src/tasks/t{id}.rs")],
             needs: needs.to_vec(),
             coupling: coupling.to_vec(),
-            deps_note: String::new(),
             action: format!("Do task {id}."),
             detail: format!("Detail for {id}."),
-            acceptance: format!("Task {id} holds."),
             agent: String::new(),
             commit: String::new(),
         }
@@ -485,7 +455,7 @@ mod tests {
                 "title",
                 "effort",
                 "status",
-                "checkpoint",
+                "milestone",
                 "files",
                 "needs",
                 "coupling"
@@ -493,76 +463,6 @@ mod tests {
             "{out}"
         );
         assert!(out.get("action").is_none(), "{out}");
-    }
-
-    /// The stamp is the row's, not the projection's: it rides every `--with`
-    /// selection, and only the fields actually stamped appear under it.
-    #[test]
-    fn a_stamped_row_carries_the_plan_values_the_patch_replaced() {
-        let mut store = fixture();
-        store.import_overrides = vec![ImportOverride {
-            r#ref: "task-12".to_string(),
-            files: Some(vec!["tomlctl/src/tasks/old.rs".to_string()]),
-            needs: None,
-        }];
-
-        let out = show(&store, 12, &[]).expect("task 12 shows");
-        assert_eq!(
-            out["import_override"],
-            json!({"files": ["tomlctl/src/tasks/old.rs"]}),
-            "{out}"
-        );
-        assert_eq!(
-            out["files"],
-            json!(["tomlctl/src/tasks/t12.rs"]),
-            "the row keeps the patch, the stamp keeps the base: {out}"
-        );
-
-        let projected = show(&store, 12, &[ShowPart::Body]).expect("task 12 shows");
-        assert_eq!(
-            projected["import_override"], out["import_override"],
-            "{projected}"
-        );
-    }
-
-    #[test]
-    fn an_unstamped_row_carries_no_override_key() {
-        let mut store = fixture();
-        store.import_overrides = vec![ImportOverride {
-            r#ref: "task-13".to_string(),
-            files: None,
-            needs: Some(vec![10]),
-        }];
-
-        let out = show(&store, 12, &[]).expect("task 12 shows");
-        assert!(out.get("import_override").is_none(), "{out}");
-
-        let stamped = show(&store, 13, &[]).expect("task 13 shows");
-        assert_eq!(
-            stamped["import_override"],
-            json!({"needs": [10]}),
-            "{stamped}"
-        );
-        assert!(
-            stamped["import_override"].get("files").is_none(),
-            "an unstamped field is absent from the stamp: {stamped}"
-        );
-    }
-
-    /// A nested summary is a different row's, and the stamp belongs to the row
-    /// that was asked for.
-    #[test]
-    fn a_nested_dep_summary_carries_no_stamp() {
-        let mut store = fixture();
-        store.import_overrides = vec![ImportOverride {
-            r#ref: "task-10".to_string(),
-            files: Some(Vec::new()),
-            needs: None,
-        }];
-
-        let out = show(&store, 12, &[ShowPart::Deps]).expect("task 12 shows");
-        assert!(out["deps"][0].get("import_override").is_none(), "{out}");
-        assert!(out.get("import_override").is_none(), "{out}");
     }
 
     #[test]

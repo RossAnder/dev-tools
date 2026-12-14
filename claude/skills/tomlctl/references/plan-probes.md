@@ -1,6 +1,6 @@
 # tomlctl — plan probes reference
 
-`tomlctl plan probes` over a v2 flow's task store: its flags, the scripts it emits, what `--record`
+`tomlctl plan probes` over a flow's task store: its flags, the scripts it emits, what `--record`
 accepts, and the verdicts it stores on `accept` rows and on premises. The other `plan` verbs, the
 shared write bundle it carries and the check classes that read its verdicts are
 [plan.md](plan.md); where a `probe` sits in `tasks.toml` is [tasks-store.md](tasks-store.md).
@@ -38,7 +38,7 @@ tomlctl plan probes --slug <slug> --record <capture> --gates --milestone <id>
 | `--record` | path | Store the verdicts from the script's captured stdout. | — |
 | `--premises` | — | Work on the premises instead of the `accept` rows, with either `--emit` or `--record`. | off |
 | `--gates` | — | Work on each milestone's stored gate probes instead of task rows. Refused with `--premises` or `--task`. | off |
-| `--milestone` | id | Restrict either mode to this checkpoint's pending rows. An id in neither `[[checkpoints]]` nor `[[milestones]]` is refused with `kind=validation`. | all |
+| `--milestone` | id | Restrict either mode to this milestone's pending rows. An id no `[[milestones]]` row carries is refused with `kind=validation`. | all |
 | `--task` | ids, comma-separated | Restrict either mode to these tasks' pending rows. An id no row carries is refused with `kind=validation`. With `--milestone`, a row must satisfy both. | all |
 
 Record with the same `--premises`, `--gates`, `--milestone` and `--task` the script was emitted with: the scope

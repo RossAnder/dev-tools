@@ -21,7 +21,7 @@ pub(crate) fn env_lock() -> std::sync::MutexGuard<'static, ()> {
         .unwrap_or_else(|p| p.into_inner())
 }
 
-/// A throwaway repo root carrying `.claude/`, exported as `TOMLCTL_ROOT` for
+/// A throwaway repo root carrying a stamped `.claude/`, exported as `TOMLCTL_ROOT` for
 /// as long as the guard lives. Holds the env lock for the same span, so two
 /// sandboxed tests never overlap.
 ///
@@ -46,6 +46,12 @@ impl RootGuard {
         // Windows.
         let root = tmp.path().canonicalize().unwrap();
         std::fs::create_dir_all(root.join(".claude")).unwrap();
+        // Stamped up front, so a test that seeds a store by hand reads it.
+        std::fs::write(
+            root.join(crate::layout::LAYOUT_STAMP),
+            crate::layout::LAYOUT_STAMP_CONTENT,
+        )
+        .unwrap();
         // SAFETY: set_var is unsafe in edition 2024; acceptable while the
         // env lock above is held.
         unsafe {

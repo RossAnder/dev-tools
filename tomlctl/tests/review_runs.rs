@@ -101,7 +101,7 @@ fn repo() -> Option<Repo> {
     git(&root, &["commit", "-q", "-m", "second"]);
 
     let catalogue = tempfile::tempdir().unwrap();
-    let builtin = catalogue.path().join("review-v2-lenses");
+    let builtin = catalogue.path().join(tomlctl::layout::LENS_SKILL_DIR);
     fs::create_dir_all(builtin.join("lenses")).unwrap();
     fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
     fs::write(builtin.join("lenses/correctness.md"), CORRECTNESS).unwrap();
@@ -132,7 +132,7 @@ impl Repo {
             "--scope",
             SCOPE,
             "--command",
-            "review-v2",
+            "review",
             "--family",
             "code",
             "--depth",
@@ -190,15 +190,15 @@ impl Repo {
     }
 
     fn store(&self) -> PathBuf {
-        self.root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"))
+        common::scope_review_store_path(&self.root, SCOPE)
+    }
+
+    fn runs_root(&self) -> PathBuf {
+        self.root.join(tomlctl::layout::REVIEW_RUNS_DIR)
     }
 
     fn runs_dir(&self) -> PathBuf {
-        self.root
-            .join(".review-v2-runs")
-            .join(format!("scope-{SCOPE}"))
+        common::review_runs_dir(&self.root, &format!("scope-{SCOPE}"))
     }
 
     fn read_store(&self) -> toml::Value {
@@ -217,9 +217,9 @@ fn run_start_mints_sequential_ids_and_creates_run_dir() {
     let two = repo.start(&repo.first, &[]);
     assert_eq!(one["run"], "U1");
     assert_eq!(two["run"], "U2");
-    assert_eq!(one["dir"], ".review-v2-runs/scope-t/U1");
+    assert_eq!(one["dir"], ".review-runs/scope-t/U1");
     assert!(
-        !repo.root.join(".claude/review-v2-runs").exists(),
+        !repo.root.join(".claude/review-runs").exists(),
         "nothing lands under .claude/"
     );
     for run in ["U1", "U2"] {
@@ -236,7 +236,7 @@ fn run_start_mints_sequential_ids_and_creates_run_dir() {
         started.ends_with('Z') && started.len() == 20,
         "started is a UTC second stamp: {started}"
     );
-    assert_eq!(runs[0]["command"].as_str(), Some("review-v2"));
+    assert_eq!(runs[0]["command"].as_str(), Some("review"));
     assert_eq!(runs[0]["depth"].as_str(), Some("quick"));
 }
 
@@ -278,7 +278,7 @@ fn run_start_records_catalogue_and_changed_lines() {
     let catalogue = &run["catalogue"];
     let builtin = catalogue["builtin"].as_str().unwrap();
     assert!(
-        Path::new(builtin).is_absolute() && builtin.ends_with("review-v2-lenses"),
+        Path::new(builtin).is_absolute() && builtin.ends_with(tomlctl::layout::LENS_SKILL_DIR),
         "builtin is recorded absolute: {builtin}"
     );
     assert_eq!(catalogue["project"].as_str(), Some(".claude/review-lenses"));
@@ -304,7 +304,7 @@ fn run_start_records_catalogue_and_changed_lines() {
 #[test]
 fn run_start_ignores_the_runs_root() {
     let Some(repo) = repo() else { return };
-    let ignore = repo.root.join(".review-v2-runs/.gitignore");
+    let ignore = repo.runs_root().join(".gitignore");
     repo.start(&repo.first, &[]);
     assert_eq!(fs::read_to_string(&ignore).unwrap(), "*\n");
 
@@ -446,7 +446,10 @@ fn run_catalogue_refuses_drift_since_start() {
 fn run_start_leaves_a_default_builtin_root_unrecorded() {
     let Some(repo) = repo() else { return };
     let claude = tempfile::tempdir().unwrap();
-    let builtin = claude.path().join("skills/review-v2-lenses");
+    let builtin = claude
+        .path()
+        .join("skills")
+        .join(tomlctl::layout::LENS_SKILL_DIR);
     fs::create_dir_all(builtin.join("lenses")).unwrap();
     fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
     fs::write(builtin.join("lenses/correctness.md"), CORRECTNESS).unwrap();
@@ -463,7 +466,7 @@ fn run_start_leaves_a_default_builtin_root_unrecorded() {
             "--scope",
             SCOPE,
             "--command",
-            "review-v2",
+            "review",
             "--family",
             "code",
             "--depth",
@@ -506,9 +509,9 @@ fn run_start_halts_on_invalid_project_catalogue() {
 fn run_start_refuses_a_runs_root_linked_outside_the_repo() {
     let Some(repo) = repo() else { return };
     let outside = tempfile::tempdir().unwrap();
-    std::os::unix::fs::symlink(outside.path(), repo.root.join(".review-v2-runs")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), repo.runs_root()).unwrap();
     let stderr = repo.start_fails(&repo.first, &[]);
-    assert!(stderr.contains(".review-v2-runs/"), "{stderr}");
+    assert!(stderr.contains(".review-runs/"), "{stderr}");
     assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
     assert!(!repo.store().exists(), "no run is minted");
 }
@@ -519,7 +522,7 @@ fn run_start_refuses_a_dangling_runs_root_link() {
     let Some(repo) = repo() else { return };
     let outside = tempfile::tempdir().unwrap();
     let absent = outside.path().join("absent");
-    std::os::unix::fs::symlink(&absent, repo.root.join(".review-v2-runs")).unwrap();
+    std::os::unix::fs::symlink(&absent, repo.runs_root()).unwrap();
     repo.start_fails(&repo.first, &[]);
     assert!(!absent.exists());
     assert!(!repo.store().exists(), "no run is minted");
@@ -542,8 +545,8 @@ fn run_start_never_writes_through_a_dangling_ignore_link() {
     let Some(repo) = repo() else { return };
     let outside = tempfile::tempdir().unwrap();
     let absent = outside.path().join("absent");
-    fs::create_dir_all(repo.root.join(".review-v2-runs")).unwrap();
-    std::os::unix::fs::symlink(&absent, repo.root.join(".review-v2-runs/.gitignore")).unwrap();
+    fs::create_dir_all(repo.runs_root()).unwrap();
+    std::os::unix::fs::symlink(&absent, repo.runs_root().join(".gitignore")).unwrap();
     repo.start(&repo.first, &[]);
     assert!(!absent.exists());
 }
@@ -786,7 +789,7 @@ fn run_list_orders_by_id_and_filters_open_and_finished() {
     let expected: Vec<String> = (1..=10).map(|n| format!("U{n}")).collect();
     assert_eq!(ids(&all), expected, "ordered by id number, not as text");
     let u2 = &all["runs"][1];
-    assert_eq!(u2["command"], "review-v2");
+    assert_eq!(u2["command"], "review");
     assert_eq!(u2["family"], "code");
     assert_eq!(u2["depth"], "quick");
     assert_eq!(u2["base"].as_str(), Some(repo.first.as_str()));
@@ -925,12 +928,10 @@ fn schema_defect_requires_failure_scenario() {
 
 const FLOW: &str = "digested";
 
-const FLOW_TASKS: &str = r#"schema_version = 2
+const FLOW_TASKS: &str = r#"schema_version = 8
 last_updated = 2026-11-05
-plan_path = "docs/flows/digested/brief.md"
-last_import_refs = []
 
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the guard"
 
@@ -940,26 +941,19 @@ ref = "add-guard"
 title = "Add guard"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 action = "guard the retry"
 "#;
 
 impl Repo {
-    /// A v2 flow `plan open` created, with one task row.
+    /// A flow `plan open` created, with one task row.
     fn open_flow(&self) {
         self.tomlctl()
             .args(["plan", "open", "--slug", FLOW])
             .assert()
             .success();
-        fs::write(
-            self.root
-                .join(".claude/flows")
-                .join(FLOW)
-                .join("tasks.toml"),
-            FLOW_TASKS,
-        )
-        .unwrap();
+        fs::write(common::flow_tasks_path(&self.root, FLOW), FLOW_TASKS).unwrap();
     }
 
     fn start_on_flow(&self, family: &str, set: &[&str]) -> assert_cmd::assert::Assert {
@@ -972,7 +966,7 @@ impl Repo {
             "--slug",
             FLOW,
             "--command",
-            "review-plan-v2",
+            "review-plan",
             "--family",
             family,
             "--depth",
@@ -988,18 +982,14 @@ impl Repo {
     }
 
     fn flow_run(&self, index: usize) -> toml::Value {
-        let path = self
-            .root
-            .join(".claude/flows")
-            .join(FLOW)
-            .join("review-v2.toml");
+        let path = common::flow_review_store_path(&self.root, FLOW);
         let store: toml::Value = toml::from_str(&fs::read_to_string(path).unwrap()).unwrap();
         store["runs"][index].clone()
     }
 }
 
 #[test]
-fn a_plan_family_start_on_a_v2_flow_records_its_plan_digest() {
+fn a_plan_family_start_on_a_flow_records_its_plan_digest() {
     let Some(repo) = repo() else { return };
     repo.open_flow();
     repo.start_on_flow("plan", &[]).success();
@@ -1064,16 +1054,9 @@ impl Repo {
     /// Stamps the opened flow's two rows with `second` and `third`.
     fn stamp_flow(&self, second: &str, third: &str) {
         let tasks = format!(
-            "{FLOW_TASKS}commit = \"{second}\"\n\n[[items]]\nid = 2\nref = \"more\"\ntitle = \"More\"\neffort = \"S\"\nstatus = \"done\"\ncheckpoint = \"A\"\nfiles = [\"src/b.rs\"]\naction = \"more\"\ncommit = \"{third}\"\n"
+            "{FLOW_TASKS}commit = \"{second}\"\n\n[[items]]\nid = 2\nref = \"more\"\ntitle = \"More\"\neffort = \"S\"\nstatus = \"done\"\nmilestone = \"A\"\nfiles = [\"src/b.rs\"]\naction = \"more\"\ncommit = \"{third}\"\n"
         );
-        fs::write(
-            self.root
-                .join(".claude/flows")
-                .join(FLOW)
-                .join("tasks.toml"),
-            tasks,
-        )
-        .unwrap();
+        fs::write(common::flow_tasks_path(&self.root, FLOW), tasks).unwrap();
     }
 
     fn flow_bounds_args(&self, family: &str) -> Vec<String> {
@@ -1084,7 +1067,7 @@ impl Repo {
             "--slug",
             FLOW,
             "--command",
-            "review-v2",
+            "review",
             "--family",
             family,
             "--depth",
@@ -1198,7 +1181,7 @@ fn flow_bounds_refuses_a_plan_run_a_supplied_scope_and_a_scope_store() {
             "--scope",
             SCOPE,
             "--command",
-            "review-v2",
+            "review",
             "--family",
             "code",
             "--depth",

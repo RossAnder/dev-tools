@@ -232,11 +232,8 @@ mod tests {
 
     #[test]
     fn placeholders_take_dotted_and_indexed_paths() {
-        let row = json!({ "policy": { "checkpoints": "milestones" }, "files": ["a.rs", "b.rs"] });
-        assert_eq!(
-            render("{policy.checkpoints} {files.1}", row),
-            "milestones b.rs"
-        );
+        let row = json!({ "spec": { "executor": "deep" }, "files": ["a.rs", "b.rs"] });
+        assert_eq!(render("{spec.executor} {files.1}", row), "deep b.rs");
     }
 
     #[test]

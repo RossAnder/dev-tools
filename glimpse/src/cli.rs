@@ -8,7 +8,7 @@ use crate::surface::{Group, Sort, Surface};
 use crate::theme::sets::ThemeSet;
 
 pub(crate) const HELP: &str = "\
-glimpse — live terminal view of a flow's task graph, checkpoints and running agents
+glimpse — live terminal view of a flow's task graph, milestones and running agents
 
 USAGE
     glimpse [OPTIONS]                       open the live view

@@ -6,12 +6,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::common;
-use common::{cli, stage_tasks_flow, stdout_json};
+use common::{TASKS_SCHEMA_VERSION, cli, stage_tasks_flow, stamp_layout, stdout_json};
 
 const SLUG: &str = "plan-next";
 const MILESTONE: &str = "A";
 const GATE: &str = "cargo test";
-const STORE: &str = ".claude/flows/plan-next/review-v2.toml";
 const WORKER: &str = "plan-worker-deep";
 
 struct Flow {
@@ -24,6 +23,7 @@ impl Flow {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path().canonicalize().expect("canonical root");
         fs::create_dir_all(root.join(".claude")).expect(".claude");
+        stamp_layout(&root);
         Self { _dir: dir, root }
     }
 
@@ -47,11 +47,11 @@ impl Flow {
     }
 
     fn review(&self, findings: Vec<Value>, reproductions: Vec<Value>) {
-        let mut doc = json!({ "schema_version": 2, "findings": findings });
+        let mut doc = json!({ "schema_version": 3, "findings": findings });
         if !reproductions.is_empty() {
             doc["reproductions"] = json!(reproductions);
         }
-        write(&self.root, STORE, &toml::to_string(&doc).unwrap());
+        write(&self.root, &store(), &toml::to_string(&doc).unwrap());
     }
 
     fn next(&self) -> Value {
@@ -63,6 +63,14 @@ impl Flow {
                 .success(),
         )
     }
+}
+
+/// The flow's review store, relative to the repository root.
+fn store() -> String {
+    format!(
+        ".claude/flows/{SLUG}/{}",
+        tomlctl::layout::REVIEW_STORE_FILE
+    )
 }
 
 fn write(root: &Path, rel: &str, text: &str) {
@@ -78,7 +86,7 @@ fn row(id: u32, status: &str) -> Value {
         "title": format!("Row {id}"),
         "effort": "S",
         "status": status,
-        "checkpoint": MILESTONE,
+        "milestone": MILESTONE,
         "files": [format!("src/r{id}.rs")],
     });
     if status != "pending" {
@@ -104,9 +112,8 @@ fn tasks(items: Vec<Value>, extra: Value) -> Value {
         .map(|row| spec(u32::try_from(row["id"].as_u64().unwrap()).unwrap()))
         .collect();
     let mut doc = json!({
-        "schema_version": 2,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "the one" }],
-        "milestones": [{ "id": MILESTONE, "gates": [GATE] }],
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": MILESTONE, "rationale": "the one", "gates": [GATE] }],
         "items": items,
         "specs": specs,
     });
@@ -146,7 +153,7 @@ fn gate_run(round: u32, seq: u32, scope: &str, outcome: &str, at: &str) -> Value
 }
 
 fn link(row: u32, fixes: &[&str]) -> Value {
-    json!({ "ref": format!("row-{row}"), "store": STORE, "fixes": fixes, "settles": [] })
+    json!({ "ref": format!("row-{row}"), "store": store(), "fixes": fixes, "settles": [] })
 }
 
 fn finding(id: &str, status: &str, extra: Value) -> Value {
@@ -248,15 +255,11 @@ fn an_in_progress_row_with_no_open_run_gives_launch() {
 fn settle_lists_unstamped_and_request_entries_but_not_a_milestone_scoped_run() {
     let flow = Flow::new();
     let mut other = row(2, "done");
-    other["checkpoint"] = json!("B");
+    other["milestone"] = json!("B");
     let mut doc = tasks(vec![row(1, "done"), other], json!({}));
-    doc["checkpoints"] = json!([
-        { "id": MILESTONE, "rationale": "the one" },
-        { "id": "B", "rationale": "the other" },
-    ]);
     doc["milestones"] = json!([
-        { "id": MILESTONE, "gates": [GATE] },
-        { "id": "B", "gates": [GATE] },
+        { "id": MILESTONE, "rationale": "the one", "gates": [GATE] },
+        { "id": "B", "rationale": "the other", "gates": [GATE] },
     ]);
     flow.tasks(&doc);
     flow.plan(&approved(json!({

@@ -78,14 +78,14 @@ tasks = [2]
 
 [[run]]
 step = "investigate"
-workflow = "plan-v2-investigate"
+workflow = "plan-investigate"
 run_id = "wf_1"
 started = 2026-11-05T12:00:00Z
 finished = 2026-11-05T12:30:00Z
 
 [[run]]
 step = "prove"
-workflow = "plan-v2-prove"
+workflow = "plan-prove"
 session = "sess_prove"
 started = 2026-11-05T13:00:00Z
 finished = ""
@@ -115,18 +115,8 @@ source_task = 2
 done = true
 "#;
 
-const TASKS: &str = r#"schema_version = 2
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-11-05
-plan_path = "docs/flows/plan-view/brief.md"
-last_import_refs = []
-
-[[checkpoints]]
-id = "A"
-rationale = "the store lands"
-
-[[checkpoints]]
-id = "B"
-rationale = "the verbs land"
 
 [[file_notes]]
 ref = "add-guard"
@@ -156,12 +146,14 @@ executor = "deep"
 
 [[milestones]]
 id = "A"
+rationale = "the store lands"
 gates = ["cargo test gate-marker"]
 elaboration = "upfront"
 defer_reason = ""
 
 [[milestones]]
 id = "B"
+rationale = "the verbs land"
 gates = []
 elaboration = "deferred"
 defer_reason = "Depends on the store."
@@ -172,7 +164,7 @@ ref = "add-guard"
 title = "Add guard"
 effort = "S"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs", "src/new.rs", "src/gone.rs", "src/tree/leaf.rs"]
 needs = []
 coupling = []
@@ -184,7 +176,7 @@ ref = "other-work"
 title = "Other work"
 effort = "M"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["src/b.rs"]
 needs = [1]
 coupling = []
@@ -206,6 +198,7 @@ impl Flow {
             .canonicalize()
             .expect("canonical root")
             .join("repo");
+        common::stamp_layout(&root);
         let store = stage_tasks_flow(&root, SLUG, "docs/flows/plan-view/brief.md", tasks);
         let flow = store.parent().expect("flow dir").to_path_buf();
         fs::write(flow.join("plan.toml"), plan).expect("plan.toml");
@@ -435,13 +428,13 @@ fn a_task_with_no_spec_says_so_to_the_worker() {
     assert!(worker.contains("_No spec._"), "{worker}");
 }
 
-const REVIEW_STORE: &str = ".claude/review-v2/t.toml";
+const REVIEW_STORE: &str = ".claude/review/t.toml";
 
-const REVIEW: &str = r#"schema_version = 2
+const REVIEW: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-01T10:00:00Z"
@@ -522,8 +515,8 @@ fn a_linked_task_shows_each_finding_it_fixes_or_settles() {
     let worker = flow.view(&["--for", "worker", "--task", "1"]);
     for present in [
         "## Findings",
-        "### `F1` (fixes), from `.claude/review-v2/t.toml`",
-        "### `F2` (settles), from `.claude/review-v2/t.toml`",
+        "### `F1` (fixes), from `.claude/review/t.toml`",
+        "### `F2` (settles), from `.claude/review/t.toml`",
         "Fixed-summary-marker.",
         "Fix-marker.",
         "Failure-marker.",
@@ -558,7 +551,7 @@ fn a_finding_is_read_from_the_store_at_view_time() {
 
 #[test]
 fn a_finding_link_to_an_absent_store_prints_one_line() {
-    let flow = linked_flow(".claude/review-v2/gone.toml", "[\"F1\", \"F2\"]", "[]");
+    let flow = linked_flow(".claude/review/gone.toml", "[\"F1\", \"F2\"]", "[]");
     let worker = flow.view(&["--for", "worker", "--task", "1"]);
     let lines: Vec<&str> = worker
         .lines()
@@ -576,7 +569,7 @@ fn a_finding_the_store_does_not_hold_prints_one_line() {
     let lines: Vec<&str> = worker.lines().filter(|line| line.contains("F9")).collect();
     assert_eq!(
         lines,
-        ["_Finding `F9` (fixes) is not in `.claude/review-v2/t.toml`._"],
+        ["_Finding `F9` (fixes) is not in `.claude/review/t.toml`._"],
         "{worker}"
     );
     assert!(worker.contains("Fixed-summary-marker."), "{worker}");
@@ -953,7 +946,11 @@ fn digest_carries_the_stage_inputs() {
     assert!(classes.contains("plan/design-anchor-dead"), "{classes}");
     assert_eq!(digest.get("stage"), None, "the stage is `plan stage`'s");
 
-    fs::write(flow.flow.join("review-v2.toml"), "schema_version = 1\n").expect("review store");
+    fs::write(
+        flow.flow.join(tomlctl::layout::REVIEW_STORE_FILE),
+        "schema_version = 3\n",
+    )
+    .expect("review store");
     assert_eq!(flow.digest()["stage_inputs"]["review_store"], json!(true));
 }
 
@@ -1184,7 +1181,7 @@ fn a_malformed_generator_config_leaves_the_view_whole() {
 #[test]
 fn a_task_bind_reaches_a_row_on_the_bound_tasks_files() {
     let tasks = format!(
-        "{TASKS}\n[[items]]\nid = 3\nref = \"fix-work\"\ntitle = \"Fix work\"\neffort = \"S\"\nstatus = \"pending\"\ncheckpoint = \"B\"\nfiles = [\"src/a.rs\"]\nneeds = []\ncoupling = []\naction = \"Fix-row-action.\"\n"
+        "{TASKS}\n[[items]]\nid = 3\nref = \"fix-work\"\ntitle = \"Fix work\"\neffort = \"S\"\nstatus = \"pending\"\nmilestone = \"B\"\nfiles = [\"src/a.rs\"]\nneeds = []\ncoupling = []\naction = \"Fix-row-action.\"\n"
     );
     let flow = Flow::seeded(Some(&tasks), PLAN, Some(BRIEF.as_bytes()));
 
@@ -1197,11 +1194,11 @@ fn a_task_bind_reaches_a_row_on_the_bound_tasks_files() {
 
 const THROUGH_HEADING: &str = "## Decisions reaching this task through earlier work";
 
-fn row(id: u32, checkpoint: &str, files: &[&str]) -> String {
+fn row(id: u32, milestone: &str, files: &[&str]) -> String {
     let files: Vec<String> = files.iter().map(|f| format!("\"{f}\"")).collect();
     format!(
         "\n[[items]]\nid = {id}\nref = \"row-{id}\"\ntitle = \"Row {id}\"\neffort = \"S\"\n\
-         status = \"pending\"\ncheckpoint = \"{checkpoint}\"\nfiles = [{}]\nneeds = []\n\
+         status = \"pending\"\nmilestone = \"{milestone}\"\nfiles = [{}]\nneeds = []\n\
          coupling = []\naction = \"Row-{id}-action.\"\n",
         files.join(", ")
     )
@@ -1282,15 +1279,14 @@ fn bind_latest_holder_leaves_the_human_view_whole() {
 /// every decision as well, which prints all of them in full.
 fn hub_flow(also_late: bool) -> Flow {
     let mut tasks = String::from(
-        "schema_version = 2\nlast_updated = 2026-11-05\n\
-         plan_path = \"docs/flows/plan-view/brief.md\"\nlast_import_refs = []\n\n\
-         [[checkpoints]]\nid = \"A\"\nrationale = \"first\"\n\n\
-         [[checkpoints]]\nid = \"B\"\nrationale = \"second\"\n",
+        "schema_version = 8\nlast_updated = 2026-11-05\n\n\
+         [[milestones]]\nid = \"A\"\nrationale = \"first\"\n\n\
+         [[milestones]]\nid = \"B\"\nrationale = \"second\"\n",
     );
     for id in 1..=21u32 {
-        let checkpoint = if id <= 10 { "A" } else { "B" };
+        let milestone = if id <= 10 { "A" } else { "B" };
         let own = format!("src/f{id}.rs");
-        tasks.push_str(&row(id, checkpoint, &["src/hub.rs", &own]));
+        tasks.push_str(&row(id, milestone, &["src/hub.rs", &own]));
     }
     let mut plan = String::from("schema_version = 1\n");
     for k in 1..=40u32 {

@@ -80,7 +80,7 @@ fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
 }
 
-/// The rows a run covers: those of one checkpoint, of the listed tasks, or both.
+/// The rows a run covers: those of one milestone, of the listed tasks, or both.
 /// An empty `tasks` lists none, so it narrows nothing.
 #[derive(Clone, Copy)]
 struct Scope<'a> {
@@ -214,7 +214,7 @@ pub(crate) fn premise_skip_reason(store: &Store, premise: &Premise) -> Option<St
 fn task_skip_reason(row: &TaskRow, scope: Scope) -> Option<&'static str> {
     if row.status != Status::Pending {
         Some("status is not pending")
-    } else if scope.milestone.is_some_and(|id| row.checkpoint != id) {
+    } else if scope.milestone.is_some_and(|id| row.milestone != id) {
         Some("not in the requested milestone")
     } else if !scope.tasks.is_empty() && !scope.tasks.contains(&row.id) {
         Some("not a requested task")
@@ -225,11 +225,9 @@ fn task_skip_reason(row: &TaskRow, scope: Scope) -> Option<&'static str> {
 
 fn refuse_out_of_store(store: &Store, scope: Scope) -> Result<()> {
     if let Some(id) = scope.milestone {
-        let declared = store.checkpoints.iter().any(|c| c.id == id)
-            || store.milestones.iter().any(|m| m.id == id);
-        if !declared {
+        if !store.milestones.iter().any(|m| m.id == id) {
             return Err(refuse(format!(
-                "`--milestone {id}` names no checkpoint or milestone in the store"
+                "`--milestone {id}` names no milestone in the store"
             )));
         }
     }

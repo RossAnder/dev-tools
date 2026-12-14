@@ -1,4 +1,4 @@
-//! glimpse: a live terminal view of a flow's task graph, checkpoints and running agents.
+//! glimpse: a live terminal view of a flow's task graph, milestones and running agents.
 
 mod actions;
 mod app;

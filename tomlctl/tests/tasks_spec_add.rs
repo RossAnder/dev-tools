@@ -14,18 +14,10 @@ use common::{
     TASKS_SLUG, assert_sidecar_matches, cli, parse_json_error_envelope, sandbox, seed_tasks,
 };
 
-const FIXTURE: &str = r#"schema_version = 1
+const FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["seed-the-store"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store"
 
@@ -35,17 +27,19 @@ ref = "seed-the-store"
 title = "Seed the store"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/seed.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
+
+fn stored_version(doc: &toml::Value) -> Option<i64> {
+    doc.get("schema_version").and_then(toml::Value::as_integer)
+}
 
 /// A plain first row, so a refusal on line 2 cannot be the parser stopping at
 /// the first line.
@@ -53,8 +47,8 @@ const PLAIN_ROW: &str = r#"{"title":"Plain row","effort":"S"}"#;
 
 fn audited_fixture() -> String {
     FIXTURE.replacen(
-        "schema_version = 1\n",
-        "schema_version = 2\naudit = true\n",
+        "schema_version = 8\n",
+        "schema_version = 8\naudit = true\n",
         1,
     )
 }
@@ -115,7 +109,7 @@ fn assert_refused(ndjson_row: &str, needle: &str) {
 }
 
 #[test]
-fn a_spec_lands_keyed_by_the_minted_ref_and_stamps_the_store() {
+fn a_spec_lands_keyed_by_the_minted_ref_and_keeps_the_store_version() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
 
@@ -143,10 +137,7 @@ fn a_spec_lands_keyed_by_the_minted_ref_and_stamps_the_store() {
     assert_eq!(envelope["rows"][0]["ref"], json!("seed-the-store-2"));
 
     let doc = read_store(&store);
-    assert_eq!(
-        doc.get("schema_version").and_then(toml::Value::as_integer),
-        Some(2)
-    );
+    assert_eq!(stored_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
     let specs = side_table(&doc, "specs");
     assert_eq!(specs.len(), 1);
     let spec = &specs[0];
@@ -276,7 +267,7 @@ fn look(states: Value) -> Value {
 }
 
 #[test]
-fn accept_look_states_round_trip_and_stamp_version_3() {
+fn accept_look_states_round_trip_at_the_store_version() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
     let envelope = add_many(
@@ -286,10 +277,7 @@ fn accept_look_states_round_trip_and_stamp_version_3() {
     let id = envelope["rows"][0]["id"].to_string();
 
     let doc = read_store(&store);
-    assert_eq!(
-        doc.get("schema_version").and_then(toml::Value::as_integer),
-        Some(3)
-    );
+    assert_eq!(stored_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
     let stored = &side_table(&doc, "specs")[0]["accept"][0];
     assert_eq!(text(stored, "run_by"), "look");
     assert_eq!(text(stored, "check"), "");
@@ -344,7 +332,7 @@ fn accept_look_states_are_refused_on_any_other_owner() {
 }
 
 #[test]
-fn accept_external_effect_round_trips_and_stamps_version_4() {
+fn accept_external_effect_round_trips_at_the_store_version() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
     let entries = json!([
@@ -356,10 +344,7 @@ fn accept_external_effect_round_trips_and_stamps_version_4() {
     let id = envelope["rows"][0]["id"].to_string();
 
     let doc = read_store(&store);
-    assert_eq!(
-        doc.get("schema_version").and_then(toml::Value::as_integer),
-        Some(4)
-    );
+    assert_eq!(stored_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
     let stored = &side_table(&doc, "specs")[0]["accept"];
     assert_eq!(text(&stored[0], "effect"), "external");
     assert!(stored[1].get("effect").is_none(), "{}", stored[1]);
@@ -429,7 +414,7 @@ fn accept_expected_s_keeps_a_whole_number_and_refuses_the_rest() {
 }
 
 #[test]
-fn a_spec_with_no_effect_keeps_its_stamp() {
+fn a_spec_with_no_effect_keeps_the_store_version() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
     add_many(
@@ -437,10 +422,7 @@ fn a_spec_with_no_effect_keeps_its_stamp() {
         &row_with_spec(&json!({"accept": [look(json!(["empty-cart"]))]})),
     );
     let doc = read_store(&store);
-    assert_eq!(
-        doc.get("schema_version").and_then(toml::Value::as_integer),
-        Some(3)
-    );
+    assert_eq!(stored_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
 }
 
 /// A look entry gets no probe line, even marked as not writing the build, and
@@ -651,11 +633,7 @@ fn file_notes_and_backlog_links_land_in_their_side_tables() {
     add_many(&root, &row.to_string());
 
     let doc = read_store(&store);
-    assert_eq!(
-        doc.get("schema_version").and_then(toml::Value::as_integer),
-        Some(1),
-        "neither table is a v2 key"
-    );
+    assert_eq!(stored_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
     let notes = side_table(&doc, "file_notes");
     assert_eq!(notes.len(), 1);
     assert_eq!(text(&notes[0], "ref"), "annotated-row");
@@ -717,23 +695,14 @@ fn a_minted_ref_keeps_its_own_entries_and_drops_a_removed_rows() {
 }
 
 #[test]
-fn a_plain_batch_stays_a_v1_store_with_no_side_tables() {
+fn a_plain_batch_writes_no_side_tables() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
     add_many(&root, PLAIN_ROW);
 
     let doc = read_store(&store);
-    assert_eq!(
-        doc.get("schema_version").and_then(toml::Value::as_integer),
-        Some(1)
-    );
-    for key in [
-        "specs",
-        "milestones",
-        "changes",
-        "file_notes",
-        "backlog_links",
-    ] {
+    assert_eq!(stored_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
+    for key in ["specs", "changes", "file_notes", "backlog_links"] {
         assert!(doc.get(key).is_none(), "`{key}` was written empty");
     }
 }

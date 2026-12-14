@@ -1,11 +1,10 @@
 # tomlctl — gate reference
 
 The `gate` group: the machinery a gate run stands on, shared by the orchestrator and the
-`verification` agent. It takes no `--slug` and reads or writes no flow store, so a v1 carrier can
-call it as well as a v2 one. Each leaf prints one JSON object, which the global output options
+`verification` agent. It takes no `--slug` and reads or writes no flow store. Each leaf prints one JSON object, which the global output options
 shape like any other, save `gate extract` and `gate rerun`, which print text lines and refuse the
 shaping options. Which step of a run calls which leaf is owned by the
-[`implement-v2-engine`](../../implement-v2-engine/SKILL.md) skill.
+[`implement-engine`](../../implement-engine/SKILL.md) skill.
 
 ## Contents
 
@@ -122,7 +121,7 @@ them, and their outcome changes no other command's. An entry with `skip = true` 
 `not_run` with reason `skip`.
 
 **One command.** With `build_lock`, the command first takes an exclusive lock on
-`.implement-v2-runs/build.lock` under the repo root, held until its last retry ends; its timeout
+`.implement-runs/build.lock` under the repo root, held until its last retry ends; its timeout
 starts once the lock is held, and two runners of one repository never run such commands at once.
 The script runs as `<shell> <dir>/<id>.sh`, stdin empty, stdout and stderr to `<dir>/<id>.log`,
 leaving the `<id>.pid` and `<id>.exit` files `gate run` leaves. Its outcome is `timeout` when it ran

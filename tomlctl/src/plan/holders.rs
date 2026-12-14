@@ -184,7 +184,7 @@ pub(crate) fn holder(
     let mut candidates: Vec<&TaskRow> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == own.checkpoint)
+        .filter(|row| row.milestone == own.milestone)
         .filter(|row| !related.contains(&row.id))
         .filter(|row| {
             matches!(
@@ -271,17 +271,12 @@ mod tests {
             title: format!("Task {id}"),
             effort: Effort::S,
             status,
-            checkpoint: "A".to_string(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: 4,
+            milestone: "A".to_string(),
             files: files.iter().map(|f| (*f).to_string()).collect(),
             needs: needs.to_vec(),
             coupling: Vec::new(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: String::new(),
             commit: String::new(),
         }
@@ -443,7 +438,7 @@ mod tests {
     #[test]
     fn a_row_of_another_milestone_never_holds() {
         let mut other = row(2, Status::Pending, &["src/x.ts"], &[]);
-        other.checkpoint = "B".to_string();
+        other.milestone = "B".to_string();
         let store = tasks(vec![row(1, Status::InProgress, &["src/a.ts"], &[]), other]);
         assert_eq!(
             holder(&store, &plan(Vec::new()), 1, "src/x.ts").expect("resolves"),
@@ -574,18 +569,15 @@ mod tests {
     fn staged_content_must_be_a_file_in_the_flows_run_directory() {
         let dir = tempfile::tempdir().expect("a temp dir");
         let root = dir.path();
-        std::fs::create_dir_all(root.join(".implement-v2-runs/demo/sub")).expect("mkdir");
-        std::fs::write(root.join(".implement-v2-runs/demo/a.toml"), "x").expect("write");
-        assert_eq!(
-            unstaged(root, "demo", ".implement-v2-runs/demo/a.toml"),
-            None
-        );
+        std::fs::create_dir_all(root.join(".implement-runs/demo/sub")).expect("mkdir");
+        std::fs::write(root.join(".implement-runs/demo/a.toml"), "x").expect("write");
+        assert_eq!(unstaged(root, "demo", ".implement-runs/demo/a.toml"), None);
         for from in [
-            ".implement-v2-runs/demo/missing.toml",
-            ".implement-v2-runs/demo/sub",
-            ".implement-v2-runs/demo",
-            ".implement-v2-runs/other/a.toml",
-            ".implement-v2-runs/demo/../demo/a.toml",
+            ".implement-runs/demo/missing.toml",
+            ".implement-runs/demo/sub",
+            ".implement-runs/demo",
+            ".implement-runs/other/a.toml",
+            ".implement-runs/demo/../demo/a.toml",
             "/abs/a.toml",
             "a.toml",
         ] {

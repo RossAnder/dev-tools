@@ -137,7 +137,7 @@ impl Work {
         let entries: Vec<(u32, String)> = tasks
             .items
             .iter()
-            .filter(|row| row.checkpoint == milestone)
+            .filter(|row| row.milestone == milestone)
             .flat_map(|row| row.files.iter().map(|file| (row.id, normal_path(file))))
             .filter(|(_, file)| !file.is_empty())
             .collect();
@@ -221,7 +221,7 @@ fn flow_scope(tasks: &Store, flow: &FlowPaths, milestone: &str) -> FlowCommit {
     let refs: BTreeSet<&str> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .map(|row| row.r#ref.as_str())
         .collect();
     let review_stores = tasks

@@ -272,15 +272,14 @@ pub(crate) fn content(app: &App, now: SystemTime) -> Doc {
     };
     let effort = super::notice_style(app, task).unwrap_or(theme.badge);
     fact("effort", task.effort.clone(), effort);
-    let checkpoint = match index.checkpoint(snapshot, task.id) {
+    let milestone = match index.milestone_group(snapshot, task.id) {
         Some(group) => match index.gate_standing(snapshot, &group.id) {
             Some(standing) => format!("{} ({standing})", group.id),
             None => group.id.clone(),
         },
-        None => task.checkpoint.clone(),
+        None => task.milestone.clone(),
     };
-    fact("checkpoint", checkpoint, theme.checkpoint);
-    fact("phase", task.phase.clone(), theme.badge);
+    fact("milestone", milestone, theme.milestone);
     out.push(Line::from(facts));
     out.extend(frontier_lines(app, task));
 
@@ -341,27 +340,14 @@ pub(crate) fn content(app: &App, now: SystemTime) -> Doc {
         }
     }
 
-    let bodies = |out: &mut Vec<Line<'static>>, bodies: [(&str, &String); 2]| {
-        for (label, body) in bodies {
-            if body.trim().is_empty() {
-                continue;
-            }
-            section(out, label, theme);
-            out.extend(indented(markdown::to_text(body, theme)));
+    for (label, body) in [("Action", &task.action), ("Detail", &task.detail)] {
+        if body.trim().is_empty() {
+            continue;
         }
-    };
-    bodies(
-        &mut out,
-        [("Action", &task.action), ("Detail", &task.detail)],
-    );
+        section(&mut out, label, theme);
+        out.extend(indented(markdown::to_text(body, theme)));
+    }
     task_spec::sections(app, task, &mut out, &mut links);
-    bodies(
-        &mut out,
-        [
-            ("Acceptance", &task.acceptance),
-            ("Dependency note", &task.deps_note),
-        ],
-    );
 
     let agents = index.agents_for(snapshot, task.id);
     if !agents.is_empty() {
@@ -454,7 +440,7 @@ fn frontier_lines(app: &App, task: &Task) -> Vec<Line<'static>> {
         }
         Some(FrontierState::Waiting) => vec![Line::from(vec![
             label("waiting on running milestone "),
-            Span::styled(snapshot.running_milestone.clone(), theme.checkpoint),
+            Span::styled(snapshot.running_milestone.clone(), theme.milestone),
         ])],
         Some(FrontierState::Ready) | None => Vec::new(),
     }
@@ -920,10 +906,7 @@ mod tests {
     fn a_task_shows_its_facts_links_and_body() {
         let lines = plain(&content(&app_on(5), at("2026-09-28T12:00:00Z")));
         assert_eq!(lines[0], "#5 Style the rows");
-        assert_eq!(
-            lines[1],
-            "□ pending · held  effort S  checkpoint B (fail)  phase Phase B — views"
-        );
+        assert_eq!(lines[1], "□ pending · held  effort S  milestone B (fail)");
         assert_eq!(lines[2], "held on src/render.rs by ◐ 4 Render the rows");
         let after = |label: &str| {
             let at = lines.iter().position(|l| l == label).expect(label);
@@ -948,9 +931,9 @@ mod tests {
     }
 
     #[test]
-    fn agents_carry_segment_detail_and_the_checkpoint_its_gate() {
+    fn agents_carry_segment_detail_and_the_milestone_its_gate() {
         let lines = plain(&content(&app_on(3), at("2026-09-28T12:00:00Z")));
-        assert!(lines[1].contains("checkpoint A (pass)"), "{}", lines[1]);
+        assert!(lines[1].contains("milestone A (pass)"), "{}", lines[1]);
         let coupling = lines
             .iter()
             .position(|l| l == "Coupling")

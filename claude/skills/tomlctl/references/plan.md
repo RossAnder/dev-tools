@@ -1,6 +1,6 @@
 # tomlctl — plan reference
 
-The `tomlctl plan` verbs over a v2 flow's `.claude/flows/<slug>/plan.toml`, `docs/flows/<slug>/brief.md`
+The `tomlctl plan` verbs over a flow's `.claude/flows/<slug>/plan.toml`, `docs/flows/<slug>/brief.md`
 and task store: each verb's flags and output, and the check classes. `plan probes`, with its scripts and
 verdicts, is [plan-probes.md](plan-probes.md), `plan stage`, `plan next`, `plan drift` and `plan emit` are
 [plan-engine.md](plan-engine.md), the run-record leaves `plan run notes`, `gate` and `report` are
@@ -11,7 +11,7 @@ shape of `plan.toml` and what its fields mean are [plan-store.md](plan-store.md)
 adds to `tasks.toml` (`[[specs]]`, `[[milestones]]`, `[[changes]]`, `audit`) are
 [tasks-store.md](tasks-store.md), and the `spec`, `reason` and `file_notes` row keys that fill them are
 [`tasks add-many`](tasks-write.md#tasks-add-many). Which verb a carrier reaches for at which step of
-planning is owned by the [`plan-v2-engine` skill](../../plan-v2-engine/SKILL.md).
+planning is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
 
 ## Contents
 
@@ -47,7 +47,7 @@ rule so that it cannot reach outside `.claude/flows/` or `docs/flows/`. The writ
 (`--allow-outside`, `--no-create`, `--no-write-integrity`, `--strict-integrity`,
 `--verify-integrity`), and `plan check`, `view`, `stage`, `gate`, `drift` and `emit` the read bundle
 (`--verify-integrity`, `--strict-read`). Neither is repeated in the tables below. Only `plan open`
-creates a `plan.toml`, because its presence is what makes a flow v2. `plan decide`, `contract`,
+creates a `plan.toml`, because its presence is what makes a directory under `.claude/flows/` a planned flow. `plan decide`, `contract`,
 `handover set|done|reopen`, `run start|finish|abandon|skip|notes|gate|report`, `milestone add|update` and `approve` refuse a flow without
 one with `kind=not_found`, naming `tomlctl plan open --slug <slug>`, and write nothing, not even a
 directory. `--no-create` is accepted on them but has no effect.
@@ -77,11 +77,9 @@ allow rule can pre-approve: verbs write `.claude/flows/<slug>/`, and agents auth
 | `design/*.md` | `docs/flows/<slug>/` | Prose a task cites as `design/x.md#anchor` | authored |
 | `notes/*.md` | `docs/flows/<slug>/` | Evidence; `plan open --from` writes `notes/backlog-<id>.md` | authored |
 | `plan.toml` | `.claude/flows/<slug>/` | Binding, decisions, contracts, approvals, runs, handovers | the `plan` verbs only |
-| `tasks.toml` | `.claude/flows/<slug>/` | The task rows and the additive v2 side tables | `tasks` verbs, `plan milestone`, `plan probes --record`, `plan approve` |
+| `tasks.toml` | `.claude/flows/<slug>/` | The task rows, their milestones and the side tables | `tasks` verbs, `plan milestone`, `plan probes --record`, `plan approve` |
 
-`context.toml`'s `plan_path` is `docs/flows/<slug>/brief.md`. A flow with a `plan.toml` refuses `tasks import-plan`
-and `tasks render`, since it has no plan document. `set`, `set-json`, `array-append` and the `items`
-writers refuse `plan.toml` as a verb-owned store.
+`context.toml`'s `plan_path` is `docs/flows/<slug>/brief.md`. `set` and `set-json` refuse `plan.toml` as a verb-owned store.
 
 A required brief section is found by its title, at any heading level, slugged by the
 [ref rule](tasks-store.md#ref-derivation). It counts as filled by anything but blank lines,
@@ -303,7 +301,7 @@ needs-human report in `plan.toml`; their flags and output are [plan-run.md](plan
 
 ## `plan milestone add`
 
-Writes a milestone's `[[checkpoints]]` and `[[milestones]]` rows in one lock, with its gates, gate
+Writes a milestone's `[[milestones]]` row, with its goal, gates, gate
 metadata, base-tree declarations, ordering, UI states and deferral; its flag table and output are
 [plan-milestone.md](plan-milestone.md#plan-milestone-add).
 
@@ -325,7 +323,7 @@ tomlctl plan check --slug <slug> [--milestone <id>]
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--milestone` | id | Report only findings on the rows of this milestone and of every milestone upstream of it, and findings naming no task. A graph, cut or handover class is kept whatever it names. An id naming no checkpoint is refused with `kind=validation`. | all findings |
+| `--milestone` | id | Report only findings on the rows of this milestone and of every milestone upstream of it, and findings naming no task. A graph, cut or handover class is kept whatever it names. An id naming no milestone is refused with `kind=validation`. | all findings |
 
 A row report with `ok` as its header and one [finding](tasks.md#finding-shape) per row:
 `{"ok":false,"findings":[{"class","severity","ids","detail"}]}`. A `files` entry and a `binds` path
@@ -366,7 +364,7 @@ tomlctl plan view --slug <slug> --for worker --task <id>
 |---|---|
 | `ok`, `slug` | `true`, and the flow. |
 | `stage_inputs.brief` | `exists`, `empty_sections`, `changed_since_approval`. |
-| `stage_inputs.tasks_store` / `review_store` | Whether `tasks.toml` and `review-v2.toml` exist. |
+| `stage_inputs.tasks_store` / `review_store` | Whether `tasks.toml` and `review.toml` exist. |
 | `stage_inputs.audit` | The task store's `audit`. |
 | `stage_inputs.approval` | The newest stamp's `commit`, `at` and `review`, or `null`. |
 | `stage_inputs.runs[]` | `step`, `state` (`open`, `finished`, `abandoned`, `skipped`), `workflow`, `args_hash` (`""` when unset), `run_id`, `session`, `skip_reason`, `outcome` (a string, or `null`), `reason`. |
@@ -380,7 +378,7 @@ an outcome.
 ## `plan task-check`
 
 Runs one task's own checks through the list runner and records `task-result.json` under
-`.implement-v2-runs/<slug>/checks/task-<id>/`; writes no flow store. Its flags, list and outcomes are
+`.implement-runs/<slug>/checks/task-<id>/`; writes no flow store. Its flags, list and outcomes are
 [plan-task-check.md](plan-task-check.md).
 
 ## `plan probes`
@@ -444,7 +442,7 @@ Each precondition is a `kind=validation` refusal, and nothing is written until a
   `one-way decisions agent-assumed and never surfaced: <ids>; surface each to the user with plan decide`.
   A one-way decision the user stated or confirmed, or one surfaced, does not count here.
 - `plan check` reports no error. Under `--amend`, `plan/brief-changed` does not count.
-- `--review ran` needs a `[[runs]]` row in `review-v2.toml` with `family = "plan"` and a non-empty
+- `--review ran` needs a `[[runs]]` row in `review.toml` with `family = "plan"` and a non-empty
   `finished`. The refusal reads `` `--review ran` refused: <reasons joined by "; "> `` and names ids for:
   no finished plan-family run, an unfinished plan-family run, an open user-tier or question-tier finding, or an applied
   `spec.accept` edit whose entry has no probe.
@@ -544,19 +542,19 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 | `plan/look-without-states` | error | A task's `look` accept entry sits in a milestone that declares no `ui_states`. |
 | `plan/look-state-unknown` | error | A `look` entry's `states` names a state the milestone's `ui_states` does not list. A name that is a `ui_controls` state is called out, since a control is the inspector's to fail and never a `look` entry's. |
 | `plan/accept-owner-invalid` | error | An `accept` entry's `run_by` is not `worker`, `gate`, `covered` or `look`; is `covered` with no `covered_by`; or a `covered_by` is set without `covered`. |
-| `plan/accept-cover-unknown` | error | An `accept` entry's `covered_by` equals no gate of its row's checkpoint milestone. |
+| `plan/accept-cover-unknown` | error | An `accept` entry's `covered_by` equals no gate of its row's milestone. |
 | `plan/gate-probe-unknown` | error | A milestone's stored gate probe names a gate that is no longer one of the milestone's gates. |
 | `plan/gate-meta-unknown` | error | A milestone's `gate_reruns` or `gate_locks` entry names a gate that is not one of the milestone's gates, as a hand edit or a later gate change can leave it. `plan milestone update --id <id>` restating `--gate-rerun` and `--gate-lock` against the current gates clears it. |
 | `plan/external-gate-unknown` | error | A milestone's `external_gates` entry equals none of the milestone's gates, as a hand edit can leave it. `plan milestone update --id <id>` with the gates restated through `--gate` and `--external-gate` clears it. |
 | `plan/means-required-no-reason` | error | A `means` entry with `binding = "required"` has a blank `detail`. |
 | `plan/design-anchor-dead` | error | A spec's `design` citation resolves to no section. |
 | `plan/deferred-no-reason` | error | A deferred milestone has a blank `defer_reason`. |
-| `plan/milestone-after-unknown` | error | A milestone's `after` names an id no checkpoint carries. `plan milestone update --after <id>` with a real id, or `--clear-after`, clears it. |
-| `plan/milestone-after-forward` | error | A milestone's `after` names itself or a milestone not stored before it in `[[checkpoints]]`. `plan milestone update --after <id>` with an earlier id, or `--clear-after`, clears it. |
+| `plan/milestone-after-unknown` | error | A milestone's `after` names an id no milestone carries. `plan milestone update --after <id>` with a real id, or `--clear-after`, clears it. |
+| `plan/milestone-after-forward` | error | A milestone's `after` names itself or a milestone not stored before it in `[[milestones]]`. `plan milestone update --after <id>` with an earlier id, or `--clear-after`, clears it. |
 | `plan/probe-unhealthy` | error | An `accept` entry's recorded verdict is anything but `healthy`. |
 | `plan/probe-absent` | warning | An `accept` entry of a `pending` row, with a non-empty `check`, `writes_build = false` and an effective owner of `worker`, has no probe. A row added after approval, which an audited store marks with a `[[changes]]` row of `field = "*"` and an empty `old`, is not reported, since probes run only before approval. Neither is a `tomlctl review anchor <finding> ... --gone` check on a row whose base premises hold the same command without `--gone`, as `review schedule` mints a removal: that premise passes only while the check fails, so it is the check's negative control. |
 | `plan/needs-gate-effect` | warning | A pending row whose `needs`, followed at any distance, reach another row of its own milestone holding a gate-run `accept` entry with `effect = "external"`. That effect exists only after the milestone's gate, so the row cannot observe it while it runs. One finding per row; `detail` names the row, the reached row and its check. A row reached in another milestone is not reported, since its milestone is committed before this one runs. |
-| `plan/milestone-no-gate` | warning | A milestone, or a checkpoint with no `[[milestones]]` row, has no non-blank gate. |
+| `plan/milestone-no-gate` | warning | A milestone has no non-blank gate. |
 | `plan/gate-stops-early` | warning | A gate of a milestone that is not deferred is a suite the runner module recognises as stopping at its first failure as written, such as `cargo test` without `--no-fail-fast`, so it hides every later failure behind that one. `detail` names the argument that makes it run to the end. `ids` names the milestone's rows. |
 | `plan/gate-unrecognised` | warning | A non-blank gate of a milestone that is not deferred is no test runner or tool the runner module recognises, and no `[[gate]]` entry of the working tree's [`.claude/gates.toml`](gates-config.md) names it. A gate listed in `external_gates` is not reported. Declare a wrapped command, or a tool the module does not know, in that file. A malformed config reads as empty, and `detail` names why. `ids` names the milestone's rows. |
 | `plan/gate-no-files-form` | warning | A gate of a milestone that is not deferred is one the runner module, or its `[[gate]]` entry's `tier`, tiers `cheap` (a format, lint or type-check tool), and no `[[gate]]` entry of the working tree's [`.claude/gates.toml`](gates-config.md) gives it a `files` form, so [`plan task-check`](plan-task-check.md) cannot run it over a task's files and a worker's slip waits for the gate. Declare its `files` form, with `paths`, in that file. A malformed config reads as empty, and `detail` names why. `ids` names the milestone's rows. |
@@ -567,6 +565,6 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 | `plan/file-case-collision` | warning | A file a pending row creates has the same stem, the name without its last extension, as another file in its directory, on disk or planned by any row, spelled with different case. One stem under two extensions, or the same spelling twice, is no collision. |
 | `plan/spec-git-index` | warning | A row's action, detail, means or accept checks hold `git rm`, `git add`, `git mv`, `git stage`, `git commit` or `git restore --staged`, which a worker never runs; the orchestrator stages and commits. A git read (`status`, `diff`, `show`, `log`) is never reported. `ids` names the row. |
 | `plan/generated-output-unheld` | warning | A pending row of a milestone that is not deferred holds an input of a generator declared in [`.claude/generated.toml`](generated.md) but not every output of it. `ids` names the row. A malformed config is one finding naming no row. |
-| `plan/milestone-order-unqualified` | warning | One finding per milestone after the first that does not depend, through `needs`, `coupling` or `after` at any distance, on an earlier milestone, so `/implement-v2` may run it first. `detail` names the earlier milestones. `plan milestone update --id <later> --after <earlier>` where the earlier one must go first. |
+| `plan/milestone-order-unqualified` | warning | One finding per milestone after the first that does not depend, through `needs`, `coupling` or `after` at any distance, on an earlier milestone, so `/implement` may run it first. `detail` names the earlier milestones. `plan milestone update --id <later> --after <earlier>` where the earlier one must go first. |
 | `plan/file-only-chain` | info | Before the first approval only: one finding per milestone holding a `needs` link whose two rows share a file but no contract names both and no premise of the later row is at `after:<earlier>`. `ids` names the linked rows; `detail` lists each link with its shared files, and the milestone's longest `needs` chain against its row count. Splitting the file lets the rows run together. |
 | `plan/milestone-width` | info | Before the first approval only: one finding per milestone, after the first and not deferred, holding rows whose direct `needs` all sit in a milestone earlier than the one just before it, or that have no `needs`. `ids` names the rows; `detail` gives the earliest milestone each could join, the one after its latest need or the first when it has none, skipping any deferred milestone, and how many of the milestone's rows wait. Moving the rows earlier, or merging the milestones, lets them run sooner. |

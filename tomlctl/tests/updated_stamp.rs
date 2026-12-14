@@ -13,7 +13,8 @@ const OLD: &str = "2020-01-01";
 
 fn seed(name: &str, body: &str) -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
-    let flow = dir.path().join(".claude").join("flows").join("x");
+    common::stamp_layout(dir.path());
+    let flow = common::flow_dir(dir.path(), "x");
     fs::create_dir_all(&flow).unwrap();
     let file = flow.join(name);
     fs::write(&file, body).unwrap();

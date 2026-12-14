@@ -1,6 +1,6 @@
 # tomlctl — plan task-check reference
 
-`tomlctl plan task-check`, the one call a v2 worker makes to check its own task: it builds the task's
+`tomlctl plan task-check`, the one call a plan worker makes to check its own task: it builds the task's
 check list, runs it through the list runner [`gate run-list`](gate.md#gate-run-list) uses, classes
 noise, and records the outcomes in the flow's run directory. The other `plan` verbs are
 [plan.md](plan.md); the gates config it reads is [gates-config.md](gates-config.md).
@@ -30,7 +30,7 @@ tomlctl plan task-check --slug <slug> --task <id> --lock-wait-s <seconds> --budg
 
 The defaults return inside a 600 second tool timeout. The verb carries the read bundle and writes no
 flow store, so a worker may call it. It clears and rewrites
-`.implement-v2-runs/<slug>/checks/task-<id>/`, a run directory as
+`.implement-runs/<slug>/checks/task-<id>/`, a run directory as
 [`plan emit gate-list --run-dir`](plan-engine.md#plan-emit-gate-list) writes one, and changes no other
 file save what a fix form changes in the task's own files. Every script runs from the repo root.
 

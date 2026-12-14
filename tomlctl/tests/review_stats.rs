@@ -9,14 +9,14 @@ use std::path::PathBuf;
 use common::{cli, sandbox};
 use serde_json::{Value as JsonValue, json};
 
-const STORE_PATH: &str = ".claude/review-v2/t.toml";
-const FLOW_STORE_PATH: &str = ".claude/flows/f1/review-v2.toml";
+const STORE_PATH: &str = ".claude/review/t.toml";
+const FLOW_STORE_PATH: &str = ".claude/flows/f1/review.toml";
 
-const STORE: &str = r#"schema_version = 1
+const STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-12T10:00:00Z"
@@ -24,7 +24,7 @@ waivers = [{ concern = "security", reason = "no input handling in scope" }]
 
 [[runs]]
 id = "U2"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-13T10:00:00Z"
@@ -591,11 +591,11 @@ fn stats_probe_groups_by_concern_tag() {
     assert_eq!(untagged["uncovered"], 1, "{untagged}");
 }
 
-const PLAN_STORE: &str = r#"schema_version = 1
+const PLAN_STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-plan-v2"
+command = "review-plan"
 family = "plan"
 depth = "standard"
 started = "2026-11-09T10:00:00Z"
@@ -605,7 +605,7 @@ agents = 10
 
 [[runs]]
 id = "U2"
-command = "review-plan-v2"
+command = "review-plan"
 family = "plan"
 depth = "quick"
 started = "2026-11-09T11:00:00Z"
@@ -752,13 +752,13 @@ fn plan_outcomes_count_tiers_and_dispositions() {
     assert_eq!(total["growth"]["edits"], 3, "{total}");
 }
 
-const APPLY_STORE_PATH: &str = ".claude/review-v2/applied.toml";
+const APPLY_STORE_PATH: &str = ".claude/review/applied.toml";
 
-const APPLY_STORE: &str = r#"schema_version = 2
+const APPLY_STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-11-01T10:00:00Z"
@@ -928,13 +928,13 @@ fn stats_apply_counts_outcomes_and_reproductions_from_the_store() {
     );
 }
 
-const BLOCKED_STORE_PATH: &str = ".claude/review-v2/blocked.toml";
+const BLOCKED_STORE_PATH: &str = ".claude/review/blocked.toml";
 
-const BLOCKED_STORE: &str = r#"schema_version = 2
+const BLOCKED_STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-11-01T10:00:00Z"
@@ -1282,7 +1282,7 @@ fn overturns_group_by_model() {
 fn stats_all_aggregates_across_stores() {
     let repo = Repo::new();
     repo.write(FLOW_STORE_PATH, STORE);
-    repo.write(".claude/review-v2/notes.txt", "not a store");
+    repo.write(".claude/review/notes.txt", "not a store");
     let out = repo.stats(&["--all"]);
     assert_eq!(
         out["stores"],
@@ -1309,15 +1309,15 @@ fn stats_all_aggregates_across_stores() {
     assert_eq!(perf["rows"], json!([]), "no perf runs: {perf}");
 }
 
-const CLASSES_STORE_PATH: &str = ".claude/review-v2/classes.toml";
+const CLASSES_STORE_PATH: &str = ".claude/review/classes.toml";
 
 /// One audited row of every class, overturns in three of them, an unaudited
 /// row, and a run whose user let two waves past the ceiling.
-const CLASSES_STORE: &str = r#"schema_version = 1
+const CLASSES_STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-12T10:00:00Z"
@@ -1329,7 +1329,7 @@ ceiling_overrides = [
 
 [[runs]]
 id = "U2"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-13T10:00:00Z"
@@ -1606,7 +1606,7 @@ fn stats_apply_reads_a_verifier_unblock_from_its_recorded_block() {
     assert_eq!(correctness["verifier_unblocked"], 1, "{correctness}");
 }
 
-const YIELD_STORE_PATH: &str = ".claude/review-v2/yield.toml";
+const YIELD_STORE_PATH: &str = ".claude/review/yield.toml";
 
 fn yield_cell(id: &str, run: &str, agent: &str, pass: Option<u32>) -> String {
     let pass = pass.map(|p| format!("pass = {p}\n")).unwrap_or_default();
@@ -1631,14 +1631,14 @@ fn yield_finding(id: &str, run: &str, cell: &str, verdict: &str, extra: &str) ->
 
 fn yield_store() -> String {
     let open = "status = \"open\"";
-    let mut s = String::from("schema_version = 2\n\n");
+    let mut s = String::from("schema_version = 3\n\n");
     for (run, depth, day) in [
         ("U1", "standard", 1),
         ("U2", "standard", 2),
         ("U3", "deep", 3),
     ] {
         s += &format!(
-            "[[runs]]\nid = \"{run}\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+            "[[runs]]\nid = \"{run}\"\ncommand = \"review\"\nfamily = \"code\"\n\
              depth = \"{depth}\"\nstarted = \"2026-11-0{day}T10:00:00Z\"\n\n"
         );
     }

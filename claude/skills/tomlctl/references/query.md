@@ -77,7 +77,7 @@ tomlctl items list .claude/flows/foo/review-ledger.toml --status open --strict-r
 
 | Flag | Example | Meaning |
 |---|---|---|
-| `--array` | `--array rollback_events` | Array-of-tables to query. Default `items`, the ledger schema. |
+| `--array` | `--array milestones` | Array-of-tables to query. Default `items`. |
 | `--where` | `--where status=open` | Field equals value (exact match). |
 | `--where-not` | `--where-not status=fixed` | Field does not equal value. |
 | `--where-in` | `--where-in status=open,deferred,wontfix` | Field in comma-separated set. |
@@ -89,7 +89,7 @@ tomlctl items list .claude/flows/foo/review-ledger.toml --status open --strict-r
 | `--where-prefix` | `--where-prefix id=R2` | Field string starts with. |
 | `--where-suffix` | `--where-suffix file=.rs` | Field string ends with. |
 | `--where-regex` | `--where-regex symbol='^old::'` | Caller-supplied regex; does NOT auto-anchor. `(?i)`, `\d`, `\w`, `\s` and `\b` compile with Unicode semantics; `\p{..}` classes are refused. Unicode `\w` / `\W` repeated above about 20 times (`\w{21}`) exceeds the compile-size limit: write `(?-u:\w)`. `sweep -e` shares the engine. |
-| `--grep` | `--grep 'race.*lock'` | Case-insensitive regex (compiled with `(?i)` prepended; same syntax, 512-byte cap and `\p{..}` refusal as `--where-regex`). Matches when ANY field of the default set matches; an array field matches when any element does. ANDs with every `--where*`. Defaults: `items list` `summary`, `description`, `file`, `symbol`; `backlog list` `summary`, `context`, `area`, `tags`, `resolution`, `dismiss_reason`, `reopen_rationale`; `tasks list` `title`, `ref`, `action`, `detail`, `acceptance`, `files`. |
+| `--grep` | `--grep 'race.*lock'` | Case-insensitive regex (compiled with `(?i)` prepended; same syntax, 512-byte cap and `\p{..}` refusal as `--where-regex`). Matches when ANY field of the default set matches; an array field matches when any element does. ANDs with every `--where*`. Defaults: `items list` `summary`, `description`, `file`, `symbol`; `backlog list` `summary`, `context`, `area`, `tags`, `resolution`, `dismiss_reason`, `reopen_rationale`; `tasks list` `title`, `ref`, `action`, `detail`, `files`. |
 | `--grep-field` | `--grep-field summary` | Repeatable; replaces the default field set of `--grep`. Requires `--grep`. |
 | `--status` | `--status open` | Legacy shortcut for `--where status=<v>`; prefer `--where` in anything new. |
 | `--category` | `--category security` | Legacy shortcut for `--where category=<v>`. |
@@ -135,7 +135,7 @@ report, and of a single object's array re-rooted with `--rows`.
 
 | Flag | Value | Meaning |
 |---|---|---|
-| `--select` | `P1,P2,...` | Keep only these paths per item. Global (see [output options](../SKILL.md#output-options)): a dotted path such as `policy.checkpoints` keys its value by the path string, and a path that no item in the array holds is a `kind=validation` error listing the fields that exist — even when the filters leave no row, because the check runs against every item before filtering. A key missing from only some items is omitted from those. |
+| `--select` | `P1,P2,...` | Keep only these paths per item. Global (see [output options](../SKILL.md#output-options)): a dotted path such as `gate_probes.0.gate` keys its value by the path string, and a path that no item in the array holds is a `kind=validation` error listing the fields that exist — even when the filters leave no row, because the check runs against every item before filtering. A key missing from only some items is omitted from those. |
 | `--exclude` | `F1,F2,...` | Drop these keys per item. |
 | `--pluck` | `FIELD` | Flat array of one field's values, e.g. `["R3","R7","R22"]`. |
 

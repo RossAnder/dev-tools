@@ -47,8 +47,8 @@ pub(crate) enum PlanOp {
         op: PlanRunOp,
     },
 
-    /// Add or update a milestone: its `[[checkpoints]]` and `[[milestones]]`
-    /// rows in the task store, written in one lock.
+    /// Add or update a milestone: its `[[milestones]]` row in the task store,
+    /// written in one lock.
     Milestone {
         #[command(subcommand)]
         op: PlanMilestoneOp,
@@ -76,7 +76,7 @@ pub(crate) enum PlanOp {
     Next(PlanNextArgs),
 
     /// Print the running milestone's progress feed, computed fresh, and
-    /// rewrite `.implement-v2-runs/<slug>/progress.json` with it.
+    /// rewrite `.implement-runs/<slug>/progress.json` with it.
     Progress(PlanProgressArgs),
 
     /// Request, clear or read the drain request a running milestone's workers
@@ -128,7 +128,7 @@ pub(crate) enum PlanEmitOp {
     /// What each row of a milestone recorded for its commit message: the
     /// newest attempt's summary and the checks it did not run.
     CommitNotes(PlanEmitCommitNotesArgs),
-    /// Print each milestone's state and the milestone /implement-v2 runs next
+    /// Print each milestone's state and the milestone /implement runs next
     Schedule(PlanEmitScheduleArgs),
 }
 
@@ -589,7 +589,7 @@ pub(crate) struct PlanRunReportArgs {
         long = "transcripts",
         value_name = "DIR",
         requires = "include",
-        help = "A directory of `agent-*.jsonl` transcripts for `--include audit`; repeatable; absent, the directory each unskipped implement: run of the milestone kept in `.implement-v2-runs/<slug>/transcripts-<run_id>.txt`"
+        help = "A directory of `agent-*.jsonl` transcripts for `--include audit`; repeatable; absent, the directory each unskipped implement: run of the milestone kept in `.implement-runs/<slug>/transcripts-<run_id>.txt`"
     )]
     pub(crate) transcripts: Vec<std::path::PathBuf>,
     #[command(flatten)]
@@ -1006,7 +1006,7 @@ pub(crate) struct PlanProbesArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "Cover only this checkpoint's pending rows, in either mode"
+        help = "Cover only this milestone's pending rows, in either mode"
     )]
     pub(crate) milestone: Option<String>,
     #[arg(
@@ -1118,7 +1118,7 @@ pub(crate) struct PlanEmitLaunchArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The checkpoint whose rows are launched"
+        help = "The milestone whose rows are launched"
     )]
     pub(crate) milestone: String,
     #[arg(
@@ -1139,7 +1139,7 @@ pub(crate) struct PlanEmitLaneCheckArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The checkpoint whose latest `implement:<id>` run is checked; under --preflight, the milestone the store is loaded for"
+        help = "The milestone whose latest `implement:<id>` run is checked; under --preflight, the milestone the store is loaded for"
     )]
     pub(crate) milestone: String,
     #[arg(
@@ -1158,7 +1158,7 @@ pub(crate) struct PlanEmitCommitPathsArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The checkpoint whose commit is staged"
+        help = "The milestone whose commit is staged"
     )]
     pub(crate) milestone: String,
     #[arg(
@@ -1178,7 +1178,7 @@ pub(crate) struct PlanEmitCommitNotesArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The checkpoint whose rows' attempts are listed"
+        help = "The milestone whose rows' attempts are listed"
     )]
     pub(crate) milestone: String,
     #[command(flatten)]
@@ -1200,7 +1200,7 @@ pub(crate) struct PlanEmitGateListArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The checkpoint whose gate commands are listed"
+        help = "The milestone whose gate commands are listed"
     )]
     pub(crate) milestone: String,
     #[arg(
@@ -1261,7 +1261,7 @@ pub(crate) struct PlanEmitReproduceUnitsArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The checkpoint whose fixed findings are checked"
+        help = "The milestone whose fixed findings are checked"
     )]
     pub(crate) milestone: String,
     #[arg(

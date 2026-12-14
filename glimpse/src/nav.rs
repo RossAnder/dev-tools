@@ -140,7 +140,7 @@ impl App {
 
     /// Goes to row `id` of item surface `surface` as [`App::open`] goes to a backlog item,
     /// revealing a hidden row and pushing the back stack. The finding surfaces have no
-    /// row target, since [`Target::Finding`] opens a v2 store's finding as a document.
+    /// row target, since [`Target::Finding`] opens a review store's finding as a document.
     pub(crate) fn open_item(&mut self, surface: Surface, id: &str) {
         if surface == Surface::Backlog {
             self.open(Target::Backlog(id.to_owned()));

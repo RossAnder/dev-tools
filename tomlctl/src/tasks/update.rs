@@ -22,7 +22,7 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
 use super::add::{
-    SpecMode, SpecPatch, file_notes_from_row, reject_unclaimed_notes, reject_undeclared_checkpoint,
+    SpecMode, SpecPatch, file_notes_from_row, reject_unclaimed_notes, reject_undeclared_milestone,
     reject_unknown_premise_targets, supplied_probe_refusal,
 };
 use super::graph::{Node, Tense, build_or_refuse, nodes_of};
@@ -37,17 +37,15 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 
 /// Row fields `--set` reaches, in the order the refusal message lists them.
-const SETTABLE: [&str; 13] = [
-    "acceptance",
+const SETTABLE: [&str; 11] = [
     "action",
     "agent",
-    "checkpoint",
     "commit",
     "coupling",
-    "deps_note",
     "detail",
     "effort",
     "files",
+    "milestone",
     "needs",
     "status",
     "title",
@@ -62,7 +60,7 @@ pub(crate) struct UpdateFields {
     pub(crate) status: Option<String>,
     pub(crate) agent: Option<String>,
     pub(crate) commit: Option<String>,
-    pub(crate) checkpoint: Option<String>,
+    pub(crate) milestone: Option<String>,
     pub(crate) task_ref: Option<String>,
     pub(crate) set: Vec<String>,
 }
@@ -479,7 +477,7 @@ fn batch_row(line: usize, object: &serde_json::Map<String, serde_json::Value>) -
             status,
             agent,
             commit,
-            checkpoint: None,
+            milestone: None,
             task_ref,
             set,
         },
@@ -912,11 +910,9 @@ fn record_changes(
 /// not cover, which is every field not listed here.
 fn audited_value(row: &TaskRow, field: &str) -> Option<String> {
     Some(match field {
-        "acceptance" => row.acceptance.clone(),
         "action" => row.action.clone(),
-        "checkpoint" => row.checkpoint.clone(),
+        "milestone" => row.milestone.clone(),
         "coupling" => json!(row.coupling).to_string(),
-        "deps_note" => row.deps_note.clone(),
         "detail" => row.detail.clone(),
         "effort" => row.effort.as_str().to_string(),
         "files" => json!(row.files).to_string(),
@@ -939,7 +935,7 @@ fn patch(
         status,
         agent,
         commit,
-        checkpoint,
+        milestone,
         task_ref,
         set,
     } = fields;
@@ -962,7 +958,7 @@ fn patch(
         ("status", status),
         ("agent", agent),
         ("commit", commit),
-        ("checkpoint", checkpoint),
+        ("milestone", milestone),
     ] {
         if let Some(value) = value {
             flagged.insert(field);
@@ -1000,8 +996,8 @@ fn patch(
     assignments.retain(|(field, _)| !LISTS.contains(field));
 
     for (field, value) in &assignments {
-        if *field == "checkpoint" {
-            reject_undeclared_checkpoint(store, value, &format!("task {id}"))?;
+        if *field == "milestone" {
+            reject_undeclared_milestone(store, value, &format!("task {id}"))?;
         }
     }
 
@@ -1050,16 +1046,9 @@ fn patch(
             // No row or audit trail holds `new_ref`, so anything keyed on it is
             // a removed row's leftover.
             store.drop_ref_entries(new_ref);
-            // The stamp, file notes, backlog and finding links, spec and audit
-            // trail are keyed on `ref` like `last_import_refs`, so they follow
-            // the row rather than being stranded under the old key.
-            if let Some(entry) = store
-                .import_overrides
-                .iter_mut()
-                .find(|entry| entry.r#ref == previous)
-            {
-                entry.r#ref.clone_from(new_ref);
-            }
+            // The file notes, backlog and finding links, spec and audit trail
+            // are keyed on `ref`, so they follow the row rather than being
+            // stranded under the old key.
             for note in store
                 .file_notes
                 .iter_mut()
@@ -1083,9 +1072,6 @@ fn patch(
             }
             for spec in store.specs.iter_mut().filter(|spec| spec.r#ref == previous) {
                 spec.r#ref.clone_from(new_ref);
-            }
-            for minted in store.minted_refs.iter_mut().filter(|r| **r == previous) {
-                minted.clone_from(new_ref);
             }
             for change in store
                 .changes
@@ -1287,12 +1273,10 @@ fn assign(row: &mut TaskRow, field: &'static str, value: &str) -> Result<bool> {
             }
             Ok(replace_str(&mut row.title, value))
         }
-        "acceptance" => Ok(replace_str(&mut row.acceptance, value)),
         "action" => Ok(replace_str(&mut row.action, value)),
         "agent" => Ok(replace_str(&mut row.agent, value)),
-        "checkpoint" => Ok(replace_str(&mut row.checkpoint, value)),
+        "milestone" => Ok(replace_str(&mut row.milestone, value)),
         "commit" => Ok(replace_str(&mut row.commit, value)),
-        "deps_note" => Ok(replace_str(&mut row.deps_note, value)),
         "detail" => Ok(replace_str(&mut row.detail, value)),
         other => Err(tagged_err(
             ErrorKind::Validation,
@@ -1331,15 +1315,13 @@ fn replace_str(slot: &mut String, value: &str) -> bool {
 
 /// Row fields a review edit reaches. `title` is absent: a retitle moving the
 /// derived ref would strand every other finding keyed on the old one.
-pub(crate) const REVIEW_ROW_FIELDS: [&str; 9] = [
-    "acceptance",
+pub(crate) const REVIEW_ROW_FIELDS: [&str; 7] = [
     "action",
-    "checkpoint",
     "coupling",
-    "deps_note",
     "detail",
     "effort",
     "files",
+    "milestone",
     "needs",
 ];
 
@@ -1716,10 +1698,8 @@ fn review_value(store: &Store, id: u32, target: ReviewTarget) -> Result<JsonValu
             "needs" => json!(row.needs),
             "files" => json!(row.files),
             "effort" => json!(row.effort.as_str()),
-            "acceptance" => json!(row.acceptance),
             "action" => json!(row.action),
-            "checkpoint" => json!(row.checkpoint),
-            "deps_note" => json!(row.deps_note),
+            "milestone" => json!(row.milestone),
             "detail" => json!(row.detail),
             other => unreachable!("`{other}` is not a review row field"),
         },
@@ -1789,7 +1769,7 @@ mod tests {
             Ok(_) => panic!("{row} is refused"),
             Err(err) => format!("{err:#}"),
         };
-        for key in ["files", "needs", "title", "checkpoint"] {
+        for key in ["files", "needs", "title", "milestone"] {
             let err = refusal(&format!("{{\"id\":3,\"{key}\":\"x\"}}\n"));
             assert!(
                 err.contains(&format!("`{key}` is a `set` field")),
@@ -1823,7 +1803,7 @@ mod tests {
             status: None,
             agent: None,
             commit: None,
-            checkpoint: None,
+            milestone: None,
             task_ref: None,
             set: Vec::new(),
         }
@@ -1864,11 +1844,9 @@ mod tests {
                 files: files.iter().map(|file| (*file).to_string()).collect(),
                 needs: needs.to_vec(),
                 coupling: Vec::new(),
-                deps_note: String::new(),
-                checkpoint: String::new(),
+                milestone: String::new(),
                 action: String::new(),
                 detail: String::new(),
-                acceptance: String::new(),
             },
         )
         .expect("the row lands")
@@ -2262,7 +2240,7 @@ mod tests {
     }
 
     #[test]
-    fn a_checkpoint_group_the_store_does_not_declare_is_refused() {
+    fn a_milestone_group_the_store_does_not_declare_is_refused() {
         with_root(|root| {
             let path = seeded(root);
             let message = update(
@@ -2270,14 +2248,14 @@ mod tests {
                 &write_args(),
                 1,
                 UpdateFields {
-                    checkpoint: Some("Z".to_string()),
+                    milestone: Some("Z".to_string()),
                     ..fields()
                 },
             )
             .expect_err("`Z` is declared nowhere")
             .to_string();
             assert!(message.contains('Z'), "{message}");
-            assert_eq!(reload(&path).items[0].checkpoint, "");
+            assert_eq!(reload(&path).items[0].milestone, "");
         });
     }
 
@@ -2318,7 +2296,6 @@ mod tests {
             let store = reload(&path);
             assert_eq!(store.items[1].files, vec!["src/b.rs", "src/c.rs"]);
             assert_eq!(store.items[1].needs, vec![1]);
-            assert_eq!(store.import_overrides, vec![]);
         });
     }
 
@@ -2768,45 +2745,6 @@ mod tests {
             .expect_err("XL is not an effort");
             let message = format!("{message:#}");
             assert!(message.contains("effort"), "{message}");
-        });
-    }
-
-    /// A stored stamp is keyed on `ref`, so a rename has to carry it rather
-    /// than leave an entry under a key no row holds.
-    #[test]
-    fn renaming_the_ref_carries_the_stamp_with_the_row() {
-        use crate::tasks::schema::ImportOverride;
-
-        with_root(|root| {
-            let path = seeded_with(root, &["src/z.rs"]);
-            store::mutate(&path, &write_args(), |store| {
-                store.import_overrides.push(ImportOverride {
-                    r#ref: "seed-the-store".to_string(),
-                    files: Some(vec!["src/a.rs".to_string()]),
-                    needs: None,
-                });
-                Ok(())
-            })
-            .expect("seed the stamp");
-            update(
-                &path,
-                &write_args(),
-                1,
-                UpdateFields {
-                    task_ref: Some("reseed-the-store".to_string()),
-                    ..fields()
-                },
-            )
-            .expect("the rename lands");
-
-            let store = reload(&path);
-            assert!(store.find_override("seed-the-store").is_none());
-            assert_eq!(
-                store
-                    .find_override("reseed-the-store")
-                    .and_then(|stamp| stamp.files.clone()),
-                Some(vec!["src/a.rs".to_string()])
-            );
         });
     }
 }

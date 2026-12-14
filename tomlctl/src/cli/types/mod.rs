@@ -147,7 +147,7 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_store",
     // The v2 execution engine's task and plan surface.
     "task_status_parked",
-    "tasks_ready_checkpoint",
+    "tasks_ready_milestone",
     "premise_probes_scoped",
     "premise_probe_record",
     "plan_drift_uncommitted",

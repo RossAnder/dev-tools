@@ -958,10 +958,10 @@ mod tests {
 
     #[test]
     fn theme_overrides_parse_and_bad_tokens_are_rejected() {
-        let cfg = Config::parse("[theme]\ncheckpoint = \"#112233\"\nsuccess = \"green\"\n")
+        let cfg = Config::parse("[theme]\nmilestone = \"#112233\"\nsuccess = \"green\"\n")
             .expect("theme parses");
         assert_eq!(
-            cfg.theme.get("checkpoint").map(String::as_str),
+            cfg.theme.get("milestone").map(String::as_str),
             Some("#112233")
         );
         for bad in [

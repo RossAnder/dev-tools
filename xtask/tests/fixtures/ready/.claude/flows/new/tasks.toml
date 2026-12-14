@@ -1,0 +1,58 @@
+schema_version = 5
+plan_path = ""
+minted_refs = ["seed-the-store"]
+
+[policy]
+max_parallel = 2
+
+[[checkpoints]]
+id = "B"
+rationale = "the readers"
+
+[[checkpoints]]
+id = "A"
+rationale = "the store"
+
+[[milestones]]
+id = "A"
+gates = ["cargo test"]
+
+[[milestones]]
+id = "B"
+rationale = "its own goal"
+
+[[finding_links]]
+ref = "seed-the-store"
+store = ".claude/flows/new/review-v2.toml"
+fixes = ["F1"]
+
+[[changes]]
+ref = "seed-the-store"
+field = "checkpoint"
+old = ""
+new = "A"
+
+[[items]]
+id = 1
+ref = "seed-the-store"
+title = "Seed the store"
+effort = "S"
+status = "pending"
+checkpoint = "A"
+phase = "Phase 1"
+deps_note = "after the schema lands"
+files = ["src/a.rs"]
+needs = []
+action = "Seed it."
+
+[[items]]
+id = 2
+ref = "read-the-store"
+title = "Read the store"
+effort = "S"
+status = "pending"
+checkpoint = "B"
+phase_depth = 2
+files = ["src/b.rs"]
+needs = [1]
+action = "Read it."

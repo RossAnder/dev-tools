@@ -87,7 +87,7 @@ pub(crate) struct FindingLink {
     pub(crate) settles: Vec<String>,
 }
 
-/// One `[[milestones]]` row of the task store, keyed by its checkpoint id.
+/// One `[[milestones]]` row of the task store, keyed by its milestone id.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Milestone {

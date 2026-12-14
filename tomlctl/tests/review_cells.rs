@@ -13,7 +13,7 @@ use crate::review_harness::{
 use common::{cli, git_available, git_command, sandbox};
 use serde_json::{Value as JsonValue, json};
 
-const PROPOSE_OUT: &str = ".review-v2-runs/scope-t/U1/proposal.ndjson";
+const PROPOSE_OUT: &str = ".review-runs/scope-t/U1/proposal.ndjson";
 
 fn seeded_repo() -> Option<Repo> {
     let repo = Repo::new(&["src/a.rs"])?;
@@ -62,7 +62,11 @@ fn propose_out_refuses_one_linked_outside() {
     let propose = || propose_cmd(&repo);
 
     let outside = tempfile::tempdir().unwrap();
-    std::os::unix::fs::symlink(outside.path(), repo.root.join(".review-v2-runs")).unwrap();
+    std::os::unix::fs::symlink(
+        outside.path(),
+        repo.root.join(tomlctl::layout::REVIEW_RUNS_DIR),
+    )
+    .unwrap();
     propose().assert().failure();
     assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
 
@@ -232,7 +236,7 @@ fn propose_scope_without_diff_uses_line_count() {
     }
     let (_dir, root) = sandbox();
     let catalogue = tempfile::tempdir().unwrap();
-    let builtin = catalogue.path().join("review-v2-lenses");
+    let builtin = catalogue.path().join("review-lenses");
     write_catalogue(&builtin);
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src/big.rs"), "// line\n".repeat(450)).unwrap();
@@ -272,7 +276,7 @@ fn propose_scope_without_diff_uses_line_count() {
             "--scope",
             SCOPE,
             "--command",
-            "review-v2",
+            "review",
             "--family",
             "code",
             "--depth",
@@ -427,7 +431,7 @@ fn plan_executor_cells_batch_tasks_outside_ceiling() {
     let Some(repo) = Repo::new(&["docs/plan.md"]) else {
         return;
     };
-    let path = repo.root.join(".claude/flows/pf/review-v2.toml");
+    let path = common::flow_review_store_path(&repo.root, "pf");
     repo.seed_at(
         &path,
         &[RunSpec {
@@ -439,10 +443,10 @@ fn plan_executor_cells_batch_tasks_outside_ceiling() {
             signals: "[]",
         }],
     );
-    let task = |id: u32, effort: &str, checkpoint: &str, needs: &str| {
+    let task = |id: u32, effort: &str, milestone: &str, needs: &str| {
         format!(
             "[[items]]\nid = {id}\nref = \"task-{id}\"\ntitle = \"Task {id}\"\neffort = \"{effort}\"\n\
-             status = \"pending\"\ncheckpoint = \"{checkpoint}\"\nneeds = [{needs}]\n\n"
+             status = \"pending\"\nmilestone = \"{milestone}\"\nneeds = [{needs}]\n\n"
         )
     };
     let tasks = [
@@ -455,8 +459,11 @@ fn plan_executor_cells_batch_tasks_outside_ceiling() {
     ]
     .concat();
     fs::write(
-        repo.root.join(".claude/flows/pf/tasks.toml"),
-        format!("schema_version = 1\n\n{tasks}"),
+        common::flow_tasks_path(&repo.root, "pf"),
+        format!(
+            "schema_version = {}\n\n{tasks}",
+            common::TASKS_SCHEMA_VERSION
+        ),
     )
     .unwrap();
 
@@ -472,7 +479,7 @@ fn plan_executor_cells_batch_tasks_outside_ceiling() {
             vec!["task-4", "task-3", "task-2", "task-1"],
             vec!["task-5", "task-6"],
         ],
-        "L, then M, then checkpoint-maximal, then by id; at most 4 per cell"
+        "L, then M, then milestone-maximal, then by id; at most 4 per cell"
     );
     assert_eq!(summary["executor_cells"], 2);
     let counted = rows

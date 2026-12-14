@@ -124,7 +124,7 @@ tomlctl backlog relate B-1a2b3c4d --to B-5e6f7a8b --as relates-to
 - **`not_found` with `arg` `to`** — the target is not a flow. (`not_found` with `arg` `ids` is a stale item id, not a target problem.) Ask the user which of three to do:
   - **Pick an existing flow** — offer the rows of `tomlctl flow list`'s `flows` array at a status other than `complete`, draft and running flows alike, and retry with the chosen slug.
   - **Promote as external** — the work is tracked outside this repo; retry with `--external`, which stores `external:<ref>` unresolved.
-  - **Plan it now** — the work has no flow yet. Leave the items `open`, stop the disposition for them, and name `/plan-v2 --from <ids>` with their ids comma-separated: that plan's brief starts from them, and its approval promotes each item one of its tasks closes.
+  - **Plan it now** — the work has no flow yet. Leave the items `open`, stop the disposition for them, and name `/plan --from <ids>` with their ids comma-separated: that plan's brief starts from them, and its approval promotes each item one of its tasks closes.
 - **`validation` with `arg` `to`** — the `--to` flow has closed at `complete`, and unless one of its tasks already closes the item, Step 3 will report the claim `orphaned`. Ask: promote anyway with `--allow-closed`, pick another flow, or plan it now as above.
 
 Leaving the item `open` stays a valid answer to either.
@@ -200,7 +200,7 @@ Decided items age into `[[compacted]]` and stay readable there. `open` and `prom
 
 ## Step 6: Summary
 
-Close with counts by status before and after the sweep, the ids that moved and where each went, the "changed during the run" ids, the swept input records with their outcomes, any ids left open for `/plan-v2 --from`, the relations written, the promotions resolved, adopted or reopened, the audit classes seen with a count each, and whether compaction ran. Name the ids that stayed `open` too — part of what a sweep produces is the list nobody was ready to decide.
+Close with counts by status before and after the sweep, the ids that moved and where each went, the "changed during the run" ids, the swept input records with their outcomes, any ids left open for `/plan --from`, the relations written, the promotions resolved, adopted or reopened, the audit classes seen with a count each, and whether compaction ran. Name the ids that stayed `open` too — part of what a sweep produces is the list nobody was ready to decide.
 
 ```bash
 tomlctl backlog list --count-by status

@@ -1,5 +1,5 @@
 //! A flow-bound run's bounds, computed from the flow's task commit stamps by
-//! the rule the `review-v2-engine` skill states under Bounds and scope. The
+//! the rule the `review-engine` skill states under Bounds and scope. The
 //! stamps must lie on one ancestry line: `base` is the oldest stamp's first
 //! parent and the scope is the files the stamps touch. A later commit that
 //! touches those files, and more than the flow's own records, extends `head`

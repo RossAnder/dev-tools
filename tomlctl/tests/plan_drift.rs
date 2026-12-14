@@ -10,9 +10,7 @@ use common::{committed_fixture, git_command, parse_json_error_envelope};
 
 const SLUG: &str = "plan-drift";
 
-const TASKS: &str = r#"schema_version = 2
-plan_path = "docs/flows/plan-drift/brief.md"
-last_import_refs = []
+const TASKS: &str = r#"schema_version = 8
 
 [[specs]]
 ref = "edit-a"
@@ -387,9 +385,7 @@ const BRIEF: &str = "## Intent\nA.\n\n## Non-goals\nB.\n\n## Scope budget\nC.\n\
                      ## Success criteria\nD.\n";
 
 /// One row and nothing `plan check` reports as an error, so `plan approve` can run.
-const CLEAN_TASKS: &str = r#"schema_version = 2
-plan_path = "docs/flows/plan-drift/brief.md"
-last_import_refs = []
+const CLEAN_TASKS: &str = r#"schema_version = 8
 
 [[specs]]
 ref = "edit-a"

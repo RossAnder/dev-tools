@@ -176,6 +176,7 @@ fn enumerate_flows(
     strict_read: bool,
     keep: &mut dyn FnMut(&str) -> bool,
 ) -> Result<(Vec<FlowRecord>, Vec<JsonValue>)> {
+    crate::layout::require_migrated(root)?;
     if !flows_dir.exists() {
         return Ok((Vec::new(), Vec::new()));
     }
@@ -304,6 +305,11 @@ mod tests {
         )
         .unwrap();
         fs::write(flows.join("bad").join("context.toml"), "status = \"oops\n").unwrap();
+        fs::write(
+            tmp.path().join(crate::layout::LAYOUT_STAMP),
+            crate::layout::LAYOUT_STAMP_CONTENT,
+        )
+        .unwrap();
 
         let out = list_all(tmp.path(), |_| true).unwrap();
         assert_eq!(out["ok"], true);

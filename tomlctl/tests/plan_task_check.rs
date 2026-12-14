@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::common::{git_available, git_bash, sandbox, stage_tasks_flow};
+use crate::common::{git_available, git_bash, implement_runs_dir, sandbox, stage_tasks_flow};
 
 const SLUG: &str = "task-check";
 const BOUND: Duration = Duration::from_secs(120);
@@ -52,14 +52,8 @@ exit $st
 
 /// `{ACCEPT}` is task 1's accept array; task 2 holds `src/b.txt` in the same
 /// milestone, and task 3 holds nothing any check reads.
-const TASKS: &str = r#"schema_version = 2
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-12-01
-plan_path = "docs/flows/task-check/brief.md"
-last_import_refs = []
-
-[[checkpoints]]
-id = "A"
-rationale = "the work"
 
 [[specs]]
 ref = "own-work"
@@ -74,6 +68,7 @@ executor = "deep"
 
 [[milestones]]
 id = "A"
+rationale = "the work"
 gates = ["sh tools/fmt.sh --all", "sh tools/lint.sh --all"]
 elaboration = "upfront"
 defer_reason = ""
@@ -84,7 +79,7 @@ ref = "own-work"
 title = "Own work"
 effort = "S"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.txt", "sub/c.txt"]
 needs = []
 coupling = []
@@ -96,7 +91,7 @@ ref = "other-work"
 title = "Other work"
 effort = "S"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["src/b.txt"]
 needs = []
 coupling = []
@@ -108,7 +103,7 @@ ref = "docs-work"
 title = "Docs work"
 effort = "S"
 status = "in-progress"
-checkpoint = "A"
+milestone = "A"
 files = ["docs/x.md"]
 needs = []
 coupling = []
@@ -146,7 +141,11 @@ fn repo(accept: &str) -> Option<Repo> {
     }
     let bash = git_bash()?;
     let (dir, root) = sandbox();
-    fs::write(root.join(".gitignore"), ".implement-v2-runs/\n").unwrap();
+    fs::write(
+        root.join(".gitignore"),
+        format!("{}/\n", tomlctl::layout::IMPLEMENT_RUNS_DIR),
+    )
+    .unwrap();
     for (path, text) in [
         ("tools/fmt.sh", FMT),
         ("tools/lint.sh", LINT),
@@ -211,9 +210,7 @@ impl Repo {
     }
 
     fn run_dir(&self, task: u32) -> PathBuf {
-        self.root
-            .join(".implement-v2-runs")
-            .join(SLUG)
+        implement_runs_dir(&self.root, SLUG)
             .join("checks")
             .join(format!("task-{task}"))
     }
@@ -436,7 +433,10 @@ fn lock_wait_a_check_past_the_lock_wait_is_not_run_and_the_call_passes() {
         return;
     };
     put(&repo.root, "tools/own_test.sh", "touch test-ran\n");
-    let lock = repo.root.join(".implement-v2-runs").join("build.lock");
+    let lock = repo
+        .root
+        .join(tomlctl::layout::IMPLEMENT_RUNS_DIR)
+        .join("build.lock");
     fs::create_dir_all(lock.parent().unwrap()).unwrap();
     let held = File::create(&lock).unwrap();
     held.lock().unwrap();

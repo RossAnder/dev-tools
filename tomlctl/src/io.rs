@@ -24,6 +24,11 @@
 //!   - `on_missing_for` / `seed_doc_for` / `warn_if_created` — auto-create policy
 //!   - `LOCK_RETRY` / `DEFAULT_LOCK_TIMEOUT` constants
 //!
+//! The store readers and `mutate_doc*` refuse a flow store in a repository
+//! without the layout stamp (`layout::check_store_path`); the sidecar writer
+//! stamps a repository at its first store. `atomic_write` and
+//! `parse_toml_bytes` never consult the stamp.
+//!
 //! Every item here is reachable from any verb group; nothing in it may
 //! reach back into `crate::cli`, so helpers take primitives rather than
 //! clap-derived argument bundles.
@@ -583,6 +588,7 @@ pub(crate) fn read_toml(path: &Path) -> Result<TomlValue> {
 /// `read_toml` that also hands back the source text it parsed, so a writer
 /// can tell whether re-serialising the document would change the file.
 pub(crate) fn read_toml_with_source(path: &Path) -> Result<(TomlValue, String)> {
+    crate::layout::check_store_path(path)?;
     // Split the two failure modes so each gets the correct tag. A
     // `fs::read_to_string` failure whose inner `io::Error` is `NotFound` is
     // tagged `NotFound`; any other I/O error is untagged and falls through
@@ -677,6 +683,7 @@ pub(crate) fn read_toml_str(path: &Path) -> Result<String> {
 /// cloning each into a `String` the way `toml::from_str::<TomlValue>` does.
 /// Syntax and out-of-range-number errors name `path`, as `read_toml`'s do.
 pub(crate) fn read_doc_borrowed(path: &Path) -> Result<serde_json::Value> {
+    crate::layout::check_store_path(path)?;
     let source = read_toml_str(path)?;
     let spanned = toml::de::DeTable::parse(&source).map_err(|e| {
         tagged_err(
@@ -715,6 +722,7 @@ pub(crate) fn read_doc<R>(
     // so the cost is minimal under read-heavy workloads. Plain reads
     // (`verify_on_read == false`) skip the lock to avoid taxing every
     // dispatch path that doesn't care about cross-file consistency.
+    crate::layout::check_store_path(file)?;
     if integrity.verify_on_read {
         with_shared_lock(file, || {
             crate::integrity::maybe_verify_integrity(file, integrity)?;
@@ -731,6 +739,7 @@ pub(crate) fn read_doc<R>(
 /// sidecar check, handing back the owned tree instead of cloning it out of a
 /// closure.
 pub(crate) fn read_doc_owned(file: &Path, integrity: IntegrityOpts) -> Result<TomlValue> {
+    crate::layout::check_store_path(file)?;
     if integrity.verify_on_read {
         with_shared_lock(file, || {
             crate::integrity::maybe_verify_integrity(file, integrity)?;
@@ -772,6 +781,7 @@ where
     F: FnOnce(&TomlValue) -> Result<R>,
     B: FnOnce(&serde_json::Value) -> Result<R>,
 {
+    crate::layout::check_store_path(file)?;
     if integrity.verify_on_read {
         read_doc(file, integrity, owned)
     } else {
@@ -864,7 +874,16 @@ pub(crate) fn schema_seed() -> Result<TomlValue> {
 /// Fallible because the recognised-file seed embeds today's date.
 pub(crate) fn seed_doc_for(path: &Path) -> Result<TomlValue> {
     if is_schema_seeded(path) {
-        schema_seed()
+        let mut seed = schema_seed()?;
+        if path.file_name().is_some_and(|n| n == "tasks.toml")
+            && let Some(table) = seed.as_table_mut()
+        {
+            table.insert(
+                "schema_version".to_string(),
+                TomlValue::Integer(crate::tasks::schema::SCHEMA_VERSION),
+            );
+        }
+        Ok(seed)
     } else {
         Ok(TomlValue::Table(toml::map::Map::new()))
     }
@@ -1040,6 +1059,7 @@ pub(crate) fn mutate_doc<F>(
 where
     F: FnOnce(&mut TomlValue) -> Result<()>,
 {
+    crate::layout::check_store_path(file)?;
     with_exclusive_lock(file, || {
         // Re-run `guard_write_path` AFTER acquiring the exclusive lock so
         // the canonical leaf-symlink and parent-containment checks observe the
@@ -1167,6 +1187,7 @@ pub(crate) fn mutate_doc_conditional<F>(
 where
     F: FnOnce(&mut TomlValue) -> Result<bool>,
 {
+    crate::layout::check_store_path(file)?;
     with_exclusive_lock(file, || {
         guard_write_path(file, allow_outside)?;
         verify_before_write(file, integrity)?;
@@ -2205,6 +2226,7 @@ fn write_serialized_with_sidecar(
     bytes: &[u8],
     integrity: IntegrityOpts,
 ) -> Result<()> {
+    crate::layout::stamp_if_fresh(path)?;
     if !integrity.write_sidecar {
         return atomic_write(path, bytes);
     }
@@ -3369,10 +3391,15 @@ arr = [1, 2]
             let path = std::path::Path::new(name);
             let seed = seed_doc_for(path).unwrap();
             let table = seed.as_table().unwrap();
+            let expected = if *name == "tasks.toml" {
+                crate::tasks::schema::SCHEMA_VERSION
+            } else {
+                1
+            };
             assert_eq!(
                 table.get("schema_version").and_then(|v| v.as_integer()),
-                Some(1),
-                "{name} must seed schema_version = 1"
+                Some(expected),
+                "{name} must seed schema_version = {expected}"
             );
             assert!(
                 table

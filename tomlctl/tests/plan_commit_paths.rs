@@ -15,8 +15,8 @@ use common::{
 
 const MILESTONE: &str = "M";
 const OTHER: &str = "N";
-const REVIEW_STORE: &str = ".claude/review-v2/fixture.toml";
-const UNLINKED_STORE: &str = ".claude/review-v2/other.toml";
+const REVIEW_STORE: &str = ".claude/review/fixture.toml";
+const UNLINKED_STORE: &str = ".claude/review/other.toml";
 
 fn design_note() -> String {
     format!("docs/flows/{TASKS_SLUG}/notes/design.md")
@@ -67,16 +67,16 @@ fn fixture(root: &Path) -> Option<()> {
         "hidden/out.txt".to_string(),
     ];
     let doc = json!({
-        "schema_version": 2,
-        "checkpoints": [
+        "schema_version": common::TASKS_SCHEMA_VERSION,
+        "milestones": [
             { "id": MILESTONE, "rationale": "this one" },
             { "id": OTHER, "rationale": "a later one" },
         ],
         "items": [
             { "id": 1, "ref": "row-1", "title": "Row 1", "effort": "S", "status": "done",
-              "checkpoint": MILESTONE, "files": row_one },
+              "milestone": MILESTONE, "files": row_one },
             { "id": 2, "ref": "row-2", "title": "Row 2", "effort": "S", "status": "pending",
-              "checkpoint": OTHER, "files": ["src/other.rs"] },
+              "milestone": OTHER, "files": ["src/other.rs"] },
         ],
         "specs": [
             { "ref": "row-1", "outcome": "it holds", "executor": "lite" },
@@ -230,11 +230,11 @@ fn folder_fixture(root: &Path) -> Option<()> {
         return None;
     }
     let doc = json!({
-        "schema_version": 2,
-        "checkpoints": [{ "id": MILESTONE, "rationale": "this one" }],
+        "schema_version": common::TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": MILESTONE, "rationale": "this one" }],
         "items": [
             { "id": 1, "ref": "row-1", "title": "Row 1", "effort": "S", "status": "done",
-              "checkpoint": MILESTONE, "files": ["packages", "src/named.rs"] },
+              "milestone": MILESTONE, "files": ["packages", "src/named.rs"] },
         ],
         "specs": [{ "ref": "row-1", "outcome": "it holds", "executor": "lite" }],
     });

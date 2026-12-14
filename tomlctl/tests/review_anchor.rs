@@ -7,15 +7,15 @@ use crate::common;
 use std::fs;
 use std::path::PathBuf;
 
-use common::{cli, sandbox, stdout_json};
+use common::{cli, sandbox, scope_review_store_path, stdout_json};
 
 const SCOPE: &str = "t";
 
-const HEADER: &str = r#"schema_version = 1
+const HEADER: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-01T10:00:00Z"
@@ -120,7 +120,7 @@ struct Repo {
 impl Repo {
     fn new(body: &[String]) -> Self {
         let (dir, root) = sandbox();
-        let store = root.join(".claude/review-v2/t.toml");
+        let store = scope_review_store_path(&root, SCOPE);
         fs::create_dir_all(store.parent().unwrap()).unwrap();
         fs::write(store, format!("{HEADER}{}", body.concat())).unwrap();
         fs::create_dir_all(root.join("src")).unwrap();
@@ -141,7 +141,7 @@ impl Repo {
     }
 
     fn store_bytes(&self) -> Vec<u8> {
-        fs::read(self.root.join(".claude/review-v2/t.toml")).unwrap()
+        fs::read(scope_review_store_path(&self.root, SCOPE)).unwrap()
     }
 }
 

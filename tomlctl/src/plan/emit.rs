@@ -61,8 +61,7 @@ pub(super) fn dispatch(op: PlanEmitOp) -> Result<()> {
     }
 }
 
-/// The flow's task store, refused when `milestone` is declared in neither its
-/// checkpoints nor its milestones.
+/// The flow's task store, refused when it declares no milestone `milestone`.
 pub(super) fn load_milestone_store(
     slug: &str,
     milestone: &str,
@@ -79,11 +78,9 @@ pub(super) fn load_milestone_store(
             strict_read: true,
         },
     )?;
-    let declared = tasks.checkpoints.iter().any(|c| c.id == milestone)
-        || tasks.milestones.iter().any(|m| m.id == milestone);
-    if !declared {
+    if !tasks.milestones.iter().any(|m| m.id == milestone) {
         return Err(refuse(format!(
-            "`--milestone {milestone}` names no checkpoint or milestone in the store"
+            "`--milestone {milestone}` names no milestone in the store"
         )));
     }
     Ok(tasks)
@@ -187,7 +184,7 @@ fn commit_notes(args: PlanEmitCommitNotesArgs) -> Result<()> {
     let rows: Vec<JsonValue> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .map(|row| {
             let newest = attempts.iter().rfind(|attempt| attempt.task == row.id);
             let not_run: Vec<&str> = newest
@@ -602,7 +599,7 @@ fn milestone_units<'a>(tasks: &'a Store, milestone: &str) -> BTreeMap<&'a str, V
     let mut members: Vec<&TaskRow> = tasks
         .items
         .iter()
-        .filter(|row| row.checkpoint == milestone)
+        .filter(|row| row.milestone == milestone)
         .collect();
     members.sort_unstable_by_key(|row| row.id);
     let mut owner: BTreeMap<(&str, &str), u32> = BTreeMap::new();
@@ -879,7 +876,7 @@ impl Launch {
         let mut members: Vec<&TaskRow> = store
             .items
             .iter()
-            .filter(|row| row.checkpoint == milestone)
+            .filter(|row| row.milestone == milestone)
             .collect();
         members.sort_unstable_by_key(|row| row.id);
         let pending: Vec<&TaskRow> = members
@@ -1115,7 +1112,7 @@ fn stranded(
     for &need in &candidate.row.needs {
         let need_row = store.items.iter().find(|row| row.id == need);
         let status = need_row.map(|row| row.status);
-        let outside = need_row.is_some_and(|row| row.checkpoint != candidate.row.checkpoint);
+        let outside = need_row.is_some_and(|row| row.milestone != candidate.row.milestone);
         if outside && status == Some(Status::Done) {
             if need_row.is_some_and(|row| row.commit.is_empty()) {
                 return Some((id, format!("need-not-committed:{need}")));

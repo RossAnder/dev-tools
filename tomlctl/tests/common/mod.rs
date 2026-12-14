@@ -33,11 +33,13 @@ impl Drop for RootEnv {
 }
 
 /// Create a tempdir, seed `<tempdir>/.claude/ledger.toml` with `initial`,
-/// and return both the tempdir (RAII cleanup) and the ledger path.
+/// and return both the tempdir (RAII cleanup) and the ledger path. The tempdir
+/// carries the layout stamp, so a flow store seeded beside the ledger is read.
 pub fn seed_ledger(initial: &str) -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let claude = dir.path().join(".claude");
     fs::create_dir_all(&claude).unwrap();
+    stamp_layout(dir.path());
     let ledger = claude.join("ledger.toml");
     fs::write(&ledger, initial).unwrap();
     (dir, ledger)
@@ -284,10 +286,18 @@ pub(crate) fn shipped_gitignore() -> &'static str {
 <!-- SHARED-BLOCK:shipped-gitignore END -->
 */
 
-/// A throwaway repo root with `.claude/` and the evidence ignore rules in
-/// place. The `TempDir` is returned so the caller keeps it alive for the whole
-/// test — dropping it deletes the tree.
+/// A throwaway repo root with `.claude/`, the layout stamp and the evidence
+/// ignore rules in place. The `TempDir` is returned so the caller keeps it
+/// alive for the whole test — dropping it deletes the tree.
 pub fn sandbox() -> (tempfile::TempDir, PathBuf) {
+    let (dir, root) = unstamped_sandbox();
+    stamp_layout(&root);
+    (dir, root)
+}
+
+/// [`sandbox`] without the layout stamp: the repository a migration has not
+/// reached yet, which tomlctl refuses once it holds a flow store.
+pub fn unstamped_sandbox() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     // `TOMLCTL_ROOT` is canonicalised by the binary, so canonicalise here too
     // or every emitted path fails to relativise against it.
@@ -620,6 +630,87 @@ pub fn store_path(root: &Path) -> PathBuf {
     root.join(".claude").join("backlog.toml")
 }
 
+pub fn layout_stamp_path(root: &Path) -> PathBuf {
+    root.join(tomlctl::layout::LAYOUT_STAMP)
+}
+
+/// Write the layout stamp the binary requires before it reads a flow store.
+pub fn stamp_layout(root: &Path) {
+    let stamp = layout_stamp_path(root);
+    fs::create_dir_all(stamp.parent().unwrap()).unwrap();
+    fs::write(stamp, tomlctl::layout::LAYOUT_STAMP_CONTENT).unwrap();
+}
+
+pub fn flow_dir(root: &Path, slug: &str) -> PathBuf {
+    root.join(".claude").join("flows").join(slug)
+}
+
+pub fn flow_tasks_path(root: &Path, slug: &str) -> PathBuf {
+    flow_dir(root, slug).join("tasks.toml")
+}
+
+pub fn flow_review_store_path(root: &Path, slug: &str) -> PathBuf {
+    flow_dir(root, slug).join(tomlctl::layout::REVIEW_STORE_FILE)
+}
+
+/// The flow-less review store for `scope`.
+pub fn scope_review_store_path(root: &Path, scope: &str) -> PathBuf {
+    root.join(".claude")
+        .join(tomlctl::layout::REVIEW_SCOPE_DIR)
+        .join(format!("{scope}.toml"))
+}
+
+/// The run-artifact directory of the review store keyed `key`, a flow slug or
+/// a scope.
+pub fn review_runs_dir(root: &Path, key: &str) -> PathBuf {
+    root.join(tomlctl::layout::REVIEW_RUNS_DIR).join(key)
+}
+
+pub fn implement_runs_dir(root: &Path, slug: &str) -> PathBuf {
+    root.join(tomlctl::layout::IMPLEMENT_RUNS_DIR).join(slug)
+}
+
+/// The one `schema_version` a tasks store is read at.
+pub const TASKS_SCHEMA_VERSION: i64 = 8;
+
+/// The head of a tasks store: its version and one `[[milestones]]` row per
+/// id, each with a rationale. Rows appended after it name their milestone by
+/// the `milestone` key.
+pub fn tasks_store_head(milestones: &[&str]) -> String {
+    let mut out = format!("schema_version = {TASKS_SCHEMA_VERSION}\n");
+    for id in milestones {
+        out.push_str(&format!(
+            "\n[[milestones]]\nid = \"{id}\"\nrationale = \"milestone {id}\"\n"
+        ));
+    }
+    out
+}
+
+/// One pending task row in `milestone`, holding only the keys a row needs.
+pub fn tasks_store_row(id: u64, milestone: &str) -> String {
+    format!(
+        "\n[[items]]\n\
+         id = {id}\n\
+         ref = \"task-{id}\"\n\
+         title = \"Task {id}\"\n\
+         effort = \"S\"\n\
+         status = \"pending\"\n\
+         milestone = \"{milestone}\"\n\
+         files = []\n\
+         needs = []\n"
+    )
+}
+
+/// A whole tasks store: [`tasks_store_head`] over `milestones`, then one
+/// [`tasks_store_row`] per `(id, milestone)` pair.
+pub fn tasks_store(milestones: &[&str], rows: &[(u64, &str)]) -> String {
+    let mut out = tasks_store_head(milestones);
+    for (id, milestone) in rows {
+        out.push_str(&tasks_store_row(*id, milestone));
+    }
+    out
+}
+
 /// Flow slug every task-store fixture is staged under. It satisfies the
 /// `--slug` regex, so `tasks … --slug TASKS_SLUG` resolves to the file
 /// [`seed_tasks`] writes.
@@ -647,7 +738,7 @@ pub fn tasks_context(slug: &str, plan_path: &str) -> String {
 /// the store beside it when `store` is given. The store path comes back either
 /// way, since an import creates the file there.
 pub fn stage_tasks_flow(root: &Path, slug: &str, plan_path: &str, store: Option<&str>) -> PathBuf {
-    let flow = root.join(".claude").join("flows").join(slug);
+    let flow = flow_dir(root, slug);
     fs::create_dir_all(&flow).unwrap();
     fs::write(flow.join("context.toml"), tasks_context(slug, plan_path)).unwrap();
     let path = flow.join("tasks.toml");
@@ -1002,6 +1093,41 @@ mod tests {
         let before = std::env::current_dir().unwrap();
         record(payload.to_string());
         assert_eq!(std::env::current_dir().unwrap(), before);
+    }
+
+    #[test]
+    fn sandbox_carries_the_layout_stamp() {
+        let (_dir, root) = sandbox();
+        assert_eq!(
+            fs::read_to_string(layout_stamp_path(&root)).unwrap(),
+            tomlctl::layout::LAYOUT_STAMP_CONTENT
+        );
+        let (_bare, bare) = unstamped_sandbox();
+        assert!(!layout_stamp_path(&bare).exists());
+    }
+
+    #[test]
+    fn seeded_tasks_store_reads() {
+        let (_dir, root) = sandbox();
+        seed_tasks(&root, &tasks_store(&["A", "B"], &[(1, "A"), (2, "B")]));
+        let out = cli(&root)
+            .args(["tasks", "list", "--slug", TASKS_SLUG])
+            .assert()
+            .success();
+        let rows = stdout_json(&out);
+        let ids: Vec<_> = rows
+            .as_array()
+            .expect("tasks list prints a JSON array")
+            .iter()
+            .map(|row| (row["id"].clone(), row["milestone"].clone()))
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                (serde_json::json!(1), serde_json::json!("A")),
+                (serde_json::json!(2), serde_json::json!("B")),
+            ]
+        );
     }
 
     #[test]

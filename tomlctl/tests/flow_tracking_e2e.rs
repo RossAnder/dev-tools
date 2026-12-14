@@ -14,7 +14,7 @@ use crate::common::{git_available, git_bash, git_command, sandbox};
 
 const SLUG: &str = "flow-e2e";
 const GATE: &str = "sh tools/ok.sh";
-const RUN_DIR: &str = ".implement-v2-runs/flow-e2e/gate-A-0-1";
+const RUN_DIR: &str = ".implement-runs/flow-e2e/gate-A-0-1";
 const BOUND: Duration = Duration::from_secs(120);
 
 const GATES: &str = r#"[[gate]]
@@ -34,7 +34,7 @@ const DECISION: &str = r#"{"decision":"Use the tool.","provenance":"agent-assume
 const TASK_RECORDS: &str = r#"[[record]]
 title = "Do the work"
 effort = "S"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 
 [record.spec]
@@ -90,12 +90,12 @@ Does it compute the right thing?
 const LOCAL_HIDDEN: &[&str] = &[
     ".claude/",
     "docs/flows/",
-    ".implement-v2-runs/",
-    ".review-v2-runs/",
+    ".implement-runs/",
+    ".review-runs/",
 ];
 
 /// What a tracked-mode repository must still never list.
-const TRACKED_HIDDEN: &[&str] = &[".claude/.locks/", ".implement-v2-runs/"];
+const TRACKED_HIDDEN: &[&str] = &[".claude/.locks/", ".implement-runs/"];
 
 struct Repo {
     _dir: tempfile::TempDir,
@@ -143,7 +143,7 @@ impl Repo {
     }
 
     fn catalogue(&self) -> PathBuf {
-        self.outside.path().join("review-v2-lenses")
+        self.outside.path().join(tomlctl::layout::LENS_SKILL_DIR)
     }
 
     fn payload(&self, name: &str, body: &str) -> String {
@@ -350,7 +350,7 @@ impl Repo {
             "--slug",
             SLUG,
             "--command",
-            "review-v2",
+            "review",
             "--family",
             "code",
             "--depth",
@@ -362,12 +362,12 @@ impl Repo {
 
         for written in [
             ".claude/.locks",
-            ".implement-v2-runs/flow-e2e/progress.json",
-            ".implement-v2-runs/flow-e2e/checks/task-1",
+            ".implement-runs/flow-e2e/progress.json",
+            ".implement-runs/flow-e2e/checks/task-1",
             RUN_DIR,
             ".claude/backlog.toml",
-            ".claude/flows/flow-e2e/review-v2.toml",
-            ".review-v2-runs",
+            ".claude/flows/flow-e2e/review.toml",
+            ".review-runs",
         ] {
             assert!(
                 self.root.join(written).exists(),

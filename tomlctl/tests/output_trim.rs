@@ -25,16 +25,8 @@ summary = "also short"
 detail = "brief"
 "#;
 
-const TASKS: &str = r#"schema_version = 1
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first", "second"]
-
-[policy]
-checkpoints = "single"
-max_parallel = 2
-commit_granularity = "per-task"
-note = ""
 
 [[items]]
 id = 1
@@ -45,10 +37,8 @@ status = "done"
 files = ["src/a.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Do the first thing."
 detail = "the quick brown fox jumps over the lazy dog, then naps for a while"
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -61,10 +51,8 @@ status = "pending"
 files = ["src/b.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = "brief"
-acceptance = ""
 agent = ""
 commit = ""
 "#;

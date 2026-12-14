@@ -1,0 +1,11 @@
+schema_version = 1
+
+[[runs]]
+id = "U1"
+command = "review-v2"
+family = "code"
+depth = "standard"
+started = "2026-10-12T10:00:00Z"
+finished = ""
+base = "e23b918"
+scope = ["src/**"]

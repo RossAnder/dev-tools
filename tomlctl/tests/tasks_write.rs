@@ -19,21 +19,12 @@ use common::{
     TASKS_SLUG, assert_sidecar_matches, cli, parse_json_error_envelope, sandbox, seed_tasks,
 };
 
-/// Two rows, 2 behind 1, both inside the one checkpoint group and both named
-/// by the last import — so a write's own refusal is the only finding any
-/// assertion here can be reading.
-const WRITE_FIXTURE: &str = r#"schema_version = 1
+/// Two rows, 2 behind 1, both inside the one milestone — so a write's own
+/// refusal is the only finding any assertion here can be reading.
+const WRITE_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["scaffold-the-module-tree", "wire-the-graph-engine"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store and its engine"
 
@@ -43,14 +34,12 @@ ref = "scaffold-the-module-tree"
 title = "Scaffold the module tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -60,14 +49,12 @@ ref = "wire-the-graph-engine"
 title = "Wire the graph engine"
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -76,23 +63,10 @@ commit = ""
 /// waits on 2 through `needs`, 4 through `coupling`. Removing 2 therefore has
 /// to answer both edge kinds, and 2's own `needs = [1]` is what a dependent
 /// inherits in its place.
-const REMOVE_FIXTURE: &str = r#"schema_version = 1
+const REMOVE_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = [
-    "scaffold-the-module-tree",
-    "wire-the-graph-engine",
-    "write-the-importer",
-    "wire-the-renderer",
-]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store and its engine"
 
@@ -102,14 +76,12 @@ ref = "scaffold-the-module-tree"
 title = "Scaffold the module tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -119,14 +91,12 @@ ref = "wire-the-graph-engine"
 title = "Wire the graph engine"
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -136,14 +106,12 @@ ref = "write-the-importer"
 title = "Write the importer"
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/import_plan.rs"]
 needs = [2]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -153,14 +121,12 @@ ref = "wire-the-renderer"
 title = "Wire the renderer"
 effort = "L"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/render.rs"]
 needs = [1]
 coupling = [2]
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -247,7 +213,7 @@ fn add_appends_a_row_and_refreshes_the_sidecar() {
             "tomlctl/src/tasks/import_plan.rs",
             "--needs",
             "2",
-            "--checkpoint",
+            "--milestone",
             "A",
         ],
         "",
@@ -265,7 +231,7 @@ fn add_appends_a_row_and_refreshes_the_sidecar() {
     assert_eq!(row["id"], toml::Value::Integer(3));
     assert_eq!(row["status"], toml::Value::String("pending".into()));
     assert_eq!(row["effort"], toml::Value::String("M".into()));
-    assert_eq!(row["checkpoint"], toml::Value::String("A".into()));
+    assert_eq!(row["milestone"], toml::Value::String("A".into()));
     assert_eq!(
         row["needs"].as_array().unwrap(),
         &vec![toml::Value::Integer(2)]
@@ -296,7 +262,7 @@ fn add_reads_the_title_from_a_file() {
             &title_file,
             "--effort",
             "S",
-            "--checkpoint",
+            "--milestone",
             "A",
         ],
         "",
@@ -384,7 +350,7 @@ fn add_many_refuses_an_unknown_row_key_and_writes_nothing() {
     let message = err["message"].as_str().unwrap();
     assert!(message.starts_with("line 2: "), "{message}");
     assert!(message.contains("neds"), "{message}");
-    assert!(message.contains("deps_note"), "{message}");
+    assert!(message.contains("coupling"), "{message}");
 
     assert_eq!(
         snapshot(&store),
@@ -895,7 +861,7 @@ fn update_ndjson_conflicts_with_positional_ids_and_value_flags() {
     for extra in [
         &["2"][..],
         &["--status", "done"][..],
-        &["--checkpoint", "A"][..],
+        &["--milestone", "A"][..],
     ] {
         let mut args = vec!["tasks", "update", "--slug", TASKS_SLUG, "--ndjson", "-"];
         args.extend_from_slice(extra);
@@ -1089,7 +1055,6 @@ fn a_forced_removal_splices_its_dependencies_into_every_dependent() {
             "id": 2,
             "ref": "wire-the-graph-engine",
             "rewired": [3, 4],
-            "pruned_override_fields": []
         })
     );
 
@@ -1121,39 +1086,6 @@ fn a_forced_removal_splices_its_dependencies_into_every_dependent() {
     let check = tasks(&root, &["check", "--slug", TASKS_SLUG], "");
     assert_eq!(check["ok"], json!(true), "{check}");
     assert_eq!(check["findings"], json!([]), "{check}");
-}
-
-/// A stored stamp goes out with the row it is keyed on, and the envelope names
-/// the fields it was holding.
-#[test]
-fn a_removal_reports_the_import_override_fields_it_pruned() {
-    let (_tmp, root) = sandbox();
-    let stamped = format!(
-        "{REMOVE_FIXTURE}\n\
-         [[import_overrides]]\n\
-         ref = \"wire-the-graph-engine\"\n\
-         files = [\"tomlctl/src/tasks/graph.rs\"]\n"
-    );
-    let store = seed_tasks(&root, &stamped);
-
-    let envelope = tasks(&root, &["remove", "2", "--slug", TASKS_SLUG, "--force"], "");
-    assert_eq!(
-        envelope,
-        json!({
-            "ok": true,
-            "id": 2,
-            "ref": "wire-the-graph-engine",
-            "rewired": [3, 4],
-            "pruned_override_fields": ["files"]
-        })
-    );
-
-    let doc = read_store(&store);
-    assert!(
-        doc.get("import_overrides").is_none(),
-        "the last stamp leaves no empty array behind: {doc}"
-    );
-    assert_sidecar_matches(&store);
 }
 
 // ---------------------------------------------------------------------------

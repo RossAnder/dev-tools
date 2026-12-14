@@ -1,3 +1,4 @@
+.claude/layout.toml
 0000/006m.md
 0000/009l.md
 0000/00br.md

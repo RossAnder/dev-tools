@@ -19,7 +19,7 @@ pub(crate) struct ReviewCatalogueArgs {
     #[arg(
         long = "builtin",
         value_name = "DIR",
-        help = "Built-in catalogue root; defaults to <claude dir>/skills/review-v2-lenses"
+        help = "Built-in catalogue root; defaults to <claude dir>/skills/review-lenses"
     )]
     pub(crate) builtin: Option<PathBuf>,
     #[arg(

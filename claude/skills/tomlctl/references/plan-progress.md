@@ -1,6 +1,6 @@
 # tomlctl — plan progress reference
 
-`tomlctl plan progress` and `tomlctl plan drain`: the progress feed of a running v2 milestone and the
+`tomlctl plan progress` and `tomlctl plan drain`: the progress feed of a running milestone and the
 drain request its workers read. The gate run's own feed, which shares the envelope, is in
 [gate.md](gate.md#gate-run-list); the other `plan` verbs are [plan.md](plan.md).
 
@@ -12,8 +12,8 @@ drain request its workers read. The gate run's own feed, which shares the envelo
 
 ## The feed
 
-The file is `.implement-v2-runs/<slug>/progress.json`, one JSON object, rewritten whole. tomlctl
-rewrites it after every task-store write that moves a row's `status` in a v2 flow, after every
+The file is `.implement-runs/<slug>/progress.json`, one JSON object, rewritten whole. tomlctl
+rewrites it after every task-store write that moves a row's `status` in a flow, after every
 `plan run start`, `finish` or `abandon` of an `implement:` step, and after every `plan drain
 --request` or `--clear`. A rewrite that fails prints a `warning:` line on stderr and never fails the
 write that triggered it.
@@ -66,7 +66,7 @@ tomlctl plan drain --slug <slug>
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--slug` | slug | The flow. | required |
-| `--request` | — | Write `.implement-v2-runs/<slug>/drain.json` as `{requested_at, by}`, replacing any earlier request. | off |
+| `--request` | — | Write `.implement-runs/<slug>/drain.json` as `{requested_at, by}`, replacing any earlier request. | off |
 | `--clear` | — | Remove `drain.json`; no request is not an error. Conflicts with `--request`. | off |
 | `--by` | text | Who asked for the drain. Taken only with `--request`, a `kind=validation` refusal otherwise. | `orchestrator` |
 

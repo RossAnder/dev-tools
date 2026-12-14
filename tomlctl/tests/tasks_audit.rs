@@ -15,18 +15,10 @@ use common::{
     TASKS_SLUG, assert_sidecar_matches, cli, parse_json_error_envelope, sandbox, seed_tasks,
 };
 
-const FIXTURE: &str = r#"schema_version = 1
+const FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = []
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store"
 
@@ -36,14 +28,12 @@ ref = "seed-the-store"
 title = "Seed the store"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/seed.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Seed it."
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -53,14 +43,12 @@ ref = "wire-the-renderer"
 title = "Wire the renderer"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/render.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Wire it."
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -90,8 +78,8 @@ const ACCEPT_AS_SUPPLIED: &str = r#"{"behaviour":"the seed loads","check":"cargo
 
 fn audited() -> String {
     FIXTURE.replacen(
-        "schema_version = 1\n",
-        "schema_version = 2\naudit = true\n",
+        "schema_version = 8\n",
+        "schema_version = 8\naudit = true\n",
         1,
     )
 }
@@ -100,7 +88,7 @@ fn with_spec(store: &str) -> String {
     format!("{store}{SPEC}")
 }
 
-fn mark_v2(store: &Path) {
+fn mark_planned(store: &Path) {
     fs::write(store.parent().expect("flow dir").join("plan.toml"), "").expect("plan.toml");
 }
 
@@ -232,7 +220,7 @@ fn each_moved_field_writes_one_change_stamped_with_time_actor_and_reason() {
         &root,
         &NDJSON,
         "{\"id\":1,\"set\":{\"action\":\"Reseed it.\",\"effort\":\"L\",\"detail\":\"\"},\"reason\":\" rescoped \"}\n\
-         {\"id\":2,\"set\":{\"deps_note\":\"Why.\"},\"reason\":\"noted\",\"actor\":\"cold-reader\"}\n",
+         {\"id\":2,\"set\":{\"detail\":\"Why.\"},\"reason\":\"noted\",\"actor\":\"cold-reader\"}\n",
     );
     assert_eq!(
         out["results"][0]["changed"],
@@ -245,7 +233,7 @@ fn each_moved_field_writes_one_change_stamped_with_time_actor_and_reason() {
         [
             entry("seed-the-store", "action", "Seed it.", "Reseed it."),
             entry("seed-the-store", "effort", "S", "L"),
-            entry("wire-the-renderer", "deps_note", "", "Why."),
+            entry("wire-the-renderer", "detail", "", "Why."),
         ]
     );
     let rows = changes(&store);
@@ -259,21 +247,20 @@ fn each_moved_field_writes_one_change_stamped_with_time_actor_and_reason() {
 }
 
 #[test]
-fn list_fields_and_the_checkpoint_are_audited() {
+fn list_fields_and_the_milestone_are_audited() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, &audited());
-    mark_v2(&store);
+    mark_planned(&store);
 
     update(
         &root,
         &NDJSON,
-        "{\"id\":2,\"set\":{\"files\":[\"src/b.rs\"],\"needs\":[1],\"coupling\":[1],\"checkpoint\":\"\"},\"reason\":\"moved\"}\n",
+        "{\"id\":2,\"set\":{\"files\":[\"src/b.rs\"],\"needs\":[1],\"coupling\":[1],\"milestone\":\"\"},\"reason\":\"moved\"}\n",
     );
 
     assert_eq!(
         trail(&store),
         [
-            entry("wire-the-renderer", "checkpoint", "A", ""),
             entry("wire-the-renderer", "coupling", "[]", "[1]"),
             entry(
                 "wire-the-renderer",
@@ -281,6 +268,7 @@ fn list_fields_and_the_checkpoint_are_audited() {
                 "[\"src/render.rs\"]",
                 "[\"src/b.rs\"]"
             ),
+            entry("wire-the-renderer", "milestone", "A", ""),
             entry("wire-the-renderer", "needs", "[]", "[1]"),
         ]
     );
@@ -290,7 +278,7 @@ fn list_fields_and_the_checkpoint_are_audited() {
 fn multi_element_lists_are_stored_as_compact_json() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, &audited());
-    mark_v2(&store);
+    mark_planned(&store);
 
     update(
         &root,
@@ -355,7 +343,7 @@ fn a_structured_spec_change_stores_json_a_reader_can_parse() {
 fn a_forced_removal_stores_each_rewired_needs_list_as_compact_json() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, &audited());
-    mark_v2(&store);
+    mark_planned(&store);
     update(
         &root,
         &NDJSON,
@@ -467,7 +455,7 @@ fn a_spec_sub_field_replaces_the_stored_one_and_leaves_the_rest() {
 }
 
 #[test]
-fn a_spec_lands_on_a_row_that_had_none_and_stamps_the_store_v2() {
+fn a_spec_lands_on_a_row_that_had_none_and_keeps_the_store_version() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
 
@@ -478,7 +466,11 @@ fn a_spec_lands_on_a_row_that_had_none_and_stamps_the_store_v2() {
     );
 
     let doc = read_store(&store);
-    assert_eq!(doc["schema_version"].as_integer(), Some(2), "{doc}");
+    assert_eq!(
+        doc["schema_version"].as_integer(),
+        Some(common::TASKS_SCHEMA_VERSION),
+        "{doc}"
+    );
     let spec = &side_table(&doc, "specs")[0];
     assert_eq!(text(spec, "ref"), "wire-the-renderer");
     assert_eq!(text(spec, "executor"), "deep");
@@ -700,7 +692,7 @@ fn file_notes_replace_the_rows_whole_set_and_touch_no_other_row() {
 fn a_note_may_name_a_path_the_same_row_adds_to_files() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
-    mark_v2(&store);
+    mark_planned(&store);
 
     let out = update(
         &root,
@@ -881,7 +873,7 @@ fn notes_and_links_land_under_a_ref_the_same_row_renames() {
 fn dropping_a_path_drops_its_note_so_adding_it_back_starts_clean() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, &linked(FIXTURE));
-    mark_v2(&store);
+    mark_planned(&store);
 
     let out = update(
         &root,
@@ -906,7 +898,7 @@ fn only_the_dropped_paths_note_goes_and_no_other_rows() {
     let extra =
         "\n[[file_notes]]\nref = \"wire-the-renderer\"\nfile = \"src/seed.rs\"\nnote = \"keep\"\n";
     let store = seed_tasks(&root, &format!("{}{extra}", linked(FIXTURE)));
-    mark_v2(&store);
+    mark_planned(&store);
     update(
         &root,
         &NDJSON,
@@ -928,7 +920,7 @@ fn only_the_dropped_paths_note_goes_and_no_other_rows() {
 fn an_audited_drop_records_the_note_under_the_rows_reason() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, &linked(&audited()));
-    mark_v2(&store);
+    mark_planned(&store);
 
     update(
         &root,
@@ -966,7 +958,7 @@ fn an_audited_drop_records_the_note_under_the_rows_reason() {
 fn a_row_supplying_notes_while_dropping_a_path_records_one_note_move() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, &linked(&audited()));
-    mark_v2(&store);
+    mark_planned(&store);
 
     update(
         &root,
@@ -1072,21 +1064,25 @@ fn a_removed_tasks_id_is_never_minted_again_and_its_bind_stays_dangling() {
 }
 
 #[test]
-fn a_plan_toml_makes_a_store_holding_no_v2_key_keep_the_mark() {
+fn a_plan_toml_beside_a_store_holding_no_spec_keeps_the_high_water() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
-    mark_v2(&store);
+    mark_planned(&store);
 
     remove(&root, "2", "dropped");
 
     let doc = read_store(&store);
-    assert_eq!(doc["schema_version"].as_integer(), Some(2), "{doc}");
+    assert_eq!(
+        doc["schema_version"].as_integer(),
+        Some(common::TASKS_SCHEMA_VERSION),
+        "{doc}"
+    );
     assert_eq!(doc["id_high_water"].as_integer(), Some(2), "{doc}");
     assert_eq!(add(&root, "Third"), 3);
 }
 
 #[test]
-fn a_spec_makes_a_store_with_no_plan_toml_keep_the_mark() {
+fn a_spec_beside_no_plan_toml_keeps_the_high_water() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, &with_spec(FIXTURE));
 
@@ -1145,7 +1141,7 @@ fn a_removal_records_the_milestone_the_row_left() {
             ),
             (
                 "wire-the-renderer".to_string(),
-                "checkpoint".to_string(),
+                "milestone".to_string(),
                 "A".to_string(),
                 String::new()
             ),
@@ -1288,7 +1284,7 @@ fn an_unaudited_ref_change_still_re_keys_the_spec() {
 fn the_positional_form_refuses_an_audited_change_naming_ndjson() {
     for args in [
         &["1", "--set", "action=Reseed it."][..],
-        &["1", "--checkpoint", ""][..],
+        &["1", "--milestone", ""][..],
         &["1", "--ref", "reseed-the-store"][..],
     ] {
         let (_tmp, root) = sandbox();
@@ -1328,14 +1324,14 @@ fn a_spec_through_set_is_refused_naming_ndjson_on_any_store() {
 }
 
 // ---------------------------------------------------------------------------
-// Files and needs on a v2 flow
+// Files and needs on a flow with a plan
 // ---------------------------------------------------------------------------
 
 #[test]
-fn a_v2_flow_opens_files_and_needs_with_no_flag_and_no_stamp() {
+fn a_planned_flow_opens_files_and_needs_with_no_flag_and_no_stamp() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
-    mark_v2(&store);
+    mark_planned(&store);
 
     let out = update(
         &root,
@@ -1370,10 +1366,10 @@ fn a_hand_set_files_writes_no_stamp() {
 }
 
 #[test]
-fn a_v2_flow_still_validates_the_needs_graph() {
+fn a_planned_flow_still_validates_the_needs_graph() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
-    mark_v2(&store);
+    mark_planned(&store);
     let before = fs::read(&store).unwrap();
 
     let err = update_err(&root, &["2", "--set", "needs=99"], "");

@@ -1,4 +1,4 @@
-// Runs the saved Workflow script implement-v2-visual.js under stubbed runtime
+// Runs the saved Workflow script implement-visual.js under stubbed runtime
 // globals, loaded as an AsyncFunction body the way harness.test.mjs loads the
 // others. The loader is repeated here because importing a test file would
 // register its tests a second time under `node --test`.
@@ -26,7 +26,7 @@ const load = (file) => {
   return { source, script: new AsyncFunction(...GLOBALS, body) }
 }
 
-const { source: SOURCE, script: VISUAL } = load('implement-v2-visual.js')
+const { source: SOURCE, script: VISUAL } = load('implement-visual.js')
 
 const runtime = (respond) => {
   const calls = []
@@ -36,7 +36,7 @@ const runtime = (respond) => {
     calls.push({ prompt, opts })
     return respond(prompt, opts)
   }
-  const unused = () => { throw new Error('implement-v2-visual must not call this global') }
+  const unused = () => { throw new Error('implement-visual must not call this global') }
   const phase = (title) => { phases.push(title) }
   const log = (msg) => { logs.push(msg) }
   const run = (scriptArgs) => VISUAL(scriptArgs, agent, unused, unused, phase, log, unused)
@@ -83,12 +83,12 @@ const judging = (controls, verdictOf = (state, control) => (control ? 'fail' : '
   })),
 })
 
-test('implement-v2-visual: the script names its meta and reads no clock or randomness', () => {
-  assert.match(SOURCE, /name: 'implement-v2-visual'/)
+test('implement-visual: the script names its meta and reads no clock or randomness', () => {
+  assert.match(SOURCE, /name: 'implement-visual'/)
   assert.doesNotMatch(SOURCE, /Date\.now|Math\.random|new Date\(\)/)
 })
 
-test('implement-v2-visual: ten states and two controls make three groups of at most four, a control in two of them', async () => {
+test('implement-visual: ten states and two controls make three groups of at most four, a control in two of them', async () => {
   const states = Array.from({ length: 10 }, (_, i) => `s${i}`)
   const controls = ['c0', 'c1']
   const rt = runtime(judging(controls))
@@ -114,7 +114,7 @@ test('implement-v2-visual: ten states and two controls make three groups of at m
   assert.deepEqual(rt.phases, ['Inspect'])
 })
 
-test('implement-v2-visual: a long defect is cut with a marker, a short one kept whole, and later defects counted', async () => {
+test('implement-visual: a long defect is cut with a marker, a short one kept whole, and later defects counted', async () => {
   const long = 'x'.repeat(2000)
   const short = { class: 'clip', location: '#panel', detail: 'the label is clipped' }
   const rt = runtime((prompt) => ({
@@ -142,7 +142,7 @@ test('implement-v2-visual: a long defect is cut with a marker, a short one kept 
   out.states.forEach((s) => assert.equal(s.note, 'docs/flows/demo/notes/run/visual-B-1-1.md'))
 })
 
-test('implement-v2-visual: twelve states with several long defects each return under the result limit', async () => {
+test('implement-visual: twelve states with several long defects each return under the result limit', async () => {
   const long = 'y'.repeat(5000)
   const states = Array.from({ length: 10 }, (_, i) => `state-${i}`)
   const controls = ['planted-0', 'planted-1']
@@ -164,7 +164,7 @@ test('implement-v2-visual: twelve states with several long defects each return u
   assert.ok(out.escalations.every((e) => e.text.endsWith(CUT_MARK)))
 })
 
-test('implement-v2-visual: a blank escalate is dropped and a padded one trimmed', async () => {
+test('implement-visual: a blank escalate is dropped and a padded one trimmed', async () => {
   const rt = runtime((prompt) => ({
     ...judging(['c0'])(prompt),
     escalate: lineOf(prompt, 'note').endsWith('-1.md') ? '   ' : '  the capture is blank  ',
@@ -173,7 +173,7 @@ test('implement-v2-visual: a blank escalate is dropped and a padded one trimmed'
   assert.deepEqual(out.escalations, [{ note: 'docs/flows/demo/notes/run/visual-B-1-2.md', text: 'the capture is blank' }])
 })
 
-test('implement-v2-visual: an inspector escalation comes back capped and last, naming its note', async () => {
+test('implement-visual: an inspector escalation comes back capped and last, naming its note', async () => {
   const rt = runtime((prompt) => ({
     ...judging(['c0'])(prompt),
     ...(lineOf(prompt, 'note').endsWith('-2.md') ? { escalate: `the capture is blank ${'z'.repeat(3000)}` } : {}),
@@ -189,7 +189,7 @@ test('implement-v2-visual: an inspector escalation comes back capped and last, n
   assert.deepEqual(out.errors, [])
 })
 
-test('implement-v2-visual: a prompt carries the launch fields and only the looks naming its states', async () => {
+test('implement-visual: a prompt carries the launch fields and only the looks naming its states', async () => {
   const looks = [
     { task: 3, accept: 0, behaviour: 'the list scrolls, the header stays', states: ['wide'] },
     { task: 4, accept: 1, behaviour: 'never shown', states: ['other'] },
@@ -208,7 +208,7 @@ test('implement-v2-visual: a prompt carries the launch fields and only the looks
   assert.deepEqual(looksOf(second), [[2, shown(looks[1])]])
 })
 
-test('implement-v2-visual: a prompt whose states carry no look prints an empty looks block', async () => {
+test('implement-visual: a prompt whose states carry no look prints an empty looks block', async () => {
   const rt = runtime(judging(['planted']))
   await rt.run(visualArgs({ looks: [] }))
   assert.equal(rt.calls.length, 1)
@@ -216,7 +216,7 @@ test('implement-v2-visual: a prompt whose states carry no look prints an empty l
   assert.equal(looksBlock(rt.calls[0].prompt), '- none')
 })
 
-test('implement-v2-visual: a control carries every look and no prompt says which states are controls', async () => {
+test('implement-visual: a control carries every look and no prompt says which states are controls', async () => {
   const looks = [
     { task: 5, accept: 0, behaviour: 'the panel wraps its labels', states: ['web-01', 'web-03'] },
     { task: 6, accept: 1, behaviour: 'the status bar stays one row', states: ['tui-01'] },
@@ -248,7 +248,7 @@ test('implement-v2-visual: a control carries every look and no prompt says which
   assert.deepEqual(out.errors, [])
 })
 
-test('implement-v2-visual: a dead inspector\'s states come back no-return and a thrown one\'s error', async () => {
+test('implement-visual: a dead inspector\'s states come back no-return and a thrown one\'s error', async () => {
   const states = ['s1', 's2', 's3', 's4', 's5', 's6']
   const rt = runtime((prompt) => {
     const n = lineOf(prompt, 'note')
@@ -273,7 +273,7 @@ test('implement-v2-visual: a dead inspector\'s states come back no-return and a 
   assert.ok(out.errors.some((e) => e.startsWith('group 2 ') && e.includes('inspector failed: boom')))
 })
 
-test('implement-v2-visual: a state the inspector leaves out is missing, and a wrong note path is kept with an error', async () => {
+test('implement-visual: a state the inspector leaves out is missing, and a wrong note path is kept with an error', async () => {
   const rt = runtime((prompt) => ({
     states: [{ state: 'wide', verdict: 'unsure', defects: [], note: 'elsewhere.md' }],
   }))
@@ -288,7 +288,7 @@ test('implement-v2-visual: a state the inspector leaves out is missing, and a wr
   assert.equal(planted.control, true)
 })
 
-test('implement-v2-visual: a malformed inspector return is judged state by state', async () => {
+test('implement-visual: a malformed inspector return is judged state by state', async () => {
   const note = 'docs/flows/demo/notes/run/visual-B-1-1.md'
   const good = (state) => ({ state, verdict: 'pass', defects: [], note })
 
@@ -337,7 +337,7 @@ test('implement-v2-visual: a malformed inspector return is judged state by state
   assert.equal(backslash.states[0].note, note)
 })
 
-test('implement-v2-visual: bad args refuse the whole launch and start no agent', async () => {
+test('implement-visual: bad args refuse the whole launch and start no agent', async () => {
   const cases = [
     [{ slug: 'Bad Slug' }, 'slug '],
     [{ milestone: '' }, 'milestone '],
@@ -366,7 +366,7 @@ test('implement-v2-visual: bad args refuse the whole launch and start no agent',
   }
 })
 
-test('implement-v2-visual: absent args refuse the launch', async () => {
+test('implement-visual: absent args refuse the launch', async () => {
   let launched = 0
   const agent = async () => { launched += 1 }
   const out = await VISUAL(undefined, agent, null, null, () => {}, () => {}, null)

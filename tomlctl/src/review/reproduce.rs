@@ -60,7 +60,7 @@ pub(crate) struct ReviewReproduceStatusArgs {
         long = "milestone",
         value_name = "ID",
         requires = "flow",
-        help = "The checkpoint whose rows' fixed findings --flow selects"
+        help = "The milestone whose rows' fixed findings --flow selects"
     )]
     pub(crate) milestone: Option<String>,
     #[arg(
@@ -387,7 +387,7 @@ pub(crate) fn status(
 }
 
 /// The `fixes` of every `[[finding_links]]` entry for this review store on a
-/// row of `flow` whose checkpoint is `milestone`, in row order.
+/// row of `flow` whose milestone is `milestone`, in row order.
 fn milestone_fixes(
     target: &Target,
     flow: &str,
@@ -410,7 +410,7 @@ fn milestone_fixes(
     let store_rel = target.rel();
     let milestone = milestone.trim();
     let mut fixes = Vec::new();
-    for row in tasks.items.iter().filter(|r| r.checkpoint == milestone) {
+    for row in tasks.items.iter().filter(|r| r.milestone == milestone) {
         for link in tasks
             .finding_links
             .iter()
@@ -428,7 +428,7 @@ mod tests {
 
     fn store() -> Store {
         let doc: toml::Value = toml::from_str(
-            "schema_version = 1\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"defect\"\n\
+            "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"defect\"\n\
              status = \"open\"\n",
         )
         .expect("the fixture parses");

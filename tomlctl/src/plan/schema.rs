@@ -2124,7 +2124,7 @@ pub(crate) mod tests {
             runs: vec![
                 Run {
                     step: "investigate".to_string(),
-                    workflow: "plan-v2-investigate".to_string(),
+                    workflow: "plan-investigate".to_string(),
                     args_hash: "beef".to_string(),
                     run_id: "wf_1".to_string(),
                     session: "sess_1".to_string(),

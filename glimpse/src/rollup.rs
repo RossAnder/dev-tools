@@ -2,7 +2,7 @@
 //!
 //! [`rollup`] totals a flow's agents from the snapshot alone. A `plan-worker-`
 //! agent's segments credit the tasks they name, and through each task its
-//! milestone (the task's `checkpoint`) and its spec's `executor`; a segment
+//! milestone and its spec's `executor`; a segment
 //! naming several tasks splits its time and its share of the agent's tokens
 //! evenly among them, the agent's tokens first splitting among its segments in
 //! proportion to their durations, or evenly when none has one. Every other agent,
@@ -25,7 +25,7 @@ const WORKER_PREFIX: &str = "plan-worker-";
 pub(crate) enum RowKind {
     /// Every agent once, over its whole span and usage.
     Total,
-    /// A milestone id; `""` collects tasks with no checkpoint.
+    /// A milestone id; `""` collects tasks with no milestone.
     Milestone(String),
     /// An executor; `""` collects tasks whose spec names none, or that have no spec.
     Executor(String),
@@ -72,7 +72,7 @@ struct Acc {
     gate_seconds: u64,
 }
 
-/// The `Total` row, then the rows by milestone (in checkpoint order), then by
+/// The `Total` row, then the rows by milestone (in milestone group order), then by
 /// executor, then the `other` rows, each group's remainder by name. `now` is seconds
 /// since the Unix epoch and closes every open segment and running agent.
 pub(crate) fn rollup(snapshot: &Snapshot, now: u64) -> Vec<Row> {
@@ -125,7 +125,7 @@ pub(crate) fn rollup(snapshot: &Snapshot, now: u64) -> Vec<Row> {
                             .spec
                             .as_ref()
                             .map_or_else(String::new, |spec| spec.executor.clone());
-                        credit(RowKind::Milestone(task.checkpoint.clone()), seconds, &usage);
+                        credit(RowKind::Milestone(task.milestone.clone()), seconds, &usage);
                         credit(RowKind::Executor(executor), seconds, &usage);
                     }
                     None => credit(other.clone(), seconds, &usage),
@@ -147,9 +147,9 @@ pub(crate) fn rollup(snapshot: &Snapshot, now: u64) -> Vec<Row> {
         .into_iter()
         .map(|(kind, acc)| finish(kind, acc))
         .collect();
-    let checkpoint_pos = |id: &str| {
+    let group_pos = |id: &str| {
         snapshot
-            .checkpoints
+            .milestone_groups
             .iter()
             .position(|c| c.id == id)
             .unwrap_or(usize::MAX)
@@ -157,7 +157,7 @@ pub(crate) fn rollup(snapshot: &Snapshot, now: u64) -> Vec<Row> {
     // Stable: the map's name order breaks ties within each group.
     out.sort_by_key(|row| match &row.kind {
         RowKind::Total => (0, 0),
-        RowKind::Milestone(id) => (1, checkpoint_pos(id)),
+        RowKind::Milestone(id) => (1, group_pos(id)),
         RowKind::Executor(_) => (2, 0),
         RowKind::Other(_) => (3, 0),
     });
@@ -260,7 +260,7 @@ fn add(into: &mut Usage, from: &Usage) {
 mod tests {
     use super::*;
     use crate::model::plan::{GateCommand, GateRound, Plan, Spec};
-    use crate::model::{Agent, Checkpoint, Segment, Task};
+    use crate::model::{Agent, MilestoneGroup, Segment, Task};
 
     const NOW: &str = "2026-11-12T12:00:00Z";
 
@@ -268,10 +268,10 @@ mod tests {
         parse_utc(NOW).unwrap()
     }
 
-    fn task(id: u32, checkpoint: &str, executor: &str) -> Task {
+    fn task(id: u32, milestone: &str, executor: &str) -> Task {
         Task {
             id,
-            checkpoint: checkpoint.to_string(),
+            milestone: milestone.to_string(),
             spec: Some(Spec {
                 executor: executor.to_string(),
                 ..Spec::default()
@@ -315,11 +315,11 @@ mod tests {
         Snapshot {
             tasks,
             agents,
-            checkpoints: ["A", "B"]
+            milestone_groups: ["A", "B"]
                 .iter()
-                .map(|id| Checkpoint {
+                .map(|id| MilestoneGroup {
                     id: (*id).to_string(),
-                    ..Checkpoint::default()
+                    ..MilestoneGroup::default()
                 })
                 .collect(),
             ..Snapshot::default()

@@ -1,0 +1,11 @@
+schema_version = 1
+
+[[runs]]
+id = "U1"
+command = "optimise-v2"
+family = "perf"
+depth = "standard"
+started = "2026-10-13T10:00:00Z"
+finished = "2026-10-13T11:00:00Z"
+base = "e23b918"
+scope = ["src/**"]

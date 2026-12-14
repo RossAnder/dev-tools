@@ -20,7 +20,8 @@ fn shipped_catalogue() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("the crate sits inside the repository")
-        .join("claude/skills/review-v2-lenses")
+        .join("claude/skills")
+        .join(tomlctl::layout::LENS_SKILL_DIR)
 }
 
 struct Fixture {
@@ -102,7 +103,7 @@ impl Fixture {
                 "--scope",
                 SCOPE,
                 "--command",
-                "review-v2",
+                "review",
                 "--family",
                 "code",
                 "--depth",

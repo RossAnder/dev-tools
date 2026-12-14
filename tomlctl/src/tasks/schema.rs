@@ -1,21 +1,21 @@
-//! Store, policy, checkpoint and task-row types, and their TOML conversions.
+//! Store, milestone and task-row types, and their TOML conversions.
 //!
 //! ```toml
-//! schema_version = 1
+//! schema_version = 8
 //! last_updated = 2026-09-07
-//! plan_path = "docs/plans/<slug>.md"
-//! last_import_refs = ["…"]
-//! minted_refs = ["…"]
 //! audit = true
 //! id_high_water = 12
-//! [policy] / [[checkpoints]] / side tables / [[items]]
+//! side tables / [[milestones]] / [[changes]] / [[items]]
 //! ```
 //!
-//! `to_toml` inserts keys in that order and `preserve_order` holds it, so a
-//! write is byte-stable with no sort step. Bodies are LF-normalised on both
-//! read and write: a lone `\r` forces `toml`'s writer into the escaped `"""`
-//! form. Unknown keys are dropped — the store is tool-owned and every write
-//! re-emits it from this shape.
+//! One `[[milestones]]` row holds a milestone's id, its `rationale` and its
+//! execution facts, read as one `MilestoneSpec`; a row recording no execution
+//! fact is written as its id and rationale alone. `to_toml` inserts keys in
+//! that order and `preserve_order` holds it, so a write is byte-stable with no
+//! sort step. Bodies are LF-normalised on both read and write: a lone `\r`
+//! forces `toml`'s writer into the escaped `"""` form. Unknown keys are
+//! dropped — the store is tool-owned and every write re-emits it from this
+//! shape.
 
 use std::fmt;
 
@@ -24,35 +24,9 @@ use toml::Value as TomlValue;
 use toml::map::Map;
 use toml::value::Datetime;
 
-/// The newest version this binary reads, stamped on a store whose milestones
-/// carry `base_overlays` or `base_cleanup`. A binary that only knows an older
-/// version refuses that stamp rather than dropping those keys.
-pub(crate) const SCHEMA_VERSION: i64 = 7;
-
-/// The stamp on a store whose milestones carry `gate_reruns`, `gate_locks`,
-/// `base_links` or `base_copies`, and none of the newer keys.
-pub(crate) const V6_SCHEMA_VERSION: i64 = 6;
-
-/// The stamp on a store whose milestones carry `baseline_gates`,
-/// `baseline_proofs` or `ui`, and none of the newer keys.
-pub(crate) const V5_SCHEMA_VERSION: i64 = 5;
-
-/// The stamp on a store whose accept entries carry `effect` or whose
-/// milestones carry `external_gates`, and none of the newer keys.
-pub(crate) const V4_SCHEMA_VERSION: i64 = 4;
-
-/// The stamp on a store whose milestones carry `ui_states` or `ui_controls` or
-/// whose accept entries carry `run_by = "look"` or `states`, and none of the
-/// newer keys.
-pub(crate) const V3_SCHEMA_VERSION: i64 = 3;
-
-/// The stamp on a store holding `specs`, `milestones`, `changes`,
-/// `finding_links`, `audit` or `id_high_water` and none of the newer keys.
-pub(crate) const V2_SCHEMA_VERSION: i64 = 2;
-
-/// The stamp on a store holding none of those keys, so it stays readable by a
-/// binary that predates them.
-pub(crate) const BASE_SCHEMA_VERSION: i64 = 1;
+/// The one version this binary reads and writes. A store at any other version
+/// predates the layout this binary knows, and the migration brings it across.
+pub(crate) const SCHEMA_VERSION: i64 = 8;
 
 /// `elaboration` for a milestone recording none: detail upfront is the norm.
 pub(crate) const ELABORATION_UPFRONT: &str = "upfront";
@@ -91,24 +65,6 @@ pub(crate) const MILESTONE_REF_PREFIX: &str = "milestone:";
 /// Who a `[[changes]]` row names when the caller gives no `actor`.
 pub(crate) const DEFAULT_ACTOR: &str = "orchestrator";
 
-/// Depth a row's heading renders at when the store records none — the
-/// shallowest depth that still sits inside a `## ` section.
-pub(crate) const DEFAULT_HEADING_DEPTH: u32 = 3;
-
-/// `policy.origin`: the plan's `## Execution Policy` section is where the
-/// values came from.
-pub(crate) const POLICY_ORIGIN_PLAN: &str = "plan";
-
-/// `policy.origin`: the plan authored no policy section, so every value is a
-/// house default. The import always materialises a `[policy]` table, so this
-/// is the only thing distinguishing a pre-policy plan afterwards.
-pub(crate) const POLICY_ORIGIN_DEFAULT: &str = "default";
-
-/// The diagnostic a pre-`origin` import stamped into `note` to mark an absent
-/// policy section. Read back as `origin` and dropped, so the sentence stops
-/// reaching the plan the next render rewrites.
-const LEGACY_ABSENT_NOTE: &str = "policy absent in source plan";
-
 type Table = Map<String, TomlValue>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -117,29 +73,14 @@ pub(crate) struct Store {
     pub(crate) schema_version: i64,
     /// Bare TOML date, absent until the first mutation stamps it.
     pub(crate) last_updated: Option<Datetime>,
-    pub(crate) plan_path: String,
-    /// Ref set of the last import; a row outside it has been renamed or
-    /// deleted in the plan.
-    pub(crate) last_import_refs: Vec<String>,
-    /// Refs `tasks add` minted that no import has produced yet. Such a row is new
-    /// to the plan rather than gone from it, so `plan/orphan-row` passes it over,
-    /// and the import that first produces the ref ends the exemption.
-    pub(crate) minted_refs: Vec<String>,
-    pub(crate) policy: Policy,
-    pub(crate) checkpoints: Vec<Checkpoint>,
-    /// Hand-patched import-owned fields and the plan values they were taken
-    /// against, keyed by `ref` like `last_import_refs`.
-    pub(crate) import_overrides: Vec<ImportOverride>,
     /// The annotation a `Files` entry carried in the plan, keyed by `ref` and
     /// path. A row's `files` holds bare paths — every consumer of a file claim
     /// compares them — so an annotation the author wrote has nowhere else to
     /// live and the render would drop it.
     pub(crate) file_notes: Vec<FileNote>,
-    /// Backlog items a row closes or references, keyed by `ref`. On a v1 flow a
-    /// link whose ref no row carries is kept until the next import.
+    /// Backlog items a row closes or references, keyed by `ref`.
     pub(crate) backlog_links: Vec<BacklogLink>,
-    /// Review findings a row fixes or settles, keyed by `ref`. Unlike a backlog
-    /// link no import rebuilds one, so holding any makes the store v2.
+    /// Review findings a row fixes or settles, keyed by `ref`.
     pub(crate) finding_links: Vec<FindingLink>,
     /// Set by approval: from then on a plan field changes only with a reason,
     /// and each change leaves a row in `changes`.
@@ -149,58 +90,12 @@ pub(crate) struct Store {
     /// be minted for another task.
     pub(crate) id_high_water: u32,
     pub(crate) specs: Vec<TaskSpec>,
+    /// The milestones in store order, each id once.
     pub(crate) milestones: Vec<MilestoneSpec>,
     /// The audit trail, keyed by `ref` or `milestone:<id>`. Outlives the row it
     /// records, so a removal stays visible as a tombstone.
     pub(crate) changes: Vec<Change>,
     pub(crate) items: Vec<TaskRow>,
-}
-
-/// `## Execution Policy` as stored. The two vocabulary fields stay `String`
-/// so `tasks check` — not the reader — decides what is out of vocabulary.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Policy {
-    pub(crate) checkpoints: String,
-    pub(crate) max_parallel: u32,
-    pub(crate) commit_granularity: String,
-    /// `plan` or `default` — whether the three fields above were read from a
-    /// plan or fallen back to. A reader deciding between policy and pre-policy
-    /// semantics has nothing else to go on once the import has written the
-    /// table.
-    pub(crate) origin: String,
-    /// Prose belonging to no bullet. Authored, never a tool diagnostic: the
-    /// renderer writes it back under `## Execution Policy` and the next import
-    /// reads it as the author's.
-    pub(crate) note: String,
-    /// The clause trailing a bullet's value, kept against the bullet that
-    /// carried it so the render puts it back on that line.
-    pub(crate) checkpoints_note: String,
-    pub(crate) max_parallel_note: String,
-    pub(crate) commit_granularity_note: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Checkpoint {
-    pub(crate) id: String,
-    pub(crate) rationale: String,
-}
-
-/// One row's hand-patched import-owned fields. Each `Some` holds the value the
-/// plan stated when the patch was made, not the patch itself: `import-plan`
-/// keeps the row's own value while the plan still states that base, and drops
-/// the field the moment the plan states anything else. A row the plan and the
-/// store agree on carries no entry.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ImportOverride {
-    pub(crate) r#ref: String,
-    pub(crate) files: Option<Vec<String>>,
-    pub(crate) needs: Option<Vec<u32>>,
-}
-
-impl ImportOverride {
-    pub(crate) fn is_empty(&self) -> bool {
-        self.files.is_none() && self.needs.is_none()
-    }
 }
 
 /// One `Files` entry's trailing annotation — `(new)` and the like — against
@@ -424,10 +319,12 @@ pub(crate) struct Means {
     pub(crate) detail: String,
 }
 
-/// A milestone's execution facts, keyed by a `[[checkpoints]]` id.
+/// One `[[milestones]]` row: a milestone's id, its goal as `rationale`, and
+/// its execution facts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MilestoneSpec {
     pub(crate) id: String,
+    pub(crate) rationale: String,
     pub(crate) gates: Vec<String>,
     pub(crate) elaboration: String,
     pub(crate) defer_reason: String,
@@ -505,8 +402,39 @@ pub(crate) struct GateProbe {
 }
 
 impl MilestoneSpec {
+    /// A milestone recording no execution fact.
+    pub(crate) fn new(id: &str, rationale: &str) -> Self {
+        Self {
+            id: id.to_string(),
+            rationale: rationale.to_string(),
+            gates: Vec::new(),
+            elaboration: ELABORATION_UPFRONT.to_string(),
+            defer_reason: String::new(),
+            gate_probes: Vec::new(),
+            after: Vec::new(),
+            ui_states: Vec::new(),
+            ui_controls: Vec::new(),
+            external_gates: Vec::new(),
+            baseline_gates: Vec::new(),
+            baseline_proofs: Vec::new(),
+            ui: None,
+            gate_reruns: Vec::new(),
+            gate_locks: Vec::new(),
+            base_links: Vec::new(),
+            base_copies: Vec::new(),
+            base_overlays: Vec::new(),
+            base_cleanup: String::new(),
+        }
+    }
+
     pub(crate) fn is_deferred(&self) -> bool {
         self.elaboration == ELABORATION_DEFERRED
+    }
+
+    /// Whether the row records any execution fact, which decides whether its
+    /// fact keys are written.
+    pub(crate) fn has_facts(&self) -> bool {
+        *self != Self::new(&self.id, &self.rationale)
     }
 }
 
@@ -528,22 +456,13 @@ pub(crate) struct TaskRow {
     pub(crate) title: String,
     pub(crate) effort: Effort,
     pub(crate) status: Status,
-    /// `""` when the task belongs to no checkpoint group.
-    pub(crate) checkpoint: String,
-    /// Plan-owned heading structure: the phase label standing over the row in
-    /// the document, that label's `#` run, and the row's own. A phase groups by
-    /// authored position; `checkpoint` groups by dependency closure, and the
-    /// two spans need not coincide.
-    pub(crate) phase: String,
-    pub(crate) phase_depth: u32,
-    pub(crate) heading_depth: u32,
+    /// The milestone the task belongs to; `""` for none.
+    pub(crate) milestone: String,
     pub(crate) files: Vec<String>,
     pub(crate) needs: Vec<u32>,
     pub(crate) coupling: Vec<u32>,
-    pub(crate) deps_note: String,
     pub(crate) action: String,
     pub(crate) detail: String,
-    pub(crate) acceptance: String,
     pub(crate) agent: String,
     pub(crate) commit: String,
 }
@@ -569,14 +488,8 @@ pub(crate) enum Effort {
 impl Default for Store {
     fn default() -> Self {
         Self {
-            schema_version: BASE_SCHEMA_VERSION,
+            schema_version: SCHEMA_VERSION,
             last_updated: None,
-            plan_path: String::new(),
-            last_import_refs: Vec::new(),
-            minted_refs: Vec::new(),
-            policy: Policy::default(),
-            checkpoints: Vec::new(),
-            import_overrides: Vec::new(),
             file_notes: Vec::new(),
             backlog_links: Vec::new(),
             finding_links: Vec::new(),
@@ -590,24 +503,6 @@ impl Default for Store {
     }
 }
 
-/// Fallback for an absent or partial `[policy]` table. Every field is a
-/// value from the documented vocabulary, so a store written before its first
-/// import still serialises to a document `tasks check` can accept.
-impl Default for Policy {
-    fn default() -> Self {
-        Self {
-            checkpoints: "milestones".to_string(),
-            max_parallel: 6,
-            commit_granularity: "per-task".to_string(),
-            origin: POLICY_ORIGIN_PLAN.to_string(),
-            note: String::new(),
-            checkpoints_note: String::new(),
-            max_parallel_note: String::new(),
-            commit_granularity_note: String::new(),
-        }
-    }
-}
-
 impl Store {
     pub(crate) fn next_id(&self) -> u32 {
         self.items
@@ -617,85 +512,12 @@ impl Store {
             .saturating_add(1)
     }
 
-    /// Whether the store holds any key that stamps it [`SCHEMA_VERSION`].
-    pub(crate) fn holds_v7_keys(&self) -> bool {
-        self.milestones.iter().any(|entry| {
-            !entry.id.is_empty()
-                && (!entry.base_overlays.is_empty() || !entry.base_cleanup.is_empty())
-        })
-    }
-
-    /// Whether the store holds any key that stamps it at least
-    /// [`V6_SCHEMA_VERSION`].
-    pub(crate) fn holds_v6_keys(&self) -> bool {
-        self.milestones.iter().any(|entry| {
-            !entry.id.is_empty()
-                && (!entry.gate_reruns.is_empty()
-                    || !entry.gate_locks.is_empty()
-                    || !entry.base_links.is_empty()
-                    || !entry.base_copies.is_empty())
-        })
-    }
-
-    /// Whether the store holds any key that stamps it at least
-    /// [`V5_SCHEMA_VERSION`].
-    pub(crate) fn holds_v5_keys(&self) -> bool {
-        self.milestones.iter().any(|entry| {
-            !entry.id.is_empty()
-                && (!entry.baseline_gates.is_empty()
-                    || !entry.baseline_proofs.is_empty()
-                    || entry.ui.is_some())
-        })
-    }
-
-    /// Whether the store holds any key that stamps it at least
-    /// [`V4_SCHEMA_VERSION`].
-    pub(crate) fn holds_v4_keys(&self) -> bool {
-        self.milestones
-            .iter()
-            .any(|entry| !entry.id.is_empty() && !entry.external_gates.is_empty())
-            || self.specs.iter().any(|spec| {
-                !spec.r#ref.is_empty() && spec.accept.iter().any(|entry| !entry.effect.is_empty())
-            })
-    }
-
-    /// Whether the store holds any key that stamps it at least
-    /// [`V3_SCHEMA_VERSION`].
-    pub(crate) fn holds_v3_keys(&self) -> bool {
-        self.milestones.iter().any(|entry| {
-            !entry.id.is_empty() && (!entry.ui_states.is_empty() || !entry.ui_controls.is_empty())
-        }) || self.specs.iter().any(|spec| {
-            !spec.r#ref.is_empty()
-                && spec
-                    .accept
-                    .iter()
-                    .any(|entry| entry.run_by == RUN_BY_LOOK || !entry.states.is_empty())
-        })
-    }
-
-    /// Whether the store holds any key that stamps it at least
-    /// [`V2_SCHEMA_VERSION`].
-    pub(crate) fn holds_v2_keys(&self) -> bool {
-        self.audit
-            || self.id_high_water > 0
-            || self.specs.iter().any(|entry| !entry.r#ref.is_empty())
-            || self.milestones.iter().any(|entry| !entry.id.is_empty())
-            || self.changes.iter().any(|entry| !entry.r#ref.is_empty())
-            || self.finding_links.iter().any(|link| !link.is_empty())
-    }
-
     pub(crate) fn find(&self, id: u32) -> Option<&TaskRow> {
         self.items.iter().find(|row| row.id == id)
     }
 
     pub(crate) fn find_ref(&self, r#ref: &str) -> Option<&TaskRow> {
         self.items.iter().find(|row| row.r#ref == r#ref)
-    }
-
-    pub(crate) fn find_override(&self, r#ref: &str) -> Option<&ImportOverride> {
-        self.import_overrides
-            .iter()
-            .find(|entry| entry.r#ref == r#ref)
     }
 
     pub(crate) fn file_note(&self, r#ref: &str, file: &str) -> Option<&str> {
@@ -732,20 +554,6 @@ impl Store {
         self.backlog_links.retain(|entry| entry.r#ref != r#ref);
         self.finding_links.retain(|entry| entry.r#ref != r#ref);
         self.specs.retain(|entry| entry.r#ref != r#ref);
-    }
-
-    /// Run on every write, so a row an import has produced is judged like any
-    /// other from then on, whichever verb removed or re-keyed its row meanwhile.
-    pub(crate) fn prune_minted_refs(&mut self) {
-        let Self {
-            minted_refs,
-            last_import_refs,
-            items,
-            ..
-        } = self;
-        minted_refs.retain(|minted| {
-            !last_import_refs.contains(minted) && items.iter().any(|row| row.r#ref == *minted)
-        });
     }
 }
 
@@ -847,36 +655,32 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
         .as_table()
         .ok_or_else(|| anyhow!("tasks store root is not a table"))?;
 
-    let schema_version = root
-        .get("schema_version")
-        .and_then(TomlValue::as_integer)
-        .unwrap_or(BASE_SCHEMA_VERSION);
+    let schema_version = root.get("schema_version").and_then(TomlValue::as_integer);
     // A newer store holds keys this shape drops, and the next write would
     // re-emit it still stamped with its own version — the loss is invisible
     // to the binary that wrote it.
-    if schema_version > SCHEMA_VERSION {
+    if let Some(version) = schema_version.filter(|version| *version > SCHEMA_VERSION) {
         return Err(anyhow!(
-            "tasks store schema_version {schema_version} is newer than the supported \
+            "tasks store schema_version {version} is newer than the supported \
              {SCHEMA_VERSION} — upgrade tomlctl to read this store"
         ));
     }
-
-    let checkpoints = table_array(root, "checkpoints")?
+    if schema_version != Some(SCHEMA_VERSION) {
+        let found = schema_version.map_or_else(|| "no".to_string(), |v| v.to_string());
+        return Err(unmigrated(&format!(
+            "the tasks store holds schema_version {found}, not {SCHEMA_VERSION}"
+        )));
+    }
+    let milestones = table_array(root, "milestones")?
         .iter()
         .enumerate()
-        .map(|(index, value)| checkpoint_from_toml(value, index))
+        .map(|(index, value)| milestone_from_toml(value, index))
         .collect::<Result<Vec<_>>>()?;
     let items = table_array(root, "items")?
         .iter()
         .enumerate()
         .map(|(index, value)| row_from_toml(value, index))
         .collect::<Result<Vec<_>>>()?;
-    let mut import_overrides = table_array(root, "import_overrides")?
-        .iter()
-        .enumerate()
-        .map(|(index, value)| override_from_toml(value, index))
-        .collect::<Result<Vec<_>>>()?;
-    import_overrides.retain(|entry| !entry.is_empty());
     let mut file_notes = table_array(root, "file_notes")?
         .iter()
         .enumerate()
@@ -901,12 +705,6 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
         .map(|(index, value)| spec_from_toml(value, index))
         .collect::<Result<Vec<_>>>()?;
     specs.retain(|entry| !entry.r#ref.is_empty());
-    let mut milestones = table_array(root, "milestones")?
-        .iter()
-        .enumerate()
-        .map(|(index, value)| milestone_from_toml(value, index))
-        .collect::<Result<Vec<_>>>()?;
-    milestones.retain(|entry| !entry.id.is_empty());
     let mut changes = table_array(root, "changes")?
         .iter()
         .enumerate()
@@ -932,17 +730,8 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
     };
 
     Ok(Store {
-        schema_version,
+        schema_version: SCHEMA_VERSION,
         last_updated: root.get("last_updated").and_then(as_date),
-        plan_path: str_or(root, "plan_path", ""),
-        last_import_refs: str_array(root, "last_import_refs"),
-        minted_refs: str_array(root, "minted_refs"),
-        policy: match root.get("policy") {
-            Some(value) => policy_from_toml(value)?,
-            None => Policy::default(),
-        },
-        checkpoints,
-        import_overrides,
         file_notes,
         backlog_links,
         finding_links,
@@ -959,12 +748,6 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
     let Store {
         schema_version: _,
         last_updated,
-        plan_path,
-        last_import_refs,
-        minted_refs,
-        policy,
-        checkpoints,
-        import_overrides,
         file_notes,
         backlog_links,
         finding_links,
@@ -996,39 +779,14 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
         .filter(|entry| !entry.r#ref.is_empty())
         .map(change_to_toml)
         .collect();
-    let stamp = if store.holds_v7_keys() {
-        SCHEMA_VERSION
-    } else if store.holds_v6_keys() {
-        V6_SCHEMA_VERSION
-    } else if store.holds_v5_keys() {
-        V5_SCHEMA_VERSION
-    } else if store.holds_v4_keys() {
-        V4_SCHEMA_VERSION
-    } else if store.holds_v3_keys() {
-        V3_SCHEMA_VERSION
-    } else if store.holds_v2_keys() {
-        V2_SCHEMA_VERSION
-    } else {
-        BASE_SCHEMA_VERSION
-    };
 
     let mut root = Table::new();
-    root.insert("schema_version".to_string(), TomlValue::Integer(stamp));
+    root.insert(
+        "schema_version".to_string(),
+        TomlValue::Integer(SCHEMA_VERSION),
+    );
     if let Some(date) = last_updated {
         root.insert("last_updated".to_string(), TomlValue::Datetime(*date));
-    }
-    root.insert(
-        "plan_path".to_string(),
-        TomlValue::String(plan_path.clone()),
-    );
-    root.insert(
-        "last_import_refs".to_string(),
-        str_arr_value(last_import_refs),
-    );
-    // Omitted while empty, and no version stamp: a binary that predates the key
-    // only loses the exemption, and an imported store writes back byte-identical.
-    if !minted_refs.is_empty() {
-        root.insert("minted_refs".to_string(), str_arr_value(minted_refs));
     }
     if *audit {
         root.insert("audit".to_string(), TomlValue::Boolean(true));
@@ -1039,24 +797,7 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
             TomlValue::Integer(i64::from(*id_high_water)),
         );
     }
-    root.insert("policy".to_string(), policy_to_toml(policy));
-    root.insert(
-        "checkpoints".to_string(),
-        TomlValue::Array(checkpoints.iter().map(checkpoint_to_toml).collect()),
-    );
-    // Omitted rather than emitted empty: a store that has never been
-    // hand-patched writes back byte-identical to one written before the key
-    // existed.
-    let overrides: Vec<TomlValue> = import_overrides
-        .iter()
-        .filter(|entry| !entry.is_empty())
-        .map(override_to_toml)
-        .collect();
-    if !overrides.is_empty() {
-        root.insert("import_overrides".to_string(), TomlValue::Array(overrides));
-    }
-    // Omitted on the same terms: a plan whose `Files` lines carry no
-    // annotation writes back exactly as it did before the key existed.
+    // Each side table is omitted while empty rather than written as `[]`.
     let notes: Vec<TomlValue> = file_notes
         .iter()
         .filter(|entry| !entry.is_empty())
@@ -1073,7 +814,6 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
     if !links.is_empty() {
         root.insert("backlog_links".to_string(), TomlValue::Array(links));
     }
-    // Omitted while empty, so a v1 store writes back byte-identical.
     for (key, entries) in [
         ("finding_links", finding_links),
         ("specs", specs),
@@ -1091,140 +831,14 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
     TomlValue::Table(root)
 }
 
-fn policy_from_toml(value: &TomlValue) -> Result<Policy> {
-    let table = value
-        .as_table()
-        .ok_or_else(|| anyhow!("`policy` is not a table"))?;
-    let fallback = Policy::default();
-    let max_parallel = match table.get("max_parallel") {
-        Some(raw) => raw
-            .as_integer()
-            .and_then(|n| u32::try_from(n).ok())
-            .ok_or_else(|| anyhow!("`policy.max_parallel` is not a non-negative integer"))?,
-        None => fallback.max_parallel,
-    };
-    // An absent `origin` is a store written before the key existed, and such a
-    // store marked the same condition by the diagnostic it stamped into
-    // `note`: that sentence is the older spelling of `default`, and anything
-    // else — an authored note included — is a policy the plan stated.
-    let note = lf(&str_or(table, "note", ""));
-    let legacy_absent = note.trim() == LEGACY_ABSENT_NOTE;
-    Ok(Policy {
-        checkpoints: str_or(table, "checkpoints", &fallback.checkpoints),
-        max_parallel,
-        commit_granularity: str_or(table, "commit_granularity", &fallback.commit_granularity),
-        origin: match legacy_absent {
-            true => POLICY_ORIGIN_DEFAULT.to_string(),
-            false => str_or(table, "origin", &fallback.origin),
-        },
-        note: match legacy_absent {
-            true => String::new(),
-            false => note,
-        },
-        checkpoints_note: lf(&str_or(table, "checkpoints_note", "")),
-        max_parallel_note: lf(&str_or(table, "max_parallel_note", "")),
-        commit_granularity_note: lf(&str_or(table, "commit_granularity_note", "")),
-    })
-}
-
-fn policy_to_toml(policy: &Policy) -> TomlValue {
-    let Policy {
-        checkpoints,
-        max_parallel,
-        commit_granularity,
-        origin,
-        note,
-        checkpoints_note,
-        max_parallel_note,
-        commit_granularity_note,
-    } = policy;
-    let mut table = Table::new();
-    table.insert(
-        "checkpoints".to_string(),
-        TomlValue::String(checkpoints.clone()),
-    );
-    table.insert(
-        "max_parallel".to_string(),
-        TomlValue::Integer(i64::from(*max_parallel)),
-    );
-    table.insert(
-        "commit_granularity".to_string(),
-        TomlValue::String(commit_granularity.clone()),
-    );
-    table.insert("origin".to_string(), TomlValue::String(origin.clone()));
-    table.insert("note".to_string(), TomlValue::String(lf(note)));
-    // Each omitted while empty, so a policy whose bullets carry no clause
-    // writes back exactly as it did before the keys existed.
-    for (key, value) in [
-        ("checkpoints_note", checkpoints_note),
-        ("max_parallel_note", max_parallel_note),
-        ("commit_granularity_note", commit_granularity_note),
-    ] {
-        if !value.trim().is_empty() {
-            table.insert(key.to_string(), TomlValue::String(lf(value)));
-        }
-    }
-    TomlValue::Table(table)
-}
-
-fn checkpoint_from_toml(value: &TomlValue, index: usize) -> Result<Checkpoint> {
-    let table = value
-        .as_table()
-        .ok_or_else(|| anyhow!("checkpoints[{index}] is not a table"))?;
-    let id = str_or(table, "id", "");
-    if id.is_empty() {
-        return Err(anyhow!("checkpoints[{index}] has no `id`"));
-    }
-    Ok(Checkpoint {
-        id,
-        rationale: lf(&str_or(table, "rationale", "")),
-    })
-}
-
-fn checkpoint_to_toml(checkpoint: &Checkpoint) -> TomlValue {
-    let Checkpoint { id, rationale } = checkpoint;
-    let mut table = Table::new();
-    table.insert("id".to_string(), TomlValue::String(id.clone()));
-    table.insert("rationale".to_string(), TomlValue::String(lf(rationale)));
-    TomlValue::Table(table)
-}
-
-fn override_from_toml(value: &TomlValue, index: usize) -> Result<ImportOverride> {
-    let table = value
-        .as_table()
-        .ok_or_else(|| anyhow!("import_overrides[{index}] is not a table"))?;
-    let r#ref = str_or(table, "ref", "");
-    if r#ref.is_empty() {
-        return Err(anyhow!("import_overrides[{index}] has no `ref`"));
-    }
-    let context = format!("import_overrides[{index}]");
-    Ok(ImportOverride {
-        files: table
-            .contains_key("files")
-            .then(|| str_array(table, "files")),
-        needs: match table.contains_key("needs") {
-            true => Some(id_array(table, "needs", &context)?),
-            false => None,
-        },
-        r#ref,
-    })
-}
-
-fn override_to_toml(entry: &ImportOverride) -> TomlValue {
-    let ImportOverride {
-        r#ref,
-        files,
-        needs,
-    } = entry;
-    let mut table = Table::new();
-    table.insert("ref".to_string(), TomlValue::String(r#ref.clone()));
-    if let Some(files) = files {
-        table.insert("files".to_string(), str_arr_value(files));
-    }
-    if let Some(needs) = needs {
-        table.insert("needs".to_string(), id_arr_value(needs));
-    }
-    TomlValue::Table(table)
+/// The refusal for a store in a shape this binary no longer reads, naming
+/// what gave it away. `layout::UNMIGRATED_MESSAGE` speaks of a missing stamp,
+/// which a store copied into a stamped repository does not lack.
+fn unmigrated(found: &str) -> anyhow::Error {
+    anyhow!(
+        "{found}, a shape this tomlctl no longer reads; run `cargo xtask migrate <folder>` \
+         over a folder holding this repository, then again with --apply"
+    )
 }
 
 fn file_note_from_toml(value: &TomlValue, index: usize) -> Result<FileNote> {
@@ -1530,6 +1144,10 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
     let table = value
         .as_table()
         .ok_or_else(|| anyhow!("milestones[{index}] is not a table"))?;
+    let id = str_or(table, "id", "");
+    if id.is_empty() {
+        return Err(anyhow!("milestones[{index}] has no `id`"));
+    }
     let gate_probes = match table.get("gate_probes") {
         Some(raw) => raw
             .as_array()
@@ -1577,7 +1195,8 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         .map(|(gate, lock)| GateLock { gate, lock })
         .collect();
     Ok(MilestoneSpec {
-        id: str_or(table, "id", ""),
+        id,
+        rationale: lf(&str_or(table, "rationale", "")),
         gates: lf_array(table, "gates"),
         elaboration: str_or(table, "elaboration", ELABORATION_UPFRONT),
         defer_reason: lf(&str_or(table, "defer_reason", "")),
@@ -1685,11 +1304,22 @@ fn baseline_proof_to_toml(entry: &BaselineProof) -> TomlValue {
     TomlValue::Table(table)
 }
 
-/// Every field after `defer_reason` is written only when it holds a value, so
-/// a milestone with none keeps the bytes it was stored with.
+/// A row recording no execution fact is written as its id and rationale, and
+/// every field after `defer_reason` only when it holds a value, so a milestone
+/// keeps the bytes it was stored with.
 fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
+    let mut table = Table::new();
+    table.insert("id".to_string(), TomlValue::String(entry.id.clone()));
+    table.insert(
+        "rationale".to_string(),
+        TomlValue::String(lf(&entry.rationale)),
+    );
+    if !entry.has_facts() {
+        return TomlValue::Table(table);
+    }
     let MilestoneSpec {
-        id,
+        id: _,
+        rationale: _,
         gates,
         elaboration,
         defer_reason,
@@ -1708,8 +1338,6 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
         base_overlays,
         base_cleanup,
     } = entry;
-    let mut table = Table::new();
-    table.insert("id".to_string(), TomlValue::String(id.clone()));
     table.insert("gates".to_string(), lf_arr_value(gates));
     table.insert(
         "elaboration".to_string(),
@@ -1867,17 +1495,12 @@ fn row_from_toml(value: &TomlValue, index: usize) -> Result<TaskRow> {
         title,
         effort,
         status,
-        checkpoint: str_or(table, "checkpoint", ""),
-        phase: str_or(table, "phase", ""),
-        phase_depth: u32_or(table, "phase_depth", 0),
-        heading_depth: u32_or(table, "heading_depth", DEFAULT_HEADING_DEPTH),
+        milestone: str_or(table, "milestone", ""),
         files: str_array(table, "files"),
         needs: id_array(table, "needs", &row_context)?,
         coupling: id_array(table, "coupling", &row_context)?,
-        deps_note: lf(&str_or(table, "deps_note", "")),
         action: lf(&str_or(table, "action", "")),
         detail: lf(&str_or(table, "detail", "")),
-        acceptance: lf(&str_or(table, "acceptance", "")),
         agent: str_or(table, "agent", ""),
         commit: str_or(table, "commit", ""),
     })
@@ -1890,17 +1513,12 @@ fn row_to_toml(row: &TaskRow) -> TomlValue {
         title,
         effort,
         status,
-        checkpoint,
-        phase,
-        phase_depth,
-        heading_depth,
+        milestone,
         files,
         needs,
         coupling,
-        deps_note,
         action,
         detail,
-        acceptance,
         agent,
         commit,
     } = row;
@@ -1918,25 +1536,14 @@ fn row_to_toml(row: &TaskRow) -> TomlValue {
         TomlValue::String(status.as_str().to_string()),
     );
     table.insert(
-        "checkpoint".to_string(),
-        TomlValue::String(checkpoint.clone()),
-    );
-    table.insert("phase".to_string(), TomlValue::String(phase.clone()));
-    table.insert(
-        "phase_depth".to_string(),
-        TomlValue::Integer(i64::from(*phase_depth)),
-    );
-    table.insert(
-        "heading_depth".to_string(),
-        TomlValue::Integer(i64::from(*heading_depth)),
+        "milestone".to_string(),
+        TomlValue::String(milestone.clone()),
     );
     table.insert("files".to_string(), str_arr_value(files));
     table.insert("needs".to_string(), id_arr_value(needs));
     table.insert("coupling".to_string(), id_arr_value(coupling));
-    table.insert("deps_note".to_string(), TomlValue::String(lf(deps_note)));
     table.insert("action".to_string(), TomlValue::String(lf(action)));
     table.insert("detail".to_string(), TomlValue::String(lf(detail)));
-    table.insert("acceptance".to_string(), TomlValue::String(lf(acceptance)));
     table.insert("agent".to_string(), TomlValue::String(agent.clone()));
     table.insert("commit".to_string(), TomlValue::String(commit.clone()));
     TomlValue::Table(table)
@@ -1968,16 +1575,6 @@ fn str_or(table: &Table, key: &str, fallback: &str) -> String {
         .and_then(TomlValue::as_str)
         .unwrap_or(fallback)
         .to_string()
-}
-
-/// A non-integer here costs a heading level, never a task, so it reads as the
-/// fallback rather than refusing the whole store.
-fn u32_or(table: &Table, key: &str, fallback: u32) -> u32 {
-    table
-        .get(key)
-        .and_then(TomlValue::as_integer)
-        .and_then(|n| u32::try_from(n).ok())
-        .unwrap_or(fallback)
 }
 
 pub(crate) fn str_array(table: &Table, key: &str) -> Vec<String> {
@@ -2071,35 +1668,17 @@ fn id_arr_value(values: &[u32]) -> TomlValue {
 mod tests {
     use super::*;
 
+    /// Parses `text` as a store at the current version.
+    fn parse(text: &str) -> Result<Store> {
+        let doc: TomlValue = toml::from_str(&format!("schema_version = {SCHEMA_VERSION}\n{text}"))
+            .expect("the fixture parses");
+        from_toml(&doc)
+    }
+
     fn fixture() -> Store {
         Store {
-            schema_version: BASE_SCHEMA_VERSION,
+            schema_version: SCHEMA_VERSION,
             last_updated: Some("2026-09-07".parse().expect("bare date parses")),
-            plan_path: "docs/plans/whimsical-hugging-puppy.md".to_string(),
-            last_import_refs: vec![
-                "seed-the-store".to_string(),
-                "wire-the-renderer".to_string(),
-            ],
-            minted_refs: Vec::new(),
-            policy: Policy {
-                checkpoints: "milestones".to_string(),
-                max_parallel: 6,
-                commit_granularity: "per-task".to_string(),
-                origin: POLICY_ORIGIN_PLAN.to_string(),
-                note: "The trains are cut by hand.".to_string(),
-                checkpoints_note: String::new(),
-                max_parallel_note: String::new(),
-                commit_granularity_note: "— tasks 6 and 7 land in one commit".to_string(),
-            },
-            checkpoints: vec![Checkpoint {
-                id: "A".to_string(),
-                rationale: "shared kit and the document panel — buildable alone".to_string(),
-            }],
-            import_overrides: vec![ImportOverride {
-                r#ref: "wire-the-renderer".to_string(),
-                files: Some(vec!["tomlctl/src/tasks/render.rs".to_string()]),
-                needs: None,
-            }],
             file_notes: vec![FileNote {
                 r#ref: "wire-the-renderer".to_string(),
                 file: "tomlctl/src/tasks/markdown.rs".to_string(),
@@ -2114,7 +1693,10 @@ mod tests {
             audit: false,
             id_high_water: 0,
             specs: Vec::new(),
-            milestones: Vec::new(),
+            milestones: vec![MilestoneSpec::new(
+                "A",
+                "shared kit and the document panel — buildable alone",
+            )],
             changes: Vec::new(),
             items: vec![
                 TaskRow {
@@ -2123,17 +1705,12 @@ mod tests {
                     title: "Seed the store".to_string(),
                     effort: Effort::S,
                     status: Status::Done,
-                    checkpoint: "A".to_string(),
-                    phase: "Milestone A — the store".to_string(),
-                    phase_depth: 3,
-                    heading_depth: 4,
+                    milestone: "A".to_string(),
                     files: vec!["tomlctl/src/tasks/store.rs".to_string()],
                     needs: Vec::new(),
                     coupling: Vec::new(),
-                    deps_note: String::new(),
                     action: "Seed it.".to_string(),
                     detail: String::new(),
-                    acceptance: "The seed exists.".to_string(),
                     agent: "implement-lite".to_string(),
                     commit: "0d1bf49".to_string(),
                 },
@@ -2143,20 +1720,15 @@ mod tests {
                     title: "Wire the renderer".to_string(),
                     effort: Effort::L,
                     status: Status::InProgress,
-                    checkpoint: String::new(),
-                    phase: String::new(),
-                    phase_depth: 0,
-                    heading_depth: DEFAULT_HEADING_DEPTH,
+                    milestone: String::new(),
                     files: vec![
                         "tomlctl/src/tasks/render.rs".to_string(),
                         "tomlctl/src/tasks/markdown.rs".to_string(),
                     ],
                     needs: vec![1],
                     coupling: vec![1],
-                    deps_note: "1 is what this task needs".to_string(),
                     action: "First line.\n\nSecond line.".to_string(),
                     detail: "Rewrite the three sections in place.".to_string(),
-                    acceptance: "Round-trip holds.".to_string(),
                     agent: String::new(),
                     commit: String::new(),
                 },
@@ -2215,129 +1787,17 @@ mod tests {
         assert!(message.contains("ready"), "{message}");
     }
 
-    /// A store written before the heading keys existed must still render where
-    /// it always did, so their absence reads as "no phase, three hashes".
     #[test]
-    fn a_row_without_the_heading_keys_takes_the_rendering_defaults() {
-        let mut raw = to_toml(&fixture());
-        for key in ["phase", "phase_depth", "heading_depth"] {
-            row_mut(&mut raw, 0).remove(key);
-        }
-        let row = &from_toml(&raw).expect("parses").items[0];
-        assert_eq!(row.phase, "");
-        assert_eq!(row.phase_depth, 0);
-        assert_eq!(row.heading_depth, DEFAULT_HEADING_DEPTH);
-    }
-
-    /// A store written before `origin` existed carries the absence in the one
-    /// place it had: the note the renderer would otherwise stamp back into the
-    /// plan as authored prose. Reading it into `origin` vacates the note, so
-    /// the next write drops the sentence.
-    #[test]
-    fn a_policy_without_origin_reads_plan_unless_it_carries_the_older_marker() {
-        fn policy(doc: &mut TomlValue) -> &mut Table {
-            doc.as_table_mut()
-                .expect("root table")
-                .get_mut("policy")
-                .expect("policy table")
-                .as_table_mut()
-                .expect("policy is a table")
-        }
-
-        let mut raw = to_toml(&fixture());
-        policy(&mut raw).remove("origin");
-        let read = from_toml(&raw).expect("parses").policy;
-        assert_eq!(read.origin, POLICY_ORIGIN_PLAN);
-        assert_eq!(read.note, "The trains are cut by hand.");
-
-        policy(&mut raw).insert(
-            "note".to_string(),
-            TomlValue::String(LEGACY_ABSENT_NOTE.to_string()),
-        );
-        let read = from_toml(&raw).expect("parses").policy;
-        assert_eq!(read.origin, POLICY_ORIGIN_DEFAULT);
-        assert_eq!(read.note, "");
-    }
-
-    /// The key is absent from every store written before it existed, and a
-    /// store nothing has hand-patched must write back without it rather than
-    /// growing an empty array.
-    #[test]
-    fn an_override_free_store_neither_reads_nor_writes_the_key() {
+    fn an_unannotated_store_neither_reads_nor_writes_file_notes() {
         let mut store = fixture();
-        store.import_overrides = Vec::new();
+        store.file_notes = Vec::new();
         let doc = to_toml(&store);
         assert!(
             !doc.as_table()
                 .expect("root table")
-                .contains_key("import_overrides")
+                .contains_key("file_notes")
         );
-        assert_eq!(from_toml(&doc).expect("parses").import_overrides, vec![]);
-    }
-
-    /// An entry naming no overridden field pins nothing, so it is dropped on
-    /// both sides rather than kept as a row nothing can clear.
-    #[test]
-    fn an_override_entry_with_no_field_is_dropped() {
-        let mut raw = to_toml(&fixture());
-        raw.as_table_mut()
-            .expect("root table")
-            .insert("import_overrides".to_string(), {
-                let mut table = Table::new();
-                table.insert("ref".to_string(), TomlValue::String("seed".to_string()));
-                TomlValue::Array(vec![TomlValue::Table(table)])
-            });
-        assert_eq!(from_toml(&raw).expect("parses").import_overrides, vec![]);
-    }
-
-    /// An empty base is not an absent one: a plan that stated no files at all
-    /// is what a `files = []` override was taken against.
-    #[test]
-    fn an_empty_override_base_survives_the_round_trip() {
-        let mut store = fixture();
-        store.import_overrides = vec![ImportOverride {
-            r#ref: "seed-the-store".to_string(),
-            files: Some(Vec::new()),
-            needs: Some(vec![1]),
-        }];
-        let read = from_toml(&to_toml(&store)).expect("parses");
-        assert_eq!(read.import_overrides, store.import_overrides);
-        assert_eq!(
-            read.find_override("seed-the-store")
-                .and_then(|entry| entry.files.as_ref()),
-            Some(&Vec::new())
-        );
-    }
-
-    /// Both keys are absent from every store written before they existed, and
-    /// a store carrying neither must write back without them rather than
-    /// growing an empty array and three empty strings.
-    #[test]
-    fn an_unannotated_store_neither_reads_nor_writes_the_note_keys() {
-        let mut store = fixture();
-        store.file_notes = Vec::new();
-        store.policy.commit_granularity_note = String::new();
-        let doc = to_toml(&store);
-        let root = doc.as_table().expect("root table");
-        assert!(!root.contains_key("file_notes"));
-        for key in [
-            "checkpoints_note",
-            "max_parallel_note",
-            "commit_granularity_note",
-        ] {
-            assert!(
-                !root
-                    .get("policy")
-                    .and_then(TomlValue::as_table)
-                    .expect("policy table")
-                    .contains_key(key),
-                "`{key}` was written empty"
-            );
-        }
-
-        let read = from_toml(&doc).expect("parses");
-        assert_eq!(read.file_notes, vec![]);
-        assert_eq!(read.policy, store.policy);
+        assert_eq!(from_toml(&doc).expect("parses").file_notes, vec![]);
     }
 
     /// An entry naming no path or carrying no note annotates nothing, so it is
@@ -2408,9 +1868,8 @@ mod tests {
     /// Every side table populated and `audit` set, with every optional shape
     /// present at least once: a probe with and without a positive control, a
     /// `writes_build = false` row, a dated change.
-    fn v2_fixture() -> Store {
+    fn full_fixture() -> Store {
         Store {
-            schema_version: V2_SCHEMA_VERSION,
             audit: true,
             id_high_water: 40,
             specs: vec![TaskSpec {
@@ -2489,7 +1948,6 @@ mod tests {
                 executor: "lite".to_string(),
             }],
             milestones: vec![MilestoneSpec {
-                id: "A".to_string(),
                 gates: vec!["cargo nextest run --manifest-path x/Cargo.toml".to_string()],
                 elaboration: "deferred".to_string(),
                 defer_reason: "depends on what A produces".to_string(),
@@ -2499,19 +1957,7 @@ mod tests {
                     verdict: "holds".to_string(),
                     at: "0d1bf49".to_string(),
                 }],
-                after: Vec::new(),
-                ui_states: Vec::new(),
-                ui_controls: Vec::new(),
-                external_gates: Vec::new(),
-                baseline_gates: Vec::new(),
-                baseline_proofs: Vec::new(),
-                ui: None,
-                gate_reruns: Vec::new(),
-                gate_locks: Vec::new(),
-                base_links: Vec::new(),
-                base_copies: Vec::new(),
-                base_overlays: Vec::new(),
-                base_cleanup: String::new(),
+                ..MilestoneSpec::new("A", "shared kit and the document panel — buildable alone")
             }],
             changes: vec![Change {
                 at: Some("2026-11-05".parse().expect("bare date parses")),
@@ -2536,26 +1982,25 @@ mod tests {
         doc.as_table_mut().expect("root table")
     }
 
-    /// The bytes a store with none of the v2 keys has always had on disk. Held
-    /// as a literal so an emitted empty table or a raised stamp cannot pass by
-    /// moving both sides of the comparison.
+    /// The bytes a store has on disk, held as a literal so an emitted empty
+    /// table or a changed stamp cannot pass by moving both sides of the
+    /// comparison. The milestone with execution facts and the one without
+    /// both stay one row each.
     #[test]
-    fn a_v1_store_round_trips_byte_identical_at_version_1() {
-        const V1: &str = r#"schema_version = 1
+    fn a_store_round_trips_byte_identical() {
+        const STORE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/x.md"
-last_import_refs = ["seed-the-store"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store"
+gates = ["cargo test"]
+elaboration = "upfront"
+defer_reason = ""
+
+[[milestones]]
+id = "B"
+rationale = "the reader"
 
 [[items]]
 id = 1
@@ -2563,35 +2008,39 @@ ref = "seed-the-store"
 title = "Seed the store"
 effort = "S"
 status = "pending"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/tasks/store.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Seed it."
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
-        let doc: TomlValue = toml::from_str(V1).expect("the literal parses");
+        let doc: TomlValue = toml::from_str(STORE).expect("the literal parses");
         let store = from_toml(&doc).expect("parses");
-        assert_eq!(store.schema_version, BASE_SCHEMA_VERSION);
+        assert_eq!(
+            store
+                .milestones
+                .iter()
+                .map(|m| (m.id.as_str(), m.rationale.as_str()))
+                .collect::<Vec<_>>(),
+            [("A", "the store"), ("B", "the reader")]
+        );
+        assert_eq!(store.milestones[1], MilestoneSpec::new("B", "the reader"));
+        assert_eq!(store.items[0].milestone, "A");
         assert_eq!(
             toml::to_string(&to_toml(&store)).expect("serialises"),
-            V1,
-            "a store holding no v2 key changed on the way through"
+            STORE,
+            "the store changed on the way through"
         );
     }
 
     #[test]
-    fn a_store_with_every_v2_key_round_trips_exactly_at_version_2() {
-        let store = v2_fixture();
+    fn a_store_with_every_side_table_round_trips_exactly() {
+        let store = full_fixture();
         let text = toml::to_string(&to_toml(&store)).expect("serialises");
-        assert!(text.starts_with("schema_version = 2\n"), "{text}");
+        assert!(text.starts_with("schema_version = 8\n"), "{text}");
         assert!(text.contains("\naudit = true\n"), "{text}");
 
         let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
@@ -2600,80 +2049,16 @@ commit = ""
         assert_eq!(toml::to_string(&to_toml(&read)).expect("serialises"), text);
     }
 
-    /// Any one of the six is enough: the older binary refuses version 2 but
-    /// drops each of these keys silently at version 1.
     #[test]
-    fn each_v2_key_alone_raises_the_stamp() {
-        let full = v2_fixture();
-        let only: [(&str, Store); 6] = [
-            (
-                "finding_links",
-                Store {
-                    finding_links: full.finding_links.clone(),
-                    ..fixture()
-                },
-            ),
-            (
-                "specs",
-                Store {
-                    specs: full.specs.clone(),
-                    ..fixture()
-                },
-            ),
-            (
-                "milestones",
-                Store {
-                    milestones: full.milestones.clone(),
-                    ..fixture()
-                },
-            ),
-            (
-                "changes",
-                Store {
-                    changes: full.changes.clone(),
-                    ..fixture()
-                },
-            ),
-            (
-                "audit",
-                Store {
-                    audit: true,
-                    ..fixture()
-                },
-            ),
-            (
-                "id_high_water",
-                Store {
-                    id_high_water: 40,
-                    ..fixture()
-                },
-            ),
-        ];
-        for (key, store) in only {
-            let doc = to_toml(&store);
-            let root = doc.as_table().expect("root table");
-            assert_eq!(
-                root.get("schema_version"),
-                Some(&TomlValue::Integer(V2_SCHEMA_VERSION)),
-                "`{key}` alone left the stamp at the base version"
-            );
-            assert!(root.contains_key(key), "`{key}` was not written");
-        }
-    }
-
-    /// Either ui list alone stamps version 3, and the stamp round-trips.
-    #[test]
-    fn a_milestone_ui_list_raises_the_stamp_to_version_3() {
+    fn a_milestone_ui_list_round_trips() {
         for (states, controls) in [
             (vec!["empty-cart".to_string()], Vec::new()),
             (Vec::new(), vec!["clipped-label".to_string()]),
         ] {
-            let mut store = v2_fixture();
+            let mut store = full_fixture();
             store.milestones[0].ui_states = states.clone();
             store.milestones[0].ui_controls = controls.clone();
-            store.schema_version = V3_SCHEMA_VERSION;
             let text = toml::to_string(&to_toml(&store)).expect("serialises");
-            assert!(text.starts_with("schema_version = 3\n"), "{text}");
             assert_eq!(text.contains("ui_states = "), !states.is_empty(), "{text}");
             assert_eq!(
                 text.contains("ui_controls = "),
@@ -2685,19 +2070,14 @@ commit = ""
         }
     }
 
-    /// The stamp follows the content, so a store emptied of its side tables
-    /// goes back to version 1 rather than keeping the version it was read at.
     #[test]
-    fn a_store_emptied_of_v2_keys_stamps_the_base_version() {
-        let store = Store {
-            schema_version: SCHEMA_VERSION,
-            ..fixture()
-        };
-        let doc = to_toml(&store);
+    fn an_empty_store_writes_the_version_and_no_side_table() {
+        assert_eq!(Store::default().schema_version, SCHEMA_VERSION);
+        let doc = to_toml(&Store::default());
         let root = doc.as_table().expect("root table");
         assert_eq!(
             root.get("schema_version"),
-            Some(&TomlValue::Integer(BASE_SCHEMA_VERSION))
+            Some(&TomlValue::Integer(SCHEMA_VERSION))
         );
         for key in [
             "audit",
@@ -2709,26 +2089,15 @@ commit = ""
         ] {
             assert!(!root.contains_key(key), "`{key}` was written while empty");
         }
-    }
-
-    #[test]
-    fn the_default_store_stays_at_the_base_version() {
-        assert_eq!(Store::default().schema_version, BASE_SCHEMA_VERSION);
-        assert_eq!(
-            to_toml(&Store::default())
-                .as_table()
-                .expect("root table")
-                .get("schema_version"),
-            Some(&TomlValue::Integer(BASE_SCHEMA_VERSION))
-        );
+        assert_eq!(from_toml(&doc).expect("parses"), Store::default());
     }
 
     /// An entry with no key can never be looked up, so it is dropped on read
-    /// and, on write, neither emitted nor counted toward the stamp.
+    /// and never emitted; a milestone row with no id is a damaged store.
     #[test]
     fn an_entry_with_no_key_is_dropped_on_both_sides() {
         let mut raw = to_toml(&fixture());
-        for key in ["specs", "milestones", "changes", "finding_links"] {
+        for key in ["specs", "changes", "finding_links"] {
             let mut entry = Table::new();
             entry.insert("outcome".to_string(), TomlValue::String("x".to_string()));
             root_mut(&mut raw).insert(
@@ -2738,23 +2107,21 @@ commit = ""
         }
         let read = from_toml(&raw).expect("parses");
         assert_eq!(read.specs, vec![]);
-        assert_eq!(read.milestones, vec![]);
         assert_eq!(read.changes, vec![]);
         assert_eq!(read.finding_links, vec![]);
 
-        let mut keyless = v2_fixture();
-        keyless.audit = false;
-        keyless.id_high_water = 0;
+        let message = parse("[[milestones]]\nrationale = \"x\"\n")
+            .expect_err("an id-less milestone is refused")
+            .to_string();
+        assert!(message.contains("milestones[0]"), "{message}");
+
+        let mut keyless = full_fixture();
         keyless.specs[0].r#ref = String::new();
         keyless.milestones[0].id = String::new();
         keyless.changes[0].r#ref = String::new();
         keyless.finding_links[0].r#ref = String::new();
         let doc = to_toml(&keyless);
         let root = doc.as_table().expect("root table");
-        assert_eq!(
-            root.get("schema_version"),
-            Some(&TomlValue::Integer(BASE_SCHEMA_VERSION))
-        );
         for key in ["specs", "milestones", "changes", "finding_links"] {
             assert!(!root.contains_key(key), "`{key}` kept a keyless entry");
         }
@@ -2763,17 +2130,15 @@ commit = ""
     #[test]
     fn an_absent_writes_build_reads_true_and_an_explicit_false_survives() {
         let accept = |extra: &str| -> Accept {
-            let text = format!(
+            parse(&format!(
                 "[[specs]]\nref = \"r\"\n[[specs.accept]]\nbehaviour = \"b\"\n\
                  check = \"c\"\n{extra}"
-            );
-            let doc: TomlValue = toml::from_str(&text).expect("the fixture parses");
-            from_toml(&doc)
-                .expect("parses")
-                .specs
-                .remove(0)
-                .accept
-                .remove(0)
+            ))
+            .expect("parses")
+            .specs
+            .remove(0)
+            .accept
+            .remove(0)
         };
         assert!(accept("").writes_build);
         assert!(accept("writes_build = true\n").writes_build);
@@ -2784,12 +2149,10 @@ commit = ""
     #[test]
     fn an_accept_expected_duration_round_trips_and_a_negative_is_refused() {
         let parse = |extra: &str| {
-            let text = format!(
+            parse(&format!(
                 "[[specs]]\nref = \"r\"\n[[specs.accept]]\nbehaviour = \"b\"\n\
                  check = \"c\"\n{extra}"
-            );
-            let doc: TomlValue = toml::from_str(&text).expect("the fixture parses");
-            from_toml(&doc)
+            ))
         };
         let accept = parse("expected_s = 1800\n")
             .expect("parses")
@@ -2903,20 +2266,16 @@ commit = ""
         }
     }
 
-    /// A look entry writes `states` and stamps version 3; the stamp and the
-    /// entry round-trip.
     #[test]
-    fn accept_look_round_trips_and_raises_the_stamp_to_version_3() {
-        let mut store = v2_fixture();
+    fn accept_look_round_trips() {
+        let mut store = full_fixture();
         store.specs[0].accept.push(look_entry());
-        store.schema_version = V3_SCHEMA_VERSION;
         let text = toml::to_string(&to_toml(&store)).expect("serialises");
-        assert!(text.starts_with("schema_version = 3\n"), "{text}");
         assert!(text.contains("states = [\"empty-cart\"]"), "{text}");
         let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
         assert_eq!(from_toml(&reparsed).expect("parses"), store);
 
-        let plain = toml::to_string(&to_toml(&v2_fixture())).expect("serialises");
+        let plain = toml::to_string(&to_toml(&full_fixture())).expect("serialises");
         assert!(!plain.contains("states"), "{plain}");
     }
 
@@ -2936,24 +2295,21 @@ commit = ""
         }
     }
 
-    /// A gate-run entry marked external writes `effect` and stamps version 4;
-    /// the stamp and the entry round-trip.
+    /// A gate-run entry marked external writes `effect`, and the entry
+    /// round-trips.
     #[test]
-    fn accept_effect_round_trips_and_raises_the_stamp_to_version_4() {
+    fn accept_effect_round_trips() {
         for run_by in ["", RUN_BY_GATE] {
             let entry = external_entry(run_by);
             assert_eq!(entry.owner_problem(), None, "{run_by}");
-            let mut store = v2_fixture();
+            let mut store = full_fixture();
             store.specs[0].accept.push(entry);
-            store.schema_version = V4_SCHEMA_VERSION;
             let text = toml::to_string(&to_toml(&store)).expect("serialises");
-            assert!(text.starts_with("schema_version = 4\n"), "{text}");
             assert!(text.contains("effect = \"external\""), "{text}");
             let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
             assert_eq!(from_toml(&reparsed).expect("parses"), store);
         }
-        let plain = toml::to_string(&to_toml(&v2_fixture())).expect("serialises");
-        assert!(plain.starts_with("schema_version = 2\n"), "{plain}");
+        let plain = toml::to_string(&to_toml(&full_fixture())).expect("serialises");
         assert!(!plain.contains("effect"), "{plain}");
     }
 
@@ -2987,44 +2343,18 @@ commit = ""
         assert!(problem.contains("external"), "{problem}");
     }
 
-    /// A non-empty `external_gates` with no marked accept entry still stamps
-    /// version 4, and the list round-trips.
     #[test]
-    fn a_milestone_external_gate_alone_raises_the_stamp_to_version_4() {
-        let mut store = v2_fixture();
+    fn a_milestone_external_gate_list_round_trips() {
+        let mut store = full_fixture();
         store.milestones[0].external_gates = store.milestones[0].gates.clone();
-        store.schema_version = V4_SCHEMA_VERSION;
-        assert!(
-            store
-                .specs
-                .iter()
-                .all(|spec| spec.accept.iter().all(|entry| entry.effect.is_empty()))
-        );
         let text = toml::to_string(&to_toml(&store)).expect("serialises");
-        assert!(text.starts_with("schema_version = 4\n"), "{text}");
         assert!(text.contains("external_gates = "), "{text}");
         let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
         assert_eq!(from_toml(&reparsed).expect("parses"), store);
     }
 
-    /// A version-3 store with no mark keeps its stamp and its bytes.
     #[test]
-    fn a_store_with_no_mark_keeps_its_stamp() {
-        let mut store = v2_fixture();
-        store.specs[0].accept.push(look_entry());
-        store.schema_version = V3_SCHEMA_VERSION;
-        let text = toml::to_string(&to_toml(&store)).expect("serialises");
-        assert!(text.starts_with("schema_version = 3\n"), "{text}");
-        assert!(!text.contains("effect") && !text.contains("external_gates"));
-        let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
-        let again =
-            toml::to_string(&to_toml(&from_toml(&reparsed).expect("parses"))).expect("serialises");
-        assert_eq!(again, text);
-    }
-
-    /// Each of the four gate metadata fields stamps version 6 and round-trips.
-    #[test]
-    fn milestone_gate_metadata_raises_the_stamp_to_version_6() {
+    fn milestone_gate_metadata_round_trips() {
         let gate = "cargo nextest run --manifest-path x/Cargo.toml".to_string();
         let cases: [fn(&mut MilestoneSpec, &str); 4] = [
             |spec, gate| {
@@ -3043,15 +2373,13 @@ commit = ""
             |spec, _| spec.base_copies = vec![".env".to_string()],
         ];
         for set in cases {
-            let mut store = v2_fixture();
+            let mut store = full_fixture();
             set(&mut store.milestones[0], &gate);
-            store.schema_version = V6_SCHEMA_VERSION;
             let text = toml::to_string(&to_toml(&store)).expect("serialises");
-            assert!(text.starts_with("schema_version = 6\n"), "{text}");
             let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
             assert_eq!(from_toml(&reparsed).expect("parses"), store, "{text}");
         }
-        let plain = toml::to_string(&to_toml(&v2_fixture())).expect("serialises");
+        let plain = toml::to_string(&to_toml(&full_fixture())).expect("serialises");
         assert!(
             !plain.contains("gate_reruns")
                 && !plain.contains("gate_locks")
@@ -3060,28 +2388,25 @@ commit = ""
         );
     }
 
-    /// Base overlays and a base cleanup each stamp version 7 and round-trip.
     #[test]
-    fn milestone_base_overlays_and_cleanup_raise_the_stamp_to_version_7() {
+    fn milestone_base_overlays_and_cleanup_round_trip() {
         let cases: [fn(&mut MilestoneSpec); 2] = [
             |spec| spec.base_overlays = vec!["web".to_string()],
             |spec| spec.base_cleanup = "rm -rf web/dist".to_string(),
         ];
         for set in cases {
-            let mut store = v2_fixture();
+            let mut store = full_fixture();
             set(&mut store.milestones[0]);
-            store.schema_version = SCHEMA_VERSION;
             let text = toml::to_string(&to_toml(&store)).expect("serialises");
-            assert!(text.starts_with("schema_version = 7\n"), "{text}");
             let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
             assert_eq!(from_toml(&reparsed).expect("parses"), store, "{text}");
         }
     }
 
-    /// Baseline gates, their proofs and the ui call each stamp version 5 and
-    /// round-trip; a null-control proof keeps its task.
+    /// Baseline gates, their proofs and the ui call each round-trip; a
+    /// null-control proof keeps its task.
     #[test]
-    fn milestone_baseline_fields_and_ui_raise_the_stamp_to_version_5() {
+    fn milestone_baseline_fields_and_ui_round_trip() {
         let gate = "cargo nextest run --manifest-path x/Cargo.toml".to_string();
         let proofs = vec![
             BaselineProof {
@@ -3106,15 +2431,13 @@ commit = ""
             |spec, _| spec.ui = Some(false),
         ];
         for set in cases {
-            let mut store = v2_fixture();
+            let mut store = full_fixture();
             set(&mut store.milestones[0], &proofs);
-            store.schema_version = V5_SCHEMA_VERSION;
             let text = toml::to_string(&to_toml(&store)).expect("serialises");
-            assert!(text.starts_with("schema_version = 5\n"), "{text}");
             let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
             assert_eq!(from_toml(&reparsed).expect("parses"), store, "{text}");
         }
-        let plain = toml::to_string(&to_toml(&v2_fixture())).expect("serialises");
+        let plain = toml::to_string(&to_toml(&full_fixture())).expect("serialises");
         assert!(
             !plain.contains("baseline") && !plain.contains("ui ="),
             "{plain}"
@@ -3130,7 +2453,7 @@ commit = ""
                 TomlValue::Array(vec![TomlValue::String("pass".to_string())]),
             ),
         ] {
-            let mut doc = to_toml(&v2_fixture());
+            let mut doc = to_toml(&full_fixture());
             let milestone = doc["milestones"].as_array_mut().expect("milestones")[0]
                 .as_table_mut()
                 .expect("a table");
@@ -3146,8 +2469,7 @@ commit = ""
     #[test]
     fn a_malformed_spec_entry_names_where_it_is() {
         let refused = |text: &str| -> String {
-            let doc: TomlValue = toml::from_str(text).expect("the fixture parses");
-            from_toml(&doc)
+            parse(text)
                 .expect_err("malformed spec rejected")
                 .to_string()
         };
@@ -3200,19 +2522,26 @@ commit = ""
 
     #[test]
     fn a_milestone_recording_no_elaboration_reads_upfront() {
-        let doc: TomlValue = toml::from_str("[[milestones]]\nid = \"A\"\n").expect("parses");
-        let read = from_toml(&doc).expect("parses");
+        let read = parse("[[milestones]]\nid = \"A\"\ngates = []\n").expect("parses");
         assert_eq!(read.milestones[0].elaboration, ELABORATION_UPFRONT);
         assert_eq!(read.milestones[0].gates, Vec::<String>::new());
     }
 
+    /// A row holding only its id and rationale is a milestone with no
+    /// execution facts recorded yet.
+    #[test]
+    fn a_milestone_row_with_only_its_goal_reads_no_facts() {
+        let read =
+            parse("[[milestones]]\nid = \"A\"\nrationale = \"the store\"\n").expect("parses");
+        assert_eq!(read.milestones, vec![MilestoneSpec::new("A", "the store")]);
+    }
+
     #[test]
     fn a_milestone_after_list_round_trips_and_is_omitted_when_empty() {
-        let doc: TomlValue = toml::from_str(
-            "[[milestones]]\nid = \"B\"\nafter = [\"A\"]\n\n[[milestones]]\nid = \"C\"\n",
+        let read = parse(
+            "[[milestones]]\nid = \"B\"\nafter = [\"A\"]\n\n[[milestones]]\nid = \"C\"\ngates = []\n",
         )
         .expect("parses");
-        let read = from_toml(&doc).expect("parses");
         assert_eq!(read.milestones[0].after, vec!["A".to_string()]);
         assert!(read.milestones[1].after.is_empty());
         let written = to_toml(&read);
@@ -3227,7 +2556,7 @@ commit = ""
 
     #[test]
     fn side_table_bodies_normalise_to_lf_on_write_and_read() {
-        let mut store = v2_fixture();
+        let mut store = full_fixture();
         store.specs[0].outcome = "one\r\ntwo".to_string();
         store.specs[0].constraints = vec!["three\r\nfour".to_string()];
         store.specs[0].accept[0].behaviour = "five\rsix".to_string();
@@ -3239,10 +2568,11 @@ commit = ""
         assert_eq!(read.specs[0].accept[0].behaviour, "five\nsix");
         assert_eq!(read.changes[0].old, "seven\neight");
 
-        let raw: TomlValue =
-            toml::from_str("[[specs]]\nref = \"r\"\noutcome = \"one\\r\\ntwo\"\n").expect("parses");
         assert_eq!(
-            from_toml(&raw).expect("parses").specs[0].outcome,
+            parse("[[specs]]\nref = \"r\"\noutcome = \"one\\r\\ntwo\"\n")
+                .expect("parses")
+                .specs[0]
+                .outcome,
             "one\ntwo"
         );
     }
@@ -3251,7 +2581,7 @@ commit = ""
     /// tombstone for the removed row has to stay readable.
     #[test]
     fn dropping_a_ref_takes_its_spec_and_leaves_its_changes() {
-        let mut store = v2_fixture();
+        let mut store = full_fixture();
         store.specs.push(TaskSpec {
             r#ref: "seed-the-store".to_string(),
             ..store.specs[0].clone()
@@ -3265,7 +2595,7 @@ commit = ""
                 .collect::<Vec<_>>(),
             vec!["seed-the-store"]
         );
-        assert_eq!(store.changes, v2_fixture().changes);
+        assert_eq!(store.changes, full_fixture().changes);
         assert_eq!(store.file_notes, vec![]);
         assert_eq!(store.backlog_links, vec![]);
     }
@@ -3290,6 +2620,28 @@ commit = ""
             .to_string();
         assert!(message.contains(&newer.to_string()), "{message}");
         assert!(message.contains(&SCHEMA_VERSION.to_string()), "{message}");
+    }
+
+    /// An older or unstamped store marks a store the migration has not reached.
+    #[test]
+    fn an_unmigrated_store_is_refused_naming_the_migration() {
+        let older = |doc: &mut TomlValue| {
+            root_mut(doc).insert("schema_version".to_string(), TomlValue::Integer(7));
+        };
+        let unstamped = |doc: &mut TomlValue| {
+            root_mut(doc).remove("schema_version");
+        };
+        let cases: [(&str, &dyn Fn(&mut TomlValue)); 2] = [
+            ("schema_version 7", &older),
+            ("schema_version no", &unstamped),
+        ];
+        for (found, damage) in cases {
+            let mut raw = to_toml(&fixture());
+            damage(&mut raw);
+            let message = from_toml(&raw).expect_err("refused").to_string();
+            assert!(message.contains(found), "{message}");
+            assert!(message.contains("cargo xtask migrate"), "{message}");
+        }
     }
 
     #[test]

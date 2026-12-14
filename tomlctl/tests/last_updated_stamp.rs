@@ -63,9 +63,10 @@ fn set_json_stamps_today() {
 #[test]
 fn a_task_store_write_stamps_today() {
     let dir = tempfile::tempdir().unwrap();
+    common::stamp_layout(dir.path());
     let store = seed_tasks(
         dir.path(),
-        &format!("schema_version = 1\nlast_updated = {OLD}\n"),
+        &format!("schema_version = 8\nlast_updated = {OLD}\n"),
     );
     let before = today_iso();
     run(

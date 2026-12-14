@@ -12,7 +12,7 @@ use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
 const STORE: &[&str] = &["--scope", SCOPE];
-const REPORT: &str = ".review-v2-runs/scope-t/U1/report.md";
+const REPORT: &str = ".review-runs/scope-t/U1/report.md";
 
 const VOCABULARY: &str = r#"
 [signals."trust-boundary"]
@@ -79,7 +79,7 @@ impl Repo {
         }
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join("review-lenses");
         write_catalogue(&builtin);
         for rel in files {
             let path = root.join(rel);
@@ -103,12 +103,9 @@ impl Repo {
     /// Writes the `--scope t` store: run U1 over `src/**` with `waivers`,
     /// then `rows` as given.
     fn seed(&self, waivers: &str, rows: &str) {
-        let path = self
-            .root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"));
+        let path = common::scope_review_store_path(&self.root, SCOPE);
         let text = format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\nfamily = \"code\"\n\
              depth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\n\
              scope = [\"src/**\"]\n\
              signals = [{{ name = \"trust-boundary\", source = \"judged\", accepted = true, evidence = [\"src/a.rs\"] }}]\n\
@@ -839,7 +836,7 @@ fn report_refuses_an_out_beside_the_runs_root_unless_allowed_outside() {
     };
     let out = report().assert().failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr);
-    assert!(stderr.contains(".review-v2-runs/"), "{stderr}");
+    assert!(stderr.contains(".review-runs/"), "{stderr}");
     assert!(stderr.contains("--allow-outside"), "{stderr}");
     assert!(!repo.root.join("docs/report.md").exists());
 
@@ -855,7 +852,11 @@ fn report_refuses_a_runs_root_linked_outside_the_repo() {
     };
     repo.seed(ALL_WAIVED, &report_rows());
     let outside = tempfile::tempdir().unwrap();
-    std::os::unix::fs::symlink(outside.path(), repo.root.join(".review-v2-runs")).unwrap();
+    std::os::unix::fs::symlink(
+        outside.path(),
+        repo.root.join(tomlctl::layout::REVIEW_RUNS_DIR),
+    )
+    .unwrap();
     repo.tomlctl()
         .args(["review", "report", "--run", "U1", "--out"])
         .arg(repo.root.join(REPORT))

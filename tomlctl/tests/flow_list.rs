@@ -20,6 +20,7 @@ fn make_root() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_path_buf();
     fs::create_dir_all(root.join(".claude").join("flows")).unwrap();
+    crate::common::stamp_layout(&root);
     (dir, root)
 }
 

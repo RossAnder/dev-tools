@@ -335,9 +335,9 @@ fn link_section(out: &mut Vec<Line<'static>>, links: &mut Vec<Link>, app: &App, 
         rows.push((kind.to_string(), text, style, target));
     };
 
-    if !task.checkpoint.is_empty() {
-        let target = Target::Milestone(task.checkpoint.clone());
-        row("milestone", &task.checkpoint, "", theme.checkpoint, target);
+    if !task.milestone.is_empty() {
+        let target = Target::Milestone(task.milestone.clone());
+        row("milestone", &task.milestone, "", theme.milestone, target);
     }
     for decision in plan.decisions_for(snapshot, task.id) {
         let target = Target::Decision(decision.id.clone());
@@ -515,7 +515,7 @@ mod tests {
         assert_eq!(after(&lines, "Precedent"), ["  src/render.rs"]);
         assert!(
             after(&lines, "Links")
-                .contains(&"  fixes F3  .claude/flows/demo-flow/review-v2.toml".to_string()),
+                .contains(&"  fixes F3  .claude/flows/demo-flow/review.toml".to_string()),
             "{lines:?}"
         );
 

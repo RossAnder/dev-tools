@@ -2,8 +2,11 @@
 // dispatch and error-report cycle the binary's `main` delegates to. CLI
 // parsing, dispatch and output plumbing belong in `cli.rs`, per-subcommand
 // behaviour in sibling modules. Modules stay private, except `layout`, the
-// public module of harness names; anything else a library consumer needs is
-// exposed as a `pub` wrapper or constant here.
+// public module of harness names, and `migrate_support`, the store writers
+// the migration runs before a repository is stamped; anything else a library
+// consumer needs is exposed as a `pub` wrapper or constant here. Every wrapper
+// here reaching a store refuses a repository holding flow stores without the
+// layout stamp, as `layout::require_migrated` does.
 
 mod agents;
 mod anchor;
@@ -26,6 +29,7 @@ mod items;
 mod json;
 pub mod layout;
 mod ledgers;
+pub mod migrate_support;
 mod output;
 mod owner;
 mod payload;
@@ -94,6 +98,7 @@ pub fn snapshot_if_changed(
 ) -> anyhow::Result<Option<serde_json::Value>> {
     io::silence_advisories();
     flow::validate_slug(slug)?;
+    layout::require_migrated(root)?;
     let store_path = root
         .join(".claude")
         .join("flows")
@@ -119,6 +124,7 @@ pub fn flow_list_matching(
     keep: impl FnMut(&str) -> bool,
 ) -> anyhow::Result<serde_json::Value> {
     io::silence_advisories();
+    layout::require_migrated(root)?;
     flow::list_all(root, keep)
 }
 
@@ -145,6 +151,7 @@ pub fn authored_read(root: &Path, slug: &str, path: &str) -> anyhow::Result<serd
 /// `..` or resolves outside `<root>/.claude` is refused.
 pub fn review_finding(root: &Path, store: &str, id: &str) -> anyhow::Result<serde_json::Value> {
     io::silence_advisories();
+    layout::require_migrated(root)?;
     review::facade::finding(root, store, id)
 }
 
@@ -164,6 +171,7 @@ pub fn ledger_read_if_changed(
     known_revision: Option<&str>,
 ) -> anyhow::Result<Option<serde_json::Value>> {
     io::silence_advisories();
+    layout::require_migrated(root)?;
     ledgers::read(root, ledger, known_revision)
 }
 
@@ -325,6 +333,7 @@ pub fn inputs_read_if_changed(
     known_revision: Option<&str>,
 ) -> anyhow::Result<Option<serde_json::Value>> {
     io::silence_advisories();
+    layout::require_migrated(root)?;
     inputs::list_if_changed(root, &inputs::Filter::default(), known_revision)
 }
 

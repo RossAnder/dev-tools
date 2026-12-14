@@ -60,7 +60,7 @@ delta_waiver = ""
 
 [[run]]
 step = "investigate"
-workflow = "plan-v2-investigate"
+workflow = "plan-investigate"
 args_hash = "<hash>"
 run_id = "wf_1"
 session = "<session id>"
@@ -370,7 +370,7 @@ invocation.
 | `applied` | Set by `plan request applied` once the drain wrote the granted items to the task store. |
 | `paths` | Each `{path, why, ruling, by, reason}`: a file the task needs and does not hold. |
 | `changes` | Each `{field, what, evidence, ruling, by, reason}`: a correction to the task's own `accept`, `means`, `constraints`, `detail` or `files`. |
-| `writes` | Each `{path, from, ruling, by, reason}`: a file under `.claude/` the task needs written, `from` being the staged content under `.implement-v2-runs/<slug>/`; written as `[[request.writes]]`. |
+| `writes` | Each `{path, from, ruling, by, reason}`: a file under `.claude/` the task needs written, `from` being the staged content under `.implement-runs/<slug>/`; written as `[[request.writes]]`. |
 
 `ruling` is `open`, `granted`, `denied` or `needs-user`; `by` is `tomlctl` for a mechanical ruling, `orchestrator` for one made by `plan request rule`, and `""` while open.
 

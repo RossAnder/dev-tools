@@ -1,5 +1,5 @@
 //! `plan progress` and `plan drain`: the milestone feed at
-//! `.implement-v2-runs/<slug>/progress.json` and the drain request beside it
+//! `.implement-runs/<slug>/progress.json` and the drain request beside it
 //! in `drain.json`. The feed is rewritten after every task-store write that
 //! moves a row's `status`, every start or close of an `implement:` run and
 //! every drain request or clear. A refresh that fails warns on stderr and
@@ -161,7 +161,7 @@ fn compute(root: &Path, slug: &str, integrity: &ReadIntegrityArgs) -> Result<Jso
     let rows: Vec<_> = tasks
         .items
         .iter()
-        .filter(|row| milestone.is_some_and(|m| row.checkpoint == m))
+        .filter(|row| milestone.is_some_and(|m| row.milestone == m))
         .collect();
     let count = |status: Status| rows.iter().filter(|row| row.status == status).count();
     let state = match (open, &drain) {

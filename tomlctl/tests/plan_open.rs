@@ -14,6 +14,7 @@ fn root() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().canonicalize().expect("canonical root");
     fs::create_dir_all(root.join(".claude")).expect(".claude");
+    common::stamp_layout(&root);
     (dir, root)
 }
 

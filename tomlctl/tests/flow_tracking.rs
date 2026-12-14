@@ -95,6 +95,7 @@ fn set_local_writes_the_key_and_one_block_however_often_it_runs() {
     assert_eq!(exclude(&root), once);
     assert_eq!(once.matches(START).count(), 1);
     assert!(once.contains("/.claude/flows/\n"), "{once}");
+    assert!(once.contains("/.claude/layout.toml\n"), "{once}");
     assert_eq!(
         git(&root, &["config", "--get", "tomlctl.flowStores"]).trim(),
         "local"

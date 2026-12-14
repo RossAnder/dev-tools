@@ -1,4 +1,4 @@
-//! The v2 lens catalogue: lenses, facets, methods and checks as markdown files
+//! The lens catalogue: lenses, facets, methods and checks as markdown files
 //! with TOML frontmatter between `+++` lines, a signal and concern-tag
 //! vocabulary, and an optional project layer (`config.toml`, a `project:`
 //! vocabulary, project lenses and facets) over the built-in root.
@@ -2170,7 +2170,7 @@ fn claude_dir_from(
     Some(PathBuf::from(user_profile.or(home)?).join(".claude"))
 }
 
-/// `<claude dir>/skills/review-v2-lenses`, where the built-in catalogue is expected.
+/// `<claude dir>/skills/review-lenses`, where the built-in catalogue is expected.
 pub(crate) fn default_builtin_root() -> Option<PathBuf> {
     claude_dir().map(|d| d.join("skills").join(crate::layout::LENS_SKILL_DIR))
 }

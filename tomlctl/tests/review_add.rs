@@ -7,7 +7,7 @@ use crate::common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{cli, sandbox};
+use common::{cli, sandbox, scope_review_store_path};
 use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
@@ -54,7 +54,7 @@ impl Repo {
     fn new() -> Self {
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join("review-lenses");
         fs::create_dir_all(&builtin).unwrap();
         fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
         fs::create_dir_all(builtin.join("lenses")).unwrap();
@@ -72,7 +72,7 @@ impl Repo {
 
         let run = |id: &str, family: &str, depth: &str| {
             format!(
-                "[[runs]]\nid = \"{id}\"\ncommand = \"review-v2\"\nfamily = \"{family}\"\n\
+                "[[runs]]\nid = \"{id}\"\ncommand = \"review\"\nfamily = \"{family}\"\n\
                  depth = \"{depth}\"\nstarted = \"2026-10-12T10:00:00Z\"\n\
                  catalogue = {{ builtin = \"{builtin}\" }}\n\n"
             )
@@ -88,7 +88,7 @@ impl Repo {
                  concerns = [{concerns}]\nagent = \"review-finder\"\nreason = \"proposed\"\n{seal}\n"
             )
         };
-        let mut store = String::from("schema_version = 1\n\n");
+        let mut store = String::from("schema_version = 3\n\n");
         store.push_str(&run("U1", "code", "standard"));
         store.push_str(&run("U2", "code", "deep"));
         store.push_str(&run("U3", "plan", "standard"));
@@ -107,7 +107,9 @@ impl Repo {
              line = 30\nsymbol = \"lib::limit\"\nsummary = \"open defect\"\nseverity = \"major\"\n\
              status = \"open\"\n\n",
         );
-        write(&root, ".claude/review-v2/t.toml", &store);
+        let path = scope_review_store_path(&root, SCOPE);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, &store).unwrap();
         Self {
             _dir: dir,
             _catalogue: catalogue,
@@ -145,7 +147,7 @@ impl Repo {
     }
 
     fn store(&self) -> toml::Value {
-        toml::from_str(&fs::read_to_string(self.root.join(".claude/review-v2/t.toml")).unwrap())
+        toml::from_str(&fs::read_to_string(scope_review_store_path(&self.root, SCOPE)).unwrap())
             .unwrap()
     }
 
@@ -484,7 +486,7 @@ fn replayed_add_supersedes_open_advisory() {
 fn add_dry_run_writes_nothing() {
     let repo = Repo::new();
     repo.added("U1", "C1", &[defect("correctness", "lib::limit", "major")]);
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let before = fs::read(&path).unwrap();
     let mut bare = defect("correctness", "lib::limit", "major");
     bare.as_object_mut().unwrap().remove("failure_scenario");
@@ -542,7 +544,7 @@ fn sealed_cell_refuses_and_prints_ids() {
 #[test]
 fn finished_run_refuses_and_writes_nothing() {
     let repo = Repo::new();
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let mut doc = repo.store();
     doc["runs"][0]
         .as_table_mut()
@@ -568,7 +570,7 @@ fn concurrent_adds_on_distinct_cells_mint_distinct_ids() {
     use std::thread;
 
     let repo = Repo::new();
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let cells = ["C6", "C7", "C8", "C9"];
     let mut text = fs::read_to_string(&path).unwrap();
     for id in cells {
@@ -809,7 +811,7 @@ fn add_refuses_defect_outside_cell_lenses() {
 #[test]
 fn add_accepts_ripple_finding_outside_run_scope() {
     let repo = Repo::new();
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = scope_review_store_path(&repo.root, SCOPE);
     let mut doc = repo.store();
     let mut run = doc["runs"][0].as_table().unwrap().clone();
     run.insert("id".into(), "U4".into());

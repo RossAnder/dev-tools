@@ -6,7 +6,7 @@ use crate::common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{cli, git_available, git_command, sandbox};
+use common::{cli, git_available, git_command, sandbox, scope_review_store_path};
 use serde_json::Value as JsonValue;
 
 pub(crate) const SCOPE: &str = "t";
@@ -269,7 +269,7 @@ impl Repo {
         }
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join("review-lenses");
         write_catalogue(&builtin);
         for rel in files {
             let path = root.join(rel);
@@ -297,7 +297,7 @@ impl Repo {
             .map(|n| format!("changed_lines = {n}\n"))
             .unwrap_or_default();
         format!(
-            "[[runs]]\nid = \"{}\"\ncommand = \"review-v2\"\nfamily = \"{}\"\ndepth = \"{}\"\n\
+            "[[runs]]\nid = \"{}\"\ncommand = \"review\"\nfamily = \"{}\"\ndepth = \"{}\"\n\
              started = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\nscope = [{}]\n{changed}\
              signals = {}\ncatalogue = {{ builtin = \"{}\" }}\n\n",
             run.id,
@@ -311,16 +311,13 @@ impl Repo {
 
     /// Seeds the `--scope t` store with `runs`.
     pub(crate) fn seed(&self, runs: &[RunSpec]) -> PathBuf {
-        let path = self
-            .root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"));
+        let path = scope_review_store_path(&self.root, SCOPE);
         self.seed_at(&path, runs);
         path
     }
 
     pub(crate) fn seed_at(&self, path: &Path, runs: &[RunSpec]) {
-        let mut text = String::from("schema_version = 1\n\n");
+        let mut text = String::from("schema_version = 3\n\n");
         for run in runs {
             text.push_str(&self.run_row(run));
         }
@@ -393,10 +390,7 @@ impl Repo {
     }
 
     pub(crate) fn store(&self) -> toml::Value {
-        let path = self
-            .root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"));
+        let path = scope_review_store_path(&self.root, SCOPE);
         toml::from_str(&fs::read_to_string(path).unwrap()).unwrap()
     }
 

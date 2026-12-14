@@ -1334,7 +1334,7 @@ mod tests {
             std::fs::write(proj.join("s1.jsonl"), "").expect("parent transcript");
             let lines = [
                 json!({"type": "user", "timestamp": "2026-11-11T10:20:13.405Z",
-                       "message": {"content": "[Workflow harness — user request] /implement-v2"}}),
+                       "message": {"content": "[Workflow harness — user request] /implement"}}),
                 json!({"type": "user", "timestamp": "2026-11-11T10:20:13.405Z",
                        "message": {"content":
                            "`tomlctl plan view --slug live-flow --for worker --task 4`"}}),

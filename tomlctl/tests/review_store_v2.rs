@@ -1,6 +1,6 @@
-//! The review store's schema version 2 against a sandbox seeded by hand: a
-//! store is written as version 2 only while it holds a reproduction or a
-//! scheduled finding, and every existing verb treats a scheduled finding as
+//! The review store's one schema version against a sandbox seeded by hand: a
+//! store is written at that version whatever it holds, a store at any other
+//! version is refused, and every existing verb treats a scheduled finding as
 //! held by its apply task.
 
 use crate::common;
@@ -13,18 +13,18 @@ use serde_json::Value as JsonValue;
 
 const SCOPE: &str = "t";
 
-const HEADER: &str = r#"schema_version = 1
+const HEADER: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-01T10:00:00Z"
 
 [[runs]]
 id = "U2"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-12T10:00:00Z"
@@ -112,10 +112,14 @@ struct Repo {
 impl Repo {
     fn new(body: &[String]) -> Self {
         let (dir, root) = sandbox();
-        let store = root.join(".claude/review-v2/t.toml");
+        let store = common::scope_review_store_path(&root, SCOPE);
         fs::create_dir_all(store.parent().unwrap()).unwrap();
         fs::write(store, format!("{HEADER}{}", body.concat())).unwrap();
         Self { _dir: dir, root }
+    }
+
+    fn path(&self) -> PathBuf {
+        common::scope_review_store_path(&self.root, SCOPE)
     }
 
     fn review(&self, args: &[&str]) -> assert_cmd::assert::Assert {
@@ -147,8 +151,7 @@ impl Repo {
     }
 
     fn store(&self) -> toml::Value {
-        toml::from_str(&fs::read_to_string(self.root.join(".claude/review-v2/t.toml")).unwrap())
-            .unwrap()
+        toml::from_str(&fs::read_to_string(self.path()).unwrap()).unwrap()
     }
 
     fn version(&self) -> Option<i64> {
@@ -171,19 +174,19 @@ impl Repo {
 }
 
 #[test]
-fn a_store_without_apply_rows_is_written_as_version_one() {
+fn a_store_without_apply_rows_is_written_at_the_one_version() {
     let repo = Repo::new(&[open("F1"), open("F2")]);
     repo.dismiss("F2").success();
     assert_eq!(repo.status("F2"), "dismissed");
-    assert_eq!(repo.version(), Some(1));
+    assert_eq!(repo.version(), Some(3));
     assert!(repo.store().get("reproductions").is_none());
 }
 
 #[test]
-fn a_store_holding_a_reproduction_is_written_as_version_two() {
+fn a_store_holding_a_reproduction_is_written_at_the_one_version() {
     let repo = Repo::new(&[open("F1"), open("F2"), REPRODUCTION.to_string()]);
     repo.dismiss("F2").success();
-    assert_eq!(repo.version(), Some(2));
+    assert_eq!(repo.version(), Some(3));
     let store = repo.store();
     let rows = store["reproductions"]
         .as_array()
@@ -209,10 +212,10 @@ fn a_store_holding_a_reproduction_is_written_as_version_two() {
 }
 
 #[test]
-fn a_store_holding_a_scheduled_finding_is_written_as_version_two() {
+fn a_store_holding_a_scheduled_finding_is_written_at_the_one_version() {
     let repo = Repo::new(&[scheduled("F1"), open("F2")]);
     repo.dismiss("F2").success();
-    assert_eq!(repo.version(), Some(2));
+    assert_eq!(repo.version(), Some(3));
     let f1 = repo.finding("F1");
     assert_eq!(f1["status"].as_str(), Some("scheduled"));
     assert_eq!(f1["apply_flow"].as_str(), Some("auth-apply"));
@@ -222,7 +225,7 @@ fn a_store_holding_a_scheduled_finding_is_written_as_version_two() {
 #[test]
 fn escalations_and_ceiling_overrides_survive_a_write() {
     let repo = Repo::new(&[open("F1"), open("F2")]);
-    let path = repo.root.join(".claude/review-v2/t.toml");
+    let path = repo.path();
     let text = fs::read_to_string(&path).unwrap();
     let text = text
         .replacen(
@@ -254,23 +257,35 @@ fn escalations_and_ceiling_overrides_survive_a_write() {
 }
 
 #[test]
-fn a_version_two_store_that_no_longer_needs_it_is_written_as_version_one() {
-    let repo = Repo::new(&[open("F1"), open("F2")]);
-    let path = repo.root.join(".claude/review-v2/t.toml");
-    let text = fs::read_to_string(&path).unwrap();
-    fs::write(
-        &path,
-        text.replacen("schema_version = 1", "schema_version = 2", 1),
-    )
-    .unwrap();
-    repo.dismiss("F2").success();
-    assert_eq!(repo.version(), Some(1));
+fn a_store_at_any_other_version_is_refused_and_left_as_it_was() {
+    for (version, names) in [
+        ("1", "cargo xtask migrate"),
+        ("2", "cargo xtask migrate"),
+        ("4", "upgrade tomlctl"),
+    ] {
+        let repo = Repo::new(&[open("F1"), open("F2")]);
+        let path = repo.path();
+        let text = fs::read_to_string(&path).unwrap().replacen(
+            "schema_version = 3",
+            &format!("schema_version = {version}"),
+            1,
+        );
+        fs::write(&path, &text).unwrap();
+        let out = repo.dismiss("F2").failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).into_owned();
+        assert!(stderr.contains(names), "version {version}: {stderr}");
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            text,
+            "version {version}"
+        );
+    }
 }
 
 #[test]
 fn triage_refuses_to_move_a_scheduled_finding() {
     let repo = Repo::new(&[scheduled("F1")]);
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(repo.path()).unwrap();
     let out = repo.dismiss("F1").failure();
     let output = out.get_output();
     let text = format!(
@@ -283,7 +298,7 @@ fn triage_refuses_to_move_a_scheduled_finding() {
         "{text}"
     );
     assert_eq!(repo.status("F1"), "scheduled");
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(repo.path()).unwrap();
     assert_eq!(before, after, "a refused triage writes nothing");
     repo.review(&["triage", "F1", "--reopen", "back to triage"])
         .failure();

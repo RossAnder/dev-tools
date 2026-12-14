@@ -78,16 +78,8 @@ status = "open"
 file = "src/gone.rs"
 "#;
 
-const TASKS_FIXTURE: &str = r#"schema_version = 1
+const TASKS_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first", "second", "third"]
-
-[policy]
-checkpoints = "single"
-max_parallel = 2
-commit_granularity = "per-task"
-note = ""
 
 [[items]]
 id = 1
@@ -98,10 +90,8 @@ status = "pending"
 files = ["src/a.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -114,10 +104,8 @@ status = "pending"
 files = ["src/b.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -130,10 +118,8 @@ status = "done"
 files = ["src/a.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -190,12 +176,12 @@ Does it compute the right thing?
 /// cleanup. `F1` was reproduced `gone`, `F3` is scheduled to an apply-flow task that no longer exists,
 /// and `F4` is an open defect blocked on evidence.
 /// `{base}` and `{builtin}` are filled in by the fixture.
-const REVIEW_STORE: &str = r#"schema_version = 2
+const REVIEW_STORE: &str = r#"schema_version = 3
 last_updated = 2026-10-13
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-13T04:32:04Z"
@@ -407,7 +393,7 @@ binds = ["1"]
 
 [[run]]
 step = "investigate"
-workflow = "plan-v2-investigate"
+workflow = "plan-investigate"
 args_hash = "beef"
 run_id = "wf_1"
 started = 2026-11-05T12:00:00Z
@@ -442,14 +428,8 @@ done = true
 
 /// `writes_build = false` with no probe is a warning, so `plan check` has a row
 /// to report while still exiting 0, and the row is what `plan probes` covers.
-const PLAN_TASKS: &str = r#"schema_version = 2
+const PLAN_TASKS: &str = r#"schema_version = 8
 last_updated = 2026-11-05
-plan_path = "docs/flows/{slug}/brief.md"
-last_import_refs = []
-
-[[checkpoints]]
-id = "A"
-rationale = "the guard"
 
 [[specs]]
 ref = "add-guard"
@@ -459,6 +439,7 @@ executor = "lite"
 
 [[milestones]]
 id = "A"
+rationale = "the guard"
 gates = ["cargo test"]
 elaboration = "upfront"
 defer_reason = ""
@@ -469,7 +450,7 @@ ref = "add-guard"
 title = "Add guard"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/plan.rs"]
 "#;
 
@@ -815,7 +796,7 @@ fn cases() -> Vec<Case> {
                 "--slug",
                 S,
                 "--command",
-                "review-v2",
+                "review",
                 "--family",
                 "code",
                 "--depth",
@@ -933,7 +914,7 @@ fn cases() -> Vec<Case> {
                 S,
                 "--flow",
                 APPLY_SLUG,
-                "--checkpoint",
+                "--milestone",
                 "A",
             ],
             "flow",
@@ -1103,7 +1084,7 @@ fn cases() -> Vec<Case> {
                 "--step",
                 "prove",
                 "--workflow",
-                "plan-v2-prove",
+                "plan-prove",
                 "--args-hash",
                 "beef",
             ],
@@ -1561,9 +1542,9 @@ fn apply_flow(root: &Path) {
     let builtin = root.join(BUILTIN).to_string_lossy().replace('\\', "/");
     put(
         root,
-        &format!(".claude/flows/{APPLY_SLUG}/review-v2.toml"),
+        &format!(".claude/flows/{APPLY_SLUG}/review.toml"),
         &format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-plan-v2\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-plan\"\n\
              family = \"plan\"\ndepth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\n\
              catalogue = {{ builtin = \"{builtin}\" }}\n\n[[cells]]\nid = \"C1\"\nrun = \"U1\"\n\
              wave = 1\nslice = [\"src/**\"]\nconcerns = [\"plan-structure\"]\n\
@@ -1807,7 +1788,7 @@ fn fixture() -> Fixture {
     let builtin = root.join(BUILTIN).to_string_lossy().replace('\\', "/");
     put(
         &root,
-        &format!(".claude/flows/{S}/review-v2.toml"),
+        &format!(".claude/flows/{S}/review.toml"),
         &REVIEW_STORE
             .replace("{base}", &base)
             .replace("{builtin}", &builtin),

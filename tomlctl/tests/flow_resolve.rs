@@ -26,6 +26,7 @@ fn fresh_root() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let claude = dir.path().join(".claude");
     fs::create_dir_all(&claude).unwrap();
+    common::stamp_layout(dir.path());
     (dir, claude)
 }
 

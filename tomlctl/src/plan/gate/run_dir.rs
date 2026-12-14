@@ -492,9 +492,9 @@ mod tests {
     #[test]
     fn runs_root_ignores_itself() {
         let dir = tempfile::tempdir().unwrap();
-        let run = prepare(dir.path(), Path::new(".implement-v2-runs/demo/list")).unwrap();
+        let run = prepare(dir.path(), Path::new(".implement-runs/demo/list")).unwrap();
         assert!(run.is_dir());
-        let ignore = dir.path().join(".implement-v2-runs").join(".gitignore");
+        let ignore = dir.path().join(".implement-runs").join(".gitignore");
         assert_eq!(fs::read_to_string(ignore).unwrap(), "*\n");
     }
 }

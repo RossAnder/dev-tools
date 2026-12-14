@@ -19,6 +19,7 @@ fn fresh_root() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_path_buf();
     fs::create_dir_all(root.join(".claude")).unwrap();
+    common::stamp_layout(&root);
     (dir, root)
 }
 
@@ -47,7 +48,7 @@ fn write_artifact_with_sidecar(path: &Path, body: &str) {
 }
 
 /// A minimal store body for tests that only need a file with a sidecar.
-const EMPTY_STORE: &str = "schema_version = 1\nlast_updated = 2026-05-08\n";
+const EMPTY_STORE: &str = "schema_version = 8\nlast_updated = 2026-05-08\n";
 
 /// Seed a clean flow: a `context.toml` as `plan open` writes one, with its
 /// sidecar, so the doctor reports neither a failure nor an advisory.
@@ -259,7 +260,7 @@ fn a_tampered_task_store_sidecar_fails_and_is_regenerated_under_fix() {
     seed_active_flow_registry(&root, &["stored"]);
 
     let store = tasks_store_path(&root, "stored");
-    write_artifact_with_sidecar(&store, "schema_version = 1\nlast_updated = 2026-05-08\n");
+    write_artifact_with_sidecar(&store, EMPTY_STORE);
     let bogus = format!(
         "{}  {}\n",
         "0".repeat(64),
@@ -527,10 +528,10 @@ fn plan_store_path(root: &Path, slug: &str) -> PathBuf {
 #[test]
 fn the_plan_sidecar_check_appears_only_for_a_flow_holding_plan_toml() {
     let (_g, root) = fresh_root();
-    seed_clean_flow(&root, "v1-flow");
-    seed_clean_flow(&root, "v2-flow");
-    write_artifact_with_sidecar(&plan_store_path(&root, "v2-flow"), PLAN_STORE);
-    seed_active_flow_registry(&root, &["v1-flow", "v2-flow"]);
+    seed_clean_flow(&root, "planless-flow");
+    seed_clean_flow(&root, "planned-flow");
+    write_artifact_with_sidecar(&plan_store_path(&root, "planned-flow"), PLAN_STORE);
+    seed_active_flow_registry(&root, &["planless-flow", "planned-flow"]);
 
     let v = run_doctor(&root, &[]);
     assert_eq!(v["ok"], JsonValue::Bool(true), "{v}");
@@ -541,15 +542,15 @@ fn the_plan_sidecar_check_appears_only_for_a_flow_holding_plan_toml() {
         .filter(|c| c["name"] == "plan-sidecar")
         .filter_map(|c| c["scope"].as_str())
         .collect();
-    assert_eq!(scopes, vec!["v2-flow"], "{v}");
+    assert_eq!(scopes, vec!["planned-flow"], "{v}");
 }
 
 #[test]
 fn a_tampered_plan_store_sidecar_fails_and_is_regenerated_under_fix() {
     let (_g, root) = fresh_root();
-    seed_clean_flow(&root, "v2-flow");
-    seed_active_flow_registry(&root, &["v2-flow"]);
-    let plan = plan_store_path(&root, "v2-flow");
+    seed_clean_flow(&root, "planned-flow");
+    seed_active_flow_registry(&root, &["planned-flow"]);
+    let plan = plan_store_path(&root, "planned-flow");
     write_artifact_with_sidecar(&plan, PLAN_STORE);
     fs::write(
         sidecar_path(&plan),
@@ -557,12 +558,12 @@ fn a_tampered_plan_store_sidecar_fails_and_is_regenerated_under_fix() {
     )
     .unwrap();
 
-    let v = run_doctor(&root, &["--slug", "v2-flow"]);
+    let v = run_doctor(&root, &["--slug", "planned-flow"]);
     assert_eq!(v["ok"], JsonValue::Bool(false), "{v}");
-    let chk = find_check(&v, "plan-sidecar", Some("v2-flow"));
+    let chk = find_check(&v, "plan-sidecar", Some("planned-flow"));
     assert_eq!(chk["ok"], JsonValue::Bool(false), "{chk}");
 
-    let fixed = run_doctor(&root, &["--slug", "v2-flow", "--fix"]);
+    let fixed = run_doctor(&root, &["--slug", "planned-flow", "--fix"]);
     assert!(
         fixed["fixes_applied"].as_array().unwrap().iter().any(|f| {
             f["ok"] == JsonValue::Bool(true)
@@ -571,7 +572,7 @@ fn a_tampered_plan_store_sidecar_fails_and_is_regenerated_under_fix() {
         "{fixed}"
     );
     assert_eq!(
-        run_doctor(&root, &["--slug", "v2-flow"])["ok"],
+        run_doctor(&root, &["--slug", "planned-flow"])["ok"],
         JsonValue::Bool(true)
     );
 }

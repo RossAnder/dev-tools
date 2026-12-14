@@ -32,9 +32,7 @@ fn context_free(file: &str) -> JsonValue {
 }
 
 fn store_path(repo: &Repo) -> PathBuf {
-    repo.root
-        .join(".claude/review-v2")
-        .join(format!("{SCOPE}.toml"))
+    crate::common::scope_review_store_path(&repo.root, SCOPE)
 }
 
 fn stage_reason(repo: &Repo) -> PathBuf {

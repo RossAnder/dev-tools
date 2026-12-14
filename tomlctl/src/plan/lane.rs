@@ -52,12 +52,12 @@ const DIGEST_HEX_LEN: usize = 16;
 const SECTIONS: [(&str, &[&str]); 4] = [
     ("rows", &["items"]),
     ("specs", &["specs"]),
-    ("milestones", &["checkpoints", "milestones"]),
+    ("milestones", &["milestones"]),
     ("changes", &["changes"]),
 ];
 const REST: &str = "rest";
 const UNSTAMPED_KEY: &str = "last_updated";
-const CHECKPOINT_FIELD: &str = "checkpoint";
+const MILESTONE_FIELD: &str = "milestone";
 
 /// The store's digest by section, for a run of `step` dispatching `tasks` that
 /// started at `started`, with the `digest_at` to record when [`window_open`]
@@ -104,7 +104,7 @@ impl Deferred {
     /// A milestone's state at the open is the `old` of its first `elaboration`
     /// trail row inside the window; one added inside the window was not there;
     /// one with neither row in the window is in the state it holds now. A
-    /// removed row's ref belongs to the milestone its last `checkpoint` trail
+    /// removed row's ref belongs to the milestone its last `milestone` trail
     /// row left it in, since no live row carries it.
     fn at_open(store: &Store, started: &Datetime) -> Self {
         let since = instant(started);
@@ -135,13 +135,13 @@ impl Deferred {
         let mut refs: BTreeSet<String> = store
             .items
             .iter()
-            .filter(|row| milestones.contains(&row.checkpoint))
+            .filter(|row| milestones.contains(&row.milestone))
             .map(|row| row.r#ref.clone())
             .collect();
         let live: BTreeSet<&str> = store.items.iter().map(|row| row.r#ref.as_str()).collect();
         let mut removed_from: BTreeMap<&str, &str> = BTreeMap::new();
         for change in &store.changes {
-            if change.field == CHECKPOINT_FIELD && !live.contains(change.r#ref.as_str()) {
+            if change.field == MILESTONE_FIELD && !live.contains(change.r#ref.as_str()) {
                 let held = match change.new.is_empty() {
                     true => &change.old,
                     false => &change.new,
@@ -169,13 +169,10 @@ impl Deferred {
     fn drop_from(&self, store: &mut Store) {
         store
             .items
-            .retain(|row| !self.milestones.contains(&row.checkpoint));
+            .retain(|row| !self.milestones.contains(&row.milestone));
         for r#ref in &self.refs {
             store.drop_ref_entries(r#ref);
         }
-        store
-            .checkpoints
-            .retain(|entry| !self.milestones.contains(&entry.id));
         store
             .milestones
             .retain(|entry| !self.milestones.contains(&entry.id));
@@ -682,8 +679,8 @@ mod tests {
     use super::super::schema_request::{PathItem, RequestStatus, RuledBy, WriteItem};
     use super::*;
     use crate::tasks::schema::{
-        BacklogLink, Checkpoint, ELABORATION_ELABORATED, ELABORATION_UPFRONT, Effort, FileNote,
-        MilestoneSpec, TaskRow, TaskSpec,
+        BacklogLink, ELABORATION_ELABORATED, ELABORATION_UPFRONT, Effort, FileNote, MilestoneSpec,
+        TaskRow, TaskSpec,
     };
 
     fn at(text: &str) -> Datetime {
@@ -697,17 +694,12 @@ mod tests {
             title: format!("Task {id}"),
             effort: Effort::S,
             status,
-            checkpoint: "A".to_string(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: 4,
+            milestone: "A".to_string(),
             files: vec![format!("src/{id}.rs")],
             needs: Vec::new(),
             coupling: Vec::new(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: agent.to_string(),
             commit: String::new(),
         }
@@ -834,10 +826,7 @@ mod tests {
         assert_eq!(changed(&before, &after), ["specs"]);
 
         let mut after = store();
-        after.checkpoints.push(crate::tasks::schema::Checkpoint {
-            id: "B".to_string(),
-            rationale: String::new(),
-        });
+        after.milestones.push(MilestoneSpec::new("B", ""));
         assert_eq!(changed(&before, &after), ["milestones"]);
     }
 
@@ -897,24 +886,8 @@ mod tests {
 
     fn milestone(id: &str, elaboration: &str) -> MilestoneSpec {
         MilestoneSpec {
-            id: id.to_string(),
-            gates: Vec::new(),
             elaboration: elaboration.to_string(),
-            defer_reason: String::new(),
-            gate_probes: Vec::new(),
-            after: Vec::new(),
-            ui_states: Vec::new(),
-            ui_controls: Vec::new(),
-            external_gates: Vec::new(),
-            baseline_gates: Vec::new(),
-            baseline_proofs: Vec::new(),
-            ui: None,
-            gate_reruns: Vec::new(),
-            gate_locks: Vec::new(),
-            base_links: Vec::new(),
-            base_copies: Vec::new(),
-            base_overlays: Vec::new(),
-            base_cleanup: String::new(),
+            ..MilestoneSpec::new(id, "")
         }
     }
 
@@ -948,19 +921,9 @@ mod tests {
     fn flow_with_deferred() -> Store {
         let mut tasks = store();
         let mut deferred = row(3, Status::Pending, "");
-        deferred.checkpoint = "B".to_string();
+        deferred.milestone = "B".to_string();
         tasks.items.push(deferred);
         tasks.specs.push(spec("task-3", "Three"));
-        tasks.checkpoints = vec![
-            Checkpoint {
-                id: "A".to_string(),
-                rationale: String::new(),
-            },
-            Checkpoint {
-                id: "B".to_string(),
-                rationale: String::new(),
-            },
-        ];
         tasks.milestones = vec![
             milestone("A", ELABORATION_UPFRONT),
             milestone("B", ELABORATION_DEFERRED),
@@ -974,7 +937,7 @@ mod tests {
 
     fn elaborate_b(tasks: &mut Store) {
         let mut added = row(4, Status::Pending, "");
-        added.checkpoint = "B".to_string();
+        added.milestone = "B".to_string();
         tasks.items.push(added);
         tasks.specs.push(spec("task-4", "Four"));
         tasks.file_notes.push(FileNote {
@@ -1050,7 +1013,7 @@ mod tests {
         after.changes.push(trail(
             "2026-11-11T12:05:00Z",
             "task-3",
-            "checkpoint",
+            "milestone",
             "B",
             "",
         ));
@@ -1069,7 +1032,7 @@ mod tests {
         after.changes.push(trail(
             "2026-11-11T12:05:00Z",
             "task-2",
-            "checkpoint",
+            "milestone",
             "A",
             "",
         ));

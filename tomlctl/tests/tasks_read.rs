@@ -24,28 +24,14 @@ use common::{TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_tasks};
 /// with no path between them, which is the one computed overlap. Exactly two
 /// rows are `done`, so the skip-list query returns a plural answer — the
 /// cardinality `--raw` refuses and `--lines` exists for.
-const READ_FIXTURE: &str = r#"schema_version = 1
+const READ_FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = [
-    "scaffold-the-module-tree",
-    "wire-the-graph-engine",
-    "write-the-read-verbs",
-    "render-the-plan",
-    "publish-the-docs",
-]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store and its engine"
 
-[[checkpoints]]
+[[milestones]]
 id = "B"
 rationale = "the renderer and its docs"
 
@@ -55,14 +41,12 @@ ref = "scaffold-the-module-tree"
 title = "Scaffold the module tree"
 effort = "S"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -72,14 +56,12 @@ ref = "wire-the-graph-engine"
 title = "Wire the graph engine"
 effort = "M"
 status = "done"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/graph.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -89,14 +71,12 @@ ref = "write-the-read-verbs"
 title = 'Write the "read" verbs'
 effort = "M"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["tomlctl/src/tasks/read.rs", "tomlctl/src/tasks/shared.rs"]
 needs = [1]
 coupling = [2]
-deps_note = "after the engine"
 action = "Write show, list and edges."
 detail = "Each is a pure read."
-acceptance = "The read suite passes."
 agent = ""
 commit = ""
 
@@ -106,14 +86,12 @@ ref = "render-the-plan"
 title = 'Render the plan\graph'
 effort = "L"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["tomlctl/src/tasks/shared.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -123,14 +101,12 @@ ref = "publish-the-docs"
 title = "Publish the docs"
 effort = "S"
 status = "pending"
-checkpoint = "B"
+milestone = "B"
 files = ["tomlctl/README.md"]
 needs = [3]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
@@ -234,7 +210,7 @@ fn show_without_a_projection_emits_the_summary_in_its_declared_key_order() {
             "title",
             "effort",
             "status",
-            "checkpoint",
+            "milestone",
             "files",
             "needs",
             "coupling"
@@ -249,7 +225,7 @@ fn show_without_a_projection_emits_the_summary_in_its_declared_key_order() {
             "title": "Write the \"read\" verbs",
             "effort": "M",
             "status": "pending",
-            "checkpoint": "A",
+            "milestone": "A",
             "files": ["tomlctl/src/tasks/read.rs", "tomlctl/src/tasks/shared.rs"],
             "needs": [1],
             "coupling": [2],
@@ -278,7 +254,6 @@ fn the_fetch_by_id_projection_carries_the_body_the_files_and_a_summary_per_dep()
             "deleted_files",
             "action",
             "detail",
-            "acceptance",
             "deps"
         ],
         "{stdout}"
@@ -292,11 +267,6 @@ fn the_fetch_by_id_projection_carries_the_body_the_files_and_a_summary_per_dep()
         "{stdout}"
     );
     assert_eq!(out["detail"], json!("Each is a pure read."), "{stdout}");
-    assert_eq!(
-        out["acceptance"],
-        json!("The read suite passes."),
-        "{stdout}"
-    );
     assert_eq!(
         out["files"],
         json!(["tomlctl/src/tasks/read.rs", "tomlctl/src/tasks/shared.rs"]),
@@ -338,48 +308,6 @@ fn dependents_walk_forward_transitively_where_deps_name_only_direct_targets() {
 
     let deps_of_five = tasks(&root, &["show", "5", "--with", "deps"]);
     assert_eq!(ids(&deps_of_five["deps"]), vec![3], "{deps_of_five}");
-}
-
-/// A stored import-override stamp is otherwise readable only by opening the
-/// TOML, so `show` carries it as a trailing key on the row that holds one — and
-/// on no other row, whatever the projection.
-#[test]
-fn a_stamped_row_shows_the_plan_values_its_patch_replaced() {
-    let (_tmp, root) = sandbox();
-    seed_tasks(
-        &root,
-        &format!(
-            "{READ_FIXTURE}\n[[import_overrides]]\nref = \"write-the-read-verbs\"\nfiles = \
-             [\"tomlctl/src/tasks/read.rs\"]\n"
-        ),
-    );
-
-    let stdout = tasks_stdout(&root, &["show", "3"]);
-    let stamped: Value = serde_json::from_str(&stdout).expect("stdout must be JSON");
-    assert_eq!(
-        *top_level_keys(&stdout).last().expect("a last key"),
-        "import_override",
-        "the key is additive, appended after the summary: {stdout}"
-    );
-    assert_eq!(
-        stamped["import_override"],
-        json!({"files": ["tomlctl/src/tasks/read.rs"]}),
-        "{stamped}"
-    );
-    assert_eq!(
-        stamped["files"],
-        json!(["tomlctl/src/tasks/read.rs", "tomlctl/src/tasks/shared.rs"]),
-        "the row keeps the patch and the stamp keeps the base: {stamped}"
-    );
-
-    let projected = tasks(&root, &["show", "3", "--with", "body"]);
-    assert_eq!(
-        projected["import_override"], stamped["import_override"],
-        "{projected}"
-    );
-
-    let unstamped = tasks(&root, &["show", "1"]);
-    assert!(unstamped.get("import_override").is_none(), "{unstamped}");
 }
 
 /// A fetch for a row the store does not hold is a `not_found` envelope naming
@@ -472,8 +400,8 @@ fn auto_with_template_paths_add_their_part() {
     seed_tasks(&root, READ_FIXTURE);
 
     assert_eq!(
-        tasks_stdout(&root, &["show", "3", "--template", "{ref}: {acceptance}"]),
-        "write-the-read-verbs: The read suite passes.\n"
+        tasks_stdout(&root, &["show", "3", "--template", "{ref}: {detail}"]),
+        "write-the-read-verbs: Each is a pure read.\n"
     );
 }
 

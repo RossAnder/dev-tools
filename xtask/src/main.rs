@@ -13,6 +13,11 @@
 //! apply as they do for `cargo install --path <crate>`, into its own target
 //! directory under `target/install/`, away from the shared `target/`. Cargo's install
 //! metadata is not updated, so `cargo install --list` shows what cargo last wrote.
+//!
+//! `migrate <folder>` brings the flow-using repositories under a folder to the
+//! layout tomlctl reads; see the `migrate` module.
+
+mod migrate;
 
 use std::env;
 use std::ffi::OsString;
@@ -38,8 +43,15 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some((task, rest)) if task == "migrate" => match migrate::run(rest) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => {
+                eprintln!("xtask migrate: {message}");
+                ExitCode::FAILURE
+            }
+        },
         _ => {
-            eprintln!("{USAGE}");
+            eprintln!("{USAGE}\n{}", migrate::USAGE);
             ExitCode::from(2)
         }
     }

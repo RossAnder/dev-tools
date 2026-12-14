@@ -1,6 +1,6 @@
 # tomlctl — review dispositions reference
 
-The `tomlctl review` verbs that settle a verified finding: writing a flow-mode plan finding's record edit, and triaging a finding to its disposition. The store shape, the shared flag bundles, payload sources and output conventions are [review.md](review.md)'s, under Shared behaviour and Store shape; this file holds only these verbs and the flow-mode plan records they act on. Which findings are triaged, and how, is the `review-v2-engine` skill's call, not this one's.
+The `tomlctl review` verbs that settle a verified finding: writing a flow-mode plan finding's record edit, and triaging a finding to its disposition. The store shape, the shared flag bundles, payload sources and output conventions are [review.md](review.md)'s, under Shared behaviour and Store shape; this file holds only these verbs and the flow-mode plan records they act on. Which findings are triaged, and how, is the `review-engine` skill's call, not this one's.
 
 ## Contents
 
@@ -9,7 +9,7 @@ The `tomlctl review` verbs that settle a verified finding: writing a flow-mode p
 
 ## Plan records
 
-A plan-family run is in **flow mode** when its store is a flow's (`--slug`) and that flow has `.claude/flows/<slug>/plan.toml`; otherwise it is in **markdown mode**, which behaves as the rest of [review.md](review.md) describes. The reviewer-side how-to — what to read, which record each markdown section maps to, worked payloads — is `review-v2-method`'s `references/plan-records.md`; this section is the tool's side.
+A plan-family run is in **flow mode** when its store is a flow's (`--slug`) and that flow has `.claude/flows/<slug>/plan.toml`; otherwise it is in **markdown mode**, which behaves as the rest of [review.md](review.md) describes. The reviewer-side how-to — what to read, which record each markdown section maps to, worked payloads — is `review-method`'s `references/plan-records.md`; this section is the tool's side.
 
 - **`target`** names one record: `task:<ref>.<field>`, `task:<ref>.spec.<field>`, `task:<ref>.spec.<list>[<n>]` or `[+]`, `decision:D<n>.<key>`, `contract:C<n>.<key>`, `milestone:<id>.<field>`, `handover:H<n>.<field>`, `brief#<Section>` or `design/<file>.md#<anchor>`. `file` and `symbol` must be the target's own, and `line` is optional.
 - **`expect` and `new`** are JSON values, stored as JSON text since TOML holds no null. `expect` must equal the record's current value — for a list entry, exactly one entry must equal it, with an accept entry's tool-written `probe` removed on both sides; for prose, it is text occurring exactly once in the section. `new` needs `expect`, except on a `[+]` append; a `new` of `null` removes a list entry. Neither may carry `probe`. An advisory row may carry `target` alone.

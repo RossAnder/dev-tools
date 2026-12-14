@@ -6,7 +6,7 @@
 //!
 //! The store's array is named `items` so the existing `[[items]]` machinery and
 //! `QueryArgs` apply unchanged. Only `needs` and `coupling` edges are stored:
-//! file overlap and checkpoint closures are computed on every read, never
+//! file overlap and milestone closures are computed on every read, never
 //! persisted.
 
 mod add;

@@ -187,31 +187,23 @@ fn human(view: &Plan<'_>) -> String {
     out
 }
 
-/// A checkpoint with no `[[milestones]]` row is a milestone with no gate, and the
-/// reverse can be seeded by hand, so both lists are walked.
 fn milestones_block(out: &mut String, tasks: &Store) {
     let mut seen = BTreeSet::new();
-    let ids: Vec<&str> = tasks
-        .checkpoints
+    let specs: Vec<_> = tasks
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
-        .chain(tasks.milestones.iter().map(|spec| spec.id.as_str()))
-        .filter(|id| seen.insert(*id))
+        .filter(|spec| seen.insert(spec.id.as_str()))
         .collect();
-    if ids.is_empty() {
+    if specs.is_empty() {
         return;
     }
     out.push_str("## Milestones\n\n");
-    for id in ids {
-        out.push_str(&format!("### Milestone {id}\n\n"));
-        if let Some(checkpoint) = tasks.checkpoints.iter().find(|c| c.id == id) {
-            field(out, "Goal", &checkpoint.rationale);
-        }
-        if let Some(spec) = tasks.milestones.iter().find(|m| m.id == id) {
-            field(out, "Elaboration", &spec.elaboration);
-            field(out, "Deferred because", &spec.defer_reason);
-            bullets(out, "Gates", &code_all(&spec.gates));
-        }
+    for spec in specs {
+        out.push_str(&format!("### Milestone {}\n\n", spec.id));
+        field(out, "Goal", &spec.rationale);
+        field(out, "Elaboration", &spec.elaboration);
+        field(out, "Deferred because", &spec.defer_reason);
+        bullets(out, "Gates", &code_all(&spec.gates));
     }
 }
 
@@ -739,13 +731,13 @@ fn bind_names<'a>(entry: &str, row: &TaskRow, tasks: &'a Store) -> Reach<'a> {
 }
 
 /// The last row before `row` holding `file`, by milestone order and then id; a
-/// row whose milestone has no `[[checkpoints]]` entry sorts after every milestone.
+/// row whose milestone has no `[[milestones]]` entry sorts after every milestone.
 fn latest_earlier_holder(tasks: &Store, row: &TaskRow, file: &str) -> Option<u32> {
     let position = |r: &TaskRow| {
         let milestone = tasks
-            .checkpoints
+            .milestones
             .iter()
-            .position(|checkpoint| checkpoint.id == r.checkpoint)
+            .position(|milestone| milestone.id == r.milestone)
             .unwrap_or(usize::MAX);
         (milestone, r.id)
     };
@@ -822,17 +814,15 @@ fn task_block(out: &mut String, tasks: &Store, row: &TaskRow, check_line: Option
     field(out, "Ref", &code(&row.r#ref));
     field(out, "Effort", row.effort.as_str());
     field(out, "Status", row.status.as_str());
-    field(out, "Milestone", &row.checkpoint);
+    field(out, "Milestone", &row.milestone);
     if !row.needs.is_empty() {
         field(out, "Needs", &id_list(&row.needs));
     }
     if !row.coupling.is_empty() {
         field(out, "Coupled with", &id_list(&row.coupling));
     }
-    field(out, "Dependency note", &row.deps_note);
     field(out, "Action", &row.action);
     field(out, "Detail", &row.detail);
-    field(out, "Acceptance", &row.acceptance);
     if let Some(link) = tasks.links_for(&row.r#ref) {
         bullets(out, "Closes", &link.closes);
         bullets(out, "Refs", &link.refs);

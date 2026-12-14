@@ -162,6 +162,7 @@ pub(crate) fn list_if_changed(
     filter.check()?;
     let path = path(root);
     let shown = relativise_under(root, &path).unwrap_or_else(|| path.display().to_string());
+    crate::layout::check_store_path(&path)?;
     let bytes = match fs::read(&path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {

@@ -30,7 +30,7 @@ dependency target or a cycle is refused before the write, so a rejected add leav
 sidecar untouched.
 
 ```bash
-tomlctl tasks add --slug <slug> --title "Extract the token reader" --effort S --files src/auth/token.rs,src/auth/session.rs --needs 3,4 --coupling 7 --deps-note "4 is what the acceptance exercises" --checkpoint B --action "Move read_token out of session.rs" --acceptance-file <path>
+tomlctl tasks add --slug <slug> --title "Extract the token reader" --effort S --files src/auth/token.rs,src/auth/session.rs --needs 3,4 --coupling 7 --milestone B --action "Move read_token out of session.rs" --detail-file <path>
 ```
 
 | Flag | Value | Meaning | Default |
@@ -40,11 +40,9 @@ tomlctl tasks add --slug <slug> --title "Extract the token reader" --effort S --
 | `--files` | comma-separated paths | Repo-relative paths the task edits. | empty |
 | `--needs` | comma-separated ids | Dependency edges. | empty |
 | `--coupling` | comma-separated ids | Acceptance-reachability edges. Counted in the in-degree exactly like `--needs`. | empty |
-| `--deps-note` | text | Prose about the row's dependencies, stored verbatim. | empty |
-| `--checkpoint` | group id | Checkpoint group. A group id no `[[checkpoints]]` entry declares is refused, naming the ones it does. Omit for a row no milestone holds. | empty |
+| `--milestone` | milestone id | The milestone holding the row. An id no `[[milestones]]` entry declares is refused, naming the ones it does. Omit for a row no milestone holds. | empty |
 | `--action` / `--action-file` | text / path | Action body, literal or from a file. Mutually exclusive. | empty |
 | `--detail` / `--detail-file` | text / path | Detail body. Mutually exclusive. | empty |
-| `--acceptance` / `--acceptance-file` | text / path | Acceptance body. Mutually exclusive. | empty |
 
 Agent-written text belongs in the file forms: a backtick or `$(…)` inside a quoted shell
 argument executes, and an apostrophe ends the quote. Stage it with the Write tool and pass
@@ -79,8 +77,8 @@ printf '%s\n' '{"title":"Add the retry guard","effort":"S","files":["src/retry.r
 |---|---|---|---|
 | `--ndjson` | `-`, path, or `@path` | NDJSON source; `-` reads stdin. Required. | — |
 
-Accepted row keys are exactly `title`, `effort`, `files`, `needs`, `coupling`, `deps_note`,
-`checkpoint`, `action`, `detail`, `acceptance`, `spec`, `reason`, `actor`, `file_notes`, `closes`,
+Accepted row keys are exactly `title`, `effort`, `files`, `needs`, `coupling`,
+`milestone`, `action`, `detail`, `spec`, `reason`, `actor`, `file_notes`, `closes`,
 `refs`, `review_store`, `fixes` and `settles`. **An unknown key is a hard error** naming the
 row's 1-based index and listing that set — a mistyped `neds` would otherwise silently discard
 an edge. An absent key is the empty value; a wrong JSON type names the key and the type it got.
@@ -89,11 +87,11 @@ The last nine keys write the row's side tables and its audit row:
 
 | Key | Value | Meaning |
 |---|---|---|
-| `spec` | table | The row's `[[specs]]` entry: `outcome`, `constraints`, `accept`, `premises`, `means`, `design`, `precedent`, `executor`. `constraints`, `design` and `precedent` are lists of strings; a single string is taken as a one-element list. An unknown key inside `spec`, an `accept` entry, a `premises` entry or a `means` entry is refused, naming the accepted set. An `accept` entry with a `check` needs a `kind` (`forward`, `falsifier` or `guard`); one with an empty `check` may omit it. An `accept` entry may carry `run_by` (`worker`, `gate` or `covered`) and `covered_by`, the exact command of a gate of the row's milestone (see [accept owner](tasks-store.md#accept-owner)); an unknown `run_by`, `covered` without `covered_by`, or `covered_by` without `covered` is refused. A judged acceptance is an entry with `run_by = "look"` and `states`, the milestone's capture states it is judged on: its `behaviour` is the criterion and its `check` stays empty, and `look` without `states`, with a `check`, or `states` without `look` is refused. An `accept` entry may carry `effect = "external"` for a command whose effect reaches outside the working tree, such as a deploy or an install; it is allowed only on an entry the gate runs (`run_by = "gate"`, or no `run_by` with `writes_build` not `false`), an unknown `effect` value is refused naming the vocabulary, and a store holding one is stamped `schema_version = 4`. A supplied `probe` is refused. A `means` entry needs `binding` (`required` or `suggested`). A premise's `at` is `base` or `after:<id>`, the id a row in the store or the batch. `executor` is `tool`, `clerk`, `lite` or `deep`. |
+| `spec` | table | The row's `[[specs]]` entry: `outcome`, `constraints`, `accept`, `premises`, `means`, `design`, `precedent`, `executor`. `constraints`, `design` and `precedent` are lists of strings; a single string is taken as a one-element list. An unknown key inside `spec`, an `accept` entry, a `premises` entry or a `means` entry is refused, naming the accepted set. An `accept` entry with a `check` needs a `kind` (`forward`, `falsifier` or `guard`); one with an empty `check` may omit it. An `accept` entry may carry `run_by` (`worker`, `gate` or `covered`) and `covered_by`, the exact command of a gate of the row's milestone (see [accept owner](tasks-store.md#accept-owner)); an unknown `run_by`, `covered` without `covered_by`, or `covered_by` without `covered` is refused. A judged acceptance is an entry with `run_by = "look"` and `states`, the milestone's capture states it is judged on: its `behaviour` is the criterion and its `check` stays empty, and `look` without `states`, with a `check`, or `states` without `look` is refused. An `accept` entry may carry `effect = "external"` for a command whose effect reaches outside the working tree, such as a deploy or an install; it is allowed only on an entry the gate runs (`run_by = "gate"`, or no `run_by` with `writes_build` not `false`), and an unknown `effect` value is refused naming the vocabulary. A supplied `probe` is refused. A `means` entry needs `binding` (`required` or `suggested`). A premise's `at` is `base` or `after:<id>`, the id a row in the store or the batch. `executor` is `tool`, `clerk`, `lite` or `deep`. |
 | `file_notes` | object | Path → annotation. Each path must be on the row's `files` and each annotation non-blank; they land in `[[file_notes]]`. |
 | `closes`, `refs` | string lists | Backlog ids, landing in the row's `[[backlog_links]]` entry. |
 | `review_store` | text | The review store's repo-relative path, landing as `store` in the row's `[[finding_links]]` entry. Alone, with neither list below, it links nothing and is not stored. |
-| `fixes`, `settles` | string lists | Finding ids the task resolves (`fixes`) or investigates and proposes a fix for (`settles`), landing in the row's `[[finding_links]]` entry, which raises the store to `schema_version = 2`. A non-empty list needs a non-blank `review_store`, and a blank id is refused. |
+| `fixes`, `settles` | string lists | Finding ids the task resolves (`fixes`) or investigates and proposes a fix for (`settles`), landing in the row's `[[finding_links]]` entry. A non-empty list needs a non-blank `review_store`, and a blank id is refused. |
 | `reason` | text | Required and non-blank on every row of an audited store, which also appends a `[[changes]]` row (`field = "*"`, `new` the title) per added task. |
 | `actor` | text | Names the author in that row; `orchestrator` when absent. |
 
@@ -114,9 +112,9 @@ The last nine keys write the row's side tables and its audit row:
 Patches the mutable fields of one or more rows in one write.
 
 ```bash
-tomlctl tasks update <id> --slug <slug> --status done --agent implement-deep --commit <sha>
+tomlctl tasks update <id> --slug <slug> --status done --agent plan-worker-deep --commit <sha>
 tomlctl tasks update 8,9,14 --slug <slug> --status in-progress
-printf '%s\n' '{"ids":[8,9],"status":"done","commit":"<sha>"}' '{"id":14,"status":"failed","set":{"checkpoint":"B"}}' | tomlctl tasks update --slug <slug> --ndjson -
+printf '%s\n' '{"ids":[8,9],"status":"done","commit":"<sha>"}' '{"id":14,"status":"failed","set":{"milestone":"B"}}' | tomlctl tasks update --slug <slug> --ndjson -
 ```
 
 | Flag | Value | Meaning | Default |
@@ -125,16 +123,16 @@ printf '%s\n' '{"ids":[8,9],"status":"done","commit":"<sha>"}' '{"id":14,"status
 | `--status` | text | `pending`, `in-progress`, `done`, `failed`, `deferred`, `parked`. Case-sensitive; validated after parsing. | — |
 | `--agent` | text | Agent the row was dispatched to. | — |
 | `--commit` | SHA | Commit the row landed in, as a hex sha of 4 to 64 digits: a ref or revision expression such as `HEAD`, a branch name or `HEAD~1` is refused as `kind=validation`, naming the value, since it would name a different commit once it moves. A non-empty value that `git rev-parse --verify <value>^{commit}`, run in the store's directory, does not resolve is refused as `kind=validation`, naming the value, before anything is written; the same holds for `--set commit=` and an `--ndjson` row's `commit`. An empty value clears the stamp and is not checked. | — |
-| `--checkpoint` | group id | Checkpoint group; pass an empty value to clear it. An undeclared group id is refused, through this flag and through `--set checkpoint=` alike. | — |
+| `--milestone` | milestone id | The milestone holding the row; pass an empty value to clear it. An undeclared milestone id is refused, through this flag and through `--set milestone=` alike. | — |
 | `--ref` | slug | Rewrite the `ref`. Never inferred from a retitle. Takes a single id: with several it is a `kind=validation` error. | — |
 | `--set` | `KEY=VAL`, repeatable | Any other settable field. | — |
-| `--ndjson` | `-`, an NDJSON path, or a `.toml` record file | Batch form: each row patches its own ids with its own values, every row in one write. Conflicts with the positional ids and with `--status`, `--agent`, `--commit`, `--checkpoint`, `--ref` and `--set`. | — |
+| `--ndjson` | `-`, an NDJSON path, or a `.toml` record file | Batch form: each row patches its own ids with its own values, every row in one write. Conflicts with the positional ids and with `--status`, `--agent`, `--commit`, `--milestone`, `--ref` and `--set`. | — |
 | `--dry-run` | — | Preview the call: every check runs as in a real update and the same envelope prints with `dry_run: true` added, but nothing is written and the store and its sidecar stay byte-identical. A missing store is refused, where a real update would create one. A real update's envelope carries no `dry_run` key. | off |
 
 `--ndjson` rows take `ids` (a list, or a string such as `"1,2"`) or `id` (a single task id), plus
 optional `status`, `agent`, `commit`, `ref`, `set` (an object of `--set` fields), `spec`,
 `file_notes`, `closes`, `refs`, `reason` and `actor`. Every other row field, `files`, `needs`,
-`title`, `checkpoint`, `effort`, `action` and `detail` among them, goes inside `set`, never beside
+`title`, `milestone`, `effort`, `action` and `detail` among them, goes inside `set`, never beside
 `ids`, as in `{"id":3,"set":{"files":["src/a.rs","src/b.rs"]},"reason":"<why>"}`; a list field
 there takes an array or a comma-separated string. One given beside `ids` is refused with a hint
 naming `set`. `spec` is the table `add-many` takes, validated the same way; each field it supplies
@@ -162,14 +160,14 @@ task a row names. `changed[]` names them `file_notes`, `closes` and `refs`, and 
 path, so reordering them moves nothing. A write that takes a path off `files` drops that path's
 `[[file_notes]]` entry in the same write, reported in `changed[]` as `file_notes` and audited under the
 row's reason; notes on paths the write did not drop stay. They have no positional form. `set` keys go through the same allowlist as `--set`, and
-`checkpoint` is set as `set.checkpoint`. A key given both as a row key and inside `set`, an unknown
+`milestone` is set as `set.milestone`. A key given both as a row key and inside `set`, an unknown
 key, and a task named by more than one row are each refused. The batch is all-or-nothing: every id
 is resolved and every row validated before anything moves. A `.toml` path is read as a record file
 of `[[record]]` rows with the same keys. The output is the id-list envelope below: `results[]` with
 one entry per distinct task (a single resulting id prints the single-row form), never `rows`.
 
-`--set` reaches `acceptance`, `action`, `agent`, `checkpoint`, `commit`, `coupling`, `deps_note`,
-`detail`, `effort`, `files`, `needs`, `status` and `title`. Two refusals carry their own hint
+`--set` reaches `action`, `agent`, `commit`, `coupling`, `detail`, `effort`, `files`,
+`milestone`, `needs`, `status` and `title`. Two refusals carry their own hint
 instead of the generic list: `ref` is immutable through `--set` and must be rewritten with
 `--ref`, and `id` is minted by the store. Passing the same field both as a named flag and as
 `--set` errors rather than picking one.
@@ -234,7 +232,7 @@ tomlctl tasks remove <id> --slug <slug> --force
 |---|---|---|---|
 | *(positional)* | id | Task to remove. Required; an id no row carries is refused. | — |
 | `--force` | — | Remove a row past `pending`, or one other rows depend on. Re-points each dependent's edges at the removed row's own dependencies. | off |
-| `--reason` | text | Why the row goes. Required and non-blank on an audited store, where the removal appends a tombstone `[[changes]]` row (`field = "*"`, `old` the title), a `checkpoint` row (`old` the row's milestone, `new` empty) when the row had one, and, under `--force`, one `needs` row per rewired dependent, with `old` and `new` as compact JSON. | — |
+| `--reason` | text | Why the row goes. Required and non-blank on an audited store, where the removal appends a tombstone `[[changes]]` row (`field = "*"`, `old` the title), a `milestone` row (`old` the row's milestone, `new` empty) when the row had one, and, under `--force`, one `needs` row per rewired dependent, with `old` and `new` as compact JSON. | — |
 
 Without `--force` two removals are refused, each naming what stands in the way: a row whose
 status is not `pending`, named with its `ref`, and a row other rows depend on, named with those

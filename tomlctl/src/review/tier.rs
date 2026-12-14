@@ -626,7 +626,7 @@ mod tests {
     const SLUG: &str = "tiers";
 
     const TASKS: &str = r#"
-schema_version = 1
+schema_version = 8
 
 [[specs]]
 ref = "parse-it"
@@ -1136,7 +1136,7 @@ done = false
         with_root(|root| {
             seed(root);
             let doc: TomlValue = toml::from_str(
-                "[[findings]]\nid = \"F1\"\nfamily = \"plan\"\nkind = \"defect\"\nstatus = \"open\"\ntarget = \"decision:D1.why\"\nnew = '\"x\"'\n",
+                "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nfamily = \"plan\"\nkind = \"defect\"\nstatus = \"open\"\ntarget = \"decision:D1.why\"\nnew = '\"x\"'\n",
             )
             .unwrap();
             let fresh = super::super::store::from_toml(&doc)

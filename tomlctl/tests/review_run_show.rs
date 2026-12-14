@@ -11,11 +11,11 @@ use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
 
-const STORE: &str = r#"schema_version = 1
+const STORE: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-11-10T08:00:00Z"
@@ -45,7 +45,7 @@ evidence = ["tomlctl/src/review/add.rs"]
 
 [[runs]]
 id = "U2"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "quick"
 started = "2026-11-10T09:00:00Z"
@@ -74,7 +74,7 @@ status = "assigned"
 "#;
 
 fn store(root: &Path) {
-    let path = root.join(format!(".claude/review-v2/{SCOPE}.toml"));
+    let path = common::scope_review_store_path(root, SCOPE);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, STORE).unwrap();
 }

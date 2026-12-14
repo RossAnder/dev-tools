@@ -30,6 +30,7 @@ fn ndjson(root: &Path, verb: &str, rows: &str) -> assert_cmd::assert::Assert {
 fn sandbox() -> (tempfile::TempDir, std::path::PathBuf) {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().canonicalize().expect("canonical root");
+    common::stamp_layout(&root);
     (dir, root)
 }
 
@@ -972,19 +973,15 @@ fn a_run_row_written_before_outcome_existed_still_reads() {
 
 fn seed_task_store(root: &Path) {
     let doc = serde_json::json!({
-        "schema_version": 2,
-        "checkpoints": [{ "id": "A", "rationale": "this one" }],
+        "schema_version": common::TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": "A", "rationale": "this one" }],
         "items": [{
             "id": 6, "ref": "row-6", "title": "Row 6", "effort": "S",
-            "status": "pending", "checkpoint": "A", "needs": [], "files": [],
+            "status": "pending", "milestone": "A", "needs": [], "files": [],
         }],
     });
     common::write_tasks_store(
-        &root
-            .join(".claude")
-            .join("flows")
-            .join(SLUG)
-            .join("tasks.toml"),
+        &common::flow_tasks_path(root, SLUG),
         &toml::to_string(&doc).expect("the fixture serialises"),
     );
 }

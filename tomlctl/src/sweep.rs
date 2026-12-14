@@ -485,7 +485,8 @@ mod tests {
                 ..SweepOptions::default()
             };
             let report = run(root, &patterns(&["foo"]), &opts).unwrap();
-            assert_eq!(report.files_scanned(), 3);
+            // The sandbox's layout stamp is scanned too.
+            assert_eq!(report.files_scanned(), 4);
         });
     }
 

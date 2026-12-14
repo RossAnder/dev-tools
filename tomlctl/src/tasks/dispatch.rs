@@ -31,14 +31,11 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             files,
             needs,
             coupling,
-            deps_note,
-            checkpoint,
+            milestone,
             action,
             action_file,
             detail,
             detail_file,
-            acceptance,
-            acceptance_file,
             integrity,
         } => {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
@@ -48,11 +45,9 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                 files,
                 needs,
                 coupling,
-                deps_note: deps_note.unwrap_or_default(),
-                checkpoint: checkpoint.unwrap_or_default(),
+                milestone: milestone.unwrap_or_default(),
                 action: add::body(action, action_file)?,
                 detail: add::body(detail, detail_file)?,
-                acceptance: add::body(acceptance, acceptance_file)?,
             };
             let outcome = add::add(&path, &integrity, task)?;
             print_json_compact(&with_advisories(
@@ -99,7 +94,7 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             status,
             agent,
             commit,
-            checkpoint,
+            milestone,
             task_ref,
             set,
             ndjson,
@@ -117,7 +112,7 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                         status,
                         agent,
                         commit,
-                        checkpoint,
+                        milestone,
                         task_ref,
                         set,
                     };
@@ -173,7 +168,6 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                 "id": outcome.id,
                 "ref": outcome.r#ref,
                 "rewired": outcome.rewired,
-                "pruned_override_fields": outcome.pruned_override_fields,
             });
             // Present only when a record still names the id, as `advisories`
             // is on `add`.
@@ -212,13 +206,13 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
         TasksOp::Ready {
             target,
             in_flight,
-            checkpoint,
+            milestone,
             integrity,
         } => {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
             let store = store::load(&path, &integrity)?;
-            let frontier = match checkpoint {
-                Some(checkpoint) => ready::ready_in_checkpoint(&store, &in_flight, &checkpoint)?,
+            let frontier = match milestone {
+                Some(milestone) => ready::ready_in_milestone(&store, &in_flight, &milestone)?,
                 None => ready::ready(&store, &in_flight)?,
             };
             print_json(&frontier)
@@ -226,14 +220,14 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
 
         TasksOp::Closure {
             target,
-            checkpoint,
+            milestone,
             task,
             up,
             down,
             integrity,
         } => {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
-            let mode = closure_target(checkpoint, task, up, down)?;
+            let mode = closure_target(milestone, task, up, down)?;
             let store = store::load(&path, &integrity)?;
             print_json(&closure::closure(&store, mode)?)
         }
@@ -302,18 +296,18 @@ fn with_advisories(
 
 /// The shapes `Target` cannot express and clap's pairwise `conflicts_with`
 /// does not catch: no mode at all, and a direction with no task to walk from.
-/// A direction alongside `--checkpoint` is refused, not ignored.
+/// A direction alongside `--milestone` is refused, not ignored.
 fn closure_target(
-    checkpoint: Option<String>,
+    milestone: Option<String>,
     task: Option<u32>,
     up: bool,
     down: bool,
 ) -> Result<Target> {
-    match (checkpoint, task) {
+    match (milestone, task) {
         (Some(id), _) if up || down => Err(refuse(format!(
-            "--up/--down walk one task: pass --task <N>, or drop them to print checkpoint `{id}`"
+            "--up/--down walk one task: pass --task <N>, or drop them to print milestone `{id}`"
         ))),
-        (Some(id), _) => Ok(Target::Checkpoint(id)),
+        (Some(id), _) => Ok(Target::Milestone(id)),
         (None, Some(id)) if up => Ok(Target::Task {
             id,
             direction: Direction::Up,
@@ -326,7 +320,7 @@ fn closure_target(
             "--task needs a direction: pass --up (dependencies) or --down (dependents)".to_string(),
         )),
         (None, None) => Err(refuse(
-            "no closure target: pass --checkpoint <ID> or --task <N> --up|--down".to_string(),
+            "no closure target: pass --milestone <ID> or --task <N> --up|--down".to_string(),
         )),
     }
 }

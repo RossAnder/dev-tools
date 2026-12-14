@@ -59,7 +59,7 @@ pub(crate) const TOKENS: &[(&str, &str)] = &[
     ("border_title", "fg"),
     ("layer_rule", "subtle"),
     ("layer_label", "muted"),
-    ("checkpoint", "violet"),
+    ("milestone", "violet"),
     ("commit", "muted"),
     ("agent_bg", "accent_bg"),
     ("agent_fg", "on_color"),
@@ -226,7 +226,7 @@ pub(crate) struct Theme {
     pub(crate) border_title: Style,
     pub(crate) layer_rule: Style,
     pub(crate) layer_label: Style,
-    pub(crate) checkpoint: Style,
+    pub(crate) milestone: Style,
     pub(crate) commit: Style,
     pub(crate) slug: Style,
     /// Secondary text: history, file lists, placeholders.
@@ -372,7 +372,7 @@ impl Theme {
             border_title: fg("border_title").add_modifier(bold),
             layer_rule: fg("layer_rule"),
             layer_label: fg("layer_label"),
-            checkpoint: fg("checkpoint").add_modifier(bold),
+            milestone: fg("milestone").add_modifier(bold),
             commit: fg("commit"),
             slug: fg("slug").add_modifier(bold),
             secondary: fg("secondary"),
@@ -553,16 +553,16 @@ mod tests {
                 .map(|(k, v)| (k.to_string(), v.to_string()))
                 .collect()
         };
-        let feature = Theme::build(&map(&[("checkpoint", "#112233")]), false);
-        assert_eq!(feature.checkpoint.fg, Some(rgb("#112233")));
+        let feature = Theme::build(&map(&[("milestone", "#112233")]), false);
+        assert_eq!(feature.milestone.fg, Some(rgb("#112233")));
         assert_eq!(feature.done.fg, Some(rgb("#69DB7C")));
 
         let palette = Theme::build(&map(&[("success", "light-green")]), false);
         assert_eq!(palette.done.fg, Some(Color::LightGreen));
         assert_eq!(palette.flash(TaskStatus::Done).bg, Some(Color::LightGreen));
 
-        let reference = Theme::build(&map(&[("checkpoint", "danger")]), false);
-        assert_eq!(reference.checkpoint.fg, Some(rgb("#FF8080")));
+        let reference = Theme::build(&map(&[("milestone", "danger")]), false);
+        assert_eq!(reference.milestone.fg, Some(rgb("#FF8080")));
         assert_eq!(
             Theme::build(&map(&[("edge", "default")]), false).edge.fg,
             Some(Color::Reset)
@@ -572,10 +572,10 @@ mod tests {
     #[test]
     fn bad_overrides_are_rejected() {
         let one = |k: &str, v: &str| HashMap::from([(k.to_string(), v.to_string())]);
-        assert!(validate(&one("checkpoint", "#123456")).is_ok());
-        assert!(validate(&one("checkpoints", "#123456")).is_err(), "unknown");
+        assert!(validate(&one("milestone", "#123456")).is_ok());
+        assert!(validate(&one("milestones", "#123456")).is_err(), "unknown");
         assert!(
-            validate(&one("checkpoint", "chartreuse")).is_err(),
+            validate(&one("milestone", "chartreuse")).is_err(),
             "bad colour"
         );
         let cycle = HashMap::from([
@@ -639,11 +639,7 @@ mod tests {
         let pearl = sets::by_name("kanso-pearl").expect("pearl");
         let plain = Theme::from_set(pearl, &HashMap::new(), &HashMap::new());
         assert_eq!(plain.done.fg, Some(rgb("#5e7442")));
-        assert_eq!(
-            plain.checkpoint.fg,
-            Some(rgb("#ac506f")),
-            "element defaults"
-        );
+        assert_eq!(plain.milestone.fg, Some(rgb("#ac506f")), "element defaults");
         let theme = Theme::from_set(pearl, &map("success", "#010101"), &HashMap::new());
         assert_eq!(theme.done.fg, Some(rgb("#010101")));
         let both = Theme::from_set(

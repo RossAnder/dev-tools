@@ -1,9 +1,9 @@
 //! The milestone schedule — each milestone's upstream milestones, its state, and
 //! which milestone runs next.
 //!
-//! A milestone is a `[[checkpoints]]` group. Milestone N is upstream of M when a
+//! A milestone is a `[[milestones]]` group. Milestone N is upstream of M when a
 //! row of M reaches a row of N through `needs` or `coupling` (the walk
-//! `tasks closure --checkpoint` reports as `dependency_closure`), or when M's
+//! `tasks closure --milestone` reports as `dependency_closure`), or when M's
 //! `after` names N. Commit and run state stay out of the graph engine: this
 //! module reads them off the rows and the caller's set of milestones under
 //! elaboration, and the graph only answers reachability.
@@ -31,7 +31,7 @@ const WAITING: &str = "waiting";
 const RUNNABLE: &str = "runnable";
 const HELD: &str = "held";
 
-/// The pick and every milestone's state, milestones in `[[checkpoints]]` order.
+/// The pick and every milestone's state, milestones in `[[milestones]]` order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Schedule {
     /// `None` when nothing can run.
@@ -55,9 +55,9 @@ pub(crate) struct MilestoneState {
 /// them leaves the order unknown.
 pub(crate) fn upstream(store: &Store) -> Result<BTreeMap<String, BTreeSet<String>>> {
     let known: BTreeSet<&str> = store
-        .checkpoints
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
+        .map(|milestone| milestone.id.as_str())
         .collect();
     let mut up: BTreeMap<String, BTreeSet<String>> = known
         .iter()
@@ -69,8 +69,8 @@ pub(crate) fn upstream(store: &Store) -> Result<BTreeMap<String, BTreeSet<String
     let milestone_of: BTreeMap<u32, &str> = store
         .items
         .iter()
-        .filter(|row| known.contains(row.checkpoint.as_str()))
-        .map(|row| (row.id, row.checkpoint.as_str()))
+        .filter(|row| known.contains(row.milestone.as_str()))
+        .map(|row| (row.id, row.milestone.as_str()))
         .collect();
 
     for row in &store.items {
@@ -114,9 +114,9 @@ pub(crate) fn upstream(store: &Store) -> Result<BTreeMap<String, BTreeSet<String
 pub(crate) fn schedule(store: &Store, elaborating: &BTreeSet<String>) -> Result<Schedule> {
     let up = upstream(store)?;
     let order: Vec<&str> = store
-        .checkpoints
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
+        .map(|milestone| milestone.id.as_str())
         .collect();
     let specs: BTreeMap<&str, &MilestoneSpec> = store
         .milestones
@@ -133,7 +133,7 @@ pub(crate) fn schedule(store: &Store, elaborating: &BTreeSet<String>) -> Result<
             let rows: Vec<&TaskRow> = store
                 .items
                 .iter()
-                .filter(|row| row.checkpoint == *id)
+                .filter(|row| row.milestone == *id)
                 .collect();
             own_state(id, deferred, elaborating, &rows)
         })
@@ -167,7 +167,7 @@ pub(crate) fn schedule(store: &Store, elaborating: &BTreeSet<String>) -> Result<
             let left = store
                 .items
                 .iter()
-                .filter(|row| row.checkpoint == *id && row.status != Status::Done)
+                .filter(|row| row.milestone == *id && row.status != Status::Done)
                 .count();
             MilestoneState {
                 id: (*id).to_string(),
@@ -258,26 +258,21 @@ fn is_started(row: &TaskRow) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tasks::schema::{Checkpoint, DEFAULT_HEADING_DEPTH, ELABORATION_DEFERRED, Effort};
+    use crate::tasks::schema::{ELABORATION_DEFERRED, Effort};
 
-    fn row(id: u32, checkpoint: &str, needs: &[u32]) -> TaskRow {
+    fn row(id: u32, milestone: &str, needs: &[u32]) -> TaskRow {
         TaskRow {
             id,
             r#ref: format!("task-{id}"),
             title: format!("Task {id}"),
             effort: Effort::S,
             status: Status::Pending,
-            checkpoint: checkpoint.to_string(),
-            phase: String::new(),
-            phase_depth: 0,
-            heading_depth: DEFAULT_HEADING_DEPTH,
+            milestone: milestone.to_string(),
             files: vec![format!("t{id}.rs")],
             needs: needs.to_vec(),
             coupling: Vec::new(),
-            deps_note: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
             agent: String::new(),
             commit: String::new(),
         }
@@ -292,41 +287,31 @@ mod tests {
 
     fn milestone(id: &str, deferred: bool, after: &[&str]) -> MilestoneSpec {
         MilestoneSpec {
-            id: id.to_string(),
-            gates: Vec::new(),
             elaboration: if deferred {
                 ELABORATION_DEFERRED.to_string()
             } else {
                 String::new()
             },
-            defer_reason: String::new(),
-            gate_probes: Vec::new(),
             after: after.iter().map(|a| (*a).to_string()).collect(),
-            ui_states: Vec::new(),
-            ui_controls: Vec::new(),
-            external_gates: Vec::new(),
-            baseline_gates: Vec::new(),
-            baseline_proofs: Vec::new(),
-            ui: None,
-            gate_reruns: Vec::new(),
-            gate_locks: Vec::new(),
-            base_links: Vec::new(),
-            base_copies: Vec::new(),
-            base_overlays: Vec::new(),
-            base_cleanup: String::new(),
+            ..MilestoneSpec::new(id, "")
         }
     }
 
-    fn store(groups: &[&str], milestones: Vec<MilestoneSpec>, items: Vec<TaskRow>) -> Store {
+    /// One milestone per group, in group order, taking its facts from the
+    /// spec of the same id when `specs` holds one.
+    fn store(groups: &[&str], specs: Vec<MilestoneSpec>, items: Vec<TaskRow>) -> Store {
         Store {
-            checkpoints: groups
+            milestones: groups
                 .iter()
-                .map(|id| Checkpoint {
-                    id: (*id).to_string(),
+                .map(|id| MilestoneSpec {
                     rationale: format!("group {id}"),
+                    ..specs
+                        .iter()
+                        .find(|spec| spec.id == *id)
+                        .cloned()
+                        .unwrap_or_else(|| MilestoneSpec::new(id, ""))
                 })
                 .collect(),
-            milestones,
             items,
             ..Store::default()
         }

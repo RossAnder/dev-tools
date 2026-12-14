@@ -916,7 +916,7 @@ mod tests {
     }
 
     const SLUG: &str = "records";
-    const TASKS: &str = "schema_version = 1\n\n[[items]]\nid = 1\nref = \"parse-it\"\n\
+    const TASKS: &str = "schema_version = 8\n\n[[items]]\nid = 1\nref = \"parse-it\"\n\
         title = \"Parse it\"\neffort = \"S\"\nstatus = \"pending\"\nfiles = [\"src/a.rs\"]\n\
         action = \"parse\"\n";
 

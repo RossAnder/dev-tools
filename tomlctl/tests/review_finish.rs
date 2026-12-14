@@ -51,7 +51,7 @@ impl Repo {
         }
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join("review-lenses");
         fs::create_dir_all(builtin.join("lenses")).unwrap();
         fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
         fs::write(
@@ -84,15 +84,13 @@ impl Repo {
     }
 
     fn path(&self) -> PathBuf {
-        self.root
-            .join(".claude/review-v2")
-            .join(format!("{SCOPE}.toml"))
+        common::scope_review_store_path(&self.root, SCOPE)
     }
 
     /// Seeds the store with run `U1` (scope `src/**`) followed by `rows`.
     fn seed(&self, rows: &str) {
         let text = format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\nfamily = \"code\"\n\
              depth = \"quick\"\nstarted = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\nscope = [\"src/**\"]\n\
              changed_lines = 10\ncatalogue = {{ builtin = \"{}\" }}\n\n{rows}",
             self.builtin.to_string_lossy().replace('\\', "/"),
@@ -312,7 +310,7 @@ fn finish_incomplete_is_a_catalogue_field() {
     let out = repo
         .tomlctl()
         .args(["review", "run", "start", "--scope", SCOPE])
-        .args(["--command", "review-v2", "--family", "code"])
+        .args(["--command", "review", "--family", "code"])
         .args(["--depth", "quick", "--base", "HEAD"])
         .args(["--set", "incomplete=early"])
         .assert()
@@ -379,7 +377,7 @@ fn finish_computes_counts() {
 /// A code run `id` started at `started`, beside U1.
 fn later_run(id: &str, started: &str) -> String {
     format!(
-        "[[runs]]\nid = \"{id}\"\ncommand = \"review-v2\"\nfamily = \"code\"\ndepth = \"quick\"\n\
+        "[[runs]]\nid = \"{id}\"\ncommand = \"review\"\nfamily = \"code\"\ndepth = \"quick\"\n\
          started = \"{started}\"\n\n"
     )
 }

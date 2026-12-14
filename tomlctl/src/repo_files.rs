@@ -162,6 +162,7 @@ mod tests {
             assert_eq!(
                 e.files,
                 [
+                    ".claude/layout.toml",
                     ".gitignore",
                     "docs/plans/plan.md",
                     "tracked.rs",
@@ -217,7 +218,15 @@ mod tests {
         with_root(|root| {
             seed_repo(root);
             let e = tracked_files(root, &["docs/plans/**".to_string()]).unwrap();
-            assert_eq!(e.files, [".gitignore", "tracked.rs", "untracked.rs"]);
+            assert_eq!(
+                e.files,
+                [
+                    ".claude/layout.toml",
+                    ".gitignore",
+                    "tracked.rs",
+                    "untracked.rs"
+                ]
+            );
         });
     }
 

@@ -7,7 +7,7 @@ required `--slug` and the write bundle described in [plan.md](plan.md), which ho
 `plan` verb; `list` takes the read bundle. The `[[request]]` record's keys are
 [plan-store.md](plan-store.md)'s, and the `request` kind of a needs-human report entry is
 [plan-run.md](plan-run.md)'s. Which step of a run posts, rules or applies a request is owned by the
-[`implement-v2-engine`](../../implement-v2-engine/SKILL.md) skill.
+[`implement-engine`](../../implement-engine/SKILL.md) skill.
 
 Nothing here writes the task store: the drain writes the granted items to `tasks.toml` and then
 marks the request `applied`. The one file `rule` writes besides `plan.toml` is the target of a
@@ -49,7 +49,7 @@ The payload is one JSON object; an unknown key at any level refuses the call, na
 |---|---|
 | `paths` | Files the task needs and does not hold; each `{path, why}`, both non-empty. A path is canonicalised: slashes normalised, empty and `.` segments dropped (so a leading `./` goes); one that canonicalises to nothing is refused. |
 | `changes` | Corrections to the task's own spec; each `{field, what, evidence}`, all non-empty. `field` is `accept`, `means`, `constraints`, `detail` or `files`. |
-| `writes` | Files under `.claude/` the task needs written; each `{path, from}`, both non-empty and canonicalised as `paths` are. `path` is the repo-relative target, `from` the staged content the worker wrote under `.implement-v2-runs/<slug>/`. See [Writes items](#writes-items). |
+| `writes` | Files under `.claude/` the task needs written; each `{path, from}`, both non-empty and canonicalised as `paths` are. `path` is the repo-relative target, `from` the staged content the worker wrote under `.implement-runs/<slug>/`. See [Writes items](#writes-items). |
 
 Items are numbered in the order given: `p1`, `p2`, … for paths, `c1`, `c2`, … for changes and `w1`,
 `w2`, … for writes. The request id is `Q<n>`, minted under the lock one past the highest `Q` number
@@ -94,10 +94,10 @@ Prints the request and one entry per item:
 
 A worker never writes under `.claude/`. When its task needs a file there, such as the
 `.claude/ui-capture.toml` a UI task declares, the worker writes the content with the Write tool under
-the flow's run directory, `.implement-v2-runs/<slug>/`, and names it in a `writes` item:
+the flow's run directory, `.implement-runs/<slug>/`, and names it in a `writes` item:
 
 ```json
-{"writes":[{"path":".claude/ui-capture.toml","from":".implement-v2-runs/<slug>/ui-capture.toml"}]}
+{"writes":[{"path":".claude/ui-capture.toml","from":".implement-runs/<slug>/ui-capture.toml"}]}
 ```
 
 `add` denies a `writes` item, with `by = "tomlctl"` and the rule in `reason`, when the first of these
@@ -114,7 +114,7 @@ matches, and leaves it `open` for `rule` otherwise; it never grants one:
    or spec text: the title, action, detail, acceptance, outcome, constraints, accept behaviours and
    checks, means and design. A text names it when it holds the whole path, letter case and slashes
    folded, with no path character joined to either end.
-6. `from` is absolute, has a `..` segment, is not a file beneath `.implement-v2-runs/<slug>/`, does
+6. `from` is absolute, has a `..` segment, is not a file beneath `.implement-runs/<slug>/`, does
    not exist, or resolves outside that directory through a link.
 
 Paths compare by folded key, so a case variant of a forbidden file is denied too.

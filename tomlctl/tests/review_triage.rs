@@ -94,7 +94,7 @@ impl Repo {
     fn new() -> Self {
         let (dir, root) = sandbox();
         let catalogue = tempfile::tempdir().unwrap();
-        let builtin = catalogue.path().join("review-v2-lenses");
+        let builtin = catalogue.path().join(tomlctl::layout::LENS_SKILL_DIR);
         fs::create_dir_all(&builtin).unwrap();
         fs::write(builtin.join("vocabulary.toml"), VOCABULARY).unwrap();
         let builtin = builtin.to_string_lossy().replace('\\', "/");
@@ -102,7 +102,7 @@ impl Repo {
         write(&root, "src/lib.rs", "// line 1\nconst LIMIT: usize = 8;\n");
         write(&root, "docs/guide.md", "# Guide\n\nRun with `--fast`.\n");
         let store = format!(
-            "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\n\
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\ncommand = \"review\"\n\
              family = \"code\"\ndepth = \"standard\"\nstarted = \"2026-10-12T10:00:00Z\"\n\
              catalogue = {{ builtin = \"{builtin}\" }}\n\n\
              [[cells]]\nid = \"C1\"\nrun = \"U1\"\nwave = 1\nslice = [\"src/**\", \"docs/**\"]\n\
@@ -110,7 +110,9 @@ impl Repo {
              reason = \"proposed\"\nstatus = \"covered\"\nsealed = true\nnote = \"done\"\n\
              {FINDINGS}"
         );
-        write(&root, ".claude/review-v2/t.toml", &store);
+        let path = common::scope_review_store_path(&root, SCOPE);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, store).unwrap();
         Self {
             _dir: dir,
             _catalogue: catalogue,
@@ -138,8 +140,10 @@ impl Repo {
     }
 
     fn store(&self) -> toml::Value {
-        toml::from_str(&fs::read_to_string(self.root.join(".claude/review-v2/t.toml")).unwrap())
-            .unwrap()
+        toml::from_str(
+            &fs::read_to_string(common::scope_review_store_path(&self.root, SCOPE)).unwrap(),
+        )
+        .unwrap()
     }
 
     fn finding(&self, id: &str) -> toml::Value {
@@ -158,7 +162,7 @@ impl Repo {
 
     /// Rewrites the store through `edit` and returns its new bytes.
     fn rewrite(&self, edit: impl FnOnce(&mut toml::Value)) -> String {
-        let path = self.root.join(".claude/review-v2/t.toml");
+        let path = common::scope_review_store_path(&self.root, SCOPE);
         let mut doc = self.store();
         edit(&mut doc);
         fs::write(&path, toml::to_string(&doc).unwrap()).unwrap();
@@ -179,14 +183,14 @@ fn text<'a>(row: &'a toml::Value, key: &str) -> Option<&'a str> {
 #[test]
 fn triage_dismiss_requires_reason() {
     let repo = Repo::new();
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
 
     repo.triage("F3", &["--dismiss", "  "]).failure();
     let blank = repo.staged("blank.md", "\r\n  \r\n");
     repo.triage("F3", &["--dismiss-file", &blank]).failure();
     repo.triage("F3", &["--dismiss"]).failure();
 
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     assert_eq!(before, after, "a refused dismissal writes nothing");
     assert_eq!(repo.status("F3"), "open");
 }
@@ -380,7 +384,7 @@ fn convert_advisory_mints_routed_cleanup() {
 #[test]
 fn convert_refuses_old_absent_at_anchor() {
     let repo = Repo::new();
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     let payload = repo.staged(
         "convert-F1.ndjson",
         &format!(
@@ -401,7 +405,7 @@ fn convert_refuses_old_absent_at_anchor() {
         stderr.contains("`old` does not occur in docs/guide.md"),
         "refusal names the missing `old`: {stderr}"
     );
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     assert_eq!(before, after, "a refused conversion writes nothing");
 }
 
@@ -439,11 +443,11 @@ fn convert_payload(repo: &Repo) -> String {
 }
 
 fn refused_with(repo: &Repo, args: &[&str], needle: &str) {
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     let out = repo.triage("F1", args).failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr);
     assert!(stderr.contains(needle), "{args:?}: {stderr}");
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     assert_eq!(
         before, after,
         "{args:?}: a refused conversion writes nothing"
@@ -563,7 +567,7 @@ fn triage_refuses_a_settled_finding() {
             stderr.contains("F3 is scheduled; triage does not move a scheduled finding"),
             "{args:?}: {stderr}"
         );
-        let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+        let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
         assert_eq!(before, after, "{args:?}: a settled row is not moved");
     }
 }
@@ -663,10 +667,10 @@ fn answer_unblocks_a_decision_finding_keeping_its_options() {
     );
     assert_eq!(text(&f3, "unblocked_by"), Some("user"));
 
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     let replay = repo.triaged("F3", &["--answer-file", &answer]);
     assert_eq!(replay["unchanged"], json!(["F3"]), "{replay}");
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     assert_eq!(before, after, "a replayed answer writes nothing");
 }
 
@@ -674,18 +678,18 @@ fn answer_unblocks_a_decision_finding_keeping_its_options() {
 fn answer_is_refused_on_a_finding_not_blocked_on_a_decision() {
     let repo = Repo::new();
     let answer = repo.staged("answer.md", "inclusive");
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
 
     let refused = repo.triage("F3", &["--answer-file", &answer]).failure();
     let err = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
     assert!(err.contains("F3 is not blocked"), "{err}");
 
     block_f3(&repo, "evidence");
-    let blocked = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let blocked = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     let refused = repo.triage("F3", &["--answer-file", &answer]).failure();
     let err = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
     assert!(err.contains("blocked on evidence"), "{err}");
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     assert_eq!(blocked, after, "a refused answer writes nothing");
     assert_ne!(before, blocked);
 
@@ -723,7 +727,7 @@ fn answer_is_refused_on_a_decision_blocked_finding_that_is_not_open() {
             "{status}: {err}"
         );
 
-        let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+        let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
         assert_eq!(staged, after, "{status}: a refused answer writes nothing");
         let f3 = repo.finding("F3");
         assert_eq!(text(&f3, "blocked_on"), Some("decision"));
@@ -739,7 +743,7 @@ fn plan_findings(repo: &Repo) {
     repo.rewrite(|doc| {
         let mut p1 = doc["runs"][0].as_table().unwrap().clone();
         p1.insert("id".into(), "P1".into());
-        p1.insert("command".into(), "review-plan-v2".into());
+        p1.insert("command".into(), "review-plan".into());
         p1.insert("family".into(), "plan".into());
         doc["runs"]
             .as_array_mut()
@@ -792,7 +796,7 @@ fn list<'a>(row: &'a toml::Value, key: &str) -> Option<Vec<&'a str>> {
 }
 
 fn store_text(repo: &Repo) -> String {
-    fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap()
+    fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap()
 }
 
 #[test]
@@ -1014,10 +1018,10 @@ fn picks_recorded_on_the_run_and_no_status_changed() {
     assert_eq!(repo.status("F3"), "open");
     assert_eq!(repo.status("F2"), "open");
 
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     let replay = repo.triaged("F3,F2", &["--picks"]);
     assert_eq!(replay["unchanged"], true, "{replay}");
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     assert_eq!(before, after, "a replay writes nothing");
 }
 
@@ -1064,12 +1068,12 @@ fn picks_run_selects_the_run() {
 fn picks_spanning_runs_without_run_refused() {
     let repo = Repo::new();
     run_with_f9(&repo);
-    let before = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let before = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     let out = repo.triage("F3,F9", &["--picks"]).failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr);
     assert!(stderr.contains("U1, U2"), "names the runs: {stderr}");
     assert!(stderr.contains("--run"), "{stderr}");
-    let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
+    let after = fs::read_to_string(common::scope_review_store_path(&repo.root, SCOPE)).unwrap();
     assert_eq!(before, after, "a refused call writes nothing");
 }
 

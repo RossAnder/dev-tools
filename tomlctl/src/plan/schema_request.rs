@@ -354,7 +354,7 @@ mod tests {
     fn write_item() -> WriteItem {
         WriteItem {
             path: ".claude/ui-capture.toml".to_string(),
-            from: ".implement-v2-runs/demo/ui-capture.toml".to_string(),
+            from: ".implement-runs/demo/ui-capture.toml".to_string(),
             ruling: Ruling::Granted,
             by: RuledBy::Orchestrator,
             reason: "The task declares it.".to_string(),

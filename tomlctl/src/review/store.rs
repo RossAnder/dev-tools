@@ -1,16 +1,13 @@
-//! The typed v2 review store, its path and run-directory resolution, the
+//! The typed review store, its path and run-directory resolution, the
 //! locked read and write over it, and the JSON-row [`View`] the projecting
 //! verbs read.
 //!
 //! ```toml
-//! schema_version = 1       # 2 while it holds a reproduction or a scheduled finding
+//! schema_version = 3       # the one version read and written
 //! last_updated = 2026-10-12
 //! [id_high_water]          # prefix = highest id a removal retired
 //! [[runs]] / [[cells]] / [[findings]] / [[verdicts]] / [[reproductions]]
 //! ```
-//!
-//! A store is stamped version 2 only when it needs to be, so every other
-//! store stays readable by a binary that predates reproductions.
 //!
 //! Each record types the fields the verbs reason about; every other key of
 //! the row rides in `rest`, so the kind-specific prose of a finding survives
@@ -43,11 +40,9 @@ use crate::io::{
     schema_seed, warn_if_created,
 };
 
-/// The newest version this binary reads; written only by a store that
-/// [`Store::holds_v2_rows`].
-pub(crate) const SCHEMA_VERSION: i64 = 2;
-/// The version every other store is written as.
-pub(crate) const BASE_SCHEMA_VERSION: i64 = 1;
+/// The one version this binary reads and writes. Any other is refused, so a
+/// store left at an older version is migrated rather than half-read.
+pub(crate) const SCHEMA_VERSION: i64 = 3;
 
 // Run artifacts sit outside `.claude/` because agents write them with the Write
 // tool, and writes under `.claude/` are protected paths no allow rule can pre-approve.
@@ -251,7 +246,7 @@ pub(crate) struct Reproduction {
 impl Default for Store {
     fn default() -> Self {
         Self {
-            schema_version: BASE_SCHEMA_VERSION,
+            schema_version: SCHEMA_VERSION,
             last_updated: None,
             id_high_water: Vec::new(),
             runs: Vec::new(),
@@ -264,16 +259,6 @@ impl Default for Store {
 }
 
 impl Store {
-    /// Whether the store holds a row that a binary reading only version 1
-    /// would drop or refuse: a reproduction, or a scheduled finding.
-    pub(crate) fn holds_v2_rows(&self) -> bool {
-        !self.reproductions.is_empty()
-            || self
-                .findings
-                .iter()
-                .any(|f| f.status() == FindingStatus::Scheduled)
-    }
-
     /// Replaces the verdict holding `record`'s (finding, by, seat), or appends
     /// it. A changed verdict moves to the end, where readers take the latest
     /// from; an identical one keeps its place, so a replay changes nothing.
@@ -412,18 +397,24 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
     let root = doc
         .as_table()
         .ok_or_else(|| anyhow!("review store root is not a table"))?;
-    let schema_version = root
-        .get("schema_version")
-        .and_then(TomlValue::as_integer)
-        .unwrap_or(BASE_SCHEMA_VERSION);
+    let schema_version = root.get("schema_version").and_then(TomlValue::as_integer);
     // The next write would re-emit a newer store in this shape, still stamped
     // with its own version, silently dropping what this binary cannot type.
-    if schema_version > SCHEMA_VERSION {
+    if let Some(version) = schema_version.filter(|version| *version > SCHEMA_VERSION) {
         return Err(anyhow!(
-            "review store schema_version {schema_version} is newer than the supported \
+            "review store schema_version {version} is newer than the supported \
              {SCHEMA_VERSION} — upgrade tomlctl to read this store"
         ));
     }
+    if schema_version != Some(SCHEMA_VERSION) {
+        let found = schema_version.map_or_else(|| "no".to_string(), |v| v.to_string());
+        return Err(anyhow!(
+            "the review store holds schema_version {found}, not {SCHEMA_VERSION}, a shape \
+             this tomlctl no longer reads; run `cargo xtask migrate <folder>` over a folder \
+             holding this repository, then again with --apply"
+        ));
+    }
+    let schema_version = SCHEMA_VERSION;
     let id_high_water = match root.get("id_high_water") {
         None => Vec::new(),
         Some(value) => value
@@ -449,17 +440,13 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
     })
 }
 
-/// The store as a document, stamped [`SCHEMA_VERSION`] when it
-/// [`Store::holds_v2_rows`] and [`BASE_SCHEMA_VERSION`] otherwise, whatever
-/// version it was read as.
+/// The store as a document, stamped [`SCHEMA_VERSION`].
 pub(crate) fn to_toml(store: &Store) -> TomlValue {
-    let stamp = if store.holds_v2_rows() {
-        SCHEMA_VERSION
-    } else {
-        BASE_SCHEMA_VERSION
-    };
     let mut root = Table::new();
-    root.insert("schema_version".to_string(), TomlValue::Integer(stamp));
+    root.insert(
+        "schema_version".to_string(),
+        TomlValue::Integer(SCHEMA_VERSION),
+    );
     if let Some(date) = store.last_updated {
         root.insert("last_updated".to_string(), TomlValue::Datetime(date));
     }
@@ -1221,8 +1208,8 @@ pub(crate) struct Target {
     root: PathBuf,
 }
 
-/// Resolve `--slug` to `.claude/flows/<slug>/review-v2.toml` or `--scope` to
-/// `.claude/review-v2/<scope>.toml`. Exactly one must be given; either is
+/// Resolve `--slug` to `.claude/flows/<slug>/review.toml` or `--scope` to
+/// `.claude/review/<scope>.toml`. Exactly one must be given; either is
 /// held to the flow slug rule, which admits no separator and no `..`.
 pub(crate) fn resolve(slug: Option<&str>, scope: Option<&str>) -> Result<Target> {
     let root = repo_or_cwd_root()?;
@@ -1260,7 +1247,7 @@ impl Target {
             .unwrap_or_else(|| self.path.to_string_lossy().replace('\\', "/"))
     }
 
-    /// `<root>/.review-v2-runs/<key>/<run>/`, not created. `run` must be a
+    /// `<root>/.review-runs/<key>/<run>/`, not created. `run` must be a
     /// minted run id, which keeps it from naming anything outside the key's
     /// directory.
     pub(crate) fn run_dir(&self, run: &str) -> Result<PathBuf> {
@@ -1278,7 +1265,7 @@ impl Target {
     }
 }
 
-/// Admits a run-artifact write that resolves below `<root>/.review-v2-runs/`, making
+/// Admits a run-artifact write that resolves below `<root>/.review-runs/`, making
 /// its parent; anything else goes to `guard_write_path`, which holds it to `.claude/`
 /// unless `allow_outside`. The runs root is matched by its real spelling, so a symlink
 /// there or below it is judged by where it leads, and refused when that is outside.
@@ -1550,11 +1537,19 @@ pub(crate) fn mutate_minting<M, T>(
 ) -> Result<T> {
     let today = crate::time::today_toml_date()?;
     // Seeded directly: neither store location is in `io`'s schema-seeded set,
-    // so `on_missing_for` would seed an empty table.
+    // so `on_missing_for` would seed an empty table. The shared seed's version
+    // is not this store's, which `from_toml` would refuse.
     let on_missing = if integrity.no_create {
         OnMissing::Error
     } else {
-        OnMissing::Create(schema_seed()?)
+        let mut seed = schema_seed()?;
+        if let Some(table) = seed.as_table_mut() {
+            table.insert(
+                "schema_version".to_string(),
+                TomlValue::Integer(SCHEMA_VERSION),
+            );
+        }
+        OnMissing::Create(seed)
     };
     let mut outcome = None;
     let created = mutate_doc(
@@ -1606,12 +1601,12 @@ mod tests {
     }
 
     const FULL: &str = r#"
-schema_version = 1
+schema_version = 3
 last_updated = 2026-10-12
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "standard"
 started = "2026-10-12T10:00:00Z"
@@ -1716,29 +1711,42 @@ rationale = "reproduced"
     }
 
     #[test]
-    fn version_two_is_stamped_only_while_needed() {
-        let v1 = parse(FULL);
-        let mut store = from_toml(&v1).expect("reads");
-        assert_eq!(to_toml(&store)["schema_version"].as_integer(), Some(1));
-
+    fn only_the_required_version_reads_and_every_store_writes_it() {
+        let mut store = from_toml(&parse(FULL)).expect("reads");
+        assert_eq!(
+            to_toml(&store)["schema_version"].as_integer(),
+            Some(SCHEMA_VERSION)
+        );
         store.findings[0].set_status(FindingStatus::Scheduled, &[]);
-        assert_eq!(to_toml(&store)["schema_version"].as_integer(), Some(2));
-        store.findings[0].set_status(FindingStatus::Open, &[]);
-        assert_eq!(to_toml(&store)["schema_version"].as_integer(), Some(1));
+        assert_eq!(
+            to_toml(&store)["schema_version"].as_integer(),
+            Some(SCHEMA_VERSION)
+        );
+        assert_eq!(
+            to_toml(&Store::default())["schema_version"].as_integer(),
+            Some(SCHEMA_VERSION)
+        );
 
         let doc = parse(
-            "schema_version = 2\n\n[[reproductions]]\nfinding = \"F1\"\nflow = \"auth-apply\"\nmilestone = \"B\"\nround = 1\ntask = \"fix-the-retry-bound\"\nverdict = \"gone\"\nby = \"verifier\"\ncitation = \"src/retry.rs:40\"\nat = 2026-11-12\nnote = \"kept\"\n",
+            "schema_version = 3\n\n[[reproductions]]\nfinding = \"F1\"\nflow = \"auth-apply\"\nmilestone = \"B\"\nround = 1\ntask = \"fix-the-retry-bound\"\nverdict = \"gone\"\nby = \"verifier\"\ncitation = \"src/retry.rs:40\"\nat = 2026-11-12\nnote = \"kept\"\n",
         );
-        let store = from_toml(&doc).expect("a version-2 store reads");
+        let store = from_toml(&doc).expect("a store at the required version reads");
         assert_eq!(store.reproductions[0].verdict, ReproduceVerdict::Gone);
         assert_eq!(store.reproductions[0].by, ReproduceBy::Verifier);
         assert!(store.verdicts.is_empty(), "a reproduction is not a verdict");
         assert_eq!(to_toml(&store), doc, "the store writes back as read");
 
-        let newer = parse("schema_version = 3\n");
-        assert!(from_toml(&newer).is_err(), "a newer store is refused");
+        for older in ["schema_version = 1\n", "schema_version = 2\n", ""] {
+            let err = from_toml(&parse(older)).expect_err("an older or unversioned store");
+            assert!(
+                err.to_string().contains("cargo xtask migrate"),
+                "`{older}`: {err}"
+            );
+        }
+        let err = from_toml(&parse("schema_version = 4\n")).expect_err("a newer store");
+        assert!(err.to_string().contains("upgrade tomlctl"), "{err}");
         let bad = parse(
-            "[[reproductions]]\nfinding = \"F1\"\nflow = \"a\"\nmilestone = \"B\"\nround = 1\nverdict = \"fixed\"\nby = \"verifier\"\n",
+            "schema_version = 3\n\n[[reproductions]]\nfinding = \"F1\"\nflow = \"a\"\nmilestone = \"B\"\nround = 1\nverdict = \"fixed\"\nby = \"verifier\"\n",
         );
         assert!(from_toml(&bad).is_err(), "an unknown verdict is refused");
     }
@@ -1746,7 +1754,7 @@ rationale = "reproduced"
     #[test]
     fn round_trips_id_high_water() {
         let doc = parse(
-            "schema_version = 1\n\n[id_high_water]\nF = 7\nU = 2\n\n[[findings]]\nid = \"F3\"\nfamily = \"code\"\nkind = \"advisory\"\nstatus = \"open\"\n",
+            "schema_version = 3\n\n[id_high_water]\nF = 7\nU = 2\n\n[[findings]]\nid = \"F3\"\nfamily = \"code\"\nkind = \"advisory\"\nstatus = \"open\"\n",
         );
         let store = from_toml(&doc).expect("reads");
         assert_eq!(
@@ -1772,7 +1780,7 @@ rationale = "reproduced"
     #[test]
     fn string_dates_read_back_as_dates() {
         let doc = parse(
-            "schema_version = 1\nlast_updated = \"2026-10-11\"\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"cleanup\"\nstatus = \"resolved\"\nfirst_seen = \"2026-10-12\"\nresolved = \"2026-10-13\"\n",
+            "schema_version = 3\nlast_updated = \"2026-10-11\"\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"cleanup\"\nstatus = \"resolved\"\nfirst_seen = \"2026-10-12\"\nresolved = \"2026-10-13\"\n",
         );
         let store = from_toml(&doc).expect("reads");
         let date = |raw: &str| raw.parse::<Datetime>().expect("a date");
@@ -1785,7 +1793,7 @@ rationale = "reproduced"
         assert_eq!(row["resolved"], TomlValue::Datetime(date("2026-10-13")));
 
         let bad = parse(
-            "[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"cleanup\"\nstatus = \"open\"\nfirst_seen = \"soon\"\n",
+            "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"cleanup\"\nstatus = \"open\"\nfirst_seen = \"soon\"\n",
         );
         let err = from_toml(&bad).expect_err("an undated first_seen is refused");
         assert!(err.to_string().contains("findings[0] (F1)"), "{err}");
@@ -1827,7 +1835,7 @@ rationale = "reproduced"
             assert!(
                 target
                     .path
-                    .starts_with(root.join(".claude").join("review-v2")),
+                    .starts_with(root.join(".claude").join(SCOPE_DIR)),
                 "{}",
                 target.path.display()
             );
@@ -1837,8 +1845,8 @@ rationale = "reproduced"
                 on_disk
                     .get("schema_version")
                     .and_then(TomlValue::as_integer),
-                Some(1),
-                "the store must be seeded with the schema skeleton"
+                Some(SCHEMA_VERSION),
+                "the store must be seeded at the required version"
             );
             let row = &on_disk["findings"][0];
             assert_eq!(row["id"].as_str(), Some("F1"));
@@ -1854,7 +1862,7 @@ rationale = "reproduced"
 
     fn finding(text: &str) -> Finding {
         let doc = parse(&format!(
-            "[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"defect\"\n{text}"
+            "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"defect\"\n{text}"
         ));
         from_toml(&doc).expect("reads").findings.remove(0)
     }
@@ -1939,7 +1947,7 @@ rationale = "reproduced"
     #[test]
     fn run_dir_uses_slug_or_scope_key() {
         with_root(|root| {
-            let runs = root.join(".review-v2-runs");
+            let runs = root.join(RUNS_DIR);
 
             let flow = resolve(Some("my-flow"), None).expect("slug resolves");
             assert_eq!(
@@ -1947,14 +1955,14 @@ rationale = "reproduced"
                 root.join(".claude")
                     .join("flows")
                     .join("my-flow")
-                    .join("review-v2.toml")
+                    .join(STORE_FILE)
             );
             assert_eq!(flow.run_dir("U3").unwrap(), runs.join("my-flow").join("U3"));
 
             let scoped = resolve(None, Some("sweep")).expect("scope resolves");
             assert_eq!(
                 scoped.path,
-                root.join(".claude").join("review-v2").join("sweep.toml")
+                root.join(".claude").join(SCOPE_DIR).join("sweep.toml")
             );
             assert_eq!(
                 scoped.run_dir("U1").unwrap(),
@@ -1974,6 +1982,8 @@ rationale = "reproduced"
     }
 
     const PLAN_FAMILY_STORE: &str = r#"
+schema_version = 3
+
 [[runs]]
 id = "U1"
 family = "plan"
@@ -2083,7 +2093,7 @@ verdict = "confirmed"
         let path = dir.path().join(STORE_FILE);
         fs::write(
             &path,
-            "[[runs]]\nid = \"U1\"\nfamily = \"plan\"\nfinished = \"2026-11-09T10:00:00Z\"\n",
+            "schema_version = 3\n\n[[runs]]\nid = \"U1\"\nfamily = \"plan\"\nfinished = \"2026-11-09T10:00:00Z\"\n",
         )
         .unwrap();
 
@@ -2113,7 +2123,7 @@ verdict = "confirmed"
             )
         };
         let store = [
-            "schema_version = 2\n".to_string(),
+            "schema_version = 3\n".to_string(),
             finding("F1", ""),
             finding("F2", "direction = \"add\""),
             finding("F3", "instances = [\"b.rs\"]"),
@@ -2167,7 +2177,7 @@ verdict = "confirmed"
         let path = dir.path().join(STORE_FILE);
         fs::write(
             &path,
-            "[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"cleanup\"\nstatus = \"open\"\nfirst_seen = \"soon\"\n",
+            "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"cleanup\"\nstatus = \"open\"\nfirst_seen = \"soon\"\n",
         )
         .unwrap();
         let read = ReadIntegrityArgs {

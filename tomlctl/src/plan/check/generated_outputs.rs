@@ -33,7 +33,7 @@ pub(super) fn generated_output_findings(tasks: &Store, root: &Path) -> Vec<Findi
         let deferred = tasks
             .milestones
             .iter()
-            .any(|m| m.id == row.checkpoint && m.is_deferred());
+            .any(|m| m.id == row.milestone && m.is_deferred());
         if deferred {
             continue;
         }

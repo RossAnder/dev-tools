@@ -12,18 +12,10 @@ use common::{
     TASKS_SLUG, assert_sidecar_matches, cli, parse_json_error_envelope, sandbox, seed_tasks,
 };
 
-const FIXTURE: &str = r#"schema_version = 1
+const FIXTURE: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["seed-the-store"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "the store"
 
@@ -33,19 +25,17 @@ ref = "seed-the-store"
 title = "Seed the store"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/seed.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;
 
-const REVIEW_STORE: &str = ".claude/review-v2/auth.toml";
+const REVIEW_STORE: &str = ".claude/review/auth.toml";
 
 fn add_many(root: &Path, ndjson: &str) -> Value {
     let out = cli(root)
@@ -122,11 +112,7 @@ fn add_many_lands_one_link_keyed_by_the_minted_ref() {
     let store = seeded_with_links(&root);
 
     let doc = read_store(&store);
-    assert_eq!(
-        schema_version(&doc),
-        Some(2),
-        "a finding link is a key only a v2 binary keeps"
-    );
+    assert_eq!(schema_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
     let links = finding_links(&doc);
     assert_eq!(links.len(), 1, "{links:?}");
     assert_eq!(text(&links[0], "ref"), "fix-the-retry-bound");
@@ -215,7 +201,7 @@ fn removing_the_row_drops_its_link_and_no_other() {
 }
 
 #[test]
-fn a_store_with_no_finding_links_writes_no_key_and_stays_v1() {
+fn a_store_with_no_finding_links_writes_no_key_and_keeps_its_version() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
     let row = json!({
@@ -229,7 +215,7 @@ fn a_store_with_no_finding_links_writes_no_key_and_stays_v1() {
     tasks_ok(&root, &["update", "1", "--status", "in-progress"]);
 
     let doc = read_store(&store);
-    assert_eq!(schema_version(&doc), Some(1));
+    assert_eq!(schema_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
     assert!(doc.get("finding_links").is_none(), "{doc}");
 }
 
@@ -248,7 +234,7 @@ fn a_stored_entry_naming_no_finding_is_dropped() {
 
     let doc = read_store(&store);
     assert!(doc.get("finding_links").is_none(), "{doc}");
-    assert_eq!(schema_version(&doc), Some(1));
+    assert_eq!(schema_version(&doc), Some(common::TASKS_SCHEMA_VERSION));
 }
 
 /// Refused on line 2, naming `needle`, with the store untouched.

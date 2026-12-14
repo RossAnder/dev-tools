@@ -24,22 +24,14 @@ summary = "second"
 status = "fixed"
 "#;
 
-const EMPTY_TASKS: &str = "schema_version = 1\nlast_updated = 2026-09-07\n";
+const EMPTY_TASKS: &str = "schema_version = 8\nlast_updated = 2026-09-07\n";
 
 /// Three rows needing each other in a loop, so `tasks check` reports a
 /// `dag/cycle` error and exits 1.
-const CYCLIC_TASKS: &str = r#"schema_version = 1
+const CYCLIC_TASKS: &str = r#"schema_version = 8
 last_updated = 2026-09-07
-plan_path = "docs/plans/fixture-tasks-flow.md"
-last_import_refs = ["first", "second", "third"]
 
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-note = ""
-
-[[checkpoints]]
+[[milestones]]
 id = "A"
 rationale = "one group"
 
@@ -49,14 +41,12 @@ ref = "first"
 title = "First"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["a.rs"]
 needs = [3]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -66,14 +56,12 @@ ref = "second"
 title = "Second"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["b.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -83,14 +71,12 @@ ref = "third"
 title = "Third"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["c.rs"]
 needs = [2]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 "#;

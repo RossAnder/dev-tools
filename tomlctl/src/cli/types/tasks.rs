@@ -110,9 +110,9 @@ impl TaskKeys {
 /// `--error-format json` envelope — where `--effort` exits 1 `kind=validation`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 pub(crate) enum ShowPart {
-    /// id, ref, title, effort, status, checkpoint, files, needs, coupling.
+    /// id, ref, title, effort, status, milestone, files, needs, coupling.
     Summary,
-    /// The `action` / `detail` / `acceptance` prose an executing agent needs.
+    /// The `action` / `detail` prose an executing agent needs.
     Body,
     /// The row's `files` list, then `file_notes`, `new_files` and `deleted_files`.
     Files,
@@ -180,13 +180,10 @@ pub(crate) enum TasksOp {
         /// like `--needs`.
         #[arg(long, value_delimiter = ',', value_name = "N1,N2,...")]
         coupling: Vec<u32>,
-        /// Prose remainder of the plan's `Depends on` line, stored verbatim.
-        #[arg(long = "deps-note", value_name = "TEXT")]
-        deps_note: Option<String>,
-        /// Checkpoint group id this row belongs to. Omit for a row committed
+        /// Milestone id this row belongs to. Omit for a row committed
         /// only by the final train.
         #[arg(long, value_name = "ID")]
-        checkpoint: Option<String>,
+        milestone: Option<String>,
         #[arg(
             long,
             conflicts_with = "action_file",
@@ -215,20 +212,6 @@ pub(crate) enum TasksOp {
             help = "Read the detail body from a file"
         )]
         detail_file: Option<PathBuf>,
-        #[arg(
-            long,
-            conflicts_with = "acceptance_file",
-            value_name = "TEXT",
-            help = "Acceptance body as a literal string"
-        )]
-        acceptance: Option<String>,
-        #[arg(
-            long = "acceptance-file",
-            conflicts_with = "acceptance",
-            value_name = "PATH",
-            help = "Read the acceptance body from a file"
-        )]
-        acceptance_file: Option<PathBuf>,
         #[command(flatten)]
         integrity: WriteIntegrityArgs,
     },
@@ -275,9 +258,9 @@ pub(crate) enum TasksOp {
         /// Commit SHA the row landed in, recorded by the commit train.
         #[arg(long, value_name = "SHA")]
         commit: Option<String>,
-        /// Checkpoint group id. Pass an empty value to clear it.
+        /// Milestone id. Pass an empty value to clear it.
         #[arg(long, value_name = "ID")]
-        checkpoint: Option<String>,
+        milestone: Option<String>,
         /// Rewrite the row's `ref`. Never inferred from a retitle.
         #[arg(long = "ref", value_name = "SLUG")]
         task_ref: Option<String>,
@@ -294,7 +277,7 @@ pub(crate) enum TasksOp {
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            conflicts_with_all = ["ids", "id", "status", "agent", "commit", "checkpoint", "task_ref", "set"]
+            conflicts_with_all = ["ids", "id", "status", "agent", "commit", "milestone", "task_ref", "set"]
         )]
         ndjson: Option<String>,
         /// Preview the update without writing: the same checks and the same
@@ -409,26 +392,26 @@ pub(crate) enum TasksOp {
         /// them is reported as held, naming the file and the holder.
         #[arg(long = "in-flight", value_delimiter = ',', value_name = "N1,N2,...")]
         in_flight: Vec<u32>,
-        /// Keep only this checkpoint group's rows in every list. Dependencies
+        /// Keep only this milestone's rows in every list. Dependencies
         /// in other groups still gate; an id the store does not carry is
         /// refused.
-        #[arg(long = "checkpoint", value_name = "ID")]
-        checkpoint: Option<String>,
+        #[arg(long = "milestone", value_name = "ID")]
+        milestone: Option<String>,
         #[command(flatten)]
         integrity: ReadIntegrityArgs,
     },
 
-    /// Print a checkpoint group's task set, or one task's transitive
+    /// Print a milestone's task set, or one task's transitive
     /// dependencies (`--up`) or dependents (`--down`), plus the set's
     /// maximal elements.
     Closure {
         #[command(flatten)]
         target: TasksTarget,
-        /// Checkpoint group id whose closure is printed.
-        #[arg(long = "checkpoint", conflicts_with = "task", value_name = "ID")]
-        checkpoint: Option<String>,
+        /// Milestone id whose closure is printed.
+        #[arg(long = "milestone", conflicts_with = "task", value_name = "ID")]
+        milestone: Option<String>,
         /// Task id whose closure is printed.
-        #[arg(long = "task", conflicts_with = "checkpoint", value_name = "N")]
+        #[arg(long = "task", conflicts_with = "milestone", value_name = "N")]
         task: Option<u32>,
         /// Walk to transitive dependencies (ancestors), inclusive.
         #[arg(long = "up", conflicts_with = "down")]

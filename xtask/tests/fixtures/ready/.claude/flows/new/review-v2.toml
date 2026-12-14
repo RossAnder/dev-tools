@@ -1,0 +1,27 @@
+schema_version = 1
+
+[[runs]]
+id = "U1"
+command = "review-v2"
+family = "code"
+depth = "standard"
+started = "2026-10-12T10:00:00Z"
+finished = "2026-10-12T11:00:00Z"
+base = "e23b918"
+scope = ["src/**"]
+
+[[findings]]
+id = "F1"
+run = "U1"
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "src/a.rs"
+summary = "a summary"
+severity = "major"
+status = "open"
+first_seen = 2026-10-12
+exported = true
+exported_as = "R7"
+export_ledger = "review"

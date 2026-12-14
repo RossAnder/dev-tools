@@ -1,5 +1,5 @@
-//! `tomlctl review` — the v2 review store over `.claude/flows/<slug>/review-v2.toml`
-//! or `.claude/review-v2/<scope>.toml`, one module per substrate or verb.
+//! `tomlctl review` — the review store over `.claude/flows/<slug>/review.toml`
+//! or `.claude/review/<scope>.toml`, one module per substrate or verb.
 //!
 //! A verb's clap arguments live in its own module beside the code that runs
 //! them, and its args type implements [`Verb`]. Registering a verb is its
@@ -56,7 +56,7 @@ pub(crate) use stats::AXES as STATS_AXES;
 pub(crate) use triage::CONVERT_KINDS;
 // The entry points for readers outside the review group, so that no field
 // name of the store is spelled outside it.
-pub(crate) use store::{implementer_findings, plan_family, reproduce_state};
+pub(crate) use store::{from_toml, implementer_findings, plan_family, reproduce_state, to_toml};
 pub(crate) use tier::Tier;
 
 /// `review` subcommand cluster. Every verb but `catalogue` and `schema`

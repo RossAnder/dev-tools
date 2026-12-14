@@ -502,7 +502,7 @@ mod tests {
     use super::*;
 
     fn fixture() -> Store {
-        let text = "schema_version = 1\n\n[[runs]]\nid = \"U1\"\nfamily = \"code\"\ndepth = \"standard\"\nbase = \"e23b918\"\nscope = [\"src/a.rs\"]\n\n[[cells]]\nid = \"C1\"\nrun = \"U1\"\nwave = 2\nslice = [\"src/a.rs\"]\nstatus = \"assigned\"\n";
+        let text = "schema_version = 3\n\n[[runs]]\nid = \"U1\"\nfamily = \"code\"\ndepth = \"standard\"\nbase = \"e23b918\"\nscope = [\"src/a.rs\"]\n\n[[cells]]\nid = \"C1\"\nrun = \"U1\"\nwave = 2\nslice = [\"src/a.rs\"]\nstatus = \"assigned\"\n";
         let doc: toml::Value = toml::from_str(text).expect("the fixture parses");
         store::from_toml(&doc).expect("the fixture reads")
     }

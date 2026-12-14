@@ -7,11 +7,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::common;
-use common::{git_available, git_bash, git_command, hex_digest, stage_tasks_flow};
+use common::{git_available, git_bash, git_command, hex_digest, stage_tasks_flow, stamp_layout};
+use tomlctl::layout::REVIEW_STORE_FILE;
 
 const SLUG: &str = "plan-stage";
 
-const REVIEW_NEXT: &str = "the /plan-v2 Review step, or plan run skip --step review --reason <why>";
+const REVIEW_NEXT: &str = "the /plan Review step, or plan run skip --step review --reason <why>";
 const SPEC_NEXT: &str = "tasks update --ndjson";
 const PROBE_NEXT: &str = "plan probes --emit";
 const HANDOVER_NEXT: &str = "plan handover set --ndjson <rows with the handover id and the missing \
@@ -33,14 +34,8 @@ const PLAN: &str = "schema_version = 1\n";
 const SKIPPED_REVIEW: &str = "\n[[run]]\nstep = \"review\"\nstarted = 2026-11-05T13:00:00Z\n\
                               finished = \"\"\nskip_reason = \"Low risk.\"\n";
 
-const TASKS: &str = r#"schema_version = 2
+const TASKS: &str = r#"schema_version = 8
 last_updated = 2026-11-05
-plan_path = "docs/flows/plan-stage/brief.md"
-last_import_refs = []
-
-[[checkpoints]]
-id = "A"
-rationale = "the store"
 
 [[specs]]
 ref = "add-guard"
@@ -49,6 +44,7 @@ accept = [{ behaviour = "a retry waits", check = "cargo test retry", kind = "for
 
 [[milestones]]
 id = "A"
+rationale = "the store"
 gates = ["cargo test"]
 elaboration = "upfront"
 defer_reason = ""
@@ -59,12 +55,12 @@ ref = "add-guard"
 title = "Add guard"
 effort = "S"
 status = "pending"
-checkpoint = "A"
+milestone = "A"
 files = ["src/a.rs"]
 "#;
 
-const REVIEW_STORE_FINISHED: &str = "schema_version = 1\n\n[[runs]]\nid = \"R1\"\n\
-                                     command = \"review-plan-v2\"\nfamily = \"plan\"\n\
+const REVIEW_STORE_FINISHED: &str = "schema_version = 3\n\n[[runs]]\nid = \"R1\"\n\
+                                     command = \"review-plan\"\nfamily = \"plan\"\n\
                                      depth = \"standard\"\n\
                                      started = \"2026-11-05T12:00:00Z\"\n\
                                      finished = \"2026-11-05T12:30:00Z\"\n";
@@ -97,6 +93,7 @@ impl Flow {
             .canonicalize()
             .expect("canonical root")
             .join("repo");
+        stamp_layout(&root);
         let store = stage_tasks_flow(&root, SLUG, "docs/flows/plan-stage/brief.md", Some(tasks));
         let flow = store.parent().expect("flow dir").to_path_buf();
         fs::write(flow.join("plan.toml"), plan).expect("plan.toml");
@@ -106,7 +103,7 @@ impl Flow {
             fs::write(authored.join("brief.md"), brief).expect("brief.md");
         }
         if let Some(review) = review {
-            fs::write(flow.join("review-v2.toml"), review).expect("review-v2.toml");
+            fs::write(flow.join(REVIEW_STORE_FILE), review).expect("the review store");
         }
         Self { _dir: dir, root }
     }
@@ -278,7 +275,7 @@ fn an_empty_brief_section_is_open() {
 fn no_milestones_or_no_tasks_is_design() {
     let no_milestones = swap(
         TASKS,
-        "[[milestones]]\nid = \"A\"\ngates = [\"cargo test\"]\nelaboration = \"upfront\"\ndefer_reason = \"\"\n",
+        "[[milestones]]\nid = \"A\"\nrationale = \"the store\"\ngates = [\"cargo test\"]\nelaboration = \"upfront\"\ndefer_reason = \"\"\n",
         "",
     );
     let flow = Flow::seeded(
@@ -321,9 +318,9 @@ fn a_task_without_a_spec_is_write_and_an_update_attaches_one_without_a_new_row()
 fn blockers_of_one_class_read_as_one_counted_line() {
     let tasks = format!(
         "{}\n[[items]]\nid = 2\nref = \"other\"\ntitle = \"Other\"\neffort = \"S\"\n\
-         status = \"pending\"\ncheckpoint = \"A\"\nfiles = [\"src/b.rs\"]\n\n\
+         status = \"pending\"\nmilestone = \"A\"\nfiles = [\"src/b.rs\"]\n\n\
          [[items]]\nid = 3\nref = \"third\"\ntitle = \"Third\"\neffort = \"S\"\n\
-         status = \"pending\"\ncheckpoint = \"A\"\nfiles = [\"src/c.rs\"]\n",
+         status = \"pending\"\nmilestone = \"A\"\nfiles = [\"src/c.rs\"]\n",
         TASKS
     );
     let flow = Flow::seeded(&tasks, PLAN, Some(BRIEF), Some(REVIEW_STORE_FINISHED));
@@ -450,7 +447,7 @@ fn an_orphan_spec_names_tasks_add_many_whose_row_then_needs_its_own_spec() {
     let row = json!({
         "title": "Lost row",
         "effort": "S",
-        "checkpoint": "A",
+        "milestone": "A",
         "files": ["src/b.rs"],
     });
     flow.verb(&["tasks", "add-many", "--ndjson", "-"], &format!("{row}\n"));
@@ -954,11 +951,7 @@ fn only_a_plan_review_or_a_skip_leaves_the_review_stage() {
 
     let flow = Flow::seeded(TASKS, PLAN, Some(BRIEF), None);
     fs::write(
-        flow.root
-            .join(".claude")
-            .join("flows")
-            .join(SLUG)
-            .join("review-v2.toml"),
+        common::flow_review_store_path(&flow.root, SLUG),
         REVIEW_STORE_FINISHED,
     )
     .expect("the review store");

@@ -24,9 +24,9 @@ use serde_json::{Map as JsonMap, Value as JsonValue};
 
 use super::graph::{Node, Tense, build_or_refuse};
 use super::schema::{
-    ACCEPT_KINDS, Accept, BacklogLink, Change, DEFAULT_ACTOR, DEFAULT_HEADING_DEPTH, EFFECTS,
-    Effort, FileNote, FindingLink, MEANS_BINDINGS, Means, Premise, Probe, RUN_BY_OWNERS, Status,
-    Store, TaskRow, TaskSpec, premise_target,
+    ACCEPT_KINDS, Accept, BacklogLink, Change, DEFAULT_ACTOR, EFFECTS, Effort, FileNote,
+    FindingLink, MEANS_BINDINGS, Means, Premise, Probe, RUN_BY_OWNERS, Status, Store, TaskRow,
+    TaskSpec, premise_target,
 };
 use super::{slug, store};
 use crate::cli::WriteIntegrityArgs;
@@ -44,11 +44,9 @@ pub(crate) struct NewTask {
     pub(crate) files: Vec<String>,
     pub(crate) needs: Vec<u32>,
     pub(crate) coupling: Vec<u32>,
-    pub(crate) deps_note: String,
-    pub(crate) checkpoint: String,
+    pub(crate) milestone: String,
     pub(crate) action: String,
     pub(crate) detail: String,
-    pub(crate) acceptance: String,
 }
 
 #[derive(Debug)]
@@ -64,17 +62,15 @@ pub(crate) struct AddOutcome {
 
 /// Row fields an NDJSON line may carry. Anything else is refused rather than
 /// dropped: a mistyped `neds` would otherwise silently discard an edge.
-const ROW_FIELDS: [&str; 19] = [
+const ROW_FIELDS: [&str; 17] = [
     "title",
     "effort",
     "files",
     "needs",
     "coupling",
-    "deps_note",
-    "checkpoint",
+    "milestone",
     "action",
     "detail",
-    "acceptance",
     "spec",
     "reason",
     "actor",
@@ -256,7 +252,7 @@ fn append(store: &mut Store, tasks: Vec<(NewTask, RowExtras)>) -> Result<Vec<Add
             ));
         }
         extras.push(row_extras);
-        reject_undeclared_checkpoint(store, &task.checkpoint, &format!("task `{}`", task.title))?;
+        reject_undeclared_milestone(store, &task.milestone, &format!("task `{}`", task.title))?;
         let row = build_row(task, next, &mut taken)?;
         next = next.checked_add(1).ok_or_else(|| {
             tagged_err(
@@ -315,12 +311,6 @@ fn append(store: &mut Store, tasks: Vec<(NewTask, RowExtras)>) -> Result<Vec<Add
     }
     for (row, row_extras) in minted.iter().zip(extras) {
         row_extras.land(row, store)?;
-    }
-    // A store no import has written has no ref set to be absent from.
-    if !store.last_import_refs.is_empty() {
-        store
-            .minted_refs
-            .extend(minted.iter().map(|row| row.r#ref.clone()));
     }
     store.items.extend(minted);
     Ok(outcomes)
@@ -799,37 +789,37 @@ fn means_entry(entry: &SpecObject<'_>) -> Result<Means> {
     })
 }
 
-/// A grouping key must denote a group that exists. Every checkpoint product
-/// selects members by exact match, so a key no `[[checkpoints]]` entry declares
+/// A grouping key must denote a group that exists. Every milestone product
+/// selects members by exact match, so a key no `[[milestones]]` entry declares
 /// puts the row in no closure and no drain, with nothing downstream reporting
 /// it missing. An empty key is the "no group" spelling and stays legal.
-pub(super) fn reject_undeclared_checkpoint(
+pub(super) fn reject_undeclared_milestone(
     store: &Store,
-    checkpoint: &str,
+    milestone: &str,
     subject: &str,
 ) -> Result<()> {
-    if checkpoint.is_empty()
+    if milestone.is_empty()
         || store
-            .checkpoints
+            .milestones
             .iter()
-            .any(|declared| declared.id == checkpoint)
+            .any(|declared| declared.id == milestone)
     {
         return Ok(());
     }
     let declared: Vec<&str> = store
-        .checkpoints
+        .milestones
         .iter()
-        .map(|checkpoint| checkpoint.id.as_str())
+        .map(|milestone| milestone.id.as_str())
         .collect();
     let known = if declared.is_empty() {
-        "the store declares no checkpoint group".to_string()
+        "the store declares no milestone".to_string()
     } else {
-        format!("declared groups are {}", declared.join(", "))
+        format!("declared milestones are {}", declared.join(", "))
     };
     Err(tagged_err(
         ErrorKind::Validation,
         None,
-        format!("{subject}: unknown checkpoint group `{checkpoint}` — {known}"),
+        format!("{subject}: unknown milestone `{milestone}` — {known}"),
     ))
 }
 
@@ -840,11 +830,9 @@ fn build_row(task: NewTask, id: u32, taken: &mut BTreeSet<String>) -> Result<Tas
         files,
         needs,
         coupling,
-        deps_note,
-        checkpoint,
+        milestone,
         action,
         detail,
-        acceptance,
     } = task;
 
     if title.trim().is_empty() {
@@ -881,19 +869,12 @@ fn build_row(task: NewTask, id: u32, taken: &mut BTreeSet<String>) -> Result<Tas
         title,
         effort,
         status: Status::default(),
-        checkpoint,
-        // Heading structure is authored in the plan and re-read by every
-        // import, so a value set here would not outlive the next one.
-        phase: String::new(),
-        phase_depth: 0,
-        heading_depth: DEFAULT_HEADING_DEPTH,
+        milestone,
         files,
         needs,
         coupling,
-        deps_note,
         action,
         detail,
-        acceptance,
         agent: String::new(),
         commit: String::new(),
     })
@@ -939,11 +920,9 @@ fn task_from_row(line: usize, row: &JsonMap<String, JsonValue>) -> Result<NewTas
         files: row_strings(line, "files", present("files"))?.unwrap_or_default(),
         needs: ids("needs")?,
         coupling: ids("coupling")?,
-        deps_note: text("deps_note")?,
-        checkpoint: text("checkpoint")?,
+        milestone: text("milestone")?,
         action: text("action")?,
         detail: text("detail")?,
-        acceptance: text("acceptance")?,
     })
 }
 
@@ -1084,11 +1063,9 @@ mod tests {
             files: Vec::new(),
             needs: needs.to_vec(),
             coupling: Vec::new(),
-            deps_note: String::new(),
-            checkpoint: String::new(),
+            milestone: String::new(),
             action: String::new(),
             detail: String::new(),
-            acceptance: String::new(),
         }
     }
 
@@ -1316,11 +1293,11 @@ mod tests {
     }
 
     #[test]
-    fn a_checkpoint_group_the_store_does_not_declare_is_refused() {
+    fn a_milestone_group_the_store_does_not_declare_is_refused() {
         with_root(|root| {
             let path = store_path(root);
             let mut stray = task("Into a group that is not there", &[]);
-            stray.checkpoint = "Z".to_string();
+            stray.milestone = "Z".to_string();
             let message = add(&path, &write_args(), stray)
                 .expect_err("`Z` is declared nowhere")
                 .to_string();

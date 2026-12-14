@@ -24,7 +24,7 @@ const PLAN_DOCUMENTED: &str = "claude/skills/tomlctl/references/plan.md";
 
 /// Documents naming a class or two in passing. Only existence is checked:
 /// holding them to a set would grow each into another copy of the table.
-const PROSE: &[&str] = &["claude/skills/review-v2-lenses/checks/store-check.md"];
+const PROSE: &[&str] = &["claude/skills/review-lenses/checks/store-check.md"];
 
 type Classes = BTreeMap<String, BTreeSet<String>>;
 
@@ -523,25 +523,13 @@ fn prose_class_names_exist_in_the_source() {
 
 #[test]
 fn a_class_shape_is_required_of_both_sides() {
-    let source = classes_in(&source_bodies(&tasks_dir()));
-    assert_eq!(
-        source.get("plan/orphan-row").map(listed).as_deref(),
-        Some("error / warning"),
-        "the one class raised at two severities"
-    );
-    assert_eq!(
-        source.get("policy/origin-value").map(listed).as_deref(),
-        Some("error"),
-        "the helper-borne classes are read through the helper's severity"
-    );
-
     let table = "\
 | Class | Severity | Meaning |
 |---|---|---|
 | `dag/cycle` | error | text |
 | `plan/orphan-row` | warning / **error** | text |
 | `--slug` / `--file` | — | a flag row, not a class |
-| `[[checkpoints]].id` | — | a field row, not a class |
+| `[[milestones]].id` | — | a field row, not a class |
 ";
     let documented = documented_classes(table);
     assert_eq!(
@@ -639,7 +627,7 @@ const STORE_DIR: &str = "flows/tasks";
 
 /// A doc comment naming `plan/orphan-row` in passing.
 fn paths(store: &Store) -> Vec<String> {
-    let key = "policy/checkpoints";
+    let key = "policy/milestones";
     let route = format!("{}/{}", "review", "apply");
     vec![key.to_string(), route, STORE_DIR.to_string()]
 }
@@ -649,7 +637,7 @@ fn real(store: &Store) -> Finding {
         class: "dag/real",
         severity: ERROR,
         ids: Vec::new(),
-        detail: "checkpoint/near-miss".to_string(),
+        detail: "milestone/near-miss".to_string(),
     }
 }
 "#,
@@ -703,8 +691,8 @@ fn a_dropped_row_and_a_widened_severity_are_both_named() {
 #[test]
 fn prose_reads_backticked_names_outside_fences_only() {
     let doc = "\
-Text naming `dag/cycle` and `checkpoint/invalid-cut`, plus dag/uncoded bare and
-a `claude/skills/thing/SKILL.md` path and a `[[checkpoints]].id` key.
+Text naming `dag/cycle` and `milestone/invalid-cut`, plus dag/uncoded bare and
+a `claude/skills/thing/SKILL.md` path and a `[[milestones]].id` key.
 
 ```bash
 tomlctl tasks check --slug flows/wired
@@ -712,7 +700,7 @@ tomlctl tasks check --slug flows/wired
 ";
     assert_eq!(
         prose_classes(doc).into_iter().collect::<Vec<String>>(),
-        vec!["checkpoint/invalid-cut", "dag/cycle"]
+        vec!["dag/cycle", "milestone/invalid-cut"]
     );
 }
 

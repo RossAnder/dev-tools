@@ -40,7 +40,7 @@ the Quick Reference table of [../SKILL.md](../SKILL.md).
 | `tomlctl tasks ready` | yes |
 | `tomlctl tasks closure` | yes |
 | `tomlctl tasks check` | yes |
-| `tomlctl tasks snapshot` | yes — checks `tasks.toml` and each of `execution-record.toml`, `agents.toml`, `context.toml` that is present |
+| `tomlctl tasks snapshot` | yes — checks `tasks.toml` and each of `agents.toml` and `plan.toml` that is present |
 | `tomlctl plan check` | yes — checks `plan.toml` and `tasks.toml` |
 | `tomlctl plan view` | yes — checks `plan.toml` and `tasks.toml` when present |
 | `tomlctl plan stage` | yes — checks `plan.toml` and `tasks.toml` |
@@ -200,7 +200,7 @@ Reads every `.claude/flows/<slug>/context.toml` and returns the readable ones un
 ```bash
 tomlctl flow list --status draft
 # → {"ok":true,
-#    "flows":[{"slug":"<slug>","status":"draft","updated":"<date>","plan_path":"docs/plans/<slug>.md","branch":"<branch>","scope":[]}],
+#    "flows":[{"slug":"<slug>","status":"draft","updated":"<date>","plan_path":"docs/flows/<slug>/brief.md","branch":"<branch>","scope":[]}],
 #    "skipped":[{"path":".claude/flows/<other>/context.toml","reason":"TOML parse error at line 2: key with no value, expected `=`"}]}
 ```
 
@@ -233,9 +233,9 @@ tomlctl flow tracking --set local --untrack
 | `--set` | `tracked` or `local` | Write `tomlctl.flowStores` to the clone's git config. `local` also writes the exclude block and lists in `still_tracked` every store path the index still tracks; `tracked` removes the block. | off: print `{mode, source}` |
 | `--untrack` | — | Only with `--set local`, refused otherwise: `git rm --cached -r --quiet` the still-tracked paths, keeping the working copies, and list them in `untracked`. Commits nothing; committing is the caller's step, after the user confirms it. | off |
 
-`source` is `git-config`, `settings-legacy` or `unset`. The exclude block lives in the common git dir's `info/exclude`, so a linked worktree shares it, between the marker lines `# >>> tomlctl flow stores (local)` and `# <<< tomlctl flow stores (local)`. It covers `.claude/flows/`, `docs/flows/`, the backlog, inputs and active-flow stores with their sidecars, `.claude/backlog-evidence/`, `.claude/review-v2/`, `.claude/.locks/`, `.implement-v2-runs/` and `.review-v2-runs/`. Writing it replaces any block already there, so `block` reads `unchanged` on a repeat; it is `written`, `removed` or `absent` otherwise. The verb changes no tracked file: it writes only the git config, the exclude file and, with `--untrack`, the index.
+`source` is `git-config`, `settings-legacy` or `unset`. The exclude block lives in the common git dir's `info/exclude`, so a linked worktree shares it, between the marker lines `# >>> tomlctl flow stores (local)` and `# <<< tomlctl flow stores (local)`. It covers `.claude/flows/`, `docs/flows/`, the backlog, inputs and active-flow stores with their sidecars, `.claude/backlog-evidence/`, `.claude/review/`, `.claude/.locks/`, `.implement-runs/` and `.review-runs/`. Writing it replaces any block already there, so `block` reads `unchanged` on a repeat; it is `written`, `removed` or `absent` otherwise. The verb changes no tracked file: it writes only the git config, the exclude file and, with `--untrack`, the index.
 
-tomlctl's lock directory `.claude/.locks/` and runs root `.implement-v2-runs/` each get a `.gitignore` holding `*` whenever tomlctl makes or uses them without one, in either mode; an existing `.gitignore` there is never rewritten.
+tomlctl's lock directory `.claude/.locks/` and runs root `.implement-runs/` each get a `.gitignore` holding `*` whenever tomlctl makes or uses them without one, in either mode; an existing `.gitignore` there is never rewritten.
 
 ## Advanced / maintenance
 

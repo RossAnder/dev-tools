@@ -1,11 +1,11 @@
 # tomlctl — plan milestone reference
 
-The two `plan milestone` verbs that write a v2 flow's milestones into its task store: `plan milestone
-add` (a new `[[checkpoints]]` and `[[milestones]]` row) and `plan milestone update` (a change to one),
-with the gates, gate metadata, base-tree declarations, ordering, UI states and deferral each milestone
-carries. Each takes the required `--slug` and the write bundle described in [plan.md](plan.md), which
-also holds every other `plan` verb and the check classes that read these keys. Where the keys sit in
-`tasks.toml`, and which of them raise its `schema_version`, is [tasks-store.md](tasks-store.md).
+The two `plan milestone` verbs that write a flow's milestones into its task store: `plan milestone
+add` (a new `[[milestones]]` row) and `plan milestone update` (a change to one), with the gates,
+gate metadata, base-tree declarations, ordering, UI states and deferral each milestone carries. Each
+takes the required `--slug` and the write bundle described in [plan.md](plan.md), which also holds
+every other `plan` verb and the check classes that read these keys. Where the keys sit in
+`tasks.toml` is [tasks-store.md](tasks-store.md).
 
 ## Contents
 
@@ -14,9 +14,8 @@ also holds every other `plan` verb and the check classes that read these keys. W
 
 ## `plan milestone add`
 
-Writes a `[[checkpoints]]` row, with the goal as its `rationale`, and a `[[milestones]]` row in one
-lock, so the id `tasks add --checkpoint` validates against always has both. An id already in either
-table is refused. On an audited store `--reason` is required, blank is refused, and the call appends a
+Writes one `[[milestones]]` row, with the goal as its `rationale`, which is the id `tasks add
+--milestone` validates against. An id already stored is refused. On an audited store `--reason` is required, blank is refused, and the call appends a
 `[[changes]]` row with `field = "*"` carrying that reason.
 
 ```bash
@@ -38,8 +37,8 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 | `--base-cleanup` | command | Stores in `base_cleanup` the command run after a base rerun to clean up what it left behind, trimmed; an empty value stores nothing. | none |
 | `--baseline-gate` | command, repeatable | A gate proved by running it on the unchanged tree before approval, stored in `baseline_gates`. It must equal one of the milestone's gates, or the call is refused. `plan check` reports `plan/baseline-gate-unproved` until a proof stands for it. | none |
 | `--ui` | `yes` \| `no` | The milestone's UI call, `yes` when it adds or reshapes a UI surface. A `yes` milestone with no `--ui-state` is reported as `plan/ui-capture-missing`. | unset |
-| `--after` | id, repeatable | An earlier milestone this one must run after, stored as `after`. It must name a checkpoint stored before this one, or `plan check` reports `plan/milestone-after-unknown` or `plan/milestone-after-forward`. | none |
-| `--before` | id | A stored milestone this one must run before. The new `[[checkpoints]]` and `[[milestones]]` rows are stored directly ahead of it, so each `--after` must name a checkpoint stored before it, and the new id is appended to its `after` list, which [`plan emit schedule`](plan-engine.md#plan-emit-schedule) then honours. Refused with `kind=validation` when the id names no stored checkpoint, names the milestone being added, or names a milestone with rows that are all `done` with a `commit` stamp. On an audited store the `after` edit gets its own `[[changes]]` row, `ref = "milestone:<id>"` and `field = "after"`, carrying the call's `--reason`. | none |
+| `--after` | id, repeatable | An earlier milestone this one must run after, stored as `after`. It must name a milestone stored before this one, or `plan check` reports `plan/milestone-after-unknown` or `plan/milestone-after-forward`. | none |
+| `--before` | id | A stored milestone this one must run before. The new `[[milestones]]` row is stored directly ahead of it, so each `--after` must name a milestone stored before it, and the new id is appended to its `after` list, which [`plan emit schedule`](plan-engine.md#plan-emit-schedule) then honours. Refused with `kind=validation` when the id names no stored milestone, names the milestone being added, or names a milestone with rows that are all `done` with a `commit` stamp. On an audited store the `after` edit gets its own `[[changes]]` row, `ref = "milestone:<id>"` and `field = "after"`, carrying the call's `--reason`. | none |
 | `--ui-state` | name, repeatable | A capture state the milestone's visual pass judges, stored in `ui_states`. A name is lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters; a malformed or repeated name is refused. | none |
 | `--ui-control` | name, repeatable | A planted-defect state the inspector must fail, stored in `ui_controls`, under the same name rule. A name that is also a `--ui-state` is refused. | none |
 | `--defer` | — | Sets `elaboration = "deferred"`, so the milestone's tasks are elaborated just before it runs. Needs `--reason`. | `upfront` |
@@ -47,14 +46,9 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 
 Prints `{"ok":true,"id":"A"}`.
 
-Several of these keys raise `tasks.toml`'s `schema_version`, each as [tasks-store.md](tasks-store.md)
-lists, from `3` for `ui_states` to `7` for `base_overlays` and `base_cleanup`, so a binary
-predating a key refuses the store.
-
 ## `plan milestone update`
 
-Changes a milestone named in `[[checkpoints]]`, creating its `[[milestones]]` row if it has none. An
-unknown id is `kind=not_found`, and a call changing none of goal, gates, gate probes, gate metadata,
+Changes a milestone stored in `[[milestones]]`. An unknown id is `kind=not_found`, and a call changing none of goal, gates, gate probes, gate metadata,
 after, UI states or controls, deferral or elaboration is refused. On an audited store it needs
 `--reason`, and appends one `[[changes]]` row per changed field with `ref = "milestone:<id>"`,
 `field` being `goal` or the stored key the flag sets, such as `base_overlays` or `defer_reason`. A
@@ -67,7 +61,7 @@ tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--id` | id | The milestone's id. | required |
-| `--goal` | text | Replaces the goal, stored as the milestone's `[[checkpoints]].rationale`; this flag is how that rationale is edited. | keeps it |
+| `--goal` | text | Replaces the goal, stored as the milestone row's `rationale`; this flag is how that rationale is edited. | keeps it |
 | `--gate` | command, repeatable | Replaces the whole gate list and the whole `external_gates` list with what this call gives, so `--gate` alone leaves no gate marked. Without `--external-gate`, refused with `kind=validation` when a stored external gate is not among the commands given, naming each as an `--external-gate` to repeat; a command given here that was external is kept, unmarked. | keeps it |
 | `--external-gate` | command, repeatable | A gate marked external, stored as on `plan milestone add`. With or without `--gate`, replaces the whole gate list and the whole `external_gates` list. Without `--gate`, refused with `kind=validation` when a stored unmarked gate is not among the commands given, naming each as a `--gate` to repeat. To change one kind of gate, restate the other kind beside it. | keeps it |
 | `--clear-gate` | — | Empties the gate list and `external_gates`; `plan check` then reports `plan/milestone-no-gate`. Refused with `kind=validation` alongside `--gate` or `--external-gate`. | keeps it |
@@ -81,7 +75,7 @@ tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate 
 | `--baseline-gate` | command, repeatable | Replaces the whole `baseline_gates` list, each entry checked against the gates this call leaves. | keeps it |
 | `--baseline-proof` | `<gate> :: <verdict>`, repeatable | Records the verdict of a baseline gate's proof run on the unchanged tree, split at the first ` :: `, upserted by gate. The verdict is `pass`, `fail`, or `null-control :: <task id>` (the whole value `<gate> :: null-control :: <task id>`), which names a task of the milestone holding an accept entry. A gate that is no baseline gate of the milestone is refused. A `fail` proof stands for `plan check` only once a user-stated or confirmed decision names the gate's command. | keeps them |
 | `--ui` | `yes` \| `no` | Sets the milestone's UI call, as on `plan milestone add`. | keeps it |
-| `--after` | id, repeatable | Replaces the whole `after` list with the ids given, each a checkpoint stored before this one. | keeps it |
+| `--after` | id, repeatable | Replaces the whole `after` list with the ids given, each a milestone stored before this one. | keeps it |
 | `--clear-after` | — | Empties the `after` list. Refused with `kind=validation` alongside `--after`. | keeps it |
 | `--ui-state` | name, repeatable | Replaces the whole `ui_states` list, under the name rule of `plan milestone add`. | keeps it |
 | `--ui-control` | name, repeatable | Replaces the whole `ui_controls` list. A name that is also a state the call leaves is refused. | keeps it |

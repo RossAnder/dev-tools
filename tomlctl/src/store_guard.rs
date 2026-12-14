@@ -40,8 +40,7 @@ impl OwnedStore {
             }
             Self::Tasks => {
                 "the `tasks` verbs own it: use `tasks update` or `tasks add` for rows, and \
-                 `tasks import-plan` or `plan milestone` for `[[checkpoints]]`, which no \
-                 other verb writes"
+                 `plan milestone` for `[[milestones]]`, which no other verb writes"
             }
             Self::Plan => {
                 "the `plan` verbs own it: use `plan decide`, `plan contract`, `plan handover`, \
@@ -205,8 +204,8 @@ mod tests {
             ".claude/flows/x/tasks.toml",
             ".claude/flows/x/plan.toml",
             ".claude/flows/x/execution-record.toml",
-            ".claude/flows/x/review-v2.toml",
-            ".claude/review-v2/scope.toml",
+            ".claude/flows/x/review.toml",
+            ".claude/review/scope.toml",
         ] {
             assert!(refused(path), "{path} should be refused");
         }
@@ -266,7 +265,7 @@ mod tests {
             ".claude/execution-record.toml",
             ".claude/tasks.toml",
             ".claude/flows/tasks.toml",
-            ".claude/review-v2/scope.json",
+            ".claude/review/scope.json",
             "backlog.toml",
         ] {
             assert!(!refused(path), "{path} should be allowed");
@@ -282,7 +281,7 @@ mod tests {
         assert!(matches!(tagged.kind, ErrorKind::Validation));
         let message = format!("{err:#}");
         assert!(message.contains("tasks update"), "{message}");
-        assert!(message.contains("tasks import-plan"), "{message}");
+        assert!(message.contains("plan milestone"), "{message}");
         assert!(
             message.contains("pass --raw-store to write it generically"),
             "{message}"

@@ -12,18 +12,18 @@ use serde_json::Value as JsonValue;
 
 const SCOPE: &str = "t";
 
-const HEADER: &str = r#"schema_version = 1
+const HEADER: &str = r#"schema_version = 3
 
 [[runs]]
 id = "U1"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "deep"
 started = "2026-10-01T10:00:00Z"
 
 [[runs]]
 id = "U2"
-command = "review-v2"
+command = "review"
 family = "code"
 depth = "deep"
 started = "2026-10-12T10:00:00Z"
@@ -111,7 +111,7 @@ struct Repo {
 impl Repo {
     fn new(findings: &[String]) -> Self {
         let (dir, root) = sandbox();
-        let store = root.join(".claude/review-v2/t.toml");
+        let store = common::scope_review_store_path(&root, SCOPE);
         fs::create_dir_all(store.parent().unwrap()).unwrap();
         fs::write(store, format!("{HEADER}{}", findings.concat())).unwrap();
         Self { _dir: dir, root }
@@ -153,7 +153,7 @@ impl Repo {
     }
 
     fn raw(&self) -> String {
-        fs::read_to_string(self.root.join(".claude/review-v2/t.toml")).unwrap()
+        fs::read_to_string(common::scope_review_store_path(&self.root, SCOPE)).unwrap()
     }
 
     fn store(&self) -> toml::Value {
@@ -288,7 +288,7 @@ fn panel_row_waits_on_its_quorum_whatever_else_is_recorded() {
     text.push_str(
         "\n[[verdicts]]\nfinding = \"F2\"\nrun = \"U2\"\nby = \"verifier\"\nverdict = \"confirmed\"\ncitation = \"src/lib.rs:30\"\nrationale = \"seeded past the route check\"\n",
     );
-    fs::write(repo.root.join(".claude/review-v2/t.toml"), text).unwrap();
+    fs::write(common::scope_review_store_path(&repo.root, SCOPE), text).unwrap();
 
     let waiting = repo.resolve(&[]);
     assert_eq!(

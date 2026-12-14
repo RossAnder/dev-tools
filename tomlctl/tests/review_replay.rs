@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
-use common::{cli, git_available, git_command, sandbox};
+use common::{cli, git_available, git_command, sandbox, scope_review_store_path, stamp_layout};
 use globset::{Glob, GlobBuilder, GlobMatcher, GlobSet, GlobSetBuilder};
 use serde_json::Value as JsonValue;
 
@@ -26,7 +26,9 @@ fn manifest_dir() -> PathBuf {
 }
 
 fn builtin() -> PathBuf {
-    manifest_dir().join("../claude/skills/review-v2-lenses")
+    manifest_dir()
+        .join("../claude/skills")
+        .join(tomlctl::layout::LENS_SKILL_DIR)
 }
 
 fn fixture(name: &str) -> PathBuf {
@@ -245,6 +247,8 @@ impl Replay {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, "").unwrap();
         }
+        // Each fixture tracks the layout stamp, which the loop just emptied.
+        stamp_layout(&root);
         let out = git_command(&root)
             .args(["add", "-A", "-f", "--", "."])
             .output()
@@ -266,7 +270,7 @@ impl Replay {
         );
 
         let store = Self::store(&run);
-        let path = root.join(".claude/review-v2").join(format!("{SCOPE}.toml"));
+        let path = scope_review_store_path(&root, SCOPE);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, store).unwrap();
 
@@ -318,7 +322,7 @@ impl Replay {
         catalogue.insert("builtin".into(), toml::Value::String(builtin));
         run.insert("catalogue".into(), toml::Value::Table(catalogue));
         let mut doc = toml::Table::new();
-        doc.insert("schema_version".into(), toml::Value::Integer(1));
+        doc.insert("schema_version".into(), toml::Value::Integer(3));
         doc.insert(
             "runs".into(),
             toml::Value::Array(vec![toml::Value::Table(run)]),
