@@ -1,4 +1,4 @@
-schema_version = 7
+schema_version = 9
 last_updated = 2026-12-14
 
 [binding]
@@ -9,6 +9,7 @@ scope = []
 C = 4
 D = 21
 H = 3
+Q = 1
 
 [[decision]]
 id = "D1"
@@ -565,6 +566,81 @@ finished = 2026-12-14T13:12:49Z
 skip_reason = ""
 outcome = "ok"
 
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "bc0cb50c158b1ed3e88b84edf012a9cfa1abcb696dc11ac696e1a0dd7014b7b2"
+run_id = "wf_b8b2867a-0b7"
+session = "5a3eee0f-5fc8-477f-856c-7271b07fd144"
+started = 2026-12-14T16:46:08Z
+finished = 2026-12-14T17:01:15Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+]
+digest_at = 2026-12-14T16:45:38Z
+
+[run.store_digest]
+changes = "4f53cda18c2baa0c"
+milestones = "4343b7cbd3996f33"
+rest = "7f08d25720433495"
+rows = "38d19663699163f5"
+specs = "ed37ab9364523078"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "b32036487fdbe9212270ca60835394cf41a85ad4b7ce490bc00f77be7f88742e"
+run_id = "wf_523e630c-787"
+session = "5a3eee0f-5fc8-477f-856c-7271b07fd144"
+started = 2026-12-14T17:02:33Z
+finished = 2026-12-14T17:03:35Z
+skip_reason = ""
+outcome = "ok"
+tasks = [8]
+digest_at = 2026-12-14T17:02:25Z
+
+[run.store_digest]
+changes = "bc11dedef32dc6e0"
+milestones = "4343b7cbd3996f33"
+rest = "7f08d25720433495"
+rows = "40ea676472112b8b"
+specs = "32bce360bfe7e2c7"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-v2-milestone"
+args_hash = "e94427be8efa7e993ec720682d2d54d0960ae0211c9a18884f717897e49e09fc"
+run_id = "wf_c3c1ca44-cb8"
+session = "5a3eee0f-5fc8-477f-856c-7271b07fd144"
+started = 2026-12-14T17:06:09Z
+finished = 2026-12-14T17:06:22Z
+skip_reason = ""
+outcome = "ok"
+tasks = [89]
+digest_at = 2026-12-14T17:06:02Z
+
+[run.store_digest]
+changes = "bb17ece14f1c63c7"
+milestones = "4343b7cbd3996f33"
+rest = "7f08d25720433495"
+rows = "266d3c04d14572ca"
+specs = "a27691bda918afbf"
+
 [[handover]]
 id = "H1"
 reason = "restart"
@@ -618,3 +694,1278 @@ done_when = "The ready check exits 0: none of the four flows is still in-progres
 source_task = 9
 done = false
 ready_check = """! grep -qs 'status = "in-progress"' .claude/flows/v2-run-loop/context.toml .claude/flows/v2-verify-early/context.toml .claude/flows/v2-soak-fixes/context.toml .claude/flows/tomlctl-audit-fixes/context.toml"""
+
+[[attempt]]
+task = 1
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "split skills.rs tests into blocks.rs and carriers.rs, registered in mod.rs"
+block = "present"
+files_touched = [
+    "tomlctl/src/cli/dispatch/tests/skills.rs",
+    "tomlctl/src/cli/dispatch/tests/blocks.rs",
+    "tomlctl/src/cli/dispatch/tests/carriers.rs",
+    "tomlctl/src/cli/dispatch/tests/mod.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/blocks.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carriers.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/skills.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'fn carrier_invokes_required_skills' tomlctl/src/cli/dispatch/tests/carriers.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'fn blocks_verify_reproduces_shell_hashes' tomlctl/src/cli/dispatch/tests/blocks.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::blocks cli::dispatch::tests::carriers cli::dispatch::tests::skills"
+result = "pass"
+
+[[attempt]]
+task = 2
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "items.rs split into items/mod.rs (kept plumbing), items/ledger.rs (ledger verbs) and items/ndjson.rs, every crate::items:: path unchanged"
+block = "present"
+files_touched = [
+    "tomlctl/src/items.rs",
+    "tomlctl/src/items/mod.rs",
+    "tomlctl/src/items/ledger.rs",
+    "tomlctl/src/items/ndjson.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "next_id_number, items_next_id_in, validate_id_prefix, refuse_supplied_id, with_leading_id, mint_row_id and the id_high_water helpers stay in mod.rs; ledger.rs holds items_next_id, items_infer_and_next_id and compute_apply_mutation_minting, which call them"
+why = "items_append_minted, which the detail keeps in mod.rs and review/store, review/export and flow/record call, mints through mint_row_id -> items_next_id_in -> next_id_number. Putting next_id_number in ledger.rs would make kept plumbing depend on the file milestone D deletes"
+means = "detail: next_id_number goes to items/ledger.rs"
+
+[[attempt.deviations]]
+what = "items_add_value_to, add_value_to, DedupId, items_update_value_to, items_remove_from, defaults_base, merge_row_over_base, add_many_with_dedupe, AddManyOutcome and SkippedRow stay in mod.rs; the add/update/remove verb wrappers (items_add_to, items_update_to, compute_*_mutation, items_add_many, items_add_many_with_dedupe) go to ledger.rs"
+why = "the kept apply pipeline (compute_apply_mutation_with) and items_append_minted run through these funnels, and MutationPlan.skipped holds SkippedRow. The three calls from kept code into ledger code (apply_dedup_id_on_add, apply_dedup_id_on_update twice, find_dedupe_match) are written as ledger:: paths so milestone D can find and trim them"
+means = "detail: add, add-many, update, remove go to items/ledger.rs"
+
+[[attempt.deviations]]
+what = "items_fingerprint (the tier-B digest verb) moved to ledger.rs; parse_apply_ops moved to ndjson.rs"
+why = "items_fingerprint is used only by the items dispatch and belongs with the dedup_id helpers; parse_apply_ops is an NDJSON parser built on parse_ndjson_lines. The detail names neither"
+means = ""
+
+[[attempt.deviations]]
+what = "test fixtures led() and dedupe_fixture() stay in items::tests as pub(super), and ledger's tests import them; a mod.rs test that used a ledger symbol moved to ledger.rs"
+why = "items_append_minted's test (kept) and the find_dedupe_match tests (ledger) share dedupe_fixture; keeping the fixtures in mod.rs leaves the mod.rs tests compiling once ledger.rs is deleted"
+means = ""
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/items/ledger.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/items/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/items/ndjson.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "test -f tomlctl/src/items/ledger.rs && test ! -e tomlctl/src/items.rs && grep -q 'fn array_append' tomlctl/src/items/ledger.rs && grep -q 'STATUS_COMPANIONS' tomlctl/src/items/ledger.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- items::"
+result = "pass"
+
+[[attempt]]
+task = 3
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "layout module added with today's names; review store reads them from it"
+block = "present"
+files_touched = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/review/store.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/layout.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/lib.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'REVIEW_STORE_FILE' tomlctl/src/layout.rs && grep -q 'layout::' tomlctl/src/review/store.rs && grep -q 'pub mod layout' tomlctl/src/lib.rs"
+result = "pass"
+
+[[attempt]]
+task = 4
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "plan modules read review store and run-dir names from crate::layout"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/claims.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/claims.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/lane.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'layout::' tomlctl/src/plan/store.rs && grep -q 'layout::' tomlctl/src/plan/lane.rs && grep -q 'layout::' tomlctl/src/plan/emit.rs && grep -q 'layout::' tomlctl/src/plan/claims.rs"
+result = "pass"
+
+[[attempt]]
+task = 5
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "store guard, review stats and flow tracking now read harness names from crate::layout"
+block = "present"
+files_touched = [
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/flow/tracking.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/stats.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/store_guard.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'layout::' tomlctl/src/store_guard.rs && grep -q 'layout::' tomlctl/src/review/stats.rs && grep -q 'layout::' tomlctl/src/flow/tracking.rs"
+result = "pass"
+
+[[attempt]]
+task = 6
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "review commands, lens root and ledger regex now read crate::layout"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/agents/correlate.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/agents/correlate.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/catalogue.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/fields.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'layout::' tomlctl/src/review/fields.rs && grep -q 'layout::' tomlctl/src/review/catalogue.rs && grep -q 'layout::' tomlctl/src/agents/correlate.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- agents::correlate"
+result = "pass"
+
+[[attempt]]
+task = 7
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "`tomlctl plan close --slug <s>` added, closing a flow whose milestones are done or empty and warning on open findings and backlog claims"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/close.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/backlog/reconcile.rs",
+    "tomlctl/src/backlog/mod.rs",
+]
+
+[[attempt.deviations]]
+what = "Findings warnings read the review store as raw TOML (`findings` rows' `id` and `status`) rather than through the typed review store loader"
+why = "review::store is a private module and exposes no all-findings reader; plan_family returns only plan-family findings and a boolean `open`. Reading the raw rows keeps the edit inside this task's files and writes nothing. The alternative, re-exporting store::load from review/mod.rs, needed a file outside the task for no behavioural gain"
+means = ""
+
+[[attempt.deviations]]
+what = 'Warnings are shaped as one object per non-empty group: {kind = "findings", status, ids} for unverified/open/scheduled, and {kind = "backlog", bucket, ids} for unlinked/stalled/in-progress'
+why = "The spec fixes the top-level keys but not the warning shape; grouping by status or bucket keeps the ids the spec asks for and tells the reader why each is open"
+means = ""
+
+[[attempt.deviations]]
+what = "`deregistered` reports whether the registry held the slug before the close, read just before deregister runs"
+why = "flow::init::deregister returns no indication and lives in a file this task does not hold; the read is outside the registry lock, so a concurrent writer could make it stale, which only affects the reported flag"
+means = ""
+
+[[attempt.deviations]]
+what = "The milestone refusal recomputes the elaborating set with a local `elaborate:` prefix constant, as plan/schedule.rs does privately"
+why = "schedule.rs keeps its constant private and is not this task's file"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/tests/output_options.rs"
+summary = "`plan close` is a new leaf verb with no case in output_options.rs, no capability name in cli/types/mod.rs, and no row in claude/skills/tomlctl/references/plan.md"
+why = "CLAUDE.md says a new leaf verb needs its output_options case; the H3 handover expects `tomlctl capabilities --require plan_close`. Those files belong to other tasks; confirm one of them adds these"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/reconcile.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/close.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "test -f tomlctl/src/plan/close.rs && grep -q 'mod close' tomlctl/src/plan/mod.rs"
+result = "pass"
+
+[[attempt]]
+task = 8
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "failed"
+summary = "the edits are in and the plan group passes, but the flow-group output_options case fails on a fixture outside this task's files"
+block = "present"
+files_touched = [
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/output_options.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q '"plan_close"' tomlctl/src/cli/types/mod.rs && grep -q 'plan_close' tomlctl/tests/capabilities.rs && grep -q 'plan_close' tomlctl/README.md"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/) | test(/^output_options::/)'"
+result = "fail"
+
+[[attempt]]
+task = 9
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "plan close integration tests added and passing"
+block = "present"
+files_touched = [
+    "tomlctl/tests/plan_close.rs",
+    "tomlctl/tests/it.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_close.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_close::/)'"
+result = "pass"
+
+[[attempt]]
+task = 10
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "implicit flow resolve now drops registry entries whose flow is complete"
+block = "present"
+files_touched = [
+    "tomlctl/src/flow/resolve.rs",
+    "tomlctl/tests/flow_resolve.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/resolve.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_resolve.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^flow_resolve::/)'"
+result = "pass"
+
+[[attempt]]
+task = 11
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "registry added to FlowPaths exempt stores; commit-paths case updated"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/tests/plan_commit_paths.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/claims.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "not-run"
+
+[[attempt.checks]]
+command = "grep -q 'active-flow.toml' tomlctl/src/plan/claims.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+result = "not-run"
+
+[[attempt]]
+task = 12
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "is_closed now true for complete only; tests and help text updated"
+block = "present"
+files_touched = [
+    "tomlctl/src/backlog/target.rs",
+    "tomlctl/src/backlog/triage.rs",
+    "glimpse/src/flows.rs",
+    "tomlctl/src/backlog/reconcile.rs",
+    "tomlctl/tests/backlog_reconcile.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/reconcile.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/target.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/triage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/backlog.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_reconcile.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < glimpse/src/flows.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "not-run"
+
+[[attempt.checks]]
+command = """! grep -q 'status == "review"' tomlctl/src/backlog/target.rs"""
+result = "pass"
+
+[[attempt]]
+task = 13
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "plan open and flow init no longer seed an execution record"
+block = "present"
+files_touched = [
+    "tomlctl/src/flow/init.rs",
+    "tomlctl/tests/flow_init.rs",
+    "tomlctl/tests/plan_open.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/init.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_init.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_open.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_open::/) | test(/^flow_init::/)'"
+result = "pass"
+
+[[attempt]]
+task = 14
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+status = "done"
+summary = "flow doctor no longer checks the execution record; record_less_flow_is_healthy added."
+block = "present"
+files_touched = [
+    "tomlctl/src/flow/doctor.rs",
+    "tomlctl/tests/flow_doctor.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/doctor.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_doctor.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'execution-record-exists' tomlctl/src/flow/doctor.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^flow_doctor::record_less_flow_is_healthy$/)'"
+result = "pass"
+
+[[attempt]]
+task = 8
+run_id = "wf_523e630c-787"
+milestone = "A"
+status = "done"
+summary = "plan_close registered in FEATURES, capabilities test, README; plan close case added to output_options."
+block = "present"
+files_touched = [
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/output_options.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q '"plan_close"' tomlctl/src/cli/types/mod.rs && grep -q 'plan_close' tomlctl/tests/capabilities.rs && grep -q 'plan_close' tomlctl/README.md"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/) | test(/^output_options::/)'"
+result = "pass"
+
+[[attempt]]
+task = 89
+run_id = "wf_c3c1ca44-cb8"
+milestone = "A"
+status = "done"
+summary = "closed-flow promote test now seeds `complete`"
+block = "present"
+files_touched = ["tomlctl/tests/backlog_write.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_write.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::promote_into_a_closed_flow_needs_allow_closed$/)'"
+result = "pass"
+
+[[gate_round]]
+milestone = "A"
+round = 0
+seq = 1
+at = 2026-12-14T17:04:48Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/claims.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/lane.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'layout::' tomlctl/src/plan/store.rs && grep -q 'layout::' tomlctl/src/plan/lane.rs && grep -q 'layout::' tomlctl/src/plan/emit.rs && grep -q 'layout::' tomlctl/src/plan/claims.rs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/reconcile.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/close.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "test -f tomlctl/src/plan/close.rs && grep -q 'mod close' tomlctl/src/plan/mod.rs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.039s] 11 tests run: 11 passed, 4271 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-glimpse"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "fail"
+exit = 100
+duration_s = 10
+summary = "Summary [  10.307s] 4281 tests run: 4280 passed, 1 failed, 1 skipped"
+failed_ids = ["backlog_write::promote_into_a_closed_flow_needs_allow_closed"]
+log = ".claude/flows/harness-consolidation/gates/A-r0-s1-c20.log"
+base_checked = true
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 40
+summary = "libtest x2: 814 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::blocks cli::dispatch::tests::carriers cli::dispatch::tests::skills"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "libtest x1: 19 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- items::"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "libtest x1: 101 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- agents::correlate"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "libtest x1: 32 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/) | test(/^output_options::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "99 passed tests match test(/^capabilities::/) | test(/^output_options::/)"
+failed_ids = []
+log = ""
+source = "accept:8:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_close::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "6 passed tests match test(/^plan_close::/)"
+failed_ids = []
+log = ""
+source = "accept:9:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^flow_resolve::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "36 passed tests match test(/^flow_resolve::/)"
+failed_ids = []
+log = ""
+source = "accept:10:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "11 passed tests match test(/^plan_commit_paths::/)"
+failed_ids = []
+log = ""
+source = "accept:11:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_open::/) | test(/^flow_init::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "30 passed tests match test(/^plan_open::/) | test(/^flow_init::/)"
+failed_ids = []
+log = ""
+source = "accept:13:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^flow_doctor::record_less_flow_is_healthy$/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^flow_doctor::record_less_flow_is_healthy$/)"
+failed_ids = []
+log = ""
+source = "accept:14:0"
+
+[[gate_round.tree]]
+path = "glimpse/src/flows.rs"
+raw = "4f64322e0a63b8de7626d8bf8e517b6dd91ac0ea19936b9c0e9d741ef611036f"
+stripped = "f213f00e1a587204a1ea80b52e60578d03f5e508f8ee119b3f1806ae9ff420d1"
+
+[[gate_round.tree]]
+path = "tomlctl/README.md"
+raw = "dea61b1376f08ae1b8db499eeda759641ead33c01e87c45a443a7816b140eb1b"
+stripped = "1d9bb8c93e94717cffdd1afa539016d335a7f7298d0e7571e0b96a187d85652d"
+
+[[gate_round.tree]]
+path = "tomlctl/src/agents/correlate.rs"
+raw = "8c3629848f8bffc13da82303f134983e97eca5b2a219fa5e0b67fcd9938a9de4"
+stripped = "7a859c646e15655efdd5b5e616bb485be571b1123b26229c34341f3b4bc22aba"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/mod.rs"
+raw = "ca8ecc0a6f0c159c66c9020aabbacb0743e94cc7f2cdf1a25332c2388e7d927b"
+stripped = "05aea5dd4e0ab68c936262c842907e72ff0070771e201666b9636b52a345cace"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/reconcile.rs"
+raw = "df5fcf97af9fd60ff4d1c4a5d053c3fcd25e36c5f56e1bf7471f72874feb9491"
+stripped = "08c60fc28ee57c0b49b475049ed3c7851eef76d7663fb3f705a7c423c8396c2d"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/target.rs"
+raw = "63c460c312b1d70cb27e1a7ef29e0b563dffb8fe13b8c625f7837979fe0c80dd"
+stripped = "f302be6cf3781c5f13277b5b604945d2f90e10de100c166866a73ce0d23743f8"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/triage.rs"
+raw = "3d5975bbfda802d7fa12d928e2af63bd925feee443ceae05584bcdcb9de064bb"
+stripped = "5e39d6f5c9f5f8c7c8ce28b32e7f5496ed2f6165f5691a5f8340118fb16893b8"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/dispatch/tests/blocks.rs"
+raw = "d322d4bc5646aa8efe49cdf7a190bf4b1910554f957b43914f517c75501779f4"
+stripped = "d2d910ea00939e3633b22890e80450419a3adcf107b10b761d47b59ba97e98d9"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/dispatch/tests/carriers.rs"
+raw = "879c22065c9fff9a337a18c2cdbca1e5cd84b803b19fb4444231b321def254f0"
+stripped = "978a038566af100a7d8338343cad15bc222b920bab1b75aa1b478ba531e72b3a"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/dispatch/tests/mod.rs"
+raw = "b97d8cd432d0225311ec9c6ddc24b1102ee30fb1004d05e5c883582b2950e407"
+stripped = "b78c4c5ea4ab0dc337e97a6a24a92f1097c1ba2eb80ba69c725a5a20080d41b2"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/dispatch/tests/skills.rs"
+raw = "747ecb2b9f356249fa14159fae2596ae055a04bca242a04d1f3da699702b8d6e"
+stripped = "fb5910510fb981c1aac7b6f24a45d3f7fcac22c7d02401821b0eca5827e1c24c"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/backlog.rs"
+raw = "8f4542867225284bc7cbd88f225afc3bebc993736159ff5b591070e66052c772"
+stripped = "40ebf145f19d9074e8df49be149f11f05fa481a56221db69d86862d226916b4f"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/mod.rs"
+raw = "5f90519a6417b40b734d621504613c4e2afec836805ece407c53da6ea5423e9c"
+stripped = "c8c4336cdc31be7b40b0b53964263de2bc0053004b83ba3f1c55a6b8476bdcdb"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/plan.rs"
+raw = "7433e608f4a96b84359aba2e998a077099217ea4d7d4fe8ca76fb7cf33c7bd5a"
+stripped = "7ace749226f7ca2711ec4e65220dda262bdeeb5e1ab6f27894a3c5319ee154ca"
+
+[[gate_round.tree]]
+path = "tomlctl/src/flow/doctor.rs"
+raw = "41fc3a892cf9676de2ce277a0ab90a7b1437a6594adb686fbc8813c951cceb20"
+stripped = "5f9867024e186202101b86189a913bcb749472f84c287d33348ca86c3420a6b5"
+
+[[gate_round.tree]]
+path = "tomlctl/src/flow/init.rs"
+raw = "c9cc143900ca6fef192f4ebc3db57b8f396d3299ae08c34b161db783630b656e"
+stripped = "2a885c56de93b9ec9abc11cce938f2007e9e5e2a1f7eeec5c83e335c30591398"
+
+[[gate_round.tree]]
+path = "tomlctl/src/flow/resolve.rs"
+raw = "08170be475175a7be919e378043649489b6e99ad312483d2b681f8e6ea4991c3"
+stripped = "34e301ba690f8d308bf1f035ea19848d59cc4f3c733087a8319639fd4d4f9b39"
+
+[[gate_round.tree]]
+path = "tomlctl/src/flow/tracking.rs"
+raw = "b27a88133fd595af1b2007196fc5869eabb26733584a80a6a008486fb8cbcfb7"
+stripped = "fa622fe149e1e54f9efadf46ecba1132e76058fae649e4302c7be6861b5d8704"
+
+[[gate_round.tree]]
+path = "tomlctl/src/items.rs"
+raw = "deleted"
+stripped = "deleted"
+
+[[gate_round.tree]]
+path = "tomlctl/src/items/ledger.rs"
+raw = "8a83bf1476d3117b69b45e6d1fda9dc2899386d2eb744e8056adfa0f4f4d2b02"
+stripped = "3d206a784bc856f37a583e800c1b9d1e53dea9efb2368f9da9351045b7407485"
+
+[[gate_round.tree]]
+path = "tomlctl/src/items/mod.rs"
+raw = "44991ba2fa3f4157e6aee1ee071e3745cfd04d44c279bee7a5fe31bba609c636"
+stripped = "7a2a4a51dc73fa19c6d3e91c1637a9f79823be1208a05f97b69d22e55dd59f1c"
+
+[[gate_round.tree]]
+path = "tomlctl/src/items/ndjson.rs"
+raw = "9d62610a4ec1630f221cf333916768f2a73beeeaf132d2ba4b20cbac76b1fa51"
+stripped = "b27783c2c17ac02774241275c94a014e34aa4804babced6873827f8aab41c5fa"
+
+[[gate_round.tree]]
+path = "tomlctl/src/layout.rs"
+raw = "36902d52472342adb73edf84c180eab7a9a7b192f2798ee61274a8c4e0b9558d"
+stripped = "6a9eb0927ba572807324d58b34a05af83ffcc1b8b325740e934b862c1c9ce875"
+
+[[gate_round.tree]]
+path = "tomlctl/src/lib.rs"
+raw = "6e2cb23b00163ea06026ee7acc7df10fb6c1a8b770e3fe5d2c9849bf3f142af3"
+stripped = "aa55706feeb3b2ef9b76be0c84aac341f8216fad75786eed13cbd65c2faee31b"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/claims.rs"
+raw = "fe1bc0204ae93ae7436360f2acabac7d4d1f69a455e51cee62026272bc7e7f63"
+stripped = "8e61f94b8a89b98a6850541d2d4ddbb5158a6730987b678e52120ffa6426855a"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/close.rs"
+raw = "573b942696c65d94d568e8dd27f2de850ea78ff0ef20ab7edba0e853f080b122"
+stripped = "091e40dc7a7669a8905634d45a69f367b29add28f406ff53c6d1a9b13b00a408"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/dispatch.rs"
+raw = "11ee69658f3907c90fd80c5b8397fac87bf5629e2c8e8d741ef00cb179cfa540"
+stripped = "3771b145b2265e85ce8cb75093520d962ca2e17b8478fa1dfb14f32595113e40"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/emit.rs"
+raw = "75094b36d7c5413de1c49fce2211a08603bd02ef9129dc02fd7c695d188138ac"
+stripped = "a39b0b9ca970ab5d2649d54afb6ed81f778f11ca15cf2bc04309f943bb944a7e"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/lane.rs"
+raw = "1c972051a6a85bde4466247df08a7756aec590f1e72b4316a14b87e1c8270391"
+stripped = "6afebadcc51a94446078e33a5806e5007c3225e5cedcc979a6191d7632666d91"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/mod.rs"
+raw = "24216ccd49b8b2def16e2ed6718bf187a58727a31e37c25e2a80ee754d4e4c05"
+stripped = "a2e5d4d159abb6d1c68e0693609453ff373eded3284a86fea3090427cc1fe930"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/store.rs"
+raw = "d5fa0025cfd6d3a20e72b144006305d61fed9a36f72ffcedf0d65ec897d143c7"
+stripped = "eec61a2f4768ed81c075992b8d5b23c7e20ba3ac2632f138d28bdc654aa6acfb"
+
+[[gate_round.tree]]
+path = "tomlctl/src/review/catalogue.rs"
+raw = "ed688989cbd9586acc46dfca8cdf991538833a9e10865b78dfdb5e766b813100"
+stripped = "e5e5e994834d7796865b4beb734f111de349aa2658ef85899644913c2915c619"
+
+[[gate_round.tree]]
+path = "tomlctl/src/review/fields.rs"
+raw = "726bcbb78cc7ab7a962003e1f7de3b26733cdedd1b4da7283e77c09e4864aabb"
+stripped = "d71a7f58d441f7fda7ee804c93be3b02350d7964677d480a2e3fd660a667b8dc"
+
+[[gate_round.tree]]
+path = "tomlctl/src/review/stats.rs"
+raw = "bd21bcf3a7b15735c9de9b44142bfb064dced5849bfb54a6859273c63993b352"
+stripped = "2979a67f3b644f98e69dc9135b09056df5dd29c4b9447346200fcf52eac1b5c2"
+
+[[gate_round.tree]]
+path = "tomlctl/src/review/store.rs"
+raw = "fca3251904499bd4dde71b6a7b92827391acac1d2763d3bbfe03a660596ea0b0"
+stripped = "1a6f090249c6f54be2ee86a4aef9b18e8230c8de060a689db6fe751a4a97a0cb"
+
+[[gate_round.tree]]
+path = "tomlctl/src/store_guard.rs"
+raw = "bacdefde942df489ce3c40aa5f83343cf6f76065321d814453b69a6ad5eadc35"
+stripped = "b80ea41a050c66c85caae6f02c32cdb57d2873d14dbee7fcbfe55f2a87cf7523"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/backlog_reconcile.rs"
+raw = "9c3e3a056b45fa97c79a86f87eea3573f0bd1e36be14f24fb8a320625182618b"
+stripped = "94750e755a55d1202be16c625019050759b6968aae5b2f2643b5eb2ada1ed790"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/capabilities.rs"
+raw = "d238c3a94a092512061cc08cc8ecf22c6e3dc40b93915cbbd771773666b45a43"
+stripped = "c4f378098399ab8aacab460aa5194a1197083fa3ed40246d904b274c03681e9b"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/flow_doctor.rs"
+raw = "c6b07c23a2f4e6878d1c5f37858b17a73979b1f71c21984663b08bb97cc3da7c"
+stripped = "1cdbc96390602ff7ffcc99c16ffd4f937a1711f4a7287741b1dcd895ca1ef230"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/flow_init.rs"
+raw = "a173fc90a3f0d53b8dcb502fb09325f9c050e6cc310d8a860a27f876821e9bd2"
+stripped = "f78d536352d84eb9e2a890da6466b7532b4d441c6ef134426e529411b5335517"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/flow_resolve.rs"
+raw = "5b2da98487fd4bfe662dc46685feaec67a5a9721f74fe2d8895041ae3ea2c1b7"
+stripped = "05593bdc8ac6d3569b2634e6737819399442fea47b6ee78dfc54c34f197586f6"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/it.rs"
+raw = "08f05e2f542fd6fdf9c550de0ab4b1d843beb7535e2f39d3bf6755cb83e841cc"
+stripped = "78716f2a416af5a7ca19431258030d47f3a6c7274e0b83c09165b586de3ec6c6"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/output_options.rs"
+raw = "1e12a99009003e9cde4ba1a09cad956ab9100a6865984f62c17989c2456e1a58"
+stripped = "ac09e630511967459f29a06a0758b97c432ca8af84b6b4acd07e7c26aa42cdb1"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_close.rs"
+raw = "9d4bd167b8fd3380aed6ce72e613c060bb2e67f7b181e4a79755528e1bfbc98d"
+stripped = "c96545b195b44b980f29362f938769b682e5cb7b538f094fe7c6e2877c931f93"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_commit_paths.rs"
+raw = "06dcd6a3baa60400f27bd8b1cb77f1cb22378c0043827a72964a44b2e71175c8"
+stripped = "a8586e876259b20b0b0531977149d56773e675517167454384d987ce95639585"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_open.rs"
+raw = "fcfad81c20dcb88e14ab79469a1f198135e9b1c6317cc0ad19358515b3ce6fce"
+stripped = "bc1e4496f9c0ada78dfd034fd07b7128f62dba8251656137709522b9ab540b23"
+
+[[gate_round]]
+milestone = "A"
+round = 1
+seq = 1
+at = 2026-12-14T17:09:20Z
+scope = "narrow"
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -- --exact 'backlog_write::promote_into_a_closed_flow_needs_allow_closed'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.016s] 1 test run: 1 passed, 4281 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 153
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[request]]
+id = "Q1"
+run_id = "wf_b8b2867a-0b7"
+milestone = "A"
+task = 7
+at = 2026-12-14T16:50:05Z
+status = "ruled"
+ruled_at = 2026-12-14T16:50:18Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/backlog/mod.rs"
+why = "make `mod reconcile` pub(crate) so plan::close can call the new read-only backlog::reconcile::flow_claims; the module is private today, so its pub(crate) item is unreachable from plan/"
+ruling = "granted"
+by = "orchestrator"
+reason = "backlog/mod.rs:25 declares `mod reconcile;` private, so the read-only entry point task 7 adds in reconcile.rs is unreachable from plan::close; a visibility change only, no running row holds the file, and the brief's non-goals do not rule it out"

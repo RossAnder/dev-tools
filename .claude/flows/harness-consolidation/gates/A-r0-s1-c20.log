@@ -1,0 +1,47 @@
+warning: function `run_one_flow` is never used
+    --> tomlctl/src/flow/doctor.rs:1408:8
+     |
+1408 |     fn run_one_flow(root: &Path, slug: &str) -> (Vec<Check>, Vec<(PathBuf, String)>) {
+     |        ^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `named` is never used
+    --> tomlctl/src/flow/doctor.rs:1416:8
+     |
+1416 |     fn named<'a>(checks: &'a [Check], name: &str) -> &'a Check {
+     |        ^^^^^
+
+warning: `tomlctl` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+────────────
+ Nextest run ID 039a74eb-8fa4-491e-9cb9-e42e432eccba with nextest profile: default
+    Starting 4281 tests across 4 binaries (1 test skipped)
+        FAIL [   0.020s] (2168/4281) tomlctl::it backlog_write::promote_into_a_closed_flow_needs_allow_closed
+  stdout ───
+
+    running 1 test
+    test backlog_write::promote_into_a_closed_flow_needs_allow_closed ... FAILED
+
+    failures:
+
+    failures:
+        backlog_write::promote_into_a_closed_flow_needs_allow_closed
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2242 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'backlog_write::promote_into_a_closed_flow_needs_allow_closed' (3219460) panicked at tomlctl/tests/backlog_write.rs:777:10:
+    Unexpected success
+    command=`Command { cmd: TOMLCTL_LOCK_TIMEOUT="5" TOMLCTL_ROOT="/tmp/.tmpbDPOGe" "/home/ross/Dev/dev-tools/target/debug/tomlctl" "--error-format" "json" "backlog" "triage" "B-543dfdfc" "--promote" "--to" "fixture-tasks-flow", stdin: Some(""), timeout: None } (in process)`
+    code=0
+    stdout="{\"ok\":true,\"transition\":\"promote\",\"ids\":[\"B-543dfdfc\"],\"path\":\".claude/backlog.toml\",\"to\":\"fixture-tasks-flow\"}\n"
+    stderr=""
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  10.307s] 4281 tests run: 4280 passed, 1 failed, 1 skipped
+        FAIL [   0.020s] (2168/4281) tomlctl::it backlog_write::promote_into_a_closed_flow_needs_allow_closed
+error: test run failed

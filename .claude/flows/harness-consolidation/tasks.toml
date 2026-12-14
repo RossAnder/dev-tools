@@ -345,7 +345,7 @@ check = "grep -q 'fn carrier_invokes_required_skills' tomlctl/src/cli/dispatch/t
 at = "base"
 
 [specs.premises.probe]
-at = "86f3e39f52ed4e788c854f094a322032594d8ce6"
+at = "5b92c46978149e74cbeff26fa0dfd0e3391ca87c"
 neg_rc = 0
 verdict = "holds"
 
@@ -525,14 +525,17 @@ check = "grep -q 'pub(crate) fn deregister' tomlctl/src/flow/init.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "86f3e39f52ed4e788c854f094a322032594d8ce6"
+at = "5b92c46978149e74cbeff26fa0dfd0e3391ca87c"
 neg_rc = 0
 verdict = "holds"
 
 [[specs]]
 ref = "register-the-plan-close-capability-and-its-output-case"
 outcome = "plan close is a feature a carrier can require and a leaf the output-options gate covers."
-constraints = ["Touch no file outside this task's files."]
+constraints = [
+    "Touch no file outside this task's files.",
+    "flow init and plan open no longer seed execution-record.toml. Keep the `flow render-progress-log` case passing by giving the fixture flow an execution record inside tomlctl/tests/output_options.rs (in fixture() or that case's own setup); do not edit tomlctl/tests/common/mod.rs and do not change any product code.",
+]
 premises = []
 means = []
 design = ["design/direction.md#milestone-a"]
@@ -2331,6 +2334,27 @@ kind = ""
 positive = ""
 writes_build = true
 
+[[specs]]
+ref = "seed-a-complete-flow-in-the-closed-flow-promote-test"
+outcome = "The closed-flow promote test seeds a flow at `complete`, the only closed status, and still proves that promoting into a closed flow needs --allow-closed."
+constraints = [
+    "Change only the test's seeded status and the status it expects named in the refusal message; keep every other assertion.",
+    "Change no product code.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The closed-flow promote test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::promote_into_a_closed_flow_needs_allow_closed$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -2420,12 +2444,48 @@ defer_reason = "the docs describe the harness as E leaves it, so they are writte
 after = ["E"]
 ui = false
 
+[[changes]]
+at = 2026-12-14T17:02:07Z
+ref = "register-the-plan-close-capability-and-its-output-case"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files."]"""
+new = """["Touch no file outside this task's files.","flow init and plan open no longer seed execution-record.toml. Keep the `flow render-progress-log` case passing by giving the fixture flow an execution record inside tomlctl/tests/output_options.rs (in fixture() or that case's own setup); do not edit tomlctl/tests/common/mod.rs and do not change any product code."]"""
+actor = "orchestrator"
+reason = "task-8.md names tomlctl/tests/common/mod.rs, but the flow fixture that lost its execution record is fixture() in tomlctl/tests/output_options.rs, which calls flow init; task 13 stopped flow init seeding the record. The fix stays in this task's own file, so needs_files is not widened (common/mod.rs is held by task 76 in milestone E)"
+
+[[changes]]
+at = 2026-12-14T17:02:16Z
+ref = "add-the-plan-close-verb"
+field = "files"
+old = '["tomlctl/src/plan/close.rs","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/backlog/reconcile.rs"]'
+new = '["tomlctl/src/plan/close.rs","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/backlog/reconcile.rs","tomlctl/src/backlog/mod.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q1: make `mod reconcile` pub(crate) so plan::close can call the new read-only backlog::reconcile::flow_claims; the module is private today, so its pub(crate) item is unreachable from plan/"
+
+[[changes]]
+at = 2026-12-14T17:05:50Z
+ref = "seed-a-complete-flow-in-the-closed-flow-promote-test"
+field = "*"
+old = ""
+new = "Seed a complete flow in the closed-flow promote test"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails backlog_write::promote_into_a_closed_flow_needs_allow_closed; it passes at base. The test seeds a flow at `review` and expects it closed, but task 12 made `complete` the only closed status"
+
+[[changes]]
+at = 2026-12-14T17:06:01Z
+ref = "make-backlog-promotion-and-reconcile-flow-only"
+field = "needs"
+old = "[]"
+new = "[89]"
+actor = "orchestrator"
+reason = "carried from gate A round 0: task 89 edits tomlctl/tests/backlog_write.rs before this row does; needs follows the files"
+
 [[items]]
 id = 1
 ref = "split-the-dispatch-skills-tests-into-blocks-contracts-and-carriers-modules"
 title = "Split the dispatch skills tests into blocks, contracts and carriers modules"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2442,15 +2502,15 @@ deps_note = ""
 action = "Move the shared-block hash test and its helpers into blocks.rs and carrier_invokes_required_skills with its table into carriers.rs; skills.rs keeps the rest."
 detail = "notes/hot-files.md finding 1 gives the line ranges: the block tests around blocks_verify_reproduces_shell_hashes (about :12-558), and the carrier test (about :1509-1800) together with invokes_skill and its helpers (about :1357-1507) and the test invokes_skill_requires_an_invocation_phrase (about :1761-1920), which the carrier test depends on. The contract tests (skill_states_the_enforced_contract and the description and link tests) stay in skills.rs. Register the two new modules in tests/mod.rs. Move code verbatim; change no assertion."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 2
 ref = "split-itemsrs-into-kept-and-ledger-modules"
 title = "Split items.rs into kept and ledger modules"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2467,15 +2527,15 @@ deps_note = ""
 action = "Turn items.rs into an items/ module: the parsers and mutation plumbing other modules import stay reachable at their current paths, and the ledger-only code moves to items/ledger.rs."
 detail = "Partition (survey-3 section 2 is the background; where it disagrees, this detail wins, since README decision D6 cuts array-append). items/ndjson.rs: parse_ndjson*, numbered_lines, the NDJSON_* constants and the row_* helpers (about items.rs:1380-1570). items/mod.rs: the shared mutation plumbing other groups import (MutationPlan, StaleOp, compute_apply_mutation_with, items_append_minted, record_id_high_water) and list/get, plus pub use re-exports of everything callers reach today. items/ledger.rs: the ledger verbs and their helpers: add, add-many, update, remove, apply's minting path (compute_apply_mutation_minting, next_id_number, prefix inference), backfill, find_dedupe_match, the dedup_id helpers (apply_dedup_id_on_add and _on_update), status_companions, STATUS_COMPANIONS, is_terminal_status, array_append and compute_array_append_mutation, and any type only they use. Where kept plumbing in mod.rs calls a ledger helper today (the dedup_id calls on the apply path), keep the call, now into ledger.rs; milestone D deletes ledger.rs and trims those call sites. Split the unit tests along the same line. Every crate::items:: path and lib.rs re-export keeps compiling unchanged."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 3
 ref = "add-the-layout-module-holding-todays-store-and-run-dir-names"
 title = "Add the layout module holding today's store and run-dir names"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2491,15 +2551,15 @@ deps_note = ""
 action = "Create tomlctl/src/layout.rs with pub constants for every harness name and point review/store.rs's STORE_FILE, SCOPE_DIR and RUNS_DIR at them."
 detail = """Constants, with today's values: REVIEW_STORE_FILE = "review-v2.toml", REVIEW_SCOPE_DIR = "review-v2" (under .claude/), REVIEW_RUNS_DIR = ".review-v2-runs", IMPLEMENT_RUNS_DIR = ".implement-v2-runs", REVIEW_COMMANDS = ["review-v2", "optimise-v2", "review-plan-v2"], LENS_SKILL_DIR = "review-v2-lenses". Declare `pub mod layout;` in lib.rs so glimpse can read the names, and update lib.rs's header comment, which says modules stay private, to name layout as the one public module of names. A module doc of at most fifteen lines says this module is the one place these names live."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 4
 ref = "route-the-plan-modules-review-store-names-through-the-layout-module"
 title = "Route the plan module's review-store names through the layout module"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2516,15 +2576,15 @@ deps_note = ""
 action = "Replace plan/store.rs REVIEW_STORE_FILE, plan/lane.rs REVIEW_STORE, plan/emit.rs REVIEW_RUNS_DIR, FLOW_REVIEW_SUFFIX and SCOPE_REVIEW_PREFIX, and the literal in plan/claims.rs FlowPaths with values built from crate::layout."
 detail = "Composed names such as FLOW_REVIEW_SUFFIX and SCOPE_REVIEW_PREFIX cannot be concatenated from consts in a const context on stable Rust and the crate has no const_format: turn them into small functions or LazyLock values built from the layout constants, whichever reads best at each use."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 5
 ref = "route-the-store-guard-review-stats-and-flow-tracking-names-through-the-layout-module"
 title = "Route the store guard, review stats and flow tracking names through the layout module"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2540,15 +2600,15 @@ deps_note = ""
 action = "Replace the inline review-v2 store and scope-dir literals in store_guard.rs (the owned-store classifier) and review/stats.rs (the store walk), and the implement run-dir constant and tracked-path patterns in flow/tracking.rs, with crate::layout values."
 detail = "tracking.rs's PATTERNS is a const array of composed literals; build it at runtime (a function or LazyLock) from the layout constants, since stable Rust cannot concatenate &str consts in a const context."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 6
 ref = "route-the-review-commands-catalogue-root-and-ledger-line-regex-through-the-layout-module"
 title = "Route the review commands, catalogue root and ledger-line regex through the layout module"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2564,15 +2624,15 @@ deps_note = ""
 action = "Make review/fields.rs COMMANDS the layout module's REVIEW_COMMANDS, build the catalogue's default root from LENS_SKILL_DIR, and build correlate.rs's ledger-line regex with the review store name from the layout module."
 detail = '''correlate.rs's ledger-line regex today spells review-v2 as one alternative among the v1 ledger names: build the pattern at runtime (format! into the existing lazy regex) with regex::escape of the layout module's REVIEW_STORE_FILE stripped of its .toml suffix, keeping the alternation's other members and the (?:\.toml) suffix exactly as they are.'''
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 7
 ref = "add-the-plan-close-verb"
 title = "Add the plan close verb"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2583,6 +2643,7 @@ files = [
     "tomlctl/src/plan/dispatch.rs",
     "tomlctl/src/cli/types/plan.rs",
     "tomlctl/src/backlog/reconcile.rs",
+    "tomlctl/src/backlog/mod.rs",
 ]
 needs = [3]
 coupling = []
@@ -2590,15 +2651,15 @@ deps_note = ""
 action = "Add `tomlctl plan close --slug <s>`, which closes a v2 flow whose milestones are all committed and reports what is still open on it."
 detail = "Behaviour: refuse a flow with no plan.toml (kind=validation). Refuse while any milestone is neither done nor empty by the same test plan emit schedule applies (tasks::milestones::schedule), naming the first such milestone; schedule counts a milestone done only when every row carries a commit stamp. Then, before writing anything, collect the warnings: findings, the flow's review store rows (path from crate::layout) whose status is unverified, open or scheduled, with their ids; backlog, the promoted backlog rows that claim the flow and that backlog reconcile --flow would bucket as unlinked, stalled or in-progress, with their ids. Collect them while the flow is still in-progress, because classify buckets a complete flow's claims as orphaned. backlog/reconcile.rs keeps its survey, promoted_claims and classify private today: add one read-only pub(crate) entry point there that returns the classified claims of a flow without adopting (never call the adopt path, which writes stores). Only then set context.toml status to complete with updated (as plan approve's activate does) and remove the flow's registry entry through flow::init::deregister. A flow already complete is not an error: report already_closed = true, collect no backlog warnings, and still deregister. Print {ok, slug, status, already_closed, deregistered, warnings}. Warnings never block the close. Help text on the PlanOp variant is the verb's help."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 8
 ref = "register-the-plan-close-capability-and-its-output-case"
 title = "Register the plan close capability and its output case"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2615,15 +2676,15 @@ deps_note = ""
 action = "Add the feature name plan_close to FEATURES, its copy in tests/capabilities.rs, the README feature table and sample block, and a plan close case in tests/output_options.rs cases()."
 detail = "The output_options case needs a flow plan close accepts: a fixture whose every row is done with a commit stamp and whose milestones are all done (the existing plan fixtures have a pending row in milestone A, so add or adapt one in the case itself)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 9
 ref = "test-the-plan-close-verb-end-to-end"
 title = "Test the plan close verb end to end"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2638,15 +2699,15 @@ deps_note = ""
 action = "Add integration tests for plan close and its mod line in tests/it.rs."
 detail = "Cases: refuses a flow without plan.toml; refuses while a milestone has a row not done, naming it; refuses a done row with no commit stamp (schedule reads it as unstamped); closes a flow whose rows are all done and commit-stamped (status complete, registry entry gone, both sidecars verify); warns with ids on an open finding in the flow's review store and on a promoted backlog claim, and still closes; a second close reports already_closed and succeeds."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 10
 ref = "skip-complete-flows-in-flow-resolves-registry-steps"
 title = "Skip complete flows in flow resolve's registry steps"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2661,15 +2722,15 @@ deps_note = ""
 action = "In the active-binding and active-latest steps, drop registry entries whose flow context reads status complete before best_binding_match and pick_active_latest score them, so the next registry entry can win; an explicit --flow still resolves a complete flow."
 detail = "notes/flow-closer.md finding 1: those two functions score ActiveEntry rows with no context read; enumerate_flows rows already carry is_complete(). The existing tests at flow_resolve.rs around :318 and :597 already pin complete-flow exclusion in the scope-glob and branch-match steps and need no change. Add cases: with no --branch, a complete flow newest in the registry is skipped and the in-progress flow resolves with source active-latest; and the same for active-binding; and --flow naming the complete flow still resolves it."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 11
 ref = "carry-the-registry-in-the-flow-store-commit"
 title = "Carry the registry in the flow-store commit"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2684,15 +2745,15 @@ deps_note = ""
 action = "Add .claude/active-flow.toml and its sidecar to FlowPaths' exempt stores, so plan emit commit-paths --for flow lists them, and pin it with a case."
 detail = "plan/lane.rs also reads exempt_stores, so the registry becomes lane-exempt too; that is intended, since the orchestrator, not a worker, writes it."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 12
 ref = "treat-only-complete-as-a-closed-flow-status"
 title = "Treat only complete as a closed flow status"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2711,15 +2772,15 @@ deps_note = ""
 action = "Make Target::is_closed true for complete only, and update the tests that seed a review-status flow (target.rs around :308, triage.rs around :1444, glimpse/src/flows.rs around :214 and :234) to use complete or in-progress as each test intends."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 13
 ref = "stop-seeding-the-execution-record-when-a-flow-is-opened"
 title = "Stop seeding the execution record when a flow is opened"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2735,15 +2796,15 @@ deps_note = ""
 action = "Remove the execution-record bootstrap from init_flow, so plan open (and flow init) create no execution-record.toml, and update the tests that expect it in the created list."
 detail = "bootstrap_execution_record and execution_record_path may stay if another caller still uses them; flow record keeps auto-creating a missing record until it is cut. Also drop would_change.execution_record_bootstrap from init's dry-run envelope, and stop seeding [artifacts].execution_record in the context a new flow gets; row 14 drops doctor's check of that artifact. Update tests/flow_init.rs and tests/plan_open.rs for all three. README decision D1."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 14
 ref = "drop-the-execution-record-checks-from-flow-doctor"
 title = "Drop the execution-record checks from flow doctor"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "A"
 phase = ""
 phase_depth = 0
@@ -2758,8 +2819,8 @@ deps_note = ""
 action = "Remove the execution-record-exists and execution-record-sidecar checks, the [artifacts].execution_record check and any check joining the record from flow doctor, update its tests and their seeded contexts, and add the test record_less_flow_is_healthy: a flow with no execution-record.toml and no [artifacts].execution_record passes doctor."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
 [[items]]
 id = 15
@@ -3987,7 +4048,7 @@ files = [
     "tomlctl/tests/backlog_write.rs",
     "tomlctl/tests/backlog_reconcile.rs",
 ]
-needs = []
+needs = [89]
 coupling = []
 deps_note = ""
 action = "Drop backlog triage --to <plan path> and reconcile's render_needed duty, and the lumina examples in the backlog references (README decision D8)."
@@ -4724,3 +4785,23 @@ detail = ""
 acceptance = ""
 agent = ""
 commit = ""
+
+[[items]]
+id = 89
+ref = "seed-a-complete-flow-in-the-closed-flow-promote-test"
+title = "Seed a complete flow in the closed-flow promote test"
+effort = "S"
+status = "done"
+checkpoint = "A"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/tests/backlog_write.rs"]
+needs = [12]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"

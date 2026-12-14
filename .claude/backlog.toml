@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-10
+last_updated = 2026-12-14
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -18090,3 +18090,19 @@ Alternative: Keep not_run proofs non-blocking, but have plan run gate print them
 Adoption cost: Make a not_run proof whose covering gate finished as pass or flaky fail the round, or re-list its check as a command in the next run. Update plan-run.md's Proofs paragraph and the round_outcome test. About one function and a doc paragraph."""
 base_sha = "90b32a2310e1166ded6d3dda2c7da68506a9ddbf"
 evidence = ["tomlctl/src/plan/gate/record.rs:1463"]
+
+[[backlog]]
+id = "B-19a4001d"
+kind = "debt"
+summary = "`plan close` verb has no row in the tomlctl skill's plan reference (claude/skills/tomlctl/references/plan.md)"
+area = "claude/skills/tomlctl/references"
+tags = []
+status = "open"
+created = 2026-12-14T17:09:47Z
+last_seen = 2026-12-14T17:09:47Z
+seen_count = 1
+dedup_id = "19a4001dfbeceaca"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "harness-consolidation milestone A added `tomlctl plan close` with its capability (plan_close), README row and output_options case, but no task wrote its flag table into the tomlctl skill's references, and the cli::dispatch flag-table gate did not require one. Add the verb's flags and output there, or in a sibling file if plan.md is near the skill-reference line ceiling. Milestone D's reference rewrite (task 67) is the natural place to pick it up."
+base_sha = "5b92c46978149e74cbeff26fa0dfd0e3391ca87c"
