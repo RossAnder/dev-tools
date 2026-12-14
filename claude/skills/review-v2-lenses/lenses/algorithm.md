@@ -8,7 +8,6 @@ owns = ["algorithmic-complexity", "redundant-work"]
 activation = "floor"
 slice = "per-file"
 methods = ["measure", "sweep"]
-v1_category = "algorithm"
 research_domain = "algorithms and data structures"
 +++
 

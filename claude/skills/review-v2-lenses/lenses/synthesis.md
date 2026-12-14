@@ -9,7 +9,6 @@ activation = "opt-in"
 after_wave = 1
 slice = "whole-scope"
 methods = ["trace"]
-v1_category = { code = "quality", perf = "concurrency" }
 +++
 
 # synthesis

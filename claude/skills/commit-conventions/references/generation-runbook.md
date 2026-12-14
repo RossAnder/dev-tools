@@ -7,7 +7,7 @@ A repeatable procedure for generating a `.claude/commit-conventions.toml` for **
 Without this file, the `commit-conventions` skill's Step 2 walks its full 6-layer detection
 precedence on **every** commit — which pulls `references/detection.md` (~4.4k tokens) into
 context and runs a 50-commit `git log` classification. Both are re-paid per commit, and in a
-multi-commit flow (`/implement` commits once per batch checkpoint) that compounds. Pinning the
+multi-commit flow (the implement engine commits twice per milestone) that compounds. Pinning the
 dialect in a layer-1 config short-circuits all of it to a single `tomlctl get`, with **zero
 loss of message quality** — the file just records the convention the repo already follows.
 

@@ -7,7 +7,6 @@ produces = ["defect", "cleanup", "advisory"]
 owns = ["duplicated-logic", "duplicated-facts"]
 activation = "candidate"
 slice = "whole-scope"
-v1_category = "quality"
 +++
 
 # Duplication

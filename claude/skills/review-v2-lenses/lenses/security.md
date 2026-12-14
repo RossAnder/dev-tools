@@ -9,7 +9,6 @@ activation = "signal"
 apply_when = { signals = ["trust-boundary", "dependency-change", "build-script-change", "package-lifecycle-change"] }
 slice = "signal-evidence"
 methods = ["trace"]
-v1_category = "security"
 research_domain = "security"
 +++
 

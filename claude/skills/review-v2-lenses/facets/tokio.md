@@ -22,7 +22,7 @@ Read how the runtime is built before judging anything below: `#[tokio::main]` de
 
 ### For concurrency
 
-These carry the runtime specifics of the v1 async and concurrency agent: blocking work dispatched off the async pool, pool sizing, bounded spawning and backpressure.
+These carry the runtime specifics of async and concurrency review: blocking work dispatched off the async pool, pool sizing, bounded spawning and backpressure.
 
 - Synchronous calls inside an `async fn`: `std::fs`, `std::process::Command::output`, `std::thread::sleep`, a `std::sync::Mutex` contended by other threads, a blocking HTTP or database client, and a CPU-bound loop whose trip count follows the input. Each holds a worker thread; on a per-request path, name how many workers there are and how long the call holds one. The fix is `spawn_blocking` for bounded blocking work, a dedicated thread or pool for long-running work, and the async equivalent where one exists.
 - `spawn_blocking` called per item in a fan-out with no bound queues on a pool of up to 512 threads, each with its own stack; a `Semaphore` or a bounded `JoinSet` drain caps it. A runtime built with a small `max_blocking_threads` turns the same pattern into a stall.

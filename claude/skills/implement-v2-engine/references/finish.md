@@ -45,7 +45,7 @@ git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>
 
 Remove an `untracked_by_folder` path you leave out from both files with the Edit tool before the `git add`. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the stage list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
 
-**The message** comes from the `commit-conventions` skill, applied to the staged tree. Draft it there; never write one directly. Its body is drafted from what the milestone's attempts record, never from the staged diff and memory alone. Read it once before drafting:
+**The message** comes from the `commit-conventions` skill, applied to the staged tree. Draft it there; never write one directly. Every time this engine invokes that skill for a commit, this one and each other the engine makes, state the line `ENGINE-AUTOCOMMIT: implement` in the context you hand it, never in the message: the skill reads it there as an engine commit and offers no split. Its body is drafted from what the milestone's attempts record, never from the staged diff and memory alone. Read it once before drafting:
 
 ```bash
 tomlctl plan emit commit-notes --slug <slug> --milestone <id>
@@ -70,7 +70,23 @@ tomlctl backlog reconcile --flow <slug> --apply
 
 When the milestone holds an apply row, reconcile its findings here too, by [apply-rows.md](apply-rows.md), section "Reconcile".
 
-**The flow-store commit.** The stores, the run's notes, the gate logs, the backlog and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too. When the Next rule below ends the invocation at this milestone, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then read the flow list once, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
+**Offer to close the flow.** When this milestone was the flow's last, the schedule reporting every milestone `done` or `empty` now that the stamp has landed (the same test that removes the base tree, below), ask the user whether to close the flow. Never close it unasked: a review round may or may not follow the run. A deferred, parked or unfinished milestone keeps the flow open, and asks nothing. Read the warnings a close would print first, after the reconciles above:
+
+```bash
+tomlctl plan emit schedule --slug <slug> --rows milestones --select id,state
+tomlctl review list --slug <slug> --count-by status
+tomlctl backlog reconcile --flow <slug> --select counts
+```
+
+The warnings are the flow's review findings `unverified`, `open` or `scheduled` (a flow with no review store has none) and its backlog claims `unlinked`, `stalled` or `in-progress`. Ask by the `v2-dialogue` rule, the counts that are not zero stated before the question: "Close the flow", which marks it `complete` and drops it from the registry, so `flow resolve` binds it only by an explicit slug, and "Leave it open", the leave-it option, first and recommended when a warning exists; "Close the flow" is first and recommended when none does. A dismissed or empty answer leaves the flow open and is reported as pending. On "Close the flow":
+
+```bash
+tomlctl plan close --slug <slug>
+```
+
+It writes `context.toml` and the registry `.claude/active-flow.toml`, each with its sidecar, all of which the flow list below holds, so the close lands in the flow-store commit. Keep its `warnings`, each `{kind, status, ids}` for findings or `{kind, bucket, ids}` for backlog claims, and `deregistered` for the report ([report.md](report.md), Next and For the record). A refusal, such as a milestone the schedule no longer reports finished, closes nothing: quote it in the report and leave the flow open. The invocation ends at this milestone either way, by the Next rule below.
+
+**The flow-store commit.** The stores, the run's notes, the gate logs, the backlog, the close's writes and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it. When the Next rule below ends the invocation at this milestone, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then read the flow list once, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
 
 ```bash
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow
@@ -102,7 +118,7 @@ With no `--at` it removes the default tree, unlinking every link inside it befor
 
 ### Next
 
-Go to run-milestone step 2 when this milestone was committed and `--milestone` was not given; step 2's schedule decides whether anything runs, so a parked row no longer stops the engine by itself. Otherwise end the invocation with the report below: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
+Go to run-milestone step 2 when this milestone was committed, `--milestone` was not given and it was not the flow's last, the last being the one after which the schedule reports every milestone `done` or `empty`, where the close offer above ran and the invocation ends with the report; step 2's schedule decides whether anything runs, so a parked row no longer stops the engine by itself. Otherwise end the invocation with the report below: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
 
 ## 11. The `needs_human` report
 

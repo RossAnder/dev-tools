@@ -7,7 +7,6 @@ produces = ["defect", "cleanup", "advisory"]
 owns = ["error-messages", "log-quality", "help-text"]
 activation = "candidate"
 slice = "per-subsystem"
-v1_category = "testability"
 +++
 
 # diagnostics-dx

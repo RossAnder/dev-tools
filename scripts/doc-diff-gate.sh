@@ -166,13 +166,13 @@ IS_COMMENT_FN='
 #   - generated trees: nothing here is hand-written, so no rule applies
 #   - docs/plans + .claude/flows: harness flow output, governed by its own
 #     retention rules rather than by comment discipline
-EXCLUDE_RE='(^|/)(node_modules|target|dist|build|[.]lumina)/|[.]d[.]ts$|(^|/)docs/plans/|(^|/)[.]claude/flows/'
+EXCLUDE_RE='(^|/)(node_modules|target|dist|build)/|[.]d[.]ts$|(^|/)docs/plans/|(^|/)[.]claude/flows/'
 
-# Ledger-id prefixes that are NOT findings in this repo. `R<n>` is a durable
-# lumina requirement id and is cited deliberately; `E<n>` is an execution-record
-# entry. The gated prefixes below are flow-local and unresolvable once reaped.
+# Review-store id prefixes: `F<n>` is a finding and `U<n>` a unit. Both are local
+# to one store and resolve to nothing once it is reaped. Task ids are bare
+# numbers or refs, which no letter prefix fits, so they are not matched.
 # Per-repo: narrow or widen this, do not delete the check.
-LEDGER_DENY='[OWTP]'
+LEDGER_DENY='[FU]'
 
 findings=0
 blockers=0
@@ -229,15 +229,15 @@ LEDGER_RE="^[[:space:]]*(//|[*]|#)[[:space:]]*$LEDGER_DENY[0-9]{1,3}([.][0-9]+)?
 # denied id and message wording, in either order.
 #
 # Two blind spots, both deliberate, neither an oversight:
-#   - it catches four of the five leak classes. `R<n>` stays invisible because it
-#     is outside LEDGER_DENY above; widening to it costs 12 false positives.
+#   - it sees only the prefixes in LEDGER_DENY above; an id of any other form
+#     stays invisible to it.
 #   - it reads added lines only like every other rule here, so it prevents the
 #     next leak and finds none already in the tree. A clean run still means "the idiom did not
 #     appear", and a hand sweep of the existing corpus is still a separate job.
 MSG_WORD_RE='(regression|must|expected|got)'
 LEDGER_MSG_RE="\"[^\"]*($LEDGER_DENY[0-9]{1,3}[^\"]*$MSG_WORD_RE|$MSG_WORD_RE[^\"]*$LEDGER_DENY[0-9]{1,3})[^\"]*\""
 # Pre-stripped before that match: an ISO datetime's `T00:00:00Z` reads as a `T<n>`
-# id, and it is the rule's only measured false positive.
+# id whenever LEDGER_DENY holds `T`.
 ISO_RE="$DATE_RE|T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
 CAPS_RE='[A-Z]{2,}[[:space:]]+[A-Z]{2,}[[:space:]]+[A-Z]{2,}'
 BANNER_RE='(=|-){12,}'
@@ -305,9 +305,9 @@ if [ "$SELFTEST" -eq 1 ]; then
   }
   st "G2 argument-closing"   '// Two independent reasons, and either alone would settle it:' "$ARG_RE"
   st "G2 not-the-answer"     '// The top-level test.api is not the answer either.'            "$ARG_RE"
-  st "G3 history"            '// O22: previously this ran synchronously at module import'     "$HIST_RE"
-  st "G4 ledger id"          '// O22: coalesce the in-flight run'                             "$LEDGER_RE" cs
-  st "G4b message ledger id" 'assert!(x, "T7 regression: must hold");'                        "$LEDGER_MSG_RE" cs
+  st "G3 history"            '// F22: previously this ran synchronously at module import'     "$HIST_RE"
+  st "G4 ledger id"          '// F22: coalesce the in-flight run'                             "$LEDGER_RE" cs
+  st "G4b message ledger id" 'assert!(x, "U7 regression: must hold");'                        "$LEDGER_MSG_RE" cs
   st "G5 plan phase"         '// (Phase 0.2 & 6.1 fix)'                                       "$PHASE_RE"
   st "G5 user decision"      '/// ADR-0015 d10, User Decision 3'                              "$PHASE_RE"
   st "G6 chat transcript"    "Your breakdown is already pointing in the right direction"       "$CHAT_RE"
@@ -330,7 +330,8 @@ if [ "$SELFTEST" -eq 1 ]; then
     st_neg G2 "$neg" "$ARG_RE"
   done
   # G4b's pre-strip is a suppression, so it fails silently: without this control a
-  # deleted ISO_RE leaves the self-test green and the false positive back. It is
+  # deleted ISO_RE leaves the self-test green and, under a LEDGER_DENY holding `T`,
+  # the false positive back. It is
   # a negative control like the two above, but cannot route through st_neg —
   # that helper has no pre-strip stage — so it counts itself in.
   st_neg_count=$((st_neg_count + 1))
@@ -346,7 +347,7 @@ if [ "$SELFTEST" -eq 1 ]; then
   # failure is silent in exactly one direction: reading $3 again would leave
   # every pattern above still firing on its specimen while the gate went blind
   # to every tab-indented line in the tree.
-  if ! printf 'f.rs\t12\t\t// O22: coalesce the in-flight run\n' |
+  if ! printf 'f.rs\t12\t\t// F22: coalesce the in-flight run\n' |
      "$AWK" -F'\t' -v pat="$LEDGER_RE" \
        '{ c = $0; sub(/^[^\t]*\t[^\t]*\t/, "", c); if (c ~ pat) { found = 1 } }
         END { exit(found ? 0 : 1) }'; then

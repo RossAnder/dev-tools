@@ -9,7 +9,6 @@ activation = "signal"
 apply_when = { signals = ["doc-growth"] }
 slice = "whole-scope"
 methods = ["sweep"]
-v1_category = "quality"
 +++
 
 # doc-consolidation

@@ -5,14 +5,9 @@
     "name": "Ross"
   },
   "metadata": {
-    "description": "Local marketplace for dev-tools repo-bundled plugins (lumina story/sprint blocks)."
+    "description": "Local marketplace for dev-tools repo-bundled plugins."
   },
   "plugins": [
-    {
-      "name": "lumina",
-      "source": "./lumina-story-blocks",
-      "description": "Twenty-nine /lumina:<block> skills for filling story-planning fields and orchestrating the sprint lifecycle one block at a time."
-    },
     {
       "name": "question-guard",
       "source": "./question-guard",

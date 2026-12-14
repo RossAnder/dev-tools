@@ -9,7 +9,6 @@ activation = "signal"
 slice = "per-subsystem"
 apply_when = { signals = ["query-layer"] }
 methods = ["measure"]
-v1_category = "query"
 research_domain = "databases and indexing"
 +++
 

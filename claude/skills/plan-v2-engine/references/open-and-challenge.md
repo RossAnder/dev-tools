@@ -64,7 +64,7 @@ On **Untrack them, one commit**, check the index first: `git diff --cached --nam
 tomlctl flow tracking --set local --untrack
 ```
 
-It prints the `untracked` paths, now staged as removals. Invoke the `commit-conventions` skill for the message and commit. On **Leave them tracked**, or no pick, untrack nothing and commit nothing. Never untrack or commit without the pick.
+It prints the `untracked` paths, now staged as removals. State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and invoke it for the message and commit. On **Leave them tracked**, or no pick, untrack nothing and commit nothing. Never untrack or commit without the pick.
 
 **Ignored paths.** In a `tracked` or unset clone, `plan approve` refuses while `plan.toml`, `tasks.toml`, `brief.md` or any `design/` file is ignored, and the approval's second commit carries `.claude/active-flow.toml`; without this check the refusal arrives only after authoring:
 

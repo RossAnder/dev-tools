@@ -9,7 +9,6 @@ activation = "candidate"
 slice = "per-subsystem"
 apply_when = { signals = ["public-api-change", "new-seam"] }
 methods = ["trace"]
-v1_category = "architecture"
 +++
 
 # type-design

@@ -8,7 +8,6 @@ owns = ["criteria-fidelity", "decision-fidelity"]
 activation = "opt-in"
 slice = "whole-scope"
 methods = ["trace"]
-v1_category = "completeness"
 +++
 
 # intent-fidelity
@@ -25,7 +24,7 @@ Does the work this flow built do what the user asked for: what its brief says th
 
 ## Probes — code
 
-This lens runs only on a review bound to a v2 flow: the flow is the one your assignment's `--slug` names, and its records are `docs/flows/<slug>/brief.md` and `.claude/flows/<slug>/plan.toml`. When either is missing, say so in the coverage note and write no rows.
+This lens runs only on a review bound to a flow with `plan.toml`: the flow is the one your assignment's `--slug` names, and its records are `docs/flows/<slug>/brief.md` and `.claude/flows/<slug>/plan.toml`. When either is missing, say so in the coverage note and write no rows.
 
 - **Read the yardstick first.** Read `docs/flows/<slug>/brief.md` in full and list, one line each, its Intent, every Non-goal and every Success criterion. Then read the decisions the user owns:
 
@@ -51,7 +50,7 @@ Every finding cites both sides: the brief line or decision id it holds the code 
 
 - A confirmation. A criterion the code meets and a decision it honours go in the coverage note, never in a row: "decisions: 9 read, 9 honoured; criteria: 6 in scope, 6 met".
 - Decisions whose provenance is agent-assumed: arguing for or against those is the contrarian lens's decision-challenges.
-- Whether the plan's criteria cover its goals, judged at plan time: that is the plan-structure lens's goal-coverage. This lens holds the built code against the criteria as written.
+- Whether the plan's criteria cover its goals, judged at plan time: that is plan-grounding's goal-coverage. This lens holds the built code against the criteria as written.
 - How the UI looks or behaves in a state, which is the ui-visual and interaction lenses' to judge from the captures; this lens asks only whether it is the layout or interaction the user chose.
 - Correctness, security or test gaps in code that does what the user asked; those belong to their own lenses.
 - Work the brief schedules for a later milestone that this scope does not reach, and a criterion the flow records as deferred.

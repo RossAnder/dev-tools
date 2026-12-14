@@ -1,8 +1,6 @@
-# Plan findings on a v2 flow
+# Plan findings
 
-A v2 plan has no single markdown file. Its tasks and specs live in `.claude/flows/<slug>/tasks.toml`, its decisions, contracts and handovers in `.claude/flows/<slug>/plan.toml`, and its prose in `docs/flows/<slug>/brief.md` and `docs/flows/<slug>/design/*.md`. A plan-family run is on a v2 flow when the flow has `plan.toml`; your cell assignment names the flow when it is. On a v2 flow a finding names the record it is about in `target`, and a fix is the record's current value in `expect` and its replacement in `new`. `plan_section`, `anchor_old` and `anchor_new` are refused.
-
-**Precedence.** Any lens, method or check that tells you to supply `plan_section`, `anchor_old` or `anchor_new` — the plan lenses, `feasibility`, `ripple`, `test-gaps`, step 5 of `methods/dry-run.md` — is read on a v2 flow as `target`, `expect` and `new`.
+A plan is a flow's records. Its tasks, specs and milestones live in `.claude/flows/<slug>/tasks.toml`, its decisions, contracts and handovers in `.claude/flows/<slug>/plan.toml`, and its prose in `docs/flows/<slug>/brief.md` and `docs/flows/<slug>/design/*.md`. Your cell assignment names the flow. A finding names the record it is about in `target`, and a fix is the record's current value in `expect` and its replacement in `new`.
 
 ## What to read
 
@@ -18,24 +16,22 @@ Read `docs/flows/<slug>/brief.md` and every `docs/flows/<slug>/design/*.md` in f
 
 Never read `docs/flows/<slug>/notes/`. They are the planner's investigation, and a finding has to stand on the plan as written.
 
-## Where each plan section lives
+## Where each part of the plan lives
 
-A lens written for a markdown plan names sections. On a v2 flow each is a record:
-
-| The lens says | The record | `target` |
+| The part | The record | `target` |
 |---|---|---|
-| a task's Action, Detail, Acceptance prose | the task row | `task:<ref>.action`, `.detail`, `.acceptance` |
-| **Files** | the task's `files` | `task:<ref>.files` |
-| **Depends on** | the task's `needs` | `task:<ref>.needs` |
-| the effort mark, the checkpoint | the task row | `task:<ref>.effort`, `task:<ref>.checkpoint` |
-| **Acceptance** commands | the spec's accept entries | `task:<ref>.spec.accept[<n>]` |
-| `## Success Criteria` | the brief | `brief#Success criteria` |
-| `## User Decisions` | decisions | `decision:D<n>.<key>` |
-| `## Approach` | design files, decisions, contracts | `design/<file>.md#<anchor>`, `decision:D<n>.<key>`, `contract:C<n>.<key>` |
-| `## Verification Commands` | milestone gates | `milestone:<id>.gates` |
-| `## After Merge` | handovers | `handover:H<n>.<field>` |
+| a task's action, detail and acceptance prose | the task row | `task:<ref>.action`, `.detail`, `.acceptance` |
+| the files a task edits | the task's `files` | `task:<ref>.files` |
+| what a task depends on | the task's `needs` | `task:<ref>.needs` |
+| a task's effort and checkpoint | the task row | `task:<ref>.effort`, `task:<ref>.checkpoint` |
+| a task's accept checks | the spec's accept entries | `task:<ref>.spec.accept[<n>]` |
+| the intent and success criteria | the brief | `brief#Intent`, `brief#Success criteria` |
+| the user's decisions | decisions | `decision:D<n>.<key>` |
+| the approach | design files, decisions, contracts | `design/<file>.md#<anchor>`, `decision:D<n>.<key>`, `contract:C<n>.<key>` |
+| what a milestone's gate runs | milestone gates | `milestone:<id>.gates` |
+| steps after landing only a person can take | handovers | `handover:H<n>.<field>` |
 
-A lens check on a section with no record — the Summary, the Status line, the Dependency Graph layout — does not apply on a v2 flow. Count it as not applying in your coverage note; it is not a finding.
+A check on something the plan holds no record for is not a finding. Count it as not applying in your coverage note.
 
 ## `target`
 
@@ -56,7 +52,7 @@ A lens check on a section with no record — the Summary, the Status line, the D
 - A decision's keys are `decision`, `why`, `provenance`, `door`, `class` (one of `structure`, `look`, `ux`, `cost`, `vocabulary`, `architecture` or `compromise`, written only when set), `binds`, `rejected`, `evidence`, `if_false`, `revisit_if`, `check`, `surfaced` and `vetoed`.
 - A design `<anchor>` is the heading's slug, the same form a spec's `design` entries cite.
 - `title` is not a target, since a retitle can move the ref every other finding names. Raise a title fault as `advisory`.
-- `file` must be the target's file, and `symbol`, when given, its symbol; `review add` refuses either when it differs. Always set `symbol`, since it is what matches a prior finding. `line` is optional on a v2 flow; leave it out.
+- `file` must be the target's file, and `symbol`, when given, its symbol; `review add` refuses either when it differs. Always set `symbol`, since it is what matches a prior finding. `line` is optional; leave it out.
 
 ## `expect` and `new`
 
@@ -106,9 +102,9 @@ A tier is frozen once stamped, so a row stamped `user` before `question` existed
 
 A verifier who means its verdict to carry a fix cites a `path:line` range that exists in such a file.
 
-## PRIOR on a v2 flow
+## PRIOR
 
-Rows carry no line here, so a prior row matches on `file` and `symbol` alone: the same task ref, record id, brief section or design anchor in the same file. Build PRIOR per record file the slice touches:
+Plan rows carry no line, so a prior row matches on `file` and `symbol` alone: the same task ref, record id, brief section or design anchor in the same file. Build PRIOR per record file the slice touches:
 
 ```bash
 tomlctl review list --in .claude/flows/<slug>/tasks.toml --for finder --slug <slug>

@@ -9,7 +9,7 @@ argument-hint: '[--depth quick|standard|deep] [--flow <slug>] [--probe "<questio
 
 Reviews code by composing coverage for the change at hand rather than broadcasting a fixed lens set: `tomlctl` detects the stack, the diff's shape and the project's health, proposes a map of cells (a slice of the scope × up to three concerns), and the orchestrator edits that map, adds probes and waives what it leaves out. Agents write their own findings to the v2 store, each finding is verified by its route, and the user triages. Defects and cleanup the user picks are handed to `/apply-v2`, which fixes them through a v2 flow; advisory stays in the v2 store unless the user picks it for the backlog.
 
-`/review` is unchanged and stays available beside this command. This carrier skips the user-inputs sweep and writes no v1 ledger.
+This carrier skips the user-inputs sweep.
 
 > **Effort**: Best at `xhigh` or `max` — composition, audit and triage are judgement steps. At a lower level, say so once and continue; never stop or ask for it.
 
@@ -19,7 +19,6 @@ Reviews code by composing coverage for the change at hand rather than broadcasti
 |---|---|
 | Family | `code` |
 | `review run start --command` | `review-v2` |
-| Envelope `--command` | `review` (the envelope builder knows only the v1 names) |
 | Baseline check | `lint-baseline` → `LINT BASELINE` |
 | Floor lenses | `correctness`, `ripple` |
 | Apply hand-off | `/apply-v2 <slug> <finding ids>` with a flow bound; `/apply-v2 --scope <scope> <finding ids>` without one |
@@ -30,8 +29,7 @@ Reviews code by composing coverage for the change at hand rather than broadcasti
 
 1. Invoke the `tomlctl` skill before the first `tomlctl` call.
 2. Invoke the `v2-dialogue` skill before the first question or report to the user. It is the rule for every question and report of the run, triage and the close included; where the engine's text differs on how to ask or report, the skill wins.
-3. Invoke the `flow-contract-flow-context` skill at stage 0 and build the envelope with `--command review`, as the engine's stage 0 describes.
-4. Invoke the `review-v2-engine` skill and run its stages 0 to 8 with the bindings above. The engine is the contract for every stage; apply the deltas below at the stage each names, and nothing else.
+3. Invoke the `review-v2-engine` skill and run its stages 0 to 8 with the bindings above. The engine is the contract for every stage; apply the deltas below at the stage each names, and nothing else.
 
 ## Deltas
 

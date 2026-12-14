@@ -290,13 +290,7 @@ fn carrier_invokes_required_skills() {
                 "backlog-capture",
             ],
         ),
-        (
-            "test-bootstrap.md",
-            &[
-                "flow-contract-showcase-bundle",
-                "flow-contract-vet-research",
-            ],
-        ),
+        ("test-bootstrap.md", &["flow-contract-showcase-bundle"]),
         (
             "backlog.md",
             &["tomlctl", "backlog-capture", "flow-contract-user-inputs"],
@@ -306,7 +300,6 @@ fn carrier_invokes_required_skills() {
             &[
                 "tomlctl",
                 "v2-dialogue",
-                "flow-contract-flow-context",
                 "review-v2-engine",
                 "backlog-capture",
             ],
@@ -316,7 +309,6 @@ fn carrier_invokes_required_skills() {
             &[
                 "tomlctl",
                 "v2-dialogue",
-                "flow-contract-flow-context",
                 "review-v2-engine",
                 "backlog-capture",
             ],
@@ -326,10 +318,6 @@ fn carrier_invokes_required_skills() {
             &[
                 "tomlctl",
                 "v2-dialogue",
-                "flow-contract-flow-context",
-                "flow-contract-plansdirectory-prompt",
-                "flow-contract-task-store",
-                "flow-contract-plan-output-format",
                 "review-v2-engine",
                 "backlog-capture",
             ],

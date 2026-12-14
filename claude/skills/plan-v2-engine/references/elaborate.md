@@ -319,7 +319,7 @@ Surface each through `AskUserQuestion`, recorded by `plan decide`, before the fl
 tomlctl plan run finish --slug <slug> --step elaborate:<id> --outcome ok
 ```
 
-Commit once, with the message from the `commit-conventions` skill, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when section 2 corrected it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`.
+Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when section 2 corrected it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`.
 
 ```bash
 git add -- <each-path>
@@ -328,7 +328,7 @@ git commit -m "<message>" -- <each-path>
 
 `tasks.toml` is one file, so the commit also carries whatever the other session's running rows read at that moment; its own flow-store commit records them later. A store write from the other session landing between the two `git add` reads leaves a store and sidecar that differ, and the pre-commit hook refuses the commit: stage both again and commit. Never `--no-verify`.
 
-**The amend.** When section 2 amended a stale decision or corrected the brief, stamp the change of intent the user agreed to now, after this commit, by [approve.md](approve.md)'s "Amend" with the `--review` value and `--reason` it names, then commit what the stamp wrote by its section 7:
+**The amend.** When section 2 amended a stale decision or corrected the brief, stamp the change of intent the user agreed to now, after this commit, by [approve.md](approve.md)'s "Amend" with the `--review` value and `--reason` it names, then commit what the stamp wrote by its section 6:
 
 ```bash
 tomlctl plan approve --slug <slug> --amend --review <outcome>

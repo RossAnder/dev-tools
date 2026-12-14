@@ -8,7 +8,6 @@ owns = ["missing-tests", "weak-assertions"]
 activation = "candidate"
 slice = "changed-with-tests"
 apply_when = { signals = ["finding-hotspot"] }
-v1_category = "testability"
 +++
 
 # test-gaps
@@ -59,7 +58,7 @@ Which regression risk does this change carry that no test would catch, and which
 
 - `add` — the missing test. `file` and `line` anchor the code under test; `target_file` names the test file, new or existing; `edit` names the input, the action and the exact assertion that would fail on a regression. `old` is the adjacent anchor text in an existing test file, omitted for a new one.
 - `change` — strengthen a weak assertion. `old` is the exact assertion text; `edit` gives the assertion that binds the changed behaviour.
-- Plan family: `change` on the task text, with `plan_section`, `anchor_old` and `anchor_new`, adding the test file to the task's Files line and the failing-then-passing check to its Acceptance.
+- Plan family: `change` on the task record, with `target`, `expect` and `new`, adding the test file to the task's Files line and the failing-then-passing check to its Acceptance.
 
 ## Advisory angles
 

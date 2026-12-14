@@ -121,23 +121,7 @@ Advisory is not verified true or false; the orchestrator and the user judge it. 
 
 ### Plan family
 
-A plan-family run is in flow mode when its flow has `.claude/flows/<slug>/plan.toml`, and your cell assignment then names the flow. It is in markdown mode otherwise.
-
-#### Markdown mode
-
-A plan-family row anchors to the plan: `file` is the plan path, `line` the heading line of `plan_section`, `symbol` the task ref (or the heading's slug outside `## Tasks`).
-
-| Field | Rule |
-|---|---|
-| `plan_section` | ≤200; the heading text. Required for defect and cleanup |
-| `anchor_old` | ≤400; text that occurs **exactly once** under `plan_section`, or `review add` refuses the row |
-| `anchor_new` | ≤800; the replacement text |
-
-These three fields exist only in the plan family; a code or perf row carrying one is refused.
-
-#### Flow mode
-
-A v2 plan lives in records, not one markdown file, so a row names its record in `target` and carries the fix as `expect` and `new`, with an optional `proof`. `plan_section`, `anchor_old` and `anchor_new` are refused, and `line` is optional. Before writing the first row, read `references/plan-records.md` from the absolute path your `review show` projection carries: what to read, where each markdown section lives, the target grammar, `expect`/`new`, `proof` and PRIOR. Where a lens or method asks for the markdown-mode fields, it means those.
+A plan-family run reviews a flow's plan, held in `.claude/flows/<slug>/plan.toml` and its sibling records, and your cell assignment names the flow. A plan lives in records, so a row names its record in `target` and carries the fix as `expect` and `new`, with an optional `proof`; `line` is optional. Before writing the first row, read `references/plan-records.md` from the absolute path your `review show` projection carries: what to read, which record holds each part of the plan, the target grammar, `expect`/`new`, `proof` and PRIOR.
 
 ## Identity: `same_as` and PRIOR
 
@@ -149,7 +133,7 @@ A prior row that is dismissed, deferred, parked or refuted is not raised again u
 
 ## Never a finding
 
-- **A confirmation** — "checked X, it is fine", "not a bug, recording that I looked". This was v1's top drop class. A clean check is counted in your coverage note. The kinds' required fields (`failure_scenario`, `edit`, `rationale`) leave a confirmation nothing to fill.
+- **A confirmation** — "checked X, it is fine", "not a bug, recording that I looked". A clean check is counted in your coverage note. The kinds' required fields (`failure_scenario`, `edit`, `rationale`) leave a confirmation nothing to fill.
 - Anything the `LINT BASELINE` reports.
 - A restatement of what the code does, or a style preference with no defect behind it.
 - An item already in the store as dismissed, deferred, parked or refuted — cite it through `same_as` only when you have new evidence.

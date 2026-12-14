@@ -41,8 +41,8 @@ serde_json = { version = "^1", features = ["preserve_order"] }
 # instead of a bare "one or more required arguments were not provided". It pulls
 # in no extra crates (`clap_builder/error-context = []`). `suggestions` adds the
 # "tip: a similar subcommand exists" hints that steer a mistyped verb or flag to
-# the real one. Its one dependency, `strsim`, is already in glimpse's and
-# lumina's dependency graphs, so the cost is small.
+# the real one. Its one dependency, `strsim`, is already in glimpse's
+# dependency graph, so the cost is small.
 clap = { version = "^4", default-features = false, features = [
     "std",
     "derive",

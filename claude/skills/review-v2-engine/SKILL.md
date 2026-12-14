@@ -27,7 +27,9 @@ Four rules keep your context for those decisions:
 Every `tomlctl review` verb except `catalogue` and `schema` takes exactly one store flag:
 
 - a flow is bound → `--slug <slug>`, store `.claude/flows/<slug>/review-v2.toml`;
-- no flow → `--scope <scope>`, store `.claude/review-v2/<scope>.toml`, with `<scope>` derived as v1 derives it (path argument, feature name, branch, or `recent`).
+- no flow → `--scope <scope>`, store `.claude/review-v2/<scope>.toml`.
+
+**The flow-less `<scope>`.** Take the first of these that is present: the last path component of the first path argument, a feature-name argument, the current branch (`git branch --show-current`), or `recent`. Slug it to the store's rule `^[a-z0-9][a-z0-9-]{0,63}$`: lowercase it, turn every character outside `a-z0-9` into `-`, collapse each run of `-` into one, trim `-` from both ends, and cut it to 64 characters, trimming any `-` the cut leaves at the end. A value that comes out empty becomes `recent`.
 
 The examples in this skill and its references use `--slug <slug>`; pass `--scope <scope>` in its place for a flow-less store. The store is auto-created by the first write.
 
@@ -46,7 +48,7 @@ Agent correlation reads that line to attribute the agent to the run's store. A f
 The same on all three carriers:
 
 - `--depth quick|standard|deep` — the depth envelope below; default `standard`.
-- `--flow <slug>` — bind this flow; passed to the envelope build as `--flow-override <slug>`.
+- `--flow <slug>` — bind this flow; passed to stage 0's `flow resolve` as `--flow <slug>`.
 - `--probe "<question>"` — repeatable; each becomes a `probe:<slug>` cell at stage 3.
 - `--lens +id` / `--lens -id` — repeatable; forces a lens into or out of the proposal, passed straight through to `review plan --propose`.
 
@@ -76,21 +78,21 @@ Anything else in the arguments is scope: paths, globs, or a feature name.
    ```
 
    It prints `{"ok":true}` when every name is present. When it exits 1 it names each missing feature: halt, telling the user to run `cargo xtask install tomlctl` in the dev-tools checkout and restart. A binary older than `--require` refuses the flag itself, which halts the same way.
-3. Invoke the `flow-contract-flow-context` skill and build the envelope as it says, with the **v1 command name**: `--command review` for `/review-v2`, `--command optimise` for `/optimise-v2`, `--command review-plan` for `/review-plan-v2`. The envelope builder knows only the v1 names. Gate on `envelope.ok`, emit the bootstrap-summary line, and bind the store flag from `envelope.resolved.slug`, or derive `<scope>` when no flow resolved. A v2 run skips the user-inputs sweep.
-4. Read back the v1 outcomes of findings an earlier run exported to a v1 ledger, for stores that still hold `exported` findings, so a re-found fixed issue resolves as a regression rather than a repeat. It is a legacy read-back for v1 rows whose `v2_ref` names this store, since triage hands findings to `/apply-v2` rather than to a v1 ledger:
+3. Resolve the flow with one call:
 
    ```bash
-   tomlctl review sync-v1 --slug <slug>
+   tomlctl flow resolve [--flow <slug>] [--path <p>]... --branch "$(git branch --show-current)"
    ```
 
-5. List what earlier runs left without a landing place — parked advisory, and open findings still blocked, grouped by what they are blocked on — and report both in the run's opening lines, so the user sees them before new findings arrive:
+   With no argument, pass only `--branch`. A `--flow <slug>` argument passes `--flow <slug>`, and each path in the scope passes one `--path <p>`. When the output's `resolved` is `true`, bind its top-level `slug` and use `--slug <slug>`; when it is `false`, no flow is bound, and you derive `<scope>` by the flow-less rule above and use `--scope <scope>`. A non-zero exit, which an explicit `--flow` naming no flow gives, stops the run with the error the call printed; it never falls back to a flow-less scope. Implicit resolution skips a complete flow, but an explicit `--flow` on a closed flow still binds it. A v2 run skips the user-inputs sweep.
+4. List what earlier runs left without a landing place — parked advisory, and open findings still blocked, grouped by what they are blocked on — and report both in the run's opening lines, so the user sees them before new findings arrive:
 
    ```bash
    tomlctl review list --slug <slug> --status parked
    tomlctl review list --slug <slug> --status open --blocked-on any
    ```
 
-6. **Plan family only.** Invoke the `flow-contract-task-store` skill and run its auto-import at Step 0 with the ref-set diff gate (its sections 9 and 10), exactly as an orchestrator does there. The import is yours; agents only ever run `tasks import-plan --dry-run`. Skip it on a v2 flow, one with `.claude/flows/<slug>/plan.toml`: its store is already canonical and `tasks import-plan` refuses it. That run is in flow mode, and `references/plan-flow.md` takes over from here.
+5. **Plan family only.** `references/plan-flow.md` takes over from here.
 
 ### Stage 1 — Run start
 
@@ -100,7 +102,7 @@ Resolve the run's inputs:
   - *A flow-bound run whose task rows carry `commit` stamps* (`tomlctl tasks list --slug <slug> --select id,commit --lines`): pass `--flow-bounds` to `review run start` in place of `--base`, `--head` and the `scope` field; the verb computes them. `base` is the first parent of the oldest stamp and `head` the newest stamp, ordered by ancestry rather than committer date, and it refuses stamps that are not on one ancestry line, so ask the user then. The scope is the union of the files the stamped commits touch, not the files changed across `base..head`. A later commit that touches those files and more than the flow's own stores and records (`.claude/flows/<slug>/`, `docs/flows/<slug>/`, `.claude/backlog.toml`) carries `head` to `HEAD` and adds its files to the scope. The verb prints the computed `scope` and each such commit under `follow_ups`; name each one by short sha and subject in the run's opening scope line.
   - *A flow-less run, or a flow with no stamps*: choose `--base`, `--head` and the scope from the user's argument — a range, a commit list, paths — and state the choice in the run's opening line. With no argument on a feature branch, `base` is the merge-base with the default branch, `head` is omitted (the run measures to `HEAD`), and the scope is the files that diff changes; on the default branch with no argument, ask the user where the change starts.
   - *A path review of unchanged code*: `base` is `HEAD` and `head` is omitted; `changed_lines` then falls back to the scope's tracked line count.
-  - *Plan family*: `base` is `HEAD`; the scope is the plan path in markdown mode and, in flow mode, `docs/flows/<slug>/brief.md` plus `docs/flows/<slug>/design/*.md`.
+  - *Plan family*: `base` is `HEAD`; the scope is `docs/flows/<slug>/brief.md` plus `docs/flows/<slug>/design/*.md`.
 
   Write the scope list with the Write tool to a JSON file in a scratch directory outside the repository and pass it as `--set-json 'scope=@<path>'`. Agents read the working tree whatever the bounds are, so when `head` is behind `HEAD`, name in the run's opening line every scope file a later commit changed (`git diff --name-only <head> HEAD -- <scope entries>`).
 
@@ -167,7 +169,7 @@ The Workflow runs one agent per cell, then routes each returned finding by the `
 
 **Fallback.** Run the wave as Agent waves per `references/agent-waves.md` when the Workflow tool is disabled or absent, the name is unknown, the launch reports `error`, or the run ends with no result or with an index showing no cell launched. A Workflow that completed with some cells `no-return` or `error` is not a fallback case: go to stage 5 and let the mop-up cover them. Once the fallback fires, the rest of the run stays on it; `review run update` does not take `substrate`, so record the switch in the close summary as `agent-waves.md` describes.
 
-**The agent total.** The run's `agents` is the sum of every wave index's `agents`, whichever substrate ran the wave, plus every agent you dispatch for the run outside a wave index: `flow-bootstrap`, the surveyor, the baseline `verification` dispatch, each mop-up dispatch, each rule-out re-verification, and any verifier stage 7 dispatches after a convert. An Agent-wave fallback keeps its own wave index, so its agents arrive through that index. Never add a wave twice, and never count an agent an index already counts. Keep the total as you go, and record it once, immediately before `review run finish` (stages 6 to 8).
+**The agent total.** The run's `agents` is the sum of every wave index's `agents`, whichever substrate ran the wave, plus every agent you dispatch for the run outside a wave index: the surveyor, the baseline `verification` dispatch, each mop-up dispatch, each rule-out re-verification, and any verifier stage 7 dispatches after a convert. An Agent-wave fallback keeps its own wave index, so its agents arrive through that index. Never add a wave twice, and never count an agent an index already counts. Keep the total as you go, and record it once, immediately before `review run finish` (stages 6 to 8).
 
 ### Stage 5 — Resolve and digest
 
@@ -224,7 +226,7 @@ tomlctl review run finish <run> --slug <slug>
 | defect verification | one verifier per critical or major defect (the plan family batches them, see below); one batch verifier per cell for minor | as quick | one verifier per non-critical defect; a critical goes to a 3-vote panel instead, and survives on ≥2 non-refuted votes |
 | cleanup check | pooled Haiku checker batches; code-touching and test-removal rows go to one Opus verifier batch per cell, unsettled checker rows to an Opus verifier each | as quick | as quick |
 | repeat passes | none | hotspot cells first, then floor cells, once more from the room left after `--reserve`, files in reverse order | every high-risk cell once more |
-| plan-executor cells | ≤4 tasks | ≤12 tasks, L and M first, checkpoint-marker tasks first | every task |
+| plan-executor cells | ≤4 tasks | ≤12 tasks, L and M first | every task |
 | confirm the map before launch | no | no | yes |
 
 **Plan family batching.** Under the `plan-v2-review` Workflow the pipeline runs with `batch_defects`: a cell's verifier-routed defects that would each get a single verifier go to one batch when there are two or more, and a row carrying `same_as` stays single so `--strike-same-as` still works on its verdict. Reverify follows the same split: the ids the lead lists under `reverify_single`, those carrying a `same_as`, get a verifier each, and the rest of its `reverify` list go in one batch. The code and perf families keep the per-finding rule in the table.
@@ -237,7 +239,7 @@ The carriers own these; the engine leaves room for them at the stage named.
 
 - `/review-v2` (code): the `LINT BASELINE`, the context-free correctness cell at stage 3, and the `/apply-v2` hand-off.
 - `/optimise-v2` (perf): a Focal Points Brief only for what the bound facets do not carry, the `PROFILE BASELINE`, and the `/apply-v2` hand-off.
-- `/review-plan-v2` (plan): plan resolution, the stage 0 task-store import, `STORE CHECK`, `FORMAT CONTRACT` and the `BREAK-SET BASELINE`, the `plan-checks` cell and `plan-executor` cells, and the merge offer in place of the apply hand-off. That is markdown mode. On a v2 flow (flow mode), `/review-plan-v2` and `/plan-v2`'s Review step follow `references/plan-flow.md` instead: the `plan-v2-review` Workflow in place of stages 2 to 6, then tiered apply, re-probes and a re-check run in place of the merge offer.
+- `/review-plan-v2` (plan): `/review-plan-v2` and `/plan-v2`'s Review step follow `references/plan-flow.md`: the `plan-v2-review` Workflow in place of stages 2 to 6, then tiered apply, re-probes and a re-check run.
 
 ## References
 
@@ -246,4 +248,4 @@ The carriers own these; the engine leaves room for them at the stage named.
 - `references/agent-waves.md` — the stage 4 fallback, the surveyor prompt, every prompt template, routing, the wave index and the mop-up dispatch.
 - `references/triage-and-close.md` — stages 6 to 8.
 - `references/plan-flow.md` — the plan family on a v2 flow: run start, the `plan-v2-review` launch and its fallback, mop-up, triage by tier through `review apply`, re-probes, the re-check run, finish, the approved-flow rule and re-entry.
-- `references/measurement.md` — the outcome signals, the v1 baselines and the thresholds that govern retuning.
+- `references/measurement.md` — the outcome signals, the thresholds that govern retuning and the seeded recall and precision checks.

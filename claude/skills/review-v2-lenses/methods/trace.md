@@ -5,7 +5,7 @@ status = "stable"
 
 # Trace
 
-Establish the contract before judging the code, and read every use of a symbol before making a claim about it. The `research-methods` skill's codebase-review reference holds the v1 form of this procedure; this entry is the one a v2 cell follows.
+Establish the contract before judging the code, and read every use of a symbol before making a claim about it. This entry is the cell's procedure.
 
 ## Contract first
 

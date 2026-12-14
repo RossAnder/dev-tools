@@ -9,7 +9,6 @@ activation = "signal"
 slice = "per-subsystem"
 apply_when = { signals = ["async-concurrency"] }
 methods = ["measure", "trace"]
-v1_category = "concurrency"
 research_domain = "concurrency and parallelism; systems and storage for scheduler, runtime and backpressure design"
 +++
 

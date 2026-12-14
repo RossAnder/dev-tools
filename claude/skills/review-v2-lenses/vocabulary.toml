@@ -567,6 +567,10 @@ meaning = "Work done at process start that most invocations never use."
 families = ["perf"]
 
 # plan-grounding
+[concerns.goal-coverage]
+meaning = "Goals the brief's Intent or Success criteria state that no check verifies; checks that prove only that tasks ran."
+families = ["plan"]
+
 [concerns.plan-alignment]
 meaning = "Cited files, symbols, paths and line numbers that do not exist or no longer point where the plan says."
 families = ["plan"]
@@ -604,23 +608,6 @@ families = ["plan"]
 meaning = "Checkpoint groups that are not buildable, coherent increments or leave tasks outside every closure."
 families = ["plan"]
 
-# plan-structure
-[concerns.goal-coverage]
-meaning = "Stated goals no Success Criterion verifies; criteria that check only that tasks ran."
-families = ["plan"]
-
-[concerns.approver-sections]
-meaning = "Summary and Success Criteria missing from a house-format plan."
-families = ["plan"]
-
-[concerns.format-conformance]
-meaning = "Structure that breaks the plan-format contract, prose-format plans that need restructuring included."
-families = ["plan"]
-
-[concerns.execution-policy]
-meaning = "Execution Policy fields missing, out of range or contradicting the task graph."
-families = ["plan"]
-
 # feasibility
 [concerns.feasibility]
 meaning = "A change the current architecture or a pinned API cannot support as written."
@@ -649,7 +636,7 @@ families = ["plan"]
 
 # plan-risk
 [concerns.rollback-adequacy]
-meaning = "Rollback that the declared checkpoint policy cannot deliver."
+meaning = "Rollback that the plan's milestone commits cannot deliver."
 families = ["plan"]
 
 [concerns.risky-task-checkpoints]

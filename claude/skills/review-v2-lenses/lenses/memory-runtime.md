@@ -8,7 +8,6 @@ owns = ["allocations", "memory-retention", "runtime-overhead"]
 activation = "candidate"
 slice = "per-subsystem"
 methods = ["measure"]
-v1_category = "memory"
 research_domain = "compilers, codegen and memory management, plus the vendor microarchitecture manuals"
 +++
 

@@ -103,10 +103,6 @@ Show one screen in the report shape of the `v2-dialogue` skill, mapping the gate
 
 A part with nothing in it is left out, except that an empty source the user expects to see, such as no one-way doors or no open findings, is one line under **For the record**, so the user can tell an empty section from a missing one.
 
-Then show what approving does to the v1 carriers. Print this block verbatim as a quoted block, with only `<slug>` filled in, never paraphrased or shortened, once in this invocation:
-
-> Bare v1 carriers will now pick this flow, `/review` and `/optimise` included, and none can run it: `tasks import-plan --slug` refuses it, `/implement` has no named halt for that, and `/review-plan` falls back to plan mode and can overwrite `brief.md`. Review it with `/review-plan-v2`, whose flow mode edits the plan's records. `/implement-v2` is the command that runs it. Pass `--flow` to v1 carriers, or clear it with `tomlctl flow active remove --slug <slug>`.
-
 Ask with `AskUserQuestion`, by the `v2-dialogue` skill's question rules, ending the question with "or pick Other and tell me what to change". The options depend on the gate:
 
 | The gate | Options, in order |
@@ -159,7 +155,7 @@ When the mode read `tracked`, Open's ignored-path check already ran, so nothing 
 git check-ignore <every path from the list>
 ```
 
-Notes are tracked by default, so the commit holds every path under `docs/flows/<slug>/` that `git status` lists, `notes/` included, and every path under `.claude/flows/<slug>/`, except any path `git check-ignore` printed. Stage each by name, never `git add -A` or `git add .`, and never `git add -f`. Invoke the `commit-conventions` skill for the message and commit.
+Notes are tracked by default, so the commit holds every path under `docs/flows/<slug>/` that `git status` lists, `notes/` included, and every path under `.claude/flows/<slug>/`, except any path `git check-ignore` printed. Stage each by name, never `git add -A` or `git add .`, and never `git add -f`. State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the commit message, and invoke it for the message and commit.
 
 ### 5. Stamp the approval
 
@@ -202,38 +198,22 @@ Each precondition is a `kind=validation` refusal, and nothing is written until a
 
 A flow with no `plan.toml` is `kind=not_found`, naming `tomlctl plan open --slug <slug>`: check the slug's spelling with `flow list`.
 
-On success it prints `{"ok":true,"commit":"<sha>","transition":{"from":"draft","to":"in-progress"},"promoted":[...],"skipped_stale":[...]}`. Keep `promoted` and `skipped_stale` for step 8's report; a stale id is a backlog item that moved on before the plan closed it.
+On success it prints `{"ok":true,"commit":"<sha>","transition":{"from":"draft","to":"in-progress"},"promoted":[...],"skipped_stale":[...]}`. Keep `promoted` and `skipped_stale` for step 7's report; a stale id is a backlog item that moved on before the plan closed it.
 
-**Amend.** When a plan already approved has a changed brief, `plan stage` names `plan approve --amend --review <outcome>`. Amend only after the user agreed to the change to intent, by the same gate and commit as above, with `--amend` added and the same `--review` and `--reason`. It leaves `status`, the binding and the registry alone and reports no status transition, so step 6 records nothing.
+**Amend.** When a plan already approved has a changed brief, `plan stage` names `plan approve --amend --review <outcome>`. Amend only after the user agreed to the change to intent, by the same gate and commit as above, with `--amend` added and the same `--review` and `--reason`. It leaves `status`, the binding and the registry alone and reports no status transition.
 
-### 6. Record the transition
-
-`plan approve` reports the transition and writes no execution-record entry. When `transition.from` differs from `transition.to`, stage a one-line summary, such as `plan approved at <commit>`, with the Write tool and record it:
-
-```bash
-tomlctl flow record --slug <slug> --type status-transition --set agent=plan-v2 --set from_status=draft --set to_status=in-progress --set-file summary=<staged-summary>
-```
-
-Take `from_status` and `to_status` from `transition`, not from this example. When they are equal, record nothing. Then regenerate the rendered log, which is derived from the record:
-
-```bash
-tomlctl flow render-progress-log --slug <slug>
-```
-
-### 7. Commit what the stamp wrote
+### 6. Commit what the stamp wrote
 
 When step 4 read the mode `local`, skip this step: the stamp's writes are to ignored stores and stay in this clone uncommitted.
 
-Otherwise, the stamp's writes land after the commit it names, so they need a second commit: the approval row in `plan.toml`, `audit = true` in `tasks.toml`, `context.toml`'s new status, binding and `updated`, the registry entry, any promoted backlog items, and the record from step 6. Stage, by name:
+Otherwise, the stamp's writes land after the commit it names, so they need a second commit: the approval row in `plan.toml`, `audit = true` in `tasks.toml`, `context.toml`'s new status, binding and `updated`, the registry entry, and any promoted backlog items. Stage, by name:
 
 - every path `git status --porcelain --untracked-files=all -- .claude/flows/<slug>/` lists;
 - `.claude/active-flow.toml` and `.claude/active-flow.toml.sha256`;
 - `.claude/backlog.toml` and `.claude/backlog.toml.sha256`, when step 4 found a task with `closes`.
 
-Invoke the `commit-conventions` skill for the message and commit.
+State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the commit message, and invoke it for the message and commit.
 
-### 8. Report
+### 7. Report
 
 End with a close in the report shape of the `v2-dialogue` skill. The opener says the plan is approved, then what the user must do: "Nothing." or a numbered list, such as running `/implement-v2 <slug>`, or committing an ignore-file edit Open named. **Built** names the approved commit and the second commit, or in a `local` clone the commit the stamp names, with a line that the plan's records stayed local and no flow file was committed; **Next** names `/implement-v2 <slug>` and the stage `plan stage` now reports; **For the record** lists any promoted backlog items and any that went stale before the plan closed them, ids as trailing references.
-
-Print the v1-carrier warning from step 3 only when this invocation did not print it, which happens when a session resumed past the gate: then verbatim as a quoted block with the slug filled in, never paraphrased or shortened.

@@ -8,7 +8,6 @@ owns = ["layout-sizing", "overflow-clipping", "style-conformance"]
 activation = "signal"
 apply_when = { signals = ["ui-change"] }
 slice = "per-subsystem"
-v1_category = "quality"
 +++
 
 # ui-visual

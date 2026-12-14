@@ -6,7 +6,6 @@ executor = "verification"
 fence = "PROFILE BASELINE"
 activation = "floor"
 discover = [
-  "plan: the bound flow plan's `## Verification Commands` `bench:` key, run as written",
   "claude-md: a benchmark or profiling command the repo-root CLAUDE.md, or a CLAUDE.md inside the scope's directories, declares under `Build & test` or `## Optimization Focus`",
   "lang:rust: for each stack root meeting the scope whose Cargo.toml has a `[[bench]]` table or whose crate has a `benches/` directory, `cargo bench --manifest-path <root>/Cargo.toml`, narrowed with `--bench <name>` to the bench targets whose names or sources name the scope's subsystem",
   "lang:ts: for each stack root meeting the scope whose package.json has a `bench` script, `<pm> run bench` with the package manager its lockfile names; else, when `*.bench.ts`, `*.bench.tsx` or `*.bench.js` files exist under the root and vitest is a dependency, `npx vitest bench --run` from the root, with the bench files naming the scope's subsystem as filters",
@@ -21,7 +20,7 @@ discover = [
 
 A benchmark or profiling command that already exists in the project, run once against the tree as it stands, so perf findings can climb to the top rung of the `measure` method instead of arguing from complexity alone.
 
-The sources are the ones a maintainer declares: the plan's `bench:` key, then the project CLAUDE.md, whose declared stack is authoritative over anything inferred and whose `## Optimization Focus` section may name the benchmark the maintainer trusts. Only then does the surveyor look for a harness in the tree. It never proposes one that does not exist: a project with no benchmark resolves to `none — <reason>`, and nobody adds a bench target, timing harness or instrumentation to get a number.
+The sources are the ones a maintainer declares: the project CLAUDE.md, whose declared stack is authoritative over anything inferred and whose `## Optimization Focus` section may name the benchmark the maintainer trusts. Only then does the surveyor look for a harness in the tree. It never proposes one that does not exist: a project with no benchmark resolves to `none — <reason>`, and nobody adds a bench target, timing harness or instrumentation to get a number.
 
 Each harness rung yields one command per stack root that meets the scope. The digest lists each on its own `verification:` line, keyed `profile-baseline` for the first and `profile-baseline-2` and so on for the rest, in ladder order, and the orchestrator dispatches the `verification` agent once per line, one at a time, recording each log path under its key in the run's `baselines`.
 

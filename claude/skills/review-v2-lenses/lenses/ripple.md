@@ -8,7 +8,6 @@ owns = ["stale-references", "unwired-seams", "removed-justification", "incomplet
 activation = "floor"
 slice = "whole-scope"
 methods = ["sweep"]
-v1_category = "completeness"
 +++
 
 # ripple
@@ -66,7 +65,7 @@ Run the same `sweep` discipline against the tree the plan will change, reading t
 - `change` — replace the stale spelling with the new one. `old` is the exact text at the anchor; `instances` lists every other file carrying the same stale text.
 - `remove` — delete a justification sentence or allowlist entry that cites a removed consumer, when nothing else depends on it. `old` is the exact sentence or entry.
 - An unwired seam in code is never written as cleanup: adding a production call site changes behaviour. Escalate it with the search strings that found no call site.
-- Plan family: `change` on the task text, with `plan_section`, `anchor_old` and `anchor_new` — adding the missed file to the task's Files line and Action, the missed site to its sweep, or the missing call site to the task that introduces the seam.
+- Plan family: `change` on the task record, with `target`, `expect` and `new` — adding the missed file to the task's Files line and Action, the missed site to its sweep, or the missing call site to the task that introduces the seam.
 
 ## Advisory angles
 

@@ -8,7 +8,6 @@ owns = ["interaction-states", "input-handling"]
 activation = "signal"
 apply_when = { signals = ["ui-change"] }
 slice = "per-subsystem"
-v1_category = "quality"
 +++
 
 # interaction

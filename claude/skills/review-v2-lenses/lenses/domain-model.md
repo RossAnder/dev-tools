@@ -9,7 +9,6 @@ activation = "signal"
 slice = "per-subsystem"
 apply_when = { signals = ["schema-change", "query-layer"] }
 methods = ["trace"]
-v1_category = "db"
 +++
 
 # domain-model

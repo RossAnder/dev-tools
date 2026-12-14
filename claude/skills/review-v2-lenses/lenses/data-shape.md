@@ -8,7 +8,6 @@ owns = ["serialization-cost", "data-layout"]
 activation = "candidate"
 slice = "per-subsystem"
 methods = ["measure"]
-v1_category = "serialization"
 research_domain = "databases and indexing for wire formats and encodings; systems and storage for serialization at the storage boundary"
 +++
 

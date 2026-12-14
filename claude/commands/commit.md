@@ -20,14 +20,6 @@ Run `git diff --cached --stat` to confirm staged changes exist.
 
 If the diff is empty, run `git status` and halt with: _"Nothing staged. Run `git add <files>` first, then re-invoke `/commit`."_ Do not draft, do not prompt.
 
-Resolve the active flow (best-effort, non-blocking):
-
-```bash
-tomlctl flow resolve --branch "$(git branch --show-current)"
-```
-
-The command exits 0 whether or not a flow resolved; branch on the `resolved` field of its output (`false` means no flow resolved). A non-zero exit is a real error to surface. Capture the resolved slug (if any) for the Phase 4 warning. Flow-less invocation is fine — `/commit` never writes to `execution-record.toml` and does not require a flow.
-
 ## Phase 2: Invoke the `commit-conventions` skill (`claude/skills/commit-conventions/SKILL.md`)
 
 Dispatch the `commit-conventions` skill's Step 1-4 procedure against the staged tree. The skill owns the rules; this command only sequences the user-facing prompts.
@@ -37,7 +29,7 @@ Dispatch the `commit-conventions` skill's Step 1-4 procedure against the staged 
    - **Split now** — halt and surface the skill's proposed split. Instruct the user to `git reset` and re-stage the first unit, then re-invoke `/commit`.
    - **Abort** — halt with no commit and no further output.
 
-   Do NOT emit the `IMPLEMENT-AUTOCOMMIT: phase-2-step-5` sentinel — `/commit` is direct user invocation, the gate is mandatory.
+   Do NOT state the `ENGINE-AUTOCOMMIT:` marker — `/commit` is direct user invocation, the gate is mandatory.
 
 2. **Resolve conventions** (skill Step 2). Walk the 6-entry precedence. When a non-default vocab source is adopted, emit the skill's one-line notice (`commit-conventions: vocab source = <tool>; ...`).
 
@@ -75,14 +67,9 @@ If `git commit` exits non-zero (pre-commit hook rejected the commit):
 On success:
 
 - Print the committed SHA (e.g. `git rev-parse --short HEAD`).
-- If Phase 1 resolved an active flow AND the user did not explicitly opt for a flow-less commit, emit a one-line warning:
-
-  > _"Active flow `<slug>` detected; this commit will NOT appear in `execution-record.toml`. Consider `/implement` if this change belongs to the active plan."_
-
 - Exit cleanly.
 
 ## Notes
 
-- `/commit` never writes to `execution-record.toml` — the active-flow warning makes any commit-history vs execution-record divergence visible rather than silent.
 - The skill is required. If `commit-conventions/` is not installed (neither under `skills/` in the Claude config dir — `CLAUDE_CONFIG_DIR`, default `~/.claude` — nor at `<repo>/.claude/skills/`), halt with installation instructions per the skill's `## Installation` section rather than drafting unguided.
 - Convention rules, the Conventional Commits type table, anti-pattern enumeration, breaking-change format, and PR-description rules all live in `claude/skills/commit-conventions/SKILL.md` — this command does not redefine them.

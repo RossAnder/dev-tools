@@ -9,7 +9,6 @@ activation = "candidate"
 apply_when = { signals = ["docs-touched"] }
 slice = "per-file"
 kinds = ["code", "test", "other"]
-v1_category = "quality"
 +++
 
 # doc-drift

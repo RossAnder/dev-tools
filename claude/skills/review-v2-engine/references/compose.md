@@ -77,7 +77,7 @@ A probe is a question the change raises that no catalogue lens owns. Add a `prob
 
 ### Plan family
 
-- Keep the proposed `plan-executor` cells; edit only their task selection, within the depth envelope's plan-executor row (L and M tasks first, checkpoint-marker tasks first).
+- Keep the proposed `plan-executor` cells; edit only their task selection, within the depth envelope's plan-executor row (L and M tasks first).
 - Keep the cell-run checks (`two-control-probe`, `falsifiability`, `acceptance-contradiction`) exactly as the proposal composes them into the `plan-checks` cell on `review-finder`. Do not hand-compose them.
 
 ### The ceiling
@@ -114,7 +114,7 @@ Write the cells, then read what landed:
 tomlctl review plan --run <run> --slug <slug> --ndjson <run-dir>/payloads/cells-w1.ndjson
 ```
 
-It validates every row, binds each concern's content hash, path, methods and `v1_category`, attaches facets, applies your facet edits, and appends the cells as `C<n>` with status `assigned`. A refused row is reported with its reason: fix it and resubmit only the refused rows, because a call appends. Keep each minted cell id with its `agent`; that list is the wave's `cells` for stage 4.
+It validates every row, binds each concern's content hash, path and methods, attaches facets, applies your facet edits, and appends the cells as `C<n>` with status `assigned`. A refused row is reported with its reason: fix it and resubmit only the refused rows, because a call appends. Keep each minted cell id with its `agent`; that list is the wave's `cells` for stage 4.
 
 Then read the digest's accounting:
 

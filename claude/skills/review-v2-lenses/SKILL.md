@@ -50,19 +50,16 @@ Common fields:
 | `apply_when` | no | table: `signals` (vocabulary names), `paths` (globs), `min_depth`, `always_at` (`quick` \| `standard` \| `deep`) |
 | `after_wave` | no | non-negative integer; the lens is composed only after that wave |
 | `methods` | no | method ids the lens cites |
-| `v1_category` | no | see below |
 | `research_domain` | no | string handed to `research-methods` |
 
 `produces` is all three kinds for a judgement lens, `["cleanup"]` for a mechanical one, and `["advisory"]` for `contrarian`.
-
-**`v1_category`** is what `export-v1` writes as the v1 `category`. A string applies to every declared family except `plan`; a table maps family to category, as in `v1_category = { code = "quality", perf = "concurrency" }`. The sets are closed: code takes `quality`, `security`, `architecture`, `completeness`, `db`, `testability` or `package-quality`; perf takes `memory`, `serialization`, `query`, `algorithm` or `concurrency`. The plan family has none, so a plan-only lens omits the field — a string on a plan-only lens is refused, as is a table naming a family the lens does not declare.
 
 **Body**, in this order:
 
 1. `## Question` — the one question the lens answers. Required, hashed.
 2. `## Owns` — one paragraph per owned tag. Required, hashed. See the rule below.
 3. `## Probes — <family>` — one section per declared family, in `families` order. Each declared family's section is required and hashed.
-4. `## Does not flag` — required, hashed. Seed it from the v1 rejection clusters (confirmations, stale-comment trust, design intent and ADRs, speculative and style-only, out of scope, negligible gain against risk) and the source agent's own "Do not flag" sentence.
+4. `## Does not flag` — required, hashed. Seed it from the standing rejection clusters (confirmations, stale-comment trust, design intent and ADRs, speculative and style-only, out of scope, negligible gain against risk).
 5. `## Edit forms` — the cleanup edits the lens writes, with `direction` (`add` \| `remove` \| `change`).
 6. `## Advisory angles` — which `angle` values the lens raises and when.
 7. `## Severity calibration` — one line per severity for this lens's defects.
@@ -227,7 +224,7 @@ command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch:
 
 ## Content hashing
 
-`review plan` binds each concern's content hash, path, methods and `v1_category` into the cell, and `review run start` records the catalogue's tree sha and the project config's sha.
+`review plan` binds each concern's content hash, path and methods into the cell, and `review run start` records the catalogue's tree sha and the project config's sha.
 
 - A lens's hash is sha256 over its **Question, Owns, every Probes section and Does not flag**, each as heading plus body with trailing whitespace and edge blank lines trimmed. Edit forms, Advisory angles, Severity calibration, the frontmatter and `version` are not hashed.
 - A facet's, method's or check's hash covers every section.
@@ -259,18 +256,3 @@ tomlctl review stats --all --by probe
 ```
 
 The default output is one row per entry: `type`, `id`, `hash`, `status`, `families`, `mode`, `produces`, effective `activation`, `apply_when`, `matched` (its signals among `--signals`), `attaches_to`, `executor`, `command` (both set on checks, `null` on the other types), `path`, `layer` and `disabled`. `--builtin` defaults to `<claude dir>/skills/review-v2-lenses`, and `--project` to `.claude/review-lenses` at the repo root. `--check` prints `{"ok":true}`, or fails listing every error with the file to fix. In this repo, the `catalogue_validates` dispatch gate runs the same validation over the built-in catalogue plus `.claude/review-lenses/`, and the command lint parses every `tomlctl` line in a bash fence of an entry.
-
-## lumina mapping
-
-lumina's `research-explore` lenses map onto the catalogue as follows. lumina itself is not edited, and the catalogue is written so lumina could adopt it later.
-
-| lumina lens | Catalogue |
-|---|---|
-| `codebase` | `review survey` and review-surveyor, plus `plan-grounding` |
-| `library` | `external-validity` |
-| `risk` | `plan-risk` |
-| `completeness` | `plan-grounding` and `test-gaps` for the judgement half; `ripple` for the mechanical half |
-| `domain` | `domain-model` |
-| `contrarian` | `contrarian`, whose argue-against and scope-conservatism angles also carry `story-review`'s devil's advocate |
-
-Defect severities `critical` / `major` / `minor` match lumina's `Critical` / `Major` / `Minor`.

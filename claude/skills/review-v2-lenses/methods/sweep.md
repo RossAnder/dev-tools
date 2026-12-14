@@ -5,7 +5,7 @@ status = "stable"
 
 # Sweep
 
-Enumerate every site of a defect or cleanup pattern, so one finding carries the whole class rather than the sample you happened to read. The `research-methods` skill's codebase-review reference holds the v1 form of this procedure; this entry is the one a v2 cell follows.
+Enumerate every site of a defect or cleanup pattern, so one finding carries the whole class rather than the sample you happened to read. This entry is the cell's procedure.
 
 ## When it applies
 

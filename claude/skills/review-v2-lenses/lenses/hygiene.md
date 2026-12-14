@@ -9,7 +9,6 @@ activation = "candidate"
 apply_when = { signals = ["rename-or-removal", "churn-hotspot"] }
 slice = "per-subsystem"
 methods = ["sweep", "trace"]
-v1_category = "quality"
 +++
 
 # Hygiene

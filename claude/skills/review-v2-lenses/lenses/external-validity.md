@@ -8,7 +8,6 @@ owns = ["api-currency", "dependency-advisories"]
 activation = "signal"
 apply_when = { signals = ["dependency-change"] }
 slice = "whole-scope"
-v1_category = "package-quality"
 research_domain = "library"
 +++
 

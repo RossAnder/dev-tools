@@ -5,7 +5,7 @@ status = "stable"
 
 # History idiom
 
-Decide from history, not from the first file you opened, whether a pattern is the project's converged idiom or one module's drift. The `research-methods` skill's codebase-review reference holds the v1 form of this procedure; this entry is the one a v2 cell follows.
+Decide from history, not from the first file you opened, whether a pattern is the project's converged idiom or one module's drift. This entry is the cell's procedure.
 
 ## When it applies
 

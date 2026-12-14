@@ -9,7 +9,6 @@ activation = "floor"
 slice = "per-subsystem"
 kinds = ["code", "other"]
 methods = ["trace", "sweep"]
-v1_category = "quality"
 +++
 
 # correctness

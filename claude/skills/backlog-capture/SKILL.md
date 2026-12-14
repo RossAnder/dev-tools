@@ -29,8 +29,8 @@ Mint when all three hold:
 Do **not** mint:
 
 - Anything you are about to fix in this same change.
-- A restatement of an open item in a review or optimise ledger, a plan task, or a lumina
-  work item — those stores own their own findings, and a copy here rots independently.
+- A restatement of an open finding in a review store or of a plan task — those stores own
+  their own findings, and a copy here rots independently.
 - A hunch, a style preference with no consequence, or "we could one day". `direction` is for
   a decision someone has actually argued for, not a daydream.
 - A secret, a customer name, or a stack trace quoting paths outside the repository. See
@@ -71,10 +71,10 @@ under [Id derivation](../tomlctl/references/backlog.md#id-derivation).
 Anything unrecognised is coerced to `other` with a warning rather than rejected, so a typo
 mints a real but badly-filed row; spell it deliberately.
 
-**`status`** — `open` on mint, then `promoted` (claimed by a flow or plan), `dismissed`
-(decided against), or `resolved` (fixed). `open` and `promoted` are live; `dismissed` and
-`resolved` are terminal. A `promoted` row is a live claim, named by `promoted_to`, until
-`backlog reconcile` or `backlog triage` resolves it. Resolving or dismissing keeps the claim as
+**`status`** — `open` on mint, then `promoted` (claimed by a flow, or by work outside the
+repo), `dismissed` (decided against), or `resolved` (fixed). `open` and `promoted` are live;
+`dismissed` and `resolved` are terminal. A `promoted` row is a live claim, named by
+`promoted_to`, until `backlog reconcile` or `backlog triage` resolves it. Resolving or dismissing keeps the claim as
 history; `reconcile --apply` also records `resolved_flow`, `resolved_tasks` and
 `resolved_commits`. `--reopen` clears the claim. Status is moved only by `triage` and
 `reconcile`, never by re-minting, and `add` never rewrites the `status` or `summary` of a row it
@@ -229,7 +229,7 @@ the id against the store, creates the directory and its marker if absent, and pr
 Copy into exactly the path it printed.
 
 **Name the file for what it shows.** A manual `cp` carries no caption, so the filename is the
-only one it will ever have: `pty-spawn-error-5.png`, not `Screenshot 2026-09-02 141233.png`.
+only one it will ever have: `gate-rename-error-5.png`, not `Screenshot 2026-09-02 141233.png`.
 Where a filename clarifies a sentence, reference it by that bare name in the item's `context`
 prose, which is what lets the audit notice when the file goes missing.
 
@@ -268,48 +268,19 @@ tells you to look.
 ## After the mint
 
 Items are triaged, not deleted. `backlog triage` moves an item to `promoted` (with `--to`
-naming the flow or plan that took it), `dismissed` (`--reason`), or `resolved`
-(`--resolution`), and `--reopen` (`--rationale`) puts one back. `--promote` validates its
-target: `--to` must name an existing flow or plan, and a flow at `review` or `complete` is
-refused. `--external` stores a target outside the repo as `external:<ref>` unresolved, and
-`--allow-closed` accepts a closed flow. For a flow that does not exist yet, bootstrap a seed
-flow (below) and promote to it.
+naming the flow that took it), `dismissed` (`--reason`), or `resolved` (`--resolution`), and
+`--reopen` (`--rationale`) puts one back. `--promote` validates its target: `--to` must name an
+existing flow by slug, and a flow at `complete` is refused. `--external` stores a target
+outside the repo as `external:<ref>` unresolved, and `--allow-closed` accepts a closed flow.
+Work with no flow yet is not promoted: leave its items `open` and plan them with
+`/plan-v2 --from <ids>`, whose approval promotes each item one of its tasks closes.
 
 `backlog reconcile` resolves promotions. It joins each `promoted` row to the tasks that close it
 in its flow's task store and buckets it; `--apply` resolves every `ready` row, and `--adopt`
-links rows no task links yet to the tasks whose prose names their id. Without either flag it
-writes nothing. `backlog compact` ages decided items into `[[compacted]]`; `open` and
-`promoted` items are never compacted regardless of age, which is why a dead item should be
-dismissed rather than left to rot.
-
-### Seed flows
-
-A seed flow is a draft flow bootstrapped to carry promotions before anyone has planned the
-work. Its plan is a stub carrying the marker line `<!-- backlog-seed -->`:
-
-```markdown
-# Plan: <title>
-<!-- backlog-seed -->
-
-## Context
-
-- B-1a2b3c4d — <summary>
-- B-5e6f7a8b — <summary>
-```
-
-Write the stub to `<plans_dir>/<slug>.md`, then bootstrap and promote:
-
-```bash
-tomlctl flow init --slug <slug> --plan <plans_dir>/<slug>.md
-tomlctl flow active remove --slug <slug>
-tomlctl backlog triage <ids> --promote --to <slug>
-```
-
-Pass no `--scope` or `--branch` to `flow init`, and drop the registry entry it writes: flow
-resolution also reads every non-complete flow on disk, registered or not, so a seed carrying a
-scope or branch would match work it has nothing to do with. `/plan-new --backlog` lists the seeds
-and plans the chosen one, writing the approved plan over the stub so the flow and its claims
-carry over.
+links rows no task links yet to the tasks whose prose names their id, writing the links straight
+into the flow's `tasks.toml`. Without either flag it writes nothing. `backlog compact` ages
+decided items into `[[compacted]]`; `open` and `promoted` items are never compacted regardless
+of age, which is why a dead item should be dismissed rather than left to rot.
 
 ## Idioms
 
@@ -330,7 +301,7 @@ Probe before minting — same `--kind` and `--area` the mint will use, with the 
 `<scratch>/backlog-summary.txt` rather than typed into an argument:
 
 ```bash
-tomlctl backlog check --summary - --kind flaky-test --area lumina/server/src/pty --tag pty --lines < <scratch>/backlog-summary.txt
+tomlctl backlog check --summary - --kind flaky-test --area tomlctl/src/gate --tag windows --lines < <scratch>/backlog-summary.txt
 ```
 
 The first line is the header carrying `verdict`; each line after it is one whole candidate,
@@ -356,7 +327,7 @@ Mint with provenance and a workaround, the whole item staged as JSON in
 `<scratch>/backlog-row.json`, always with `--auto-base-sha`:
 
 ```json
-{"summary":"conpty spawn intermittently fails with CreateProcessW error 5","kind":"flaky-test","area":"lumina/server/src/pty","tags":["pty"],"context":"Empty PATH entry in HKLM; set LUMINA_CLAUDE_BIN to an absolute path to work around it.","evidence":["lumina/server/src/pty/spawn.rs:214"],"related":["B-1a2b3c4d"],"origin":"implement","flow":"lumina-pty-hardening"}
+{"summary":"gate log rename intermittently fails with os error 5 on Windows","kind":"flaky-test","area":"tomlctl/src/gate","tags":["windows"],"context":"An antivirus scan holds the log file; rerunning the gate once clears it.","evidence":["tomlctl/src/gate/run_dir.rs:120"],"related":["B-1a2b3c4d"],"origin":"implement","flow":"gate-hardening"}
 ```
 
 ```bash
@@ -407,7 +378,7 @@ tomlctl backlog evidence dir B-1a2b3c4d
 ```
 
 ```bash
-cp ./capture.png .claude/backlog-evidence/B-1a2b3c4d/conpty-error-5-console.png
+cp ./capture.png .claude/backlog-evidence/B-1a2b3c4d/gate-rename-error-5-console.png
 ```
 
 Read one item with its relations and its live evidence listing:
@@ -428,7 +399,7 @@ tomlctl backlog get B-1a2b3c4d,B-5e6f7a8b --template '{id} [{status}] {summary}'
 Survey what is live — open or claimed — under an area:
 
 ```bash
-tomlctl backlog list --live --area-prefix lumina/server --template '{id} [{status}] {kind}: {summary}'
+tomlctl backlog list --live --area-prefix tomlctl/src --template '{id} [{status}] {kind}: {summary}'
 ```
 
 Hand an item to a flow that is picking it up:

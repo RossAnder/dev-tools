@@ -6,7 +6,6 @@ executor = "verification"
 fence = "LINT BASELINE"
 activation = "floor"
 discover = [
-  "plan: the bound flow plan's `## Verification Commands` `lint:` key, run as written",
   "claude-md: the lint or type-check command the repo-root CLAUDE.md declares under `Build & test`, or a CLAUDE.md inside the scope's directories; a declared command beats every default below",
   "lang:rust: for each stack root meeting the scope, `cargo clippy --manifest-path <root>/Cargo.toml --all-targets`",
   "lang:ts: for each stack root meeting the scope, the package's `lint` script, else its `type-check` or `typecheck` script, run as `<pm> run <script>` with the package manager its lockfile names (bun.lock or bun.lockb → bun, pnpm-lock.yaml → pnpm, yarn.lock → yarn, otherwise npm); with no script, `npx tsc --noEmit --pretty false -p <root>/tsconfig.json`, or `vue-tsc` in place of `tsc` when the root also carries framework:vue",

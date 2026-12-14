@@ -34,7 +34,7 @@ You hold the intent, tools hold the code facts, and fresh agents hold no assumpt
 
 Read the arguments before anything else:
 
-- `<slug>`: a first word naming a flow that `tomlctl flow list` lists with a `plan_path` under `docs/flows/` resumes that plan (Re-entry, below).
+- `<slug>`: a first word naming a flow that `tomlctl flow list` lists with a `plan.toml` resumes that plan (Re-entry, below).
 - `--from <id>[,<id>...]`: backlog ids seeding a new plan's brief; passed to `plan open`.
 - `--depth quick|standard|deep`: the depth below; default `standard`.
 - `--milestones few|default`: how the Design step cuts the plan. `default` follows the `How many` rule of `references/write-and-prove.md`; `few` asks for one milestone, with another only where one must be deferred. Default `default`.
@@ -72,7 +72,7 @@ The references hold the procedure:
 - [references/prove.md](references/prove.md): Prove, with its store check, premises, probes and where the plan stands, read only when the plan is proved.
 - [references/cold-read.md](references/cold-read.md): Prove's cold read, with its launch, its results and the cold-read relaunch rule, read only when the cold read runs.
 - [references/ui-layout.md](references/ui-layout.md): the layout step for a milestone that adds or reshapes a UI surface, used by Design and by elaboration: drafted layout options shown to the user, the pick recorded as a decision of class `look`, and the milestone's capture states and look entries.
-- [references/approve.md](references/approve.md): the Review step with its skip table, the gate, the two commits, the approval stamp, the status transition, and the v1-carrier warning shown at the gate and repeated at the close.
+- [references/approve.md](references/approve.md): the Review step with its skip table, the gate, the two commits, the approval stamp, and the status transition.
 - [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan, and `--add-milestone`, which adds a follow-up milestone, after the others or `--before` one not yet run, and elaborates it.
 
 ## Depth
@@ -103,7 +103,7 @@ Resume at the earliest step in the step table whose run step has neither a `fini
 tomlctl flow list --status draft
 ```
 
-Keep the rows whose `plan_path` is under `docs/flows/`, and offer them through `AskUserQuestion`, freshest `updated` first, at most four, ending the question with "or pick Other and tell me the new work to plan". Starting a new plan is not an option, since it needs the user to say what the work is: Other's text is that work, and goes to Open as the discussion. With no draft to offer, ask in plain chat what to plan and end the turn. With arguments that name new work, go to Open.
+Keep the rows whose flow has a `plan.toml`, and offer them through `AskUserQuestion`, freshest `updated` first, at most four, ending the question with "or pick Other and tell me the new work to plan". Starting a new plan is not an option, since it needs the user to say what the work is: Other's text is that work, and goes to Open as the discussion. With no draft to offer, ask in plain chat what to plan and end the turn. With arguments that name new work, go to Open.
 
 **The open-run rule.** `plan stage` lists each run still open in `open_runs`, and `next` reads `relaunch step <s> or plan run abandon --step <s> --reason <why>` until every one is closed. Settle each before anything else:
 

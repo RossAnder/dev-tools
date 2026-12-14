@@ -1,7 +1,7 @@
-# This repository's gates: the steps of scripts/gate-stamp.sh and the two hook
-# verifiers. A rustfmt form reads the file on stdin, so it formats that file
-# alone and never follows its `mod` children; on stdin `--check` exits 0 even
-# on a diff, so the check form fails on a `Diff in` line instead.
+# This repository's gates: the steps of scripts/gate-stamp.sh and the hook's
+# shared-block verifier. A rustfmt form reads the file on stdin, so it formats
+# that file alone and never follows its `mod` children; on stdin `--check`
+# exits 0 even on a diff, so the check form fails on a `Diff in` line instead.
 
 transient = ["rust-lld: failed to write output.*[Pp]ermission denied"]
 
@@ -57,7 +57,7 @@ runner = "libtest"
 rerun = "cargo test --manifest-path tomlctl/Cargo.toml --test tasks_corpus -- --ignored --exact {ids}"
 
 [[gate]]
-match = '^bash scripts/verify-(shared|plan-story)-blocks\.sh$'
+match = '^bash scripts/verify-shared-blocks\.sh$'
 tier = "cheap"
 files = "bash scripts/verify-shared-blocks.sh"
 paths = ["claude/agents/**", "scripts/shared-blocks.toml", "scripts/doc-diff-gate.sh", "tomlctl/src/test_support.rs", "tomlctl/tests/common/mod.rs"]

@@ -54,8 +54,8 @@ specs+=(":(exclude).claude/backlog.toml" ":(exclude).claude/backlog.toml.sha256"
 
 mkdir -p "$scratch" || die "cannot create '$scratch'"
 scratch=$(cd "$scratch" && pwd) || die "cannot enter '$scratch'"
-# Another slug's open plan run writes under its own flow directories. A v1 flow
-# has no plan.toml, so `plan stage` fails for it and it counts as no open run.
+# Another slug's open plan run writes under its own flow directories. A flow with
+# no plan.toml makes `plan stage` fail, and it counts as no open run.
 # The list is taken once at snapshot and read back at check, so both captures
 # use the same pathspecs.
 other_open=()

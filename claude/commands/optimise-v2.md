@@ -16,12 +16,11 @@ The pipeline belongs to the engine. **Invoke the `review-v2-engine` skill** and 
 | Engine input | Value for this carrier |
 |---|---|
 | family | `perf` |
-| envelope `--command` (stage 0) | `optimise` |
 | `review run start --command` (stage 1) | `optimise-v2` |
 | baseline check (stage 2) | `profile-baseline`, fence `PROFILE BASELINE`, plus every project check whose `families` include `perf` |
 | apply hand-off (stage 8) | `/apply-v2 <slug> <finding ids>` when a flow is bound, else `/apply-v2 --scope <scope> <finding ids>` |
 
-At stage 0, invoke the `tomlctl` skill before the first `tomlctl` call, and invoke the `v2-dialogue` skill before the first question or report to the user; that skill is the rule for every question and report of the run, and where the engine's text differs on how to ask or report, it wins. Then invoke the `flow-contract-flow-context` skill and build the envelope with `--command optimise`, adding `--path-arg <p>` once per path token of the scope and `--flow-override <slug>` for `--flow`. Bind the store flag from the envelope, or derive `<scope>` by that skill's flow-less rule when no flow resolved.
+At stage 0, invoke the `tomlctl` skill before the first `tomlctl` call, and invoke the `v2-dialogue` skill before the first question or report to the user; that skill is the rule for every question and report of the run, and where the engine's text differs on how to ask or report, it wins. Then resolve the flow with the engine's stage 0 `flow resolve` call, passing `--path <p>` once per path token of the scope and `--flow <slug>` for `--flow`. Bind the store flag from its output, or derive `<scope>` by the engine's flow-less rule when no flow resolved.
 
 ```bash
 tomlctl review run start --slug <slug> --command optimise-v2 --family perf --depth standard --base <base-sha> --set-json 'scope=["src/api/**"]' --set substrate=workflow
@@ -46,7 +45,7 @@ Text after the range (`/optimise-v2 main..feature queries`) is a focus, not scop
 
 ## Stage 2 — `PROFILE BASELINE`
 
-The surveyor resolves the `profile-baseline` check's discovery ladder without running it: the bound plan's `bench:` key, then a benchmark or profiling command the project's CLAUDE.md declares (its AGENTS.md when the project has no CLAUDE.md), then an existing bench harness per stack root that meets the scope, narrowed to the scope's subsystem. Its digest lists one `verification:` line per resolved command, keyed `profile-baseline`, then `profile-baseline-2` and onward, in ladder order, or a single `none — <reason>` line.
+The surveyor resolves the `profile-baseline` check's discovery ladder without running it: a benchmark or profiling command the project's CLAUDE.md declares (its AGENTS.md when the project has no CLAUDE.md), then an existing bench harness per stack root that meets the scope, narrowed to the scope's subsystem. Its digest lists one `verification:` line per resolved command, keyed `profile-baseline`, then `profile-baseline-2` and onward, in ladder order, or a single `none — <reason>` line.
 
 Dispatch every line in one `verification` dispatch with `keep_going`, as the engine's survey reference, section 6, describes, and record each returned log path under its own key:
 

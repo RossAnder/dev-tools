@@ -1,6 +1,6 @@
 ---
 name: commit-conventions
-description: ALWAYS invoke before drafting any `git commit`, `git commit --amend`, `git commit -s`, or `gh pr create` message — and before harness-driven commit steps (notably `/implement` Phase 2 step 5 git checkpoint). DO NOT write commit messages directly. Resolves project dialect via polyglot precedence (`.claude/commit-conventions.toml` → commitlint → `scopes.txt` → CONTRIBUTING/CLAUDE.md → `git log` inference → default Conventional Commits).
+description: ALWAYS invoke before drafting any `git commit`, `git commit --amend`, `git commit -s`, or `gh pr create` message — and before harness-driven commit steps (notably the flow engines' milestone, flow-store and approval commits). DO NOT write commit messages directly. Resolves project dialect via polyglot precedence (`.claude/commit-conventions.toml` → commitlint → `scopes.txt` → CONTRIBUTING/CLAUDE.md → `git log` inference → default Conventional Commits).
 ---
 
 # Commit Conventions
@@ -12,7 +12,7 @@ Apply whenever a commit or PR creation is imminent. Triggers:
 - A commit step (`git commit`, `--amend`, `-m`, `-s`).
 - A workflow ending in "commit", "ship", "push", "open a PR", or similar.
 - Staged changes exist and the next action would be to commit.
-- The orchestrator is in `/implement` Phase 2 step 5 about to commit a batch.
+- A flow engine (plan, implement or apply) is about to make a milestone, flow-store or approval commit.
 - The user typed `/commit`.
 
 If a commit is requested but nothing is staged, run `git status` first and surface that before drafting.
@@ -34,14 +34,14 @@ A commit must leave the tree buildable and testable. Half-finished work plus an 
 
 Exception: a user-requested squash covering a whole branch is fine — pick one dominant type/scope and list constituent changes in the body.
 
-### `/implement` carve-out (sentinel-token contract)
+### Engine carve-out (marker contract)
 
-Detect `/implement`-driven invocation by matching the literal sentinel token `IMPLEMENT-AUTOCOMMIT: phase-2-step-5` in the surrounding prompt context. `/implement`'s Phase 2 step 5 MUST emit this token verbatim before invoking the skill.
+Detect an engine commit by matching the line `ENGINE-AUTOCOMMIT: <engine>` in the surrounding invocation context, where `<engine>` is `plan`, `implement` or `apply`, naming the committing engine. Each engine states that line in the context it hands this skill for a milestone, flow-store or approval commit.
 
-- **With the token**: the gate is informational only. The batch boundary is fixed by the dependency graph, not negotiated per-commit. Report a one-line assessment and proceed to Step 2 without offering the split protocol.
-- **Without the token**: the gate is mandatory and the split protocol above applies.
+- **With the marker**: the gate is informational only. The commit's boundary is fixed by the engine's plan, not negotiated per commit. Report a one-line assessment and proceed to Step 2 without offering the split protocol.
+- **Without the marker**: the gate is mandatory and the split protocol above applies.
 
-This makes the carve-out an explicit contract, not a heuristic — the model must see the sentinel, not infer intent.
+The marker belongs to the invocation context only: never write it into the commit message, as a trailer or anywhere else. It makes the carve-out an explicit contract, not a heuristic: the model must see the marker, not infer intent.
 
 ## Step 2: Resolve project conventions
 
@@ -134,7 +134,8 @@ Run through this checklist on the drafted message. Fix any failure before commit
 - [ ] Footers (if present) are RFC-2822 trailers, one per line.
 - [ ] No manually written `Co-Authored-By:` or generation banners.
 - [ ] If `!` is in the header, a `BREAKING CHANGE:` footer is present.
-- [ ] The staged diff is one logical change (Step 1 honoured, or the `/implement` sentinel applied).
+- [ ] The staged diff is one logical change (Step 1 honoured, or the engine marker applied).
+- [ ] The message does not contain an `ENGINE-AUTOCOMMIT:` line.
 - [ ] If `.claude/commit-conventions.toml` defines `ban_subjects`, the subject is not in that list.
 - [ ] If `core.hooksPath` is set (e.g. `.githooks/`), be aware that the commit will run that directory's `pre-commit` — its failure aborts the commit and may emit diagnostics unrelated to the message.
 

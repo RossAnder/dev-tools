@@ -10,23 +10,6 @@
       "Bash(tomlctl * --allow-outside *)"
     ]
   },
-  "hooks": {
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "http",
-            "url": "http://127.0.0.1:24817/api/sessions/ingest",
-            "timeout": 30
-          }
-        ]
-      }
-    ]
-  },
-  "enabledPlugins": {
-    "lumina@dev-tools-local": false
-  },
-  "plansDirectory": "docs/plans/",
   "tomlctl": {
     "flowStoresTracked": true
   }

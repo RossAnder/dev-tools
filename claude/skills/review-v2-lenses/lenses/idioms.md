@@ -8,7 +8,6 @@ owns = ["pattern-consistency", "language-idioms", "naming-drift"]
 activation = "candidate"
 slice = "per-subsystem"
 methods = ["history-idiom"]
-v1_category = "quality"
 +++
 
 # Idioms

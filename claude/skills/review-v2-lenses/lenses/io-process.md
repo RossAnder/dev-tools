@@ -9,7 +9,6 @@ activation = "signal"
 slice = "per-subsystem"
 apply_when = { signals = ["process-heavy"] }
 methods = ["measure", "sweep"]
-v1_category = "algorithm"
 research_domain = "systems and storage"
 +++
 

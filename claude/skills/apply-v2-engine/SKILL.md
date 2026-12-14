@@ -1,6 +1,6 @@
 ---
 name: apply-v2-engine
-description: "Orchestrator contract for applying the findings a v2 review's triage selected — the argument rules, resolving the flow the fixes go to and refusing a v1 flow, the preview, opening and approving a new flow for a flow-less review, the settle milestone, the fix milestone and its gates, `review schedule`, the commits, the hand-over to `implement-v2-engine` and the close summary, with re-entry. Invoked by the /apply-v2 carrier after its pre-flight, before the first `tomlctl` call; not for direct use."
+description: "Orchestrator contract for applying the findings a v2 review's triage selected — the argument rules, resolving the flow the fixes go to, the preview, opening and approving a new flow for a flow-less review, the settle milestone, the fix milestone and its gates, `review schedule`, the commits, the hand-over to `implement-v2-engine` and the close summary, with re-entry. Invoked by the /apply-v2 carrier after its pre-flight, before the first `tomlctl` call; not for direct use."
 ---
 
 # Apply v2 engine
@@ -14,7 +14,7 @@ This is the orchestrator's half of applying triaged review findings. The `/apply
 ## Your role
 
 - **Triage decided the selection.** Ask the user nothing about which findings to apply, whether to go on, or whether to approve a new flow. The one exception is the question about unfinished plan work that step 2 asks. Every other condition below that this skill cannot settle is a stop that names the condition, never a question. The execution engine asks its own questions once it runs.
-- **You run no build, test or gate.** The fix milestone's gates are commands for the execution engine's `verification` agent; you only choose them.
+- **You run no build, test or gate.** The fix milestone's gates are commands the execution engine runs through `tomlctl gate run-list`; you only choose them.
 - **You dispatch no agent.** Workers and the verifier are the execution engine's, launched as its own steps say.
 - **Every store write goes through a `tomlctl` verb.** `plan.toml`, `tasks.toml` and the review store are never written with Write or Edit. The one file this skill authors by hand is a new flow's `docs/flows/<flow>/brief.md`.
 
@@ -24,7 +24,7 @@ This is the orchestrator's half of applying triaged review findings. The `/apply
 2. **Nothing is opened, added or scheduled before the preview passes.** A milestone once added cannot be removed, and a new flow once opened keeps its directories.
 3. **A home whose plan is approved takes every plan write with a `--reason`**, since its task store is audited. The reason is `apply <store>: <finding ids>`, the form `review schedule` writes on each row it mints.
 4. **Writes under `docs/flows/**` prompt in attended `default` mode and are denied under `dontAsk`.** The allow rule that pre-approves them is in the `plan-v2-engine` skill's [open-and-challenge.md](../plan-v2-engine/references/open-and-challenge.md), section "Writing under `docs/flows/`". Name it when a prompt or a denial interrupts the brief; add it to no settings file yourself.
-5. **Commits stage each path by name**, drafted through the `commit-conventions` skill. Never `git add -A`, `git add .`, `git add -f` or `commit -a`, and never `--no-verify`. Never stage an edit this skill did not make.
+5. **Commits stage each path by name**, drafted through the `commit-conventions` skill. For every commit, state the line `ENGINE-AUTOCOMMIT: apply` in the context you hand the skill, never in the commit message. Never `git add -A`, `git add .`, `git add -f` or `commit -a`, and never `--no-verify`. Never stage an edit this skill did not make.
 
 ## Arguments
 
@@ -76,7 +76,7 @@ tomlctl plan stage --slug <slug>
 |---|---|
 | `approved`, `running` or `done` | `<slug>` itself. A `done` plan moves back to `running` once the fix milestone lands |
 | any other stage | none: stop, saying the plan of `<slug>` must be approved through `/plan-v2 <slug>` before findings can be applied to it |
-| refused, naming no `plan.toml` | Run `tomlctl flow list --select slug --lines`. When `<slug>` is listed, it is a v1 flow: stop, saying a review bound to a v1 flow has no apply path in `/apply-v2`, and that `/review-apply` or `/optimise-apply` applies it after `review export-v1`. When it is not listed, stop and say no flow `<slug>` exists |
+| refused, naming no `plan.toml` | Run `tomlctl flow list --select slug --lines`. When `<slug>` is listed, it is a flow with no plan: stop, saying findings are applied only to a flow with an approved plan, made through `/plan-v2 <slug>`. When it is not listed, stop and say no flow `<slug>` exists |
 
 `blockers` other than an open run stop the command with the entry quoted, as the execution engine's pre-flight would. An open run is the execution engine's to settle at step 9, so it does not stop this step.
 
@@ -89,7 +89,7 @@ tomlctl review schedule <ids | --all> --slug <slug> --flow <slug> --dry-run
 tomlctl review schedule <ids | --all> --scope <scope> --dry-run
 ```
 
-It prints `{tasks, scheduled, settle, held, refused, dropped_deps, ordered, ordering_skipped}`. A `scheduled` or `settle` row is one finding with its `task` and `action`: `would-mint` for a task a real run would mint, `linked` for a finding already on a live task of the flow. Each task it would mint is one `tasks` row, `{task, kind, title, executor, files, needs, findings}`, `kind` being `fix` or `settle`. A selection with many findings overflows one read, so read a section at a time: `--rows tasks --template '{task} {kind} {executor} {findings}'` for the tasks, `--rows tasks --where task=<n> --get 'files.*'` for one task's files, and `--rows held` or `--rows refused` for those. Overlapping findings past the verb's `--max-findings` are split into several tasks ordered by `needs`; leave the cap at its default. Each `held` and `refused` row carries its reason. Each `ordered` row is a doc task that needs a code task: `task` needs `needs` because `finding`'s text names the path `names`. Each `ordering_skipped` row is a run whose catalogue could not be loaded, with its `reason`; its findings' pairs are left unordered. A `dropped_deps` row may carry `skipped: "cycle"` with `interacts_with`, an ordering edge left out because it would close a cycle. The rule it applies is the `tomlctl` skill's `references/review-apply.md`, section `tomlctl review schedule`; never restate or second-guess it here. An explicit id that is unknown is a `refused` row: stop and name it.
+It prints `{tasks, scheduled, settle, held, refused, dropped_deps, ordered, ordering_skipped}`. A `scheduled` or `settle` row is one finding with its `task` and `action`: `would-mint` for a task a real run would mint, `linked` for a finding already on a live task of the flow. Each task it would mint is one `tasks` row, `{task, kind, title, executor, files, needs, findings}`, `kind` being `fix` or `settle`. A selection with many findings overflows one read, so read a section at a time: `--rows tasks --template '{task} {kind} {executor} {findings}'` for the tasks, `--rows tasks --where task=<n> --get 'files.*'` for one task's files, and `--rows held` or `--rows refused` for those. Overlapping findings past the verb's `--max-findings` are split into several tasks ordered by `needs`; leave the cap at its default. Each `held` and `refused` row carries its reason. Each `ordered` row is a doc task that needs a code task: `task` needs `needs` because `finding`'s text names the path `names`. Each `ordering_skipped` row is a run whose catalogue could not be loaded, with its `reason`; its findings' pairs are left unordered. A `dropped_deps` row may carry `skipped: "cycle"` with `interacts_with`, an ordering edge left out because it would close a cycle. The rule it applies is in the `tomlctl` skill's reference `review-apply.md`, section `tomlctl review schedule`; never restate or second-guess it here. An explicit id that is unknown is a `refused` row: stop and name it.
 
 Then read the findings that pass, for the report and the gates:
 
@@ -211,16 +211,16 @@ When `scheduled` and `settle` are both empty, the milestones stay with no rows: 
 
 `plan approve` refuses while `git status` reports the flow's `tasks.toml`, `plan.toml` or `brief.md`, because its stamp names `HEAD`. The review store, which sits outside the flow, holds the `scheduled` marks those rows answer, so the two land in one commit. Commit both first.
 
-Steps 7 and 8 follow the `plan-v2-engine` skill's [approve.md](../plan-v2-engine/references/approve.md), sections 4 to 7 (commit the plan, stamp the approval, record the transition, commit what the stamp wrote), with `<flow>` as the slug and these deltas only:
+Steps 7 and 8 follow the `plan-v2-engine` skill's [approve.md](../plan-v2-engine/references/approve.md), sections 4 to 6 (commit the plan, stamp the approval, commit what the stamp wrote), with `<flow>` as the slug and these deltas only:
 
 - **Dirty registry.** When `git status --short -- .claude/active-flow.toml .claude/active-flow.toml.sha256` prints a path, stop and name it; the user commits or discards those edits and reruns. Offer no options.
 - **First commit's listing.** `<store>` and `<store>.sha256` join the paths section 4 lists, and go through the same `git check-ignore` check.
 - **No gate screen.** Skip section 3. Run `tomlctl plan check --slug <flow>` and, on an error-class finding, report it and stop: the fix is to the verb or the brief, never to the store by hand. Then stamp with `tomlctl plan approve --slug <flow> --review skipped-flag --reason 'triage of <store> selected these findings'`. The triage is the approval.
-- **The record** carries `agent=apply-v2`, and its summary reads `apply flow approved at <commit>`.
+- **The engine marker.** Both commits state the line `ENGINE-AUTOCOMMIT: apply` in the context handed to `commit-conventions`, in place of the `ENGINE-AUTOCOMMIT: plan` line approve.md names, and never in the commit message.
 
 ### 8. Approve the new flow
 
-Covered by step 7's pointer: the plan check, the stamp, the record and the second commit. Skip approve.md's section 8: this skill prints no approval report, and the v1-carrier warning it would print is printed once, in step 10.
+Covered by step 7's pointer: the plan check, the stamp and the second commit. Skip approve.md's section 7: this skill prints no approval report; step 10's close stands in for it.
 
 ### 9. Run
 
@@ -245,8 +245,6 @@ tomlctl review show <selected-ids> --slug <slug> --for orchestrator --template '
 - **Next**: the next command, or none.
 - **For the record**: the new flow's name and the milestone ids, when step 4 opened one.
 
-When step 8 approved a new flow in this invocation, print the v1-carrier warning after the close, once: the block from approve.md's section 3, verbatim as a quoted block with `<flow>` filled in as the slug, never paraphrased or shortened. No other step prints it.
-
 ## Re-entry
 
 Every invocation reads where the apply stands from the stores, never from memory, so an interrupted run resumes by running `/apply-v2` again with the same arguments.
@@ -266,6 +264,5 @@ tomlctl tasks list --slug <flow> --where checkpoint=<id> --select id --lines
 
 - **Judging proposals.** This skill adds the settle milestone and schedules its settle tasks; the execution engine's settle drain reads their proposals, asks the user and schedules the accepted findings. A finding still blocked on a decision, a design, a measurement or alternatives is refused by `review schedule` and reported, never scheduled; a decision triage answered is no longer a block, and its answer reaches the fix task as a constraint.
 - **Plan-family findings.** `tomlctl review apply` writes them to plan records; `review schedule` refuses them.
-- **A v1 flow, its ledgers and `export-v1`.** A review bound to a v1 flow is refused at step 1.
 - **Running, gating, committing and reconciling the fix milestone.** These are `implement-v2-engine`'s.
-- **Closing the flow.** When every milestone is committed, the execution engine's report says the flow's status is still to be moved.
+- **Closing the flow.** When every milestone is committed, the execution engine's report offers to close the flow.

@@ -1,13 +1,13 @@
 # Plan review on a v2 flow
 
-A plan-family run is in **flow mode** when its flow has `.claude/flows/<slug>/plan.toml`, and in markdown mode otherwise. This reference is the whole orchestrator procedure for flow mode. `/plan-v2` runs it as its Review step, and `/review-plan-v2` runs it when the resolved flow has `plan.toml`. Markdown mode is unchanged: the engine's stages and the carrier's merge offer, as written.
+A plan-family run reviews a flow that has `.claude/flows/<slug>/plan.toml`; this is **flow mode**, and this reference is the whole orchestrator procedure for it. `/plan-v2` runs it as its Review step, and `/review-plan-v2` runs it on the flow its engine stage 0 resolved.
 
 Flow mode differs from the engine's stages in four ways:
 
-- **Scope.** The scope is `docs/flows/<slug>/brief.md` plus every `docs/flows/<slug>/design/*.md`. No task-store import runs: the store is already canonical, and `tasks import-plan` refuses a v2 flow.
+- **Scope.** The scope is `docs/flows/<slug>/brief.md` plus every `docs/flows/<slug>/design/*.md`. The task store is already canonical.
 - **Findings.** Findings target records (`task:<ref>.spec.accept[1]`, `decision:D3.why`, `brief#Background`) with an `expect` and a `new`, and tomlctl computes each one's `tier`. The reviewer side is `review-v2-method`'s `references/plan-records.md`; the tool side is the `tomlctl` skill's `references/review.md`, section "Plan records".
 - **Coverage.** The saved Workflow `plan-v2-review` runs stages 2 to 6: the survey and baselines, a `plan-review-lead` composing the map, `review-v2-pipeline` waves the lead settles, and the lead's audit. The engine's own stages are the fallback.
-- **Close.** Tiered apply through `tomlctl review apply` replaces the merge offer, then a narrower re-check run reviews what the edits changed.
+- **Close.** Tiered apply through `tomlctl review apply`, then a narrower re-check run reviews what the edits changed.
 
 The engine's role rules hold throughout: read digests and projections, never rows; refer to findings by id; stage payloads and user prose with the Write tool under `<run-dir>/payloads/`; never quote user text into a shell argument. `<ids>` in a command is finding ids, comma-separated. `<scratch>` is the session's scratchpad directory, where the models table is staged because no run directory exists before the first run starts.
 
@@ -38,9 +38,8 @@ Sections 10 to 13 keep a stub here naming the trigger on which their file is rea
    ```
 
    Exit 1 or 2 means a stale binary: print the error, name `cargo xtask install tomlctl` in the dev-tools checkout and a restart, and stop.
-2. Bind `<slug>`. `/plan-v2` has it already. `/review-plan-v2` takes it from the envelope its engine stage 0 built.
-3. Skip the engine's stage 0 steps 4 and 6. Step 4's `review sync-v1` reads v1 ledgers, and the plan family never exports to one. Step 6's task import is refused on a v2 flow. Step 5's listing of parked advisory and open blocked findings still runs.
-4. Read where the plan stands:
+2. Bind `<slug>`. `/plan-v2` has it already. `/review-plan-v2` takes it from the `flow resolve` call its engine stage 0 made. The engine's stage 0 listing of parked advisory and open blocked findings still runs.
+3. Read where the plan stands:
 
    ```bash
    tomlctl plan stage --slug <slug>

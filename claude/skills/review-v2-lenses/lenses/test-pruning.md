@@ -9,7 +9,6 @@ activation = "signal"
 apply_when = { signals = ["test-growth", "test-ratio-high"] }
 slice = "per-subsystem"
 kinds = ["test"]
-v1_category = "testability"
 +++
 
 # test-pruning
