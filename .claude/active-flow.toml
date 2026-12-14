@@ -1083,34 +1083,6 @@ last_used = "2026-11-20T17:01:57.8546792Z"
 branch = "main"
 
 [[active]]
-slug = "tomlctl-audit-fixes"
-last_used = "2026-12-02T14:02:02.2281572Z"
-
-[active.binding]
-branch = "main"
-
-[[active]]
-slug = "v2-run-loop"
-last_used = "2026-12-03T10:03:16.0822447Z"
-
-[active.binding]
-branch = "main"
-
-[[active]]
-slug = "v2-verify-early"
-last_used = "2026-12-06T21:55:46.580131954Z"
-
-[active.binding]
-branch = "main"
-
-[[active]]
-slug = "v2-soak-fixes"
-last_used = "2026-12-09T13:07:59.4971505Z"
-
-[active.binding]
-branch = "main"
-
-[[active]]
 slug = "harness-consolidation"
 last_used = "2026-12-14T13:43:10.940067023Z"
 

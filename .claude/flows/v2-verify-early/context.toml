@@ -1,8 +1,8 @@
 slug = "v2-verify-early"
 plan_path = "docs/flows/v2-verify-early/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-12-06
-updated = 2026-12-06
+updated = 2026-12-14
 scope = []
 branch = "main"
 

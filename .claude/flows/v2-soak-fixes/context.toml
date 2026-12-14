@@ -1,8 +1,8 @@
 slug = "v2-soak-fixes"
 plan_path = "docs/flows/v2-soak-fixes/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-12-09
-updated = 2026-12-09
+updated = 2026-12-14
 scope = []
 branch = "main"
 

@@ -1,8 +1,8 @@
 slug = "v2-run-loop"
 plan_path = "docs/flows/v2-run-loop/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-12-03
-updated = 2026-12-03
+updated = 2026-12-14
 scope = []
 branch = "main"
 
