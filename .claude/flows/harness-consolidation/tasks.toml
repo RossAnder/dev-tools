@@ -2386,6 +2386,32 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "drop-the-deleted-apply-constraints-reference-from-backlog-capture"
+outcome = "backlog-capture's cheap-fix routing list names no deleted skill and no v1 apply-flow vocabulary"
+constraints = [
+    "Change only the 'Free, and this run's verification reaches it' bullet of the cheap-fix routing list",
+    "Keep the bullet's routing advice: fix it, or name the extra path in a dispatch that already works in that area",
+    "Remove the sentence citing flow-contract-apply-constraints and its FILE-BUDGET header",
+    "Say 'the milestone's gate' rather than 'this run's verification'",
+]
+premises = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The skill no longer cites the deleted apply-constraints skill or its FILE-BUDGET header"
+check = "! rg -q 'flow-contract-apply-constraints|FILE-BUDGET' claude/skills/backlog-capture/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.means]]
+text = "Delete the trailing sentence of the bullet and reword its lead-in"
+binding = "suggested"
+detail = "The routing arms below it already cover how a wider scope is granted; nothing replaces the FILE-BUDGET form"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -2675,6 +2701,15 @@ old = '["bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-sha
 new = '["bash scripts/gate-stamp.sh run fmt-tomlctl","bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-shared-blocks.sh","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"]'
 actor = "orchestrator"
 reason = "user asked to add fmt-tomlctl: the milestone edits tomlctl source and the pre-commit hook's crate-wide format check would otherwise be the first to catch a formatting slip"
+
+[[changes]]
+at = 2026-12-14T18:12:40Z
+ref = "drop-the-deleted-apply-constraints-reference-from-backlog-capture"
+field = "*"
+old = ""
+new = "Drop the deleted apply-constraints reference from backlog-capture"
+actor = "orchestrator"
+reason = "drain C round 1: task 44's note reports backlog-capture's cheap-fix routing list still cites flow-contract-apply-constraints' FILE-BUDGET header, a skill task 42 deleted in this milestone; no pending row holds the file"
 
 [[items]]
 id = 1
@@ -3650,7 +3685,7 @@ id = 41
 ref = "delete-the-nine-v1-commands"
 title = "Delete the nine v1 commands"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3677,15 +3712,15 @@ deps_note = ""
 action = "Delete the nine v1 command files from the working tree (rm), and in the same task remove their rows (implement.md, review.md, plan-new.md, review-plan.md, tdd.md, optimise.md, optimise-apply.md, review-apply.md, plan-update.md) from carrier_invokes_required_skills in carriers.rs and claude/commands/review-plan.md from finding_classes.rs's PROSE list, so this task's own check passes; the orchestrator stages the deletions."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 42
 ref = "delete-the-cut-skills-checks-and-the-flow-bootstrap-agent"
 title = "Delete the cut skills, checks and the flow-bootstrap agent"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3723,15 +3758,15 @@ deps_note = ""
 action = "Delete from the working tree (rm -r) the fourteen cut flow-contract skill directories, the two markdown-only checks, the adopt-flow-registry and testing-discipline project skills and the flow-bootstrap agent; in the same task remove the cut skills from finding_classes.rs's PROSE list (the plan-restructure and plan-output-format skills) and delete skill_states_the_enforced_contract from skills.rs with the helpers only it uses (quoted, without_spans, field_name, documented_types, documented_caps, or whichever of them nothing else calls). It runs after task 52 has removed the tomlctl skill's link to the flow-bootstrap agent, which skill_markdown_links_resolve would otherwise fail on. The orchestrator stages the deletions."
 detail = "README decisions D5, D11, D12 and W4. Kept flow-contract skills: showcase-bundle, task-store and user-inputs (revised or renamed later)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 44
 ref = "make-the-implement-agents-standalone"
 title = "Make the implement agents standalone"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3748,15 +3783,15 @@ deps_note = ""
 action = "Rewrite both implement agents' descriptions and bodies for ad hoc use and edit the four blocks only they carry (forbidden-working-tree-ops, backlog-candidates, implementer-verification, implementer-report-lines), repinning the forbidden-working-tree-ops hash in blocks.rs; in backlog-capture's SKILL.md drop every mention of cheap-in-file: the optional fifth field on the TANGENTIAL line, the paragraph defining it, and the two orchestrator-policy paragraphs that begin 'A `cheap-in-file` line is a fix candidate', so `rg -q cheap-in-file claude/skills/backlog-capture/SKILL.md` finds nothing."
 detail = "Work list: survey-2 sections 'claude/agents/implement-deep.md' and 'claude/agents/implement-lite.md' (description, ledger ids, FILE-BUDGET/DISPATCH, vet step, tasks show fetch, Acceptance, execution record, cluster output). The forbidden-working-tree-ops block's store rule becomes: never write a flow store (tasks.toml, plan.toml, a review store, backlog.toml) through a tomlctl write verb; read verbs are fine. Keep blocks byte-identical across the two agents; recompute the hash the way blocks_verify_reproduces_shell_hashes does. Leave the tomlctl-for-agents and file-edits blocks for row 46."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 45
 ref = "make-the-research-agents-standalone"
 title = "Make the research agents standalone"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3772,15 +3807,15 @@ deps_note = ""
 action = "Rewrite both research agents' descriptions for ad hoc use, drop the v1 caller caps, and edit the research-method and research-finding-record blocks (ledger and apply-budget wording) in all three carriers."
 detail = "Work list: survey-2 sections 'claude/agents/research-deep.md' and 'research-lite.md'. plan-investigator carries the same two blocks and changes only inside them."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 46
 ref = "edit-the-blocks-shared-across-implement-research-and-worker-agents"
 title = "Edit the blocks shared across implement, research and worker agents"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3804,15 +3839,15 @@ deps_note = ""
 action = "In tomlctl-for-agents swap the ledger items get example for `tomlctl review show <ids> --for implementer --slug <slug>`; make the file-edits block platform-neutral (files may be CRLF; scripted rewrites can flip line endings); drop import-plan from plan-worker-forbidden-ops; delete shared-blocks.toml's migration-history header and reword its v2-worker comment."
 detail = "survey-2 'scripts/shared-blocks.toml: block-by-block'. Each block stays byte-identical across its carriers."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 47
 ref = "describe-the-verification-agent-by-its-real-users"
 title = "Describe the verification agent by its real users"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3824,15 +3859,15 @@ deps_note = ""
 action = "Rewrite the description around its users (review baselines, the plan review's baseline step, implement's visual capture, ad hoc budgeted command runs), say a milestone gate runs through tomlctl gate run-list, and drop the cosmetic implement-agents cross-reference."
 detail = "survey-2 'claude/agents/verification.md'."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 48
 ref = "drop-the-importer-from-the-review-store-writer-block-across-the-review-agents"
 title = "Drop the importer from the review store-writer block across the review agents"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3852,15 +3887,15 @@ deps_note = ""
 action = "Remove 'tomlctl tasks import-plan' from the review-v2-store-writer block in its seven carriers, and remove the remaining v1 mentions survey-2 lists for review-finder (and its cf twin through the review-finder-body block), review-verifier and review-checker."
 detail = "survey-2 sections for each of these agents. Keep the block's -v2 name and every -v2 skill name (review-v2-method included); milestone E renames them, so skip the survey's rename items. plan-review-lead.md needs no edit in this milestone: its survey-2 items are renames, left to E, and its ledger: line is the agent-correlation key, which stays."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 49
 ref = "drop-ledger-and-lumina-wording-from-research-methods-and-backlog-clear"
 title = "Drop ledger and lumina wording from research-methods and backlog-clear"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3876,15 +3911,15 @@ deps_note = ""
 action = "Re-base research-methods' dedupe wording on the review store and backlog (tomlctl review list, backlog list) instead of a ledger, including codebase-review.md's 'its own ledger or plan record' line (about :38); drop backlog-clear's lumina worktree analogy."
 detail = "survey-1 section 2 for the three files."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 50
 ref = "drop-tdd-plan-new-and-the-execution-record-from-test-author-and-fact-ownership"
 title = "Drop /tdd, /plan-new and the execution record from test-author and fact-ownership"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3899,15 +3934,15 @@ deps_note = ""
 action = "Make test-author standalone: drop /tdd, and drop the plan-file Verification Commands precedence step (step 2) outright, renumbering steps 3-5 and removing 'no plan-file Verification Commands' from the halt step and the bootstrap-missing fallback; point the /implement verification-phase mentions at the milestone gate. Make fact-ownership's task and run state row name the flow's task and plan stores."
 detail = "survey-1 section 2 for both files."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 51
 ref = "point-documentation-conventions-away-from-the-cut-plan-format"
 title = "Point documentation-conventions away from the cut plan format"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3922,15 +3957,15 @@ deps_note = ""
 action = "Change the description's 'plan documents (use `flow-contract-plan-output-format`)' to 'plans (use `/plan-v2`)' (milestone E renames it with its callers), and the template's docs/plans/** opt-out example to docs/flows/**."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 52
 ref = "drop-the-flow-bootstrap-rows-from-the-tomlctl-skill"
 title = "Drop the flow-bootstrap rows from the tomlctl skill"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "C"
 phase = ""
 phase_depth = 0
@@ -3942,8 +3977,8 @@ deps_note = ""
 action = "Delete the quick-reference row dispatching the flow-bootstrap agent and the flow-bootstrap agent entrypoint paragraph, whose link points at the agent row 42 deletes."
 detail = "Leave the flow envelope build row and every other verb row: those verbs exist until milestone D, which edits this file with their cut."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
 [[items]]
 id = 53
@@ -5055,3 +5090,23 @@ detail = ""
 acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
+
+[[items]]
+id = 92
+ref = "drop-the-deleted-apply-constraints-reference-from-backlog-capture"
+title = "Drop the deleted apply-constraints reference from backlog-capture"
+effort = "S"
+status = "done"
+checkpoint = "C"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["claude/skills/backlog-capture/SKILL.md"]
+needs = [44]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"

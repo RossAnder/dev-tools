@@ -727,6 +727,58 @@ rest = "7f08d25720433495"
 rows = "bd5e5461a85208ea"
 specs = "f5e6dadcf38d5ea7"
 
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "86ba362acb9f51d219888ebf718b2409e96a5eb9db16f03dc0864b4eab7f1596"
+run_id = "wf_8fab47db-dea"
+session = "341ac41f-7aca-4358-a79b-93c5b4337a54"
+started = 2026-12-14T18:08:01Z
+finished = 2026-12-14T18:11:49Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    41,
+    42,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+]
+digest_at = 2026-12-14T18:07:31Z
+
+[run.store_digest]
+changes = "825ed21d771de2c9"
+milestones = "474865828d748e65"
+rest = "7f08d25720433495"
+rows = "f94d5d2a3abc54ab"
+specs = "f5e6dadcf38d5ea7"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-v2-milestone"
+args_hash = "30b34ec4b2809e5385c32c69e977456c68941905113f4b50d249bfd59ca32516"
+run_id = "wf_9a979f50-946"
+session = "341ac41f-7aca-4358-a79b-93c5b4337a54"
+started = 2026-12-14T18:12:57Z
+finished = 2026-12-14T18:13:14Z
+skip_reason = ""
+outcome = "ok"
+tasks = [92]
+digest_at = 2026-12-14T18:12:45Z
+
+[run.store_digest]
+changes = "22feea9674fdd8ae"
+milestones = "474865828d748e65"
+rest = "7f08d25720433495"
+rows = "ecd9ca7c381a7b14"
+specs = "60bba420a2255f69"
+
 [[handover]]
 id = "H1"
 reason = "restart"
@@ -2369,6 +2421,366 @@ result = "pass"
 command = "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check"
 result = "pass"
 
+[[attempt]]
+task = 41
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "nine v1 commands deleted and their dispatch-test rows removed"
+block = "present"
+files_touched = [
+    "claude/commands/plan-new.md",
+    "claude/commands/plan-update.md",
+    "claude/commands/implement.md",
+    "claude/commands/review.md",
+    "claude/commands/review-apply.md",
+    "claude/commands/optimise.md",
+    "claude/commands/optimise-apply.md",
+    "claude/commands/review-plan.md",
+    "claude/commands/tdd.md",
+    "tomlctl/src/cli/dispatch/tests/carriers.rs",
+    "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carriers.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/finding_classes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "for f in plan-new plan-update implement review review-apply optimise optimise-apply review-plan tdd; do test ! -e claude/commands/$f.md || exit 1; done"
+result = "pass"
+
+[[attempt]]
+task = 42
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "cut skills, checks and flow-bootstrap deleted; dispatch tests trimmed"
+block = "present"
+files_touched = [
+    "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
+    "tomlctl/src/cli/dispatch/tests/skills.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/finding_classes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/skills.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = 'test "$(ls -d claude/skills/flow-contract-* | wc -l)" -eq 3 && test ! -e claude/agents/flow-bootstrap.md && test ! -e .claude/skills/testing-discipline && test ! -e claude/skills/review-v2-lenses/checks/format-contract.md'
+result = "pass"
+
+[[attempt]]
+task = 44
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "both implement agents read as standalone, ad hoc agents; their four exclusive shared blocks are rewritten in parity and the forbidden-ops hash is repinned"
+block = "present"
+files_touched = [
+    "claude/agents/implement-deep.md",
+    "claude/agents/implement-lite.md",
+    "tomlctl/src/cli/dispatch/tests/blocks.rs",
+    "claude/skills/backlog-capture/SKILL.md",
+]
+
+[[attempt.deviations]]
+what = "Replaced 'orchestrator' with 'caller' throughout both agents' bodies and blocks, defined once in each opening as 'a person, or an orchestrator acting for one'"
+why = "The outcome says a person or an ad hoc orchestrator picks and briefs the agent. 'Caller' covers both, where 'orchestrator' implied a flow carrier. The other option, keeping 'orchestrator', reads as if a harness must be present."
+means = "survey-2 wording, which uses 'the caller' in some lines and leaves others alone"
+
+[[attempt.deviations]]
+what = "Changed the stash-required example id from R7 to F7, and 'parallel-batch sibling' to 'another agent'"
+why = "R7 is a v1 review-ledger id and 'batch' is v1 dispatch vocabulary. F<n> is the v2 finding id the tag-form text now names."
+means = "survey-2 :77-89 (keep the stash-required escape)"
+
+[[attempt.deviations]]
+what = "In backlog-capture SKILL.md, changed the Cross-cut surfaces sentence to say implement-deep tells the agent 'the caller reassigns those'"
+why = "It quoted implement-deep's wording, which now says caller. The cheap-in-file removal itself follows the task action exactly."
+means = "task action (cheap-in-file removal only)"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/backlog-capture/SKILL.md"
+summary = "The cheap-fix routing list still cites flow-contract-apply-constraints' FILE-BUDGET header and 'this run's verification'. Both are v1 apply-flow vocabulary, and milestone C deletes that skill."
+why = "After the v1 skills are deleted, the skill points at a contract that no longer exists"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/blocks.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q '/implement Phase|/review-apply|/optimise-apply|FILE-BUDGET|lite-eligibility|execution record|import-plan|cheap-in-file' claude/agents/implement-deep.md claude/agents/implement-lite.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::blocks"
+result = "pass"
+
+[[attempt]]
+task = 45
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "research agents read as general investigators; research-method and research-finding-record blocks name no ledger or apply budget"
+block = "present"
+files_touched = [
+    "claude/agents/research-deep.md",
+    "claude/agents/research-lite.md",
+    "claude/agents/plan-investigator.md",
+]
+
+[[attempt.deviations]]
+what = "Also replaced 'orchestrator' with 'caller' (or a neutral phrasing) in the research agents' openers, Licence, escalate tag and Scope sections, outside the description and caps the survey named"
+why = "The outcome asks that they read as general investigators; an ad hoc main session is not an orchestrator. Easy to unwind and nothing user-visible beyond wording"
+means = "survey-2 work list for research-deep.md and research-lite.md"
+
+[[attempt.deviations]]
+what = "needs-plan routing reworded to 'saying it needs a plan before anyone edits' rather than the orchestrator routing it to planning"
+why = "Survey said the routing stays valid ad hoc as 'say it needs a plan'; this is that wording"
+means = "survey-2 research-deep.md :53-72"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/agents/research-deep.md"
+summary = "The research-read-only block still says 'leave it to the orchestrator's `verification` agent', in research-deep, research-lite and plan-investigator"
+why = "Survey lists the block as surviving unchanged, so it was left; it is mild orchestrator wording an ad hoc caller may not have"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q '/review Agent|/review-plan|/plan-new|/plan-update|/optimise all|ledger' claude/agents/research-deep.md claude/agents/research-lite.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt]]
+task = 46
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "shared blocks made platform-neutral and v1-free; parity holds"
+block = "present"
+files_touched = [
+    "claude/agents/implement-deep.md",
+    "claude/agents/implement-lite.md",
+    "claude/agents/research-deep.md",
+    "claude/agents/research-lite.md",
+    "claude/agents/plan-investigator.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "scripts/shared-blocks.toml",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q 'import-plan|MSYS|items get <file>' claude/agents/plan-worker-deep.md claude/agents/plan-worker-lite.md claude/agents/plan-investigator.md claude/agents/implement-lite.md && grep -q 'review show' claude/agents/implement-lite.md && ! grep -q 'Migration policy' scripts/shared-blocks.toml && bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt]]
+task = 47
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "verification agent now names its real users and no v1 caller"
+block = "present"
+files_touched = ["claude/agents/verification.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q '/implement checkpoint|Phase 3|/optimise-apply|/review-apply|v1 carriers|v2 gate' claude/agents/verification.md"
+result = "pass"
+
+[[attempt]]
+task = 48
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "removed the importer from the review-v2-store-writer block in its seven carriers"
+block = "present"
+files_touched = [
+    "claude/agents/review-finder.md",
+    "claude/agents/review-finder-cf.md",
+    "claude/agents/review-verifier.md",
+    "claude/agents/plan-executor.md",
+    "claude/agents/review-surveyor.md",
+    "claude/agents/review-sweeper.md",
+    "claude/agents/review-checker.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q 'import-plan|review-ledger|optimise-findings|plan-review-findings|export-v1|sync-v1' claude/agents/review-*.md claude/agents/plan-executor.md claude/agents/plan-review-lead.md && bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt]]
+task = 49
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "ledger and lumina wording removed from the three skill files"
+block = "present"
+files_touched = [
+    "claude/skills/research-methods/SKILL.md",
+    "claude/skills/research-methods/references/codebase-review.md",
+    "claude/skills/backlog-clear/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -qi 'ledger|lumina' claude/skills/research-methods/SKILL.md claude/skills/research-methods/references/codebase-review.md claude/skills/backlog-clear/SKILL.md"
+result = "pass"
+
+[[attempt]]
+task = 50
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "test-author made standalone and fact-ownership names the task and plan stores"
+block = "present"
+files_touched = [
+    "claude/skills/test-author/SKILL.md",
+    "claude/skills/documentation-conventions/references/fact-ownership.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q '/tdd|/plan-new|Verification Commands|execution record|ledger' claude/skills/test-author/SKILL.md claude/skills/documentation-conventions/references/fact-ownership.md"
+result = "pass"
+
+[[attempt]]
+task = 51
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "documentation-conventions no longer names the cut skill or docs/plans"
+block = "present"
+files_touched = [
+    "claude/skills/documentation-conventions/SKILL.md",
+    "claude/skills/documentation-conventions/templates/documentation-conventions.toml.example",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q 'plan-output-format|docs/plans' claude/skills/documentation-conventions/SKILL.md claude/skills/documentation-conventions/templates/documentation-conventions.toml.example"
+result = "pass"
+
+[[attempt]]
+task = 52
+run_id = "wf_8fab47db-dea"
+milestone = "C"
+status = "done"
+summary = "removed the flow-bootstrap agent row and entrypoint paragraph from the tomlctl skill"
+block = "present"
+files_touched = ["claude/skills/tomlctl/SKILL.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'agents/flow-bootstrap.md' claude/skills/tomlctl/SKILL.md"
+result = "pass"
+
+[[attempt]]
+task = 92
+run_id = "wf_9a979f50-946"
+milestone = "C"
+status = "done"
+summary = "removed the apply-constraints and FILE-BUDGET sentence from backlog-capture"
+block = "present"
+files_touched = ["claude/skills/backlog-capture/SKILL.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! rg -q 'flow-contract-apply-constraints|FILE-BUDGET' claude/skills/backlog-capture/SKILL.md"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -3213,6 +3625,143 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "C"
+round = 0
+seq = 1
+at = 2026-12-14T18:13:42Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carriers.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/finding_classes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "for f in plan-new plan-update implement review review-apply optimise optimise-apply review-plan tdd; do test ! -e claude/commands/$f.md || exit 1; done"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/blocks.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! rg -q '/implement Phase|/review-apply|/optimise-apply|FILE-BUDGET|lite-eligibility|execution record|import-plan|cheap-in-file' claude/agents/implement-deep.md claude/agents/implement-lite.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! rg -q '/review Agent|/review-plan|/plan-new|/plan-update|/optimise all|ledger' claude/agents/research-deep.md claude/agents/research-lite.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "Summary [  10.311s] 4280 tests run: 4280 passed, 1 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::blocks"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "libtest x1: 8 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! rg -q 'flow-contract-apply-constraints|FILE-BUDGET' claude/skills/backlog-capture/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-14T18:02:40Z
 milestone = "B"
@@ -3286,6 +3835,57 @@ text = '''
 agent-afd0b9455448d94d5: set -e; A=/home/ross/Dev/lumina-archive; cd $A; git add archive && git commit -q -m "chore: snapshot the lumina flows, plans and ADRs under archive/" && git rev-list --count HEAD && git status --porcelain && test ! -e .claude/flows && echo NO-FLOWS; git remote -v
 D=/home/ross/Dev/dev-tools; mkdir -p $A/lumina && cp -a $D/lumina/lumina.db $A/lumina/lumina.db && printf 'lumina/lumina.db\n' >> .git/info/exclude && git status --porcelain — allowed'''
 ref = "agent-afd0b9455448d94d5:318dafe4"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "handover"
+task = 63
+text = "H1 from task 63 (restart): Start a new Claude Code session before milestone E: elaborate it there with /plan-v2 harness-consolidation --elaborate E, then run /implement-v2 harness-consolidation from that session. — when: After milestone D's commits, before milestone E starts.; done when: Milestone E's elaboration and run happen in a session started after milestone D's commit."
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 83
+text = "H2 from task 83 (restart): Cut dev-tools over, in a plain shell with no /implement run open. 1. cargo xtask migrate ~/Dev and read the report. 2. With the tomlctl still installed, abandon any open run it lists in dev-tools: tomlctl plan run abandon --slug <slug> --step <step> --reason 'cutover'. 3. cargo xtask install (tomlctl and glimpse). 4. bash scripts/link-claude.sh, which relinks ~/.claude and prunes the dangling v1 links. 5. cargo xtask migrate ~/Dev/dev-tools --apply. 6. Commit the migrated stores and deletions in dev-tools. 7. Restart Claude Code. Then elaborate F with /plan harness-consolidation --elaborate F and run /implement harness-consolidation. Migrate the other repos under ~/Dev whenever you choose, before using the new binary in each; there, an open run is cleared with --apply --abandon-open-runs. — when: After milestone E's commits, before milestone F starts.; done when: The ready check exits 0 and a fresh session lists /plan, /implement, /review, /optimise, /review-plan and /apply."
+path = ""
+needs_person = true
+
+[[report]]
+at = 2026-12-14T18:14:33Z
+milestone = "C"
+why = "Milestone C committed; milestone D must be elaborated before the run can go on"
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab1c91d76c03ac8dd: rg -n 'sha256|hash' scripts/verify-shared-blocks.sh | head -30; bash scripts/verify-shared-blocks.sh --help 2>&1 | head -20 — allowed"
+ref = "agent-ab1c91d76c03ac8dd:a63a09f5"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab1c91d76c03ac8dd: cd /home/ross/Dev/dev-tools && rg -n 'sha256|hash' scripts/verify-shared-blocks.sh | head -30; bash scripts/verify-shared-blocks.sh --help 2>&1 | head -20 — allowed"
+ref = "agent-ab1c91d76c03ac8dd:ec08ccba"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-ab1c91d76c03ac8dd: bash scripts/verify-shared-blocks.sh; for f in claude/agents/implement-deep.md claude/agents/implement-lite.md; do awk '$0=="<!-- SHARED-BLOCK:forbidden-working-tree-ops END -->"{p=0} p{sub(/\r$/,"");print} $0=="<!-- SHARED-BLOCK:forbidden-working-tree-ops START -->"{p=1}' $f | sha256sum; done; rg -n '/implement Phase|/review-apply|/optimise-apply|FILE-BUDGET|lite-eligibility|execution record|import-plan|cheap-in-file|cluster|orchestrator|Acceptance|ledger' claude/agents/implement-deep.md claude/agents/implement-lite.md; rg -c cheap-in-file claude/skills/backlog-capture/SKILL.md — allowed'''
+ref = "agent-ab1c91d76c03ac8dd:63119099"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-ab1c91d76c03ac8dd: cd /home/ross/Dev/dev-tools && bash scripts/verify-shared-blocks.sh; for f in claude/agents/implement-deep.md claude/agents/implement-lite.md; do awk '$0=="<!-- SHARED-BLOCK:forbidden-working-tree-ops END -->"{p=0} p{sub(/\r$/,"");print} $0=="<!-- SHARED-BLOCK:forbidden-working-tree-ops START -->"{p=1}' $f | sha256sum; done; rg -n '/implement Phase|/review-apply|/optimise-apply|FILE-BUDGET|lite-eligibility|execution record|import-plan|cheap-in-file|cluster|orchestrator|Acceptance|ledger' claude/agents/implement-deep.md claude/agents/implement-lite.md; rg -c cheap-in-file claude/skills/backlog-capture/SKILL.md — allowed'''
+ref = "agent-ab1c91d76c03ac8dd:4dd572b7"
 path = ""
 needs_person = false
 

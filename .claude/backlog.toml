@@ -18106,3 +18106,19 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "harness-consolidation milestone A added `tomlctl plan close` with its capability (plan_close), README row and output_options case, but no task wrote its flag table into the tomlctl skill's references, and the cli::dispatch flag-table gate did not require one. Add the verb's flags and output there, or in a sibling file if plan.md is near the skill-reference line ceiling. Milestone D's reference rewrite (task 67) is the natural place to pick it up."
 base_sha = "5b92c46978149e74cbeff26fa0dfd0e3391ca87c"
+
+[[backlog]]
+id = "B-7e567e49"
+kind = "debt"
+summary = "The research-read-only shared block still tells the agent to leave builds to the orchestrator's verification agent, in research-deep, research-lite and plan-investigator"
+area = "claude/agents/research-deep.md"
+tags = []
+status = "open"
+created = 2026-12-14T18:14:00Z
+last_seen = 2026-12-14T18:14:00Z
+seen_count = 1
+dedup_id = "7e567e4972496bd2"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "harness-consolidation milestone C made the research agents read as general investigators a person can call ad hoc, replacing 'orchestrator' with 'caller' elsewhere, but left this block unchanged because the survey listed it as surviving. An ad hoc caller may have no verification agent. A fix rewords the block once and keeps the three carriers in parity through scripts/verify-shared-blocks.sh."
+base_sha = "9dc628c5f7646e2b107d93d165599e3d9c539d01"
