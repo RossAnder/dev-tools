@@ -147,8 +147,8 @@ fn due(item: &TomlValue, today: Date, threshold: Duration) -> Option<TomlDatetim
 }
 
 /// A date field in both the forms a store can hold it: native TOML, and the
-/// quoted string carried by rows written before `promoted` / `dismissed` joined
-/// the `items add` ISO-string promotion set. Both shapes stay readable.
+/// quoted string carried by older rows' `promoted` / `dismissed` dates. Both
+/// shapes stay readable.
 fn read_date(item: &TomlValue, field: &str) -> Option<(TomlDatetime, Date)> {
     let stored = match item.get(field)? {
         TomlValue::Datetime(dt) => *dt,

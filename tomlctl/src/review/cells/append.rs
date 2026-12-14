@@ -108,7 +108,6 @@ fn prepare_cell(
                 "hash": b.hash,
                 "path": b.path,
                 "methods": b.methods,
-                "v1_category": b.v1_category,
             })
         })
         .collect();

@@ -483,43 +483,30 @@ mod tests {
         }
     }
 
-    fn review_source() -> LedgerRef {
-        LedgerRef::File("review.toml".into())
-    }
-
-    /// An app on the Review surface with its cursor on `R2`, and a backlog read.
-    fn review_app() -> App {
+    /// An app on the Backlog surface with its cursor on `B-3`.
+    fn ledger_app() -> App {
         let mut app = app();
-        let now = Instant::now();
-        app.apply_ledger(
-            ledger(
-                Kind::Review,
-                review_source(),
-                &[("R1", "open"), ("R2", "open")],
-            ),
-            now,
-        );
         app.apply_ledger(
             ledger(
                 Kind::Backlog,
                 LedgerRef::Backlog,
-                &[("B-1", "open"), ("B-2", "resolved")],
+                &[("B-1", "open"), ("B-2", "resolved"), ("B-3", "open")],
             ),
-            now,
+            Instant::now(),
         );
-        app.apply(Action::SwitchSurface(Surface::Review));
-        app.apply(Action::SelectItem("R2".to_string()));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
+        app.apply(Action::SelectItem("B-3".to_string()));
         app
     }
 
-    fn review_cursor(app: &App) -> Option<&str> {
-        app.items[&Surface::Review].cursor.as_deref()
+    fn backlog_cursor(app: &App) -> Option<&str> {
+        app.items[&Surface::Backlog].cursor.as_deref()
     }
 
     #[test]
     fn opening_a_task_from_a_ledger_surface_and_coming_back() {
-        let mut app = review_app();
-        assert_eq!(review_cursor(&app), Some("R2"));
+        let mut app = ledger_app();
+        assert_eq!(backlog_cursor(&app), Some("B-3"));
         app.open(Target::Task(2));
         assert_eq!(app.surface, Surface::Tasks);
         assert_eq!(app.selected, Some(2));
@@ -527,12 +514,12 @@ mod tests {
         assert_eq!(app.back.len(), 1);
 
         app.apply(Action::GoBack);
-        assert_eq!(app.surface, Surface::Review);
-        assert_eq!(review_cursor(&app), Some("R2"));
+        assert_eq!(app.surface, Surface::Backlog);
+        assert_eq!(backlog_cursor(&app), Some("B-3"));
         assert!(app.back.is_empty());
 
         app.apply(Action::GoBack);
-        assert_eq!(app.surface, Surface::Review, "an empty stack does nothing");
+        assert_eq!(app.surface, Surface::Backlog, "an empty stack does nothing");
     }
 
     #[test]
@@ -550,7 +537,7 @@ mod tests {
 
     #[test]
     fn opening_a_hidden_backlog_row_reveals_it() {
-        let mut app = review_app();
+        let mut app = ledger_app();
         let backlog = &app.items[&Surface::Backlog];
         assert!(
             !shows(&backlog.visible(), "B-2"),
@@ -567,7 +554,7 @@ mod tests {
 
     #[test]
     fn opening_a_filtered_out_row_clears_the_filter() {
-        let mut app = review_app();
+        let mut app = ledger_app();
         app.items.get_mut(&Surface::Backlog).unwrap().filter = "zzz".to_string();
         app.open(Target::Backlog("B-1".to_string()));
         let backlog = &app.items[&Surface::Backlog];
@@ -604,7 +591,7 @@ mod tests {
 
     #[test]
     fn an_unknown_id_changes_nothing_but_the_footer() {
-        let mut app = review_app();
+        let mut app = ledger_app();
         for target in [
             Target::Task(99),
             Target::Backlog("B-9".to_string()),
@@ -615,8 +602,8 @@ mod tests {
         ] {
             app.notice = None;
             app.open(target.clone());
-            assert_eq!(app.surface, Surface::Review, "{target:?}");
-            assert_eq!(review_cursor(&app), Some("R2"), "{target:?}");
+            assert_eq!(app.surface, Surface::Backlog, "{target:?}");
+            assert_eq!(backlog_cursor(&app), Some("B-3"), "{target:?}");
             assert!(app.back.is_empty(), "{target:?}");
             assert!(app.live_notice(Instant::now()).is_some(), "{target:?}");
         }
@@ -624,7 +611,7 @@ mod tests {
 
     #[test]
     fn targets_without_a_row_open_as_documents_over_the_row_and_stack() {
-        let mut app = review_app();
+        let mut app = ledger_app();
         for (n, target) in [
             Target::Source {
                 path: "src/a.rs".to_string(),
@@ -642,8 +629,8 @@ mod tests {
         .enumerate()
         {
             app.open(target.clone());
-            assert_eq!(app.surface, Surface::Review, "{target:?}");
-            assert_eq!(review_cursor(&app), Some("R2"), "{target:?}");
+            assert_eq!(app.surface, Surface::Backlog, "{target:?}");
+            assert_eq!(backlog_cursor(&app), Some("B-3"), "{target:?}");
             assert!(app.details_open, "{target:?}");
             assert_eq!(app.doc_target(), Some(target.clone()));
             assert_eq!(app.back.len(), n + 1, "{target:?}");
@@ -657,13 +644,13 @@ mod tests {
 
     #[test]
     fn a_url_is_copied_and_moves_nothing() {
-        let mut app = review_app();
+        let mut app = ledger_app();
         let url = "https://example.com".to_string();
         assert_eq!(
             app.open(Target::Url(url.clone())),
             Some(Action::Copy(url.clone()))
         );
-        assert_eq!(app.surface, Surface::Review);
+        assert_eq!(app.surface, Surface::Backlog);
         assert!(app.back.is_empty());
         assert_eq!(app.doc_target(), None);
         let notice = app.live_notice(Instant::now()).unwrap_or_default();
@@ -672,15 +659,15 @@ mod tests {
 
     #[test]
     fn opening_a_decision_lands_on_its_plan_surface_row_and_back_returns() {
-        let mut app = review_app();
+        let mut app = ledger_app();
         app.open(Target::Decision("D1".to_string()));
         assert_eq!(app.surface, Surface::Plan);
         assert_eq!(app.plan.cursor.as_deref(), Some("decisions:D1"));
         assert_eq!(app.back.len(), 1);
 
         app.apply(Action::GoBack);
-        assert_eq!(app.surface, Surface::Review);
-        assert_eq!(review_cursor(&app), Some("R2"));
+        assert_eq!(app.surface, Surface::Backlog);
+        assert_eq!(backlog_cursor(&app), Some("B-3"));
         assert!(app.back.is_empty());
     }
 
@@ -722,7 +709,7 @@ mod tests {
 
     #[test]
     fn a_flow_switch_empties_the_stack() {
-        let mut app = review_app();
+        let mut app = ledger_app();
         app.open(Target::Task(2));
         assert_eq!(app.back.len(), 1);
         let mut other = fixture();
@@ -735,7 +722,6 @@ mod tests {
             slug: "third".to_string(),
             status: "in-progress".to_string(),
             updated: String::new(),
-            plan_path: String::new(),
             tasks_mtime: std::time::SystemTime::UNIX_EPOCH,
         });
         app.apply(Action::SwitchFlow("third".to_string()));
@@ -748,7 +734,7 @@ mod tests {
         assert_eq!(keys::map(press(KeyCode::Backspace)), Some(Action::GoBack));
         assert_eq!(keys::map(press(KeyCode::Esc)), Some(Action::Back));
 
-        let mut app = review_app();
+        let mut app = ledger_app();
         app.open(Target::Task(2));
         app.details_open = true;
         app.apply(Action::Back);

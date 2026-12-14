@@ -1,7 +1,7 @@
-//! The TOML document writers `set`, `set-json` and `array-append`. Each takes
-//! the whole `Cmd` value so its variant's fields are destructured here alone.
+//! The TOML document writers `set` and `set-json`. Each takes the whole `Cmd`
+//! value so its variant's fields are destructured here alone.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use serde_json::Value as JsonValue;
 
 use crate::cli::types::Cmd;
@@ -9,18 +9,14 @@ use crate::convert::{ScalarType, maybe_date_coerce, parse_scalar, set_at_path};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{
     compute_set_json_mutation, compute_set_mutation, dry_run_read_opts, mutate_doc, on_missing_for,
-    read_doc, read_json_value_from_arg, read_ndjson_source, stamped_at, warn_if_created,
-    warn_if_read_outside_claude,
+    read_doc, read_json_value_from_arg, stamped_at, warn_if_read_outside_claude,
 };
-use crate::items::{compute_array_append_mutation, parse_ndjson};
-use crate::output::{
-    build_dry_run_scalar_envelope, emit_dry_run_plan, emit_dry_run_scalar, print_json_compact,
-};
+use crate::output::{build_dry_run_scalar_envelope, emit_dry_run_scalar, print_json_compact};
 use crate::store_guard::refuse_owned_store;
 
 use super::{write_envelope, write_integrity_opts};
 
-/// TOML write subcommands (`set`, `set-json`, `array-append`) refuse `.json`
+/// TOML write subcommands (`set`, `set-json`) refuse `.json`
 /// targets and point the caller at `tomlctl json set`. The symmetric half
 /// (JSON writers refuse `.toml` targets) lives in
 /// `crate::json::refuse_toml_extension`.
@@ -102,15 +98,13 @@ pub(super) fn set(cmd: Cmd) -> Result<()> {
         // A caller passing `tomlctl set --dry-run /etc/passwd`
         // would otherwise silently parse the file as TOML and
         // surface its parsed contents in the dry-run plan.
-        // Advisory warn (matches the cross-ledger FindDuplicates
-        // path); the actual containment refusal lives on the write
-        // side via `guard_write_path`.
+        // Advisory warn; the actual containment refusal lives on the
+        // write side via `guard_write_path`.
         warn_if_read_outside_claude(&file);
         // Dry-run path — read-only compute via the same
         // `compute_set_mutation` the live writer would invoke,
-        // emitted via the scalar dry-run envelope. Mirrors the
-        // `ItemsOp::Apply` reference: never acquire the exclusive
-        // lock, never refresh the sidecar.
+        // emitted via the scalar dry-run envelope: never acquire the
+        // exclusive lock, never refresh the sidecar.
         // Each pair is planned against the doc as the earlier pairs leave
         // it, so a later pair nesting under a table an earlier one creates
         // previews the way the live write applies it.
@@ -213,88 +207,4 @@ pub(super) fn set_json(cmd: Cmd) -> Result<()> {
         }),
     )?;
     write_envelope(&file, created)
-}
-
-/// `tomlctl array-append`. Called only with a `Cmd::ArrayAppend`.
-pub(super) fn array_append(cmd: Cmd) -> Result<()> {
-    let Cmd::ArrayAppend {
-        file,
-        array,
-        json,
-        ndjson,
-        fields,
-        dry_run,
-        integrity,
-        stamp,
-        raw_store,
-    } = cmd
-    else {
-        unreachable!("doc::array_append dispatched with a non-`array-append` command");
-    };
-    refuse_json_extension_for_toml_writers(&file)?;
-    refuse_owned_store(&file, raw_store.raw_store)?;
-    // clap's `conflicts_with` keeps `--ndjson` apart from the single-row
-    // sources; enforce "at least one" here since clap has no first-class
-    // required-one-of primitive across a flattened group.
-    if json.is_none() && ndjson.is_none() && fields.is_empty() {
-        bail!(
-            "array-append requires --json, a field flag (--set / --set-json / --set-file) or --ndjson (e.g. `--set kind=x` or `--json '{{\"k\":\"v\"}}'` for a single row, `--ndjson rows.ndjson` for a batch)"
-        );
-    }
-    // The rows parse sits above the dry-run/live split so both paths
-    // share parse semantics. `--json` / `--ndjson` resolution
-    // (including stdin) happens once.
-    let rows: Vec<JsonValue> = if let Some(nd) = ndjson {
-        let text = read_ndjson_source(&nd)?;
-        parse_ndjson(&text)?
-    } else {
-        // Parse straight to `JsonValue`, avoiding a `read_json_arg`
-        // String + `serde_json::from_str` two-step.
-        let base = json
-            .map(|j| read_json_value_from_arg(&j).context("parsing --json"))
-            .transpose()?;
-        if let Some(parsed) = base.as_ref().filter(|v| !v.is_object()) {
-            bail!(
-                "--json must be a JSON object (e.g. {{\"k\":\"v\"}}); got JSON {}",
-                crate::convert::json_type_name(parsed)
-            );
-        }
-        let row = crate::fields::build(&fields, base)?.expect("a source is present: checked above");
-        vec![row]
-    };
-    if dry_run {
-        // Advisory warn for dry-run reads outside `.claude/`.
-        // Same threat shape as the other dry-run arms — a caller
-        // pointing `array-append --dry-run` at an arbitrary file
-        // would otherwise leak the parsed TOML through the plan
-        // envelope.
-        warn_if_read_outside_claude(&file);
-        let read_opts = dry_run_read_opts(integrity.verify_integrity);
-        let plan = read_doc(&file, read_opts, |doc| {
-            compute_array_append_mutation(doc, &array, &rows)
-        })?;
-        return emit_dry_run_plan(&plan);
-    }
-    let opts = write_integrity_opts(&integrity);
-    let mut appended: usize = 0;
-    // Auto-create policy.
-    let on_missing = on_missing_for(&file, integrity.no_create)?;
-    // Surface `created` + `path` alongside the `appended` count.
-    let created = mutate_doc(
-        &file,
-        integrity.allow_outside,
-        opts,
-        on_missing,
-        stamped_at(&file, !stamp.no_stamp, |doc| {
-            appended = crate::items::array_append(doc, &array, &rows)?;
-            Ok(())
-        }),
-    )?;
-    warn_if_created(&file, created);
-    print_json_compact(&serde_json::json!({
-        "ok": true,
-        "appended": appended,
-        "created": created,
-        "path": file.display().to_string(),
-    }))
 }

@@ -19,7 +19,7 @@ use serde_json::Value;
 use crate::app::App;
 use crate::hook::parse_utc;
 use crate::ledger::{Anchor, InputRow, ItemRow, StatusClass};
-use crate::model::{Agent, AgentKind, AgentStatus, FrontierState, RecordEntry, Task, TaskStatus};
+use crate::model::{Agent, AgentKind, AgentStatus, FrontierState, Task, TaskStatus};
 use crate::nav::Target;
 use crate::surface::{ItemsState, Surface};
 use crate::theme::Theme;
@@ -176,7 +176,6 @@ fn shown(app: &App, now: SystemTime) -> (Option<String>, Doc) {
                     let at = positions.get(&row.id).copied()?;
                     Some((at, positions.len()))
                 });
-                let agents = app.index.agents_for_item(&app.snapshot, &row.id);
                 let inputs = app
                     .surface
                     .ledger_kind()
@@ -184,7 +183,7 @@ fn shown(app: &App, now: SystemTime) -> (Option<String>, Doc) {
                     .unwrap_or_default();
                 (
                     Some(row.id.clone()),
-                    item_content(row, &agents, &inputs, backlog, queue, &app.theme, now),
+                    item_content(row, &inputs, backlog, queue, &app.theme),
                 )
             }
             None => (
@@ -274,9 +273,9 @@ pub(crate) fn content(app: &App, now: SystemTime) -> Doc {
     let effort = super::notice_style(app, task).unwrap_or(theme.badge);
     fact("effort", task.effort.clone(), effort);
     let checkpoint = match index.checkpoint(snapshot, task.id) {
-        Some(group) => match &group.verification {
-            Some(v) if !v.outcome.is_empty() => format!("{} ({})", group.id, v.outcome),
-            _ => group.id.clone(),
+        Some(group) => match index.gate_standing(snapshot, &group.id) {
+            Some(standing) => format!("{} ({standing})", group.id),
+            None => group.id.clone(),
         },
         None => task.checkpoint.clone(),
     };
@@ -363,14 +362,6 @@ pub(crate) fn content(app: &App, now: SystemTime) -> Doc {
             ("Dependency note", &task.deps_note),
         ],
     );
-
-    let record = index.record_for(snapshot, task.id);
-    if !record.is_empty() {
-        section(&mut out, "Record", theme);
-        for entry in record {
-            record_lines(&mut out, entry, theme);
-        }
-    }
 
     let agents = index.agents_for(snapshot, task.id);
     if !agents.is_empty() {
@@ -469,18 +460,15 @@ fn frontier_lines(app: &App, task: &Task) -> Vec<Line<'static>> {
     }
 }
 
-/// The panel's lines for one ledger row, unwrapped. `agents` are those working
-/// the row; `inputs` are the pending input records naming it; `now` dates their
-/// open segments. `backlog` adds every stored backlog field; `queue` is the
-/// row's 1-based position and the queue length. The links are `inputs`.
+/// The panel's lines for one ledger row, unwrapped. `inputs` are the pending input
+/// records naming it. `backlog` adds every stored backlog field; `queue` is the row's
+/// 1-based position and the queue length. The links are `inputs`.
 pub(crate) fn item_content(
     row: &ItemRow,
-    agents: &[&Agent],
     inputs: &[&InputRow],
     backlog: bool,
     queue: Option<(usize, usize)>,
     theme: &Theme,
-    now: SystemTime,
 ) -> Doc {
     let mut out: Vec<Line<'static>> = Vec::new();
     out.push(Line::styled(
@@ -518,23 +506,14 @@ pub(crate) fn item_content(
         }
     };
     fact("kind", &row.kind, theme.facet);
-    fact("severity", &row.severity, theme.severity(&row.severity));
-    fact("category", &row.category, theme.facet);
-    fact("effort", &row.effort, theme.effort);
     fact("tags", &row.tags.join(", "), theme.facet);
     if !facts.is_empty() {
         out.push(Line::from(facts));
     }
 
-    let anchor = match &row.anchor {
-        Anchor::Code { .. } => Some("at"),
-        Anchor::Section(_) => Some("section"),
-        Anchor::Area(_) => Some("area"),
-        Anchor::None => None,
-    };
-    if let Some(label) = anchor {
+    if let Anchor::Area(_) = &row.anchor {
         out.push(Line::from(vec![
-            Span::styled(format!("{label} "), theme.secondary),
+            Span::styled("area ", theme.secondary),
             Span::styled(row.anchor.to_string(), theme.facet),
         ]));
     }
@@ -543,32 +522,18 @@ pub(crate) fn item_content(
         section(&mut out, "Description", theme);
         out.extend(indented(markdown::to_text(&row.description, theme)));
     }
-    for (label, list) in [("Evidence", &row.evidence), ("Instances", &row.instances)] {
-        if list.is_empty() {
-            continue;
-        }
-        section(&mut out, label, theme);
+    if !row.evidence.is_empty() {
+        section(&mut out, "Evidence", theme);
         out.extend(
-            list.iter()
+            row.evidence
+                .iter()
                 .map(|entry| Line::styled(format!("{INDENT}{entry}"), theme.secondary)),
         );
     }
 
-    let flagged = if row.raw.get("first_flagged").is_some() {
-        "flagged"
-    } else {
-        "created"
-    };
-    let rounds = row
-        .raw
-        .get("rounds")
-        .and_then(Value::as_u64)
-        .map(|n| n.to_string())
-        .unwrap_or_default();
     let dates: Vec<String> = [
-        (flagged, row.created.clone()),
+        ("created", row.created.clone()),
         ("closed", row.closed.clone()),
-        ("rounds", rounds),
     ]
     .into_iter()
     .filter(|(_, value)| !value.is_empty())
@@ -596,13 +561,6 @@ pub(crate) fn item_content(
                 Span::styled(format!("{} {}", input.kind, input.status), style),
                 Span::raw(format!("  {}", input.text)),
             ]));
-        }
-    }
-
-    if !agents.is_empty() {
-        section(&mut out, "Agents", theme);
-        for agent in agents {
-            agent_lines(&mut out, agent, theme, now);
         }
     }
 
@@ -727,32 +685,6 @@ pub(super) fn indented(text: Text<'static>) -> impl Iterator<Item = Line<'static
     })
 }
 
-fn record_lines(out: &mut Vec<Line<'static>>, entry: &RecordEntry, theme: &Theme) {
-    let type_style = match entry.entry_type.as_str() {
-        "deviation" | "deferral" => theme.warning,
-        "verification" if entry.outcome == "pass" => theme.done,
-        "verification" if !entry.outcome.is_empty() => theme.failed,
-        _ => theme.badge,
-    };
-    out.push(Line::from(vec![
-        Span::raw(INDENT),
-        Span::styled(entry.entry_type.clone(), type_style),
-        Span::raw(format!(" {}  {}", entry.date, entry.summary)),
-    ]));
-    let detail = theme.secondary;
-    for (label, value) in [
-        ("intended", &entry.original_intent),
-        ("because", &entry.rationale),
-    ] {
-        if !value.is_empty() {
-            out.push(Line::styled(
-                format!("{INDENT}{INDENT}{label}: {value}"),
-                detail,
-            ));
-        }
-    }
-}
-
 fn agent_lines(out: &mut Vec<Line<'static>>, agent: &Agent, theme: &Theme, now: SystemTime) {
     let kind = match agent.kind {
         AgentKind::Subagent => "subagent",
@@ -788,7 +720,6 @@ fn agent_lines(out: &mut Vec<Line<'static>>, agent: &Agent, theme: &Theme, now: 
             .task_ids
             .iter()
             .map(|id| format!("#{id}"))
-            .chain(segment.item_ids.iter().cloned())
             .collect::<Vec<_>>()
             .join(" ");
         let end = if segment.ended_at.is_empty() {
@@ -991,7 +922,7 @@ mod tests {
         assert_eq!(lines[0], "#5 Style the rows");
         assert_eq!(
             lines[1],
-            "□ pending · held  effort S  checkpoint B  phase Phase B — views"
+            "□ pending · held  effort S  checkpoint B (fail)  phase Phase B — views"
         );
         assert_eq!(lines[2], "held on src/render.rs by ◐ 4 Render the rows");
         let after = |label: &str| {
@@ -1013,15 +944,11 @@ mod tests {
         assert_eq!(after("Coupling"), ["  ⊘ 8 Wire the entry point"]);
         assert_eq!(after("Dependents"), ["  ○ 7 Assemble the app"]);
         assert_eq!(after("Action"), ["  Apply the theme to each status."]);
-        assert!(
-            !lines
-                .iter()
-                .any(|l| l == "Detail" || l == "Record" || l == "Agents")
-        );
+        assert!(!lines.iter().any(|l| l == "Detail" || l == "Agents"));
     }
 
     #[test]
-    fn record_and_agents_carry_deviation_and_segment_detail() {
+    fn agents_carry_segment_detail_and_the_checkpoint_its_gate() {
         let lines = plain(&content(&app_on(3), at("2026-09-28T12:00:00Z")));
         assert!(lines[1].contains("checkpoint A (pass)"), "{}", lines[1]);
         let coupling = lines
@@ -1029,17 +956,7 @@ mod tests {
             .position(|l| l == "Coupling")
             .expect("Coupling");
         assert_eq!(lines[coupling + 1], "  ▷ 6 Bind the keys");
-        assert!(lines.contains(&"    intended: parse(&str) -> Config".to_string()));
-        assert!(
-            lines
-                .iter()
-                .any(|l| l.starts_with("    because: An unknown key"))
-        );
-        assert!(
-            lines
-                .iter()
-                .any(|l| l.starts_with("  deviation 2026-09-28  parse returns"))
-        );
+        assert!(!lines.iter().any(|l| l == "Record"), "{lines:?}");
         assert!(
             lines.contains(&"   implement-lite  worker-1 teammate idle  61.9k tokens".to_string())
         );
@@ -1228,38 +1145,22 @@ mod tests {
         );
     }
 
-    fn review_app_on(id: &str) -> App {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let path = root
-            .join("tests")
-            .join("fixtures")
-            .join("review-ledger.toml");
-        let source = tomlctl::LedgerRef::File(path);
-        let value = tomlctl::ledger_read(root, &source).expect("fixture reads");
-        let ledger = crate::ledger::Ledger::from_value(value, source).expect("fixture loads");
+    fn backlog_app_on(id: &str) -> App {
+        let ledger = crate::ledger::backlog_fixture();
         let mut app = app_on(1);
-        app.surface = Surface::Review;
-        let state = app.items.get_mut(&Surface::Review).expect("review state");
+        app.surface = Surface::Backlog;
+        let state = app.items.get_mut(&Surface::Backlog).expect("backlog state");
         state.set_rows(ledger.rows, Some("fixture"));
         state.cursor = Some(id.to_string());
         app
     }
 
-    fn item_lines(app: &App, now: SystemTime) -> Vec<String> {
+    fn item_lines(app: &App) -> Vec<String> {
         let row = app
             .current_items()
             .and_then(ItemsState::cursor_row)
             .expect("a cursor row");
-        let agents = app.index.agents_for_item(&app.snapshot, &row.id);
-        plain(&item_content(
-            row,
-            &agents,
-            &[],
-            false,
-            None,
-            &app.theme,
-            now,
-        ))
+        plain(&item_content(row, &[], false, None, &app.theme))
     }
 
     #[test]
@@ -1284,11 +1185,9 @@ mod tests {
         let lines = plain(&item_content(
             &row,
             &[],
-            &[],
             true,
             Some((1, 4)),
             &Theme::default(),
-            SystemTime::now(),
         ));
         for expected in [
             "tier lite",
@@ -1308,65 +1207,33 @@ mod tests {
     }
 
     #[test]
-    fn item_details_show_the_wontfix_rationale() {
-        let lines = item_lines(&review_app_on("R4"), SystemTime::now());
+    fn item_details_show_the_dismiss_reason() {
+        let lines = item_lines(&backlog_app_on("B-2c3d4e5f"));
         assert_eq!(
             lines,
             [
-                "R4 map could match on a tuple instead of nesting",
-                "✗ wontfix",
-                "  wontfix rationale: the nesting mirrors the key table",
-                "severity suggestion  category idiom  effort trivial",
-                "at src/keys.rs",
+                "B-2c3d4e5f the legend overlay hides the footer",
+                "✗ dismissed",
+                "  dismiss reason: works as intended",
+                "kind annoyance  tags ui",
+                "area glimpse",
                 "",
-                "flagged 2026-09-21  rounds 1",
+                "created 2026-09-12  closed 2026-09-30",
             ]
-        );
-
-        let lines = item_lines(&review_app_on("R3"), SystemTime::now());
-        let after = |label: &str| {
-            let at = lines.iter().position(|l| l == label).expect(label);
-            lines[at + 1..]
-                .iter()
-                .take_while(|l| !l.is_empty())
-                .cloned()
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(lines[2], "  resolution: fixed in abc1234");
-        assert_eq!(lines[4], "at src/io.rs:7:read_all");
-        assert_eq!(
-            after("Evidence"),
-            ["  src/io.rs:7 — the Err arm returns Ok(Vec::new())"]
-        );
-        assert_eq!(
-            after("Instances"),
-            ["  src/io.rs:read_all", "  src/net.rs:fetch"]
-        );
-        assert_eq!(
-            lines.last().map(String::as_str),
-            Some("flagged 2026-09-20  closed 2026-09-25  rounds 2")
         );
     }
 
     #[test]
-    fn item_details_render_the_description_and_running_agents() {
-        let mut app = review_app_on("R2");
-        app.snapshot.agents[0].segments = vec![crate::model::Segment {
-            item_ids: vec!["R2".to_string()],
-            started_at: "2026-09-28T11:04:22Z".to_string(),
-            ..crate::model::Segment::default()
-        }];
-        app.index = app.snapshot.index();
-        let lines = item_lines(&app, at("2026-09-28T12:04:22Z"));
+    fn item_details_render_the_description() {
+        let lines = item_lines(&backlog_app_on("B-3d4e5f60"));
         let at = lines
             .iter()
             .position(|l| l == "Description")
             .expect("Description");
         assert_eq!(
             lines[at + 1],
-            "  The hit path clones a Vec of rows; a borrow would do."
+            "  The next run in the same tree fails on the leftover."
         );
-        assert!(lines.contains(&"    R2  2026-09-28T11:04:22Z → now  1h00m".to_string()));
     }
 
     #[test]
@@ -1387,12 +1254,12 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        let mut app = review_app_on("R4");
+        let mut app = backlog_app_on("B-2c3d4e5f");
         let rows = draw(&app);
-        assert!(rows[0].contains(" R4 "), "{}", rows[0]);
-        assert!(rows[1].contains("R4 map could match"), "{}", rows[1]);
+        assert!(rows[0].contains(" B-2c3d4e5f "), "{}", rows[0]);
+        assert!(rows[1].contains("B-2c3d4e5f the legend"), "{}", rows[1]);
 
-        app.items.get_mut(&Surface::Review).expect("state").cursor = None;
+        app.items.get_mut(&Surface::Backlog).expect("state").cursor = None;
         let rows = draw(&app);
         assert!(rows[0].contains(" details "), "{}", rows[0]);
         assert!(rows[1].contains("No item selected."), "{}", rows[1]);
@@ -1427,7 +1294,7 @@ mod tests {
 
     #[test]
     fn a_rows_links_name_its_pending_inputs() {
-        let app = review_app_on("R4");
+        let app = backlog_app_on("B-2c3d4e5f");
         let row = app
             .current_items()
             .and_then(ItemsState::cursor_row)
@@ -1439,15 +1306,7 @@ mod tests {
             text: "check the tuple".into(),
             ..InputRow::default()
         };
-        let doc = item_content(
-            row,
-            &[],
-            &[&input],
-            false,
-            None,
-            &app.theme,
-            SystemTime::now(),
-        );
+        let doc = item_content(row, &[&input], false, None, &app.theme);
         assert_eq!(
             doc.links,
             [Link {
@@ -1459,15 +1318,7 @@ mod tests {
 
     #[test]
     fn a_record_without_relations_has_no_links() {
-        let doc = item_content(
-            &ItemRow::default(),
-            &[],
-            &[],
-            false,
-            None,
-            &Theme::default(),
-            SystemTime::now(),
-        );
+        let doc = item_content(&ItemRow::default(), &[], false, None, &Theme::default());
         assert!(doc.links.is_empty());
         let mut app = app_on(1);
         app.selected = None;

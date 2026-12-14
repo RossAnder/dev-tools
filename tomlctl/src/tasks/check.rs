@@ -1,13 +1,8 @@
 //! The `check` verb — DAG, checkpoint, policy and plan findings.
 //!
-//! Every class raised here is decidable from the store alone. The rest live
-//! where their input does, and the input is always the plan document the store
-//! was imported from: the `plan/*` classes come from `import_plan` and from the
-//! task grammar in `parse_tasks`, `checkpoint/marker-mismatch` compares the
-//! authored `Checkpoint after` bullet against the derived maximal elements —
-//! and that bullet is never stored, so only the importer can raise it — and
-//! `render/drift` needs the document itself and comes from the renderer. The
-//! shared `Finding` type and the severity vocabulary are `finding.rs`'s.
+//! Every class raised here is decidable from the store alone; the `backlog/*`
+//! join reads `.claude/backlog.toml` and lives in `backlog_refs`. The shared
+//! `Finding` type and the severity vocabulary are `finding.rs`'s.
 //!
 //! A duplicate id and an edge to an absent task are both graph-build errors,
 //! so the rows are scanned for them before any graph exists — which is what

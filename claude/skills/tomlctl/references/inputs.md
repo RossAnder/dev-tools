@@ -46,16 +46,16 @@ order. Rows are echoed as stored, not validated. `inputs` holds the rows the glo
 `revision` header comes first, then one record per line.
 
 ```bash
-tomlctl inputs list --pending --ledger review
+tomlctl inputs list --pending --ledger backlog
 tomlctl inputs list --pending --kind capture --kind request
-tomlctl inputs list --ledger optimise --flow <slug> --item O12
+tomlctl inputs list --ledger plan --flow <slug> --item 12
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--pending` | bool | Keep only `new` and `acknowledged` records. | off |
 | `--kind` | `capture` \| `request` \| `note` \| `question` \| `answer` | Keep records of this kind. Repeatable; any may match. An unknown kind errors. | all kinds |
-| `--ledger` | `review` \| `optimise` \| `plan-review` \| `backlog` \| `plan` | Keep records whose `ledger` equals it. An unknown ledger errors. | any |
+| `--ledger` | `backlog` \| `plan` | Keep records whose `ledger` equals it. An unknown ledger errors. | any |
 | `--flow` | slug | Keep records whose `flow` equals it. A record with no `flow` never matches. | any |
 | `--scope` | name | Keep records whose `scope` equals it. A record with no `scope` never matches. | any |
 | `--item` | id | Keep records whose `items` array contains it. | any |
@@ -69,9 +69,9 @@ Appends one record as `new`, assigns its `id` and `created`, defaults `author` t
 prints `{"id": "I<n>"}`.
 
 ```bash
-tomlctl inputs add --json '{"kind":"note","ledger":"review","flow":"<slug>","items":["R3"],"text":"R3 is intentional; see the ADR"}'
+tomlctl inputs add --json '{"kind":"note","ledger":"plan","flow":"<slug>","items":["3"],"text":"Task 3 is intentional; see the ADR"}'
 tomlctl inputs add --json '{"kind":"capture","capture_kind":"bug","area":"glimpse/src/watch.rs","text":"A rename storm drops the flows watch"}'
-printf '%s' '{"kind":"question","author":"review","ledger":"review","flow":"<slug>","prompt":"Re-run the security lens?","choice":"single","options":["yes","no"]}' | tomlctl inputs add --json -
+printf '%s' '{"kind":"question","author":"implement-v2","ledger":"plan","flow":"<slug>","prompt":"Re-run the gate?","choice":"single","options":["yes","no"]}' | tomlctl inputs add --json -
 ```
 
 | Flag | Value | Meaning | Default |
@@ -103,7 +103,7 @@ Moves each `new` record to `acknowledged`, stamping `acknowledged` (now) and
 `acknowledged_by`. Prints `{"applied": [ids], "skipped": [{"id", "kind", "status"}]}`.
 
 ```bash
-tomlctl inputs ack I3 I4 --by review
+tomlctl inputs ack I3 I4 --by backlog
 ```
 
 | Flag | Value | Meaning | Default |
@@ -121,7 +121,7 @@ Moves each `new` or `acknowledged` record to `handled`, stamping `handled` (now)
 `handled_by` and `handled_note`. Prints the same shape as `inputs ack`.
 
 ```bash
-tomlctl inputs handle I3 --by review --note "R3 deferred: waits on the writer thread"
+tomlctl inputs handle I3 --by backlog --note "task 3 deferred: waits on the writer thread"
 printf '%s\n' '{"id":"I4","note":"minted B-1a2b3c4d"}' '{"id":"I5","note":"duplicate of B-9f8e7d6c"}' | tomlctl inputs handle --by backlog --ndjson -
 ```
 
@@ -188,14 +188,14 @@ last_updated = 2026-10-02
 [[inputs]]
 id = "I7"
 kind = "question"
-author = "review-plan"
+author = "implement-v2"
 status = "handled"
 created = 2026-10-02T08:02:51Z
-ledger = "plan-review"
+ledger = "plan"
 flow = "temporal-snuggling-pnueli"
-prompt = "Merge the warning-severity findings into the plan?"
+prompt = "Which layout should the milestone use?"
 choice = "single"
-options = ["merge", "persist only"]
+options = ["a", "b"]
 handled = 2026-10-02T10:40:12Z
 handled_by = "user"
 handled_note = "answered by I10"
@@ -207,10 +207,10 @@ kind = "answer"
 author = "user"
 status = "new"
 created = 2026-10-02T10:40:12Z
-ledger = "plan-review"
+ledger = "plan"
 flow = "temporal-snuggling-pnueli"
 answers = "I7"
-picked = ["merge"]
+picked = ["a"]
 ```
 
 Datetimes are whole-second UTC offset datetimes. The full field list, with which kind carries

@@ -10,36 +10,20 @@
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
-use tomlctl::{LedgerKind, LedgerRef};
+use tomlctl::LedgerRef;
 
 /// Which ledger a document came from, from its `kind` string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum Kind {
-    Review,
-    Optimise,
-    PlanReview,
     Backlog,
 }
 
 impl Kind {
     pub(crate) fn parse(kind: &str) -> Option<Kind> {
         Some(match kind {
-            "review" => Self::Review,
-            "optimise" => Self::Optimise,
-            "plan-review" => Self::PlanReview,
             "backlog" => Self::Backlog,
             _ => return None,
         })
-    }
-}
-
-impl From<LedgerKind> for Kind {
-    fn from(kind: LedgerKind) -> Kind {
-        match kind {
-            LedgerKind::Review => Self::Review,
-            LedgerKind::Optimise => Self::Optimise,
-            LedgerKind::PlanReview => Self::PlanReview,
-        }
     }
 }
 
@@ -74,18 +58,12 @@ impl Seen {
     }
 }
 
-/// A finding's severities, most severe first; group-by and sort rank by position.
-pub(crate) const SEVERITIES: [&str; 3] = ["critical", "warning", "suggestion"];
-
-/// A finding's efforts, cheapest first; group-by and sort rank by position.
-pub(crate) const EFFORTS: [&str; 3] = ["trivial", "small", "medium"];
-
 /// The glyph and closed-filter bucket of a status. An unknown status is `Live`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum StatusClass {
     #[default]
     Live,
-    Parked,
+    Promoted,
     Done,
     Declined,
 }
@@ -93,54 +71,12 @@ pub(crate) enum StatusClass {
 impl StatusClass {
     pub(crate) fn of(status: &str) -> StatusClass {
         match status {
-            "deferred" | "promoted" => Self::Parked,
-            "fixed" | "applied" | "merged" | "resolved" | "verified-clean" => Self::Done,
-            "wontfix" | "wontapply" | "discarded" | "dismissed" => Self::Declined,
+            "promoted" => Self::Promoted,
+            "resolved" => Self::Done,
+            "dismissed" => Self::Declined,
             _ => Self::Live,
         }
     }
-}
-
-/// A review or optimise finding; the two ledgers share one row shape.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
-struct FindingRow {
-    id: String,
-    file: String,
-    line: u64,
-    symbol: String,
-    severity: String,
-    effort: String,
-    category: String,
-    summary: String,
-    description: String,
-    first_flagged: String,
-    status: String,
-    evidence: Vec<String>,
-    instances: Vec<String>,
-    resolved: String,
-    resolution: String,
-    defer_reason: String,
-    defer_trigger: String,
-    wontfix_rationale: String,
-    wontapply_rationale: String,
-    verified_note: String,
-    reopen_rationale: String,
-    rollback_rationale: String,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
-struct PlanReviewRow {
-    id: String,
-    severity: String,
-    category: String,
-    plan_section: String,
-    summary: String,
-    description: String,
-    status: String,
-    evidence: Vec<String>,
-    discard_reason: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -178,42 +114,24 @@ struct BacklogRow {
     focus: Option<i64>,
 }
 
-/// Where a row points: code for findings, a plan heading for plan-review, an
-/// area for backlog.
+/// Where a row points: a backlog row's area.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) enum Anchor {
-    Code {
-        file: String,
-        line: u64,
-        symbol: String,
-    },
-    Section(String),
     Area(String),
     #[default]
     None,
 }
 
 impl std::fmt::Display for Anchor {
-    /// `file:line:symbol`, leaving out a zero line and an empty symbol.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Code { file, line, symbol } => {
-                f.write_str(file)?;
-                if *line > 0 {
-                    write!(f, ":{line}")?;
-                }
-                if !symbol.is_empty() {
-                    write!(f, ":{symbol}")?;
-                }
-                Ok(())
-            }
-            Self::Section(text) | Self::Area(text) => f.write_str(text),
+            Self::Area(text) => f.write_str(text),
             Self::None => Ok(()),
         }
     }
 }
 
-/// One row of any ledger, as an item surface lists and details it.
+/// One row of a ledger, as an item surface lists and details it.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct ItemRow {
     /// The ledger id, or `#<position>` (from 1) for a row that has none.
@@ -224,15 +142,12 @@ pub(crate) struct ItemRow {
     pub(crate) description: String,
     pub(crate) status: String,
     pub(crate) class: StatusClass,
-    pub(crate) severity: String,
-    /// The backlog kind; empty for the other ledgers.
+    /// The backlog kind.
     pub(crate) kind: String,
-    pub(crate) category: String,
-    pub(crate) effort: String,
     pub(crate) anchor: Anchor,
-    /// `first_flagged` or `created`: a date or an RFC 3339 `Z` datetime.
+    /// A date or an RFC 3339 `Z` datetime.
     pub(crate) created: String,
-    /// The backlog pickup tier; empty when unset or for the other ledgers.
+    /// The backlog pickup tier; empty when unset.
     pub(crate) tier: String,
     /// The backlog queue rank, `None` when the row is not queued.
     pub(crate) focus: Option<i64>,
@@ -246,7 +161,6 @@ pub(crate) struct ItemRow {
     pub(crate) companions: Vec<(&'static str, String)>,
     pub(crate) tags: Vec<String>,
     pub(crate) evidence: Vec<String>,
-    pub(crate) instances: Vec<String>,
     pub(crate) raw: Value,
 }
 
@@ -302,8 +216,6 @@ impl Ledger {
 impl ItemRow {
     fn from_raw(kind: Kind, index: usize, raw: Value) -> ItemRow {
         let mut row = match kind {
-            Kind::Review | Kind::Optimise => Self::finding(lenient(&raw)),
-            Kind::PlanReview => Self::plan_review(lenient(&raw)),
             Kind::Backlog => Self::backlog(lenient(&raw)),
         };
         if row.id.is_empty() {
@@ -313,65 +225,6 @@ impl ItemRow {
         row.class = StatusClass::of(&row.status);
         row.raw = raw;
         row
-    }
-
-    fn finding(r: FindingRow) -> ItemRow {
-        let closed = r.resolved.clone();
-        let companions = companions([
-            ("resolution", r.resolution),
-            ("defer_reason", r.defer_reason),
-            ("defer_trigger", r.defer_trigger),
-            ("wontfix_rationale", r.wontfix_rationale),
-            ("wontapply_rationale", r.wontapply_rationale),
-            ("verified_note", r.verified_note),
-            ("reopen_rationale", r.reopen_rationale),
-            ("rollback_rationale", r.rollback_rationale),
-        ]);
-        let anchor = if r.file.is_empty() {
-            Anchor::None
-        } else {
-            Anchor::Code {
-                file: r.file,
-                line: r.line,
-                symbol: r.symbol,
-            }
-        };
-        ItemRow {
-            id: r.id,
-            summary: r.summary,
-            description: r.description,
-            status: r.status,
-            severity: r.severity,
-            category: r.category,
-            effort: r.effort,
-            anchor,
-            created: r.first_flagged,
-            closed,
-            companions,
-            evidence: r.evidence,
-            instances: r.instances,
-            ..ItemRow::default()
-        }
-    }
-
-    fn plan_review(r: PlanReviewRow) -> ItemRow {
-        let anchor = if r.plan_section.is_empty() {
-            Anchor::None
-        } else {
-            Anchor::Section(r.plan_section)
-        };
-        ItemRow {
-            id: r.id,
-            summary: r.summary,
-            description: r.description,
-            status: r.status,
-            severity: r.severity,
-            category: r.category,
-            anchor,
-            companions: companions([("discard_reason", r.discard_reason)]),
-            evidence: r.evidence,
-            ..ItemRow::default()
-        }
     }
 
     fn backlog(r: BacklogRow) -> ItemRow {
@@ -536,24 +389,30 @@ fn lenient<T: DeserializeOwned + Default>(raw: &Value) -> T {
     })
 }
 
+/// The backlog fixture read through [`LedgerRef::Backlog`] from a throwaway repo root.
+#[cfg(test)]
+pub(crate) fn backlog_fixture() -> Ledger {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!("glimpse-backlog-{}-{n}", std::process::id()));
+    let claude = root.join(".claude");
+    std::fs::create_dir_all(&claude).expect("claude dir");
+    let backlog = include_str!("../tests/fixtures/backlog.toml");
+    std::fs::write(claude.join("backlog.toml"), backlog).expect("backlog");
+    let read = tomlctl::ledger_read(&root, &LedgerRef::Backlog);
+    let _ = std::fs::remove_dir_all(&root);
+    Ledger::from_value(read.expect("fixture reads"), LedgerRef::Backlog).expect("fixture loads")
+}
+
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
-
     use serde_json::json;
 
     use super::*;
 
-    fn fixture(name: &str) -> Ledger {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let path: PathBuf = root.join("tests").join("fixtures").join(name);
-        let source = LedgerRef::File(path);
-        let value = tomlctl::ledger_read(root, &source).expect("fixture reads");
-        Ledger::from_value(value, source).expect("fixture loads")
-    }
-
-    fn by_path(path: &str) -> LedgerRef {
-        LedgerRef::File(PathBuf::from(path))
+    fn fixture() -> Ledger {
+        backlog_fixture()
     }
 
     fn row<'a>(ledger: &'a Ledger, id: &str) -> &'a ItemRow {
@@ -565,75 +424,32 @@ mod tests {
     }
 
     #[test]
-    fn review_fixture_maps_every_status_to_its_class() {
-        let ledger = fixture("review-ledger.toml");
-        assert_eq!(ledger.kind, Kind::Review);
-        assert!(ledger.revision.as_deref().is_some_and(|r| r.len() == 64));
-        let classes: Vec<(&str, &str, StatusClass)> = ledger
-            .rows
-            .iter()
-            .map(|row| (row.id.as_str(), row.status.as_str(), row.class))
-            .collect();
-        assert_eq!(
-            classes,
-            [
-                ("R1", "open", StatusClass::Live),
-                ("R2", "deferred", StatusClass::Parked),
-                ("R3", "fixed", StatusClass::Done),
-                ("R4", "wontfix", StatusClass::Declined),
-                ("R5", "verified-clean", StatusClass::Done),
-                ("R6", "triaged", StatusClass::Live),
-            ]
-        );
-    }
-
-    #[test]
-    fn review_rows_carry_anchor_dates_and_companions() {
-        let ledger = fixture("review-ledger.toml");
-        let deferred = row(&ledger, "R2");
-        assert_eq!(deferred.anchor.to_string(), "src/cache.rs:42:Cache::get");
-        assert_eq!(deferred.created, "2026-09-20");
-        assert_eq!(
-            deferred.companions,
-            [
-                ("defer_reason", "waits on the cache rewrite".to_owned()),
-                ("defer_trigger", "the LRU lands".to_owned()),
-            ]
-        );
-        let fixed = row(&ledger, "R3");
-        assert_eq!(fixed.closed, "2026-09-25");
-        assert_eq!(fixed.instances, ["src/io.rs:read_all", "src/net.rs:fetch"]);
-        assert_eq!(fixed.raw["rounds"], json!(2));
-        assert_eq!(row(&ledger, "R5").anchor.to_string(), "src/lib.rs");
-    }
-
-    #[test]
-    fn a_plan_review_row_without_an_id_is_read_only() {
+    fn a_backlog_row_without_an_id_is_read_only() {
         let value = json!({
-            "path": "x/plan-review-findings.toml",
-            "kind": "plan-review",
+            "path": "backlog.toml",
+            "kind": "backlog",
             "revision": null,
             "items": [
-                {"id": "P1", "status": "open", "plan_section": "### Forms", "summary": "a"},
-                {"status": "merged", "severity": "warning", "summary": "b"},
+                {"id": "B-1", "status": "open", "area": "glimpse", "summary": "a"},
+                {"status": "resolved", "summary": "b"},
             ],
         });
-        let ledger =
-            Ledger::from_value(value, by_path("x/plan-review-findings.toml")).expect("loads");
+        let ledger = Ledger::from_value(value, LedgerRef::Backlog).expect("loads");
         assert_eq!(ledger.revision, None);
         let [first, second] = ledger.rows.as_slice() else {
             panic!("two rows expected");
         };
-        assert_eq!((first.id.as_str(), first.read_only), ("P1", false));
-        assert_eq!(first.anchor, Anchor::Section("### Forms".into()));
+        assert_eq!((first.id.as_str(), first.read_only), ("B-1", false));
+        assert_eq!(first.anchor, Anchor::Area("glimpse".into()));
         assert_eq!((second.id.as_str(), second.read_only), ("#2", true));
         assert_eq!(second.class, StatusClass::Done);
     }
 
     #[test]
     fn backlog_rows_carry_kind_and_area() {
-        let ledger = fixture("backlog.toml");
+        let ledger = fixture();
         assert_eq!(ledger.kind, Kind::Backlog);
+        assert!(ledger.revision.as_deref().is_some_and(|r| r.len() == 64));
         let rows: Vec<(&str, &str, String, StatusClass)> = ledger
             .rows
             .iter()
@@ -659,7 +475,7 @@ mod tests {
                     "B-1b2c3d4e",
                     "debt",
                     "tomlctl/src/items.rs".to_owned(),
-                    StatusClass::Parked
+                    StatusClass::Promoted
                 ),
                 (
                     "B-2c3d4e5f",
@@ -689,7 +505,7 @@ mod tests {
                     "B-60718293",
                     "debt",
                     "glimpse".to_owned(),
-                    StatusClass::Parked
+                    StatusClass::Promoted
                 ),
             ]
         );
@@ -704,7 +520,7 @@ mod tests {
 
     #[test]
     fn backlog_rows_carry_tier_queue_and_sighting_fields() {
-        let ledger = fixture("backlog.toml");
+        let ledger = fixture();
         let first = row(&ledger, "B-4e5f6071");
         assert_eq!(first.created, "2026-10-05T09:30:00Z");
         assert_eq!(first.last_seen, "2026-10-06T08:00:00Z");
@@ -741,7 +557,7 @@ mod tests {
             "revision": null,
             "items": [{"id": "B-x", "status": "open", "focus": "soon", "tier": "lite"}],
         });
-        let ledger = Ledger::from_value(value, by_path("backlog.toml")).expect("loads");
+        let ledger = Ledger::from_value(value, LedgerRef::Backlog).expect("loads");
         assert_eq!(ledger.rows[0].focus, None);
         assert_eq!(ledger.rows[0].tier, "lite");
     }
@@ -749,14 +565,14 @@ mod tests {
     #[test]
     fn a_mistyped_field_reads_as_empty_and_keeps_the_row() {
         let value = json!({
-            "path": "review-ledger.toml",
-            "kind": "review",
+            "path": "backlog.toml",
+            "kind": "backlog",
             "revision": "ab",
-            "items": [{"id": "R9", "status": "wontfix", "line": "ten", "summary": "s"}],
+            "items": [{"id": "B-9", "status": "dismissed", "area": 10, "summary": "s"}],
         });
-        let ledger = Ledger::from_value(value, by_path("review-ledger.toml")).expect("loads");
+        let ledger = Ledger::from_value(value, LedgerRef::Backlog).expect("loads");
         let row = &ledger.rows[0];
-        assert_eq!((row.id.as_str(), row.summary.as_str()), ("R9", "s"));
+        assert_eq!((row.id.as_str(), row.summary.as_str()), ("B-9", "s"));
         assert_eq!(row.anchor, Anchor::None);
         assert_eq!(row.class, StatusClass::Declined);
         assert!(!row.read_only);
@@ -768,8 +584,8 @@ mod tests {
             "path": ".claude/inputs.toml",
             "revision": "cd",
             "inputs": [
-                {"id": "I1", "kind": "question", "author": "review", "status": "new",
-                 "created": "2026-10-02T09:00:00Z", "ledger": "review", "items": ["R3"],
+                {"id": "I1", "kind": "question", "author": "backlog", "status": "new",
+                 "created": "2026-10-02T09:00:00Z", "ledger": "backlog", "items": ["B-3"],
                  "prompt": "Defer?", "choice": "multi", "options": ["a", "b"]},
                 {"kind": "note", "status": "new", "items": "R4", "text": "t"},
             ],
@@ -780,7 +596,7 @@ mod tests {
             panic!("two rows expected");
         };
         assert!(question.is_unanswered_question() && question.is_pending());
-        assert_eq!(question.ledger_kind(), Some(Kind::Review));
+        assert_eq!(question.ledger_kind(), Some(Kind::Backlog));
         assert_eq!(question.options, ["a", "b"]);
         assert_eq!(question.created, "2026-10-02T09:00:00Z");
         assert!(!question.read_only);
@@ -794,6 +610,6 @@ mod tests {
     #[test]
     fn an_unknown_kind_is_an_error() {
         let value = json!({"path": "p", "kind": "tasks", "revision": null, "items": []});
-        assert!(Ledger::from_value(value, by_path("p")).is_err());
+        assert!(Ledger::from_value(value, LedgerRef::Backlog).is_err());
     }
 }

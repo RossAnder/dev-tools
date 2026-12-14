@@ -45,58 +45,9 @@ fn cases(file: &Path) -> Vec<Case> {
             stdin: "",
         },
         Case {
-            name: "array-append",
-            args: with(&["array-append", "FILE", "events", "--json", r#"{"k":1}"#]),
-            stdin: "",
-        },
-        Case {
-            name: "items add",
-            args: with(&[
-                "items",
-                "add",
-                "FILE",
-                "--json",
-                r#"{"id":"N1","summary":"new","status":"open"}"#,
-            ]),
-            stdin: "",
-        },
-        Case {
-            name: "items add-many",
-            args: with(&["items", "add-many", "FILE", "--ndjson", "-"]),
-            stdin: "{\"id\":\"N2\",\"summary\":\"many\",\"status\":\"open\"}\n",
-        },
-        Case {
-            name: "items update",
-            args: with(&[
-                "items",
-                "update",
-                "FILE",
-                "A1",
-                "--json",
-                r#"{"summary":"changed"}"#,
-            ]),
-            stdin: "",
-        },
-        Case {
-            name: "items remove",
-            args: with(&["items", "remove", "FILE", "A1"]),
-            stdin: "",
-        },
-        Case {
-            name: "items apply",
-            args: with(&[
-                "items",
-                "apply",
-                "FILE",
-                "--ops",
-                r#"[{"op":"update","id":"A1","json":{"summary":"applied"}}]"#,
-            ]),
-            stdin: "",
-        },
-        Case {
-            name: "items backfill-dedup-id",
-            args: with(&["items", "backfill-dedup-id", "FILE"]),
-            stdin: "",
+            name: "set-json from stdin",
+            args: with(&["set-json", "FILE", "marker", "--json", "-"]),
+            stdin: "{\"b\":2}\n",
         },
     ]
 }

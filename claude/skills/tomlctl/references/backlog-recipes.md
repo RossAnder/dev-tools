@@ -46,7 +46,7 @@ every `--where*` predicate.
 ```bash
 tomlctl backlog list --grep 'pacing|catcher' --template '{id} {summary}'
 tomlctl backlog list --live --grep 'pacing' --grep-field summary --grep-field context --template '{id} {summary}'
-tomlctl backlog list --grep 'spawn' --where area=lumina --text-view
+tomlctl backlog list --grep 'spawn' --where area=server --text-view
 ```
 
 ## Triage several rows in one call

@@ -13,6 +13,7 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value as JsonValue;
+use sha2::{Digest, Sha256};
 use toml::Value as TomlValue;
 
 use crate::backlog::normalise::normalise;
@@ -20,15 +21,12 @@ use crate::backlog::schema::{
     ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_DEDUP_ID, FIELD_KIND, FIELD_SUMMARY,
 };
 use crate::convert::str_field_json;
-use crate::dedup::fingerprint_hex;
+use crate::integrity::hex_lower;
 use crate::io::items_array;
 
 /// Values fed to the fingerprint hash, in order. `summary` is hashed through
 /// `normalise`, so a rephrasing that differs only in case, punctuation or
 /// stopwords folds onto the same id; `kind` and `area` are hashed verbatim.
-///
-/// Deliberately not `dedup::FINGERPRINTED_FIELDS`: that list is the ledger's
-/// and is frozen against pre-existing `dedup_id`s.
 pub(crate) const BACKLOG_FINGERPRINT_FIELDS: [&str; 3] = [FIELD_KIND, FIELD_AREA, FIELD_SUMMARY];
 
 const ID_PREFIX: &str = "B-";
@@ -63,6 +61,20 @@ pub(crate) fn dedup_id_from_parts(kind: &str, area: &str, summary: &str) -> Stri
         FIELD_SUMMARY => summary.as_str(),
         other => unreachable!("fingerprint field {other} has no input"),
     }))
+}
+
+/// The leading 8 bytes of the SHA-256 of `values` joined with `|`, as 16
+/// lowercase hex chars. Values are hashed verbatim; the separator sits only
+/// between values.
+fn fingerprint_hex<'a>(values: impl IntoIterator<Item = &'a str>) -> String {
+    let mut h = Sha256::new();
+    for (i, value) in values.into_iter().enumerate() {
+        if i > 0 {
+            h.update(b"|");
+        }
+        h.update(value.as_bytes());
+    }
+    hex_lower(&h.finalize()[..8])
 }
 
 /// The id `dedup_id` takes among the rows whose fingerprints are `existing`.
@@ -127,6 +139,12 @@ mod tests {
         });
         assert_eq!(dedup_id(&item), "882a6bb55c6f8378");
         assert_eq!(dedup_id(&item).len(), 16);
+    }
+
+    #[test]
+    fn fingerprint_hex_joins_any_arity_with_a_single_separator() {
+        assert_eq!(fingerprint_hex(["a", "b", "c"]), "a52dd81bfd5e4e66");
+        assert_eq!(fingerprint_hex(["", "", ""]), "565d240f5343e625");
     }
 
     /// An accented letter is the case that separates the byte pipeline from a

@@ -1,10 +1,10 @@
-//! The `ref` slug rule and the normalised matcher record reconciliation compares on.
+//! The `ref` slug rule.
 //!
 //! The precedent is `github-slugger` (the GitHub heading-anchor rule), with two
 //! deliberate divergences: runs of whitespace and hyphens collapse to a single
 //! hyphen (`Setup & Config` slugs to `setup-config`, not `setup--config`), and
-//! underscores are kept rather than stripped, because execution records already
-//! on disk carry `task_ref`s containing them.
+//! underscores are kept rather than stripped, because stored refs already
+//! carry them.
 
 use std::collections::HashMap;
 
@@ -45,16 +45,6 @@ pub(crate) fn dedupe_refs(refs: &mut [String]) {
     }
 }
 
-/// Collapses a ref to `[a-z0-9]` so `count_distinct` and `count-distinct` match,
-/// which is what lets import adopt a pre-existing execution-record `task_ref`.
-pub(crate) fn normalise_for_match(value: &str) -> String {
-    value
-        .chars()
-        .flat_map(char::to_lowercase)
-        .filter(|ch| ch.is_ascii_alphanumeric())
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,13 +67,5 @@ mod tests {
         let mut refs = vec!["x".to_string(), "x".to_string()];
         dedupe_refs(&mut refs);
         assert_eq!(refs, vec!["x".to_string(), "x-2".to_string()]);
-    }
-
-    #[test]
-    fn matcher_ignores_separators() {
-        assert_eq!(
-            normalise_for_match("count_distinct"),
-            normalise_for_match("count-distinct")
-        );
     }
 }

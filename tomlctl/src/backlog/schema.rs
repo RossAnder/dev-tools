@@ -28,9 +28,8 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::io::advise;
 use crate::io::{items_array, read_doc_owned, repo_or_cwd_root, strict_read_check};
 
-/// Array of live captures. Never `items`: an array named `items` under
-/// `.claude/` is the default target of `tomlctl items add|update|apply`,
-/// whose dedup stamping would overwrite the content-derived `dedup_id`.
+/// Array of live captures. Never `items`, so no generic `items` writer
+/// reaches it and overwrites the content-derived `dedup_id`.
 pub(crate) const ARRAY_BACKLOG: &str = "backlog";
 /// Array of aged-out terminal captures, read by `check` so folding a row
 /// away never loses the "we already solved this" answer.

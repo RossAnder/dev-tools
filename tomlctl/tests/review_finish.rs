@@ -29,7 +29,7 @@ fn lens(id: &str, mode: &str, tag: &str) -> String {
     format!(
         "+++\nid = \"{id}\"\nstatus = \"stable\"\nfamilies = [\"code\"]\nmode = \"{mode}\"\n\
          produces = {produces}\nowns = [\"{tag}\"]\nactivation = \"floor\"\nslice = \"whole-scope\"\n\
-         v1_category = \"quality\"\n+++\n## Question\nWhat does {id} ask?\n\n## Owns\n`{tag}` — owned here.\n\n\
+         +++\n## Question\nWhat does {id} ask?\n\n## Owns\n`{tag}` — owned here.\n\n\
          ## Probes — code\n- one probe\n\n## Does not flag\n- confirmations\n"
     )
 }

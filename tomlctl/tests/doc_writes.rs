@@ -1,5 +1,5 @@
 //! `set` applies the positional pair and every `--set PATH=VALUE` in one
-//! write, and `array-append` builds its row from the field flags.
+//! write.
 
 use std::fs;
 use std::path::Path;
@@ -189,71 +189,4 @@ fn dry_run_reports_every_pair_and_keeps_the_single_pair_shape() {
         })
     );
     assert_eq!(fs::read_to_string(&ctx).unwrap(), CONTEXT);
-}
-
-#[test]
-fn array_append_builds_the_row_from_field_flags() {
-    let (dir, ledger) = seed_ledger("schema_version = 1\n");
-    let l = ledger.to_str().unwrap();
-    run(
-        dir.path(),
-        &[
-            "array-append",
-            l,
-            "vet_events",
-            "--set",
-            "lens=x",
-            "--set-json",
-            "sampled_count=3",
-        ],
-    );
-    let d = doc(&ledger);
-    let rows = d["vet_events"].as_array().unwrap();
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0]["lens"].as_str(), Some("x"));
-    assert_eq!(rows[0]["sampled_count"].as_integer(), Some(3));
-    assert_sidecar_matches(&ledger);
-}
-
-#[test]
-fn array_append_field_flags_merge_over_json() {
-    let (dir, ledger) = seed_ledger("schema_version = 1\n");
-    let l = ledger.to_str().unwrap();
-    run(
-        dir.path(),
-        &[
-            "array-append",
-            l,
-            "vet_events",
-            "--json",
-            r#"{"lens":"base","keep":true}"#,
-            "--set",
-            "lens=over",
-        ],
-    );
-    let d = doc(&ledger);
-    let row = &d["vet_events"].as_array().unwrap()[0];
-    assert_eq!(row["lens"].as_str(), Some("over"));
-    assert_eq!(row["keep"].as_bool(), Some(true));
-}
-
-#[test]
-fn array_append_refuses_field_flags_with_ndjson_and_no_source() {
-    let (dir, ledger) = seed_ledger("schema_version = 1\n");
-    let l = ledger.to_str().unwrap();
-    run_err(
-        dir.path(),
-        &[
-            "array-append",
-            l,
-            "vet_events",
-            "--ndjson",
-            "-",
-            "--set",
-            "a=b",
-        ],
-    );
-    let stderr = run_err(dir.path(), &["array-append", l, "vet_events"]);
-    assert!(stderr.contains("--set"), "stderr: {stderr}");
-    assert_eq!(fs::read_to_string(&ledger).unwrap(), "schema_version = 1\n");
 }

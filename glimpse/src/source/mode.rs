@@ -6,24 +6,16 @@ use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
 use notify::RecommendedWatcher;
-use tomlctl::LedgerKind;
 
 use super::{Control, MISS_LIMIT, SAFETY_TICK, WATCH_RETRY_MAX};
 use crate::watch::{self, RepoFile, Wake};
 
 /// Every wake gathered before one tick, merged: an `All` or `Rewatch` covers every flow.
-/// A new scope dir is also listed in `scopes`, so it is rescanned once.
 #[derive(Debug, Default)]
 pub(super) struct Wakes {
-    /// Every flow woken at all; drives the flow caches and the watch-scope accounting.
+    /// Every flow woken; drives the flow caches and the watch-scope accounting.
     pub(super) flows: BTreeSet<String>,
-    /// The flows woken as a whole, whose every ledger feed is re-read.
-    pub(super) whole_flows: BTreeSet<String>,
-    /// The `(slug, entry)` pairs woken, each re-reading only the ledger feed of that file.
-    pub(super) flow_files: BTreeSet<(String, String)>,
     pub(super) repo: BTreeSet<RepoFile>,
-    pub(super) scopes: BTreeSet<LedgerKind>,
-    pub(super) new_scopes: BTreeSet<LedgerKind>,
     /// The flows whose `docs/flows/<slug>/` tree woke.
     pub(super) authored: BTreeSet<String>,
     pub(super) all: bool,
@@ -33,22 +25,11 @@ pub(super) struct Wakes {
 impl Wakes {
     pub(super) fn add(&mut self, wake: Wake) {
         match wake {
-            Wake::Flow { slug, file } => {
-                self.flows.insert(slug.clone());
-                match file {
-                    Some(file) => self.flow_files.insert((slug, file)),
-                    None => self.whole_flows.insert(slug),
-                };
+            Wake::Flow { slug } => {
+                self.flows.insert(slug);
             }
             Wake::Repo(file) => {
                 self.repo.insert(file);
-            }
-            Wake::Scope(dir) => {
-                self.scopes.insert(dir);
-            }
-            Wake::NewScope(dir) => {
-                self.new_scopes.insert(dir);
-                self.scopes.insert(dir);
             }
             Wake::Authored { slug } => {
                 self.authored.insert(slug);
@@ -61,17 +42,9 @@ impl Wakes {
     pub(super) fn is_empty(&self) -> bool {
         self.flows.is_empty()
             && self.repo.is_empty()
-            && self.scopes.is_empty()
-            && self.new_scopes.is_empty()
             && self.authored.is_empty()
             && !self.all
             && !self.rewatch
-    }
-
-    /// Whether these wakes name `file` of flow `slug`, alone or as part of the whole flow.
-    pub(super) fn woke_flow_file(&self, slug: &str, file: &str) -> bool {
-        self.whole_flows.contains(slug)
-            || self.flow_files.iter().any(|(s, f)| s == slug && f == file)
     }
 
     /// The scopes these wakes prove alive. An `All` or `Rewatch` names none, since neither
@@ -80,12 +53,7 @@ impl Wakes {
         let flows = (!self.flows.is_empty()).then_some(WatchScope::Flows);
         let repo = (!self.repo.is_empty()).then_some(WatchScope::Repo);
         let authored = (!self.authored.is_empty()).then_some(WatchScope::Authored);
-        flows
-            .into_iter()
-            .chain(repo)
-            .chain(authored)
-            .chain(self.scopes.iter().copied().map(WatchScope::Ledgers))
-            .collect()
+        flows.into_iter().chain(repo).chain(authored).collect()
     }
 }
 
@@ -97,21 +65,17 @@ pub(super) enum WatchScope {
     Flows,
     /// The repo-level files directly under `.claude`.
     Repo,
-    /// The flow-less ledger directory of one kind.
-    Ledgers(LedgerKind),
     /// `docs/flows`, recursive, once it exists.
     Authored,
 }
 
 /// Whether a watch is feeding the poller. The watcher lives here, on the poller thread.
 pub(super) enum Mode {
-    /// The watch lives until the mode changes; `scopes` are the kinds whose flow-less ledger
-    /// dirs it already covers, so none is watched twice, and `authored` is set once
-    /// `docs/flows` is covered.
+    /// The watch lives until the mode changes; `authored` is set once `docs/flows` is
+    /// covered, so it is never watched twice.
     Watching {
         watcher: RecommendedWatcher,
         claude_dir: PathBuf,
-        scopes: BTreeSet<LedgerKind>,
         authored: bool,
     },
     /// Polling every `poll_ms` and retrying the watch at ticks, because the last start failed
@@ -170,11 +134,10 @@ impl Mode {
         match watch::start(&claude_dir, move |wake| {
             let _ = tx.send(Control::Wake(wake));
         }) {
-            Ok((watcher, scopes)) => {
+            Ok(watcher) => {
                 let mut mode = Mode::Watching {
                     watcher,
                     claude_dir,
-                    scopes,
                     authored: false,
                 };
                 mode.probe_authored();
@@ -192,7 +155,6 @@ impl Mode {
             watcher,
             claude_dir,
             authored,
-            ..
         } = self
         else {
             return;
@@ -209,28 +171,6 @@ impl Mode {
     /// Whether `docs/flows` is under the watch, so a change found there can count as missed.
     pub(super) fn watches_authored(&self) -> bool {
         matches!(self, Mode::Watching { authored: true, .. })
-    }
-
-    /// Adds a watch on a flow-less ledger dir that appeared after the watch started. A dir
-    /// already covered, a missing one, or a failed watch leaves the mode as it is; the
-    /// safety tick still sees that scope's changes.
-    pub(super) fn add_scope(&mut self, dir: LedgerKind) {
-        let Mode::Watching {
-            watcher,
-            claude_dir,
-            scopes,
-            ..
-        } = self
-        else {
-            return;
-        };
-        if scopes.contains(&dir) {
-            return;
-        }
-        let path = watch::Roots::new(claude_dir).scope_dir(dir);
-        if let Ok(true) = watch::add_scope(watcher, &path) {
-            scopes.insert(dir);
-        }
     }
 
     pub(super) fn is_watching(&self) -> bool {
@@ -614,8 +554,8 @@ mod tests {
     #[test]
     fn a_wake_vouches_only_for_its_own_scope_and_a_reported_change_is_no_miss() {
         use TickCause::Safety;
-        let reviews = WatchScope::Ledgers(LedgerKind::Review);
-        let both = scopes([WatchScope::Flows, reviews]);
+        let repo = WatchScope::Repo;
+        let both = scopes([WatchScope::Flows, repo]);
         let mut misses = MissedChanges::default();
         for _ in 0..3 {
             assert!(
@@ -631,51 +571,22 @@ mod tests {
         let mut misses = MissedChanges::default();
         assert!(!misses.on_scoped_tick(Safety, &scopes([]), &both));
         assert!(
-            misses.on_scoped_tick(Safety, &scopes([reviews]), &both),
-            "the reviews wake did not reset flows"
+            misses.on_scoped_tick(Safety, &scopes([repo]), &both),
+            "the repo wake did not reset flows"
         );
     }
 
     #[test]
     fn wakes_name_the_scopes_they_prove_alive() {
         let mut wakes = Wakes::default();
-        wakes.add(Wake::Flow {
-            slug: "a".into(),
-            file: Some("agents.toml".into()),
-        });
+        wakes.add(Wake::Flow { slug: "a".into() });
         wakes.add(Wake::Repo(RepoFile::Inputs));
-        wakes.add(Wake::NewScope(LedgerKind::Optimise));
-        assert_eq!(
-            wakes.woken(),
-            scopes([
-                WatchScope::Flows,
-                WatchScope::Repo,
-                WatchScope::Ledgers(LedgerKind::Optimise)
-            ])
-        );
+        assert_eq!(wakes.woken(), scopes([WatchScope::Flows, WatchScope::Repo]));
 
         let mut wakes = Wakes::default();
         wakes.add(Wake::All);
         wakes.add(Wake::Rewatch);
         assert!(wakes.woken().is_empty(), "untraceable to one watch");
-    }
-
-    #[test]
-    fn a_flow_file_wake_names_that_file_and_a_whole_flow_wake_every_file() {
-        let mut wakes = Wakes::default();
-        wakes.add(Wake::Flow {
-            slug: "a".into(),
-            file: Some("agents.toml".into()),
-        });
-        wakes.add(Wake::Flow {
-            slug: "b".into(),
-            file: None,
-        });
-        assert_eq!(wakes.flows, BTreeSet::from(["a".into(), "b".into()]));
-        assert!(wakes.woke_flow_file("a", "agents.toml"));
-        assert!(!wakes.woke_flow_file("a", "review-ledger.toml"));
-        assert!(wakes.woke_flow_file("b", "review-ledger.toml"));
-        assert!(!wakes.woke_flow_file("c", "agents.toml"));
     }
 
     #[test]
@@ -723,50 +634,11 @@ mod tests {
     }
 
     #[test]
-    fn repo_and_scope_wakes_are_kept_apart_from_flows() {
+    fn repo_wakes_are_kept_apart_from_flows() {
         let mut wakes = Wakes::default();
         wakes.add(Wake::Repo(RepoFile::Backlog));
         assert!(!wakes.is_empty());
         assert!(wakes.flows.is_empty() && !wakes.all, "no flow is evicted");
-
-        let mut wakes = Wakes::default();
-        wakes.add(Wake::NewScope(LedgerKind::Review));
-        assert_eq!(wakes.new_scopes, BTreeSet::from([LedgerKind::Review]));
-        assert_eq!(
-            wakes.scopes,
-            BTreeSet::from([LedgerKind::Review]),
-            "a new scope is rescanned once"
-        );
-    }
-
-    #[test]
-    fn a_new_scope_is_watched_once_and_a_missing_one_not_at_all() {
-        let root = temp_root("scopes");
-        let (control, _messages) = mpsc::channel();
-        let flows_root = flows::flows_root(&root);
-        let mut mode = Mode::start(&flows_root, &control, Duration::from_millis(500), None);
-        let covered = |mode: &Mode| match mode {
-            Mode::Watching { scopes, .. } => scopes.clone(),
-            Mode::Retrying { .. } | Mode::Abandoned => panic!("not watching"),
-        };
-        assert!(covered(&mode).is_empty());
-
-        mode.add_scope(LedgerKind::Review);
-        assert!(covered(&mode).is_empty(), "missing dir");
-
-        std::fs::create_dir(root.join(".claude").join("reviews")).expect("reviews dir");
-        mode.add_scope(LedgerKind::Review);
-        mode.add_scope(LedgerKind::Review);
-        assert_eq!(covered(&mode), BTreeSet::from([LedgerKind::Review]));
-
-        let restarted = Mode::start(&flows_root, &control, Duration::from_millis(500), None);
-        assert_eq!(
-            covered(&restarted),
-            BTreeSet::from([LedgerKind::Review]),
-            "an existing dir is covered from the start"
-        );
-        drop((mode, restarted));
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -283,7 +283,7 @@ fn promotion_target(
                 ErrorKind::NotFound,
                 "to",
                 format!(
-                    "no flow or plan `{v}` — bootstrap a draft seed flow \
+                    "no flow `{v}` — bootstrap a draft seed flow \
                      (see /backlog) or pass --external"
                 ),
             ));
@@ -453,7 +453,7 @@ struct BatchRow {
 
 fn companion_name(mode: &str) -> &'static str {
     match mode {
-        "promote" => "target flow slug or plan path",
+        "promote" => "target flow slug or external reference",
         "dismiss" => "reason",
         "resolve" => "resolution",
         _ => "rationale",
@@ -782,7 +782,7 @@ compacted_on = 2026-06-01
     fn each_transition_writes_its_status_date_and_companion() {
         let cases = [
             (
-                Transition::Promote("docs/plans/x.md".into()),
+                Transition::Promote("alpha".into()),
                 schema::STATUS_PROMOTED,
                 Some(schema::FIELD_PROMOTED),
                 schema::FIELD_PROMOTED_TO,
@@ -845,7 +845,7 @@ compacted_on = 2026-06-01
         apply_transition(
             &mut doc,
             &ids(&["B-aaaaaaaa"]),
-            &Transition::Promote("docs/plans/x.md".into()),
+            &Transition::Promote("alpha".into()),
             today(),
         )
         .unwrap();
@@ -1451,14 +1451,16 @@ compacted_on = 2026-06-01
     }
 
     #[test]
-    fn a_bound_plan_path_is_stored_as_its_flow_slug() {
-        with_root(|root| {
-            seed(root);
+    fn a_plan_path_is_not_found_even_when_a_flow_binds_it() {
+        let (err, bytes) = with_root(|root| {
+            let file = seed(root);
             seed_flow(root, "alpha", "in-progress");
-            assert_eq!(
-                promote(root, "docs/plans/alpha.md", false, false).unwrap(),
-                "alpha"
-            );
+            crate::test_support::write(root, "docs/plans/alpha.md", b"# Plan\n");
+            let err = promote(root, "docs/plans/alpha.md", false, false).unwrap_err();
+            (err, std::fs::read(&file).unwrap())
         });
+        assert_eq!(kind_of(&err), "not_found", "{err:#}");
+        assert_eq!(arg_of(&err), Some("to"), "{err:#}");
+        assert_eq!(bytes, STORE.as_bytes());
     }
 }

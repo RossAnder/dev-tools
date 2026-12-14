@@ -159,7 +159,7 @@ pub(crate) fn render(
     let compact = density == Density::Compact;
     let now = Instant::now();
     let [head, full_body, foot] = Layout::vertical([
-        Constraint::Length(header::height(app, compact, area.height)),
+        Constraint::Length(header::height(app, compact)),
         Constraint::Min(0),
         Constraint::Length(footer::height(app, area.width)),
     ])
@@ -184,7 +184,7 @@ pub(crate) fn render(
     });
     app.resolved_orientation = orientation;
 
-    let tabs = header::render(frame, head, app, compact, area.height);
+    let tabs = header::render(frame, head, app, compact);
     cache.set_implied(app.show_implied);
     let hits = match view_area {
         Some(view_area) => draw_surface(frame, view_area, app, orientation, cache),
@@ -347,42 +347,9 @@ pub(crate) fn status_mark(app: &App, task: &Task) -> (&'static str, ratatui::sty
     }
 }
 
-/// How loud a task's effort mark is: the worst notice its status or record holds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Notice {
-    /// A deviation, a deferral, an escalated or retried completion, a timed-out check.
-    Warning,
-    /// A failed status, completion or verification.
-    Danger,
-}
-
-pub(crate) fn notice(app: &App, task: &Task) -> Option<Notice> {
-    let mut worst = (task.status == TaskStatus::Failed).then_some(Notice::Danger);
-    for entry in app.index.record_entries(&app.snapshot, task.id) {
-        let level = match entry.entry_type.as_str() {
-            "deviation" | "deferral" => Some(Notice::Warning),
-            "verification" => match entry.outcome.as_str() {
-                "fail" => Some(Notice::Danger),
-                "timeout" => Some(Notice::Warning),
-                _ => None,
-            },
-            "task-completion" if entry.status == "failed" => Some(Notice::Danger),
-            "task-completion" if !entry.escalation_reason.is_empty() || entry.retries > 0 => {
-                Some(Notice::Warning)
-            }
-            _ => None,
-        };
-        worst = worst.max(level);
-    }
-    worst
-}
-
-/// The effort mark's colour when [`notice`] finds one.
+/// The effort mark's colour for a failed task, `None` for any other.
 pub(crate) fn notice_style(app: &App, task: &Task) -> Option<ratatui::style::Style> {
-    notice(app, task).map(|level| match level {
-        Notice::Warning => app.theme.effort_warning,
-        Notice::Danger => app.theme.effort_danger,
-    })
+    (task.status == TaskStatus::Failed).then_some(app.theme.effort_danger)
 }
 
 /// What the current surface's body drew that a click can hit.
@@ -424,7 +391,7 @@ fn draw_surface(
             app.inbox.page = drawn.page;
             Hits::of(drawn)
         }
-        Surface::Review | Surface::Optimise | Surface::PlanReview | Surface::Backlog => {
+        Surface::Backlog => {
             let drawn = items::render(frame.buffer_mut(), area, app);
             if let Some(at) = items::prompt_cursor(area, app) {
                 frame.set_cursor_position(at);
@@ -932,13 +899,13 @@ mod tests {
             ..ItemRow::default()
         };
         let ledger = Ledger {
-            kind: Kind::Review,
-            source: tomlctl::LedgerRef::File("review-ledger.toml".into()),
+            kind: Kind::Backlog,
+            source: tomlctl::LedgerRef::Backlog,
             revision: Some("v1".to_string()),
             rows: vec![row("R1"), row("R2")],
         };
         app.apply_ledger(ledger, Instant::now());
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         let rows = draw(&mut app, 120, 30);
         let screen = rows.join("\n");
         assert!(!screen.contains("Render the rows"), "{screen}");
@@ -955,7 +922,7 @@ mod tests {
         assert!(rows.last().is_some_and(|row| row.contains("space mark")));
         assert!(
             rows.last()
-                .is_some_and(|row| row.contains("m actions") && row.contains("e classify")),
+                .is_some_and(|row| row.contains("m actions") && row.contains("e tier")),
             "{:?}",
             rows.last()
         );
@@ -1037,11 +1004,8 @@ mod tests {
 
         let mut app = app();
         let ledger = Ledger {
-            kind: Kind::Review,
-            source: tomlctl::LedgerRef::Flow {
-                slug: "demo-flow".to_string(),
-                kind: tomlctl::LedgerKind::Review,
-            },
+            kind: Kind::Backlog,
+            source: tomlctl::LedgerRef::Backlog,
             revision: Some("v1".to_string()),
             rows: vec![ItemRow {
                 id: "R1".to_string(),
@@ -1052,13 +1016,13 @@ mod tests {
             }],
         };
         app.apply_ledger(ledger, Instant::now());
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::OpenMenu);
         assert!(app.overlay.is_some(), "the menu opens on the cursor row");
         let rows = draw(&mut app, 120, 30);
         let screen = rows.join("\n");
         assert!(screen.contains("move to"), "{screen}");
-        assert!(screen.contains("wontfix"), "{screen}");
+        assert!(screen.contains("dismissed"), "{screen}");
         assert!(rows.last().is_some_and(|row| row.contains("esc cancel")));
     }
 
@@ -1069,8 +1033,8 @@ mod tests {
 
         let mut app = app();
         let ledger = Ledger {
-            kind: Kind::Review,
-            source: tomlctl::LedgerRef::File("review-ledger.toml".into()),
+            kind: Kind::Backlog,
+            source: tomlctl::LedgerRef::Backlog,
             revision: Some("v1".to_string()),
             rows: vec![ItemRow {
                 id: "R1".to_string(),
@@ -1080,7 +1044,7 @@ mod tests {
             }],
         };
         app.apply_ledger(ledger, Instant::now());
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::OpenFilter);
         for c in "R1".chars() {
             app.overlay_key(KeyEvent::from(KeyCode::Char(c)));
@@ -1111,7 +1075,6 @@ mod tests {
             slug: "demo-flow".to_string(),
             status: "in-progress".to_string(),
             updated: String::new(),
-            plan_path: String::new(),
             tasks_mtime: SystemTime::UNIX_EPOCH,
         }];
         let closed = draw(&mut app, 100, 40).join("\n");

@@ -1,17 +1,16 @@
 //! `review stats` — per-lens, per-probe and per-run rates; resolves its own
 //! stores because `--all` spans every one.
 //!
-//! Read-only throughout: `--outcomes` joins v1 rows through `v2_ref` with
-//! `sync-v1`'s mapping without writing either side. A lens's bound content
+//! Read-only throughout. A lens's bound content
 //! hashes are a column, never a grouping key. A probe cell carries no tag
 //! field; its `reason` opens with `nearest <tag>:`, and a probe without one
 //! groups under `untagged`. Calibration exemplars come only from user
-//! dismissals, v1 wontfix reasons and audit overturns, so a verifier's own
+//! dismissals and audit overturns, so a verifier's own
 //! refutation never teaches a finder anything. `--plan-outcomes` derives a
 //! plan finding's disposition from `tier`, status, `applied` and `addressed`, so it needs
-//! no status of its own. `--apply` is the native counterpart of `--outcomes`:
-//! it reads a finding's apply link, its `reopen_reason`, its block and settle
-//! fields and the store's reproductions, and opens no v1 ledger. `--yield`
+//! no status of its own. `--apply` reads a finding's apply link, its
+//! `reopen_reason`, its block and settle fields and the store's
+//! reproductions. `--yield`
 //! credits a repeat or context-free arm only with a same-run identity cluster
 //! no verified first-pass row belongs to.
 
@@ -29,7 +28,6 @@ use super::fields::{
 use super::invalid;
 use super::reconcile::REOPEN_PREFIX;
 use super::store::{self, Cell, Finding, Store, Verdict};
-use super::sync::{SYNC_REASON_PREFIX, V1Outcome, ledger_paths, linked_rows};
 use super::tier::Tier;
 use super::verdict::{settle, settle_refute};
 use crate::cli::ReadIntegrityArgs;
@@ -54,11 +52,6 @@ pub(crate) struct ReviewStatsArgs {
     )]
     pub(crate) plan_outcomes: bool,
     #[arg(
-        long = "outcomes",
-        help = "Join exported findings to their v1 status through `v2_ref`"
-    )]
-    pub(crate) outcomes: bool,
-    #[arg(
         long = "apply",
         help = "Natively applied findings per lens and kind (scheduled, resolved, reopened) and reproductions by verdict, from the store alone"
     )]
@@ -75,7 +68,7 @@ pub(crate) struct ReviewStatsArgs {
     pub(crate) yields: bool,
     #[arg(
         long = "calibration",
-        help = "Exemplars from user dismissals, v1 wontfix reasons and audit overturns"
+        help = "Exemplars from user dismissals and audit overturns"
     )]
     pub(crate) calibration: bool,
     #[arg(
@@ -160,9 +153,7 @@ impl Axis {
 struct Loaded {
     /// Repo-relative with `/`, the label every row carries under `--all`.
     label: String,
-    path: PathBuf,
     slug: Option<String>,
-    scope: Option<String>,
     store: Store,
 }
 
@@ -194,23 +185,12 @@ pub(crate) fn run(args: ReviewStatsArgs) -> Result<()> {
         "ok": true,
         "stores": stores.iter().map(|s| s.label.clone()).collect::<Vec<_>>(),
     });
-    let sections = args.outcomes
-        || args.apply
-        || args.escapes
-        || args.yields
-        || args.calibration
-        || args.plan_outcomes;
+    let sections =
+        args.apply || args.escapes || args.yields || args.calibration || args.plan_outcomes;
     if axis.is_some() || !sections {
         let axis = axis.unwrap_or(Axis::Lens);
         out["by"] = json!(axis.as_str());
         out["rows"] = JsonValue::Array(group(&view, axis));
-    }
-    let mut linked = None;
-    if args.outcomes || args.calibration {
-        linked = Some(v1_links(&root, &view)?);
-    }
-    if args.outcomes {
-        out["outcomes"] = outcomes(&view, linked.as_deref().unwrap_or_default());
     }
     if args.apply {
         out["apply"] = apply_outcomes(&view);
@@ -223,7 +203,7 @@ pub(crate) fn run(args: ReviewStatsArgs) -> Result<()> {
     }
     if args.calibration {
         let n = args.exemplars.unwrap_or(DEFAULT_EXEMPLARS);
-        out["calibration"] = calibration(&view, linked.as_deref().unwrap_or_default(), n);
+        out["calibration"] = calibration(&view, n);
     }
     if args.plan_outcomes {
         out["plan_outcomes"] =
@@ -232,8 +212,8 @@ pub(crate) fn run(args: ReviewStatsArgs) -> Result<()> {
     crate::output::print_json_line(&out)
 }
 
-/// A store path with the slug or scope it was found under.
-type Candidate = (PathBuf, Option<String>, Option<String>);
+/// A store path with the slug it was found under, if any.
+type Candidate = (PathBuf, Option<String>);
 
 fn load_stores(root: &Path, args: &ReviewStatsArgs) -> Result<Vec<Loaded>> {
     let picked = &args.store;
@@ -244,11 +224,11 @@ fn load_stores(root: &Path, args: &ReviewStatsArgs) -> Result<Vec<Loaded>> {
         if args.integrity.strict_read {
             store::require(&target.path)?;
         }
-        vec![(target.path, picked.slug.clone(), picked.scope.clone())]
+        vec![(target.path, picked.slug.clone())]
     };
     let mut loaded = Vec::new();
-    for (path, slug, scope) in candidates {
-        // A store no run has written yet reads as empty, as `sync-v1` treats it.
+    for (path, slug) in candidates {
+        // A store no run has written yet reads as empty.
         if !path.is_file() {
             continue;
         }
@@ -256,9 +236,7 @@ fn load_stores(root: &Path, args: &ReviewStatsArgs) -> Result<Vec<Loaded>> {
         loaded.push(Loaded {
             label: relativise_under(root, &path)
                 .unwrap_or_else(|| path.to_string_lossy().replace('\\', "/")),
-            path,
             slug,
-            scope,
             store,
         });
     }
@@ -274,21 +252,21 @@ fn all_store_paths(root: &Path) -> Result<Vec<Candidate>> {
         let path = dir.join(crate::layout::REVIEW_STORE_FILE);
         let slug = dir.file_name().map(|n| n.to_string_lossy().into_owned());
         if path.is_file() && slug.as_deref().is_some_and(valid_name) {
-            out.push((path, slug, None));
+            out.push((path, slug));
         }
     }
     for path in sorted_entries(&claude.join(crate::layout::REVIEW_SCOPE_DIR))? {
         let is_toml = path.extension().is_some_and(|e| e == "toml");
         let scope = path.file_stem().map(|n| n.to_string_lossy().into_owned());
         if is_toml && path.is_file() && scope.as_deref().is_some_and(valid_name) {
-            out.push((path, None, scope));
+            out.push((path, None));
         }
     }
     Ok(out)
 }
 
 /// A slug or scope the single-store resolver would also accept, so `--all`
-/// never derives a v1 ledger path from a name `--slug` would refuse.
+/// reads no store `--slug` or `--scope` would refuse.
 fn valid_name(name: &str) -> bool {
     crate::flow::validate_slug(name).is_ok()
 }
@@ -493,8 +471,7 @@ fn user_dismissal(finding: &Finding) -> Option<&str> {
     if finding.status() != FindingStatus::Dismissed {
         return None;
     }
-    let reason = finding.text("dismiss_reason").unwrap_or_default();
-    (!reason.starts_with(SYNC_REASON_PREFIX)).then_some(reason)
+    finding.text("dismiss_reason")
 }
 
 #[derive(Default)]
@@ -817,115 +794,6 @@ fn ceiling_overrides(run: &store::Run) -> JsonValue {
         })
         .fold(0, i64::saturating_add);
     json!({ "count": entries.len(), "over": over })
-}
-
-/// A v1 row linked to a finding the view keeps.
-struct Link<'a> {
-    sv: usize,
-    finding: &'a Finding,
-    v1: String,
-    v1_status: String,
-    outcome: Option<V1Outcome>,
-}
-
-fn v1_links<'a>(root: &Path, view: &View<'a>) -> Result<Vec<Link<'a>>> {
-    let mut links = Vec::new();
-    for (index, sv) in view.stores.iter().enumerate() {
-        let loaded = sv.loaded;
-        let ledgers = ledger_paths(
-            root,
-            &loaded.store,
-            loaded.slug.as_deref(),
-            loaded.scope.as_deref(),
-        )?;
-        for row in linked_rows(root, &loaded.path, &ledgers)? {
-            // A link a reopen retired no longer reports the finding's outcome;
-            // `sync-v1` skips it the same way.
-            let Some(finding) = sv
-                .findings
-                .iter()
-                .find(|f| f.id == row.finding && !f.is_retired(&row.ledger, &row.v1_id))
-            else {
-                continue;
-            };
-            let status = row
-                .row
-                .get("status")
-                .and_then(toml::Value::as_str)
-                .unwrap_or_default()
-                .trim();
-            links.push(Link {
-                sv: index,
-                finding,
-                v1: format!("{}#{}", row.ledger, row.v1_id),
-                v1_status: if status.is_empty() { "open" } else { status }.to_string(),
-                outcome: V1Outcome::from_row(&row.row),
-            });
-        }
-    }
-    Ok(links)
-}
-
-fn is_wontfix(v1_status: &str) -> bool {
-    matches!(v1_status, "wontfix" | "wontapply")
-}
-
-/// Apply outcomes per (lens, kind): every v1 status the group's exported
-/// findings reached, the v2 status `sync-v1` maps each to, and the wontfix
-/// reasons.
-fn outcomes(view: &View, links: &[Link]) -> JsonValue {
-    #[derive(Default)]
-    struct Group {
-        exported: usize,
-        linked: usize,
-        v1: BTreeMap<String, usize>,
-        mapped: BTreeMap<&'static str, usize>,
-        wontfix_reasons: Vec<JsonValue>,
-    }
-    let mut groups: BTreeMap<(String, &'static str), Group> = BTreeMap::new();
-    for sv in &view.stores {
-        for f in &sv.findings {
-            if f.rest.contains_key("exported_as") {
-                groups
-                    .entry((f.lens.clone(), f.kind.as_str()))
-                    .or_default()
-                    .exported += 1;
-            }
-        }
-    }
-    for link in links {
-        let f = link.finding;
-        let group = groups.entry((f.lens.clone(), f.kind.as_str())).or_default();
-        group.linked += 1;
-        *group.v1.entry(link.v1_status.clone()).or_default() += 1;
-        let mapped = link.outcome.as_ref().map_or("open", |o| o.status);
-        *group.mapped.entry(mapped).or_default() += 1;
-        if let Some(outcome) = &link.outcome
-            && is_wontfix(&outcome.v1_status)
-        {
-            group.wontfix_reasons.push(json!({
-                "finding": f.id,
-                "store": view.stores[link.sv].loaded.label,
-                "v1": link.v1,
-                "reason": outcome.resolution,
-            }));
-        }
-    }
-    let rows: Vec<JsonValue> = groups
-        .into_iter()
-        .map(|((lens, kind), g)| {
-            json!({
-                "lens": lens,
-                "kind": kind,
-                "exported": g.exported,
-                "linked": g.linked,
-                "v1": g.v1,
-                "v2": g.mapped,
-                "wontfix_reasons": g.wontfix_reasons,
-            })
-        })
-        .collect();
-    JsonValue::Array(rows)
 }
 
 /// Where a finding stands in an apply flow, read from its own row: held by a
@@ -1705,19 +1573,10 @@ fn first_sentence(text: &str) -> String {
     text.to_string()
 }
 
-/// The reason after a `sync-v1` prefix `v1: <status>: `, when the status is
-/// a wontfix.
-fn synced_wontfix(reason: &str) -> Option<&str> {
-    let rest = reason.strip_prefix(SYNC_REASON_PREFIX)?;
-    let (status, reason) = rest.split_once(": ")?;
-    is_wontfix(status).then_some(reason)
-}
-
 /// Exemplars per area (the finding's lens), each the first sentence of a
-/// user `dismiss_reason`, a v1 wontfix reason or an audit verdict that
-/// overturned the verifying side; identical sentences merge, most frequent
-/// first.
-fn calibration(view: &View, links: &[Link], n: usize) -> JsonValue {
+/// user `dismiss_reason` or an audit verdict that overturned the verifying
+/// side; identical sentences merge, most frequent first.
+fn calibration(view: &View, n: usize) -> JsonValue {
     type Sources = BTreeSet<&'static str>;
     let mut areas: BTreeMap<String, BTreeMap<String, (usize, Sources)>> = BTreeMap::new();
     let mut add = |area: &str, source: &'static str, reason: &str| {
@@ -1734,28 +1593,10 @@ fn calibration(view: &View, links: &[Link], n: usize) -> JsonValue {
         slot.1.insert(source);
     };
 
-    let mut v1_seen: BTreeSet<(usize, &str)> = BTreeSet::new();
-    for link in links {
-        if let Some(outcome) = &link.outcome
-            && is_wontfix(&outcome.v1_status)
-            && v1_seen.insert((link.sv, link.finding.id.as_str()))
-        {
-            add(&link.finding.lens, "v1-wontfix", &outcome.resolution);
-        }
-    }
-    for (index, sv) in view.stores.iter().enumerate() {
+    for sv in &view.stores {
         for f in &sv.findings {
             if let Some(reason) = user_dismissal(f) {
                 add(&f.lens, "dismissal", reason);
-            }
-            let synced = f
-                .text("dismiss_reason")
-                .filter(|_| f.status() == FindingStatus::Dismissed)
-                .and_then(synced_wontfix);
-            if let Some(reason) = synced
-                && v1_seen.insert((index, f.id.as_str()))
-            {
-                add(&f.lens, "v1-wontfix", reason);
             }
             if let (_, Some(audit)) = overturn(f.route, sv.verdicts_of(&f.id)) {
                 add(&f.lens, "audit", &audit.rationale);
@@ -1938,9 +1779,7 @@ verdict = "refuted"
         let doc: toml::Value = toml::from_str(PLAN_STORE).expect("fixture parses");
         vec![Loaded {
             label: ".claude/flows/demo/review-v2.toml".to_string(),
-            path: PathBuf::from("review-v2.toml"),
             slug: Some("demo".to_string()),
-            scope: None,
             store: store::from_toml(&doc).expect("fixture loads"),
         }]
     }
@@ -2010,16 +1849,5 @@ verdict = "refuted"
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["key"], UNKNOWN_MODEL);
         assert_eq!(rows[0]["verified"], 3);
-    }
-
-    #[test]
-    fn synced_wontfix_reads_only_wontfix_reasons() {
-        assert_eq!(
-            synced_wontfix("v1: wontfix: kept for the ABI"),
-            Some("kept for the ABI")
-        );
-        assert_eq!(synced_wontfix("v1: wontapply: noise"), Some("noise"));
-        assert_eq!(synced_wontfix("v1: verified-clean: fine"), None);
-        assert_eq!(synced_wontfix("not worth it"), None);
     }
 }

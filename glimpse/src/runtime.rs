@@ -29,7 +29,7 @@ use ratatui::crossterm::event::{
 use ratatui::crossterm::execute;
 use ratatui::text::Span;
 use ratatui::{DefaultTerminal, Frame, Terminal};
-use tomlctl::{LedgerKind, LedgerRef};
+use tomlctl::LedgerRef;
 
 use crate::app::{Action, App};
 use crate::authored::AuthoredList;
@@ -37,7 +37,7 @@ use crate::cli::{self, Arrange};
 use crate::clipboard;
 use crate::config::Config;
 use crate::diagram::DiagramCache;
-use crate::flows::{self, FlowEntry, Scopes};
+use crate::flows::{self, FlowEntry};
 use crate::hook;
 use crate::keys;
 use crate::ledger::{Inputs, Kind, Ledger, Seen, StatusClass};
@@ -252,14 +252,12 @@ fn measured_cell_aspect() -> Option<f64> {
 }
 
 /// Draws one frame of `snapshot` into an off-screen buffer and returns its rows as plain
-/// text, one line per row with trailing blanks trimmed. With a ledger, the frame shows
-/// that surface with the ledger read into it. Fails when `arrange` asks for a group,
-/// sort or closed toggle the surface on show does not offer.
+/// text, one line per row with trailing blanks trimmed. Fails when `arrange` asks for a
+/// group, sort or closed toggle the surface on show does not offer.
 pub(crate) fn render_once(
     opts: &RunOpts,
     snapshot: Snapshot,
     select: Option<u32>,
-    ledger: Option<(Surface, Ledger)>,
     arrange: Arrange,
     width: u16,
     height: u16,
@@ -272,10 +270,6 @@ pub(crate) fn render_once(
     }
     if let Some(surface) = opts.surface {
         app.apply(Action::SwitchSurface(surface));
-    }
-    if let Some((surface, ledger)) = ledger {
-        app.apply(Action::SwitchSurface(surface));
-        app.apply_ledger(ledger, Instant::now());
     }
     cli::check_arrange(app.surface, &arrange)?;
     arrange_rows(&mut app, arrange);
@@ -510,7 +504,7 @@ fn run_loop(
     let mut pointed = Pointed::starting(&screen.app);
     let mut tailing: Option<String> = None;
     let mut last_tick = Instant::now();
-    resubscribe(&screen.app, host, &mut pointed);
+    resubscribe(host, &mut pointed);
     follow_tail(screen, host, &mut tailing);
     want_doc(&mut screen.app, host);
     host.draw(screen)?;
@@ -592,16 +586,6 @@ fn handle(screen: &mut Screen, event: Event, host: &mut impl Host, pointed: &mut
         Event::Ledger { feed, ledger } => ledger_read(app, &feed, ledger, pointed),
         Event::InputRecords(inputs) => inputs_read(app, inputs),
         Event::Authored { slug, listing } => authored_read(app, slug, listing, pointed),
-        Event::Scopes(scopes) => match scopes.and_then(|value| Scopes::from_value(&value)) {
-            Ok(scopes) => {
-                app.apply_scopes(scopes);
-                redraw_if(app.selector_open)
-            }
-            Err(message) => {
-                app.notify_error(message);
-                Step::Redraw
-            }
-        },
         Event::Tail(tail) => {
             if tail_target(app).as_deref() != Some(tail.path.as_str()) {
                 return Step::Nothing;
@@ -684,64 +668,34 @@ fn carry_out(
             Step::Redraw
         }
         Some(Action::SwitchFlow(slug)) => {
-            switch_slug(app, slug, host, pointed);
-            Step::Redraw
-        }
-        Some(Action::SwitchScope(..)) => {
-            resubscribe(app, host, pointed);
+            switch_slug(slug, host, pointed);
             Step::Redraw
         }
         _ => Step::Redraw,
     }
 }
 
-/// Points the poller at `slug` unless it is already there, then re-subscribes the feeds,
-/// which a flow-less ledger picked or left changes even when the slug does not.
-fn switch_slug(app: &App, slug: String, host: &mut impl Host, pointed: &mut Pointed) {
+/// Points the poller at `slug` unless it is already there, then re-subscribes the feeds.
+fn switch_slug(slug: String, host: &mut impl Host, pointed: &mut Pointed) {
     if pointed.slug.as_ref() != Some(&slug) {
         host.set_slug(slug.clone());
         pointed.slug = Some(slug);
     }
-    resubscribe(app, host, pointed);
+    resubscribe(host, pointed);
 }
 
-fn resubscribe(app: &App, host: &mut impl Host, pointed: &mut Pointed) {
-    let feeds = feeds_for(app, pointed.slug.as_deref());
+fn resubscribe(host: &mut impl Host, pointed: &mut Pointed) {
+    let feeds = feeds_for(pointed.slug.as_deref());
     if feeds != pointed.feeds {
         host.subscribe(feeds.clone());
         pointed.feeds = feeds;
     }
 }
 
-/// The ledgers of the flow on show, whether picked as a ledger-only flow or as the slug
-/// the poller follows, plus the backlog, the input store and the authored files of the
-/// followed flow. A picked flow-less ledger stands in for the flow's ledger of its kind;
-/// the flow's other ledgers stay live.
-fn feeds_for(app: &App, followed: Option<&str>) -> Vec<Feed> {
-    let followed = followed.filter(|s| !s.is_empty());
-    let slug = app
-        .ledger_flow
-        .as_deref()
-        .or(followed)
-        .filter(|s| !s.is_empty());
-    let mut feeds: Vec<Feed> = LedgerKind::ALL
-        .into_iter()
-        .filter_map(|kind| match (&app.scope, slug) {
-            (Some((picked, scope)), _) if *picked == kind => Some(LedgerRef::Scope {
-                kind,
-                scope: scope.clone(),
-            }),
-            (_, Some(slug)) => Some(LedgerRef::Flow {
-                slug: slug.to_string(),
-                kind,
-            }),
-            (_, None) => None,
-        })
-        .map(Feed::Ledger)
-        .collect();
-    feeds.push(Feed::Ledger(LedgerRef::Backlog));
-    feeds.push(Feed::Inputs);
-    if let Some(slug) = followed {
+/// The backlog, the input store and the authored files of the followed flow.
+fn feeds_for(followed: Option<&str>) -> Vec<Feed> {
+    let mut feeds = vec![Feed::Ledger(LedgerRef::Backlog), Feed::Inputs];
+    if let Some(slug) = followed.filter(|s| !s.is_empty()) {
         feeds.push(Feed::Authored {
             slug: slug.to_string(),
         });
@@ -751,14 +705,10 @@ fn feeds_for(app: &App, followed: Option<&str>) -> Vec<Feed> {
 
 /// The item surface that lists a feed's ledger.
 fn feed_surface(feed: &Feed) -> Option<Surface> {
-    let kind = match feed {
-        Feed::Ledger(LedgerRef::Flow { kind, .. } | LedgerRef::Scope { kind, .. }) => {
-            Kind::from(*kind)
-        }
-        Feed::Ledger(LedgerRef::Backlog) => Kind::Backlog,
-        Feed::Ledger(LedgerRef::File(_)) | Feed::Inputs | Feed::Authored { .. } => return None,
-    };
-    Surface::of_kind(kind)
+    match feed {
+        Feed::Ledger(_) => Surface::of_kind(Kind::Backlog),
+        Feed::Inputs | Feed::Authored { .. } => None,
+    }
 }
 
 /// What a surface's header tab shows: its open count once a file is read, and its badge.
@@ -903,7 +853,7 @@ fn follow_freshest(app: &mut App, host: &mut impl Host, pointed: &mut Pointed) {
         && let Some(slug) = &top
         && *slug != app.snapshot.slug
     {
-        switch_slug(app, slug.clone(), host, pointed);
+        switch_slug(slug.clone(), host, pointed);
     }
     pointed.freshest = top;
 }
@@ -1000,7 +950,6 @@ mod tests {
             slug: slug.to_string(),
             status: "in-progress".to_string(),
             updated: String::new(),
-            plan_path: String::new(),
             tasks_mtime: SystemTime::UNIX_EPOCH + Duration::from_secs(secs),
         }
     }
@@ -1012,7 +961,6 @@ mod tests {
         let text = render_once(
             &opts(ViewKind::Diagram),
             snapshot,
-            None,
             None,
             Arrange::default(),
             110,
@@ -1258,21 +1206,13 @@ mod tests {
     }
 
     fn flow_feeds(slug: &str) -> Vec<Feed> {
-        let mut feeds: Vec<Feed> = LedgerKind::ALL
-            .into_iter()
-            .map(|kind| {
-                Feed::Ledger(LedgerRef::Flow {
-                    slug: slug.to_string(),
-                    kind,
-                })
-            })
-            .collect();
-        feeds.push(Feed::Ledger(LedgerRef::Backlog));
-        feeds.push(Feed::Inputs);
-        feeds.push(Feed::Authored {
-            slug: slug.to_string(),
-        });
-        feeds
+        vec![
+            Feed::Ledger(LedgerRef::Backlog),
+            Feed::Inputs,
+            Feed::Authored {
+                slug: slug.to_string(),
+            },
+        ]
     }
 
     fn authored_event(slug: &str, path: &str, revision: u64) -> Event {
@@ -1289,7 +1229,7 @@ mod tests {
         let mut screen = idle_screen("demo-flow");
         let mut host = FakeHost::default();
         let mut pointed = Pointed::starting(&screen.app);
-        resubscribe(&screen.app, &mut host, &mut pointed);
+        resubscribe(&mut host, &mut pointed);
         let mut step =
             |screen: &mut Screen, event: Event| handle(screen, event, &mut host, &mut pointed);
 
@@ -1316,7 +1256,7 @@ mod tests {
         let mut screen = idle_screen("demo-flow");
         let mut host = FakeHost::default();
         let mut pointed = Pointed::starting(&screen.app);
-        resubscribe(&screen.app, &mut host, &mut pointed);
+        resubscribe(&mut host, &mut pointed);
         let back = screen.app.apply(Action::SwitchFlow("other".to_string()));
         carry_out(&mut screen.app, back, &mut host, &mut pointed);
 
@@ -1340,34 +1280,28 @@ mod tests {
         );
     }
 
-    fn review_feed(slug: &str) -> Feed {
-        Feed::Ledger(LedgerRef::Flow {
-            slug: slug.to_string(),
-            kind: LedgerKind::Review,
-        })
+    fn backlog_feed() -> Feed {
+        Feed::Ledger(LedgerRef::Backlog)
     }
 
-    fn review_read(feed: &Feed, revision: &str, items: serde_json::Value) -> Event {
-        let Feed::Ledger(source) = feed else {
-            panic!("a ledger feed");
-        };
+    fn backlog_read(revision: &str, items: serde_json::Value) -> Event {
         let ledger = Ledger::from_value(
             serde_json::json!({
-                "kind": "review",
-                "path": ".claude/flows/demo-flow/review-ledger.toml",
+                "kind": "backlog",
+                "path": ".claude/backlog.toml",
                 "revision": revision,
                 "items": items,
             }),
-            source.clone(),
+            LedgerRef::Backlog,
         )
         .expect("ledger");
         Event::Ledger {
-            feed: feed.clone(),
+            feed: backlog_feed(),
             ledger: Ok(ledger),
         }
     }
 
-    fn finding(id: &str, summary: &str) -> serde_json::Value {
+    fn capture(id: &str, summary: &str) -> serde_json::Value {
         serde_json::json!({"id": id, "summary": summary, "status": "open"})
     }
 
@@ -1376,82 +1310,41 @@ mod tests {
         let mut screen = idle_screen("demo-flow");
         let mut host = FakeHost::default();
         let mut pointed = Pointed::starting(&screen.app);
-        resubscribe(&screen.app, &mut host, &mut pointed);
-        let feed = review_feed("demo-flow");
+        resubscribe(&mut host, &mut pointed);
         let mut step =
             |screen: &mut Screen, event: Event| handle(screen, event, &mut host, &mut pointed);
 
-        let first = review_read(&feed, "r1", serde_json::json!([finding("R1", "a")]));
+        let first = backlog_read("r1", serde_json::json!([capture("B-1", "a")]));
         assert!(
             matches!(step(&mut screen, first), Step::Redraw),
             "the tab's count appears"
         );
-        let edited = review_read(&feed, "r2", serde_json::json!([finding("R1", "b")]));
+        let edited = backlog_read("r2", serde_json::json!([capture("B-1", "b")]));
         assert!(matches!(step(&mut screen, edited), Step::Nothing));
         assert_eq!(
-            screen.app.items[&Surface::Review].rows[0].summary,
+            screen.app.items[&Surface::Backlog].rows[0].summary,
             "b",
             "a hidden read still lands"
         );
         let failed = Event::Ledger {
-            feed: feed.clone(),
+            feed: backlog_feed(),
             ledger: Err("torn read".to_string()),
         };
         assert!(matches!(step(&mut screen, failed), Step::Nothing));
 
-        let grown = serde_json::json!([finding("R1", "b"), finding("R2", "c")]);
+        let grown = serde_json::json!([capture("B-1", "b"), capture("B-2", "c")]);
         assert!(
-            matches!(
-                step(&mut screen, review_read(&feed, "r3", grown)),
-                Step::Redraw
-            ),
+            matches!(step(&mut screen, backlog_read("r3", grown)), Step::Redraw),
             "an arrival moves the badge"
         );
-        assert_eq!(screen.app.items[&Surface::Review].new_since_view, 1);
+        assert_eq!(screen.app.items[&Surface::Backlog].new_since_view, 1);
 
-        screen.app.apply(Action::SwitchSurface(Surface::Review));
-        let shown = serde_json::json!([finding("R1", "d"), finding("R2", "c")]);
+        screen.app.apply(Action::SwitchSurface(Surface::Backlog));
+        let shown = serde_json::json!([capture("B-1", "d"), capture("B-2", "c")]);
         assert!(matches!(
-            step(&mut screen, review_read(&feed, "r4", shown)),
+            step(&mut screen, backlog_read("r4", shown)),
             Step::Redraw
         ));
-
-        let straggler = review_read(&review_feed("other"), "r5", serde_json::json!([]));
-        assert!(matches!(step(&mut screen, straggler), Step::Nothing));
-        assert_eq!(
-            screen.app.items[&Surface::Review].rows.len(),
-            2,
-            "a read for a feed let go is dropped"
-        );
-    }
-
-    #[test]
-    fn a_write_targets_the_feed_that_read_the_rows_not_the_document_path() {
-        let mut screen = idle_screen("other-flow");
-        let mut host = FakeHost::default();
-        let mut pointed = Pointed::starting(&screen.app);
-        resubscribe(&screen.app, &mut host, &mut pointed);
-        let feed = review_feed("other-flow");
-        let read = review_read(&feed, "r1", serde_json::json!([finding("R1", "a")]));
-        handle(&mut screen, read, &mut host, &mut pointed);
-
-        let app = &mut screen.app;
-        app.apply(Action::SwitchSurface(Surface::Review));
-        app.apply(Action::OpenMenu);
-        let mut key = |code| assert!(app.overlay_key(KeyEvent::from(code)), "{code:?}");
-        key(KeyCode::Enter);
-        key(KeyCode::Char('x'));
-        key(KeyCode::Tab);
-        key(KeyCode::Char('y'));
-        key(KeyCode::Enter);
-        let writes = app.take_writes();
-        let [crate::writer::WriteRequest::Transition { ledger, .. }] = writes.as_slice() else {
-            panic!("expected one transition, got {writes:?}");
-        };
-        let Feed::Ledger(read_through) = &feed else {
-            unreachable!()
-        };
-        assert_eq!(ledger, read_through);
     }
 
     fn inputs_read_event(revision: &str, records: serde_json::Value) -> Event {
@@ -1473,7 +1366,7 @@ mod tests {
         let mut screen = idle_screen("demo-flow");
         let mut host = FakeHost::default();
         let mut pointed = Pointed::starting(&screen.app);
-        resubscribe(&screen.app, &mut host, &mut pointed);
+        resubscribe(&mut host, &mut pointed);
         assert!(host.subscriptions[0].contains(&Feed::Inputs));
         let mut step =
             |screen: &mut Screen, event: Event| handle(screen, event, &mut host, &mut pointed);
@@ -1502,7 +1395,7 @@ mod tests {
         let mut screen = idle_screen("demo-flow");
         let mut host = FakeHost::default();
         let mut pointed = Pointed::starting(&screen.app);
-        resubscribe(&screen.app, &mut host, &mut pointed);
+        resubscribe(&mut host, &mut pointed);
         assert_eq!(host.subscriptions, [flow_feeds("demo-flow")]);
 
         let back = screen.app.apply(Action::SwitchFlow("other".to_string()));
@@ -1510,41 +1403,24 @@ mod tests {
         assert_eq!(host.slugs, ["other"]);
         assert_eq!(host.subscriptions.last(), Some(&flow_feeds("other")));
 
-        let back = screen
-            .app
-            .apply(Action::SwitchScope(LedgerKind::Review, "loose".to_string()));
-        carry_out(&mut screen.app, back, &mut host, &mut pointed);
-        assert_eq!(host.slugs, ["other"], "a flow-less ledger keeps the flow");
-        let mut scoped = flow_feeds("other");
-        scoped[0] = Feed::Ledger(LedgerRef::Scope {
-            kind: LedgerKind::Review,
-            scope: "loose".to_string(),
-        });
-        assert_eq!(host.subscriptions.last(), Some(&scoped));
-
         let back = screen.app.apply(Action::SwitchFlow("other".to_string()));
         carry_out(&mut screen.app, back, &mut host, &mut pointed);
         assert_eq!(host.slugs, ["other"], "the poller is already on it");
-        assert_eq!(
-            host.subscriptions.last(),
-            Some(&flow_feeds("other")),
-            "leaving the scope re-points the feeds"
-        );
-        assert_eq!(host.subscriptions.len(), 4);
+        assert_eq!(host.subscriptions.len(), 2, "the feeds are unchanged");
     }
 
-    /// A screen on the Review surface with R1 and R2 open and the cursor on R1.
-    fn review_screen() -> (Screen, FakeHost, Pointed) {
+    /// A screen on the Backlog surface with R1 and R2 open and the cursor on R1.
+    fn backlog_screen() -> (Screen, FakeHost, Pointed) {
         let mut screen = idle_screen("demo-flow");
         let mut host = FakeHost::default();
         let mut pointed = Pointed::starting(&screen.app);
-        resubscribe(&screen.app, &mut host, &mut pointed);
-        let rows = serde_json::json!([finding("R1", "a"), finding("R2", "b")]);
-        let read = review_read(&review_feed("demo-flow"), "r1", rows);
+        resubscribe(&mut host, &mut pointed);
+        let rows = serde_json::json!([capture("R1", "a"), capture("R2", "b")]);
+        let read = backlog_read("r1", rows);
         handle(&mut screen, read, &mut host, &mut pointed);
         let mut review = (screen, host, pointed);
         press(&mut review, KeyCode::Char('2'));
-        assert_eq!(review.0.app.surface, Surface::Review);
+        assert_eq!(review.0.app.surface, Surface::Backlog);
         review
     }
 
@@ -1561,7 +1437,7 @@ mod tests {
 
     #[test]
     fn typing_q_in_a_form_does_not_quit() {
-        let mut review = review_screen();
+        let mut review = backlog_screen();
         press(&mut review, KeyCode::Char('m'));
         press(&mut review, KeyCode::Enter);
         for letter in ['j', 'q'] {
@@ -1587,7 +1463,7 @@ mod tests {
 
     #[test]
     fn submitting_a_form_reaches_the_writer() {
-        let mut review = review_screen();
+        let mut review = backlog_screen();
         press(&mut review, KeyCode::Char('m'));
         press(&mut review, KeyCode::Down);
         press(&mut review, KeyCode::Enter);
@@ -1603,22 +1479,23 @@ mod tests {
 
         let submitted = std::mem::take(&mut review.1.writer.submitted);
         let [
-            WriteRequest::Transition {
+            WriteRequest::BacklogTriage {
                 request,
                 ids,
-                to,
-                fields,
+                triage,
                 ..
             },
         ] = submitted.as_slice()
         else {
-            panic!("expected one transition, got {submitted:?}");
+            panic!("expected one triage, got {submitted:?}");
         };
+        assert_eq!(ids.as_slice(), &["R1".to_string()][..]);
         assert_eq!(
-            (ids.as_slice(), to.as_str()),
-            (&["R1".to_string()][..], "wontfix")
+            triage,
+            &tomlctl::BacklogTriage::Resolve {
+                resolution: "noise".to_string()
+            }
         );
-        assert_eq!(fields["wontfix_rationale"], "noise");
 
         let failed = Event::Written(WriteOutcome {
             request: *request,
@@ -1630,7 +1507,7 @@ mod tests {
             handle(screen, failed, host, pointed),
             Step::Redraw
         ));
-        assert!(screen.app.items[&Surface::Review].saving.is_empty());
+        assert!(screen.app.items[&Surface::Backlog].saving.is_empty());
         assert_eq!(
             screen.app.live_notice(Instant::now()),
             Some("write failed: root mismatch"),
@@ -1639,8 +1516,8 @@ mod tests {
     }
 
     #[test]
-    fn y_copies_the_review_cursor_row_through_the_host_once() {
-        let mut review = review_screen();
+    fn y_copies_the_backlog_cursor_row_through_the_host_once() {
+        let mut review = backlog_screen();
         let step = press(&mut review, KeyCode::Char('y'));
         assert!(matches!(step, Step::Redraw), "the notice is drawn");
         assert_eq!(review.1.copies, ["R1"]);
@@ -1653,7 +1530,7 @@ mod tests {
 
     #[test]
     fn v_toggles_capture_through_the_host_and_keeps_the_app_in_step() {
-        let mut review = review_screen();
+        let mut review = backlog_screen();
         assert!(review.0.app.mouse_captured);
         press(&mut review, KeyCode::Char('v'));
         assert_eq!(review.1.captures, [false]);
@@ -1786,39 +1663,5 @@ mod tests {
         assert_eq!(rest, format!("{moved:?}"));
         drop(log);
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_scope_listing_redraws_only_while_the_selector_is_open() {
-        let mut screen = idle_screen("demo-flow");
-        let mut host = FakeHost::default();
-        let listing = || {
-            Event::Scopes(Ok(serde_json::json!({
-                "flows": [{"slug": "loose", "has_tasks": false, "ledgers": ["review"]}],
-                "scopes": [],
-            })))
-        };
-        assert!(matches!(
-            handle(&mut screen, listing(), &mut host, &mut Pointed::default()),
-            Step::Nothing
-        ));
-        assert_eq!(screen.app.scopes.ledger_only, ["loose"]);
-
-        screen.app.selector_open = true;
-        assert!(matches!(
-            handle(&mut screen, listing(), &mut host, &mut Pointed::default()),
-            Step::Redraw
-        ));
-
-        let failed = Event::Scopes(Err("unreadable".to_string()));
-        assert!(matches!(
-            handle(&mut screen, failed, &mut host, &mut Pointed::default()),
-            Step::Redraw
-        ));
-        assert_eq!(
-            screen.app.live_notice(Instant::now()),
-            Some("unreadable"),
-            "a failed listing shows as a notice"
-        );
     }
 }

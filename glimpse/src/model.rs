@@ -19,10 +19,8 @@ pub(crate) struct Snapshot {
     /// Fingerprint of the input files; equal revisions mean equal content.
     pub(crate) revision: String,
     pub(crate) slug: String,
-    pub(crate) plan_path: String,
     /// The flow's `context.toml` status, `""` when it has none.
     pub(crate) flow_status: String,
-    pub(crate) policy: Policy,
     /// The milestone an open `implement:<id>` run in the flow's `plan.toml` is
     /// executing; `""` with no open run or no plan store.
     pub(crate) running_milestone: String,
@@ -32,21 +30,12 @@ pub(crate) struct Snapshot {
     pub(crate) frontier: Frontier,
     pub(crate) edges: Vec<Edge>,
     pub(crate) checkpoints: Vec<Checkpoint>,
-    pub(crate) record: Vec<RecordEntry>,
     pub(crate) agents: Vec<Agent>,
     pub(crate) milestones: Vec<plan::Milestone>,
     /// The task store's change trail, in stored order.
     pub(crate) changes: Vec<plan::Change>,
     /// The flow's `plan.toml`; `None` when it has none.
     pub(crate) plan: Option<plan::Plan>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub(crate) struct Policy {
-    pub(crate) checkpoints: String,
-    pub(crate) max_parallel: u32,
-    pub(crate) commit_granularity: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -218,59 +207,6 @@ pub(crate) struct Checkpoint {
     /// Members no other member depends on.
     pub(crate) maximal: Vec<u32>,
     pub(crate) valid_cut: bool,
-    pub(crate) commits: Vec<String>,
-    pub(crate) verification: Option<Verification>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub(crate) struct Verification {
-    pub(crate) outcome: String,
-    pub(crate) summary: String,
-}
-
-/// One execution-record entry. The fields are the union over every entry
-/// type; each type fills only its own, and the rest read as empty.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub(crate) struct RecordEntry {
-    pub(crate) id: String,
-    #[serde(rename = "type")]
-    pub(crate) entry_type: String,
-    pub(crate) date: String,
-    pub(crate) agent: String,
-    pub(crate) summary: String,
-    pub(crate) task_ref: String,
-    /// The row `task_ref` resolves to, `None` when it names none.
-    pub(crate) task_id: Option<u32>,
-    pub(crate) status: String,
-    pub(crate) files: Vec<String>,
-    pub(crate) commits: Vec<String>,
-    pub(crate) dispatch_tier: String,
-    pub(crate) dispatch_agent: String,
-    pub(crate) escalation_reason: String,
-    pub(crate) vet: String,
-    pub(crate) retries: u32,
-    pub(crate) command: String,
-    pub(crate) outcome: String,
-    pub(crate) duration_s: u64,
-    pub(crate) failed_ids: Vec<String>,
-    pub(crate) original_intent: String,
-    pub(crate) rationale: String,
-    pub(crate) supersedes_entry: String,
-    pub(crate) reason: String,
-    pub(crate) reevaluate_when: String,
-    pub(crate) direction: String,
-    pub(crate) findings_count: u32,
-    pub(crate) commits_checked: Vec<String>,
-    pub(crate) from_status: String,
-    pub(crate) to_status: String,
-    /// A `checkpoint` entry's kind, e.g. `commit-train`.
-    pub(crate) kind: String,
-    pub(crate) scope_delta: String,
-    /// On `checkpoint` entries only: the checkpoints its commits landed for.
-    pub(crate) checkpoint_ids: Vec<String>,
-    pub(crate) dedup_id: String,
 }
 
 /// One row of the flow's hook-written `agents.toml`.
@@ -324,8 +260,6 @@ pub(crate) enum AgentStatus {
 #[serde(default)]
 pub(crate) struct Segment {
     pub(crate) task_ids: Vec<u32>,
-    /// Ledger item ids (`R3`, `O7`) a review or apply dispatch named.
-    pub(crate) item_ids: Vec<String>,
     pub(crate) started_at: String,
     pub(crate) ended_at: String,
 }
@@ -341,8 +275,6 @@ pub(crate) struct Index {
     coupled: HashMap<u32, Vec<u32>>,
     overlaps: HashMap<u32, Vec<u32>>,
     agents: HashMap<u32, Vec<usize>>,
-    record: HashMap<u32, Vec<usize>>,
-    item_agents: HashMap<String, Vec<usize>>,
     checkpoint: HashMap<u32, usize>,
     topology: u64,
     plan: plan::PlanIndex,
@@ -413,35 +345,6 @@ impl Snapshot {
             })
             .collect();
 
-        let mut record: HashMap<u32, Vec<usize>> = HashMap::new();
-        for (pos, entry) in self.record.iter().enumerate() {
-            if let Some(id) = entry.task_id {
-                record.entry(id).or_default().push(pos);
-            }
-        }
-
-        let mut item_hits: HashMap<&str, Vec<(&str, usize)>> = HashMap::new();
-        for (pos, agent) in self.agents.iter().enumerate() {
-            if let Some(newest) = agent.segments.last().filter(|s| s.ended_at.is_empty()) {
-                for id in &newest.item_ids {
-                    item_hits
-                        .entry(id.as_str())
-                        .or_default()
-                        .push((newest.started_at.as_str(), pos));
-                }
-            }
-        }
-        let item_agents = item_hits
-            .into_iter()
-            .map(|(id, mut hits)| {
-                hits.sort_unstable_by(|a, b| b.cmp(a));
-                (
-                    id.to_string(),
-                    hits.into_iter().map(|(_, pos)| pos).collect(),
-                )
-            })
-            .collect();
-
         let mut checkpoint = HashMap::new();
         for (pos, group) in self.checkpoints.iter().enumerate() {
             for id in &group.members {
@@ -456,8 +359,6 @@ impl Snapshot {
             coupled,
             overlaps,
             agents,
-            record,
-            item_agents,
             checkpoint,
             topology: topology_hash(&self.tasks),
             plan: plan::PlanIndex::new(self),
@@ -503,40 +404,21 @@ impl Index {
         })
     }
 
-    /// Agents whose newest segment is still open and names the ledger item
-    /// `id`, newest assignment first.
-    pub(crate) fn agents_for_item<'s>(&self, snapshot: &'s Snapshot, id: &str) -> Vec<&'s Agent> {
-        self.item_agents.get(id).map_or_else(Vec::new, |positions| {
-            positions
-                .iter()
-                .filter_map(|pos| snapshot.agents.get(*pos))
-                .collect()
-        })
-    }
-
-    /// Record entries whose `task_ref` resolved to `id`, in record order.
-    pub(crate) fn record_for<'s>(&self, snapshot: &'s Snapshot, id: u32) -> Vec<&'s RecordEntry> {
-        self.record_entries(snapshot, id).collect()
-    }
-
-    /// [`Index::record_for`] without the allocation, for the per-row, per-frame callers.
-    pub(crate) fn record_entries<'s>(
-        &self,
-        snapshot: &'s Snapshot,
-        id: u32,
-    ) -> impl Iterator<Item = &'s RecordEntry> + Clone {
-        self.record
-            .get(&id)
-            .map_or(&[][..], Vec::as_slice)
-            .iter()
-            .filter_map(|pos| snapshot.record.get(*pos))
-    }
-
     /// The checkpoint group listing `id` as a member.
     pub(crate) fn checkpoint<'s>(&self, snapshot: &'s Snapshot, id: u32) -> Option<&'s Checkpoint> {
         self.checkpoint
             .get(&id)
             .and_then(|pos| snapshot.checkpoints.get(*pos))
+    }
+
+    /// Where milestone `id`'s gate stands by the plan store, `None` before its first run.
+    pub(crate) fn gate_standing<'s>(&self, snapshot: &'s Snapshot, id: &str) -> Option<&'s str> {
+        let passed = snapshot
+            .milestones
+            .iter()
+            .any(|m| m.id == id && m.gate_passed);
+        let rounds = self.plan.gate_rounds_for(snapshot, id);
+        (!rounds.is_empty()).then(|| plan::gate_standing(rounds, passed))
     }
 
     /// Whether the graph would dispatch `id`, ready or held on a file, while an
@@ -676,15 +558,7 @@ mod tests {
         assert_eq!(snap.tasks[3].status, TaskStatus::InProgress);
         assert_eq!(snap.frontier.held[0].holder, 4);
         assert_eq!(snap.edges.last().map(|e| e.kind), Some(EdgeKind::Overlap));
-        assert_eq!(
-            snap.checkpoints[0]
-                .verification
-                .as_ref()
-                .map(|v| v.outcome.as_str()),
-            Some("pass")
-        );
-        assert_eq!(snap.checkpoints[1].verification, None);
-        assert_eq!(snap.record[6].checkpoint_ids, ["A"]);
+        assert_eq!(snap.checkpoints[0].members, [1, 2, 3]);
         assert_eq!(snap.agents[0].kind, AgentKind::Teammate);
         assert_eq!(snap.agents[1].status, AgentStatus::Running);
     }
@@ -793,14 +667,9 @@ mod tests {
         assert_eq!(index.coupled(3), [6]);
         assert_eq!(index.coupled(5), [8]);
         assert_eq!(index.checkpoint(&snap, 7).map(|c| c.id.as_str()), Some("B"));
-
-        let record: Vec<&str> = index
-            .record_for(&snap, 3)
-            .iter()
-            .map(|e| e.id.as_str())
-            .collect();
-        assert_eq!(record, ["E4", "E5", "E6"]);
-        assert!(index.record_for(&snap, 8).is_empty());
+        assert_eq!(index.gate_standing(&snap, "A"), Some("pass"));
+        assert_eq!(index.gate_standing(&snap, "B"), Some("fail"));
+        assert_eq!(index.gate_standing(&snap, "C"), None);
 
         let on_four: Vec<&str> = index
             .agents_for(&snap, 4)
@@ -923,37 +792,5 @@ mod tests {
             .map(|a| a.id.as_str())
             .collect();
         assert_eq!(ids, ["A1", "A2"]);
-    }
-
-    #[test]
-    fn running_agents_are_found_by_item_id() {
-        let mut snap = fixture();
-        let open = |started: &str, ids: &[&str]| Segment {
-            item_ids: ids.iter().map(|s| s.to_string()).collect(),
-            started_at: started.to_string(),
-            ..Segment::default()
-        };
-        snap.agents[0].segments = vec![open("2026-09-28T10:00:00Z", &["R3", "R7"])];
-        snap.agents[1].segments = vec![open("2026-09-28T11:00:00Z", &["R3"])];
-        let index = snap.index();
-        let ids = |item: &str| -> Vec<&str> {
-            index
-                .agents_for_item(&snap, item)
-                .iter()
-                .map(|a| a.id.as_str())
-                .collect()
-        };
-        assert_eq!(ids("R3"), ["A2", "A1"]);
-        assert_eq!(ids("R7"), ["A1"]);
-        assert!(ids("R9").is_empty());
-
-        snap.agents[1].segments[0].ended_at = "2026-09-28T11:30:00Z".to_string();
-        let index = snap.index();
-        let after: Vec<&str> = index
-            .agents_for_item(&snap, "R3")
-            .iter()
-            .map(|a| a.id.as_str())
-            .collect();
-        assert_eq!(after, ["A1"]);
     }
 }

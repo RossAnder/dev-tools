@@ -1,14 +1,10 @@
 //! The `remove` write verb — the only path that takes a row out of the store.
 //!
-//! `import-plan` keeps every row it no longer produces, so a task deleted from
-//! the plan leaves a row nothing retires; without this verb the store is
-//! hand-edited, and the next import re-appends from whatever the hand left.
-//!
 //! Two removals cost more than they look, and each is refused unless `--force`:
-//! a row past `pending` is what the execution record's `task_ref` and the
-//! commit train's SHA join on, and a row other rows depend on carries an
-//! ordering constraint they still need. A forced removal splices the row's own
-//! `needs` into every dependent rather than dropping the edge — a dependent
+//! a row past `pending` holds work that has started or landed, and a row other
+//! rows depend on carries an ordering constraint they still need. A forced
+//! removal splices the row's own `needs` into every dependent rather than
+//! dropping the edge — a dependent
 //! left with one fewer edge would dispatch ahead of work it still waits on,
 //! and one left pointing at the removed id would make the store `dag/`
 //! error-class.
@@ -32,9 +28,8 @@ pub(crate) struct RemoveOutcome {
     /// Rows whose `needs`/`coupling` were re-pointed at the removed row's own
     /// dependencies, ascending.
     pub(crate) rewired: Vec<u32>,
-    /// Fields the removed row's import-override stamp was holding against the
-    /// plan, named as `tasks update --unlock-import-fields` takes them. Empty
-    /// when the row carried no stamp.
+    /// Fields the removed row's stored import-override stamp named, `files`
+    /// and `needs`. Empty when the row carried no stamp.
     pub(crate) pruned_override_fields: Vec<&'static str>,
     /// Records still naming the removed id, reported and left as they are:
     /// `plan.toml`'s decisions, contracts, handovers and unapplied requests,
@@ -68,20 +63,15 @@ pub(crate) fn remove(
     force: bool,
     reason: Option<&str>,
 ) -> Result<RemoveOutcome> {
-    let v2_flow = store::is_v2_flow(path);
-    let mut outcome = store::mutate(path, integrity, |store| {
-        retire(store, id, force, reason, v2_flow)
-    })?;
-    if v2_flow {
-        let mut refs = plan_records_naming(path, id);
-        refs.append(&mut outcome.plan_refs);
-        outcome.plan_refs = refs;
-    }
+    let mut outcome = store::mutate(path, integrity, |store| retire(store, id, force, reason))?;
+    let mut refs = plan_records_naming(path, id);
+    refs.append(&mut outcome.plan_refs);
+    outcome.plan_refs = refs;
     Ok(outcome)
 }
 
-/// The removal has already landed, so a `plan.toml` that does not read
-/// reports nothing rather than failing the call.
+/// The removal has already landed, so an absent `plan.toml`, or one that does
+/// not read, reports nothing rather than failing the call.
 fn plan_records_naming(store_path: &Path, id: u32) -> Vec<PlanRef> {
     let Some(plan_path) = store_path.parent().map(|dir| dir.join("plan.toml")) else {
         return Vec::new();
@@ -130,16 +120,9 @@ fn records_naming(plan: &PlanStore, id: u32) -> Vec<PlanRef> {
 /// An audited store records every removal as a tombstone, so it refuses one
 /// with no `reason`; a forced removal also records each dependent it rewires.
 ///
-/// A v2 store raises its id mark past the removed row. That is a store in a
-/// flow with a `plan.toml` or one already holding a v2 key, whose premises can
-/// name ids with no `plan.toml` present.
-fn retire(
-    store: &mut Store,
-    id: u32,
-    force: bool,
-    reason: Option<&str>,
-    v2_flow: bool,
-) -> Result<RemoveOutcome> {
+/// The id mark rises past the removed row, so the id never names a second
+/// task, and the row's notes and links go with it.
+fn retire(store: &mut Store, id: u32, force: bool, reason: Option<&str>) -> Result<RemoveOutcome> {
     let reason = reason.map(str::trim).unwrap_or_default();
     if store.audit && reason.is_empty() {
         return Err(refuse(
@@ -155,9 +138,8 @@ fn retire(
     let status = store.items[index].status;
     if status != Status::Pending && !force {
         return Err(refuse(format!(
-            "task {id} is `{status}`, not pending: the execution record joins on its `ref` \
-             `{}` and would name a row the store no longer holds — pass --force to remove it \
-             anyway",
+            "task {id} is `{status}`, not pending: work has started or landed under its `ref` \
+             `{}` — pass --force to remove it anyway",
             store.items[index].r#ref
         )));
     }
@@ -227,16 +209,9 @@ fn retire(
         .map(|spec| PlanRef::new("premise", &spec.r#ref, "premises"))
         .collect();
 
-    let v2 = v2_flow || store.holds_v2_keys();
-    if v2 {
-        store.id_high_water = store.id_high_water.max(id);
-    }
+    store.id_high_water = store.id_high_water.max(id);
     let row = store.items.remove(index);
-    // A v2 flow never imports, so nothing later would clear these. Elsewhere the
-    // next import rebuilds the notes and links, and a store holding a spec is v2.
-    if v2 {
-        store.drop_ref_entries(&row.r#ref);
-    }
+    store.drop_ref_entries(&row.r#ref);
     if at.is_some() {
         store.changes.push(Change {
             at,
@@ -262,8 +237,7 @@ fn retire(
         }
         store.changes.extend(needs_changes);
     }
-    // The next import would drop it anyway; leaving it until then holds an
-    // entry keyed on a `ref` no row carries.
+    // Left in place, it would be an entry keyed on a `ref` no row carries.
     let pruned = store
         .import_overrides
         .iter()
@@ -278,8 +252,6 @@ fn retire(
     })
 }
 
-/// A stamped field is one the row held against the plan, so naming it tells a
-/// caller which value a re-imported row would take from the plan instead.
 fn stamped_fields(entry: Option<&ImportOverride>) -> Vec<&'static str> {
     let Some(entry) = entry else {
         return Vec::new();
@@ -329,11 +301,11 @@ mod tests {
     }
 
     fn retire(store: &mut Store, id: u32, force: bool) -> Result<RemoveOutcome> {
-        super::retire(store, id, force, None, false)
+        super::retire(store, id, force, None)
     }
 
     fn retire_with_reason(store: &mut Store, id: u32, force: bool, reason: &str) {
-        super::retire(store, id, force, Some(reason), false).expect("the row retires");
+        super::retire(store, id, force, Some(reason)).expect("the row retires");
     }
 
     fn spec(r#ref: &str) -> TaskSpec {
@@ -511,7 +483,7 @@ mod tests {
     fn an_audited_removal_needs_a_reason() {
         let mut store = audited(vec![row(1, &[], &[])]);
         for reason in [None, Some("  ")] {
-            let message = super::retire(&mut store, 1, false, reason, false)
+            let message = super::retire(&mut store, 1, false, reason)
                 .expect_err("no reason is refused")
                 .to_string();
             assert!(message.contains("--reason"), "{message}");
@@ -570,7 +542,7 @@ mod tests {
     }
 
     #[test]
-    fn a_v2_removal_retires_its_id_and_a_lower_one_keeps_the_mark() {
+    fn a_removal_retires_its_id_and_a_lower_one_keeps_the_mark() {
         let mut store = audited(vec![row(1, &[], &[]), row(2, &[], &[]), row(3, &[], &[])]);
 
         retire_with_reason(&mut store, 3, false, "dropped");
@@ -582,33 +554,13 @@ mod tests {
         assert_eq!(store.next_id(), 4);
     }
 
-    /// A spec's premise can name an id with no `plan.toml` in the flow, and the
-    /// row's own spec counts even though this removal drops it.
     #[test]
-    fn a_spec_alone_makes_the_store_v2() {
+    fn an_unaudited_removal_also_raises_the_mark() {
         let mut store = store(vec![row(1, &[], &[]), row(2, &[], &[])]);
-        store.specs = vec![spec("task-2")];
 
         retire(&mut store, 2, false).expect("the row retires");
-        assert_eq!(store.next_id(), 3);
-    }
-
-    #[test]
-    fn a_plan_toml_alone_makes_the_store_v2() {
-        let mut store = store(vec![row(1, &[], &[]), row(2, &[], &[])]);
-
-        super::retire(&mut store, 2, false, None, true).expect("the row retires");
         assert_eq!(store.id_high_water, 2);
         assert_eq!(store.next_id(), 3);
-    }
-
-    #[test]
-    fn a_v1_removal_keeps_no_mark() {
-        let mut store = store(vec![row(1, &[], &[]), row(2, &[], &[])]);
-
-        retire(&mut store, 2, false).expect("the row retires");
-        assert_eq!(store.id_high_water, 0);
-        assert_eq!(store.next_id(), 2);
     }
 
     /// Each of the two rows carries one note and one link.
@@ -630,10 +582,10 @@ mod tests {
     }
 
     #[test]
-    fn a_v2_removal_prunes_the_rows_own_file_notes_and_backlog_links() {
+    fn a_removal_prunes_the_rows_own_file_notes_and_backlog_links() {
         let mut store = store_with_side_tables();
 
-        super::retire(&mut store, 2, false, None, true).expect("the row retires");
+        retire(&mut store, 2, false).expect("the row retires");
 
         let note_refs: Vec<&str> = store.file_notes.iter().map(|n| n.r#ref.as_str()).collect();
         let link_refs: Vec<&str> = store
@@ -646,21 +598,11 @@ mod tests {
     }
 
     #[test]
-    fn a_v1_removal_leaves_file_notes_and_backlog_links_for_the_next_import() {
-        let mut store = store_with_side_tables();
-
-        retire(&mut store, 2, false).expect("the row retires");
-
-        assert_eq!(store.file_notes.len(), 2);
-        assert_eq!(store.backlog_links.len(), 2);
-    }
-
-    #[test]
     fn a_refused_removal_leaves_the_mark() {
         let mut store = audited(vec![row(1, &[], &[])]);
         store.items[0].status = Status::Done;
 
-        super::retire(&mut store, 1, false, Some("dropped"), false).expect_err("needs --force");
+        super::retire(&mut store, 1, false, Some("dropped")).expect_err("needs --force");
         assert_eq!(store.id_high_water, 0);
     }
 

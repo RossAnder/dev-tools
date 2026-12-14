@@ -4,7 +4,7 @@
 //! `unverified` rows, so a restarted agent's resubmission replaces rather
 //! than duplicates. A row that fails a check is refused with its reasons
 //! while the rest land. Row-local checks (the field catalogue, the cell's
-//! concerns, `old` and `anchor_old` against the files, routing) run before
+//! concerns, the record target, `old` against its file, routing) run before
 //! the lock; the seal, candidates, `same_as` and minting run under it.
 //! `--dry-run` runs the under-lock checks against the store as read, takes
 //! no lock and mints nothing.
@@ -65,8 +65,6 @@ impl super::Verb for ReviewAddArgs {
 const VERB: &str = "review add";
 /// How far from `line` a cleanup's `old` text may start.
 const OLD_WINDOW: u32 = 20;
-/// The markdown-plan fields a v2 flow's findings replace with `target`.
-const MARKDOWN_PLAN_FIELDS: &[&str] = &["plan_section", "anchor_old", "anchor_new"];
 /// How much of a record's current value an `expect` refusal quotes.
 const QUOTED_CHARS: usize = 200;
 /// The in-lock discovery that `review cover` sealed the cell after the
@@ -337,8 +335,7 @@ struct Checks<'a> {
 }
 
 /// The checks that need no review store: the field catalogue, the cell's
-/// concerns, the record target, `old` and `anchor_old` against the files,
-/// and the route.
+/// concerns, the record target, `old` against its file, and the route.
 fn prepare(
     line: usize,
     row: Map<String, JsonValue>,
@@ -358,7 +355,7 @@ fn prepare(
     if !reasons.is_empty() {
         return Err(reasons);
     }
-    let reasons = text_refusals(root, &row, kind, run.family);
+    let reasons = text_refusals(root, &row, kind);
     if !reasons.is_empty() {
         return Err(reasons);
     }
@@ -416,15 +413,8 @@ fn field_refusals_with(
     reasons
 }
 
-/// The `old` and `anchor_old` checks against the files: a cleanup's `old`
-/// near its line in the edit target, a plan row's `anchor_old` exactly once
-/// under `plan_section`.
-pub(super) fn text_refusals(
-    root: &Path,
-    row: &Map<String, JsonValue>,
-    kind: Kind,
-    family: Family,
-) -> Vec<String> {
+/// A cleanup's `old` checked near its line in the edit target.
+pub(super) fn text_refusals(root: &Path, row: &Map<String, JsonValue>, kind: Kind) -> Vec<String> {
     let mut reasons = Vec::new();
     let file = str_of(row, "file").unwrap_or_default();
     if kind == Kind::Cleanup
@@ -432,14 +422,6 @@ pub(super) fn text_refusals(
     {
         let at = edit_target(root, file, str_of(row, "target_file"));
         if let Err(reason) = check_old(root, at, old, line_of(row)) {
-            reasons.push(reason);
-        }
-    }
-    if family == Family::Plan
-        && let Some(anchor_old) = str_of(row, "anchor_old")
-    {
-        let section = str_of(row, "plan_section").unwrap_or_default();
-        if let Err(reason) = check_anchor_old(root, file, section, anchor_old) {
             reasons.push(reason);
         }
     }
@@ -480,8 +462,7 @@ fn blank(row: &Map<String, JsonValue>, key: &str) -> bool {
 /// The record-target rules. On a v2 flow a defect or cleanup names its record
 /// in `target`, and any `target` must parse and resolve, match the row's
 /// `file` and `symbol`, carry an `expect` equal to the record's current value,
-/// and hold its `proof`. Elsewhere a defect or cleanup needs `line`, and a
-/// markdown plan's needs `plan_section`.
+/// and hold its `proof`. Elsewhere a defect or cleanup needs `line`.
 pub(super) fn record_refusals(
     slug: Option<&str>,
     row: &Map<String, JsonValue>,
@@ -494,19 +475,8 @@ pub(super) fn record_refusals(
         if edits && blank(row, "line") {
             reasons.push("`line` is required".to_string());
         }
-        if edits && family == Family::Plan && blank(row, "plan_section") {
-            reasons.push("`plan_section` is required".to_string());
-        }
         return reasons;
     };
-    for key in MARKDOWN_PLAN_FIELDS
-        .iter()
-        .filter(|k| row.contains_key(**k))
-    {
-        reasons.push(format!(
-            "`{key}` does not apply on a v2 flow; name the record in `target`"
-        ));
-    }
     let Some(raw) = str_of(row, "target") else {
         if edits {
             reasons.push("`target` is required on a v2 flow".to_string());
@@ -772,18 +742,9 @@ fn heading_level(line: &str) -> Option<usize> {
 }
 
 /// The bodies of every section of `text` whose heading is `section`, given
-/// with or without its `#` marks. A body runs to the next heading of the
-/// same or a higher level; headings inside fenced code do not count. Bodies
-/// come back in `\n` form whatever line endings `text` uses.
-pub(super) fn section_bodies(text: &str, section: &str) -> Vec<String> {
-    section_spans(&text.replace("\r\n", "\n"), section)
-        .into_iter()
-        .map(|(_, body)| body)
-        .collect()
-}
-
-/// [`section_bodies`], each body paired with the byte offset in `text` at
-/// which it starts, so a caller can place an edit without searching for it.
+/// with or without its `#` marks, each paired with the byte offset in `text`
+/// at which it starts. A body runs to the next heading of the same or a
+/// higher level; headings inside fenced code do not count.
 pub(super) fn section_spans(text: &str, section: &str) -> Vec<(usize, String)> {
     let wanted = section.trim();
     let bare = wanted.trim_start_matches('#').trim();
@@ -822,38 +783,6 @@ pub(super) fn section_spans(text: &str, section: &str) -> Vec<(usize, String)> {
     }
     bodies.extend(open.map(|(_, from, body)| (from, body)));
     bodies
-}
-
-/// A plan row's `anchor_old` must occur exactly once under `plan_section`.
-pub(super) fn check_anchor_old(
-    root: &Path,
-    rel: &str,
-    section: &str,
-    anchor_old: &str,
-) -> std::result::Result<(), String> {
-    let Some(text) = read_normalised(root, rel) else {
-        return Err(format!(
-            "`anchor_old` cannot be checked: {rel} does not exist"
-        ));
-    };
-    let bodies = section_bodies(&text, section);
-    if bodies.is_empty() {
-        return Err(format!(
-            "`plan_section` {section:?} names no heading in {rel}"
-        ));
-    }
-    let anchor = anchor_old.replace("\r\n", "\n");
-    match bodies
-        .iter()
-        .map(|b| occurrences(b, &anchor).len())
-        .sum::<usize>()
-    {
-        1 => Ok(()),
-        0 => Err(format!("`anchor_old` does not occur under {section:?}")),
-        n => Err(format!(
-            "`anchor_old` occurs {n} times under {section:?}; it must occur exactly once"
-        )),
-    }
 }
 
 /// Completes a prepared row against the store under the lock: its anchor,
@@ -962,6 +891,13 @@ mod tests {
         #### Notes\nrun `cargo test --test export_cli` twice\n\n\
         ### 5. Next task\n`cargo test --test export_cli`\n";
 
+    fn section_bodies(text: &str, section: &str) -> Vec<String> {
+        section_spans(text, section)
+            .into_iter()
+            .map(|(_, body)| body)
+            .collect()
+    }
+
     #[test]
     fn section_runs_to_the_next_heading_of_its_level() {
         let bodies = section_bodies(PLAN, "### 4. Add the export verb [M]");
@@ -977,17 +913,6 @@ mod tests {
         let notes = section_bodies(PLAN, "#### Notes");
         assert_eq!(notes.len(), 1);
         assert!(!notes[0].contains("### 5."));
-    }
-
-    #[test]
-    fn a_crlf_section_matches_its_heading() {
-        assert_eq!(
-            section_bodies(
-                &PLAN.replace('\n', "\r\n"),
-                "### 4. Add the export verb [M]"
-            ),
-            section_bodies(PLAN, "### 4. Add the export verb [M]")
-        );
     }
 
     const SLUG: &str = "records";
@@ -1021,16 +946,13 @@ mod tests {
     }
 
     #[test]
-    fn markdown_and_code_rows_need_line_and_plan_section() {
+    fn rows_outside_a_v2_flow_need_line() {
         crate::test_support::with_root(|root| {
             seed(root, false);
             let bare = plan_row(json!({}));
-            assert_eq!(
-                refusals(&bare, Family::Plan),
-                ["`line` is required", "`plan_section` is required"]
-            );
+            assert_eq!(refusals(&bare, Family::Plan), ["`line` is required"]);
             assert_eq!(refusals(&bare, Family::Code), ["`line` is required"]);
-            let placed = plan_row(json!({"line": 3, "plan_section": "## Tasks"}));
+            let placed = plan_row(json!({"line": 3}));
             assert!(refusals(&placed, Family::Plan).is_empty());
         });
     }
@@ -1046,13 +968,10 @@ mod tests {
             }));
             assert!(refusals(&good, Family::Plan).is_empty());
 
-            let markdown = plan_row(json!({"plan_section": "## Tasks", "line": 3}));
-            let reasons = refusals(&markdown, Family::Plan);
-            assert!(
-                reasons[0].contains("`plan_section` does not apply"),
-                "{reasons:?}"
-            );
-            assert!(reasons[1].contains("`target` is required"), "{reasons:?}");
+            let placed = plan_row(json!({"line": 3}));
+            let reasons = refusals(&placed, Family::Plan);
+            assert_eq!(reasons.len(), 1, "{reasons:?}");
+            assert!(reasons[0].contains("`target` is required"), "{reasons:?}");
 
             let stale = plan_row(json!({
                 "target": "task:parse-it.action",

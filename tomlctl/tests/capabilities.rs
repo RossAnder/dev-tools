@@ -2,8 +2,7 @@
 //! JSON advertises: `--count-distinct`, `--raw`, `--lines`,
 //! `--error-format`, `--strict-read`, the `capabilities` subcommand itself,
 //! the read-/write-subcommand `--help` snapshots that pin the global-flag
-//! visibility surface, the `backfill-dedup-id` → count-distinct end-to-end
-//! contract, and the README ↔ `capabilities` feature-vocabulary parity
+//! visibility surface, the README ↔ `capabilities` feature-vocabulary parity
 //! gate. Shared helpers live in `tests/common/mod.rs`.
 
 use crate::common::Command;
@@ -30,11 +29,6 @@ fn read_only_subcommands_hide_write_integrity_flags_in_help() {
         &["validate", "--help"],
         &["items", "list", "--help"],
         &["items", "get", "--help"],
-        &["items", "find-duplicates", "--help"],
-        &["items", "fingerprint", "--help"],
-        &["items", "orphans", "--help"],
-        &["items", "next-id", "--help"],
-        &["items", "clusters", "--help"],
         &["backlog", "check", "--help"],
         &["backlog", "list", "--help"],
         &["backlog", "show", "--help"],
@@ -50,15 +44,8 @@ fn read_only_subcommands_hide_write_integrity_flags_in_help() {
         &["tasks", "list", "--help"],
         &["tasks", "edges", "--help"],
         &["tasks", "ready", "--help"],
-        &["tasks", "batches", "--help"],
-        &["tasks", "train", "--help"],
         &["tasks", "closure", "--help"],
         &["tasks", "check", "--help"],
-        // `tasks render` writes derived plan markdown with no sidecar and
-        // resolves its target from the flow context rather than a free
-        // argument, so — like `backlog evidence dir` — it carries the read
-        // bundle and none of the write bundle.
-        &["tasks", "render", "--help"],
         &["tasks", "snapshot", "--help"],
         &["agents", "list", "--help"],
         &["inputs", "list", "--help"],
@@ -124,13 +111,6 @@ fn write_subcommands_expose_all_integrity_flags_in_help() {
     let write_subs: &[&[&str]] = &[
         &["set", "--help"],
         &["set-json", "--help"],
-        &["array-append", "--help"],
-        &["items", "add", "--help"],
-        &["items", "update", "--help"],
-        &["items", "remove", "--help"],
-        &["items", "apply", "--help"],
-        &["items", "add-many", "--help"],
-        &["items", "sweep", "--help"],
         &["backlog", "add", "--help"],
         &["backlog", "add-many", "--help"],
         &["backlog", "relate", "--help"],
@@ -139,13 +119,11 @@ fn write_subcommands_expose_all_integrity_flags_in_help() {
         &["backlog", "compact", "--help"],
         &["backlog", "reconcile", "--help"],
         &["agents", "record", "--help"],
-        &["flow", "record", "--help"],
         &["inputs", "add", "--help"],
         &["inputs", "ack", "--help"],
         &["inputs", "handle", "--help"],
         &["inputs", "withdraw", "--help"],
         &["inputs", "answer", "--help"],
-        &["review", "sync-v1", "--help"],
         &["review", "run", "start", "--help"],
         &["review", "run", "update", "--help"],
         &["review", "run", "finish", "--help"],
@@ -158,7 +136,6 @@ fn write_subcommands_expose_all_integrity_flags_in_help() {
         &["review", "reproduce", "--help"],
         &["review", "triage", "--help"],
         &["review", "settle", "--help"],
-        &["review", "export-v1", "--help"],
         &["review", "schedule", "--help"],
         &["review", "reconcile", "--help"],
         &["review", "apply", "--help"],
@@ -602,7 +579,6 @@ x = "v3"
 //   - io.rs `read_toml` / `read_doc_borrowed` TOML parse    -> kind=parse
 //   - integrity.rs `verify_integrity` sidecar failure       -> kind=integrity
 //   - query.rs `validate_query` mutex violations            -> kind=validation
-//   - items.rs `items_next_id` prefix-shape validation      -> kind=validation
 // Every other `bail!` / `anyhow!` falls through to kind=other. Exit code
 // stays 1 regardless of format; text mode emits the plain
 // `eprintln!("tomlctl: {:#}", err)` stream.
@@ -775,42 +751,6 @@ fn error_format_json_query_mutex_tagged_validation() {
     assert!(err["file"].is_null(), "query validation has no file hint");
 }
 
-/// `items_next_id` prefix validation -> `kind=validation`. Pass `--prefix ""`
-/// against an EXISTING (empty-items) ledger so control reaches
-/// `items_next_id`'s empty-prefix check — the cli.rs missing-file fast path
-/// has its own untagged bail and is not a tag site.
-#[test]
-fn error_format_json_next_id_empty_prefix_tagged_validation() {
-    let dir = tempfile::tempdir().unwrap();
-    let claude = dir.path().join(".claude");
-    fs::create_dir_all(&claude).unwrap();
-    let file = claude.join("ledger.toml");
-    fs::write(&file, "schema_version = 1\n").unwrap();
-
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .arg("items")
-        .arg("next-id")
-        .arg(&file)
-        .arg("--prefix")
-        .arg("")
-        .arg("--error-format")
-        .arg("json")
-        .write_stdin("")
-        .assert()
-        .failure()
-        .code(1);
-    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    let err = parse_json_error_envelope(&stderr);
-    assert_eq!(err["kind"], serde_json::json!("validation"));
-    let message = err["message"].as_str().unwrap();
-    assert!(
-        message.contains("prefix must not be empty"),
-        "expected prefix-empty validation message, got: {message}"
-    );
-}
-
 /// Untagged error -> `kind=other`. `items get <file> <missing-id>` errors
 /// inside `items_get_from`, which is not on the tagged-call-site list above,
 /// so it falls through to the generic `other` bucket — the default for every
@@ -864,8 +804,8 @@ summary = "present"
 }
 
 /// Text mode: when `--error-format` is absent the stderr stream is the plain
-/// `tomlctl: {:#}` line. Spot checks three of the tagged kinds (not_found,
-/// validation-query, validation-next-id) to pin no-prefix /
+/// `tomlctl: {:#}` line. Spot checks two of the tagged kinds (not_found,
+/// validation-query) to pin no-prefix /
 /// no-bracketed-annotation rendering.
 #[test]
 fn error_format_text_mode_byte_identical_across_tag_kinds() {
@@ -916,25 +856,6 @@ fn error_format_text_mode_byte_identical_across_tag_kinds() {
         stderr.trim_end(),
         "tomlctl: --select and --exclude are mutually exclusive",
         "text-mode validation output must be byte-identical"
-    );
-
-    // Spot 3: validation — next-id empty prefix on existing file.
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .arg("items")
-        .arg("next-id")
-        .arg(&empty_ledger)
-        .arg("--prefix")
-        .arg("")
-        .write_stdin("")
-        .assert()
-        .failure();
-    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    assert_eq!(
-        stderr.trim_end(),
-        "tomlctl: prefix must not be empty — use a letter like R, O, or A",
-        "text-mode next-id validation output must be byte-identical"
     );
 }
 
@@ -994,83 +915,16 @@ fn error_format_json_flag_position_is_global() {
 
 // ---------------------------------------------------------------------------
 // `--strict-read` on every read subcommand — surface `kind=not_found` on a
-// missing file instead of returning an empty default. The only read path with
-// a "missing → silent default" branch is `items next-id --prefix <P>`
-// (returns `<P>1`); every other read subcommand already errors on a missing
-// file via `read_toml`'s tagged NotFound, so `--strict-read` is a no-op there
-// but accepted uniformly so callers can pass it without branching on
-// subcommand.
-//
-// Default (flag absent) behaviour: `items next-id --prefix R <missing>` still
-// mints `R1` for flows that bootstrap the ledger lazily.
+// missing file instead of returning an empty default. Every read subcommand
+// errors on a missing file via `read_toml`'s tagged NotFound, so `--strict-read` is a
+// no-op there but accepted uniformly so callers can pass it without branching
+// on subcommand.
 //
 // Layering: `--strict-read` fires BEFORE `--verify-integrity`, so
 // `items list <missing> --strict-read --verify-integrity` produces
 // `kind=not_found`, NOT `kind=integrity`. This is the ordering the README's
 // "File state contract" subsection guarantees.
 // ---------------------------------------------------------------------------
-
-/// Default (flag absent) behaviour on `items next-id` with a missing ledger:
-/// `R1` is the lazy-bootstrap fast path, and the strict-read gate must not
-/// disturb it. Duplicates `items_next_id_on_missing_file_prints_prefix_one`
-/// in spirit, but lives beside the strict-read tests so a regression in the
-/// gate surfaces here rather than in a distant module.
-#[test]
-fn strict_read_default_preserves_next_id_missing_file_fast_path() {
-    let dir = tempfile::tempdir().unwrap();
-    let missing = dir.path().join("no-such-ledger.toml");
-    assert!(!missing.exists());
-
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .arg("items")
-        .arg("next-id")
-        .arg(&missing)
-        .arg("--prefix")
-        .arg("R")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    assert_eq!(
-        stdout.trim(),
-        "R1",
-        "default (non-strict) next-id on missing file must still mint a bare R1"
-    );
-}
-
-/// `--strict-read` on a missing-file `items next-id` errors with the
-/// documented "file does not exist" prose on stderr and exits 1. Without the
-/// flag the command succeeds with `R1` (covered above).
-#[test]
-fn strict_read_next_id_missing_file_errors_with_not_found_prose() {
-    let dir = tempfile::tempdir().unwrap();
-    let missing = dir.path().join("no-such-ledger.toml");
-
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .arg("items")
-        .arg("next-id")
-        .arg(&missing)
-        .arg("--prefix")
-        .arg("R")
-        .arg("--strict-read")
-        .write_stdin("")
-        .assert()
-        .failure()
-        .code(1);
-    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    assert!(
-        stderr.contains("file does not exist:"),
-        "stderr must carry the \"file does not exist\" not_found prose, got:\n{stderr}"
-    );
-    assert!(
-        stderr.contains("no-such-ledger.toml"),
-        "stderr must name the missing path, got:\n{stderr}"
-    );
-}
 
 /// `--strict-read` composes with `--error-format json` — the stderr
 /// envelope's `error.kind` is `"not_found"` and the `file` field is populated
@@ -1173,9 +1027,6 @@ fn strict_read_uniform_across_read_subcommands() {
         &["get", "", "some.path"],
         &["validate", ""],
         &["items", "get", "", "R1"],
-        &["items", "orphans", ""],
-        &["items", "find-duplicates", ""],
-        &["items", "clusters", ""],
     ];
 
     for argv in cases {
@@ -1690,29 +1541,16 @@ fn capabilities_features_contains_every_plan_feature() {
         "count_distinct",
         "raw",
         "lines",
-        "infer_prefix",
-        "dedupe_by",
-        "dedup_id_auto",
-        "find_duplicates_across",
-        "fingerprint",
         "capabilities",
         "error_format_json",
         "strict_read",
         "dry_run",
-        "backfill_dedup_id",
-        "integrity_refresh", // sidecar bootstrap / recovery primitive
-        "agent_context",     // capabilities .commands flag schema
+        "agent_context", // capabilities .commands flag schema
         // The flow / json subcommand cluster.
         "flow_resolve",
         "flow_active",
         "flow_doctor",
-        "flow_init",
-        "flow_ensure_artifact",
-        "flow_envelope_build",
-        "flow_stale",
-        "flow_find_plans",
         "flow_list",
-        "flow_render_progress_log",
         "json_ops",
         // Repo-scoped capture log: the `backlog` subcommand cluster.
         "backlog_capture", // the `add` verb
@@ -1728,7 +1566,6 @@ fn capabilities_features_contains_every_plan_feature() {
         "backlog_triage_expect", // `triage --expect-status`
         "backlog_reconcile",
         // Per-flow task DAG store: the `tasks` subcommand cluster.
-        "tasks_import_plan",
         "tasks_add",
         "tasks_add_many",
         "tasks_update",
@@ -1737,10 +1574,8 @@ fn capabilities_features_contains_every_plan_feature() {
         "tasks_list",
         "tasks_edges",
         "tasks_ready",
-        "tasks_batches",
         "tasks_closure",
         "tasks_check",
-        "tasks_render",
         "tasks_snapshot",
         // Hook-written agent lifecycle store: the `agents` subcommand cluster.
         "agents_record",
@@ -1748,16 +1583,10 @@ fn capabilities_features_contains_every_plan_feature() {
         // Repo-scoped input store: the `inputs` subcommand cluster.
         "inputs",
         // Per-op `expect` precondition and `--on-stale` on `items apply`.
-        "items_apply_expect",
         // Regex sweep over tracked files and the ledger verbs built on it.
         "sweep",
-        "items_sweep",
-        "items_clusters",
-        "orphans_instances",
         "output_options", // the root's global output flags
         // Write ergonomics.
-        "next_id_bare",
-        "id_prefix",
         "auto_last_updated",
         "multi_id",
         // Output shaping.
@@ -1771,13 +1600,10 @@ fn capabilities_features_contains_every_plan_feature() {
         "list_limited",
         // Field flags and schema-aware writes.
         "field_flags",
-        "flow_record",
         "multi_set",
         "context_updated_stamp",
-        "apply_id_prefix",
         "id_high_water",
         // Task and backlog conveniences.
-        "tasks_train",
         "show_absent",
         "update_ref",
         "backlog_check_batch",
@@ -1793,8 +1619,6 @@ fn capabilities_features_contains_every_plan_feature() {
         "review_digest",
         "review_triage",
         "review_stats",
-        "review_sync_v1",
-        "review_export_v1",
         "review_catalogue",
         "review_schema",
         "review_apply",
@@ -1812,7 +1636,6 @@ fn capabilities_features_contains_every_plan_feature() {
         "toml_records",
         "tasks_update_batch",
         "backlog_triage_batch",
-        "flow_record_row_task",
         "backlog_get",
         "backlog_edit",
         "backlog_next",
@@ -2227,68 +2050,6 @@ fn raw_flag_listed_in_items_list_help() {
     );
 }
 
-/// `items next-id --help` lists `--infer-from-file` as a discrete flag.
-/// `--prefix` and `--infer-from-file` form a required mutex via an ArgGroup
-/// — clap renders both as unadorned in the usage line, so a substring match
-/// on the flag name is the stable assertion.
-#[test]
-fn infer_from_file_flag_listed_in_items_next_id_help() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("items")
-        .arg("next-id")
-        .arg("--help")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    assert!(
-        stdout.contains("--infer-from-file"),
-        "items next-id --help must list --infer-from-file as a discrete flag; got:\n{stdout}"
-    );
-}
-
-/// `items add --help` lists `--dedupe-by` as a discrete flag.
-/// The same flag is also defined on `items add-many`; `add` is chosen as
-/// the representative surface because it is the single-item path agents
-/// reach for first.
-#[test]
-fn dedupe_by_flag_listed_in_items_add_help() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("items")
-        .arg("add")
-        .arg("--help")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    assert!(
-        stdout.contains("--dedupe-by"),
-        "items add --help must list --dedupe-by as a discrete flag; got:\n{stdout}"
-    );
-}
-
-/// `items find-duplicates --help` lists `--across` as a discrete flag.
-/// Cross-ledger duplicate detection is the sole surface
-/// `--across` attaches to.
-#[test]
-fn across_flag_listed_in_items_find_duplicates_help() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("items")
-        .arg("find-duplicates")
-        .arg("--help")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    assert!(
-        stdout.contains("--across"),
-        "items find-duplicates --help must list --across as a discrete flag; got:\n{stdout}"
-    );
-}
-
 /// Top-level `tomlctl --help` lists `--error-format` as a
 /// discrete flag. `--error-format` is defined on the top-level Cli struct
 /// with `global = true`, so it renders in the root help block — the
@@ -2306,222 +2067,6 @@ fn error_format_flag_listed_in_top_level_help() {
     assert!(
         stdout.contains("--error-format"),
         "tomlctl --help must list --error-format as a discrete global flag; got:\n{stdout}"
-    );
-}
-
-/// `items next-id --help` lists `--strict-read` as a discrete
-/// flag. `--strict-read` lives on `ReadIntegrityArgs` which is flattened
-/// into every read subcommand; `next-id` is the representative surface
-/// because the flag's documented purpose — errorring on a missing ledger
-/// instead of minting `<prefix>1` — is specifically about `next-id`'s
-/// bootstrapping fast path.
-#[test]
-fn strict_read_flag_listed_in_items_next_id_help() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("items")
-        .arg("next-id")
-        .arg("--help")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    assert!(
-        stdout.contains("--strict-read"),
-        "items next-id --help must list --strict-read as a discrete flag; got:\n{stdout}"
-    );
-}
-
-/// `items remove --help` lists `--dry-run` as a discrete flag. `--dry-run` is
-/// defined on every write subcommand; `remove` is chosen as the
-/// representative surface because it is the smallest command and the one
-/// most likely to be invoked ad-hoc where a preview matters.
-#[test]
-fn dry_run_flag_listed_in_items_remove_help() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("items")
-        .arg("remove")
-        .arg("--help")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    assert!(
-        stdout.contains("--dry-run"),
-        "items remove --help must list --dry-run as a discrete flag; got:\n{stdout}"
-    );
-}
-
-/// `flow envelope build --help` lists every documented flag as a discrete
-/// entry, so a clap refactor that silently drops or hides one of the envelope
-/// flags fails here in CI rather than during an agent-facing invocation.
-#[test]
-fn flow_envelope_build_flags_listed_in_help() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("flow")
-        .arg("envelope")
-        .arg("build")
-        .arg("--help")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    for flag in [
-        "--command",
-        "--path-arg",
-        "--require-artifact",
-        "--staleness-threshold",
-        "--flow-override",
-    ] {
-        assert!(
-            stdout.contains(flag),
-            "flow envelope build --help must list `{flag}` as a discrete flag; got:\n{stdout}"
-        );
-    }
-}
-
-// ---------------------------------------------------------------------------
-// End-to-end contract linking `items backfill-dedup-id` to the query
-// surface. Seed a ledger with N items that are all missing `dedup_id` (via
-// `TOMLCTL_NO_DEDUP_ID=1` during seeding, to defeat the auto-populate on
-// `add`), run backfill, then assert N distinct dedup_id values are visible.
-//
-// `--pluck` and `--count-distinct` are members of the same clap `shape`
-// ArgGroup and so cannot be combined; `items list --count-distinct dedup_id
-// --raw` is the single-shape query that carries the contract.
-// ---------------------------------------------------------------------------
-
-/// After `items backfill-dedup-id` on an N-item legacy ledger, `items list
-/// --count-distinct dedup_id --raw` reports exactly N: the backfill path
-/// populates *distinct* dedup_id values (not duplicates) on every item,
-/// visible from the agent-facing query surface.
-#[test]
-fn items_backfill_dedup_id_then_count_distinct_reports_n() {
-    let (dir, ledger) = seed_ledger("schema_version = 1\n");
-    // Seed three items with the kill switch engaged so the add path
-    // skips auto-populate, giving us a legacy-shaped ledger (identical
-    // seeding pattern to items_backfill_dedup_id_populates_every_missing_item).
-    for (id, summary) in &[("R1", "alpha"), ("R2", "beta"), ("R3", "gamma")] {
-        Command::cargo_bin("tomlctl")
-            .unwrap()
-            .env("TOMLCTL_ROOT", dir.path())
-            .env("TOMLCTL_LOCK_TIMEOUT", "5")
-            .env("TOMLCTL_NO_DEDUP_ID", "1")
-            .arg("items")
-            .arg("add")
-            .arg(&ledger)
-            .arg("--json")
-            .arg(format!(
-                r#"{{"id":"{id}","file":"src/a.rs","summary":"{summary}","severity":"warning","category":"quality"}}"#,
-            ))
-            .write_stdin("")
-            .assert()
-            .success();
-    }
-
-    // Backfill — kill switch off, every item gets a dedup_id.
-    Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .env("TOMLCTL_LOCK_TIMEOUT", "5")
-        .env_remove("TOMLCTL_NO_DEDUP_ID")
-        .arg("items")
-        .arg("backfill-dedup-id")
-        .arg(&ledger)
-        .write_stdin("")
-        .assert()
-        .success();
-
-    // Count of distinct dedup_id values must equal N (3).
-    // `--raw` emits the bare integer plus a trailing newline, byte-identical
-    // to the existing items_list_count_distinct_raw_emits_bare_integer test.
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .arg("items")
-        .arg("list")
-        .arg(&ledger)
-        .arg("--count-distinct")
-        .arg("dedup_id")
-        .arg("--raw")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    assert_eq!(
-        stdout, "3\n",
-        "after backfill, --count-distinct dedup_id --raw must report exactly N=3; got:\n{stdout}"
-    );
-}
-
-/// `items fingerprint` is the only path that observes a unique row's tier-B
-/// digest — `find-duplicates --tier B` drops every group of fewer than two
-/// members. The digest is pinned by shape rather than by value: a literal hex
-/// would make every fixture edit a two-sided change and catch no more.
-#[test]
-fn items_fingerprint_emits_the_digest_and_the_fields_that_fed_it() {
-    let (dir, ledger) = seed_ledger(
-        r#"schema_version = 1
-
-[[items]]
-id = "R2"
-status = "open"
-file = "src/auth.rs"
-summary = "token not refreshed"
-severity = "high"
-category = "correctness"
-symbol = "refresh_token"
-"#,
-    );
-    let out = cli(dir.path())
-        .arg("items")
-        .arg("fingerprint")
-        .arg(&ledger)
-        .arg("R2")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    let v: serde_json::Value = serde_json::from_str(stdout.trim())
-        .unwrap_or_else(|e| panic!("fingerprint stdout must parse as JSON: {e}; got:\n{stdout}"));
-    let obj = v.as_object().expect("fingerprint output is a JSON object");
-
-    // `preserve_order` makes the emitted key order observable, so the whole
-    // top-level shape is one assertion rather than four presence checks.
-    let keys: Vec<&str> = obj.keys().map(String::as_str).collect();
-    assert_eq!(
-        keys,
-        ["id", "tier", "dedup_id", "fields"],
-        "unexpected top-level shape; got:\n{stdout}"
-    );
-    assert_eq!(obj["id"], serde_json::json!("R2"));
-    assert_eq!(obj["tier"], serde_json::json!("B"));
-
-    let dedup_id = obj["dedup_id"]
-        .as_str()
-        .unwrap_or_else(|| panic!("dedup_id must be a string; got:\n{stdout}"));
-    assert_eq!(
-        dedup_id.len(),
-        16,
-        "tier-B digest is a 16-char hex string, got {dedup_id:?}"
-    );
-    assert!(
-        dedup_id.chars().all(|c| c.is_ascii_hexdigit()),
-        "tier-B digest must be hex, got {dedup_id:?}"
-    );
-
-    assert_eq!(
-        obj["fields"],
-        serde_json::json!({
-            "file": "src/auth.rs",
-            "summary": "token not refreshed",
-            "severity": "high",
-            "category": "correctness",
-            "symbol": "refresh_token",
-        }),
-        "`fields` must echo the five fingerprinted values the row carries; got:\n{stdout}"
     );
 }
 

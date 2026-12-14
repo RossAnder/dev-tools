@@ -440,15 +440,7 @@ fn verify_integrity_skips_a_tampered_context() {
             ),
         );
     }
-    let good_ctx = root.join(".claude/flows/good/context.toml");
-    Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", &root)
-        .env("TOMLCTL_LOCK_TIMEOUT", "5")
-        .args(["integrity", "refresh"])
-        .arg(&good_ctx)
-        .assert()
-        .success();
+    crate::common::refresh_sidecar(&root.join(".claude/flows/good/context.toml"));
     fs::write(
         root.join(".claude/flows/tampered/context.toml.sha256"),
         format!("{}  context.toml\n", "0".repeat(64)),

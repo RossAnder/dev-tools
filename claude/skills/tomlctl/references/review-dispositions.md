@@ -1,11 +1,11 @@
 # tomlctl — review dispositions reference
 
-The `tomlctl review` verbs that settle a verified finding: writing a flow-mode plan finding's record edit, triaging a finding to its disposition, and exporting code and perf findings to a v1 ledger. The store shape, the shared flag bundles, payload sources and output conventions are [review.md](review.md)'s, under Shared behaviour and Store shape; this file holds only these verbs and the flow-mode plan records they act on. Which findings are triaged, and how, is the `review-v2-engine` skill's call, not this one's.
+The `tomlctl review` verbs that settle a verified finding: writing a flow-mode plan finding's record edit, and triaging a finding to its disposition. The store shape, the shared flag bundles, payload sources and output conventions are [review.md](review.md)'s, under Shared behaviour and Store shape; this file holds only these verbs and the flow-mode plan records they act on. Which findings are triaged, and how, is the `review-v2-engine` skill's call, not this one's.
 
 ## Contents
 
 - [Plan records](#plan-records) — flow mode, `target`, `tier`, `proof`, `apply`
-- [Dispositions and export](#dispositions-and-export) — `triage`, `export-v1`
+- [Dispositions](#dispositions) — `triage`
 
 ## Plan records
 
@@ -58,11 +58,11 @@ tomlctl review apply F9 --slug <slug> --user-accepted
 | `--user-accepted` | bool | The user accepted these edits: admits `user` tier, an advisory-tier defect or cleanup carrying `new`, and an approved plan, and records `by = "user"`. | off |
 | `--dry-run` | bool | Report the outcome without writing. | off |
 
-## Dispositions and export
+## Dispositions
 
 ### `tomlctl review triage`
 
-Applies one disposition to each id. A row already in the requested end state is `unchanged`; under `--expect-status`, an id no longer at that status lands under `skipped_stale` as `{id, field, expected, found}`, checked inside the locked write. A move clears every earlier disposition's companions. A `--reopen` also retires the finding's v1 link (see [Link fields](review.md#store-shape)), so the next `sync-v1` does not undo it and a re-export mints a regression row. A `superseded`, `merged`, `converted`, `exported` or `scheduled` finding is never moved. Prints `{ok, mode, applied: [{id, from, status}], unchanged, skipped_stale, refused, minted?}`.
+Applies one disposition to each id. A row already in the requested end state is `unchanged`; under `--expect-status`, an id no longer at that status lands under `skipped_stale` as `{id, field, expected, found}`, checked inside the locked write. A move clears every earlier disposition's companions. A `superseded`, `merged`, `converted` or `scheduled` finding is never moved. Prints `{ok, mode, applied: [{id, from, status}], unchanged, skipped_stale, refused, minted?}`.
 
 ```bash
 tomlctl review triage F3,F9 --slug <slug> --dismiss-file <run-dir>/payloads/dismiss.txt --expect-status open
@@ -103,29 +103,3 @@ The replacement is minted in an open run, which cannot finish until it is verifi
 `--addressed` (mode `addressed`) records a plan finding the author fixed by hand: `resolution` takes the text, `resolved` today's date, and `addressed` the targets, from `--targets` or else the finding's own `target`. A finding of another family, or one with no `target` when `--targets` is absent, is refused, and one refused id refuses the whole set, so nothing is written; a replay with the same text and targets is `unchanged`. A later reopen clears `addressed`. `review recheck-targets` reads the list, and `review stats --plan-outcomes` counts such a row as `author-addressed`.
 
 `--picks` (mode `picks`) records the findings the user chose to apply at triage: the ids, in the order given, become the run's `apply_picks`, replacing any earlier list, and no finding's status changes. The run is `--run` when given; otherwise the newest run every pick belongs to, a finding belonging to its own `run` and to each run in its `seen_in`, as the run's report lists it. Picks no one run holds are refused, naming each id's run and `--run`; an id not in the store, or one outside the `--run` named, is refused too, and any refusal writes nothing. `--expect-status` is refused with it. Prints `{ok, mode: "picks", run, apply_picks, unchanged}`; a replay of the stored list is `unchanged: true` and writes nothing. `review run show` and `review run list` print the field.
-
-### `tomlctl review export-v1`
-
-Exports open defect and cleanup findings into a v1 ledger for `/review-apply` or `/optimise-apply`. The ledger's family comes from `--to`: `review-ledger.toml` or a path under `.claude/reviews/` takes `code` findings with `R` ids; `optimise-findings.toml` or a path under `.claude/optimise-findings/` takes `perf` findings with `O` ids.
-
-- **Refused**, with a reason: the plan family, advisory, any status but `open`, another family than the ledger's, a blocked finding ([Blocked findings](review.md#store-shape)), `effort = large`.
-- **`--all`** takes every open defect and cleanup finding of the ledger's family in this store — there is no run filter — and holds back, under `held`, test removals and cleanup whose latest verdict is `plausible`; those export only by explicit id.
-- **Rows.** A defect exports with its latest severity (`major` → `warning`, `minor` → `suggestion`), cleanup as `suggestion`; `category` is the bound lens's `v1_category`, or `quality` / `algorithm` for a probe or check cell; `description` is built from the implementer projection. The v1 row carries `v2_ref = "<store path>#F<n>"`.
-- **Matching.** A v1 row whose `v2_ref` names the finding — the string, or an entry of the array — is `linked`. Otherwise an open row is `reused`, its `rounds` bumped, only on the strict fold: its `v2_ref` names the finding this finding's `same_as` names, or its `file`, `symbol` and `summary` all equal the finding's and its `v2_ref` names a finding of this store with the same `lens`. A v1 row carries `category`, never `lens`, so a row without a resolvable `v2_ref` never meets the second clause, and that clause never matches a row this same call wrote. Failing that, the loose v1 merge rule (same `file`, and the same non-empty `symbol` or the exact `summary`) is read for settled rows only: a deferred, wontfix, wontapply or verified-clean match is skipped, and a fixed or applied match gets a new id with `related` (`regression`). Anything else — an open row that matches only loosely included — is `minted`. A reused row whose `v2_ref` names another finding becomes an array naming both, rather than being overwritten.
-- **Retired links.** A row the finding retired on reopen is never `linked` and never skipped as settled; it joins the merge rule as a candidate. Open again in v1, it is `reused` and the link is restored, its `retired_links` entry dropped; fixed, applied or settled, it yields a `regression` row with `related` naming it.
-- **Writes.** The v1 ledger is written and committed first; then each finding becomes `exported` with `exported_as` and `export_ledger`. A new ledger is seeded, and the ledger's `last_updated` becomes the later of its own and the newest run date among the findings.
-
-Prints `{ok, ledger, exported: [{finding, v1, action}], skipped, held, refused, dropped_deps, skipped_stale}`; under `--dry-run` the same fields sit under `would_change` beside `dry_run: true`, and nothing is written. `dropped_deps` lists `depends_on` ids that map to no exported v1 row.
-
-```bash
-tomlctl review export-v1 F1,F4 --scope <scope> --to .claude/reviews/<scope>.toml
-tomlctl review export-v1 --all --slug <slug> --to .claude/flows/<slug>/review-ledger.toml --dry-run
-```
-
-| Flag | Value | Meaning | Default |
-|---|---|---|---|
-| *(positional)* | ids | Finding ids, comma- or space-separated. Excludes `--all`. | required without `--all` |
-| `--slug` / `--scope` | name | The store. | required, one of |
-| `--all` | bool | Every exportable finding of the ledger's family in this store. | off |
-| `--to` | path | The v1 ledger written. | required |
-| `--dry-run` | bool | Report `would_change` without writing either file. | off |

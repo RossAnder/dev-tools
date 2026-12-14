@@ -3,13 +3,9 @@
 //! Every assignment is compared against what the row already holds, so the
 //! returned field list is what actually moved; a re-issued value reports nothing.
 //!
-//! `ref` moves only through `--ref`: the execution record and `last_import_refs`
-//! join on it. `import-plan` derives it off the title, so a `--set title=`
-//! deriving a different ref is refused unless `--ref` moves the key with it.
-//!
-//! `--unlock-import-fields` opens `files` and `needs` and records the plan's
-//! value as the patch's base, which the import keeps only while the plan still
-//! states it. A v2 flow has no import, so both stay open with no stamp.
+//! `ref` moves only through `--ref`: the specs, links and change trail key on
+//! it, and it is derived off the title, so a `--set title=` deriving a
+//! different ref is refused unless `--ref` moves the key with it.
 //!
 //! On an audited store each moved plan field needs a `reason` and writes a
 //! `Change`, whose `old` and `new` hold a structured value as compact JSON. Only
@@ -31,8 +27,8 @@ use super::add::{
 };
 use super::graph::{Node, Tense, build_or_refuse, nodes_of};
 use super::schema::{
-    Accept, BacklogLink, Change, DEFAULT_ACTOR, Effort, FileNote, ImportOverride,
-    MILESTONE_REF_PREFIX, Premise, Status, Store, TaskRow, TaskSpec,
+    Accept, BacklogLink, Change, DEFAULT_ACTOR, Effort, FileNote, MILESTONE_REF_PREFIX, Premise,
+    Status, Store, TaskRow, TaskSpec,
 };
 use super::show::{accept_json, means_json, premises_json};
 use super::{slug, store};
@@ -41,7 +37,7 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 
 /// Row fields `--set` reaches, in the order the refusal message lists them.
-const SETTABLE: [&str; 11] = [
+const SETTABLE: [&str; 13] = [
     "acceptance",
     "action",
     "agent",
@@ -51,22 +47,16 @@ const SETTABLE: [&str; 11] = [
     "deps_note",
     "detail",
     "effort",
+    "files",
+    "needs",
     "status",
     "title",
 ];
-
-/// Fields `tasks import-plan` rewrites from the plan on every run, so a value
-/// set here does not survive the next import unless the row is stamped.
-const IMPORTED: [&str; 2] = ["files", "needs"];
 
 /// Fields taking a comma-separated list rather than a scalar. They leave the
 /// row-local assignment path: two are edges the whole store validates, and
 /// all three are compared against the row's value before anything moves.
 const LISTS: [&str; 3] = ["coupling", "files", "needs"];
-
-/// `changed[]` entry for a move of the row's import-override stamp. The
-/// values it guards are reported under their own names.
-const OVERRIDE: &str = "import_override";
 
 pub(crate) struct UpdateFields {
     pub(crate) status: Option<String>,
@@ -74,12 +64,6 @@ pub(crate) struct UpdateFields {
     pub(crate) commit: Option<String>,
     pub(crate) checkpoint: Option<String>,
     pub(crate) task_ref: Option<String>,
-    /// Permit `--set files=` / `--set needs=`, stamping the row with the plan
-    /// values the patch replaces.
-    pub(crate) unlock: bool,
-    /// Drop the stamp, handing both fields back to the plan: the next import
-    /// restores whatever the plan states.
-    pub(crate) relock: bool,
     pub(crate) set: Vec<String>,
 }
 
@@ -92,9 +76,8 @@ pub(crate) fn update(
 ) -> Result<Vec<&'static str>> {
     let ids = [id];
     let group = Patch::positional(&ids, &fields);
-    let v2 = store::is_v2_flow(path);
     let mut outcomes = run(path, integrity, false, |store| {
-        apply(store, std::slice::from_ref(&group), v2)
+        apply(store, std::slice::from_ref(&group))
     })?;
     Ok(outcomes.remove(0).changed)
 }
@@ -151,9 +134,8 @@ pub(crate) fn update_many(
         ));
     }
     verify_commits(path, [&fields])?;
-    let v2 = store::is_v2_flow(path);
     run(path, integrity, dry_run, |store| {
-        apply(store, &[Patch::positional(&unique, &fields)], v2)
+        apply(store, &[Patch::positional(&unique, &fields)])
     })
 }
 
@@ -317,19 +299,17 @@ pub(crate) fn update_rows(
         })
         .collect();
     verify_commits(path, rows.iter().map(|row| &row.fields))?;
-    let v2 = store::is_v2_flow(path);
-    run(path, integrity, dry_run, |store| apply(store, &patches, v2))
+    run(path, integrity, dry_run, |store| apply(store, &patches))
 }
 
-/// Reads `update --ndjson` rows into [`BatchRow`]s. `unlock` and `relock`
-/// come from the command line and hold for every row. A task named by two
-/// rows is refused: only one row's values could be the ones that land.
-pub(crate) fn rows_from_ndjson(text: &str, unlock: bool, relock: bool) -> Result<Vec<BatchRow>> {
+/// Reads `update --ndjson` rows into [`BatchRow`]s. A task named by two rows
+/// is refused: only one row's values could be the ones that land.
+pub(crate) fn rows_from_ndjson(text: &str) -> Result<Vec<BatchRow>> {
     let objects = parse_ndjson_batch(text)?;
     let mut owner: BTreeMap<u32, usize> = BTreeMap::new();
     let mut rows = Vec::with_capacity(objects.len());
     for (line, object) in objects {
-        let row = batch_row(line, &object, unlock, relock)?;
+        let row = batch_row(line, &object)?;
         for id in &row.ids {
             if let Some(first) = owner.insert(*id, line) {
                 return Err(row_err(
@@ -345,12 +325,7 @@ pub(crate) fn rows_from_ndjson(text: &str, unlock: bool, relock: bool) -> Result
     Ok(rows)
 }
 
-fn batch_row(
-    line: usize,
-    object: &serde_json::Map<String, serde_json::Value>,
-    unlock: bool,
-    relock: bool,
-) -> Result<BatchRow> {
+fn batch_row(line: usize, object: &serde_json::Map<String, serde_json::Value>) -> Result<BatchRow> {
     use serde_json::Value;
     let refuse = |message: String| row_err(line, message);
     let type_name = crate::convert::json_type_name;
@@ -359,7 +334,7 @@ fn batch_row(
         if key.starts_with("spec.") {
             return Err(refuse(dotted_spec_key(key)));
         }
-        if settable(key, true).is_ok() {
+        if settable(key).is_ok() {
             return Err(refuse(format!(
                 "`{key}` is a `set` field — give it inside `set`, as `\"set\":{{\"{key}\":…}}`"
             )));
@@ -435,9 +410,7 @@ fn batch_row(
                         "`{key}` was given both as a row key and in `set`"
                     )));
                 }
-                // Whether `files` and `needs` are open depends on the store, so
-                // `patch` decides that once the path is known.
-                settable(key, true).map_err(|err| err.context(format!("line {line}")))?;
+                settable(key).map_err(|err| err.context(format!("line {line}")))?;
                 let value = match value {
                     Value::String(value) => value.clone(),
                     Value::Number(number) if number.is_u64() || number.is_i64() => {
@@ -508,8 +481,6 @@ fn batch_row(
             commit,
             checkpoint: None,
             task_ref,
-            unlock,
-            relock,
             set,
         },
         channel: RowChannel {
@@ -542,7 +513,7 @@ fn dedupe(ids: &[u32]) -> Vec<u32> {
 ///
 /// An `--ndjson` batch is judged on the graph it leaves, not row by row: a
 /// batch reversing an edge passes in either row order.
-fn apply(store: &mut Store, patches: &[Patch<'_>], v2: bool) -> Result<Vec<Outcome>> {
+fn apply(store: &mut Store, patches: &[Patch<'_>]) -> Result<Vec<Outcome>> {
     if let Some(absent) = patches
         .iter()
         .flat_map(|group| group.ids.iter())
@@ -559,7 +530,7 @@ fn apply(store: &mut Store, patches: &[Patch<'_>], v2: bool) -> Result<Vec<Outco
     for group in patches {
         for &id in group.ids {
             let before = row_of(store, id)?.clone();
-            let moved = patch(store, id, group.fields, group.row.is_none(), v2);
+            let moved = patch(store, id, group.fields, group.row.is_none());
             let mut changed = match (moved, group.row) {
                 (Err(err), Some(row)) => return Err(err.context(format!("line {}", row.line))),
                 (result, _) => result?,
@@ -957,14 +928,12 @@ fn audited_value(row: &TaskRow, field: &str) -> Option<String> {
 }
 
 /// `check_graph` off leaves an edge change unvalidated, for a caller that
-/// validates the whole graph once every row has moved. `v2` opens the
-/// import-owned fields, with no stamp, on a flow that has no import.
+/// validates the whole graph once every row has moved.
 fn patch(
     store: &mut Store,
     id: u32,
     fields: &UpdateFields,
     check_graph: bool,
-    v2: bool,
 ) -> Result<Vec<&'static str>> {
     let UpdateFields {
         status,
@@ -972,8 +941,6 @@ fn patch(
         commit,
         checkpoint,
         task_ref,
-        unlock,
-        relock,
         set,
     } = fields;
 
@@ -1011,7 +978,7 @@ fn patch(
                 format!("--set expects `KEY=VALUE`, got `{pair}`"),
             )
         })?;
-        let field = settable(key, *unlock || v2)?;
+        let field = settable(key)?;
         if flagged.contains(field) {
             return Err(tagged_err(
                 ErrorKind::Validation,
@@ -1150,11 +1117,6 @@ fn patch(
         reject_broken_graph(store, index, coupling.as_deref(), needs.as_deref())?;
     }
 
-    // The plan's own values, which is what the stamp records: the row still
-    // holds them until the assignments below land.
-    let base_files = store.items[index].files.clone();
-    let base_needs = store.items[index].needs.clone();
-
     if let Some(parsed) = coupling {
         store.items[index].coupling = parsed;
         changed.insert("coupling");
@@ -1166,13 +1128,6 @@ fn patch(
     if let Some(parsed) = files {
         store.items[index].files = parsed;
         changed.insert("files");
-    }
-
-    if *unlock && !v2 && stamp(store, index, &changed, base_files, base_needs) {
-        changed.insert(OVERRIDE);
-    }
-    if *relock && drop_stamp(store, index) {
-        changed.insert(OVERRIDE);
     }
 
     let previous_derived = assignments
@@ -1197,11 +1152,8 @@ fn patch(
     Ok(changed.into_iter().collect())
 }
 
-fn settable(key: &str, unlock: bool) -> Result<&'static str> {
-    let open = SETTABLE
-        .iter()
-        .chain(unlock.then_some(IMPORTED.iter()).into_iter().flatten());
-    if let Some(field) = open.copied().find(|field| *field == key) {
+fn settable(key: &str) -> Result<&'static str> {
+    if let Some(field) = SETTABLE.iter().copied().find(|field| *field == key) {
         return Ok(field);
     }
     let hint = match key {
@@ -1216,10 +1168,6 @@ fn settable(key: &str, unlock: bool) -> Result<&'static str> {
         "file_notes" | "closes" | "refs" | "reason" => format!(
             "`{key}` is a row key of `tasks update --ndjson`, not a `set` field — give it \
              beside `id`"
-        ),
-        key if IMPORTED.contains(&key) => format!(
-            "`{key}` is owned by `tasks import-plan` — pass `--unlock-import-fields` to patch \
-             it by hand and stamp the row against the plan value it replaces"
         ),
         key => format!(
             "unknown field `{key}` — settable fields are {}",
@@ -1251,67 +1199,6 @@ fn parse_paths(value: &str) -> Vec<String> {
         .filter(|part| !part.is_empty())
         .map(str::to_string)
         .collect()
-}
-
-/// Records the plan values the patch replaced. An existing base is kept —
-/// overwriting it with a first patch's value would leave the import
-/// comparing the plan against something it never stated — and a field
-/// patched back to its base leaves the stamp.
-fn stamp(
-    store: &mut Store,
-    index: usize,
-    changed: &BTreeSet<&'static str>,
-    base_files: Vec<String>,
-    base_needs: Vec<u32>,
-) -> bool {
-    if !changed.contains("files") && !changed.contains("needs") {
-        return false;
-    }
-    let row = store.items[index].clone();
-    let position = store
-        .import_overrides
-        .iter()
-        .position(|entry| entry.r#ref == row.r#ref);
-    let mut entry = match position {
-        Some(position) => store.import_overrides[position].clone(),
-        None => ImportOverride::new(&row.r#ref),
-    };
-    let before = entry.clone();
-
-    if changed.contains("files") && entry.files.is_none() {
-        entry.files = Some(base_files);
-    }
-    if changed.contains("needs") && entry.needs.is_none() {
-        entry.needs = Some(base_needs);
-    }
-    if entry.files.as_ref() == Some(&row.files) {
-        entry.files = None;
-    }
-    if entry.needs.as_ref() == Some(&row.needs) {
-        entry.needs = None;
-    }
-
-    if entry == before {
-        return false;
-    }
-    match (position, entry.is_empty()) {
-        (Some(position), true) => {
-            store.import_overrides.remove(position);
-        }
-        (Some(position), false) => store.import_overrides[position] = entry,
-        (None, true) => return false,
-        (None, false) => store.import_overrides.push(entry),
-    }
-    true
-}
-
-/// Hands `files` and `needs` back to the plan. The values stay as they are
-/// until the next import restores whatever the plan states.
-fn drop_stamp(store: &mut Store, index: usize) -> bool {
-    let r#ref = store.items[index].r#ref.clone();
-    let before = store.import_overrides.len();
-    store.import_overrides.retain(|entry| entry.r#ref != r#ref);
-    store.import_overrides.len() != before
 }
 
 /// An empty value clears the edge set; anything else is the comma-separated id
@@ -1551,13 +1438,12 @@ pub(crate) fn apply_review_edit(
     edit: &ReviewEdit<'_>,
 ) -> Result<ReviewEditOutcome> {
     let path = store::resolve_store_path(Some(slug), None)?;
-    let v2 = store::is_v2_flow(&path);
     let integrity = WriteIntegrityArgs {
         no_create: true,
         ..integrity.clone()
     };
     unwritten_outcome(store::mutate(&path, &integrity, |store| {
-        written_only(review_edit(store, edit, v2)?)
+        written_only(review_edit(store, edit)?)
     }))
 }
 
@@ -1569,7 +1455,6 @@ pub(crate) fn validate_review_edit(
     edit: &ReviewEdit<'_>,
 ) -> Result<ReviewEditOutcome> {
     let path = store::resolve_store_path(Some(slug), None)?;
-    let v2 = store::is_v2_flow(&path);
     let mut store = store::load(
         &path,
         &ReadIntegrityArgs {
@@ -1577,7 +1462,7 @@ pub(crate) fn validate_review_edit(
             strict_read: true,
         },
     )?;
-    review_edit(&mut store, edit, v2)
+    review_edit(&mut store, edit)
 }
 
 #[derive(Clone, Copy)]
@@ -1604,7 +1489,7 @@ impl ReviewTarget {
     }
 }
 
-fn review_edit(store: &mut Store, edit: &ReviewEdit<'_>, v2: bool) -> Result<ReviewEditOutcome> {
+fn review_edit(store: &mut Store, edit: &ReviewEdit<'_>) -> Result<ReviewEditOutcome> {
     let refuse = |message: String| {
         tagged_err(
             ErrorKind::Validation,
@@ -1696,13 +1581,13 @@ fn review_edit(store: &mut Store, edit: &ReviewEdit<'_>, v2: bool) -> Result<Rev
     };
     object.insert("reason".to_string(), json!(edit.reason));
     object.insert("actor".to_string(), json!(edit.actor));
-    let row = batch_row(1, &object, false, false)?;
+    let row = batch_row(1, &object)?;
     let patch = Patch {
         ids: &row.ids,
         fields: &row.fields,
         row: Some(&row.channel),
     };
-    apply(store, &[patch], v2)?;
+    apply(store, &[patch])?;
     Ok(ReviewEditOutcome::Applied)
 }
 
@@ -1891,16 +1776,16 @@ mod tests {
     #[test]
     fn a_row_key_given_as_a_set_field_is_named_as_one() {
         for key in ["file_notes", "closes", "refs", "reason"] {
-            let err = format!("{:#}", settable(key, false).unwrap_err());
+            let err = format!("{:#}", settable(key).unwrap_err());
             assert!(err.contains("row key"), "{key}: {err}");
         }
-        let err = format!("{:#}", settable("nonsense", false).unwrap_err());
+        let err = format!("{:#}", settable("nonsense").unwrap_err());
         assert!(err.contains("unknown field"), "{err}");
     }
 
     #[test]
     fn a_set_field_given_as_a_row_key_is_pointed_inside_set() {
-        let refusal = |row: &str| match rows_from_ndjson(row, false, false) {
+        let refusal = |row: &str| match rows_from_ndjson(row) {
             Ok(_) => panic!("{row} is refused"),
             Err(err) => format!("{err:#}"),
         };
@@ -1940,15 +1825,12 @@ mod tests {
             commit: None,
             checkpoint: None,
             task_ref: None,
-            unlock: false,
-            relock: false,
             set: Vec::new(),
         }
     }
 
-    fn unlocked(set: &[&str]) -> UpdateFields {
+    fn setting(set: &[&str]) -> UpdateFields {
         UpdateFields {
-            unlock: true,
             set: set.iter().map(|pair| (*pair).to_string()).collect(),
             ..fields()
         }
@@ -1972,8 +1854,6 @@ mod tests {
         add_row_with(path, title, &[], &[])
     }
 
-    /// A row carrying the values an import would have written, which is what
-    /// the unlock stamp records as its base.
     fn add_row_with(path: &Path, title: &str, files: &[&str], needs: &[u32]) -> u32 {
         add::add(
             path,
@@ -2070,12 +1950,8 @@ mod tests {
         with_root(|root| {
             let path = seeded(root);
             let rows = || {
-                rows_from_ndjson(
-                    r#"{"id": 1, "status": "in-progress", "ref": "renamed-seed"}"#,
-                    false,
-                    false,
-                )
-                .expect("the row parses")
+                rows_from_ndjson(r#"{"id": 1, "status": "in-progress", "ref": "renamed-seed"}"#)
+                    .expect("the row parses")
             };
             let before = store_bytes(&path);
             let previewed = update_rows(&path, &write_args(), &rows(), true).expect("the preview");
@@ -2424,133 +2300,42 @@ mod tests {
         });
     }
 
-    /// The refusal is the default, and it has to name the way out: a
-    /// plan-review merge that cannot find one goes back to editing the
-    /// markdown by hand.
     #[test]
-    fn an_import_owned_field_is_refused_and_names_the_unlock() {
+    fn files_and_needs_are_set_by_hand_with_no_stamp() {
         with_root(|root| {
             let path = seeded(root);
-            for pair in ["files=src/a.rs", "needs=1"] {
-                let message = update(
-                    &path,
-                    &write_args(),
-                    1,
-                    UpdateFields {
-                        set: vec![pair.to_string()],
-                        ..fields()
-                    },
-                )
-                .expect_err("import-owned without the flag")
-                .to_string();
-                assert!(message.contains("--unlock-import-fields"), "{message}");
-            }
-            assert!(reload(&path).items[0].files.is_empty());
-        });
-    }
-
-    #[test]
-    fn an_unlocked_patch_stamps_the_row_with_the_value_it_replaced() {
-        with_root(|root| {
-            let path = seeded(root);
-            add_row_with(&path, "Wire the renderer", &["src/b.rs"], &[1]);
+            add_row_with(&path, "Wire the renderer", &["src/b.rs"], &[]);
 
             let changed = update(
                 &path,
                 &write_args(),
                 2,
-                unlocked(&["files=src/b.rs,src/c.rs"]),
+                setting(&["files=src/b.rs,src/c.rs", "needs=1"]),
             )
             .expect("the patch lands");
-            assert_eq!(changed, vec!["files", "import_override"]);
+            assert_eq!(changed, vec!["files", "needs"]);
 
             let store = reload(&path);
             assert_eq!(store.items[1].files, vec!["src/b.rs", "src/c.rs"]);
-            let stamp = store
-                .find_override("wire-the-renderer")
-                .expect("the row is stamped");
-            assert_eq!(stamp.files.as_deref(), Some(&["src/b.rs".to_string()][..]));
-            assert_eq!(stamp.needs, None, "only the patched field is stamped");
-        });
-    }
-
-    /// The base is the plan's value, so a second hand patch must not move it
-    /// to the first patch's — the import would then compare the plan against
-    /// a value it never held and hold the override open for good.
-    #[test]
-    fn a_second_patch_keeps_the_first_base_and_a_patch_back_to_it_clears_the_stamp() {
-        with_root(|root| {
-            let path = seeded_with(root, &["src/a.rs"]);
-            update(
-                &path,
-                &write_args(),
-                1,
-                unlocked(&["files=src/a.rs,src/b.rs"]),
-            )
-            .expect("first patch");
-            update(
-                &path,
-                &write_args(),
-                1,
-                unlocked(&["files=src/a.rs,src/b.rs,src/c.rs"]),
-            )
-            .expect("second patch");
-            assert_eq!(
-                reload(&path)
-                    .find_override("seed-the-store")
-                    .and_then(|stamp| stamp.files.clone()),
-                Some(vec!["src/a.rs".to_string()])
-            );
-
-            let changed =
-                update(&path, &write_args(), 1, unlocked(&["files=src/a.rs"])).expect("reverted");
-            assert!(changed.contains(&"import_override"), "{changed:?}");
-            assert_eq!(reload(&path).import_overrides, vec![]);
-        });
-    }
-
-    #[test]
-    fn relocking_drops_the_stamp_and_leaves_the_values_alone() {
-        with_root(|root| {
-            let path = seeded_with(root, &["src/a.rs"]);
-            update(&path, &write_args(), 1, unlocked(&["files=src/z.rs"])).expect("the patch");
-
-            let changed = update(
-                &path,
-                &write_args(),
-                1,
-                UpdateFields {
-                    relock: true,
-                    ..fields()
-                },
-            )
-            .expect("the stamp drops");
-            assert_eq!(changed, vec!["import_override"]);
-
-            let store = reload(&path);
+            assert_eq!(store.items[1].needs, vec![1]);
             assert_eq!(store.import_overrides, vec![]);
-            assert_eq!(
-                store.items[0].files,
-                vec!["src/z.rs"],
-                "relocking hands the field back to the plan, it does not restore a value"
-            );
         });
     }
 
-    /// `needs` is an edge like `coupling`, so an unlocked patch is held to the
+    /// `needs` is an edge like `coupling`, so a hand patch is held to the
     /// same whole-store validation rather than the row alone.
     #[test]
-    fn an_unlocked_needs_patch_is_validated_against_the_graph() {
+    fn a_needs_patch_is_validated_against_the_graph() {
         with_root(|root| {
             let path = seeded(root);
             add_row(&path, "Wire the renderer");
-            let message = update(&path, &write_args(), 2, unlocked(&["needs=99"]))
+            let message = update(&path, &write_args(), 2, setting(&["needs=99"]))
                 .expect_err("99 is not a task")
                 .to_string();
             assert!(message.contains("99"), "{message}");
 
-            update(&path, &write_args(), 2, unlocked(&["needs=1"])).expect("1 exists");
-            let message = update(&path, &write_args(), 1, unlocked(&["needs=2"]))
+            update(&path, &write_args(), 2, setting(&["needs=1"])).expect("1 exists");
+            let message = update(&path, &write_args(), 1, setting(&["needs=2"]))
                 .expect_err("1 → 2 → 1 is a cycle")
                 .to_string();
             assert!(message.contains("cycle"), "{message}");
@@ -2986,14 +2771,23 @@ mod tests {
         });
     }
 
-    /// The stamp is keyed on `ref`, so a rename has to carry it: an entry
-    /// left under the old key pins nothing and the row loses its patch at the
-    /// next import.
+    /// A stored stamp is keyed on `ref`, so a rename has to carry it rather
+    /// than leave an entry under a key no row holds.
     #[test]
     fn renaming_the_ref_carries_the_stamp_with_the_row() {
+        use crate::tasks::schema::ImportOverride;
+
         with_root(|root| {
-            let path = seeded_with(root, &["src/a.rs"]);
-            update(&path, &write_args(), 1, unlocked(&["files=src/z.rs"])).expect("the patch");
+            let path = seeded_with(root, &["src/z.rs"]);
+            store::mutate(&path, &write_args(), |store| {
+                store.import_overrides.push(ImportOverride {
+                    r#ref: "seed-the-store".to_string(),
+                    files: Some(vec!["src/a.rs".to_string()]),
+                    needs: None,
+                });
+                Ok(())
+            })
+            .expect("seed the stamp");
             update(
                 &path,
                 &write_args(),

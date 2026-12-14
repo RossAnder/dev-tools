@@ -24,6 +24,8 @@ summary = "second"
 status = "fixed"
 "#;
 
+const EMPTY_TASKS: &str = "schema_version = 1\nlast_updated = 2026-09-07\n";
+
 /// Three rows needing each other in a loop, so `tasks check` reports a
 /// `dag/cycle` error and exits 1.
 const CYCLIC_TASKS: &str = r#"schema_version = 1
@@ -192,6 +194,11 @@ fn twin(
     by_run_with
 }
 
+fn tasks_files(store: &Path) -> Vec<PathBuf> {
+    let sidecar = PathBuf::from(format!("{}.sha256", store.display()));
+    vec![store.to_path_buf(), sidecar]
+}
+
 fn ledger(root: &Path) -> (PathBuf, Vec<PathBuf>) {
     let path = seed_ledger_in(root, "ledger.toml", LEDGER);
     let sidecar = PathBuf::from(format!("{}.sha256", path.display()));
@@ -255,21 +262,24 @@ fn a_verb_exit_code_comes_through() {
 #[test]
 fn stdin_is_read_through_dash_once_per_run() {
     let (_tmp, root) = sandbox();
-    let (path, watched) = ledger(&root);
-    let path = path.to_str().unwrap();
-    for id in ["R3", "R4"] {
-        let row = format!("{{\"id\":\"{id}\",\"summary\":\"from stdin\"}}\n");
+    let store = seed_tasks(&root, EMPTY_TASKS);
+    let watched = tasks_files(&store);
+    for title in ["Alpha row", "Beta row"] {
+        let row = format!("{{\"title\":\"{title}\",\"effort\":\"S\"}}\n");
         let out = twin(
             &root,
             &watched,
-            &["items", "add-many", path, "--ndjson", "-"],
+            &["tasks", "add-many", "--slug", TASKS_SLUG, "--ndjson", "-"],
             &[],
             row.as_bytes(),
         );
-        assert_eq!(out.code, 0);
+        assert_eq!(out.code, 0, "{}", String::from_utf8_lossy(&out.stderr));
     }
-    let written = fs::read_to_string(&watched[0]).unwrap();
-    assert!(written.contains("id = \"R3\"") && written.contains("id = \"R4\""));
+    let written = fs::read_to_string(&store).unwrap();
+    assert!(
+        written.contains("title = \"Alpha row\"") && written.contains("title = \"Beta row\""),
+        "{written}"
+    );
 }
 
 /// One run's output options must not carry into the next run in the process.
@@ -304,26 +314,37 @@ fn output_options_do_not_leak_between_runs() {
 #[test]
 fn an_environment_overlay_lasts_one_run() {
     let (_tmp, root) = sandbox();
-    let (path, watched) = ledger(&root);
-    let path = path.to_str().unwrap();
-    let add = |id: &str, env: &Env| {
-        let row = format!(
-            r#"{{"id":"{id}","file":"src/a.rs","summary":"{id}","severity":"warning","category":"quality"}}"#
-        );
+    let (_elsewhere_tmp, elsewhere) = sandbox();
+    let store = seed_tasks(&root, EMPTY_TASKS);
+    let away = elsewhere
+        .join(".claude")
+        .join("flows")
+        .join(TASKS_SLUG)
+        .join("tasks.toml");
+    let mut watched = tasks_files(&store);
+    watched.extend(tasks_files(&away));
+    let add = |title: &str, env: &Env| {
         let out = twin(
             &root,
             &watched,
-            &["items", "add", path, "--json", &row],
+            &[
+                "tasks", "add", "--slug", TASKS_SLUG, "--title", title, "--effort", "S",
+            ],
             env,
             b"",
         );
-        assert_eq!(out.code, 0);
+        assert_eq!(out.code, 0, "{}", String::from_utf8_lossy(&out.stderr));
     };
-    add("R3", &[set("TOMLCTL_NO_DEDUP_ID", "1")]);
-    add("R4", &[]);
-    let written = fs::read_to_string(&watched[0]).unwrap();
-    let r3 = &written[written.find("id = \"R3\"").unwrap()..written.find("id = \"R4\"").unwrap()];
-    let r4 = &written[written.find("id = \"R4\"").unwrap()..];
-    assert!(!r3.contains("dedup_id"), "{written}");
-    assert!(r4.contains("dedup_id"), "{written}");
+    add("Moved", &[set("TOMLCTL_ROOT", elsewhere.to_str().unwrap())]);
+    add("Home", &[]);
+    let home = fs::read_to_string(&store).unwrap();
+    let moved = fs::read_to_string(&away).unwrap();
+    assert!(
+        home.contains("title = \"Home\"") && !home.contains("title = \"Moved\""),
+        "{home}"
+    );
+    assert!(
+        moved.contains("title = \"Moved\"") && !moved.contains("title = \"Home\""),
+        "{moved}"
+    );
 }

@@ -645,7 +645,7 @@ fn bindable_lens(id: &str) -> String {
     format!(
         "+++\nid = \"{id}\"\nstatus = \"stable\"\nfamilies = [\"code\"]\nmode = \"judgement\"\n\
          produces = [\"defect\"]\nowns = [\"{id}-tag\"]\nactivation = \"floor\"\n\
-         slice = \"per-subsystem\"\nv1_category = \"quality\"\n+++\n## Question\nWhat does {id} ask?\n\n\
+         slice = \"per-subsystem\"\n+++\n## Question\nWhat does {id} ask?\n\n\
          ## Owns\n`{id}-tag` — owned here.\n\n## Probes — code\n- one probe\n\n\
          ## Does not flag\n- confirmations\n"
     )

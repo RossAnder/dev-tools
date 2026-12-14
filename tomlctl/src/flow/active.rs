@@ -34,8 +34,8 @@
 //! The natural key is `slug` (bare). When two parallel sessions bind the
 //! same slug to different worktrees, the second `add` REPLACES the first
 //! entry — `last writer wins`. The `binding.branch` / `binding.worktree`
-//! / `binding.scope` fields are advisory metadata for resolve.rs's step-3
-//! binding match, not part of the entry's identity. Code touching the
+//! / `binding.scope` fields are advisory metadata (`flow resolve` matches
+//! `binding.branch`), not part of the entry's identity. Code touching the
 //! registry MUST treat slug as the unique key.
 
 use anyhow::{Context, Result};
@@ -156,32 +156,6 @@ pub(crate) fn stored_worktree(root: &Path, given: &Path) -> String {
     }
 }
 
-/// What a `flow resolve --worktree` value is compared against each entry as.
-pub(crate) struct WorktreeQuery {
-    anchor: PathBuf,
-    want: Option<PathBuf>,
-}
-
-impl WorktreeQuery {
-    pub(crate) fn new(root: &Path, want: &Path) -> Self {
-        let anchor = registry_anchor(root);
-        let want = resolve_worktree(&anchor, want);
-        Self { anchor, want }
-    }
-
-    pub(crate) fn matches(&self, stored: &Path) -> bool {
-        self.want.is_some() && resolve_worktree(&self.anchor, stored) == self.want
-    }
-}
-
-/// `None` for a foreign absolute value, which names nothing on this machine.
-fn resolve_worktree(anchor: &Path, value: &Path) -> Option<PathBuf> {
-    if is_foreign_absolute(&value.to_string_lossy()) {
-        return None;
-    }
-    Some(canonical_or_given(&anchor.join(value)))
-}
-
 /// The relative spelling of a stored absolute value resolving at or under
 /// `anchor`. `None` for anything else, so a value from another machine, or a
 /// sibling path this machine cannot vouch for, is left as it is.
@@ -250,10 +224,8 @@ fn read_doc_or_default(file: &Path, integrity: IntegrityOpts) -> Result<TomlValu
 }
 
 /// Build the empty default registry doc — used as the in-memory bootstrap
-/// when the registry file doesn't exist yet on disk. `pub(crate)` so
-/// `flow::init`'s active-flow-registration path shares the same default
-/// rather than carrying a byte-equivalent copy.
-pub(crate) fn empty_doc() -> TomlValue {
+/// when the registry file doesn't exist yet on disk.
+fn empty_doc() -> TomlValue {
     let mut tbl = toml::map::Map::new();
     tbl.insert("schema_version".to_string(), TomlValue::Integer(1));
     tbl.insert("active".to_string(), TomlValue::Array(Vec::new()));
@@ -589,7 +561,6 @@ fn remove(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<
         let read_opts = IntegrityOpts {
             write_sidecar: false,
             verify_on_read: integrity.verify_integrity,
-            strict: false,
         };
         let doc = read_doc_or_default(&file, read_opts)?;
         // Route the dry-run lookup through the shared `find_slug_index`
@@ -639,7 +610,6 @@ fn touch(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<(
         let read_opts = IntegrityOpts {
             write_sidecar: false,
             verify_on_read: integrity.verify_integrity,
-            strict: false,
         };
         let doc = read_doc_or_default(&file, read_opts)?;
         // Route through the shared `find_slug_index` (live path uses the

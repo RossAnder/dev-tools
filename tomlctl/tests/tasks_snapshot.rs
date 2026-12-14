@@ -1,11 +1,11 @@
 //! Black-box coverage for `tomlctl tasks snapshot` — the one read a flow
 //! viewer polls.
 //!
-//! The snapshot restates what other verbs already answer (`batches`, `ready`)
-//! and joins the execution record and the agent records onto the rows, so the
-//! assertions pin it against those verbs' own output rather than against
-//! hand-written copies of it. `revision` is what a poller skips on, so each
-//! input file it fingerprints is edited in turn and must move it.
+//! The snapshot restates what `ready` already answers and carries the agent
+//! records and the plan store beside the rows, so the frontier is pinned
+//! against that verb's own output rather than a hand-written copy of it.
+//! `revision` is what a poller skips on, so each input file it fingerprints is
+//! edited in turn and must move it, and a file it does not read must not.
 
 use serde_json::{Value, json};
 use std::fs;
@@ -16,8 +16,7 @@ use common::{TASKS_SLUG, cli, sandbox, seed_tasks};
 
 /// 1 → {2, 3}, 1 → 4, 3 → 5, plus a `coupling` edge 2 → 3. Row 3 is the one
 /// `in-progress` row and shares `shared.rs` with 4, so the frontier has a held
-/// claim as well as a wave behind it. Rows 1 and 2 carry the commits the
-/// checkpoint entry in [`RECORD`] names, which is how that entry maps to `A`.
+/// claim as well as a wave behind it.
 const STORE: &str = r#"schema_version = 1
 last_updated = 2026-09-07
 plan_path = "docs/plans/fixture-tasks-flow.md"
@@ -129,43 +128,6 @@ agent = ""
 commit = ""
 "#;
 
-/// One entry of each type the snapshot joins on. The deviation names its task
-/// by a separator-drifted ref, which resolves through the normalised match;
-/// the checkpoint entry carries no ref and resolves through its commits.
-const RECORD: &str = r#"schema_version = 1
-last_updated = 2026-09-07
-
-[[items]]
-id = "E1"
-date = 2026-09-07
-type = "task-completion"
-task_ref = "scaffold-the-module-tree"
-summary = "module tree in place"
-
-[[items]]
-id = "E2"
-date = 2026-09-07
-type = "deviation"
-task_ref = "write_the_read_verbs"
-original_intent = "one file"
-rationale = "split for size"
-
-[[items]]
-id = "E3"
-date = 2026-09-07
-type = "checkpoint"
-commits = ["aaaa111", "bbbb222"]
-summary = "checkpoint A"
-
-[[items]]
-id = "E4"
-date = 2026-09-07
-type = "verification"
-task_ref = "wire-the-graph-engine"
-outcome = "pass"
-summary = "gate A: build and tests"
-"#;
-
 const AGENTS: &str = r#"schema_version = 1
 
 [[agents]]
@@ -179,12 +141,10 @@ fn flow_dir(root: &Path) -> std::path::PathBuf {
     root.join(".claude").join("flows").join(TASKS_SLUG)
 }
 
-/// A staged flow with the record and agents files beside the store.
+/// A staged flow with the agents file beside the store.
 fn seed_full(root: &Path) {
     seed_tasks(root, STORE);
-    let flow = flow_dir(root);
-    fs::write(flow.join("execution-record.toml"), RECORD).unwrap();
-    fs::write(flow.join("agents.toml"), AGENTS).unwrap();
+    fs::write(flow_dir(root).join("agents.toml"), AGENTS).unwrap();
 }
 
 /// Run `tomlctl tasks <args…> --slug TASKS_SLUG`, require exit 0, and hand
@@ -245,16 +205,12 @@ fn top_level_keys_follow_the_contract_order() {
             "schema",
             "revision",
             "slug",
-            "plan_path",
-            "flow_status",
-            "policy",
             "running_milestone",
             "tasks",
             "layers",
             "frontier",
             "edges",
             "checkpoints",
-            "record",
             "agents",
             "milestones",
             "changes",
@@ -264,7 +220,6 @@ fn top_level_keys_follow_the_contract_order() {
     let snap = parse(&stdout);
     assert_eq!(snap["schema"], json!(1));
     assert_eq!(snap["slug"], json!(TASKS_SLUG));
-    assert_eq!(snap["flow_status"], json!("in-progress"));
     assert_eq!(
         snap["agents"],
         json!([{"id": "A1", "agent_id": "a1b2c3", "task_id": 3, "state": "running"}])
@@ -288,14 +243,11 @@ fn file_target_takes_its_slug_from_the_flow_directory() {
 }
 
 #[test]
-fn layers_equal_the_batches_verb() {
+fn layers_are_the_kahn_rounds_over_needs_and_coupling() {
     let (_tmp, root) = sandbox();
     seed_full(&root);
 
-    let batches = parse(&tasks_stdout(&root, &["batches"]));
-    let snap = snapshot(&root);
-    assert_eq!(snap["layers"], batches["batches"]);
-    assert_eq!(snap["layers"], json!([[1], [2, 4], [3], [5]]));
+    assert_eq!(snapshot(&root)["layers"], json!([[1], [2, 4], [3], [5]]));
 }
 
 #[test]
@@ -311,40 +263,34 @@ fn frontier_is_byte_equal_to_ready_with_the_in_progress_row_in_flight() {
 }
 
 #[test]
-fn record_entries_resolve_their_task_and_checkpoint() {
+fn checkpoints_carry_only_their_group_facts() {
     let (_tmp, root) = sandbox();
     seed_full(&root);
 
     let snap = snapshot(&root);
-    let record = snap["record"].as_array().expect("record is an array");
-    let task_ids: Vec<&Value> = record.iter().map(|entry| &entry["task_id"]).collect();
-    assert_eq!(task_ids, [&json!(1), &json!(3), &Value::Null, &json!(2)]);
-    assert_eq!(record[2]["checkpoint_ids"], json!(["A"]));
-    assert!(record[0].get("checkpoint_ids").is_none());
-    assert_eq!(record[1]["rationale"], json!("split for size"));
-}
-
-#[test]
-fn checkpoints_carry_their_commits_and_verification() {
-    let (_tmp, root) = sandbox();
-    seed_full(&root);
-
-    let snap = snapshot(&root);
-    let a = &snap["checkpoints"][0];
-    assert_eq!(a["id"], json!("A"));
-    assert_eq!(a["commits"], json!(["aaaa111", "bbbb222"]));
     assert_eq!(
-        a["verification"],
-        json!({"outcome": "pass", "summary": "gate A: build and tests"})
+        snap["checkpoints"],
+        json!([
+            {
+                "id": "A",
+                "rationale": "the store and its engine",
+                "members": [1, 2, 3],
+                "maximal": [3],
+                "valid_cut": true,
+            },
+            {
+                "id": "B",
+                "rationale": "the renderer and its docs",
+                "members": [4, 5],
+                "maximal": [4, 5],
+                "valid_cut": true,
+            },
+        ])
     );
-    let b = &snap["checkpoints"][1];
-    assert_eq!(b["id"], json!("B"));
-    assert_eq!(b["commits"], json!([]));
-    assert_eq!(b["verification"], Value::Null);
 }
 
 #[test]
-fn revision_is_stable_and_moves_with_agents_and_context() {
+fn revision_is_stable_and_moves_with_agents_and_plan() {
     let (_tmp, root) = sandbox();
     seed_full(&root);
     let flow = flow_dir(&root);
@@ -367,34 +313,45 @@ fn revision_is_stable_and_moves_with_agents_and_context() {
         "an agents.toml edit moves the revision"
     );
 
+    fs::write(flow.join("plan.toml"), "schema_version = 1\n").unwrap();
+    let after_plan = snapshot(&root)["revision"].clone();
+    assert_ne!(
+        after_plan, after_agents,
+        "a plan.toml edit moves the revision"
+    );
+    assert_ne!(after_plan, first);
+}
+
+#[test]
+fn the_context_and_an_execution_record_are_not_read() {
+    let (_tmp, root) = sandbox();
+    seed_full(&root);
+    let flow = flow_dir(&root);
+    let first = snapshot(&root)["revision"].clone();
+
     let context = fs::read_to_string(flow.join("context.toml")).unwrap();
     fs::write(
         flow.join("context.toml"),
         context.replace("status = \"in-progress\"", "status = \"review\""),
     )
     .unwrap();
-    let after_context = snapshot(&root);
-    assert_eq!(after_context["flow_status"], json!("review"));
-    assert_ne!(
-        after_context["revision"], after_agents,
-        "a context.toml edit moves the revision"
-    );
-    assert_ne!(after_context["revision"], first);
+    fs::write(flow.join("execution-record.toml"), "schema_version = 1\n").unwrap();
+    assert_eq!(snapshot(&root)["revision"], first);
 }
 
 #[test]
-fn absent_record_and_agents_read_as_empty_and_are_not_created() {
+fn absent_agents_and_plan_read_as_empty_and_are_not_created() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, STORE);
     let flow = flow_dir(&root);
     let before = dir_listing(&flow);
 
     let snap = snapshot(&root);
-    assert_eq!(snap["record"], json!([]));
     assert_eq!(snap["agents"], json!([]));
+    assert_eq!(snap["plan"], Value::Null);
     assert_eq!(dir_listing(&flow), before, "a read creates no file");
-    assert!(!flow.join("execution-record.toml").exists());
     assert!(!flow.join("agents.toml").exists());
+    assert!(!flow.join("plan.toml").exists());
 }
 
 /// The side tables a v2 store keys on a row's `ref`, all on row 4, plus a
@@ -471,7 +428,7 @@ fn task_keys(task: &Value) -> Vec<&str> {
 }
 
 #[test]
-fn a_v1_store_gains_only_empty_keys() {
+fn a_store_without_side_tables_gains_only_empty_keys() {
     let (_tmp, root) = sandbox();
     seed_full(&root);
 

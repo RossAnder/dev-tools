@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::common;
-use common::{cli, seed_ledger};
+use common::{TASKS_SLUG, cli, refresh_sidecar, seed_ledger, seed_tasks};
 
 const OLD: &str = "2026-01-01";
 
@@ -52,52 +52,37 @@ fn assert_stamped_today(ledger: &Path, before: &str) {
 }
 
 #[test]
-fn items_add_stamps_today() {
+fn set_json_stamps_today() {
     let (dir, ledger) = seeded();
     let l = ledger.to_str().unwrap();
     let before = today_iso();
-    run(dir.path(), &["items", "add", l, "--json", r#"{"id":"R2"}"#]);
+    run(dir.path(), &["set-json", l, "meta", "--json", r#"{"k":1}"#]);
     assert_stamped_today(&ledger, &before);
 }
 
 #[test]
-fn items_add_id_prefix_stamps_today() {
-    let (dir, ledger) = seeded();
-    let l = ledger.to_str().unwrap();
+fn a_task_store_write_stamps_today() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = seed_tasks(
+        dir.path(),
+        &format!("schema_version = 1\nlast_updated = {OLD}\n"),
+    );
     let before = today_iso();
     run(
         dir.path(),
         &[
-            "items",
-            "add",
-            l,
-            "--json",
-            r#"{"s":"a"}"#,
-            "--id-prefix",
-            "R",
+            "tasks", "add", "--slug", TASKS_SLUG, "--title", "Added", "--effort", "S",
         ],
     );
-    assert_stamped_today(&ledger, &before);
+    assert_stamped_today(&store, &before);
 }
 
 #[test]
 fn no_stamp_keeps_the_old_date() {
     let (dir, ledger) = seeded();
     let l = ledger.to_str().unwrap();
-    run(
-        dir.path(),
-        &["items", "add", l, "--json", r#"{"id":"R2"}"#, "--no-stamp"],
-    );
+    run(dir.path(), &["set", l, "scope", "x", "--no-stamp"]);
     assert_eq!(last_updated(&ledger).as_deref(), Some(OLD));
-}
-
-#[test]
-fn plan_path_writes_stamp_today() {
-    let (dir, ledger) = seeded();
-    let l = ledger.to_str().unwrap();
-    let before = today_iso();
-    run(dir.path(), &["items", "remove", l, "R1"]);
-    assert_stamped_today(&ledger, &before);
 }
 
 #[test]
@@ -110,45 +95,25 @@ fn set_of_another_key_stamps_today() {
 }
 
 #[test]
-fn noop_update_leaves_bytes_and_sidecar_unchanged() {
-    let (dir, ledger) = seeded();
+fn noop_set_leaves_bytes_and_sidecar_unchanged() {
+    let (dir, ledger) = seed_ledger(&format!(
+        "schema_version = 1\nlast_updated = {OLD}\nstatus = \"open\"\n"
+    ));
     let l = ledger.to_str().unwrap();
-    run(dir.path(), &["integrity", "refresh", l]);
+    refresh_sidecar(&ledger);
     let sidecar = ledger.with_extension("toml.sha256");
     let bytes = fs::read(&ledger).unwrap();
     let digest = fs::read(&sidecar).unwrap();
-    run(
-        dir.path(),
-        &["items", "update", l, "R1", "--json", r#"{"status":"open"}"#],
-    );
+    run(dir.path(), &["set", l, "status", "open"]);
     assert_eq!(fs::read(&ledger).unwrap(), bytes);
     assert_eq!(fs::read(&sidecar).unwrap(), digest);
-}
-
-#[test]
-fn dedupe_skip_does_not_stamp() {
-    let (dir, ledger) = seeded();
-    let l = ledger.to_str().unwrap();
-    run(
-        dir.path(),
-        &[
-            "items",
-            "add",
-            l,
-            "--json",
-            r#"{"id":"R9","status":"open"}"#,
-            "--dedupe-by",
-            "status",
-        ],
-    );
-    assert_eq!(last_updated(&ledger).as_deref(), Some(OLD));
 }
 
 #[test]
 fn file_without_the_key_gains_none() {
     let (dir, ledger) = seed_ledger("schema_version = 1\n");
     let l = ledger.to_str().unwrap();
-    run(dir.path(), &["items", "add", l, "--json", r#"{"id":"R1"}"#]);
+    run(dir.path(), &["set-json", l, "meta", "--json", r#"{"k":1}"#]);
     assert_eq!(last_updated(&ledger), None);
 }
 
@@ -161,26 +126,4 @@ fn explicit_set_of_last_updated_wins() {
         &["set", l, "last_updated", "2026-03-03", "--type", "date"],
     );
     assert_eq!(last_updated(&ledger).as_deref(), Some("2026-03-03"));
-}
-
-#[test]
-fn first_add_to_a_missing_flowless_review_ledger_writes_last_updated() {
-    let dir = tempfile::tempdir().unwrap();
-    let reviews = dir.path().join(".claude").join("reviews");
-    fs::create_dir_all(&reviews).unwrap();
-    let ledger = reviews.join("x.toml");
-    let before = today_iso();
-    run(
-        dir.path(),
-        &[
-            "items",
-            "add",
-            ledger.to_str().unwrap(),
-            "--json",
-            r#"{"id":"R1"}"#,
-        ],
-    );
-    let doc: toml::Value = toml::from_str(&fs::read_to_string(&ledger).unwrap()).unwrap();
-    assert_eq!(doc["schema_version"].as_integer(), Some(1));
-    assert_stamped_today(&ledger, &before);
 }

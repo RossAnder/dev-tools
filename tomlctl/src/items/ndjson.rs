@@ -22,21 +22,6 @@ pub(crate) fn parse_ndjson(s: &str) -> Result<Vec<JsonValue>> {
     )
 }
 
-/// Parse an `items apply --ops` payload. A payload whose first non-whitespace
-/// byte is `{` is NDJSON, one op object per line, and comes back as the same
-/// array the JSON-array form parses to; anything else parses as one JSON
-/// value, so a non-array payload reaches the apply path's shape error.
-pub(crate) fn parse_apply_ops(s: &str) -> Result<JsonValue> {
-    if s.trim_start().starts_with('{') {
-        let ops = parse_ndjson_lines(
-            s,
-            r#"expected one op object per line; e.g. {"op":"update","id":"R1","json":{"status":"fixed"}}"#,
-        )?;
-        return Ok(JsonValue::Array(ops));
-    }
-    Ok(serde_json::from_str(s)?)
-}
-
 /// Appended to NDJSON syntax errors so prose-heavy rows have a way out of JSON escaping.
 const NDJSON_TOML_HINT: &str = "Hint: for prose-heavy rows, write a TOML record file ([[record]] tables with ''' strings) and pass its .toml path to the same flag";
 

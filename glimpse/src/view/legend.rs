@@ -8,7 +8,7 @@ use ratatui::widgets::{Clear, Paragraph, Scrollbar, ScrollbarOrientation, Scroll
 
 use super::{items, panel};
 use crate::app::App;
-use crate::ledger::{SEVERITIES, StatusClass};
+use crate::ledger::StatusClass;
 use crate::model::{FrontierState, TaskStatus};
 use crate::theme::Theme;
 
@@ -54,10 +54,7 @@ const KEYS: &[(&str, &str)] = &[
     ),
     ("v", "release the mouse to select text, or take it back"),
     ("T", "themes: preview with j k, enter keeps, esc reverts"),
-    (
-        "1-7",
-        "surface: tasks review optimise plan-review backlog inbox plan",
-    ),
+    ("1-4", "surface: tasks backlog inbox plan"),
     ("tab S-tab", "plan: next / previous section"),
     (
         "b  Backspace",
@@ -71,7 +68,7 @@ const KEYS: &[(&str, &str)] = &[
     ("D", "items, inbox: flip the sort direction"),
     ("C", "items: choose the columns"),
     ("c", "items, inbox: show / hide closed"),
-    ("m  e", "items: action menu / classify or tier"),
+    ("m  e", "items: action menu / tier"),
     ("P  < >", "backlog: queue / move in the queue"),
     ("r  n", "request or note on the items / capture one"),
     (
@@ -214,15 +211,11 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
     ));
     out.push(row(
         Span::styled("◆ A", theme.checkpoint),
-        "checkpoint, its verdict and commits",
+        "checkpoint, and its milestone's gate verdict",
     ));
     for (style, text) in [
         (theme.effort, "effort S/M/L"),
-        (
-            theme.effort_warning,
-            "effort: a deviation, deferral, retry or escalation",
-        ),
-        (theme.effort_danger, "effort: a failure"),
+        (theme.effort_danger, "effort: a failed task"),
     ] {
         out.push(row(Span::styled("M", style), text));
     }
@@ -242,15 +235,9 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
     heading(&mut out, "Items");
     for (class, text) in [
         (StatusClass::Live, "open"),
-        (StatusClass::Parked, "deferred, promoted"),
-        (
-            StatusClass::Done,
-            "fixed, applied, merged, resolved, verified-clean",
-        ),
-        (
-            StatusClass::Declined,
-            "wontfix, wontapply, discarded, dismissed",
-        ),
+        (StatusClass::Promoted, "promoted"),
+        (StatusClass::Done, "resolved"),
+        (StatusClass::Declined, "dismissed"),
     ] {
         out.push(row(
             Span::styled(
@@ -258,12 +245,6 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
                 theme.item_status(items::class_name(class)),
             ),
             text,
-        ));
-    }
-    for severity in SEVERITIES {
-        out.push(row(
-            Span::styled(severity, theme.severity(severity)),
-            "severity",
         ));
     }
     out.push(row(Span::styled("●", theme.item_mark), "marked"));
@@ -413,7 +394,7 @@ mod tests {
     }
 
     #[test]
-    fn the_legend_draws_item_glyphs_and_severities_in_their_colours() {
+    fn the_legend_draws_item_glyphs_in_their_colours() {
         let theme = Theme::default();
         let lines = lines(&theme);
         let sample = |text: &str| {
@@ -423,27 +404,14 @@ mod tests {
                 .map(|l| (l.spans[0].content.to_string(), l.spans[0].style))
                 .expect(text)
         };
-        assert_eq!(
-            sample("deferred, promoted"),
-            ("⏸".to_string(), theme.item_parked)
-        );
-        assert_eq!(
-            sample("wontfix, wontapply, discarded, dismissed"),
-            ("✗".to_string(), theme.item_declined)
-        );
+        assert_eq!(sample("promoted"), ("⏸".to_string(), theme.item_parked));
+        assert_eq!(sample("dismissed"), ("✗".to_string(), theme.item_declined));
         assert_eq!(sample("marked"), ("●".to_string(), theme.item_mark));
-        let severities: Vec<_> = lines
-            .iter()
-            .filter(|l| l.spans.last().is_some_and(|s| s.content == "severity"))
-            .map(|l| l.spans[0].style)
-            .collect();
-        assert_eq!(
-            severities,
-            [
-                theme.severity_critical,
-                theme.severity_warning,
-                theme.severity_suggestion
-            ]
+        assert!(
+            !lines
+                .iter()
+                .any(|l| l.spans.last().is_some_and(|s| s.content == "severity")),
+            "no ledger row carries a severity"
         );
     }
 

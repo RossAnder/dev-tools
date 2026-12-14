@@ -35,7 +35,7 @@ type Bodies = Vec<(String, String)>;
 /// The cut point, and deliberately the module rather than the `#[cfg(test)]`
 /// attribute alone: a test-only helper gated mid-file would otherwise hide
 /// every class raised below it, reporting a real class as documented-but-never-
-/// emitted. `parse_tasks.rs` carries exactly that shape.
+/// emitted.
 const TEST_MODULE: &str = "mod tests {";
 
 fn source_bodies(tasks_dir: &Path) -> Bodies {

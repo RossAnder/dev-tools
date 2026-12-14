@@ -23,10 +23,6 @@ path = "src/main.rs"
 name = "it"
 path = "tests/it.rs"
 
-[[test]]
-name = "tasks_corpus"
-path = "tests/tasks_corpus.rs"
-
 # `mimalloc` only sets the binary's global allocator and is opt-in; a library
 # consumer never gets it, since the static lives in `src/main.rs`.
 [features]

@@ -6,44 +6,26 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph};
 
 use super::{Place, place};
-use crate::app::{App, SelectorEntry};
+use crate::app::App;
+use crate::flows::FlowEntry;
 
 /// The slug under the selector cursor, if a flow is there.
 #[cfg(test)]
 pub(crate) fn selected_slug(app: &App) -> Option<&str> {
-    match app.selector_entries().get(app.selector_cursor)? {
-        SelectorEntry::Flow(flow) => Some(flow.slug.as_str()),
-        SelectorEntry::LedgerOnly(slug) => Some(slug),
-        SelectorEntry::Scope(_) => None,
-    }
+    let flow = app.selector_entries().get(app.selector_cursor).copied()?;
+    Some(flow.slug.as_str())
 }
 
-fn row(app: &App, i: usize, entry: SelectorEntry<'_>) -> Line<'static> {
+fn row(app: &App, i: usize, flow: &FlowEntry) -> Line<'static> {
     let cursor = if i == app.selector_cursor { "▸" } else { " " };
-    let current = if app.is_current(entry) { "●" } else { " " };
-    let mut spans = vec![
+    let current = if app.is_current(flow) { "●" } else { " " };
+    let line = Line::from(vec![
         Span::styled(cursor, app.theme.selection_mark),
         Span::styled(current, app.theme.in_progress),
-    ];
-    match entry {
-        SelectorEntry::Flow(flow) => spans.extend([
-            Span::raw(format!(" {}  ", flow.slug)),
-            Span::styled(flow.status.clone(), app.theme.status(&flow.status)),
-            Span::styled(format!("  {}", flow.updated), app.theme.secondary),
-        ]),
-        SelectorEntry::LedgerOnly(slug) => spans.extend([
-            Span::raw(format!(" {slug}  ")),
-            Span::styled("no tasks", app.theme.secondary),
-        ]),
-        SelectorEntry::Scope(scope) => {
-            spans.push(Span::raw(format!(
-                " {}: {}",
-                scope.kind.as_str(),
-                scope.scope
-            )));
-        }
-    }
-    let line = Line::from(spans);
+        Span::raw(format!(" {}  ", flow.slug)),
+        Span::styled(flow.status.clone(), app.theme.status(&flow.status)),
+        Span::styled(format!("  {}", flow.updated), app.theme.secondary),
+    ]);
     if i == app.selector_cursor {
         line.style(app.theme.selection)
     } else {
@@ -51,46 +33,28 @@ fn row(app: &App, i: usize, entry: SelectorEntry<'_>) -> Line<'static> {
     }
 }
 
-/// The flow rows, then a separator line (as `None`) and the flow-less ledgers.
-/// Also the line index of the cursor entry and, per line, whether it is an entry.
-fn rows(app: &App) -> (Vec<Option<Line<'static>>>, Option<usize>, Vec<bool>) {
+/// The flow rows, or one "no flows found" line. Also the line index of the cursor entry
+/// and, per line, whether it is an entry.
+fn rows(app: &App) -> (Vec<Line<'static>>, Option<usize>, Vec<bool>) {
     let entries = app.selector_entries();
-    let mut lines = Vec::with_capacity(entries.len() + 1);
-    let mut is_entry = Vec::with_capacity(entries.len() + 1);
-    let mut cursor_line = None;
-    let first_scope = entries
-        .iter()
-        .position(|entry| matches!(entry, SelectorEntry::Scope(_)))
-        .unwrap_or(entries.len());
-    if first_scope == 0 {
-        lines.push(Some(Line::from(Span::styled(
-            "no flows found",
-            app.theme.secondary,
-        ))));
-        is_entry.push(false);
+    if entries.is_empty() {
+        let none = Line::from(Span::styled("no flows found", app.theme.secondary));
+        return (vec![none], None, vec![false]);
     }
-    for (i, entry) in entries.into_iter().enumerate() {
-        if i == first_scope {
-            lines.push(None);
-            is_entry.push(false);
-        }
-        if i == app.selector_cursor {
-            cursor_line = Some(lines.len());
-        }
-        lines.push(Some(row(app, i, entry)));
-        is_entry.push(true);
-    }
+    let cursor_line = (app.selector_cursor < entries.len()).then_some(app.selector_cursor);
+    let is_entry = vec![true; entries.len()];
+    let lines = entries
+        .into_iter()
+        .enumerate()
+        .map(|(i, flow)| row(app, i, flow))
+        .collect();
     (lines, cursor_line, is_entry)
 }
 
 pub(crate) fn render(frame: &mut Frame, area: Rect, app: &mut App) {
     let auto = if app.auto_flow { "on" } else { "off" };
-    let (rows, cursor_line, is_entry) = rows(app);
-    let widest = rows.iter().flatten().map(Line::width).max().unwrap_or(0);
-    let all: Vec<Line> = rows
-        .into_iter()
-        .map(|line| line.unwrap_or_else(|| Line::styled("─".repeat(widest), app.theme.border)))
-        .collect();
+    let (all, cursor_line, is_entry) = rows(app);
+    let widest = all.iter().map(Line::width).max().unwrap_or(0);
     let avail = usize::from(area.height.saturating_sub(2));
     let overflow = all.len() > avail;
     let mut lines: Vec<Line> = if overflow {
@@ -131,19 +95,16 @@ pub(crate) fn render(frame: &mut Frame, area: Rect, app: &mut App) {
 mod tests {
     use super::*;
     use crate::config::Config;
-    use crate::flows::{FlowEntry, ScopeEntry, Scopes};
     use crate::model::fixture;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
     use std::time::SystemTime;
-    use tomlctl::LedgerKind;
 
     fn flow(slug: &str, updated: &str) -> FlowEntry {
         FlowEntry {
             slug: slug.to_string(),
             status: "in-progress".to_string(),
             updated: updated.to_string(),
-            plan_path: String::new(),
             tasks_mtime: SystemTime::UNIX_EPOCH,
         }
     }
@@ -198,44 +159,6 @@ mod tests {
         assert!(text.contains("flow-30"), "{text}");
         assert!(text.contains("↑ more") && text.contains("↓ more"), "{text}");
         assert!(app.selector_page > 1 && app.selector_page < 10, "page");
-    }
-
-    #[test]
-    fn the_selector_lists_flowless_scopes_after_a_separator() {
-        let mut app = app();
-        app.scopes = Scopes {
-            ledger_only: vec!["loose".to_string()],
-            scopes: vec![
-                ScopeEntry {
-                    kind: LedgerKind::Review,
-                    scope: "core".to_string(),
-                },
-                ScopeEntry {
-                    kind: LedgerKind::PlanReview,
-                    scope: "draft".to_string(),
-                },
-            ],
-        };
-        app.selector_cursor = 2;
-        let lines = draw(&mut app);
-        let row = |needle: &str| {
-            lines
-                .iter()
-                .position(|line| line.contains(needle))
-                .unwrap_or_else(|| panic!("no `{needle}` row: {}", lines.join("\n")))
-        };
-        let separator = row("│ ───");
-        assert!(
-            row("demo-flow") < row("loose"),
-            "task-store flows come first"
-        );
-        assert!(row("loose") < separator);
-        assert!(lines[row("loose")].contains("no tasks"));
-        assert!(lines[row("loose")].contains("▸"), "the cursor is on it");
-        assert_eq!(selected_slug(&app), Some("loose"));
-        assert!(separator < row("review: core"));
-        assert!(row("review: core") < row("plan-review: draft"));
-        assert!(!lines[separator].contains("▸"));
     }
 
     #[test]

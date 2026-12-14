@@ -99,7 +99,6 @@ const DISPOSITIONS: &[&str] = &[
     "backlog_ref",
     "converted_to",
     "resolution",
-    "exported_as",
 ];
 
 pub(crate) fn digest(target: &Target, args: ReviewDigestArgs) -> Result<()> {
@@ -758,7 +757,7 @@ fn text<'r>(row: &'r Row, key: &str) -> Option<&'r str> {
         .filter(|s| !s.is_empty())
 }
 
-/// `file:line` (or the plan section), the symbol, the lens and the cell.
+/// `file:line`, the record target, the symbol, the lens and the cell.
 fn location(row: &Row) -> String {
     let mut place = format!("`{}", text(row, "file").unwrap_or_default());
     if let Some(line) = row.get("line").and_then(JsonValue::as_u64) {
@@ -768,8 +767,6 @@ fn location(row: &Row) -> String {
     let mut parts = vec![place];
     if let Some(target) = text(row, "target") {
         parts.push(format!("`{}`", one_line(target)));
-    } else if let Some(section) = text(row, "plan_section") {
-        parts.push(format!("§ {}", one_line(section)));
     }
     if let Some(symbol) = text(row, "symbol") {
         parts.push(format!("`{symbol}`"));
@@ -853,8 +850,6 @@ fn defect_entry(row: &Row, severity: &str) -> String {
     md.push('\n');
     detail(&mut md, "Failure", text(row, "failure_scenario"));
     detail(&mut md, "Fix", text(row, "fix"));
-    detail(&mut md, "Anchor", text(row, "anchor_old"));
-    detail(&mut md, "Replacement", text(row, "anchor_new"));
     record_details(&mut md, row);
     if let Some(JsonValue::Array(deps)) = row.get("depends_on")
         && !deps.is_empty()
@@ -1030,12 +1025,12 @@ mod tests {
     }
 
     #[test]
-    fn dispositions_are_companions_or_link_fields() {
-        use crate::review::fields::{ALL_COMPANIONS, LINK_FIELDS};
+    fn dispositions_are_companions() {
+        use crate::review::fields::ALL_COMPANIONS;
         let strays: Vec<&str> = DISPOSITIONS
             .iter()
             .copied()
-            .filter(|key| !ALL_COMPANIONS.contains(key) && !LINK_FIELDS.contains(key))
+            .filter(|key| !ALL_COMPANIONS.contains(key))
             .collect();
         assert!(strays.is_empty(), "not a status field: {strays:?}");
     }

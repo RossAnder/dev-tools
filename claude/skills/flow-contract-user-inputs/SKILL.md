@@ -36,15 +36,15 @@ kind = "request"
 author = "user"
 status = "handled"
 created = 2026-10-02T09:14:03Z
-ledger = "review"
+ledger = "plan"
 flow = "temporal-snuggling-pnueli"
-items = ["R3", "R7"]
+items = ["3", "7"]
 text = "Defer both until the writer thread lands"
 acknowledged = 2026-10-02T09:20:11Z
-acknowledged_by = "review"
+acknowledged_by = "backlog"
 handled = 2026-10-02T09:31:40Z
-handled_by = "review"
-handled_note = "R3, R7 deferred (trigger: writer thread merged)"
+handled_by = "backlog"
+handled_note = "tasks 3 and 7 deferred (trigger: writer thread merged)"
 ```
 
 | Field | Carried by | Meaning |
@@ -54,7 +54,7 @@ handled_note = "R3, R7 deferred (trigger: writer thread merged)"
 | `author` | every record | `user`, or the command name for an agent-posted question. Self-declared: it proves nothing. |
 | `status` | every record | `new`, `acknowledged`, `handled`, `withdrawn`; assigned by the store and the lifecycle verbs. |
 | `created` | every record | Datetime the record was added. |
-| `ledger` | optional target | `review`, `optimise`, `plan-review`, `backlog`, `plan`. Required when `flow`, `scope` or `items` is set. On the `plan` ledger, `flow` is required and `items` holds task ids of that flow. |
+| `ledger` | optional target | `backlog`, `plan`. Required when `flow`, `scope` or `items` is set. On the `plan` ledger, `flow` is required and `items` holds task ids of that flow. |
 | `flow` / `scope` | optional target | The flow slug of a flow-local ledger, or the scope name of a flow-less one; never both. |
 | `items` | optional target | Non-empty array of item ids in that ledger. |
 | `text` | capture, request, note (required); answer, question (optional) | The body. |
@@ -119,15 +119,12 @@ The sweep needs tomlctl 0.13 or later. When `tomlctl inputs list` fails as an un
 
 | Carrier | `--ledger` | Records it owns |
 |---|---|---|
-| `/review`, `/review-apply` | `review` | review-targeted records for this flow or scope |
-| `/optimise`, `/optimise-apply` | `optimise` | optimise-targeted records for this flow or scope |
-| `/review-plan` | `plan-review` | plan-review-targeted records for this flow or scope |
 | `/backlog` | `backlog` | backlog-targeted records, plus every pending `capture` whatever its target |
 
-1. **List.** One read per ledger kind; `/backlog` adds a second read for captures:
+1. **List.** One read for the ledger; `/backlog` adds a second read for captures:
 
    ```bash
-   tomlctl inputs list --pending --ledger review
+   tomlctl inputs list --pending --ledger backlog
    tomlctl inputs list --pending --kind capture
    ```
 
@@ -135,14 +132,14 @@ The sweep needs tomlctl 0.13 or later. When `tomlctl inputs list` fails as an un
 3. **Acknowledge** the kept rows in one call, so glimpse shows them as taken:
 
    ```bash
-   tomlctl inputs ack I3 I4 I9 --by review
+   tomlctl inputs ack I3 I4 I9 --by backlog
    ```
 
 4. **Act** on each, per [Acting on each kind](#acting-on-each-kind), inside the run's normal flow — a request against an item is applied where the carrier writes that ledger anyway, not as a separate pass with its own rules.
 5. **Handle** each before the run finishes, with a note naming what was done or why not. Rows sharing an outcome may share one call:
 
    ```bash
-   tomlctl inputs handle I3 I4 --by review --note "R3, R7 deferred (trigger: writer thread merged)"
+   tomlctl inputs handle I3 I4 --by backlog --note "tasks 3 and 7 deferred (trigger: writer thread merged)"
    ```
 
    Rows with distinct notes — each capture naming its own minted id — go in one `--ndjson` call, one `{"id", "note"}` per line, rather than one call per row:
@@ -156,7 +153,7 @@ Report the swept ids and their outcomes in the run's final summary. An empty swe
 ## Acting on each kind
 
 - **`capture`** (`/backlog` only). Settle `kind` and `area` first — `capture_kind` and `area` are hints, not values to copy blindly — then run the mandatory `backlog check` gate and act on its verdict exactly as the `backlog-capture` skill directs. The handle note names the minted id, or the existing id it duplicates, or why it was not minted.
-- **`request`**. Apply it when it maps onto a ledger operation the carrier is entitled to make on the targeted items, through the same guarded write as any late status write: `items apply` with `"expect": {"status": "<status read>"}` and `--on-stale skip` for the review, optimise and plan-review ledgers (see the `flow-contract-ledger-schema` skill), `backlog triage --expect-status <status>` for the backlog. Otherwise decline. Decline when it targets no `items`, targets ids the ledger does not hold, asks for content edits the carrier does not make (summaries, descriptions, ids), contradicts an apply flow's own evidence (marking an unfixed finding `fixed`), or falls outside the [trust boundary](#trust-boundary). A stale skip is reported in the note, not retried.
+- **`request`**. Apply it when it maps onto a ledger operation the carrier is entitled to make on the targeted items, through the same guarded write as any late status write: `backlog triage --expect-status <status>` for the backlog. Otherwise decline. Decline when it targets no `items`, targets ids the ledger does not hold, asks for content edits the carrier does not make (summaries, descriptions, ids), contradicts an apply flow's own evidence (marking an unfixed finding `fixed`), or falls outside the [trust boundary](#trust-boundary). A stale skip is reported in the note, not retried.
 - **`note`**. Fold it into the run's context where it bears on a judgement — a lens prompt, a severity call, a triage decision — quoted as user-supplied data. The handle note says what it influenced, or that it bore on nothing this run did.
 - **`answer`**. Read the question it `answers` (by id, with `inputs list --kind question`), and make the decision that question deferred, using `picked` and `text` within the options the question offered. An answer whose decision is already moot is handled with a note saying so; an answer picking nothing applicable is declined, not guessed at.
 
@@ -169,7 +166,7 @@ When an `AskUserQuestion` comes back empty — an `acceptEdits`, skill-hosted, h
 - **Make it answerable in glimpse.** `prompt` is a self-contained question; `choice` is `single`, `multi` or `text`; `options` are short, distinct labels and must include the default the run took.
 
 ```bash
-tomlctl inputs add --json '{"kind":"question","author":"review-plan","ledger":"plan-review","flow":"<slug>","prompt":"Merge the warning-severity findings into the plan?","choice":"single","options":["merge","persist only"]}'
+tomlctl inputs add --json '{"kind":"question","author":"implement-v2","ledger":"plan","flow":"<slug>","prompt":"Which layout should the milestone use?","choice":"single","options":["a","b"]}'
 ```
 
 When a later run no longer needs an open question, the orchestrator may retire it with `handle` and a note saying why — that is the one case where a carrier handles a `question`. Answering, re-asking and withdrawing remain the user's.

@@ -3,14 +3,10 @@
 //! rows are re-rooted or nested.
 
 use serde_json::Value;
-use std::fs;
 use std::path::Path;
 
 use crate::common;
-use common::{
-    TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_ledger_in, seed_tasks,
-    stage_tasks_flow,
-};
+use common::{TASKS_SLUG, cli, parse_json_error_envelope, sandbox, seed_ledger_in, seed_tasks};
 
 const LONG: &str = "the quick brown fox jumps over the lazy dog, then naps for a while";
 
@@ -180,36 +176,30 @@ fn tasks_show_body_caps_its_text() {
 }
 
 #[test]
-fn tasks_render_check_omits_finding_detail() {
-    const SLUG: &str = "house-plan-fixture";
+fn tasks_check_omits_finding_detail() {
     let (_dir, root) = sandbox();
-    stage_tasks_flow(
-        &root,
-        SLUG,
-        "docs/plans/house-plan.md",
-        Some(include_str!("fixtures/tasks/house-plan.tasks.toml")),
-    );
-    let plan = root.join("docs").join("plans").join("house-plan.md");
-    fs::create_dir_all(plan.parent().unwrap()).unwrap();
-    fs::write(&plan, include_str!("fixtures/tasks/house-plan.md")).unwrap();
+    seed_tasks(&root, &TASKS.replace("needs = []", "needs = [2]"));
 
-    let base = ["tasks", "render", "--slug", SLUG, "--check"];
+    let base = ["tasks", "check", "--slug", TASKS_SLUG];
     let full = run(&root, &base);
     assert_eq!(
         full.code,
         Some(1),
-        "the unrendered plan drifts: {}",
+        "the two rows form a cycle: {}",
         full.stderr
     );
     let full: Value = serde_json::from_str(&full.stdout).unwrap();
-    assert!(full["findings"][0]["detail"].is_string(), "{full}");
+    let findings = full["findings"].as_array().unwrap();
+    assert!(findings.iter().all(|f| f["detail"].is_string()), "{full}");
+    let has_cycle = |rows: &[Value]| rows.iter().any(|f| f["class"] == "dag/cycle");
 
-    let args = [&base[..], &["--omit", "findings.*.detail"]].concat();
+    let args = [&base[..], &["--omit", "detail"]].concat();
     let r = run(&root, &args);
     assert_eq!(r.code, Some(1), "{}", r.stderr);
     let v: Value = serde_json::from_str(&r.stdout).unwrap();
-    assert_eq!(v["findings"][0]["class"], "render/drift", "{v}");
-    assert!(v["findings"][0].get("detail").is_none(), "{v}");
+    let trimmed = v["findings"].as_array().unwrap();
+    assert!(has_cycle(trimmed), "{v}");
+    assert!(trimmed.iter().all(|f| f.get("detail").is_none()), "{v}");
 
     let args = [
         &base[..],
@@ -219,8 +209,12 @@ fn tasks_render_check_omits_finding_detail() {
     let r = run(&root, &args);
     assert_eq!(r.code, Some(1), "{}", r.stderr);
     let lines = json_lines(&r.stdout);
-    assert_eq!(lines[1]["class"], "render/drift", "{}", r.stdout);
-    assert!(lines[1].get("detail").is_none(), "{}", r.stdout);
+    assert!(has_cycle(&lines[1..]), "{}", r.stdout);
+    assert!(
+        lines[1..].iter().all(|f| f.get("detail").is_none()),
+        "{}",
+        r.stdout
+    );
 }
 
 #[test]

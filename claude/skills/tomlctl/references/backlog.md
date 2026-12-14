@@ -48,7 +48,7 @@ rows (`backlog show <id> --rows neighbours`).
 ## `backlog add`
 
 ```bash
-tomlctl backlog add --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind flaky-test --area lumina/server/src/pty --tag pty --context "Empty PATH entry in HKLM; set LUMINA_CLAUDE_BIN to an absolute path to work around it." --evidence "lumina/server/src/pty/spawn.rs:214" --related B-1a2b3c4d --origin implement --flow lumina-pty-hardening
+tomlctl backlog add --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind flaky-test --area server/src/pty --tag pty --context "Empty PATH entry in HKLM; set APP_CHILD_BIN to an absolute path to work around it." --evidence "server/src/pty/spawn.rs:214" --related B-1a2b3c4d --origin implement --flow pty-hardening
 ```
 
 | Flag | Value | Meaning | Default |
@@ -122,9 +122,9 @@ prefixed `line N:`, appears only when some row raised one.
 Read-only. A missing store answers `novel`, so the first capture in a repo needs no setup.
 
 ```bash
-tomlctl backlog check --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind flaky-test --area lumina/server/src/pty --tag pty --header --get verdict
+tomlctl backlog check --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind flaky-test --area server/src/pty --tag pty --header --get verdict
 # A summary somebody else wrote, staged to a file with the Write tool:
-tomlctl backlog check --summary - --kind flaky-test --area lumina/server/src/pty --tag pty < <staged-file>
+tomlctl backlog check --summary - --kind flaky-test --area server/src/pty --tag pty < <staged-file>
 # Several probes against one store read — one JSON object per line, staged the same way:
 tomlctl backlog check --ndjson <staged-file> --template '{line} {verdict} {summary:60}'
 ```
@@ -173,11 +173,11 @@ generic query engine sees it, so the whole `items list` surface — `--where-*`,
 `--group-by`, `--raw` / `--lines` / `--ndjson` — applies on top. See [query.md](query.md).
 
 ```bash
-tomlctl backlog list --open --area-prefix lumina/server --has-evidence --sort-by seen_count:desc
+tomlctl backlog list --open --area-prefix server --has-evidence --sort-by seen_count:desc
 # The compact survey shape — one projected object per line, a bare array otherwise:
 tomlctl backlog list --open --select id,kind,area,tags,summary --ndjson
 # Everything still asking for work, promotion claims included:
-tomlctl backlog list --live --area-prefix lumina/server --select id,status,promoted_to,summary --ndjson
+tomlctl backlog list --live --area-prefix server --select id,status,promoted_to,summary --ndjson
 ```
 
 | Flag | Value | Meaning | Default |
@@ -187,7 +187,7 @@ tomlctl backlog list --live --area-prefix lumina/server --select id,status,promo
 | `--live` | — | Keep only live rows, `open` or `promoted`. An OR over statuses, which `--where` cannot express because its predicates AND. Conflicts with `--open` and `--status`. | off |
 | `--kind` | text | Exact match on `kind`. | none |
 | `--tag` | text, repeatable | Item carries TAG; repeats are ANDed. | none |
-| `--area-prefix` | repo path | Matches on path-component boundaries, so `lumina/server` selects `lumina/server/pty/x.rs` but not `lumina/server-extras/y.rs`. Repeatable; a row matching any prefix is kept, once. | none |
+| `--area-prefix` | repo path | Matches on path-component boundaries, so `server` selects `server/pty/x.rs` but not `server-extras/y.rs`. Repeatable; a row matching any prefix is kept, once. | none |
 | `--has-evidence` | — | Keep only items whose evidence directory holds files. Reads the filesystem. | off |
 | `--flow` | slug | Exact match on `flow`, the flow that minted the row. | none |
 | `--count` | — | Emit `{"count":N}` instead of the rows. | off |
@@ -255,7 +255,7 @@ tomlctl backlog triage B-a1b2c3d4 --reopen --rationale "flow <flow-slug> closed 
 | `--dismiss` | — | Status → `dismissed`; takes `--reason` or `--reason-file`. | — |
 | `--resolve` | — | Status → `resolved`; takes `--resolution` or `--resolution-file`. | — |
 | `--reopen` | — | Status → `open`; **requires** `--rationale` or `--rationale-file`. | — |
-| `--to` | slug or plan path | The promotion target. Must resolve to an existing flow or plan — see below. | none |
+| `--to` | slug or `external:<REF>` | The promotion target. Must name an existing flow unless external — see below. | none |
 | `--external` | — | Store `--to` as `external:<REF>` without resolving it. Requires `--promote`. | off |
 | `--allow-closed` | — | Accept a `--to` flow at `review` or `complete`. Requires `--promote`. | off |
 | `--reason` / `--reason-file` | text / path | Companion to `--dismiss`. Mutually exclusive. Each `-file` form drops a leading BOM and one trailing newline, as `--set-file` does; pass agent-written or user-supplied wording that way, staged with the Write tool, since a backtick or `$(…)` inside a quoted shell argument executes. A fixed literal can stay inline. | none |
@@ -282,10 +282,7 @@ so name the flow in the rationale. Every triage transition drops the `resolved_f
 1. an `external:<text>` value — stored verbatim; `--external` is not needed and does not
    prefix it twice;
 2. a slug with a `.claude/flows/<slug>/context.toml` — stored as the slug;
-3. a plan path some flow's `plan_path` binds, spelled with `/` or `\`, with or without a
-   leading `./`, or absolute under the repo root — stored as that flow's **slug**;
-4. an existing repo-relative `.md` file no flow binds — stored as the normalised path;
-5. anything else, including a path that escapes the repo root.
+3. anything else, a plan path included.
 
 A flow whose `context.toml` does not parse is skipped with a stderr note, so its slug falls
 through to the last case. That case is refused with `kind=not_found` unless `--external` is
@@ -300,11 +297,11 @@ or compacted item id is also `kind=not_found`, but carries `"arg":"ids"`, so bra
 rather than on the message to tell a bad target from a stale id.
 
 ```json
-{"ok":true,"transition":"promote","ids":["B-a1b2c3d4"],"path":".claude/backlog.toml","to":"lumina-pty-hardening"}
+{"ok":true,"transition":"promote","ids":["B-a1b2c3d4"],"path":".claude/backlog.toml","to":"pty-hardening"}
 ```
 
-`to` appears on `--promote` only, and is the value stored — a slug where `--to` named a bound
-plan path, `external:<REF>` under `--external`.
+`to` appears on `--promote` only, and is the value stored — the slug, or `external:<REF>`
+under `--external`.
 
 With `--expect-status` the envelope adds `applied` and `skipped_stale`, each stale entry naming
 its mismatched `status` (or a missing `id`); when no id passes the guard nothing is written.
@@ -331,9 +328,9 @@ threshold. Output carries one key per requested view; a view not requested is ab
 empty:
 
 ```json
-{"area":[{"key":"lumina/server/src/pty","reason":"shared path prefix lumina/server/src/pty","size":3,
+{"area":[{"key":"server/src/pty","reason":"shared path prefix server/src/pty","size":3,
           "item_ids":["B-a1b2c3d4","B-1a2b3c4d","B-9f8e7d6c"],
-          "kinds":["bug","flaky-test"],"areas":["lumina/server/src/pty"]}],
+          "kinds":["bug","flaky-test"],"areas":["server/src/pty"]}],
  "tags":[],"relations":[]}
 ```
 
@@ -496,9 +493,8 @@ the second, so folding a row away never loses the "we already decided this" answ
 Ids are unique across the **union** of the two arrays.
 
 `evidence` holds pointers only; evidence-directory files are not listed in the store. The live
-array is named `backlog`, not `items`: `items add|update|apply` target `items` by default, and
-their dedup stamping would overwrite the content-derived `dedup_id`. The generic writers also
-refuse this store outright without `--raw-store`.
+array is named `backlog`, not `items`, and only the `backlog` verbs write it, so nothing
+overwrites the content-derived `dedup_id`.
 
 ## Id derivation
 
@@ -580,7 +576,7 @@ pointer and `e.g` as prose rather than as missing files.
 
 ## Duration grammar
 
-`--older-than` takes `<n>{s|m|h|d|w}`, the same grammar `flow stale --threshold` uses. A bare
+`--older-than` takes `<n>{s|m|h|d|w}`: seconds, minutes, hours, days or weeks. A bare
 number and an unknown suffix are both rejected with `kind=validation`.
 
 ## Frozen contracts

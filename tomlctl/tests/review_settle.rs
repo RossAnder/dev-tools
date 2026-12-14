@@ -18,7 +18,7 @@ families = ["code"]
 
 const LENS: &str = "+++\nid = \"correctness\"\nstatus = \"stable\"\nfamilies = [\"code\"]\n\
     mode = \"judgement\"\nproduces = [\"defect\", \"cleanup\", \"advisory\"]\nowns = [\"logic\"]\n\
-    activation = \"floor\"\nslice = \"whole-scope\"\nv1_category = \"quality\"\n+++\n\
+    activation = \"floor\"\nslice = \"whole-scope\"\n+++\n\
     ## Question\nIs it correct?\n\n## Owns\n`logic` — owned here.\n\n\
     ## Probes — code\n- one probe\n\n## Does not flag\n- confirmations\n";
 

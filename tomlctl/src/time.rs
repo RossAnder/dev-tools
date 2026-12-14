@@ -1,8 +1,7 @@
 //! Clock and duration helpers.
 //!
-//! Crate-level infrastructure, owned by no verb group: `flow` and `backlog`
-//! both resolve "today" and parse age thresholds, so neither may own the
-//! helpers the other needs. Every wall-clock read in the crate goes through
+//! Crate-level infrastructure, owned by no verb group. Every wall-clock read
+//! in the crate goes through
 //! `now()` rather than `jiff::Timestamp::now()`, so the test seam below
 //! covers all of them.
 //!
@@ -63,9 +62,7 @@ pub(crate) fn today_utc_iso() -> Result<String> {
     Ok(today_utc_date()?.to_string())
 }
 
-/// Today as a TOML bare-date `Datetime` literal — convenience for
-/// `flow::init::build_seed_doc` which writes a typed date into
-/// `context.toml`.
+/// Today as a TOML bare-date `Datetime` literal.
 pub(crate) fn today_toml_date() -> Result<toml::value::Datetime> {
     let date_str = today_utc_iso()?;
     date_str
@@ -81,31 +78,6 @@ pub(crate) fn now_toml_datetime() -> Result<toml::value::Datetime> {
         .with_context(|| format!("converting {text} to a TOML datetime"))
 }
 
-/// Parse an ISO-8601-ish `updated` value (date-only `YYYY-MM-DD` or full
-/// RFC3339 timestamp) into a `Date`. Used by `flow::stale` and
-/// `flow::resolve::compute_staleness` to compute age-in-days against
-/// `today_utc_date()`. A datetime input is interpreted in UTC and
-/// truncated to its date component.
-pub(crate) fn parse_iso_to_date(iso: &str) -> Result<Date, ParseDateError> {
-    if iso.len() == 10 {
-        iso.parse::<Date>().map_err(|_| ParseDateError::Invalid)
-    } else {
-        let ts = iso
-            .parse::<Timestamp>()
-            .map_err(|_| ParseDateError::Invalid)?;
-        Ok(ts.to_zoned_datetime(TimeZone::UTC).date())
-    }
-}
-
-/// Parse-error sentinel for `parse_iso_to_date`. Deliberately opaque so
-/// callers convert the failure to their own JSON-shaped error reason
-/// (`stale.rs` and `resolve.rs` each emit slightly different wording —
-/// the variant exists, the prose is the caller's business).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ParseDateError {
-    Invalid,
-}
-
 /// Whole days from `from` to `today`, clamped at zero so a future date — or a
 /// span jiff refuses to compute — reads as age zero rather than wrapping.
 pub(crate) fn age_days(from: Date, today: Date) -> u64 {
@@ -116,8 +88,8 @@ pub(crate) fn age_days(from: Date, today: Date) -> u64 {
 /// Minimal humantime-style threshold parser (no `humantime` dep). Accepts
 /// `<n>{s|m|h|d|w}` and returns a `Duration`; `w` expands to `7d`. Rejects
 /// bare numbers, unknown suffixes, empty inputs, and zero-length integer
-/// prefixes — every error is tagged `kind=validation`, which `flow stale`
-/// and `backlog compact` both surface verbatim.
+/// prefixes — every error is tagged `kind=validation`, which `backlog
+/// compact` surfaces verbatim.
 pub(crate) fn parse_threshold(input: &str) -> Result<Duration> {
     let trimmed = input.trim();
     if trimmed.is_empty() {
@@ -187,26 +159,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_iso_to_date_accepts_bare_date() {
-        let d = parse_iso_to_date("2026-05-08").expect("date parses");
-        assert_eq!(d.to_string(), "2026-05-08");
-    }
-
-    #[test]
-    fn parse_iso_to_date_accepts_rfc3339_timestamp() {
-        let d = parse_iso_to_date("2026-05-08T14:32:00Z").expect("date parses");
-        assert_eq!(d.to_string(), "2026-05-08");
-    }
-
-    #[test]
-    fn parse_iso_to_date_rejects_garbage() {
-        assert!(matches!(
-            parse_iso_to_date("not-a-date"),
-            Err(ParseDateError::Invalid)
-        ));
-    }
-
-    #[test]
     fn fixed_now_pins_clock_for_test_thread() {
         let ts: Timestamp = "2026-05-08T00:00:00Z".parse().unwrap();
         let _g = FixedNowGuard::pin(ts);
@@ -224,15 +176,14 @@ mod tests {
         );
     }
 
-    /// Age is date-only: an `updated` from earlier the same calendar day
-    /// resolves to zero days, never a fraction of one.
+    /// Age is date-only: a date from earlier the same calendar day is zero
+    /// days old, never a fraction of one.
     #[test]
     fn boundary_same_day_yields_zero_age() {
         let now_ts: Timestamp = "2026-05-08T12:00:00Z".parse().unwrap();
         let _g = FixedNowGuard::pin(now_ts);
         let today = today_utc_date().unwrap();
-        let updated = parse_iso_to_date("2026-05-08T00:00:00Z").unwrap();
-        assert_eq!(today, updated);
+        assert_eq!(age_days(today, today), 0);
     }
 
     /// The calendar date is derived in UTC, not local time: one second
@@ -249,14 +200,6 @@ mod tests {
         let post: Timestamp = "2026-05-09T00:00:00Z".parse().unwrap();
         let _g_post = FixedNowGuard::pin(post);
         assert_eq!(today_utc_iso().unwrap(), "2026-05-09");
-    }
-
-    /// Malformed input surfaces as `ParseDateError::Invalid`, not a panic.
-    #[test]
-    fn malformed_input_returns_error_not_panic() {
-        assert!(parse_iso_to_date("").is_err());
-        assert!(parse_iso_to_date("garbage").is_err());
-        assert!(parse_iso_to_date("2026-13-01").is_err());
     }
 
     #[test]

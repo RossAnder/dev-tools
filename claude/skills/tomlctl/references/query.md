@@ -2,10 +2,8 @@
 
 The read-only half of the tomlctl surface: `get` / `parse` / `validate`, and the full
 `items list` query surface — filters, projection, shaping, aggregation, output shapes —
-plus `items get`, `items find-duplicates`, `items orphans`, and the tree-walking verbs
-`sweep`, `items sweep` and `items clusters`. Nothing here writes to disk or touches a
-sidecar; the mutating verbs live in [write.md](write.md), including the one opt-in write
-on this page, `items sweep --update`.
+plus `items get` and the tree-walking `sweep`. Nothing here writes to disk or touches a
+sidecar; the mutating verbs live in [write.md](write.md).
 
 ## Contents
 
@@ -18,12 +16,8 @@ on this page, `items sweep --update`.
   - [Aggregation (short-circuits projection / group-by)](#aggregation-short-circuits-projection--group-by)
   - [Output shapes (`--raw` / `--lines` / `--ndjson`)](#output-shapes---raw----lines----ndjson)
   - [Single-item fetch](#single-item-fetch)
-  - [Find duplicates (read-only)](#find-duplicates-read-only)
-  - [Surface orphans (read-only)](#surface-orphans-read-only)
-- [Sweep and cluster](#sweep-and-cluster)
+- [Sweep](#sweep)
   - [Sweep the tree for patterns](#sweep-the-tree-for-patterns)
-  - [Re-sweep a pattern item](#re-sweep-a-pattern-item)
-  - [Cluster items for apply](#cluster-items-for-apply)
 
 ## Read operations
 
@@ -54,13 +48,13 @@ kept so the guess resolves. Prefer `tomlctl get <file>` in new docs and recipes.
 
 `get`, `validate`, `parse` and the `items` query verbs carry the shared read bundle —
 `--verify-integrity`, `--strict-read` (below) and `--error-format text|json` — which their
-flag tables omit; `sweep` and `items sweep` state their own exceptions.
+flag tables omit; `sweep` states its own exceptions.
 
 ### Strict reads (`--strict-read`)
 
-By default the only read subcommand with a "missing file → silent default" branch is `items next-id --prefix <P>`, which prints the bare id `<P>1` when the ledger does not exist yet. Every other read subcommand already errors on a missing file with `kind=not_found`. Do not mint from it: a write verb's `--id-prefix` (`items add`, `items add-many`, `items apply`) mints inside the write lock, while a read-then-write leaves a gap a parallel writer can take.
+Every read subcommand errors on a missing file with `kind=not_found`.
 
-Pass `--strict-read` when an agent needs to distinguish "no matches in an existing ledger" from "ledger does not exist" — e.g. when a flow expects a file to have been bootstrapped by `/plan-new` or `/implement` before proceeding:
+Pass `--strict-read` when an agent needs to distinguish "no matches in an existing ledger" from "ledger does not exist" — e.g. when a flow expects a file to have been bootstrapped before proceeding:
 
 ```bash
 # Errors with kind=not_found if the ledger hasn't been bootstrapped yet.
@@ -181,7 +175,7 @@ The global `--get <path>` and `--template <T>` also work on a list, one line per
 |---|---|
 | `--raw` | Emit a single bare scalar (no JSON framing). Requires a shape that collapses to one value: `--count`, `--count-distinct F`, or `--pluck F` when exactly one item matches. Errors on a multi-element pluck, `--count-by`, `--group-by`, or row output, and on row output combined with `--lines` / `--ndjson`; `--pluck F --raw --lines` emits one bare value per line. |
 | `--lines` | Global. On a list, the `--ndjson` switch under the spelling the `--pluck` case reaches for: one JSON value per line instead of a JSON array. A no-op on the aggregate shapes, which are one value already. |
-| `--ndjson` | One item per line instead of a JSON array. Composes with `--select` / `--exclude`, so a projected list is one compact object per line — the agent-facing table shape. Unprojected, each line is a full item and pipes cleanly into `items add-many --ndjson`. `items apply --ops` takes NDJSON too, but of ops rather than rows: each line wraps a row under a `json` key (`{"op":"add","json":{…}}`), so listed rows need that framing first. |
+| `--ndjson` | One item per line instead of a JSON array. Composes with `--select` / `--exclude`, so a projected list is one compact object per line — the agent-facing table shape. Unprojected, each line is a full item. |
 
 ```bash
 tomlctl items list ledger.toml --status open --count --raw         # → 7
@@ -199,9 +193,8 @@ before the cut. Where it lands depends on the shape:
 
 - Pretty row output is wrapped as `{"rows":[…],"limited":{…}}`.
 - `--lines` row-object output gets a leading `{"limited":{…}}` line before the rows.
-- `--ndjson`, `--pluck` and `--raw` stay header-free, so an `--ndjson` stream still feeds
-  `items add-many --ndjson` unchanged; they print `tomlctl: showing n of N rows` on stderr
-  instead, as `--get` / `--template` do.
+- `--ndjson`, `--pluck` and `--raw` stay header-free; they print
+  `tomlctl: showing n of N rows` on stderr instead, as `--get` / `--template` do.
 
 Nothing is added when the limit cut nothing, so an uncut list is still a bare array.
 
@@ -237,55 +230,10 @@ tomlctl items get .claude/flows/auth-overhaul/review-ledger.toml R22,R25 R31
 |---|---|---|---|
 | `--array` | array name | Array-of-tables to look the id up in, as for `items list`. | `items` |
 
-### Find duplicates (read-only)
+## Sweep
 
-`tomlctl items find-duplicates <ledger>` surfaces likely-duplicate items without touching the ledger. Output is a JSON array of `{tier, key, items}` groups (empty array when no duplicates).
-
-#### `items find-duplicates`
-
-| Flag | Value | Meaning | Default |
-|---|---|---|---|
-| `--tier` | `A` \| `B` \| `C` | `A`: the canonical dedup rule — group by (file, symbol) when symbol is non-empty, otherwise by (file, summary). `B`: content fingerprint — items sharing `<file>\|<summary>\|<severity>\|<category>\|<symbol>` (truncated SHA-256, 16 hex) and the same file basename. `C`: file-scoped greedy line-window grouping for symbol-less items (group anchor + window of 10 lines). | `A` |
-| `--across` | path | Run tier A or B over the union of this ledger's items and the other's. Each output entry is tagged with `source_file`, the basename of its origin ledger; the tag is applied at JSON-emit time and never written back to either ledger. Tier C's line-window grouping assumes one source file, so `--tier C --across` errors `tier C is file-scoped; use --tier A or --tier B with --across`. | none |
-
-The groups are the report's rows, so the global `--lines` prints one group per line. Finding duplicates is not a failure: the verb exits 0 either way, so under `-q` it reports only that it ran.
-
-```bash
-tomlctl items find-duplicates review-ledger.toml --across optimise-findings.toml --tier B
-# [{"tier":"B","key":"…","items":[
-#    {…,"source_file":"review-ledger.toml"},
-#    {…,"source_file":"optimise-findings.toml"}]}, …]
-```
-
-### Surface orphans (read-only)
-
-`tomlctl items orphans <ledger>` takes no flag beyond the shared read bundle. It walks every item and emits a JSON array of orphan records, one per detected class:
-
-- `missing-file` — the item's `file` path does not exist under the repo root.
-- `symbol-missing` — `file` exists but `symbol` is no longer present in it as a whole word (ASCII word-boundary match; a boundary is demanded only at an end of the symbol that is itself a word character, so `bar()` matches a bare call site).
-- `io-error` — `file` exists but cannot be read.
-- `outside-repo` — `file` escapes the repo root: an absolute path not under it (another drive, a UNC share or a device path included), a rootless (`\foo`) or drive-relative (`C:foo`) spelling, or any `..` component — refused even where it would resolve back inside the root. Decided lexically before the path is touched, so nothing outside the root is read and every other class names an in-root path.
-- `dangling-dep` — one or more `depends_on = [...]` ids are not present in the ledger; the record lists them under `dangling_deps`.
-- `instance-missing` — one `instances` anchor (`file:line` or `file:symbol`) does not resolve. The record carries the anchor verbatim under `instance` and a `reason`: `missing-file`, `symbol-missing`, `io-error` or `outside-repo`, meaning the same as the classes above but applied to the anchor's own file, or `unparseable` when the entry has no `:` tail after its last path separator. One record per failing anchor, in array order; a line anchor is checked for file existence only.
-
-The file/symbol checks are mutually exclusive per path — the first failing one wins, in the order `outside-repo`, `missing-file`, `io-error`, `symbol-missing`.
-
-```bash
-tomlctl items orphans ledger.toml
-# [{"id":"R7","class":"symbol-missing","file":"src/svc/foo.rs","symbol":"old::fn"},
-#  {"id":"R7","class":"instance-missing","instance":"src/svc/bar.rs:old::fn","reason":"symbol-missing"},
-#  {"id":"R9","class":"dangling-dep","dangling_deps":["R4"]}, ...]
-```
-
-An item can surface more than once: once on the file/symbol axis, once for its dangling deps, and once per unresolvable instance.
-
-## Sweep and cluster
-
-Three verbs that walk the working tree rather than the ledger alone. They replace the hand
-procedures the research vet pass and the apply flow used to perform — re-running a finding's
-search strings, and grouping selected items into file-disjoint clusters — so every site count
-comes from one enumerator. All three need an installed binary of 0.9.0 or later
-(`tomlctl capabilities` lists `sweep`, `items_sweep`, `items_clusters`, `orphans_instances`).
+`tomlctl sweep` walks the working tree rather than a ledger, so every site count comes from
+one enumerator (`tomlctl capabilities` lists `sweep`).
 
 ### Sweep the tree for patterns
 
@@ -301,13 +249,13 @@ blobs — report once, under the path the symlink resolves to (`claude/…`). A 
 resolves outside the root is never read; it counts under `skipped.unreadable`.
 
 ```bash
-tomlctl sweep -e '(?-u:\bfn items_orphans\b)'
+tomlctl sweep -e '(?-u:\bfn old_name\b)'
 tomlctl sweep -e '(?-u:\bold_name\b)' -e 'OldName::' --exclude 'vendor/**' --max-hits 200
 ```
 
 ```json
 {
-  "hits": [{"file": "tomlctl/src/orphans.rs", "line": 128, "pattern": 0}],
+  "hits": [{"file": "tomlctl/src/lib.rs", "line": 128, "pattern": 0}],
   "files_scanned": 662,
   "skipped": {"binary": 0, "oversize": 0, "unreadable": 0, "unenumerated": 1},
   "truncated": false,
@@ -364,161 +312,3 @@ The verb takes no ledger and no integrity flag; `--error-format text|json` and t
 `--lines` prints the header, then one hit per line, and `--template '{file}:{line}'` prints
 bare sites.
 
-### Re-sweep a pattern item
-
-`tomlctl items sweep <ledger>` binds the engine to a ledger: every selected item's stored
-`sweep` strings run in one pass over the tracked files, each hit is attributed back to its
-item, and the hits are diffed against the item's `instances` at anchor granularity. This is
-what the vet pass and the apply pre-analysis call to answer "how many sites now, versus how
-many the finding recorded" without a hand re-search. The ledger itself is excluded from its
-own sweep on top of the default exclusions.
-
-```bash
-tomlctl items sweep <ledger> --ids R5,R12
-tomlctl items sweep <ledger>
-```
-
-```json
-{
-  "items": [
-    {
-      "id": "R5",
-      "recorded": ["src/a.rs", "src/b.rs"],
-      "found": ["src/a.rs", "src/b.rs", "src/c.rs"],
-      "new": ["src/b.rs:88", "src/c.rs:12"],
-      "gone": [{"anchor": "src/a.rs:old_fn", "reason": "symbol-missing"}],
-      "kept": ["src/a.rs:40", "src/b.rs:17"],
-      "unverified": [],
-      "coverage_complete": true,
-      "truncated": false
-    }
-  ],
-  "skipped_items": [{"id": "R7", "reason": "no-sweep"}],
-  "files_scanned": 662,
-  "coverage_complete": true,
-  "truncated": false
-}
-```
-
-Per item, `recorded` and `found` are file sets — the apply flow's file budget reads them —
-and the four anchor lists partition every recorded anchor plus every hit:
-
-- `new` — a `file:line` hit that no kept `file:line` anchor names and that lies inside no
-  kept `file:symbol` anchor's block, so growth inside an already-recorded file is visible. A
-  symbol anchor's block runs from the symbol's line to the line before the next non-blank
-  line indented no deeper that is not a bare closing bracket (`}` / `)` / `]`, optionally
-  followed by `;` or `,`), else to the end of the file — a hit inside a Rust fn or method
-  body is covered, while a Markdown heading or a TOML table covers its first line only.
-- `gone` — a recorded anchor whose file was searched and has no hit at it (`reason: no-hit`),
-  or a `file:symbol` anchor whose file has hits but no longer contains the symbol
-  (`reason: symbol-missing`).
-- `kept` — a recorded anchor the sweep confirmed.
-- `unverified` — a recorded anchor the sweep could not judge, as `{"anchor", "reason"}` with
-  `reason` one of `unparseable` (the entry is not a `file:line` / `file:symbol` anchor),
-  `outside-repo` (path refused before any read), `truncated` (the run hit `--max-hits`
-  before reaching it), `missing` (in-root path not on disk), `skipped` (enumerated but
-  skipped as oversize, binary or unreadable) or `excluded` (on disk but outside the
-  enumeration: a default-excluded path, the ledger itself, or a gitignored file). Absence
-  of a hit is not evidence there. An item's `coverage_complete` is the run-level flag and an
-  empty `unverified`.
-
-The item's `file` + `symbol` pair counts as an implicit anchor, so `instances` that repeat it
-are not doubled. `skipped_items` names selections that swept nothing, with `reason` `no-sweep`
-(the item has no `sweep` array) or `unknown-id` (the `--ids` value matches no item).
-
-Read-only by default. `--update` rewrites each swept item's `instances` in their listed order
-— the `kept` anchors and any `excluded` ones retained in place, then the `new` sites appended
-as `file:line` — and prints `{"ok":true,"updated":["R5"],"created":false,"path":…}`; a run
-that changes nothing prints `"updated": []` and writes neither file nor sidecar. Only
-an item whose `status` is `open` (absent or unrecognised reads as `open`) is rewritten: a
-terminal item (`fixed` / `wontfix` / `verified-clean` / `deferred` / `applied` / `wontapply`)
-is reported but never rewritten, even when named in `--ids` — `items update` is the way to
-edit its `instances`. `enumeration` is never rewritten — completeness is the agent's
-judgement about forms a regex cannot reach — and `--update` refuses (`kind=validation`)
-while any open item is `truncated` or has an `unverified` anchor whose reason is not
-`excluded`, naming up to five anchors per id with their reason plus the total and advising
-`--max-hits` for a truncated run or re-anchoring / hand resolution otherwise. The write
-path, its `--dry-run` preview and the anchor-spelling consequence (new sites land as
-`file:line`, never as symbols) are documented in [write.md](write.md).
-
-#### `items sweep`
-
-| Flag | Value | Meaning | Default |
-|---|---|---|---|
-| `--ids` | comma-separated ids | Items to sweep. Omit for every item. | all |
-| `--update` | — | Rewrite each swept item's `instances` from the results. Without it nothing is written and a missing ledger is `kind=not_found`, never created. | off |
-| `--dry-run` | — | Preview the `--update` rewrite as a `would_change` summary; no file or sidecar touch. Requires `--update`. | off |
-| `--max-file-bytes` | bytes | Files larger than this are skipped, which leaves their anchors `unverified` (`reason: skipped`) and blocks `--update`. | `4194304` |
-| `--max-hits` | count | Distinct `file:line` sites after which the sweep stops and every item reports `truncated: true`. | `5000` |
-
-The read-only report's rows are `items`, so the global `--lines` prints the header, then one
-swept item per line; beside `--update`, whose output is a write envelope, it prints that
-envelope as one compact line.
-
-The verb carries the write bundle (`--allow-outside`, `--no-create`, `--no-write-integrity`,
-`--strict-integrity`, `--verify-integrity`) because of `--update`; there is no `--strict-read`
-and no `--exclude` — the exclusion list is the defaults plus the ledger.
-
-### Cluster items for apply
-
-`tomlctl items clusters <ledger> --ids …` groups the selected items into file-disjoint
-clusters and orders the clusters into dependency batches — the apply flow's Step 3 and the
-dependency-sort contract's Kahn pass, computed rather than transcribed. An item's file set is
-its `file` plus the files of its `instances`, keyed by canonical path so a mirrored file
-counts once. Items are layered over `depends_on` first, then unioned on shared files only
-within one layer, so two dependent items that touch the same file stay in sequential batches
-with a commit between them. `depends_on` targets outside the selection are dropped and
-listed under `dropped_deps`, split by whether the ledger holds them: `unselected` carries
-each such id with its `status` (absent reads as `open`), `unknown` the ids the ledger does
-not hold; both keys are always present. A cycle inside the selection is refused with
-`kind=validation` naming the items on it, and an `--ids` value matching no item is
-`kind=not_found`.
-
-```bash
-tomlctl items clusters <ledger> --ids R5,R12,R14
-tomlctl items clusters <ledger>
-```
-
-```json
-{
-  "clusters": [
-    {
-      "id": "c1",
-      "item_ids": ["R78"],
-      "files": ["tomlctl/src/cli/dispatch/tests/lint.rs"],
-      "depends_on": [],
-      "lite_file_scope": true
-    }
-  ],
-  "batches": [["c1"]],
-  "dropped_deps": [
-    { "id": "R78", "unselected": [{ "id": "R41", "status": "fixed" }], "unknown": ["R9"] }
-  ]
-}
-```
-
-The same report under the global `--lines` (`tomlctl items clusters <ledger> --lines`), as the apply pipeline reads it:
-
-```json
-{"batches":[["c1"]],"dropped_deps":[{"id":"R78","unselected":[{"id":"R41","status":"fixed"}],"unknown":["R9"]}]}
-{"id":"c1","item_ids":["R78"],"files":["tomlctl/src/cli/dispatch/tests/lint.rs"],"depends_on":[],"lite_file_scope":true}
-```
-
-Cluster ids are assigned in first-item order; `batches` lists cluster ids per dependency
-level, so every cluster in one batch may be dispatched in parallel once the previous batch
-has landed. `lite_file_scope` is `true` when the cluster has at most three files, or holds
-exactly one item whose `enumeration` is `complete` (a missing key counts as not complete).
-It answers the lite-eligibility gate's file-scope criterion only; whether a multi-site
-cluster shares one edit shape stays the orchestrator's judgement.
-
-#### `items clusters`
-
-| Flag | Value | Meaning | Default |
-|---|---|---|---|
-| `--ids` | comma-separated ids | Items to cluster. Omit for every item not at a terminal status — an absent or unrecognised status reads as `open`, as `items sweep --update` reads it. | every open item |
-
-The report's rows are `clusters`; the global `--lines` gives the header-then-rows form shown
-above, and `--get` / `--select` act on the clusters, not on `batches` (see
-[output options](../SKILL.md#output-options)).
-
-Read-only: carries `--verify-integrity` and `--strict-read` and no write flag.

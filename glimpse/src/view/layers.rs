@@ -484,21 +484,6 @@ impl<'a> Ctx<'a> {
             style,
         ))
     }
-
-    /// A deferral record is badged only while the status does not already
-    /// say deferred, since both draw the same pause glyph.
-    fn badges(&self, task: &Task) -> Vec<Span<'static>> {
-        let record = self.app.index.record_entries(&self.app.snapshot, task.id);
-        let has = |kind: &str| record.clone().any(|entry| entry.entry_type == kind);
-        let mut badges = Vec::new();
-        if task.status != TaskStatus::Deferred && has("deferral") {
-            badges.push(Span::styled(
-                TaskStatus::Deferred.glyph(),
-                self.app.theme.deferral_badge,
-            ));
-        }
-        badges
-    }
 }
 
 /// One task row. `id_width` right-aligns the id in a full row, which keeps its last
@@ -533,7 +518,7 @@ fn parts_width(left: &[Span], right: &[Span]) -> usize {
     left.iter().chain(right).map(Span::width).sum::<usize>() + usize::from(!right.is_empty())
 }
 
-/// The spans before the title (mark, status, id) and after it (badges, chip, effort).
+/// The spans before the title (mark, status, id) and after it (chip, effort).
 fn task_parts(
     ctx: &Ctx,
     task: &Task,
@@ -556,13 +541,7 @@ fn task_parts(
         }
     }
 
-    let mut right = ctx.badges(task);
-    if let Some(chip) = ctx.chip(task.id) {
-        if !right.is_empty() {
-            right.push(Span::raw(" "));
-        }
-        right.push(chip);
-    }
+    let mut right: Vec<Span<'static>> = ctx.chip(task.id).into_iter().collect();
     if id_width.is_some() && !task.effort.is_empty() {
         if !right.is_empty() {
             right.push(Span::raw(" "));
@@ -574,8 +553,8 @@ fn task_parts(
     (left, right)
 }
 
-/// `◆ A ✓ a1b2c3d …`: the checkpoint id, its verification verdict and its
-/// short commits. A full row is closed with a rule out to `width`.
+/// `◆ A ✓`: the checkpoint id and where its milestone's gate stands by the plan store.
+/// A full row is closed with a rule out to `width`.
 fn checkpoint_line(ctx: &Ctx, checkpoint: &Checkpoint, width: usize, ruled: bool) -> Line<'static> {
     let theme = &ctx.app.theme;
     let mut spans = Vec::new();
@@ -586,21 +565,11 @@ fn checkpoint_line(ctx: &Ctx, checkpoint: &Checkpoint, width: usize, ruled: bool
         format!("◆ {}", checkpoint.id),
         theme.checkpoint,
     ));
-    match checkpoint.verification.as_ref().map(|v| v.outcome.as_str()) {
+    let app = ctx.app;
+    match app.index.gate_standing(&app.snapshot, &checkpoint.id) {
         Some("pass") => spans.push(Span::styled(" ✓", theme.done)),
         Some(_) => spans.push(Span::styled(" ✗", theme.failed)),
         None => {}
-    }
-    let commits: Vec<&str> = checkpoint
-        .commits
-        .iter()
-        .map(|sha| sha.get(..7).unwrap_or(sha))
-        .collect();
-    if !commits.is_empty() {
-        spans.push(Span::styled(
-            format!(" {}", commits.join(" ")),
-            theme.commit,
-        ));
     }
     let used: usize = spans.iter().map(Span::width).sum();
     if ruled && used + 1 < width {
@@ -636,7 +605,7 @@ fn format_elapsed(age: Duration) -> String {
 mod tests {
     use super::*;
     use crate::config::Config;
-    use crate::model::{FrontierState, RecordEntry, fixture};
+    use crate::model::{FrontierState, fixture};
     use crate::view::status_mark;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
@@ -700,12 +669,13 @@ mod tests {
             );
         }
         let (a, row) = row_of(&lines, "◆ A");
-        assert!(row.contains("✓ a1b2c3d b2c3d4e c3d4e5f"), "{row}");
+        assert!(row.contains("◆ A ✓"), "{row}");
+        assert!(!row.contains("a1b2c3d"), "no commits: {row}");
         let (three, _) = row_of(&lines, "Load the config");
         let (l2, _) = row_of(&lines, "── L2 ");
         assert!(three < a && a < l2, "A closes after layer 1: {lines:#?}");
         let (b, row) = row_of(&lines, "◆ B");
-        assert!(!row.contains('✓') && !row.contains('✗'), "B is unverified");
+        assert!(row.contains("◆ B ✗"), "B's latest gate run failed: {row}");
         assert!(b > row_of(&lines, "Wire the entry point").0);
     }
 
@@ -721,7 +691,7 @@ mod tests {
             );
         }
         let (_, row) = row_of(&lines, "◆ A");
-        assert!(row.contains("✓ a1b2c3d"), "{row}");
+        assert!(row.contains("◆ A ✓"), "{row}");
         row_of(&lines, "◆ B");
     }
 
@@ -818,7 +788,7 @@ mod tests {
     }
 
     #[test]
-    fn effort_takes_the_colour_of_the_worst_notice() {
+    fn a_failed_task_colours_its_effort() {
         let mut snap = fixture();
         let wire = snap.tasks.iter_mut().find(|t| t.id == 8).expect("task 8");
         wire.status = TaskStatus::Failed;
@@ -833,11 +803,7 @@ mod tests {
         };
         let theme = &app.theme;
         assert_eq!(Some(effort("Define the schema").fg), theme.effort.fg);
-        assert_eq!(
-            Some(effort("Load the config").fg),
-            theme.effort_warning.fg,
-            "a deviation"
-        );
+        assert_eq!(Some(effort("Load the config").fg), theme.effort.fg);
         assert_eq!(
             Some(effort("Wire the entry point").fg),
             theme.effort_danger.fg
@@ -905,26 +871,6 @@ mod tests {
         app.selected = None;
         let lines = lines(&draw(&app, Orientation::Vertical, 100, 30));
         assert!(!row_of(&lines, "Load the config").1.contains('⚠'));
-    }
-
-    #[test]
-    fn a_deferral_draws_one_pause_glyph_whatever_the_status() {
-        let mut snap = fixture();
-        let (id, title) = (snap.tasks[6].id, snap.tasks[6].title.clone());
-        snap.record.push(RecordEntry {
-            entry_type: "deferral".to_string(),
-            task_id: Some(id),
-            ..RecordEntry::default()
-        });
-        let pauses = |snap: Snapshot| {
-            let mut app = App::new(snap, &Config::default());
-            app.selected = None;
-            let lines = lines(&draw(&app, Orientation::Vertical, 100, 30));
-            row_of(&lines, &title).1.matches('⏸').count()
-        };
-        assert_eq!(pauses(snap.clone()), 1, "a pending row carries the badge");
-        snap.tasks[6].status = TaskStatus::Deferred;
-        assert_eq!(pauses(snap), 1, "a deferred row drops it");
     }
 
     #[test]

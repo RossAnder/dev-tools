@@ -1,6 +1,6 @@
 //! The `snapshot` verb — one consistent read of everything a flow viewer
-//! renders: the task rows, the graph products, the execution record joined to
-//! the rows, and the hook-written agent records.
+//! renders: the task rows, the graph products, the hook-written agent records
+//! and the flow's plan store.
 //!
 //! Read-only: every file besides `tasks.toml` is optional, and an absent one
 //! reads as empty rather than being created. `revision` fingerprints the raw
@@ -16,7 +16,6 @@ use toml::Value as TomlValue;
 
 use super::graph::{Tense, build_or_refuse, nodes_of};
 use super::schema::{Change, MilestoneSpec, Status, Store, TaskRow, TaskSpec};
-use super::snapshot_record::{checkpoint_facts, record_view};
 use super::{edges, ready, schema, show, store};
 use crate::cli::{ReadIntegrityArgs, read_integrity_opts};
 use crate::convert::toml_to_json;
@@ -27,10 +26,8 @@ use crate::plan::probes;
 const SCHEMA: u32 = 1;
 // The store's siblings, named once in `SNAPSHOT_INPUTS` so a viewer's
 // fingerprint covers the same files this reads.
-const RECORD_FILE: &str = crate::SNAPSHOT_INPUTS[1];
-const AGENTS_FILE: &str = crate::SNAPSHOT_INPUTS[2];
-const CONTEXT_FILE: &str = crate::SNAPSHOT_INPUTS[3];
-const PLAN_FILE: &str = crate::SNAPSHOT_INPUTS[4];
+const AGENTS_FILE: &str = crate::SNAPSHOT_INPUTS[1];
+const PLAN_FILE: &str = crate::SNAPSHOT_INPUTS[2];
 const REVISION_HEX_LEN: usize = 16;
 
 /// The snapshot of the flow whose store is `store_path`; its siblings are
@@ -43,66 +40,40 @@ pub(crate) fn snapshot(
     read_opts: &ReadIntegrityArgs,
     known: Option<&str>,
 ) -> Result<Option<JsonValue>> {
-    let record_path = sibling(store_path, RECORD_FILE);
     let agents_path = sibling(store_path, AGENTS_FILE);
-    let context_path = sibling(store_path, CONTEXT_FILE);
     let plan_path = sibling(store_path, PLAN_FILE);
 
-    let paths = [
-        store_path,
-        &record_path,
-        &agents_path,
-        &context_path,
-        &plan_path,
-    ];
-    let [store_raw, record_raw, agents_raw, context_raw, plan_raw] = paths.map(read_raw);
-    let (store_raw, record_raw, agents_raw, context_raw, plan_raw) = (
-        store_raw?,
-        record_raw?,
-        agents_raw?,
-        context_raw?,
-        plan_raw?,
-    );
-    let revision = revision(&[
-        &store_raw,
-        &record_raw,
-        &agents_raw,
-        &context_raw,
-        &plan_raw,
-    ]);
+    let [store_raw, agents_raw, plan_raw] = [store_path, &agents_path, &plan_path].map(read_raw);
+    let (store_raw, agents_raw, plan_raw) = (store_raw?, agents_raw?, plan_raw?);
+    let revision = revision(&[&store_raw, &agents_raw, &plan_raw]);
     if known == Some(revision.as_str()) {
         return Ok(None);
     }
 
-    let (store, record, agents, context, plan) =
-        if read_opts.verify_integrity || read_opts.strict_read {
-            // The sidecar check and the strict-read gate need the file and its
-            // lock, so these re-read. Hashed first: a write landing in between
-            // leaves a stale revision over fresh content, which the next poll
-            // corrects, never a fresh revision over stale content, which it
-            // would skip.
-            (
-                store::load(store_path, read_opts)?,
-                read_optional(&record_path, read_opts)?,
-                read_optional(&agents_path, read_opts)?,
-                read_optional(&context_path, read_opts)?,
-                read_optional(&plan_path, read_opts)?,
-            )
-        } else {
-            // Parsed from the hashed bytes, so revision and content agree.
-            let store = match store_raw {
-                Some(bytes) => schema::from_toml(&parse_toml_bytes(store_path, bytes)?)?,
-                // Absent: `load` raises the missing-store error.
-                None => store::load(store_path, read_opts)?,
-            };
-            (
-                store,
-                parse_optional(&record_path, record_raw)?,
-                parse_optional(&agents_path, agents_raw)?,
-                parse_optional(&context_path, context_raw)?,
-                parse_optional(&plan_path, plan_raw)?,
-            )
+    let (store, agents, plan) = if read_opts.verify_integrity || read_opts.strict_read {
+        // The sidecar check and the strict-read gate need the file and its
+        // lock, so these re-read. Hashed first: a write landing in between
+        // leaves a stale revision over fresh content, which the next poll
+        // corrects, never a fresh revision over stale content, which it
+        // would skip.
+        (
+            store::load(store_path, read_opts)?,
+            read_optional(&agents_path, read_opts)?,
+            read_optional(&plan_path, read_opts)?,
+        )
+    } else {
+        // Parsed from the hashed bytes, so revision and content agree.
+        let store = match store_raw {
+            Some(bytes) => schema::from_toml(&parse_toml_bytes(store_path, bytes)?)?,
+            // Absent: `load` raises the missing-store error.
+            None => store::load(store_path, read_opts)?,
         };
+        (
+            store,
+            parse_optional(&agents_path, agents_raw)?,
+            parse_optional(&plan_path, plan_raw)?,
+        )
+    };
     let plan_store = match &plan {
         Some(doc) => Some(
             crate::plan::schema::from_toml(doc)
@@ -132,8 +103,6 @@ pub(crate) fn snapshot(
     let frontier = ready::ready_with(&graph, &in_progress)?;
     let edge_list = edges::edge_list_with(&store, &graph, None)?;
 
-    let record_json = record_view(record.as_ref(), &store);
-    let mut facts = checkpoint_facts(&record_json, &store);
     let checkpoints: Vec<JsonValue> = groups
         .into_iter()
         .map(|group| {
@@ -142,24 +111,16 @@ pub(crate) fn snapshot(
                 .iter()
                 .find(|c| c.id == group.id)
                 .map_or("", |c| c.rationale.as_str());
-            let (commits, verification) = facts.remove(&group.id).unwrap_or_default();
             json!({
                 "id": group.id,
                 "rationale": rationale,
                 "members": group.members,
                 "maximal": group.maximal,
                 "valid_cut": group.valid_cut,
-                "commits": commits,
-                "verification": verification,
             })
         })
         .collect();
 
-    let flow_status = context
-        .as_ref()
-        .and_then(|doc| doc.get("status"))
-        .and_then(TomlValue::as_str)
-        .unwrap_or("");
     let agents_json: Vec<JsonValue> = agents
         .as_ref()
         .map(|doc| {
@@ -174,16 +135,6 @@ pub(crate) fn snapshot(
     out.insert("schema".into(), json!(SCHEMA));
     out.insert("revision".into(), json!(revision));
     out.insert("slug".into(), json!(slug));
-    out.insert("plan_path".into(), json!(store.plan_path));
-    out.insert("flow_status".into(), json!(flow_status));
-    out.insert(
-        "policy".into(),
-        json!({
-            "checkpoints": store.policy.checkpoints,
-            "max_parallel": store.policy.max_parallel,
-            "commit_granularity": store.policy.commit_granularity,
-        }),
-    );
     out.insert("running_milestone".into(), json!(running_milestone));
     out.insert(
         "tasks".into(),
@@ -199,7 +150,6 @@ pub(crate) fn snapshot(
     out.insert("frontier".into(), frontier);
     out.insert("edges".into(), edge_list);
     out.insert("checkpoints".into(), JsonValue::Array(checkpoints));
-    out.insert("record".into(), record_json);
     out.insert("agents".into(), JsonValue::Array(agents_json));
     // The repository root sits four levels above `.claude/flows/<slug>/tasks.toml`.
     let root = store_path.ancestors().nth(4);
@@ -516,16 +466,12 @@ needs = [1]
                 "schema",
                 "revision",
                 "slug",
-                "plan_path",
-                "flow_status",
-                "policy",
                 "running_milestone",
                 "tasks",
                 "layers",
                 "frontier",
                 "edges",
                 "checkpoints",
-                "record",
                 "agents",
                 "milestones",
                 "changes",
@@ -533,7 +479,6 @@ needs = [1]
             ]
         );
         assert_eq!(snap["slug"], json!("demo"));
-        assert_eq!(snap["plan_path"], json!("docs/plans/demo.md"));
         assert_eq!(snap["layers"], json!([[1], [2]]));
         assert_eq!(
             keys(&snap["tasks"][0]),
@@ -570,8 +515,6 @@ needs = [1]
                 "members": [1, 2],
                 "maximal": [2],
                 "valid_cut": true,
-                "commits": [],
-                "verification": null,
             })
         );
     }
@@ -584,10 +527,25 @@ needs = [1]
         assert_eq!(first, again);
         assert_eq!(first.as_str().unwrap().len(), REVISION_HEX_LEN);
 
-        fs::write(tmp.path().join(CONTEXT_FILE), "status = \"in-progress\"\n").unwrap();
+        fs::write(
+            tmp.path().join(AGENTS_FILE),
+            "schema_version = 1\n[[agents]]\nid = \"A1\"\n",
+        )
+        .unwrap();
         let changed = build(&store);
         assert_ne!(changed["revision"], first);
-        assert_eq!(changed["flow_status"], json!("in-progress"));
+    }
+
+    #[test]
+    fn a_file_outside_the_inputs_leaves_the_revision_alone() {
+        let (tmp, store) = flow_dir();
+        let first = build(&store)["revision"].clone();
+        fs::write(
+            tmp.path().join("context.toml"),
+            "status = \"in-progress\"\n",
+        )
+        .unwrap();
+        assert_eq!(build(&store)["revision"], first);
     }
 
     #[test]
@@ -604,9 +562,8 @@ needs = [1]
     fn absent_optional_files_read_as_empty_and_are_not_created() {
         let (tmp, store) = flow_dir();
         let snap = build(&store);
-        assert_eq!(snap["flow_status"], json!(""));
-        assert_eq!(snap["record"], json!([]));
         assert_eq!(snap["agents"], json!([]));
+        assert_eq!(snap["plan"], JsonValue::Null);
         let mut names: Vec<String> = fs::read_dir(tmp.path())
             .unwrap()
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())

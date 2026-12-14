@@ -35,7 +35,7 @@ for a row per id.
 
 ```bash
 tomlctl backlog edit B-a1b2c3d4 --context-file <staged-file> --add-tag pty --remove-tag wip
-tomlctl backlog edit B-a1b2c3d4 --add-evidence "lumina/server/src/pty/spawn.rs:214" --dry-run
+tomlctl backlog edit B-a1b2c3d4 --add-evidence "server/src/pty/spawn.rs:214" --dry-run
 printf '%s\n' '{"id":"B-a1b2c3d4","origin":"implement"}' '{"id":"B-1a2b3c4d","tags":["ci","windows"]}' | tomlctl backlog edit --ndjson -
 ```
 

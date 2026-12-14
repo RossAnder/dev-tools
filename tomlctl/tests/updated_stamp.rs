@@ -1,4 +1,4 @@
-//! The document writers (`set`, `set-json`, `array-append`) refresh an existing
+//! The document writers (`set`, `set-json`) refresh an existing
 //! root `updated` to today (UTC) when the target is named `context.toml` and the
 //! write changed something else; `--no-stamp` opts out, a write that sets
 //! `updated` itself keeps the caller's value, and other files are untouched.
@@ -93,23 +93,6 @@ fn set_json_on_a_context_refreshes_updated() {
             "scope",
             "--json",
             r#"["a/**"]"#,
-        ],
-    );
-    assert_stamped_today(&ctx, &before);
-}
-
-#[test]
-fn array_append_on_a_context_refreshes_updated() {
-    let (dir, ctx) = seed_context();
-    let before = today_iso();
-    run(
-        dir.path(),
-        &[
-            "array-append",
-            ctx.to_str().unwrap(),
-            "notes",
-            "--set",
-            "k=v",
         ],
     );
     assert_stamped_today(&ctx, &before);

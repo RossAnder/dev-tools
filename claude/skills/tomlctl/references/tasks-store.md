@@ -1,8 +1,9 @@
 # tomlctl — tasks store reference
 
 The on-disk shape of `.claude/flows/<slug>/tasks.toml`, the `ref` rule that keys it, what the
-graph engine recomputes on every read, the node cap that bounds it, and the behaviours the four
-adopting carriers are entitled to rely on. The flag surface of the verbs that read it is
+graph engine recomputes on every read, the node cap that bounds it, and the behaviours the
+engines are entitled to rely on. The store is canonical: it is the plan's only copy, and every
+byte of it is written by a `tasks` or `plan` verb. The flag surface of the verbs that read it is
 [tasks.md](tasks.md), and of those that write it [tasks-write.md](tasks-write.md); what the fields *mean* and which verb a carrier reaches for is the
 `flow-contract-task-store` skill's job (`claude/skills/flow-contract-task-store/SKILL.md`).
 
@@ -17,70 +18,41 @@ adopting carriers are entitled to rely on. The flag surface of the verbs that re
 
 ## Store shape
 
-`.claude/flows/<slug>/tasks.toml` carries four top-level keys, an optional `minted_refs`, a
-`[policy]` table, a `[[checkpoints]]` array, optional `[[import_overrides]]`, `[[file_notes]]` and `[[backlog_links]]`
-arrays and an `[[items]]` array. A v2 store adds `audit`, `id_high_water`, `[[finding_links]]`,
-`[[specs]]`, `[[milestones]]` and `[[changes]]`, below. Keys are written in that order and the order is stable across writes, so a
-re-render is a clean diff.
+`.claude/flows/<slug>/tasks.toml` carries the top-level keys below, a `[policy]` table, a
+`[[checkpoints]]` array, optional `[[file_notes]]`, `[[backlog_links]]`, `[[finding_links]]`,
+`[[specs]]`, `[[milestones]]` and `[[changes]]` arrays, and an `[[items]]` array. Keys are written
+in that order and the order is stable across writes, so a write moves only the bytes it changes.
 
 | Key | Set by |
 |---|---|
-| `schema_version` | seeded to `1` by `flow init` and by the auto-create write path; every write re-stamps it `7` while a milestone holds a non-empty `base_overlays` or `base_cleanup`, else `6` while a milestone holds a non-empty `gate_reruns`, `gate_locks`, `base_links` or `base_copies`, else `5` while a milestone holds `baseline_gates`, `baseline_proofs` or `ui`, else `4` while a milestone holds a non-empty `external_gates` or an accept entry holds `effect`, else `3` while a milestone holds `ui_states` or `ui_controls` or an accept entry holds `run_by = "look"` or `states`, else `2` while the store holds `audit`, `id_high_water`, `finding_links`, `specs`, `milestones` or `changes`, else `1`. A binary that knows only `1` refuses a `2` store, one that knows only `2` refuses a `3` store, and one that knows only `3` refuses a `4` store; each binary refuses a stamp above the newest it knows. |
-| `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. Written between `last_import_refs` and `[policy]`. |
-| `id_high_water` | `tasks remove`, on a store in a flow with a `plan.toml` or already holding a v2 key: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
+| `schema_version` | seeded to `1` by the auto-create write path; every write re-stamps it `7` while a milestone holds a non-empty `base_overlays` or `base_cleanup`, else `6` while a milestone holds a non-empty `gate_reruns`, `gate_locks`, `base_links` or `base_copies`, else `5` while a milestone holds `baseline_gates`, `baseline_proofs` or `ui`, else `4` while a milestone holds a non-empty `external_gates` or an accept entry holds `effect`, else `3` while a milestone holds `ui_states` or `ui_controls` or an accept entry holds `run_by = "look"` or `states`, else `2` while the store holds `audit`, `id_high_water`, `finding_links`, `specs`, `milestones` or `changes`, else `1`. A binary that knows only `1` refuses a `2` store, one that knows only `2` refuses a `3` store, and one that knows only `3` refuses a `4` store; each binary refuses a stamp above the newest it knows. |
+| `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. Written before `[policy]`. |
+| `id_high_water` | `tasks remove`: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
 | `last_updated` | a bare TOML date, restamped on every mutation |
-| `plan_path` | `import-plan`, from the flow context under `--slug` or `--plan` under `--file` |
-| `last_import_refs` | `import-plan` — the ref set the last import produced |
-| `minted_refs` | `tasks add` and `add-many`, on a store with a non-empty `last_import_refs`: refs minted that no import has produced yet. Such a row is exempt from `plan/orphan-row` and absent from `removed_refs`. Every write prunes an entry the last import produced or no row holds, `tasks update --ref` re-keys one, and the key is omitted while empty, with no `schema_version` bump. Written after `last_import_refs`. |
 
-`[policy]`: `checkpoints` (`single` \| `milestones` \| `per-batch`), `max_parallel` (1–8),
-`commit_granularity` (`per-task` \| `per-checkpoint` \| `single-commit`), `origin`
-(`plan` \| `default`), `note`, and one `*_note` per vocabulary bullet — `checkpoints_note`,
-`max_parallel_note`, `commit_granularity_note`, each holding the clause that trailed that
-bullet's value and omitted from the file while empty. The three vocabulary fields are stored as
-strings so `tasks check`, not the reader, decides what is out of vocabulary. An absent or partial
-table falls back to `milestones` / `6` / `per-task`.
+`[policy]`: `checkpoints` (`single` \| `milestones` \| `per-batch`), `max_parallel` (1–8) and
+`commit_granularity` (`per-task` \| `per-checkpoint` \| `single-commit`). The three fields are
+stored as strings so `tasks check`, not the reader, decides what is out of vocabulary. An absent
+or partial table falls back to `milestones` / `6` / `per-task`.
 
-`origin` records whether the first three came from the plan's `## Execution Policy` section or
-from those fallbacks, which is the only thing distinguishing a pre-policy plan once the import
-has materialised the table. It was added without a `schema_version` bump: an absent `origin`
-reads as `plan`, except that a `note` of exactly `policy absent in source plan` — what
-pre-`origin` imports stamped there for the same condition — reads as `default` with the note
-cleared. `note` is otherwise authored prose the renderer writes back verbatim. `[[file_notes]]`,
-`[[backlog_links]]` and the three `*_note` keys were added the same way, without a bump: absent
-from every store written before them, read as empty, and omitted on write while empty.
+`[[checkpoints]]`: `id` and `rationale`, one per milestone, in milestone order. Group
+*membership* is not here — it is the `checkpoint` field on each row.
 
-`[[checkpoints]]`: `id` and `rationale`, in marker order. Group *membership* is not here — it
-is the `checkpoint` field on each row.
+`[[file_notes]]`: `ref`, `file` and `note` — the annotation a row carries against one of its
+`files` (`(new)` and the like), so `files` itself stays a list of bare paths for the file-claim
+comparisons to read. A note may hold several `\n`-separated lines. Written from a row's
+`file_notes` key by `tasks add-many` and `tasks update --ndjson`. `tasks remove` drops the row's
+notes, `tasks add` and `tasks update --ref` drop any already keyed on the `ref` they claim (a
+`ref` with no `[[changes]]` row; one with a trail cannot be claimed), and a `tasks update` taking
+a path off `files` drops that path's note in the same write. Omitted while empty.
 
-`[[import_overrides]]`: `ref`, plus `files` and/or `needs` holding the plan value a
-`tasks update --unlock-import-fields` patch replaced. Written by that flag, pruned by the import
-that releases it and by `tasks remove` on the row it keys on; absent entirely from a store
-nothing has hand-patched, so it costs an untouched store no bytes. An entry naming no field, or
-keying on a `ref` no row holds, is dropped on read and on write.
-
-`[[file_notes]]`: `ref`, `file` and `note` — the annotation a plan's `Files` entry carried
-(`(new)` and the like) against the row claiming that path, so `files` itself stays a list of bare
-paths for the file-claim comparisons to read. Lines nested under a bulleted path follow the first
-as further `\n`-separated lines of the same `note`. Rebuilt from the plan at each import for the rows
-the plan names, kept only for paths the merged row still claims, and kept whole for a row the
-plan no longer names. `tasks remove` leaves a row's notes in place on a v1 flow and drops them on
-a v2 store, `tasks add` and
-`tasks update --ref` drop any already keyed on the `ref` they claim (a `ref` with no `[[changes]]`
-row; one with a trail cannot be claimed), and a `tasks update` taking a
-path off `files` drops that path's note in the same write. Omitted while empty on the
-same terms as `[[import_overrides]]`.
-
-`[[backlog_links]]`: `ref`, `closes` and `refs` — the `.claude/backlog.toml` ids a task's
-`- **Backlog**:` bullet names, `refs` holding the entries the `refs` qualifier opened and `closes`
-the rest. Plan-owned whole: every import rebuilds the table from the bullets, keyed by each row's
-final `ref`, and a row the plan no longer names keeps no link. `tasks update --ref` re-keys the
-row's entry, as it does its `[[file_notes]]` and `[[import_overrides]]` entries; on a v1 flow
-`tasks remove` leaves the table alone, so until the next import an entry can key on a `ref` no row
-carries, while on a v2 store it drops the row's entry, and
-`tasks add` and `tasks update --ref` drop any entry already keyed on the `ref` they claim, which
-is never a `ref` holding a `[[changes]]` trail. An entry with no `ref` or no id is dropped on read and on write, and the table is omitted while
-empty on the same terms as `[[import_overrides]]`.
+`[[backlog_links]]`: `ref`, `closes` and `refs` — the `.claude/backlog.toml` ids a row links,
+written from its `closes` and `refs` keys by `tasks add-many` and `tasks update --ndjson`. A
+`closes` link says the task delivers the item; a `refs` link records the relation and gates
+nothing. `tasks update --ref` re-keys the row's entry, as it does its `[[file_notes]]`;
+`tasks remove` drops it; and `tasks add` and `tasks update --ref` drop any entry already keyed on
+the `ref` they claim, which is never a `ref` holding a `[[changes]]` trail. An entry with no `ref`
+or no id is dropped on read and on write, and the table is omitted while empty.
 
 `[[finding_links]]`: `ref`, `store`, `fixes` and `settles` — the review findings a task answers,
 shaped like `[[backlog_links]]` and keyed the same way. `store` is the review store's repo-relative
@@ -96,13 +68,12 @@ settles = []
 ```
 
 It is the one link from a task to its findings. `tasks add-many` writes it from a row's
-`review_store`, `fixes` and `settles` keys; no import rebuilds it, so the table is a v2 key and
-raises `schema_version` to `2`. `tasks remove` drops the row's entry, `tasks update --ref` re-keys
+`review_store`, `fixes` and `settles` keys, and it raises `schema_version` to `2`. `tasks remove` drops the row's entry, `tasks update --ref` re-keys
 it, and `tasks add` and `tasks update --ref` drop any entry already keyed on the `ref` they claim.
 An entry with no `ref`, or with neither `fixes` nor `settles`, is not stored: it is dropped on read
 and on write, and the table is omitted while empty.
 
-`[[specs]]`: one entry per v2 row, keyed on `ref` — `outcome`, `constraints`, `accept`, `premises`,
+`[[specs]]`: one entry per row, keyed on `ref` — `outcome`, `constraints`, `accept`, `premises`,
 `means`, `design`, `precedent` and `executor`. `accept` entries carry `behaviour`, `check`, `kind`,
 `positive`, `writes_build` (absent reads `true`), the optional `run_by` and `covered_by` below, the
 optional `expected_s` below, and a `probe` only `plan probes --record` writes; `kind` is absent while `check` is empty. A `premises` entry carries `claim`, `check`, `at` and the same
@@ -183,60 +154,40 @@ excepted) stays retired: `tasks add` suffixes past it and `tasks update --ref` r
 moves the row's trail to the new `ref`, freeing the old key.
 
 `[[finding_links]]`, `[[specs]]`, `[[milestones]]` and `[[changes]]` follow `[[backlog_links]]`, in
-that order, and are omitted while empty, so a v1 store round-trips byte-identical. A flow directory holding a `plan.toml` is a v2
-flow: `import-plan` and `render` refuse it.
+that order, and are omitted while empty.
 
-`[[items]]`: `id`, `ref`, `title`, `effort`, `status`, `checkpoint`, `phase`, `phase_depth`,
-`heading_depth`, `files`, `needs`, `coupling`, `deps_note`, `action`, `detail`, `acceptance`,
-`agent`, `commit`. The plan owns every field but four: `status`, `agent`, `commit` and
-`coupling` survive every re-import. `files` and `needs` survive one too while an
-`[[import_overrides]]` entry holds the plan value they were patched against. Per-path
+`[[items]]`: `id`, `ref`, `title`, `effort`, `status`, `checkpoint`, `files`, `needs`,
+`coupling`, `deps_note`, `action`, `detail`, `acceptance`, `agent`, `commit`. Per-path
 annotations are not on the row — they are `[[file_notes]]` entries keyed by `ref`, as backlog
 links are `[[backlog_links]]` entries.
-
-`phase` and `phase_depth` hold the heading standing over the row in `## Tasks` and its `#` run,
-`heading_depth` the row's own; absent, they read `""`, `0` and `3`. Neither `add-many` nor
-`--set` reaches them — they are the plan's shape, re-read at every import.
 
 Unknown keys are dropped — the store is tool-owned and every write re-emits it from this shape.
 Bodies are LF-normalised on both read and write, and a body containing a backslash serialises as
 a `'''` literal string, which golden fixtures must expect.
 
-The array is named `items` so the generic `tomlctl items` machinery (`list`, `get`, `add`,
-`add-many`, `update`, `remove`, `apply`, `next-id`, `backfill-dedup-id`) applies. Four
-subcommands hardcode the review/optimise ledger schema and emit garbage against this one:
-`items orphans` and `items find-duplicates`, `items sweep` (reads `sweep`, `instances`, `file`,
-`symbol`) and `items clusters` (reads `file`, `instances`, `depends_on`, `enumeration`, `status`).
+The array is named `items` so the generic `tomlctl items` read machinery (`list`, `get`)
+applies to task rows unchanged.
 
 ## Ref derivation
 
-A row's `ref` is its plan heading's title — the text after the `N. ` number, before any
-trailing ` [S|M|L]` tag — lowercased, with runs of whitespace and hyphens collapsed to a single
-hyphen, underscores kept, and every other character dropped. The precedent is the GitHub
-heading-anchor rule; the two divergences (collapsing runs, keeping underscores) exist because
-`Setup & Config` must not slug to `setup--config` and because execution records already on disk
-carry `task_ref`s containing underscores.
+A row's `ref` is the title `tasks add` or `add-many` is given, lowercased, with runs of
+whitespace and hyphens collapsed to a single hyphen, underscores kept, and every other character
+dropped. The precedent is the GitHub heading-anchor rule; collapsing runs is the divergence that
+keeps `Setup & Config` from slugging to `setup--config`, and keeping underscores the one that
+keeps a `ref` stable for a title that holds them.
 
-Repeats are suffixed in document order — first heading keeps the bare ref, later ones take
-`-2`, `-3`. `tasks add` instead scans for the first *free* suffix, because replaying the
-document-order numbering over `existing ++ new` would re-derive a suffix another row holds.
-
-A title carrying no slug characters is refused rather than keyed to an empty string.
-
-The matcher `--reconcile-record` compares on collapses a ref to `[a-z0-9]`, so `count_distinct`
-and `count-distinct` match. Adoption of a record's spelling demands a normalised form unique on
-both sides and free on the plan side — a rename onto a sibling's key would silently merge two
-tasks.
+A title whose ref is already taken, by a live row or by a removed row's `[[changes]]` trail,
+takes the first *free* `-2` / `-3` suffix. A title carrying no slug characters is refused rather
+than keyed to an empty string.
 
 ## Derived graph products
 
 Only `needs`, `coupling` and each row's `checkpoint` are stored. Everything else is recomputed
 on every read: the ready frontier and its file-claim holds, Kahn layers, `closure_up` /
-`closure_down`, `overlap` pairs, each group's maximal elements and `valid_cut`, and the
-`Checkpoint after` bullet the renderer writes. A checkpoint group is committable exactly when
-the union of it with every earlier group is a **lower set** under the dependency order; the
-`Checkpoint after` list is that set's **antichain of maximal elements**, which is why naming
-the antichain is enough to reconstruct the group.
+`closure_down`, `overlap` pairs, and each group's maximal elements and `valid_cut`. A
+checkpoint group is committable exactly when the union of it with every earlier group is a
+**lower set** under the dependency order; its **antichain of maximal elements** is enough to
+name it, because the closure of those elements is the group.
 
 Determinism is total: ascending id tie-breaks everywhere, layers sorted ascending, groups in
 `[[checkpoints]]` order, edges grouped by kind in declaration order.
@@ -244,7 +195,7 @@ Determinism is total: ascending id tie-breaks everywhere, layers sorted ascendin
 ## The 512-node cap
 
 The engine's reachability bitsets are fixed-width, so a store past **512 rows** fails graph
-construction with `graph exceeds 512 tasks`. `ready`, `batches`, `closure`, `render`,
+construction with `graph exceeds 512 tasks`. `ready`, `closure`, `snapshot`,
 `edges --kind overlap` and `add`'s cycle check all surface that as a refusal.
 
 `tasks check` answers differently: it reports its non-graph classes (`policy/*`,
@@ -256,17 +207,17 @@ refusal, and those findings then stand on their own.
 ## The snapshot read
 
 `tasks snapshot` is one consistent read of everything a flow viewer renders: the store, its
-graph products, the execution record joined to the rows, and the hook-written agent records.
+graph products, the flow's `plan.toml`, and the hook-written agent records.
 
 ```bash
 tomlctl tasks snapshot --slug <slug>
 ```
 
-It reads five files from one directory. `tasks.toml` is the target and must exist; its four
-companions — `execution-record.toml`, `agents.toml`, `context.toml` and `plan.toml` — are resolved as
-siblings of the store path, under `--file` as under `--slug`, and each reads as empty when
-absent. Under `--file` the envelope's `slug` is the store's parent directory name, the value a
-`--slug` read of the same store would carry.
+It reads three files from one directory. `tasks.toml` is the target and must exist; its two
+companions — `agents.toml` and `plan.toml` — are resolved as siblings of the store path, under
+`--file` as under `--slug`, and each reads as empty when absent. Under `--file` the envelope's
+`slug` is the store's parent directory name, the value a `--slug` read of the same store would
+carry.
 
 The envelope's keys, in emission order:
 
@@ -275,34 +226,23 @@ The envelope's keys, in emission order:
 | `schema` | the envelope's own version, `1` |
 | `revision` | the input fingerprint, below |
 | `slug` | the flow slug |
-| `plan_path` | the store's recorded `plan_path` |
-| `flow_status` | `context.toml`'s `status`, `""` when the context is absent |
-| `policy` | `checkpoints`, `max_parallel`, `commit_granularity` — the notes and `origin` are not carried |
 | `running_milestone` | the `<id>` of the oldest open run in `plan.toml` whose `step` is `implement:<id>`, `""` with no such run or no `plan.toml` |
-| `tasks` | one object per row in store order: `id`, `ref`, `title`, `effort`, `status`, `checkpoint`, `phase`, `files`, `needs`, `coupling`, `deps_note`, `action`, `detail`, `acceptance`, `agent`, `commit`, then the v2 keys below |
+| `tasks` | one object per row in store order: `id`, `ref`, `title`, `effort`, `status`, `checkpoint`, `files`, `needs`, `coupling`, `deps_note`, `action`, `detail`, `acceptance`, `agent`, `commit`, then the keys below |
 | task `spec` | the row's spec, absent when the store holds none for its `ref`: `outcome`, `constraints`, `means`, `executor`, `design`, `precedent`, `accept`, `premises`; each accept and premise entry carries `probeable`, `false` when the probe emitter would skip it, and `probe` once recorded, and an accept entry `expected_s` when it declares one |
 | task `file_notes` | object of path to note for the row's `ref`, `{}` when none |
 | task `closes`, `refs` | the backlog ids of the row's backlog link, `[]` when none |
 | task `finding` | `{store, fixes, settles}` from the row's finding link, absent when none |
-| `layers` | the Kahn layers `tasks batches` reports |
+| `layers` | the Kahn layers of the graph in dependency order, each ascending; every row lands in exactly one |
 | `frontier` | the `tasks ready` shape, with every `in-progress` row passed as in flight |
 | `edges` | the `tasks edges` list, every kind |
-| `checkpoints` | per group: `id`, `rationale`, `members`, `maximal`, `valid_cut`, `commits`, `verification` |
-| `record` | every execution-record entry verbatim plus `task_id`; `checkpoint` entries also carry `checkpoint_ids` |
+| `checkpoints` | per group: `id`, `rationale`, `members`, `maximal`, `valid_cut` |
 | `agents` | every `[[agents]]` row of `agents.toml` verbatim, unknown keys included |
 | `milestones` | one object per `[[milestones]]` row, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
 | `changes` | the `[[changes]]` trail in stored order: `at`, `ref`, `field`, `old`, `new`, `actor`, `reason` |
 | `plan` | the `plan.toml` store as JSON in its own shape, `null` when the flow has no `plan.toml` |
 
-A record entry's `task_id` resolves its `task_ref` exactly, then through the separator-blind
-matcher `--reconcile-record` uses, and is `null` when neither places it. `checkpoint` entries
-carry no ref, so their `commits` are mapped to groups by commit prefix against each row's
-`commit`, either side abbreviated. A group's `commits` are those, in record order; its
-`verification` is the last `verification` entry whose `task_id` is a member, as
-`{outcome, summary}`, or `null`.
-
-**`revision`** is the first 16 hex characters of a SHA-256 over the five files in the order
-`tasks.toml`, `execution-record.toml`, `agents.toml`, `context.toml`, `plan.toml`, each contributing its byte
+**`revision`** is the first 16 hex characters of a SHA-256 over the three files in the order
+`tasks.toml`, `agents.toml`, `plan.toml`, each contributing its byte
 length as a little-endian `u64` and then its bytes; an absent file contributes a zero length. It
 is computed from the raw bytes **before** any file is parsed, so a write landing mid-read leaves
 a stale revision over fresh content — which the next poll corrects — and never a fresh revision
@@ -312,29 +252,19 @@ revisions read identical inputs.
 **It is read-only.** A plain read creates nothing: no absent companion is seeded, no sidecar is
 written. `--verify-integrity` checks each file that exists against its own sidecar and may leave
 a lock file under `.claude/.locks/`; nothing else is written. A cycle, a dangling edge or a
-store past the 512-node cap refuses the whole snapshot, as it does `ready` and `batches`.
+store past the 512-node cap refuses the whole snapshot, as it does `ready`.
 
 ## Frozen contracts
 
-Behaviours downstream carriers depend on. Changing any of these is a breaking change to the
-four adopting commands, not a refactor.
+Behaviours the engines and glimpse depend on. Changing any of these is a breaking change, not a
+refactor.
 
-- **`ref` is the primary key and the upsert key.** Import matches on it, the execution record's
-  `task_ref` joins on it, `last_import_refs` is a set of them.
-- **Import never deletes.** A row the plan stopped naming is kept and reported in
-  `removed_refs`, and `plan/orphan-row` keeps naming it until `tasks remove` retires it —
-  the one verb that deletes, and never implicitly. A row `minted_refs` holds has yet to reach
-  the plan, so neither names it.
-- **A renamed heading is a refusal, not a swap.** The old row keeps the task number, the
-  renamed heading arrives with the same number and a new ref, and the import raises
-  `dag/duplicate-number` at error severity and writes nothing. Recovery is
-  `tasks update <id> --ref <new-ref>`, then re-import — which is why the ref-set diff gate is
-  specified as a `--dry-run` step.
-- **`status`, `agent`, `commit` and `coupling` survive every import.** Everything else on a row
-  is plan-owned and overwritten.
-- **A cyclic store is refused, never partially answered**, by `ready`, `batches`, `closure` and
-  `render`.
-- **`render` owns three sections and preserves every other byte** of the plan document, and
-  writes no `.sha256` sidecar.
-- **`flow ensure-artifact --kind tasks` reports; it never seeds.** `--bootstrap --kind tasks` is
-  a no-op that writes nothing — seeding is `flow init`'s job.
+- **`ref` is the primary key.** Every side table joins on it, and it moves only through
+  `tasks update <id> --ref <new-ref>`, which re-keys the row's side-table entries with it.
+- **Only `tasks remove` deletes a row**, and never implicitly; it drops the row's side-table
+  entries with it and raises `id_high_water`, so the id is never minted again.
+- **The store is the only copy of the plan.** No verb rebuilds it from another document, so a
+  damaged store is restored from git, as the `flow-contract-task-store` skill's recovery section
+  says.
+- **A cyclic store is refused, never partially answered**, by `ready`, `closure` and
+  `snapshot`.

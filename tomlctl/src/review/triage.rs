@@ -874,11 +874,6 @@ fn dispose_all(
                 let resolved =
                     matches!(mode, Mode::Resolve(_) | Mode::Addressed { .. }).then_some(today);
                 let addressed = mode.addressed(finding);
-                // A reopened finding no longer follows its v1 row: sync would
-                // undo the reopen, and a re-export mints a regression instead.
-                if matches!(mode, Mode::Reopen(_)) {
-                    finding.retire_link();
-                }
                 dispose(finding, mode.status(), &mode.companions(), resolved);
                 if let Some(addressed) = addressed {
                     let list = addressed.into_iter().map(TomlValue::String).collect();
@@ -1243,7 +1238,7 @@ pub(super) fn replacement_row(
         reasons.extend(add::record_refusals(slug, &row, kind, family));
     }
     if reasons.is_empty() {
-        reasons.extend(add::text_refusals(root, &row, kind, family));
+        reasons.extend(add::text_refusals(root, &row, kind));
     }
     if !reasons.is_empty() {
         return Err(match source {

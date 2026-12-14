@@ -30,8 +30,6 @@
 //!   `String::new()` / `None` / `Vec::new()`, which is the shape all three
 //!   downstream consumers expect.
 
-use std::path::Path;
-
 use anyhow::{Context, Result};
 use toml::Value as TomlValue;
 
@@ -206,12 +204,6 @@ impl Binding {
     /// active-flow writers to decide whether to emit `[active.binding]`.
     pub(crate) fn is_empty(&self) -> bool {
         self.branch.is_none() && self.worktree.is_none() && self.scope.is_empty()
-    }
-
-    /// Convenience: the worktree as a `Path`-comparable view, for
-    /// resolve.rs's binding-match scoring.
-    pub(crate) fn worktree_path(&self) -> Option<&Path> {
-        self.worktree.as_deref().map(Path::new)
     }
 }
 

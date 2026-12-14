@@ -41,7 +41,7 @@ What the classes mean, for the cell agents that read the fence; you copy the lin
 - `dag/cycle`, `dag/dangling-ref`, `dag/duplicate-number` and `dag/unbuildable` — the dependency edges as written cannot form a graph.
 - `dag/unreachable-claim` — two tasks claim the same file with no dependency path between them.
 - `dag/symbol-without-edge` — a task names a symbol another task introduces, with no edge between them.
-- `checkpoint/invalid-cut`, `checkpoint/orphan-task` and `checkpoint/marker-mismatch` — the checkpoint markers are not a valid cut, leave a task outside every group, or disagree with each other.
+- `checkpoint/invalid-cut` and `checkpoint/orphan-task` — the checkpoint groups are not a valid cut, or leave a task outside every group.
 - `plan/…` classes — a fact about the flow's records: a missing or empty brief section, a changed brief, a contract or premise or handover or decision binding that names no row, a task with no spec or a spec with no outcome or accept entry, an accept entry with no check, a dead design anchor, a deferred milestone with no reason, an unhealthy or absent probe, and a milestone with no gate.
 - `policy/…` classes — a policy value outside its allowed set or range.
 - `files/closure` — a task's prose names a path its files do not claim. It is `info`: a read-only reference rightly stays off the files list, so each one needs judging.

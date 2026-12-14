@@ -33,7 +33,7 @@ fn lens(id: &str, activation: &str, tag: &str, extra: &str) -> String {
     format!(
         "+++\nid = \"{id}\"\nstatus = \"stable\"\nfamilies = [\"code\"]\nmode = \"judgement\"\n\
          produces = [\"defect\", \"cleanup\", \"advisory\"]\nowns = [\"{tag}\"]\n\
-         activation = \"{activation}\"\nslice = \"per-subsystem\"\nv1_category = \"quality\"\n\
+         activation = \"{activation}\"\nslice = \"per-subsystem\"\n\
          {extra}+++\n## Question\nWhat does {id} ask?\n\n## Owns\n`{tag}` — owned here.\n\n\
          ## Probes — code\n- one probe\n\n## Does not flag\n- confirmations\n"
     )

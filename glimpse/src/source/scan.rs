@@ -1,11 +1,11 @@
 //! Stats a repo's flow files and ledgers, and fetches snapshots, ledgers and flow lists through
 //! the tomlctl library.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use tomlctl::{LedgerKind, LedgerRef};
+use tomlctl::LedgerRef;
 
 use super::Feed;
 use crate::flows::{self, FlowEntry};
@@ -101,26 +101,18 @@ fn markdown_stats(dir: &Path) -> BTreeMap<PathBuf, FileStat> {
     stats
 }
 
-/// What a flow listing shows of one flow: its `tasks.toml` and `context.toml` mtimes, and
-/// which ledgers it holds, in [`LedgerKind::ALL`] order.
+/// What a flow listing shows of one flow: its `tasks.toml` and `context.toml` mtimes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct FlowTimes {
     pub(super) tasks: Option<SystemTime>,
     pub(super) context: Option<SystemTime>,
-    pub(super) ledgers: [bool; 3],
 }
 
 impl FlowTimes {
-    fn has_artifact(&self) -> bool {
-        self.tasks.is_some() || self.ledgers.contains(&true)
-    }
-
-    /// Whether going from `self` to `next` changes the flow list or the ledger scopes, rather
-    /// than only a task store's mtime.
+    /// Whether going from `self` to `next` changes the flow list, rather than only a task
+    /// store's mtime.
     pub(super) fn relists(&self, next: &FlowTimes) -> bool {
-        self.tasks.is_some() != next.tasks.is_some()
-            || self.context != next.context
-            || self.ledgers != next.ledgers
+        self.tasks.is_some() != next.tasks.is_some() || self.context != next.context
     }
 }
 
@@ -141,12 +133,12 @@ fn file_modified(path: &Path) -> Option<SystemTime> {
     meta.is_file().then(|| meta.modified().ok()).flatten()
 }
 
-/// The [`FlowTimes`] of every `<root>/.claude/flows/*` that has a `tasks.toml` or a ledger,
-/// keyed by directory name. A flow cached with a task store has its `tasks.toml` and
-/// `context.toml` re-statted on every scan: an in-place write never moves the directory's
-/// mtime, and on Windows the mtime the enumeration reports can lag even a file created in the
-/// directory. Ledger presence, and every flow without a task store, is re-statted only when
-/// that mtime moved, which a file arriving by rename does at once, or when a wake evicted it.
+/// The [`FlowTimes`] of every `<root>/.claude/flows/*` that has a `tasks.toml`, keyed by
+/// directory name. A flow cached with a task store has its `tasks.toml` and `context.toml`
+/// re-statted on every scan: an in-place write never moves the directory's mtime, and on
+/// Windows the mtime the enumeration reports can lag even a file created in the directory.
+/// A flow without a task store is re-statted only when that mtime moved, which a file
+/// arriving by rename does at once, or when a wake evicted it.
 pub(super) fn flows_fingerprint(
     root: &Path,
     cache: &mut BTreeMap<String, FlowStat>,
@@ -161,19 +153,14 @@ pub(super) fn flows_fingerprint(
         let dir = entry.metadata().and_then(|m| m.modified()).ok();
         let stat = match cache.get(&name) {
             Some(old) if old.times.tasks.is_none() && dir.is_some() && old.dir == dir => *old,
-            old => {
+            _ => {
                 let path = entry.path();
                 let tasks = file_modified(&path.join("tasks.toml"));
-                let ledgers = match old {
-                    Some(old) if dir.is_some() && old.dir == dir => old.times.ledgers,
-                    _ => LedgerKind::ALL.map(|kind| path.join(kind.flow_file()).is_file()),
-                };
                 FlowStat {
                     dir,
                     times: FlowTimes {
                         tasks,
                         context: tasks.and_then(|_| modified(&path.join("context.toml"))),
-                        ledgers,
                     },
                 }
             }
@@ -183,76 +170,9 @@ pub(super) fn flows_fingerprint(
     *cache = next;
     cache
         .iter()
-        .filter(|(_, stat)| stat.times.has_artifact())
+        .filter(|(_, stat)| stat.times.tasks.is_some())
         .map(|(slug, stat)| (slug.clone(), stat.times))
         .collect()
-}
-
-/// The `*.toml` files in every flow-less ledger directory, a symlink counting when it leads to
-/// a file. Names are read fresh on every scan: only the directory mtime lags on Windows, not
-/// the entries.
-pub(super) fn scope_files(root: &Path) -> BTreeSet<(LedgerKind, String)> {
-    let claude = root.join(".claude");
-    let mut files = BTreeSet::new();
-    for dir in LedgerKind::ALL {
-        let Ok(entries) = std::fs::read_dir(claude.join(dir.scope_dir())) else {
-            continue;
-        };
-        for entry in entries.filter_map(Result::ok) {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let is_file = match entry.file_type() {
-                Ok(kind) if kind.is_symlink() => entry.path().is_file(),
-                Ok(kind) => kind.is_file(),
-                Err(_) => false,
-            };
-            if is_file && name.ends_with(".toml") {
-                files.insert((dir, name));
-            }
-        }
-    }
-    files
-}
-
-/// The `tomlctl::ledger_scopes` document rebuilt from a scan's results, with no second walk:
-/// `flows` as [`flows_fingerprint`] returns them and `files` as [`scope_files`] does. Keeps
-/// the same flows and scopes, in the same order, under the same slug and scope-name rules.
-pub(super) fn scopes_document(
-    flows: &BTreeMap<String, FlowTimes>,
-    files: &BTreeSet<(LedgerKind, String)>,
-) -> serde_json::Value {
-    let flows: Vec<serde_json::Value> = flows
-        .iter()
-        .filter(|(slug, times)| times.has_artifact() && tomlctl::validate_slug(slug).is_ok())
-        .map(|(slug, times)| {
-            let ledgers: Vec<&str> = LedgerKind::ALL
-                .iter()
-                .zip(times.ledgers)
-                .filter(|(_, held)| *held)
-                .map(|(kind, _)| kind.as_str())
-                .collect();
-            serde_json::json!({
-                "slug": slug,
-                "has_tasks": times.tasks.is_some(),
-                "ledgers": ledgers,
-            })
-        })
-        .collect();
-    let mut scopes = Vec::new();
-    for kind in LedgerKind::ALL {
-        for (_, name) in files.iter().filter(|(dir, _)| *dir == kind) {
-            let path = Path::new(name);
-            if path.extension().and_then(|e| e.to_str()) != Some("toml") {
-                continue;
-            }
-            let Some(scope) = path.file_stem().and_then(|s| s.to_str()) else {
-                continue;
-            };
-            if tomlctl::validate_slug(scope).is_ok() {
-                scopes.push(serde_json::json!({"kind": kind.as_str(), "scope": scope}));
-            }
-        }
-    }
-    serde_json::json!({"flows": flows, "scopes": scopes})
 }
 
 /// What a flow scan asks the poller to send.
@@ -374,6 +294,7 @@ pub(crate) fn with_reinstall_hint(message: String) -> String {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use std::collections::BTreeSet;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::Duration;
@@ -648,26 +569,15 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn a_ledger_only_flow_with_an_unmoved_directory_is_served_from_the_cache() {
-        let root = temp_root("ledger-only-cache");
+    fn a_flow_without_a_task_store_is_not_listed() {
+        let root = temp_root("store-less");
         let dir = flow_dir(&root, "f");
         std::fs::create_dir_all(&dir).expect("flow dir");
-
-        let cached = FlowStat {
-            dir: modified(&dir),
-            times: FlowTimes {
-                tasks: None,
-                context: None,
-                ledgers: [true, false, false],
-            },
-        };
-        let mut cache = BTreeMap::from([("f".to_string(), cached)]);
-
-        let flows = flows_fingerprint(&root, &mut cache);
-        assert_eq!(
-            flows.get("f").map(|t| t.ledgers),
-            Some([true, false, false])
-        );
+        let mut cache = BTreeMap::new();
+        assert!(flows_fingerprint(&root, &mut cache).is_empty());
+        std::fs::write(dir.join("tasks.toml"), "x").expect("task store");
+        cache.clear();
+        assert!(flows_fingerprint(&root, &mut cache).contains_key("f"));
         let _ = std::fs::remove_dir_all(&root);
     }
 

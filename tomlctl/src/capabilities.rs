@@ -32,7 +32,6 @@ const MUTEX_GROUPS: &[(&str, &[&[&str]])] = &[
 /// `str`/`int`/`float`/`bool`/`date`/`datetime`.
 const ENUM_VALUES: &[(&str, &[&str])] = &[
     ("ty", &["str", "int", "float", "bool", "date", "datetime"]), // ScalarType (clap id is "ty" — see Cmd::Set)
-    ("tier", &["A", "B", "C"]),                                   // DupTier
     ("error_format", &["text", "json"]),                          // ErrorFormat
 ];
 
@@ -41,33 +40,6 @@ const ENUM_VALUES: &[(&str, &[&str])] = &[
 /// different vocabulary per subcommand — `status` on `backlog list` is not
 /// `status` on `tasks update`. Format: `(subcommand_path, clap_id, values)`.
 const SCOPED_ENUM_VALUES: &[(&str, &str, &[&str])] = &[
-    (
-        "flow envelope build",
-        "command",
-        &[
-            "review",
-            "optimise",
-            "plan-new",
-            "plan-update",
-            "implement",
-            "review-plan",
-            "tdd",
-            "review-apply",
-            "optimise-apply",
-            "test-bootstrap",
-        ],
-    ),
-    (
-        "flow envelope build",
-        "require_artifact",
-        &[
-            "review_ledger",
-            "optimise_findings",
-            "execution_record",
-            "plan_review_findings",
-            "tasks",
-        ],
-    ),
     ("backlog add", "kind", BACKLOG_KINDS),
     ("backlog check", "kind", BACKLOG_KINDS),
     ("backlog list", "kind", BACKLOG_KINDS),
@@ -171,7 +143,7 @@ fn walk_commands(cmd: &Command, parent_path: &str, out: &mut Map<String, JsonVal
         };
 
         let mut node = Map::new();
-        // Container subcommands (items / blocks / integrity) carry no leaf
+        // Container subcommands (items / blocks / gate) carry no leaf
         // flags of their own. Suppress the key entirely when there are none,
         // so a consumer can rely on `flags` being present iff non-empty.
         let flags = describe_flags(sub, &sub_path);
@@ -512,7 +484,6 @@ mod tests {
     fn enum_values_match_value_enum_variants() {
         use crate::cli::ErrorFormat;
         use crate::convert::ScalarType;
-        use crate::dedup::DupTier;
         use clap::ValueEnum;
 
         fn variants_of<T: ValueEnum>() -> Vec<String> {
@@ -524,13 +495,11 @@ mod tests {
         }
 
         let scalar = variants_of::<ScalarType>();
-        let tier = variants_of::<DupTier>();
         let fmt = variants_of::<ErrorFormat>();
 
         for (name, vals) in ENUM_VALUES {
             let actual: Vec<String> = match *name {
                 "ty" => scalar.clone(),
-                "tier" => tier.clone(),
                 "error_format" => fmt.clone(),
                 other => panic!(
                     "ENUM_VALUES references unknown id `{other}` — add a branch to enum_values_match_value_enum_variants"
@@ -548,8 +517,6 @@ mod tests {
     fn scoped_enum_values_match_their_validators() {
         for (path, id, vals) in SCOPED_ENUM_VALUES {
             let source: &[&str] = match (*path, *id) {
-                ("flow envelope build", "command") => crate::flow::VALID_COMMANDS,
-                ("flow envelope build", "require_artifact") => crate::flow::VALID_ARTIFACTS,
                 ("backlog add" | "backlog check" | "backlog list", "kind") => {
                     crate::backlog::schema::KINDS
                 }

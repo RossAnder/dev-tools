@@ -72,7 +72,6 @@ produces = ["defect", "cleanup", "advisory"]
 owns = ["logic"]
 activation = "floor"
 slice = "per-subsystem"
-v1_category = "quality"
 +++
 ## Question
 Does it compute the right thing?

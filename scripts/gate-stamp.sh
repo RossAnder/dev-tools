@@ -20,7 +20,7 @@ LEGACY_STAMP="$GIT_DIR_ABS/gate-stamp"
 
 # The step table, in run order. Commands are repo-relative and have no space inside
 # a word: the hook splits the printed command on whitespace.
-STEPS=(fmt-tomlctl dispatch-tests plan-corpus fmt-glimpse fmt-xtask workspace-clippy)
+STEPS=(fmt-tomlctl dispatch-tests fmt-glimpse fmt-xtask workspace-clippy)
 declare -A COMMAND ROOTS
 COMMAND[fmt-tomlctl]='cargo fmt --manifest-path tomlctl/Cargo.toml -- --check'
 ROOTS[fmt-tomlctl]='tomlctl'
@@ -29,8 +29,6 @@ ROOTS[fmt-tomlctl]='tomlctl'
 # workspace's root Cargo.toml and Cargo.lock.
 COMMAND[dispatch-tests]='cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests'
 ROOTS[dispatch-tests]='tomlctl claude .claude/review-lenses scripts Cargo.toml Cargo.lock'
-COMMAND[plan-corpus]='cargo test --manifest-path tomlctl/Cargo.toml --test tasks_corpus -- --ignored'
-ROOTS[plan-corpus]='tomlctl docs/plans .claude/backlog.toml Cargo.toml Cargo.lock'
 COMMAND[fmt-glimpse]='cargo fmt --manifest-path glimpse/Cargo.toml -- --check'
 ROOTS[fmt-glimpse]='glimpse'
 COMMAND[fmt-xtask]='cargo fmt --manifest-path xtask/Cargo.toml -- --check'

@@ -1,16 +1,12 @@
-//! `items_*` operations over the ledger's array-of-tables. Every function
+//! `items_*` operations over a store's arrays-of-tables. Every function
 //! here operates on a parsed `TomlValue` doc (or a mutable one) and returns
 //! either JSON output or an `anyhow::Result` — the I/O layer
 //! (`mutate_doc`, `read_doc`, containment guards) stays in `io.rs`.
 //!
-//! The symmetric `items_*` / `items_*_to` pairs let the test-only wrappers
-//! default `array_name = "items"` (the ledger's canonical array-of-tables)
-//! while production dispatch always passes the `--array` flag through.
-//!
 //! This module holds the plumbing other command groups import: get, the
-//! `apply` op pipeline and `MutationPlan`, id minting and the high-water
-//! mark. The ledger verbs live in `ledger`, NDJSON parsing in `ndjson`; both
-//! are re-exported here so every `crate::items::` path resolves unchanged.
+//! guarded op pipeline and `MutationPlan`, id minting and the high-water
+//! mark. NDJSON parsing lives in `ndjson`, re-exported here so every
+//! `crate::items::` path resolves unchanged.
 
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::Value as JsonValue;
@@ -21,21 +17,11 @@ use crate::convert::{json_type_name, maybe_date_coerce, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{capture_row_id, item_id, item_id_json, items_array, items_array_mut};
 
-mod ledger;
 mod ndjson;
 
-pub use ledger::STATUS_COMPANIONS;
-pub(crate) use ledger::{
-    AddOutcome, Item, array_append, compute_add_many_mutation, compute_add_mutation,
-    compute_apply_mutation_minting, compute_array_append_mutation, compute_backfill_mutation,
-    compute_remove_mutation_recorded, compute_update_mutation, dedup_id_disabled,
-    is_terminal_status, items_add_many, items_add_many_with_dedupe, items_add_to,
-    items_add_value_with_dedupe_to, items_fingerprint, items_infer_and_next_id, items_next_id,
-    items_update_to, status_companions,
-};
 pub(crate) use ndjson::{
-    parse_apply_ops, parse_ndjson, parse_ndjson_batch, parse_ndjson_objects, row_err, row_ids,
-    row_string, row_strings,
+    parse_ndjson, parse_ndjson_batch, parse_ndjson_objects, row_err, row_ids, row_string,
+    row_strings,
 };
 
 /// Minimum number of `update` ops in a batch before we pay to build an
@@ -103,71 +89,31 @@ pub(crate) fn items_get_from_json(
 /// (to avoid a cascade through `convert.rs` callers); the borrow is fine.
 ///
 /// Fields whose value is "empty" (`JsonValue::Null`, `""`, or `[]`) are
-/// silently skipped on write. This keeps ledger rows clean when agents emit
-/// placeholder fields they never filled in. An explicit unset of a field
-/// should use the dedicated `--unset` flag on `update` (this helper is also
-/// the per-row path for `add`, where "unset an absent field" is trivially a
-/// no-op). `Null` was already rejected by `json_to_toml`; we now short-circuit
-/// it here before `maybe_date_coerce` so all three empty shapes share one
-/// skip path.
+/// silently skipped on write, so a placeholder field an agent never filled
+/// in leaves no trace. `Null` is short-circuited here before
+/// `maybe_date_coerce` so all three empty shapes share one skip path.
 pub(crate) fn items_add_value_to(
     doc: &mut TomlValue,
     patch: JsonValue,
     array_name: &str,
 ) -> Result<()> {
-    add_value_to(doc, patch, array_name, DedupId::Populate)
-}
-
-/// Whether an add stamps the tier-B `dedup_id` fingerprint. Ledgers do;
-/// a store whose schema has no such field, like the execution record, skips.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum DedupId {
-    Populate,
-    Skip,
-}
-
-fn add_value_to(
-    doc: &mut TomlValue,
-    patch: JsonValue,
-    array_name: &str,
-    dedup_id: DedupId,
-) -> Result<()> {
     let got_type = crate::convert::json_type_name(&patch);
-    let JsonValue::Object(mut obj) = patch else {
+    let JsonValue::Object(obj) = patch else {
         bail!(
             "--json must be a JSON object (e.g. {{\"id\":\"R1\",\"status\":\"open\"}}); got JSON {}",
             got_type
         );
     };
-    // Ledger rows in the `items` array are keyed by `id` (the `[[items]]`
-    // schema's primary key). Reject an id-less or empty-id row up front:
-    // without this guard a batch (`items add-many` / `apply` add-op) whose
-    // rows omit `id` lands unaddressable rows that silently break
-    // `items list --pluck id`, every `update`/`apply` by-id op, and the
-    // dedupe contract — the failure only surfaces downstream, far from the
-    // bad write. Event-log arrays (`vet_events`, `rollback_events`,
-    // `events`) carry no `id`, so the check is scoped to the ledger array.
+    // Rows in the `items` array are keyed by `id`; an id-less row would be
+    // unaddressable by every by-id read and op. Event-log arrays carry no
+    // `id`, so the check is scoped to `items`.
     if array_name == "items"
         && !obj
             .get("id")
             .and_then(JsonValue::as_str)
             .is_some_and(|s| !s.is_empty())
     {
-        bail!(
-            "ledger row must carry a non-empty string `id` (e.g. {{\"id\":\"R1\", ...}}); \
-             mint one with `--id-prefix <P>` on `tomlctl items add`, `items add-many` or `items apply`"
-        );
-    }
-    // Auto-populate `dedup_id` from the payload BEFORE conversion to
-    // TOML, unless the caller already set it or the env-var kill switch is
-    // active. Hooking here covers every single-add path: direct `items add`,
-    // `items add-many` (which feeds each merged row through this funnel),
-    // `items apply` add-op (via `apply_single_op` / `apply_op_indexed`),
-    // and `items_add_value_with_dedupe_to` (which delegates here on a
-    // dedupe-miss, so the pre-scan never sees an auto-populated `dedup_id`
-    // on its own payload).
-    if dedup_id == DedupId::Populate {
-        ledger::apply_dedup_id_on_add(&mut obj);
+        bail!("an `items` row must carry a non-empty string `id` (e.g. {{\"id\":\"R1\", ...}})");
     }
     let mut tbl = toml::Table::with_capacity(obj.len());
     for (k, v) in obj {
@@ -212,7 +158,7 @@ pub(crate) fn items_update_value_to(
     unset: &[String],
 ) -> Result<()> {
     let got_type = crate::convert::json_type_name(&patch);
-    let JsonValue::Object(mut patch_obj) = patch else {
+    let JsonValue::Object(patch_obj) = patch else {
         bail!(
             "--json must be a JSON object (e.g. {{\"status\":\"resolved\"}}); got JSON {}",
             got_type
@@ -228,14 +174,6 @@ pub(crate) fn items_update_value_to(
         if !matches {
             continue;
         }
-        // Decide whether to recompute `dedup_id` before the merge loop
-        // runs. `apply_dedup_id_on_update` inspects the existing table,
-        // the patch and the `unset` list and, for branch 2 (a fingerprinted
-        // field written or removed, no explicit `dedup_id`), inserts the
-        // freshly-computed digest into `patch_obj` so the downstream merge
-        // loop writes it as a normal key. Other branches leave `patch_obj`
-        // untouched.
-        ledger::apply_dedup_id_on_update(tbl, &mut patch_obj, unset);
         for (k, v) in patch_obj {
             if is_empty_json(&v) {
                 continue;
@@ -426,18 +364,17 @@ pub(crate) fn items_apply_parsed_to_opts(
             got_type
         );
     };
-    // Fail-before-mutate for `--no-remove` is a required property: the flag
-    // exists precisely so review-apply/optimise-apply never partially erase
-    // audit history before bailing. The scan must therefore stay a separate
-    // pre-pass — folded into the mutation loop it would leak writes before
-    // the first remove op is discovered.
+    // Fail-before-mutate for `no_remove` is a required property: a guarded
+    // write must never partially erase rows before bailing. The scan must
+    // therefore stay a separate pre-pass — folded into the mutation loop it
+    // would leak writes before the first remove op is discovered.
     if no_remove
         && let Some(i) = arr
             .iter()
             .position(|op| op.get("op").and_then(|v| v.as_str()) == Some("remove"))
     {
         bail!(
-            "op[{}] is a remove op, but --no-remove was set; this flag is used by review-apply/optimise-apply to prevent agent-generated payloads from erasing audit history",
+            "op[{}] is a remove op, but --no-remove was set; a remove op is refused here so a generated payload cannot erase rows",
             i
         );
     }
@@ -688,7 +625,7 @@ fn update_at_index(
     unset: &[String],
 ) -> Result<()> {
     let got_type = crate::convert::json_type_name(&patch);
-    let JsonValue::Object(mut patch_obj) = patch else {
+    let JsonValue::Object(patch_obj) = patch else {
         bail!(
             "--json must be a JSON object (e.g. {{\"status\":\"resolved\"}}); got JSON {}",
             got_type
@@ -713,11 +650,6 @@ fn update_at_index(
             expected_id
         );
     }
-    // Parity with `items_update_value_to` — run the recompute-branch
-    // classifier before the merge loop. The indexed and linear-scan paths
-    // share this helper so `dedup_id` never diverges between the two
-    // dispatch paths.
-    ledger::apply_dedup_id_on_update(tbl, &mut patch_obj, unset);
     // Parity with `items_update_value_to` — skip empty-valued patch fields
     // so the indexed fast-path doesn't diverge from the linear-scan path.
     for (k, v) in patch_obj {
@@ -791,9 +723,6 @@ pub(crate) fn apply_single_op(
             {
                 return Ok(Some(stale));
             }
-            // Update honours the apply-op's --array parameter so a batch
-            // targeting e.g. `rollback_events` can update entries there,
-            // not just in `[[items]]`.
             items_update_value_to(doc, array_name, &id, json, &unset).map(|()| None)
         }
         "remove" => {
@@ -810,7 +739,6 @@ pub(crate) fn apply_single_op(
             {
                 return Ok(Some(stale));
             }
-            // Remove also follows the --array parameter.
             items_remove_from(doc, array_name, id).map(|()| None)
         }
         other => bail!(
@@ -825,7 +753,7 @@ pub(crate) fn items_remove(doc: &mut TomlValue, id: &str) -> Result<()> {
     items_remove_from(doc, "items", id)
 }
 
-/// Array-parametric `items remove`. See `List --array`.
+/// Removes the row `id` from `doc[array_name]`, failing when it is absent.
 pub(crate) fn items_remove_from(doc: &mut TomlValue, array_name: &str, id: &str) -> Result<()> {
     let arr = items_array_mut(doc, array_name)?;
     let before = arr.len();
@@ -988,61 +916,6 @@ fn refuse_supplied_id(obj: &serde_json::Map<String, JsonValue>) -> Result<()> {
     Ok(())
 }
 
-/// Validate `defaults` as a JSON object (or return an empty map when
-/// `None`) and clone into an owned `Map` the caller can reuse per row.
-/// Shared by `items_add_many` and `items_add_many_with_dedupe` so the two
-/// batch funnels can't drift on the shape-error message or the "no
-/// defaults" empty-map branch.
-fn defaults_base(defaults: Option<&JsonValue>) -> Result<serde_json::Map<String, JsonValue>> {
-    match defaults {
-        Some(v) => Ok(v
-            .as_object()
-            .ok_or_else(|| {
-                anyhow!(
-                    "--defaults-json must be a JSON object (e.g. {{\"status\":\"open\",\"severity\":\"warning\"}}); got JSON {}",
-                    crate::convert::json_type_name(v)
-                )
-            })?
-            .clone()),
-        None => Ok(serde_json::Map::new()),
-    }
-}
-
-/// Build the per-row merged payload — defaults provide the base layer,
-/// per-row keys shallow-overwrite on conflict. Pre-sizes the target map
-/// for the sum of both sources (over-allocates when the row shadows a
-/// default; cheaper than a re-grow inside `extend`).
-///
-/// Walks `base` once and for each entry clones ONLY the chosen value —
-/// the row's when it shadows the default, the default's otherwise — then
-/// appends row keys absent from base. Output ordering is load-bearing:
-/// defaults appear in `base.iter()` order (with row-supplied values at
-/// shadowed positions) and non-shadowed row keys trail in `row_obj.iter()`
-/// order, which is what `serde_json::Map`'s `IndexMap` backing yields for
-/// an `extend` followed by per-key `insert`.
-fn merge_row_over_base(
-    base: &serde_json::Map<String, JsonValue>,
-    row_obj: &serde_json::Map<String, JsonValue>,
-) -> serde_json::Map<String, JsonValue> {
-    let mut merged = serde_json::Map::with_capacity(base.len() + row_obj.len());
-    for (k, v) in base.iter() {
-        match row_obj.get(k.as_str()) {
-            Some(rv) => {
-                merged.insert(k.clone(), rv.clone());
-            }
-            None => {
-                merged.insert(k.clone(), v.clone());
-            }
-        }
-    }
-    for (k, v) in row_obj.iter() {
-        if !base.contains_key(k.as_str()) {
-            merged.insert(k.clone(), v.clone());
-        }
-    }
-    merged
-}
-
 /// Structural summary of what a mutation WOULD change, together with
 /// the mutated `new_doc` ready for persistence. Produced by
 /// `compute_apply_mutation` / `compute_remove_mutation` (pure: no I/O, no
@@ -1056,20 +929,14 @@ fn merge_row_over_base(
 /// `--dry-run`'s `would_change` output — the CLI layer serialises these
 /// vectors verbatim.
 ///
-/// `skipped` reuses `SkippedRow` and stays empty on the `compute_*` paths
-/// (only the add-many-with-dedupe path populates it, and that path is not
-/// covered by `--dry-run` yet — the dedupe decision is inside the mutate
-/// closure rather than a pre-split plan).
+/// `skipped` lists the rows a deduplicating add left out; the op pipeline
+/// leaves it empty.
 #[derive(Debug, Clone)]
 pub(crate) struct MutationPlan {
     pub(crate) new_doc: TomlValue,
     pub(crate) added: Vec<String>,
     pub(crate) updated: Vec<String>,
     pub(crate) removed: Vec<String>,
-    /// Reserved for a future dedupe-aware apply path:
-    /// `items_add_many_with_dedupe` already populates a `Vec<SkippedRow>`,
-    /// but that lives on its own `AddManyOutcome`. `compute_apply_mutation`
-    /// and `compute_remove_mutation` leave this empty.
     pub(crate) skipped: Vec<SkippedRow>,
 }
 
@@ -1077,9 +944,8 @@ impl MutationPlan {
     /// Concatenation `[...added, ...updated, ...removed]` for the
     /// `--dry-run` summary's `ids` field. First-appearance order within
     /// each category is preserved because the three vectors are built
-    /// in input-order by `compute_apply_mutation`. A row with no `id`
-    /// (an `array-append` record) is counted in its category but has no
-    /// entry here.
+    /// in input-order. A row with no `id` is counted in its category but
+    /// has no entry here.
     pub(crate) fn union_ids(&self) -> Vec<String> {
         self.added
             .iter()
@@ -1107,6 +973,7 @@ impl MutationPlan {
 /// handing it off to `items_apply_parsed_to_opts` (which consumes the list by
 /// value via `.into_iter()`). This keeps the capture cost O(ops) with no
 /// structural change to the existing dispatch loop.
+#[cfg(test)]
 pub(crate) fn compute_apply_mutation(
     doc: &TomlValue,
     array_name: &str,
@@ -1186,8 +1053,7 @@ pub(crate) fn compute_apply_mutation_with(
         }
     }
     // Run the existing apply pipeline on a cloned doc so validation gates
-    // (--no-remove, unknown ops, missing ids, dedup_id auto-populate via
-    // items_add_value_to → apply_dedup_id_on_add, etc.) all fire with
+    // (--no-remove, unknown ops, missing ids, etc.) all fire with
     // byte-identical error surfaces. On error, `added/updated/removed`
     // above are discarded — the live path likewise would not have persisted.
     // Clone `ops` here (rather than at the call site) so the by-ref
@@ -1215,118 +1081,54 @@ pub(crate) fn compute_apply_mutation_with(
     })
 }
 
-/// Aggregate result of a dedupe-aware `items add-many` batch. `added`
-/// is the number of rows appended; `skipped_rows` is the per-row skip log
-/// in INPUT ORDER (ascending by 1-indexed row number to match
-/// `items_add_many`'s existing error-messages). `skipped_rows.len()` is
-/// the "skipped" count — the CLI layer emits both so the JSON contract
-/// stays explicit.
+/// What [`items_append_minted`] appended.
 #[derive(Debug, Clone)]
 pub(crate) struct AddManyOutcome {
-    pub added: usize,
-    /// The `id` of each appended row in input order — minted under
-    /// `--id-prefix`, empty for a row that has none.
+    /// The minted `id` of each appended row, in input order.
     pub ids: Vec<String>,
-    pub skipped_rows: Vec<SkippedRow>,
 }
 
-/// One entry per skipped row in the add-many batch. `row` is
-/// **1-indexed** to match the error-message convention elsewhere in
-/// `items_add_many` (`row N: must be a JSON object`). `matched_id` is the
-/// `id` of the existing item that caused the skip.
+/// One row a batch add skipped: `row` is its 1-indexed position in the
+/// batch and `matched_id` the stored row it matched.
 #[derive(Debug, Clone)]
 pub(crate) struct SkippedRow {
     pub row: usize,
     pub matched_id: String,
 }
 
-/// Append `rows` with ids minted under `id_prefix` and no `dedup_id`
-/// fingerprint, for a store whose schema does not define that field.
+/// Append `rows` with ids minted under `id_prefix`, in input order; each
+/// mint observes the rows appended before it. A row carrying an `id` is
+/// refused.
 pub(crate) fn items_append_minted(
     doc: &mut TomlValue,
     array_name: &str,
     rows: &[JsonValue],
     id_prefix: &str,
 ) -> Result<AddManyOutcome> {
-    add_many_with_dedupe(
-        doc,
-        array_name,
-        rows,
-        None,
-        &[],
-        Some(id_prefix),
-        DedupId::Skip,
-    )
-}
-
-fn add_many_with_dedupe(
-    doc: &mut TomlValue,
-    array_name: &str,
-    rows: &[JsonValue],
-    defaults: Option<&JsonValue>,
-    dedupe_fields: &[String],
-    id_prefix: Option<&str>,
-    dedup_id: DedupId,
-) -> Result<AddManyOutcome> {
-    // Share the defaults + row-merge shape with `items_add_many`.
-    let base = defaults_base(defaults)?;
-    if let Some(prefix) = id_prefix {
-        validate_id_prefix(prefix)?;
-    }
-    let mut added: usize = 0;
+    validate_id_prefix(id_prefix)?;
     let mut ids: Vec<String> = Vec::with_capacity(rows.len());
-    let mut skipped_rows: Vec<SkippedRow> = Vec::new();
     for (i, row) in rows.iter().enumerate() {
         let row_num = i + 1;
         let row_obj = row.as_object().ok_or_else(|| {
             anyhow!(
-                "row {}: must be a JSON object (e.g. {{\"id\":\"R1\",\"summary\":\"...\"}}); got JSON {}",
+                "row {}: must be a JSON object (e.g. {{\"summary\":\"...\"}}); got JSON {}",
                 row_num,
                 crate::convert::json_type_name(row)
             )
         })?;
-        // Build the merged payload first so dedupe sees the same fields
-        // `items_add_value_to` would otherwise persist.
-        let merged = merge_row_over_base(&base, row_obj);
-        if id_prefix.is_some() {
-            refuse_supplied_id(&merged).with_context(|| format!("row {row_num}"))?;
-        }
-        let merged_val = JsonValue::Object(merged);
-        if !dedupe_fields.is_empty()
-            && let Some(matched_id) =
-                ledger::find_dedupe_match(doc, array_name, &merged_val, dedupe_fields)
-        {
-            skipped_rows.push(SkippedRow {
-                row: row_num,
-                matched_id,
-            });
-            continue;
-        }
-        // Minting only after the dedupe decision keeps a skipped row from
-        // consuming an id; each mint observes the rows appended before it.
-        let to_add = match (id_prefix, merged_val) {
-            (Some(prefix), JsonValue::Object(obj)) => {
-                let (stamped, _) = mint_row_id(doc, array_name, prefix, obj)?;
-                JsonValue::Object(stamped)
-            }
-            (_, v) => v,
-        };
+        refuse_supplied_id(row_obj).with_context(|| format!("row {row_num}"))?;
+        let (stamped, _) = mint_row_id(doc, array_name, id_prefix, row_obj.clone())?;
+        let to_add = JsonValue::Object(stamped);
         let row_id = capture_row_id(&to_add);
-        add_value_to(doc, to_add, array_name, dedup_id).with_context(|| {
-            format!(
-                "row {} (per-row {}add failed; row must be a JSON object with at minimum an `id` field)",
-                row_num,
-                if dedupe_fields.is_empty() { "" } else { "dedupe-" }
-            )
-        })?;
+        items_add_value_to(doc, to_add, array_name)
+            .with_context(|| {
+                format!(
+                    "row {row_num} (per-row add failed; row must be a JSON object with at minimum an `id` field)"
+                )
+            })?;
         ids.push(row_id);
-        added += 1;
     }
-    Ok(AddManyOutcome {
-        added,
-        ids,
-        skipped_rows,
-    })
+    Ok(AddManyOutcome { ids })
 }
 
 #[cfg(test)]
@@ -2059,42 +1861,34 @@ status = "open"
         assert_eq!(events.len(), 1);
     }
 
-    // ----- shared dedupe fixture ------------------------------------------
-
-    /// Build a small ledger fixture for dedupe tests with two existing
-    /// items, shared with the `find_dedupe_match` cases in `ledger` so each
-    /// test asserts one branch of that logic in isolation. The first item
-    /// carries a nested `meta` object (via `[items.meta]`-style inline table)
-    /// so the dotted-path walker is exercised on an item with nested depth.
-    pub(super) fn dedupe_fixture() -> TomlValue {
-        let src = r#"schema_version = 1
-
-[[items]]
-id = "R1"
-file = "src/a.rs"
-summary = "alpha"
-status = "open"
-meta = { source_run = "run-42" }
-
-[[items]]
-id = "R2"
-file = "src/b.rs"
-summary = "beta"
-status = "open"
-"#;
-        toml::from_str(src).unwrap()
-    }
-
     #[test]
-    fn items_append_minted_mints_ids_without_a_dedup_id() {
-        let mut doc = dedupe_fixture();
-        let rows = vec![serde_json::json!({"file": "src/c.rs", "summary": "gamma"})];
+    fn items_append_minted_mints_ids_and_refuses_a_supplied_one() {
+        let mut doc: TomlValue = toml::from_str(
+            "[[items]]\nid = \"E1\"\nsummary = \"alpha\"\n\n[[items]]\nid = \"E2\"\nsummary = \"beta\"\n",
+        )
+        .unwrap();
+        let rows = vec![
+            serde_json::json!({"summary": "gamma"}),
+            serde_json::json!({"summary": "delta"}),
+        ];
         let outcome = items_append_minted(&mut doc, "items", &rows, "E").unwrap();
-        assert_eq!(outcome.ids, vec!["E1".to_string()]);
+        assert_eq!(outcome.ids, vec!["E3".to_string(), "E4".to_string()]);
         let items = doc.get("items").and_then(|v| v.as_array()).unwrap();
         let added = items.last().and_then(|v| v.as_table()).unwrap();
-        assert_eq!(added.get("id").and_then(|v| v.as_str()), Some("E1"));
+        assert_eq!(added.get("id").and_then(|v| v.as_str()), Some("E4"));
         assert!(added.get("dedup_id").is_none(), "{added:?}");
+
+        let err = items_append_minted(
+            &mut doc,
+            "items",
+            &[serde_json::json!({"id": "E9", "summary": "x"})],
+            "E",
+        )
+        .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("already carries an `id`"),
+            "{err:#}"
+        );
     }
 
     // ----- compute/apply split invariance ---------------------------------

@@ -250,8 +250,8 @@ pub(crate) enum BacklogOp {
         ids: ItemIds,
         #[command(flatten)]
         mode: TriageMode,
-        /// Flow slug or repo-relative plan path. Must name an existing flow
-        /// or plan; a plan some flow binds is stored as that flow's slug.
+        /// Flow slug, or an `external:` reference. Must name an existing
+        /// flow unless spelled `external:<REF>` or given with `--external`.
         #[arg(long = "to", value_name = "REF")]
         to: Option<String>,
         #[arg(
@@ -317,7 +317,8 @@ pub(crate) enum BacklogOp {
         expect_status: Option<String>,
         /// Each row is `{"id", <mode>: <companion>, "expect_status"?}` with
         /// exactly one mode key: `resolve` (resolution), `dismiss` (reason),
-        /// `promote` (flow slug or plan path) or `reopen` (rationale). All
+        /// `promote` (flow slug or `external:` reference) or `reopen`
+        /// (rationale). All
         /// rows apply in one write, or none do.
         #[arg(
             long = "ndjson",
@@ -521,9 +522,7 @@ pub(crate) enum BacklogOp {
         )]
         apply: bool,
         /// Runs before bucketing, so `--apply` in the same run sees the new
-        /// links. They live only in `tasks.toml` until `tasks render` writes
-        /// them into the plan, and the next `tasks import-plan` drops them
-        /// otherwise; `render_needed` names the flows to render.
+        /// links, each written to its flow's `tasks.toml`.
         #[arg(
             long,
             help = "Link each item no task links yet to every task in its flow whose prose names its id"
@@ -567,7 +566,7 @@ pub(crate) enum BacklogOp {
     /// `[[compacted]]`. `open` and `promoted` items are never touched
     /// regardless of age.
     Compact {
-        /// `<n>{s|m|h|d|w}`, the same grammar as `flow stale --threshold`.
+        /// `<n>{s|m|h|d|w}`: seconds, minutes, hours, days or weeks.
         #[arg(long = "older-than", default_value = "90d", value_name = "DURATION")]
         older_than: String,
         #[arg(

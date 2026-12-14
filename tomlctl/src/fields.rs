@@ -15,8 +15,7 @@ use crate::io::{at_file_path, read_flag_file, read_text_arg, strip_flag_text};
 /// The repeatable field flags shared by every verb that takes them.
 #[derive(clap::Args, Debug, Clone, Default)]
 pub(crate) struct FieldArgs {
-    /// Set a field to a string: KEY=VALUE. A dotted KEY nests (refused on
-    /// `items update`, which replaces top-level fields whole).
+    /// Set a field to a string: KEY=VALUE. A dotted KEY nests.
     #[arg(long = "set", value_name = "KEY=VALUE")]
     pub(crate) set: Vec<String>,
 

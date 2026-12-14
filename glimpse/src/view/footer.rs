@@ -346,7 +346,7 @@ fn surface_hints(app: &App, compact: bool) -> Vec<Hint> {
     }
     let Some(state) = app.current_items() else {
         return vec![
-            Hint::new("1-7", "surface"),
+            Hint::new("1-4", "surface"),
             Hint::new("s", "flows"),
             Hint::new("q", "back"),
         ];
@@ -367,10 +367,8 @@ fn surface_hints(app: &App, compact: bool) -> Vec<Hint> {
         hints.extend([Hint::new("g", "group"), Hint::new("q", "back")]);
         return hints;
     }
-    match app.surface {
-        Surface::Review | Surface::Optimise => hints.push(Hint::new("e", "classify")),
-        Surface::Backlog => hints.extend([Hint::new("e", "tier"), Hint::new("P", "queue")]),
-        _ => {}
+    if app.surface == Surface::Backlog {
+        hints.extend([Hint::new("e", "tier"), Hint::new("P", "queue")]);
     }
     hints.extend([
         Hint::new("b", "links"),
@@ -381,7 +379,7 @@ fn surface_hints(app: &App, compact: bool) -> Vec<Hint> {
         Hint::new("g", "group"),
         Hint::new("S", "sort"),
         Hint::new("c", "closed"),
-        Hint::new("1-7", "surface"),
+        Hint::new("1-4", "surface"),
         Hint::new("s", "flows"),
         Hint::new("q", "back"),
     ]);
@@ -400,7 +398,7 @@ fn plan_hints(compact: bool) -> Vec<Hint> {
     ];
     if !compact {
         hints.insert(1, Hint::new("PgUp/Dn", "page"));
-        hints.push(Hint::new("1-7", "surface"));
+        hints.push(Hint::new("1-4", "surface"));
     }
     hints
 }
@@ -424,7 +422,7 @@ fn inbox_hints(app: &App, compact: bool) -> Vec<Hint> {
     hints.push(Hint::new("n", "capture"));
     hints.push(Hint::new("c", "closed"));
     if !compact {
-        hints.extend([Hint::new("1-7", "surface"), Hint::new("s", "flows")]);
+        hints.extend([Hint::new("1-4", "surface"), Hint::new("s", "flows")]);
     }
     hints.push(Hint::new("q", "back"));
     hints
@@ -620,12 +618,12 @@ mod tests {
             "enter details",
             "b links",
             "bksp back",
-            "1-7 surface",
+            "1-4 surface",
             "y/Y copy",
         ] {
             assert!(rows.contains(want), "{want}: {rows}");
         }
-        for item_only in ["space", "m actions", "e classify", "u undo", "/ search"] {
+        for item_only in ["space", "m actions", "e tier", "u undo", "/ search"] {
             assert!(!rows.contains(item_only), "{item_only}: {rows}");
         }
     }

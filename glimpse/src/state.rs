@@ -398,12 +398,7 @@ mod tests {
     #[test]
     fn every_new_key_round_trips_and_bad_values_are_skipped() {
         let state = State {
-            arrangements: vec![(
-                Surface::Review,
-                Group::Category,
-                Sort::Newest,
-                SortDir::Desc,
-            )],
+            arrangements: vec![(Surface::Backlog, Group::Tier, Sort::Newest, SortDir::Desc)],
             inbox: Some((InboxColumn::Kind, SortDir::Desc)),
             hints: Some(HintMode::Hidden),
             item_columns: Some(vec![ItemColumn::Summary, ItemColumn::Id]),
@@ -490,16 +485,11 @@ mod tests {
     fn state_round_trips_surface_group_and_sort() {
         let mut app = App::new(fixture(), &Config::default());
         let baseline = State::default().apply(&mut app, false, false, false);
-        app.surface = Surface::PlanReview;
-        let plan = app
-            .items
-            .get_mut(&Surface::PlanReview)
-            .expect("item surface");
-        plan.group = Group::Category;
-        plan.sort = Sort::Newest;
-        plan.sort_dir = SortDir::Desc;
+        app.surface = Surface::Backlog;
         let backlog = app.items.get_mut(&Surface::Backlog).expect("item surface");
         backlog.group = Group::Area;
+        backlog.sort = Sort::Newest;
+        backlog.sort_dir = SortDir::Desc;
         app.inbox.sort = InboxColumn::Status;
         app.inbox.sort_dir = SortDir::Desc;
         app.item_columns = vec![ItemColumn::Id, ItemColumn::Summary];
@@ -507,18 +497,17 @@ mod tests {
         app.diagram_fit = false;
 
         let state = State::capture(&app, &baseline);
-        assert_eq!(state.arrangements.len(), 4, "every item surface, not Inbox");
+        assert_eq!(state.arrangements.len(), 1, "every item surface, not Inbox");
         assert_eq!(State::parse(&state.render()), state);
 
         let mut restored = App::new(fixture(), &Config::default());
         State::parse(&state.render()).apply(&mut restored, false, false, false);
-        assert_eq!(restored.surface, Surface::PlanReview);
-        let plan = &restored.items[&Surface::PlanReview];
+        assert_eq!(restored.surface, Surface::Backlog);
+        let backlog = &restored.items[&Surface::Backlog];
         assert_eq!(
-            (plan.group, plan.sort, plan.sort_dir),
-            (Group::Category, Sort::Newest, SortDir::Desc)
+            (backlog.group, backlog.sort, backlog.sort_dir),
+            (Group::Area, Sort::Newest, SortDir::Desc)
         );
-        assert_eq!(restored.items[&Surface::Backlog].group, Group::Area);
         assert_eq!(
             (restored.inbox.sort, restored.inbox.sort_dir),
             (InboxColumn::Status, SortDir::Desc)
@@ -538,6 +527,34 @@ mod tests {
             state.arrangements,
             [(Surface::Backlog, Group::None, Sort::Newest, SortDir::Asc)]
         );
+    }
+
+    #[test]
+    fn a_saved_state_naming_removed_surfaces_keeps_the_rest() {
+        let saved = "surface = \"review\"\nview = \"diagram\"\n\n\
+                     [items.review]\ngroup = \"severity\"\nsort = \"effort\"\ndir = \"desc\"\n\n\
+                     [items.optimise]\ngroup = \"file\"\n\n\
+                     [items.plan-review]\nsort = \"category\"\n\n\
+                     [items.backlog]\ngroup = \"tier\"\nsort = \"focus\"\ndir = \"desc\"\n\n\
+                     [items.inbox]\nsort = \"kind\"\n";
+        let state = State::parse(saved);
+        assert_eq!(state.surface, None, "a removed surface is not restored");
+        assert_eq!(state.view, Some(ViewKind::Diagram));
+        assert_eq!(
+            state.arrangements,
+            [(Surface::Backlog, Group::Tier, Sort::Focus, SortDir::Desc)]
+        );
+        assert_eq!(state.inbox, Some((InboxColumn::Kind, SortDir::Asc)));
+
+        let mut app = App::new(fixture(), &Config::default());
+        state.apply(&mut app, false, false, false);
+        assert_eq!(app.surface, Surface::Tasks);
+        let backlog = &app.items[&Surface::Backlog];
+        assert_eq!(
+            (backlog.group, backlog.sort, backlog.sort_dir),
+            (Group::Tier, Sort::Focus, SortDir::Desc)
+        );
+        assert_eq!(app.items.len(), 1, "no state for a removed surface");
     }
 
     #[test]

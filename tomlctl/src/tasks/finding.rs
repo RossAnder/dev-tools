@@ -1,9 +1,8 @@
 //! The shape every `tasks` diagnostic is reported in, and the severity
 //! vocabulary `check::exit_code` grades it against.
 //!
-//! `check`, `import_plan` and `parse_tasks` each raise classes the others
-//! cannot and `render` raises one of its own, so the type all four share lives
-//! under none of them.
+//! `check`, `backlog_refs` and `plan check` all raise findings, so the type
+//! they share lives under none of them.
 
 use serde_json::json;
 
@@ -35,9 +34,7 @@ pub(crate) fn finding_json(finding: &Finding) -> serde_json::Value {
 }
 
 /// The three list formatters below take their empty marker rather than
-/// choosing one: a plan bullet needs a marker the importer reads back as no
-/// entries at all, and a diagnostic sentence one that reads as prose, so a
-/// shared default would be wrong on one of the two surfaces.
+/// choosing one, since each caller's sentence reads differently with none.
 pub(crate) fn join_ids(ids: &[u32], empty: &str) -> String {
     if ids.is_empty() {
         return empty.to_string();

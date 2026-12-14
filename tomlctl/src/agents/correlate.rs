@@ -267,7 +267,7 @@ fn dispatch_in(text: &str, prompt_of: fn(&str) -> Option<String>) -> Option<Disp
         let store = crate::layout::REVIEW_STORE_FILE;
         let store = regex::escape(store.strip_suffix(".toml").unwrap_or(store));
         Regex::new(&format!(
-            r"(?m)^ledger: \.claude/flows/([a-z0-9][a-z0-9-]{{0,63}})/(?:review-ledger|optimise-findings|plan-review-findings|{store})\.toml(?: items: ([ROP][0-9]+(?:,[ROP][0-9]+)*))?"
+            r"(?m)^ledger: \.claude/flows/([a-z0-9][a-z0-9-]{{0,63}})/{store}\.toml"
         ))
         .expect("ledger dispatch pattern compiles")
     });
@@ -304,18 +304,13 @@ fn dispatch_in(text: &str, prompt_of: fn(&str) -> Option<String>) -> Option<Disp
             }
             task_ids.extend(id.as_str().parse::<u32>().ok());
         }
-        let mut item_ids: Vec<String> = Vec::new();
+        let item_ids: Vec<String> = Vec::new();
         for caps in ledger.captures_iter(&prompt) {
             let Some(s) = caps.get(1) else {
                 continue;
             };
             if !same_slug(&mut slug, s.as_str()) {
                 return None;
-            }
-            for id in caps.get(2).map_or("", |m| m.as_str()).split(',') {
-                if !id.is_empty() && !item_ids.iter().any(|seen| seen == id) {
-                    item_ids.push(id.to_string());
-                }
             }
         }
         if let Some(slug) = slug {
@@ -1195,7 +1190,7 @@ mod tests {
 
     #[test]
     fn a_ledger_line_names_its_flow() {
-        let text = user_line("ledger: .claude/flows/my-flow/review-ledger.toml");
+        let text = user_line("ledger: .claude/flows/my-flow/review-v2.toml");
         assert_eq!(
             dispatch_in(&text, user_text),
             Some(Dispatch {
@@ -1207,38 +1202,22 @@ mod tests {
     }
 
     #[test]
-    fn a_ledger_line_with_items_collects_the_item_ids() {
-        let text = user_line(
-            "ledger: .claude/flows/my-flow/optimise-findings.toml items: O5,O2,O5\n\
-             ledger: .claude/flows/my-flow/optimise-findings.toml items: O9,O2",
-        );
-        assert_eq!(
-            dispatch_in(&text, user_text),
-            Some(Dispatch {
-                slug: "my-flow".into(),
-                task_ids: Vec::new(),
-                item_ids: vec!["O5".into(), "O2".into(), "O9".into()],
-            })
-        );
-    }
-
-    #[test]
     fn a_ledger_line_and_a_task_dispatch_must_name_the_same_flow() {
         let agreeing = user_line(
             "tomlctl tasks show 4 --slug my-flow\n\
-             ledger: .claude/flows/my-flow/plan-review-findings.toml items: P1",
+             ledger: .claude/flows/my-flow/review-v2.toml",
         );
         assert_eq!(
             dispatch_in(&agreeing, user_text),
             Some(Dispatch {
                 slug: "my-flow".into(),
                 task_ids: vec![4],
-                item_ids: vec!["P1".into()],
+                item_ids: Vec::new(),
             })
         );
         let disagreeing = user_line(
             "tomlctl tasks show 4 --slug my-flow\n\
-             ledger: .claude/flows/other-flow/review-ledger.toml",
+             ledger: .claude/flows/other-flow/review-v2.toml",
         );
         assert_eq!(dispatch_in(&disagreeing, user_text), None);
     }
@@ -1259,7 +1238,7 @@ mod tests {
     #[test]
     fn a_flowless_ledger_line_is_not_a_dispatch() {
         let text = [
-            user_line("ledger: .claude/reviews/my-scope.toml items: R1"),
+            user_line("ledger: .claude/reviews/my-scope.toml"),
             user_line("ledger: .claude/flows/my-flow/tasks.toml"),
         ]
         .join("\n");
@@ -1270,11 +1249,11 @@ mod tests {
     fn a_ledger_line_below_other_prompt_text_is_still_a_dispatch() {
         let text = user_line(
             "DISPATCH: implement-deep\n\
-             ledger: .claude/flows/my-flow/review-ledger.toml items: R3,R7",
+             ledger: .claude/flows/my-flow/review-v2.toml",
         );
         assert_eq!(
-            dispatch_in(&text, user_text).map(|d| d.item_ids),
-            Some(vec!["R3".to_string(), "R7".to_string()])
+            dispatch_in(&text, user_text).map(|d| d.slug),
+            Some("my-flow".to_string())
         );
     }
 }

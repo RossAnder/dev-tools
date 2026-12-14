@@ -258,7 +258,7 @@ fn same_as_repeat_merges_and_appends_seen_in_once() {
 #[test]
 fn contested_row_merges_and_records_outcome() {
     let repo = Repo::new(&[
-        target("F1", "exported", "exported_as = \"R7\"\n"),
+        target("F1", "scheduled", ""),
         row("F2", "F1", "").replace("route = \"verifier\"", "route = \"panel\""),
     ]);
     repo.vote("F2", "refuted", &["--by", "panel", "--seat", "1"]);
@@ -273,7 +273,7 @@ fn contested_row_merges_and_records_outcome() {
     let out = repo.resolve(&[]);
     assert_eq!(out["resolved"][0]["outcome"], "contested", "{out}");
     repo.assert_merged("F2", "F1", "contested");
-    assert_eq!(repo.field("F1", "status").as_deref(), Some("exported"));
+    assert_eq!(repo.field("F1", "status").as_deref(), Some("scheduled"));
     assert_eq!(repo.strings("F1", "seen_in"), s(&["U1"]));
 }
 

@@ -1391,11 +1391,8 @@ pub(crate) fn print_text(text: &str) -> Result<()> {
     Ok(())
 }
 
-/// Build the `--dry-run` JSON envelope for `items remove --dry-run`
-/// and `items apply --dry-run`. Kept separate from `emit_dry_run_plan` so the
-/// envelope shape is testable without capturing stdout, mirroring the
-/// scalar-side `build_dry_run_scalar_envelope` split. The shape is
-/// a single compact JSON object:
+/// Build the `--dry-run` JSON envelope for a row-level write preview, such as
+/// `backlog add --dry-run`. The shape is a single compact JSON object:
 ///
 /// ```text
 /// {"ok":true,"dry_run":true,"would_change":{"kind":"items","added":N,"updated":N,"removed":N,"skipped":N,"ids":[...]},"...": "..."}
@@ -1403,9 +1400,9 @@ pub(crate) fn print_text(text: &str) -> Result<()> {
 ///
 /// `ids` is the concatenation `[...added, ...updated, ...removed]` in
 /// that order, matching `MutationPlan::union_ids`. `N` values are plain
-/// integer counts (not arrays) so the output stays stable and terse
-/// across both dispatch arms. `skipped` surfaces the dedupe-skipped row
-/// count from `MutationPlan.skipped`.
+/// integer counts (not arrays) so the output stays stable and terse.
+/// `skipped` surfaces the dedupe-skipped row count from
+/// `MutationPlan.skipped`.
 ///
 /// The `kind` discriminator — placed first inside `would_change` — lets
 /// consumers branch on `would_change.kind` rather than on which
@@ -1428,16 +1425,6 @@ pub(crate) fn build_dry_run_plan_envelope(plan: &MutationPlan) -> JsonValue {
             "ids": plan.union_ids(),
         },
     })
-}
-
-/// Emit the `--dry-run` summary for `items remove --dry-run` and
-/// `items apply --dry-run`. Thin I/O wrapper over
-/// `build_dry_run_plan_envelope`; companion to `emit_dry_run_scalar`.
-/// Both dry-run dispatch arms funnel through `print_json_compact` so the
-/// compact-line format is byte-stable across every dry-run emitter.
-pub(crate) fn emit_dry_run_plan(plan: &MutationPlan) -> Result<()> {
-    let envelope = build_dry_run_plan_envelope(plan);
-    print_json_compact(&envelope)
 }
 
 /// Compact single-line sibling of `print_json`, used for the `{"ok":true,...}`
@@ -1655,7 +1642,7 @@ pub(crate) fn emit_list_raw(v: &JsonValue, shape: &OutputShape) -> Result<()> {
 /// The `kind` discriminator — placed first inside `would_change` — lets
 /// consumers branch on `would_change.kind` rather than on which
 /// subcommand they invoked. Scalar-shape envelopes carry `kind:"scalar"`;
-/// items-shape envelopes (built by `emit_dry_run_plan`) carry
+/// items-shape envelopes (built by `build_dry_run_plan_envelope`) carry
 /// `kind:"items"`. It is additive to the rest of the envelope: consumers
 /// reading `path`/`old`/`new` are unaffected by it.
 pub(crate) fn build_dry_run_scalar_envelope(plan: &ScalarMutationPlan) -> JsonValue {
@@ -1671,9 +1658,8 @@ pub(crate) fn build_dry_run_scalar_envelope(plan: &ScalarMutationPlan) -> JsonVa
     })
 }
 
-/// Emit the `--dry-run` envelope for `set` / `set-json`. Companion to
-/// `emit_dry_run_plan` (`items remove` / `items apply`); the two share
-/// `print_json_compact` so the compact-line format is byte-stable across
+/// Emit the `--dry-run` envelope for `set` / `set-json` through
+/// `print_json_compact`, so the compact-line format is byte-stable across
 /// every dry-run dispatch arm.
 pub(crate) fn emit_dry_run_scalar(plan: &ScalarMutationPlan) -> Result<()> {
     let envelope = build_dry_run_scalar_envelope(plan);

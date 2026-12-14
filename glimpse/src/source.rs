@@ -1,4 +1,4 @@
-//! Watches a repo's flows, ledgers, input store and authored flow documents for changes and
+//! Watches a repo's flows, backlog, input store and authored flow documents for changes and
 //! fetches fresh snapshots, ledgers, input records and authored-file listings onto the event
 //! channel.
 //!
@@ -27,7 +27,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime};
 
-use tomlctl::{LedgerKind, LedgerRef};
+use tomlctl::LedgerRef;
 
 use crate::app::TICK;
 use crate::authored::AuthoredList;
@@ -44,7 +44,7 @@ use mode::{
 };
 use scan::{
     FeedStat, Fingerprint, FlowStat, FlowTimes, FlowsChange, feed_stat, fingerprint,
-    flows_fingerprint, has_task_store, scope_files, scopes_document, task_stores,
+    flows_fingerprint, has_task_store, task_stores,
 };
 pub(crate) use scan::{Fetcher, InProcessFetcher, task_store_mtimes, with_reinstall_hint};
 
@@ -53,8 +53,8 @@ pub(crate) use scan::{Fetcher, InProcessFetcher, task_store_mtimes, with_reinsta
 pub(crate) enum Event {
     Snapshot(Box<Snapshot>),
     SourceError(String),
-    /// A fresh flow list, taken because the set of flows with a `tasks.toml` or a ledger, one
-    /// of their `context.toml` files, or the ledgers a flow holds moved, or on the first scan.
+    /// A fresh flow list, taken because the set of flows with a `tasks.toml` or one of their
+    /// `context.toml` files moved, or on the first scan.
     Flows(Result<Vec<FlowEntry>, String>),
     /// Only `tasks.toml` mtimes moved: the new mtime of every flow with a task store.
     FlowMtimes(BTreeMap<String, SystemTime>),
@@ -67,9 +67,6 @@ pub(crate) enum Event {
     /// The [`Feed::Inputs`] read, sent on the same terms as [`Event::Ledger`]. Not to be
     /// confused with [`Event::Input`], a terminal event.
     InputRecords(Result<Inputs, String>),
-    /// A document shaped as `tomlctl::ledger_scopes` returns it, built from the poller's own
-    /// scan; sent with every flow list and whenever a flow-less ledger appears or goes.
-    Scopes(Result<serde_json::Value, String>),
     /// The [`Feed::Authored`] read of flow `slug`, with the revision it was read at, sent on
     /// the same terms as [`Event::Ledger`].
     Authored {
@@ -178,14 +175,11 @@ fn feed_event(feed: &Feed, read: Result<FeedRead, String>) -> Event {
 }
 
 impl Feed {
-    /// The watch scope whose wakes report this feed's writes; `None` for a file no scope covers.
-    fn scope(&self) -> Option<WatchScope> {
+    /// The watch scope whose wakes report this feed's writes.
+    fn scope(&self) -> WatchScope {
         match self {
-            Feed::Ledger(LedgerRef::Flow { .. }) => Some(WatchScope::Flows),
-            Feed::Ledger(LedgerRef::Scope { kind, .. }) => Some(WatchScope::Ledgers(*kind)),
-            Feed::Ledger(LedgerRef::Backlog) | Feed::Inputs => Some(WatchScope::Repo),
-            Feed::Authored { .. } => Some(WatchScope::Authored),
-            Feed::Ledger(LedgerRef::File(_)) => None,
+            Feed::Ledger(_) | Feed::Inputs => WatchScope::Repo,
+            Feed::Authored { .. } => WatchScope::Authored,
         }
     }
 
@@ -194,14 +188,9 @@ impl Feed {
             return true;
         }
         match self {
-            Feed::Ledger(LedgerRef::Flow { slug, kind }) => {
-                wakes.woke_flow_file(slug, kind.flow_file())
-            }
-            Feed::Ledger(LedgerRef::Scope { kind, .. }) => wakes.scopes.contains(kind),
-            Feed::Ledger(LedgerRef::Backlog) => wakes.repo.contains(&RepoFile::Backlog),
+            Feed::Ledger(_) => wakes.repo.contains(&RepoFile::Backlog),
             Feed::Inputs => wakes.repo.contains(&RepoFile::Inputs),
             Feed::Authored { slug } => wakes.authored.contains(slug),
-            Feed::Ledger(LedgerRef::File(_)) => false,
         }
     }
 }
@@ -271,8 +260,6 @@ struct Poller {
     flow_stats: BTreeMap<String, FlowStat>,
     /// Set when the last flow list failed, so the next change lists again.
     relist_pending: bool,
-    /// The flow-less ledger files the last scan found; `None` before the first.
-    last_scope_files: Option<BTreeSet<(LedgerKind, String)>>,
     /// Set once the viewed flow's missing task store has been reported.
     no_store_reported: bool,
     retry_after: Duration,
@@ -307,7 +294,6 @@ impl Poller {
             last_flows: None,
             flow_stats: BTreeMap::new(),
             relist_pending: false,
-            last_scope_files: None,
             no_store_reported: false,
             retry_after: RETRY_AFTER,
             tail: None,
@@ -402,12 +388,10 @@ impl Poller {
         if rescan && change.is_some() {
             changed.insert(WatchScope::Flows);
         }
-        let scopes_moved = self.scan_scope_files();
-        changed.extend(scopes_moved.iter().copied().map(WatchScope::Ledgers));
         if self.slug.is_some() && self.poll_snapshot()? {
             changed.insert(WatchScope::Flows);
         }
-        if !self.send_flows(change, !scopes_moved.is_empty()) {
+        if !self.send_flows(change) {
             return None;
         }
         changed.extend(self.poll_feeds()?);
@@ -415,8 +399,8 @@ impl Poller {
     }
 
     /// Drops the cached state `wakes` invalidates, so the next tick re-reads it. Only flow
-    /// wakes touch the flow caches and the task fingerprint, and a flow wake naming one file
-    /// re-reads only that file's ledger feed; repo and scope wakes re-read just their own feeds.
+    /// wakes touch the flow caches and the task fingerprint; repo and authored wakes re-read
+    /// just their own feeds.
     fn evict(&mut self, wakes: &Wakes) {
         if wakes.all || wakes.rewatch {
             self.flow_stats.clear();
@@ -444,7 +428,7 @@ impl Poller {
                 continue;
             }
             if state.stat.is_some() {
-                changed.extend(feed.scope());
+                changed.insert(feed.scope());
             }
             // Recorded before the read, as for snapshots: a write landing during it moves
             // the stat again.
@@ -497,26 +481,14 @@ impl Poller {
         Some(changed)
     }
 
-    /// Compares the flow-less ledger files with the last scan, returning the directories
-    /// whose files came or went; the first scan returns none.
-    fn scan_scope_files(&mut self) -> BTreeSet<LedgerKind> {
-        let files = scope_files(&self.root);
-        let Some(last) = self.last_scope_files.replace(files.clone()) else {
-            return BTreeSet::new();
-        };
-        last.symmetric_difference(&files)
-            .map(|(dir, _)| *dir)
-            .collect()
-    }
-
     /// When a failed fetch is next due a retry.
     fn retry_at(&self) -> Option<Instant> {
         self.failed_at
             .and_then(|at| at.checked_add(self.retry_after))
     }
 
-    /// Compares the flows on disk with the last scan. A task store or ledger arriving or
-    /// leaving, a moved `context.toml` (the selector shows its status and date), the first
+    /// Compares the flows on disk with the last scan. A task store arriving or leaving, a
+    /// moved `context.toml` (the selector shows its status and date), the first
     /// scan, or a failed last list ask for a relist; moved `tasks.toml` mtimes alone are sent
     /// as they are, with no relist.
     fn scan_flows(&mut self) -> Option<FlowsChange> {
@@ -537,33 +509,19 @@ impl Poller {
         })
     }
 
-    /// Sends what a flow scan found, with the ledger scopes after every relist, or alone when
-    /// only the flow-less ledgers moved (`rescope`).
-    fn send_flows(&mut self, change: Option<FlowsChange>, rescope: bool) -> bool {
-        let relisted = matches!(change, Some(FlowsChange::Relist));
+    /// Sends what a flow scan found. Returns `false` once the receiver has gone.
+    fn send_flows(&mut self, change: Option<FlowsChange>) -> bool {
         let event = match change {
-            None => None,
+            None => return true,
             Some(FlowsChange::Relist) => {
                 let stores = task_stores(self.last_flows.as_ref().unwrap_or(&BTreeMap::new()));
                 let listed = self.fetcher.list_flows(&self.root, &stores);
                 self.relist_pending = listed.is_err();
-                Some(Event::Flows(listed))
+                Event::Flows(listed)
             }
-            Some(FlowsChange::Mtimes(mtimes)) => Some(Event::FlowMtimes(mtimes)),
+            Some(FlowsChange::Mtimes(mtimes)) => Event::FlowMtimes(mtimes),
         };
-        if let Some(event) = event
-            && self.events.send(event).is_err()
-        {
-            return false;
-        }
-        if !relisted && !rescope {
-            return true;
-        }
-        let scopes = scopes_document(
-            self.last_flows.as_ref().unwrap_or(&BTreeMap::new()),
-            self.last_scope_files.as_ref().unwrap_or(&BTreeSet::new()),
-        );
-        self.events.send(Event::Scopes(Ok(scopes))).is_ok()
+        self.events.send(event).is_ok()
     }
 
     /// Fetches the viewed flow when its files moved or a failed fetch is due a retry. A flow
@@ -727,9 +685,6 @@ impl Poller {
                 }
             }
             self.evict(&wakes);
-            for dir in &wakes.new_scopes {
-                mode.add_scope(*dir);
-            }
             let woken = Phase::Woken {
                 rewatch: wakes.rewatch,
             };
@@ -847,11 +802,8 @@ mod tests {
         rx.try_iter().collect()
     }
 
-    fn flow_wake(slug: &str, file: Option<&str>) -> Wake {
-        Wake::Flow {
-            slug: slug.into(),
-            file: file.map(Into::into),
-        }
+    fn flow_wake(slug: &str) -> Wake {
+        Wake::Flow { slug: slug.into() }
     }
 
     /// Creates flow `slug` holding only a task store, and returns its directory.
@@ -871,7 +823,7 @@ mod tests {
 
         let dir = with_task_store(&root, "f");
         assert!(poller.tick());
-        std::fs::write(dir.join("context.toml"), "x").expect("write");
+        std::fs::write(dir.join("plan.toml"), "x").expect("write");
         assert!(poller.tick());
 
         assert_eq!(calls.load(Ordering::SeqCst), 2, "both ticks fetched");
@@ -894,7 +846,7 @@ mod tests {
         assert!(poller.tick());
         assert_eq!(calls.load(Ordering::SeqCst), 1);
 
-        std::fs::write(dir.join("execution-record.toml"), "x").expect("write");
+        std::fs::write(dir.join("plan.toml"), "x").expect("write");
         assert!(poller.tick());
         assert_eq!(calls.load(Ordering::SeqCst), 2, "a file change refetches");
         let revisions: Vec<String> = drain(&rx)
@@ -954,10 +906,7 @@ mod tests {
         assert!(poller.tick());
         let events = drain(&rx);
         assert!(
-            matches!(
-                events.as_slice(),
-                [Event::Flows(Ok(_)), Event::Scopes(Ok(_))]
-            ),
+            matches!(events.as_slice(), [Event::Flows(Ok(_))]),
             "the first scan reports the flows found: {events:?}"
         );
         assert!(poller.tick());
@@ -975,10 +924,7 @@ mod tests {
         assert!(poller.tick());
         let events = drain(&rx);
         assert!(
-            matches!(
-                events.as_slice(),
-                [Event::Flows(Ok(_)), Event::Scopes(Ok(_))]
-            ),
+            matches!(events.as_slice(), [Event::Flows(Ok(_))]),
             "{events:?}"
         );
         assert_eq!(lists.load(Ordering::SeqCst), 2);
@@ -1015,10 +961,7 @@ mod tests {
         assert!(poller.tick());
         let events = drain(&rx);
         assert!(
-            matches!(
-                events.as_slice(),
-                [Event::Flows(Ok(_)), Event::Scopes(Ok(_))]
-            ),
+            matches!(events.as_slice(), [Event::Flows(Ok(_))]),
             "{events:?}"
         );
         assert_eq!(lists.load(Ordering::SeqCst), 2);
@@ -1128,10 +1071,7 @@ mod tests {
         assert!(poller.tick());
         let events = drain(&rx);
         assert!(
-            matches!(
-                events.as_slice(),
-                [Event::Flows(Ok(_)), Event::Scopes(Ok(_))]
-            ),
+            matches!(events.as_slice(), [Event::Flows(Ok(_))]),
             "an in-place write beside a task store is seen with no wake: {events:?}"
         );
         assert_eq!(lists.load(Ordering::SeqCst), 2);
@@ -1144,15 +1084,12 @@ mod tests {
         );
 
         let mut wakes = Wakes::default();
-        wakes.add(flow_wake("c", Some("tasks.toml")));
+        wakes.add(flow_wake("c"));
         poller.evict(&wakes);
         assert!(poller.tick());
         let events = drain(&rx);
         assert!(
-            matches!(
-                events.as_slice(),
-                [Event::Flows(Ok(_)), Event::Scopes(Ok(_))]
-            ),
+            matches!(events.as_slice(), [Event::Flows(Ok(_))]),
             "{events:?}"
         );
         assert_eq!(lists.load(Ordering::SeqCst), 3);
@@ -1167,15 +1104,11 @@ mod tests {
         let mut poller = Poller::new(root.clone(), None, fetcher, tx);
         let (control, messages) = mpsc::channel();
         control.send(Control::SetSlug("f".into())).expect("send");
-        control
-            .send(Control::Wake(flow_wake("a", None)))
-            .expect("send");
-        control
-            .send(Control::Wake(flow_wake("b", Some("agents.toml"))))
-            .expect("send");
+        control.send(Control::Wake(flow_wake("a"))).expect("send");
+        control.send(Control::Wake(flow_wake("b"))).expect("send");
 
         let mut wakes = Wakes::default();
-        wakes.add(flow_wake("a", Some("tasks.toml")));
+        wakes.add(flow_wake("a"));
         assert!(poller.drain(&messages, &mut wakes));
         assert_eq!(poller.slug.as_deref(), Some("f"));
         assert_eq!(wakes.flows, BTreeSet::from(["a".into(), "b".into()]));
@@ -1353,111 +1286,11 @@ mod tests {
     }
 
     #[test]
-    fn a_flow_wake_rereads_only_the_ledger_it_names() {
-        let root = temp_root("flow-file-wake");
-        let dir = with_task_store(&root, "f");
-        write_renamed(&dir, "review-ledger.toml", 100);
-        let (fetcher, _calls, ledger_reads) = fake_ledgers(Vec::new());
-        let (tx, _rx) = mpsc::channel();
-        let mut poller = Poller::new(root.clone(), None, fetcher, tx);
-        poller.subscribe(vec![Feed::Ledger(LedgerRef::Flow {
-            slug: "f".into(),
-            kind: LedgerKind::Review,
-        })]);
-        assert!(poller.tick());
-        assert_eq!(ledger_reads.load(Ordering::SeqCst), 1);
-
-        let mut wakes = Wakes::default();
-        wakes.add(flow_wake("f", Some("agents.toml")));
-        poller.evict(&wakes);
-        assert!(poller.tick());
-        assert_eq!(
-            ledger_reads.load(Ordering::SeqCst),
-            1,
-            "another file's wake leaves an unchanged ledger alone"
-        );
-
-        let mut wakes = Wakes::default();
-        wakes.add(flow_wake("f", Some("review-ledger.toml")));
-        poller.evict(&wakes);
-        assert!(poller.tick());
-        assert_eq!(
-            ledger_reads.load(Ordering::SeqCst),
-            2,
-            "the ledger's own wake re-reads it"
-        );
-
-        let mut wakes = Wakes::default();
-        wakes.add(flow_wake("f", None));
-        poller.evict(&wakes);
-        assert!(poller.tick());
-        assert_eq!(
-            ledger_reads.load(Ordering::SeqCst),
-            3,
-            "a whole-flow wake re-reads it"
-        );
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn a_ledger_only_flow_posts_its_scopes() {
-        let root = temp_root("ledger-only");
-        let (fetcher, _calls, lists) = fake_counting_lists(vec![Ok(with_revision("r1"))]);
-        let (tx, rx) = mpsc::channel();
-        let mut poller = Poller::new(root.clone(), None, fetcher, tx);
-        assert!(poller.tick());
-        drain(&rx);
-
-        let dir = flow_dir(&root, "l");
-        std::fs::create_dir_all(&dir).expect("flow dir");
-        write_renamed(&dir, "review-ledger.toml", 100);
-        assert!(poller.tick());
-        let events = drain(&rx);
-        assert!(
-            matches!(
-                events.as_slice(),
-                [Event::Flows(Ok(_)), Event::Scopes(Ok(_))]
-            ),
-            "{events:?}"
-        );
-        assert_eq!(lists.load(Ordering::SeqCst), 2);
-
-        write_in_place(&dir, "review-ledger.toml", 200);
-        assert!(poller.tick());
-        assert!(
-            drain(&rx).is_empty(),
-            "a ledger write alone does not relist"
-        );
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn a_new_flowless_ledger_posts_the_scopes() {
-        let root = temp_root("flowless");
-        let (fetcher, _calls) = fake(vec![Ok(with_revision("r1"))]);
-        let (tx, rx) = mpsc::channel();
-        let mut poller = Poller::new(root.clone(), None, fetcher, tx);
-        assert!(poller.tick());
-        drain(&rx);
-
-        let reviews = root.join(".claude").join("reviews");
-        std::fs::create_dir_all(&reviews).expect("reviews dir");
-        std::fs::write(reviews.join("main.toml"), "x").expect("ledger");
-        assert!(poller.step().is_some());
-        let events = drain(&rx);
-        assert!(
-            matches!(events.as_slice(), [Event::Scopes(Ok(_))]),
-            "{events:?}"
-        );
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
     fn a_flow_without_a_task_store_is_not_snapshotted() {
         let root = temp_root("no-store");
         let dir = flow_dir(&root, "l");
         std::fs::create_dir_all(&dir).expect("flow dir");
-        write_renamed(&dir, "review-ledger.toml", 100);
+        write_renamed(&dir, "agents.toml", 100);
         let (fetcher, calls) = fake(vec![Ok(with_revision("r1"))]);
         let (tx, rx) = mpsc::channel();
         let mut poller = Poller::new(root.clone(), Some("l".into()), fetcher, tx);
@@ -1656,54 +1489,6 @@ mod tests {
             [Ok(vec!["notes/lens.md".to_string()])]
         );
         assert_eq!(reads_made.load(Ordering::SeqCst), 3);
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn the_scopes_sent_match_tomlctl_ledger_scopes() {
-        let root = temp_root("scopes-parity");
-        let store = with_task_store(&root, "b-store");
-        write_renamed(&store, "context.toml", 100);
-        write_renamed(&store, "plan-review-findings.toml", 100);
-        let ledgers = flow_dir(&root, "a-ledgers");
-        std::fs::create_dir_all(&ledgers).expect("flow dir");
-        write_renamed(&ledgers, "optimise-findings.toml", 100);
-        write_renamed(&ledgers, "review-ledger.toml", 100);
-        std::fs::create_dir_all(flow_dir(&root, "c-bare")).expect("flow dir");
-        with_task_store(&root, "Not_A_Slug");
-        std::fs::create_dir_all(flow_dir(&root, "d-dir-store").join("tasks.toml"))
-            .expect("store dir");
-        let claude = root.join(".claude");
-        for kind in LedgerKind::ALL.into_iter().rev() {
-            let dir = claude.join(kind.scope_dir());
-            std::fs::create_dir_all(dir.join("dir.toml")).expect("scope dir");
-            for name in [
-                "main.toml",
-                "alpha.toml",
-                "Bad_Name.toml",
-                "notes.txt",
-                ".toml",
-            ] {
-                std::fs::write(dir.join(name), "x").expect("scope ledger");
-            }
-        }
-
-        let (fetcher, _calls) = fake(vec![Ok(with_revision("r1"))]);
-        let (tx, rx) = mpsc::channel();
-        let mut poller = Poller::new(root.clone(), None, fetcher, tx);
-        assert!(poller.tick());
-        let sent = drain(&rx)
-            .into_iter()
-            .find_map(|e| match e {
-                Event::Scopes(scopes) => Some(scopes.expect("scopes")),
-                _ => None,
-            })
-            .expect("a scopes event");
-
-        let walked = tomlctl::ledger_scopes(&root).expect("ledger_scopes");
-        assert_eq!(sent, walked);
-        assert_eq!(walked["flows"].as_array().map(Vec::len), Some(2));
-        assert_eq!(walked["scopes"].as_array().map(Vec::len), Some(6));
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -1,4 +1,5 @@
-//! The status transitions and classify edits a ledger offers, built into forms and turned into write requests.
+//! The status transitions and tier and queue edits the backlog offers, built into forms and
+//! turned into write requests.
 //!
 //! Every request carries the values glimpse displayed as its compare-and-set guard, and every
 //! edit records how to put each row back, so undo restores exactly the fields a write touched.
@@ -8,13 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 use tomlctl::{
     BACKLOG_MANAGED_FIELDS, BACKLOG_TIERS, BacklogFocus, BacklogTriage, LedgerRef, RestoreRow,
-    STATUS_COMPANIONS,
 };
 use tui_input::Input;
 
 use crate::config::ItemColumn;
 use crate::form::{Field, FieldValue, Form};
-use crate::ledger::{EFFORTS, InputRow, ItemRow, Kind, SEVERITIES};
+use crate::ledger::{InputRow, ItemRow, Kind};
 use crate::surface::Surface;
 use crate::writer::{RequestId, WriteRequest};
 
@@ -28,51 +28,6 @@ pub(crate) struct Transition {
     pub(crate) fields: &'static [Companion],
 }
 
-/// The companions tomlctl's status table gives `status`, empty for a status it does not list.
-const fn owned_by(status: &str) -> &'static [Companion] {
-    let mut i = 0;
-    while i < STATUS_COMPANIONS.len() {
-        let (listed, fields) = STATUS_COMPANIONS[i];
-        if same(listed, status) {
-            return fields;
-        }
-        i += 1;
-    }
-    &[]
-}
-
-/// String equality usable in a `const fn`.
-const fn same(a: &str, b: &str) -> bool {
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut i = 0;
-    while i < a.len() {
-        if a[i] != b[i] {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-/// A move to a status the table lists, asking for exactly the fields it owns.
-const fn disposition(to: &'static str) -> Transition {
-    let fields = owned_by(to);
-    assert!(
-        !fields.is_empty(),
-        "the status table owns no companions for this status"
-    );
-    Transition { to, fields }
-}
-
-const DEFER: Transition = disposition("deferred");
-const WONTFIX: Transition = disposition("wontfix");
-const VERIFIED: Transition = disposition("verified-clean");
-const WONTAPPLY: Transition = disposition("wontapply");
-const DISCARD: Transition = disposition("discarded");
-/// `open` owns no companions, so the reopen rationale is named here rather than in the table.
 const REOPEN: Transition = Transition {
     to: "open",
     fields: &[("reopen_rationale", true)],
@@ -86,14 +41,9 @@ const RESOLVE: Transition = Transition {
     fields: &[("resolution", true)],
 };
 
-/// The transitions glimpse offers away from `from` on a `kind` ledger. The apply flows and
-/// the plan merge own `fixed`, `applied` and `merged`.
+/// The transitions glimpse offers away from `from` on a `kind` ledger.
 pub(crate) fn offered(kind: Kind, from: &str) -> &'static [Transition] {
     match (kind, from) {
-        (Kind::Review, "open") => &[DEFER, WONTFIX, VERIFIED],
-        (Kind::Optimise, "open") => &[DEFER, WONTAPPLY],
-        (Kind::Review | Kind::Optimise, "deferred") => &[REOPEN],
-        (Kind::PlanReview, "open") => &[DISCARD],
         (Kind::Backlog, "open") => &[DISMISS, RESOLVE],
         (Kind::Backlog, "dismissed" | "resolved") => &[REOPEN],
         _ => &[],
@@ -117,15 +67,6 @@ pub(crate) fn common<'a>(
     shared
 }
 
-/// The statuses whose move away asks for confirmation when a target is `critical`.
-const DECLINED: [&str; 4] = ["wontfix", "wontapply", "discarded", "dismissed"];
-
-/// The companion fields a transition away from `status` removes, as the facade drops them,
-/// so undo knows every field a transition can take away.
-fn leaves(status: &str) -> impl Iterator<Item = &'static str> {
-    owned_by(status).iter().map(|&(field, _)| field)
-}
-
 /// The terminal date a backlog move stamps, which glimpse cannot predict and so never guards.
 fn backlog_stamp(to: &str) -> Option<&'static str> {
     match to {
@@ -135,31 +76,8 @@ fn backlog_stamp(to: &str) -> Option<&'static str> {
     }
 }
 
-const REVIEW_CATEGORIES: [&str; 7] = [
-    "quality",
-    "security",
-    "architecture",
-    "completeness",
-    "db",
-    "testability",
-    "package-quality",
-];
-const OPTIMISE_CATEGORIES: [&str; 5] = [
-    "memory",
-    "serialization",
-    "query",
-    "algorithm",
-    "concurrency",
-];
-pub(crate) const CLASSIFY_FIELDS: [&str; 3] = ["severity", "effort", "category"];
-/// Offered first by a classify field the targets disagree on, so submitting leaves each as it is.
+/// Offered first by a tier select the targets disagree on, so submitting leaves each as it is.
 pub(crate) const KEEP: &str = "(unchanged)";
-
-/// The write target for rows read through `source`, or `None` for a ledger named by path
-/// (`--once`), which is read-only.
-pub(crate) fn writable(source: &LedgerRef) -> Option<LedgerRef> {
-    (!matches!(source, LedgerRef::File(_))).then(|| source.clone())
-}
 
 /// The rows an action acts on, copied when it opened, so the guard holds what was on screen then.
 #[derive(Debug, Clone, PartialEq)]
@@ -186,27 +104,12 @@ impl Selection {
     pub(crate) fn transitions(&self) -> Vec<Transition> {
         common(self.kind, self.statuses())
     }
-
-    /// The `critical` targets a move to `to` would decline, which ask for confirmation first.
-    pub(crate) fn critical_declines(&self, to: &str) -> Vec<String> {
-        if !DECLINED.contains(&to) {
-            return Vec::new();
-        }
-        self.rows
-            .iter()
-            .filter(|r| r.severity == "critical")
-            .map(|r| r.id.clone())
-            .collect()
-    }
 }
 
 /// What the open form will do once submitted.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Purpose {
-    /// A yes/no before a critical row is declined; yes opens the transition's form.
-    Confirm(Selection, Transition),
     Transition(Selection, Transition),
-    Classify(Selection),
     /// The backlog tier select over the marks, else the cursor row.
     Tier(Selection),
     Input(Box<InputForm>),
@@ -266,15 +169,6 @@ fn status_line(selection: &Selection) -> String {
         .join(", ")
 }
 
-pub(crate) fn confirm_form(selection: &Selection, to: &str) -> Form {
-    let critical = selection.critical_declines(to).join(", ");
-    Form::new(
-        format!("{} → {to}", selection.label()),
-        vec![Field::select("move anyway?", vec!["no".into(), "yes".into()]).opened()],
-    )
-    .with_prompt(format!("{critical} is critical"))
-}
-
 pub(crate) fn transition_form(selection: &Selection, transition: Transition) -> Form {
     let fields = transition
         .fields
@@ -285,53 +179,6 @@ pub(crate) fn transition_form(selection: &Selection, transition: Transition) -> 
         })
         .collect();
     Form::new(format!("{} → {}", selection.label(), transition.to), fields)
-}
-
-/// Prefilled with the value every target shares; a field they disagree on starts at [`KEEP`].
-pub(crate) fn classify_form(selection: &Selection) -> Form {
-    let categories: &[&str] = match selection.kind {
-        Kind::Optimise => &OPTIMISE_CATEGORIES,
-        _ => &REVIEW_CATEGORIES,
-    };
-    let vocab: [(&str, &[&str]); 3] = [
-        ("severity", &SEVERITIES),
-        ("effort", &EFFORTS),
-        ("category", categories),
-    ];
-    let fields = vocab
-        .into_iter()
-        .map(|(name, options)| {
-            let shared = shared_value(selection, name);
-            let mut options: Vec<String> = options.iter().map(|o| (*o).to_owned()).collect();
-            if shared.is_none() {
-                options.insert(0, KEEP.to_owned());
-            }
-            let mut field = Field::select(name, options);
-            if name == "category" {
-                field = field.with_other();
-            }
-            match shared {
-                Some(value) => field.with_value(&[value.as_str()]),
-                None => field,
-            }
-            .required()
-        })
-        .collect();
-    Form::new(format!("classify {}", selection.label()), fields)
-}
-
-fn raw_str(row: &ItemRow, field: &str) -> String {
-    row.raw
-        .get(field)
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned()
-}
-
-fn shared_value(selection: &Selection, field: &str) -> Option<String> {
-    let mut values = selection.rows.iter().map(|r| raw_str(r, field));
-    let first = values.next()?;
-    (!first.is_empty() && values.all(|v| v == first)).then_some(first)
 }
 
 /// How to put one row back as it was: `set` restores, `unset` removes what the write added,
@@ -451,65 +298,39 @@ pub(crate) fn transition_plan(
         let ids: Vec<String> = rows.iter().map(|r| r.id.clone()).collect();
         let mut written = fields.clone();
         written.insert("status".into(), Value::String(transition.to.into()));
-        let request = match selection.ledger {
-            LedgerRef::Backlog => {
-                let text = |field: &str| {
-                    fields
-                        .get(field)
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_owned()
-                };
-                let triage = match transition.to {
-                    "dismissed" => BacklogTriage::Dismiss {
-                        reason: text("dismiss_reason"),
-                    },
-                    "resolved" => BacklogTriage::Resolve {
-                        resolution: text("resolution"),
-                    },
-                    _ => BacklogTriage::Reopen {
-                        rationale: text("reopen_rationale"),
-                    },
-                };
-                WriteRequest::BacklogTriage {
-                    request: take(next),
-                    ids: ids.clone(),
-                    triage,
-                    expect_status: status.to_owned(),
-                }
-            }
-            _ => WriteRequest::Transition {
-                request: take(next),
-                ledger: selection.ledger.clone(),
-                ids: ids.clone(),
-                to: transition.to.to_owned(),
-                fields: fields.clone(),
-                expect_status: status.to_owned(),
+        let text = |field: &str| {
+            fields
+                .get(field)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned()
+        };
+        let triage = match transition.to {
+            "dismissed" => BacklogTriage::Dismiss {
+                reason: text("dismiss_reason"),
+            },
+            "resolved" => BacklogTriage::Resolve {
+                resolution: text("resolution"),
+            },
+            _ => BacklogTriage::Reopen {
+                rationale: text("reopen_rationale"),
             },
         };
-        let touched: Vec<&str> = if selection.ledger == LedgerRef::Backlog {
-            // A backlog move rewrites every managed field, clearing those the new status
-            // does not own, so undo has to know the whole set.
-            // Resolving or dismissing also drops `focus`, which undo puts back.
-            let mut all: Vec<&str> = BACKLOG_MANAGED_FIELDS.to_vec();
-            all.push("status");
-            all.push("focus");
-            all
-        } else {
-            let mut all: Vec<&str> = vec!["status"];
-            all.extend(fields.keys().map(String::as_str));
-            for field in leaves(status) {
-                if !all.contains(&field) {
-                    all.push(field);
-                }
-            }
-            all
+        let request = WriteRequest::BacklogTriage {
+            request: take(next),
+            ids: ids.clone(),
+            triage,
+            expect_status: status.to_owned(),
         };
+        // A backlog move rewrites every managed field, clearing those the new status does
+        // not own, so undo has to know the whole set. Resolving or dismissing also drops
+        // `focus`, which undo puts back.
+        let mut touched: Vec<&str> = BACKLOG_MANAGED_FIELDS.to_vec();
+        touched.push("status");
+        touched.push("focus");
         // The stamped date is written but unguarded, so it counts as written for removal only.
         let mut added = written.clone();
-        if selection.ledger == LedgerRef::Backlog
-            && let Some(stamp) = backlog_stamp(transition.to)
-        {
+        if let Some(stamp) = backlog_stamp(transition.to) {
             added.insert(stamp.into(), Value::Null);
         }
         for row in rows {
@@ -518,78 +339,6 @@ pub(crate) fn transition_plan(
             plan.undo.push(undo);
         }
         plan.requests.push((request, ids));
-    }
-    plan
-}
-
-/// One request per distinct edit: each row writes only the submitted values that differ from
-/// its own, guarded on its current values of those fields. Rows already matching are left out.
-pub(crate) fn classify_plan(
-    selection: &Selection,
-    values: &[FieldValue],
-    next: &mut RequestId,
-) -> Plan {
-    let submitted: Vec<(&str, &str)> = CLASSIFY_FIELDS
-        .iter()
-        .zip(values)
-        .filter_map(|(field, value)| match value {
-            FieldValue::One(v) if v != KEEP && !v.trim().is_empty() => Some((*field, v.as_str())),
-            _ => None,
-        })
-        .collect();
-    struct Edit<'a> {
-        fields: Map<String, Value>,
-        expect: Map<String, Value>,
-        rows: Vec<&'a ItemRow>,
-    }
-    let mut groups: Vec<Edit> = Vec::new();
-    for row in &selection.rows {
-        let mut fields = Map::new();
-        let mut expect = Map::new();
-        for (field, value) in &submitted {
-            let before = row.raw.get(*field).cloned().unwrap_or(Value::Null);
-            if before.as_str() != Some(value) {
-                fields.insert((*field).to_owned(), Value::String((*value).to_owned()));
-                expect.insert((*field).to_owned(), before);
-            }
-        }
-        if fields.is_empty() {
-            continue;
-        }
-        match groups
-            .iter_mut()
-            .find(|g| g.fields == fields && g.expect == expect)
-        {
-            Some(group) => group.rows.push(row),
-            None => groups.push(Edit {
-                fields,
-                expect,
-                rows: vec![row],
-            }),
-        }
-    }
-    let mut plan = Plan::default();
-    for Edit {
-        fields,
-        expect,
-        rows,
-    } in groups
-    {
-        let ids: Vec<String> = rows.iter().map(|r| r.id.clone()).collect();
-        let touched: Vec<&str> = fields.keys().map(String::as_str).collect();
-        for row in rows {
-            plan.undo.push(RowUndo::of(row, &touched, &fields));
-        }
-        plan.requests.push((
-            WriteRequest::Classify {
-                request: take(next),
-                ledger: selection.ledger.clone(),
-                ids: ids.clone(),
-                fields,
-                expect,
-            },
-            ids,
-        ));
     }
     plan
 }
@@ -946,25 +695,11 @@ pub(crate) fn withdraw(ids: Vec<String>, next: &mut RequestId) -> WriteRequest {
     }
 }
 
-/// The `ledger` and `flow` or `scope` naming `ledger` as an input record's target; `None`
-/// for a ledger named only by path.
+/// The `ledger` naming `ledger` as an input record's target; `None` for any ledger but the
+/// backlog.
 fn input_target(ledger: &LedgerRef) -> Option<Map<String, Value>> {
-    let mut target = Map::new();
-    match ledger {
-        LedgerRef::Backlog => {
-            target.insert("ledger".into(), "backlog".into());
-        }
-        LedgerRef::Flow { slug, kind } => {
-            target.insert("ledger".into(), kind.as_str().into());
-            target.insert("flow".into(), slug.clone().into());
-        }
-        LedgerRef::Scope { kind, scope } => {
-            target.insert("ledger".into(), kind.as_str().into());
-            target.insert("scope".into(), scope.clone().into());
-        }
-        LedgerRef::File(_) => return None,
-    }
-    Some(target)
+    matches!(ledger, LedgerRef::Backlog)
+        .then(|| Map::from_iter([("ledger".to_owned(), Value::from("backlog"))]))
 }
 
 #[cfg(test)]
@@ -974,14 +709,12 @@ mod tests {
     use crate::ledger::StatusClass;
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use serde_json::json;
-    use tomlctl::LedgerKind;
 
     fn row(id: &str, status: &str, raw: Value) -> ItemRow {
         ItemRow {
             id: id.into(),
             status: status.into(),
             class: StatusClass::of(status),
-            severity: raw["severity"].as_str().unwrap_or("").into(),
             raw,
             ..ItemRow::default()
         }
@@ -989,31 +722,11 @@ mod tests {
 
     fn selection(kind: Kind, ledger: LedgerRef, rows: Vec<ItemRow>) -> Selection {
         Selection {
-            surface: Surface::Review,
+            surface: Surface::Backlog,
             kind,
             ledger,
             rows,
         }
-    }
-
-    fn review_ledger() -> LedgerRef {
-        LedgerRef::Flow {
-            slug: "demo".into(),
-            kind: LedgerKind::Review,
-        }
-    }
-
-    #[test]
-    fn only_a_ledger_named_by_path_is_read_only() {
-        let scope = LedgerRef::Scope {
-            kind: LedgerKind::Optimise,
-            scope: "core".into(),
-        };
-        for source in [review_ledger(), scope, LedgerRef::Backlog] {
-            assert_eq!(writable(&source), Some(source.clone()));
-        }
-        let by_path = LedgerRef::File(".claude/flows/demo/review-ledger.toml".into());
-        assert_eq!(writable(&by_path), None);
     }
 
     #[test]
@@ -1065,71 +778,6 @@ mod tests {
         assert_eq!(undo.set["dismiss_reason"], "dup");
         assert_eq!(undo.unset, vec!["reopen_rationale".to_string()]);
         assert_eq!(undo.expect["status"], "open");
-    }
-
-    #[test]
-    fn a_reopen_undo_puts_back_the_dropped_trigger() {
-        let sel = selection(
-            Kind::Review,
-            review_ledger(),
-            vec![row(
-                "R1",
-                "deferred",
-                json!({"id": "R1", "status": "deferred", "defer_reason": "later", "defer_trigger": "v2"}),
-            )],
-        );
-        let fields = companions(REOPEN, &[FieldValue::Text("v2 shipped".into())]);
-        let plan = transition_plan(&sel, REOPEN, &fields, &mut 0);
-        let undo = &plan.undo[0];
-        assert_eq!(undo.set["status"], "deferred");
-        assert_eq!(undo.set["defer_trigger"], "v2");
-        assert_eq!(undo.unset, vec!["reopen_rationale".to_string()]);
-        assert_eq!(undo.expect["reopen_rationale"], "v2 shipped");
-    }
-
-    #[test]
-    fn classify_writes_only_what_changes_per_row() {
-        let sel = selection(
-            Kind::Review,
-            review_ledger(),
-            vec![
-                row(
-                    "R1",
-                    "open",
-                    json!({"id": "R1", "severity": "warning", "effort": "small", "category": "quality"}),
-                ),
-                row(
-                    "R2",
-                    "open",
-                    json!({"id": "R2", "severity": "critical", "effort": "small", "category": "quality"}),
-                ),
-                row(
-                    "R3",
-                    "open",
-                    json!({"id": "R3", "severity": "suggestion", "effort": "small", "category": "quality"}),
-                ),
-            ],
-        );
-        let form = classify_form(&sel);
-        assert_eq!(form.fields[0].value(), FieldValue::One(KEEP.into()));
-        assert_eq!(form.fields[1].value(), FieldValue::One("small".into()));
-        let values = [
-            FieldValue::One("critical".into()),
-            FieldValue::One("small".into()),
-            FieldValue::One("security".into()),
-        ];
-        let plan = classify_plan(&sel, &values, &mut 0);
-        assert_eq!(
-            plan.requests.len(),
-            3,
-            "each row is guarded on its own severity"
-        );
-        let (WriteRequest::Classify { fields, expect, .. }, ids) = &plan.requests[1] else {
-            panic!("expected a classify");
-        };
-        assert_eq!(ids, &vec!["R2".to_string()]);
-        assert_eq!(fields, json!({"category": "security"}).as_object().unwrap());
-        assert_eq!(expect, json!({"category": "quality"}).as_object().unwrap());
     }
 
     fn backlog_rows() -> Selection {
@@ -1291,20 +939,6 @@ mod tests {
         assert_eq!(plan.undo[0].set["focus"], 2);
     }
 
-    #[test]
-    fn only_a_critical_decline_needs_confirmation() {
-        let sel = selection(
-            Kind::Review,
-            review_ledger(),
-            vec![
-                row("R1", "open", json!({"severity": "critical"})),
-                row("R2", "open", json!({"severity": "warning"})),
-            ],
-        );
-        assert_eq!(sel.critical_declines("wontfix"), vec!["R1".to_string()]);
-        assert!(sel.critical_declines("deferred").is_empty());
-    }
-
     fn press(form: &mut Form, code: KeyCode) -> FormOutcome {
         form.handle_key(KeyEvent::new(code, KeyModifiers::NONE))
     }
@@ -1374,14 +1008,14 @@ mod tests {
     #[test]
     fn a_request_targets_the_selected_rows_in_their_ledger() {
         let sel = selection(
-            Kind::Review,
-            review_ledger(),
-            vec![row("R3", "open", json!({})), row("R7", "open", json!({}))],
+            Kind::Backlog,
+            LedgerRef::Backlog,
+            vec![row("B-3", "open", json!({})), row("B-7", "open", json!({}))],
         );
         let input = InputForm::Request(sel);
         let mut form = input.form();
         press(&mut form, KeyCode::Tab);
-        type_str(&mut form, "defer both");
+        type_str(&mut form, "merge both");
         let values = submitted(&mut form);
         let Ok(Some(WriteRequest::InputAdd { record, .. })) = input.submit(&values, &mut 0) else {
             panic!("expected an input add");
@@ -1390,10 +1024,9 @@ mod tests {
             record,
             json!({
                 "kind": "request",
-                "text": "defer both",
-                "ledger": "review",
-                "flow": "demo",
-                "items": ["R3", "R7"],
+                "text": "merge both",
+                "ledger": "backlog",
+                "items": ["B-3", "B-7"],
             })
         );
     }

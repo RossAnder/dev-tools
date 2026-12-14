@@ -17,8 +17,7 @@
 //!   - `recorded_under_root` — containment for a path a repo file records
 //!   - `resolve_plan_arg` / `record_plan_path` — a `--plan` argument, and
 //!     the `plan_path` a repo file records for it
-//!   - `join_under` / `canonical_key` — lexical join and canonical key for a
-//!     path a ledger or listing spells
+//!   - `join_under` — lexical join for a path a ledger or listing spells
 //!   - `with_exclusive_lock` — lock-file acquire/release
 //!   - `repo_or_cwd_root` + `OnceLock` cache
 //!   - `mutate_doc` — guard→lock→read→mutate→write pipeline
@@ -802,9 +801,7 @@ pub(crate) enum OnMissing {
 /// recognised flow-file basenames listed below all share the
 /// `schema_version = 1 / last_updated = <today>` 2-line skeleton; any other
 /// basename seeds an empty table. Defined once here so a future flow file
-/// joining the recognised set is a one-line edit. `flow::init`'s
-/// `bootstrap_execution_record` routes through the SAME helper so the
-/// execution-record skeleton has exactly one definition.
+/// joining the recognised set is a one-line edit.
 const SCHEMA_SEEDED_FLOW_FILES: &[&str] = &[
     "execution-record.toml",
     "review-ledger.toml",
@@ -949,15 +946,10 @@ fn refresh_context_updated(before: &TomlValue, after: &mut TomlValue) -> Result<
     restamp_today(after, UPDATED)
 }
 
-/// Snapshot `doc` for `stamp_if_changed`, or `None` when stamping is off or
-/// the root has no `last_updated` to refresh (so no clone is paid).
-fn stamp_baseline(stamp: bool, doc: &TomlValue) -> Option<TomlValue> {
-    (stamp && doc.get(LAST_UPDATED).is_some()).then(|| doc.clone())
-}
-
-/// `stamped` for a write whose target path is known: a target named
-/// `context.toml` also has its root `updated` refreshed. Used by the document
-/// writers (`set`, `set-json`, `array-append`).
+/// CLI-only `last_updated` stamping around a `mutate_doc` closure whose
+/// target path is known: a target named `context.toml` also has its root
+/// `updated` refreshed. Used by the document writers (`set`, `set-json`);
+/// the library facade never restamps. `stamp` is `!--no-stamp`.
 pub(crate) fn stamped_at<F>(
     path: &Path,
     stamp: bool,
@@ -984,68 +976,12 @@ where
     }
 }
 
-/// CLI-only `last_updated` stamping around a `mutate_doc` closure. The
-/// library facade calls `mutate_doc*` directly and never restamps; only the
-/// CLI write arms wrap their closures with this family. `stamp` is
-/// `!--no-stamp`.
-pub(crate) fn stamped<F>(stamp: bool, f: F) -> impl FnOnce(&mut TomlValue) -> Result<()>
-where
-    F: FnOnce(&mut TomlValue) -> Result<()>,
-{
-    move |doc| {
-        let before = stamp_baseline(stamp, doc);
-        f(doc)?;
-        match before {
-            Some(before) => stamp_if_changed(&before, doc),
-            None => Ok(()),
-        }
-    }
-}
-
-/// `stamped` for a `mutate_doc_conditional` closure: a closure that declines
-/// the write (`Ok(false)`) is never stamped.
-pub(crate) fn stamped_conditional<F>(
-    stamp: bool,
-    f: F,
-) -> impl FnOnce(&mut TomlValue) -> Result<bool>
-where
-    F: FnOnce(&mut TomlValue) -> Result<bool>,
-{
-    move |doc| {
-        let before = stamp_baseline(stamp, doc);
-        let mutated = f(doc)?;
-        if mutated && let Some(before) = before {
-            stamp_if_changed(&before, doc)?;
-        }
-        Ok(mutated)
-    }
-}
-
-/// `stamped` for a `mutate_doc_plan` closure: the plan's `new_doc` is stamped
-/// against the document it was computed from.
-pub(crate) fn stamped_plan<F>(
-    stamp: bool,
-    f: F,
-) -> impl FnOnce(&TomlValue) -> Result<crate::items::MutationPlan>
-where
-    F: FnOnce(&TomlValue) -> Result<crate::items::MutationPlan>,
-{
-    move |doc| {
-        let mut plan = f(doc)?;
-        if stamp {
-            stamp_if_changed(doc, &mut plan.new_doc)?;
-        }
-        Ok(plan)
-    }
-}
-
 /// Read options for a `--dry-run` preview: never writes a sidecar and never
 /// goes strict, and verifies on read only when the caller asked it to.
 pub(crate) fn dry_run_read_opts(verify_on_read: bool) -> IntegrityOpts {
     IntegrityOpts {
         write_sidecar: false,
         verify_on_read,
-        strict: false,
     }
 }
 
@@ -1257,61 +1193,6 @@ where
     })
 }
 
-/// Live-path wrapper over `compute_* + apply_mutation`. Runs the
-/// standard exclusive-lock → read → compute-via-closure → in-lock
-/// `guard_write_path` / TOCTOU recheck → `write_toml_with_sidecar`
-/// pipeline. Shares the `--dry-run` compute path (`compute_apply_mutation`
-/// / `compute_remove_mutation`) via the closure signature — callers pass
-/// the same helper they'd run on a dry-run, but this wrapper persists
-/// the resulting `MutationPlan.new_doc`.
-///
-/// Equivalent structurally to `mutate_doc` with the closure returning a
-/// fresh `TomlValue` (inside a `MutationPlan`) instead of mutating in
-/// place.
-///
-/// Returns `created` (true ⟺ the target did not exist and was seeded from
-/// `on_missing`). The closure receives the seeded doc on a miss; transactional
-/// safety is preserved because the closure failing (`Err`) short-circuits via
-/// `?` BEFORE `write_toml_with_sidecar` — so a compute step that finds no
-/// matching id (e.g. `items remove`/all-update `apply` against a freshly-seeded
-/// empty doc) errors out and persists nothing, leaving no stray file. A
-/// non-`NotFound` read error always propagates regardless of `on_missing`.
-pub(crate) fn mutate_doc_plan<F>(
-    file: &Path,
-    allow_outside: bool,
-    integrity: crate::integrity::IntegrityOpts,
-    on_missing: OnMissing,
-    f: F,
-) -> Result<bool>
-where
-    F: FnOnce(&TomlValue) -> Result<crate::items::MutationPlan>,
-{
-    with_exclusive_lock(file, || {
-        // In-lock guard, same as `mutate_doc`.
-        guard_write_path(file, allow_outside)?;
-        verify_before_write(file, integrity)?;
-        // Read, or seed on a NotFound miss.
-        let (doc, on_disk) = read_or_seed(file, on_missing)?;
-        let created = on_disk.is_none();
-        // The closure failing here short-circuits BEFORE the persist below
-        // (`?`), so a no-match compute against a freshly-seeded doc writes
-        // nothing — the transactional "write-only-on-closure-success" property
-        // holds for the seeded path exactly as it does for the read path.
-        let plan = f(&doc)?;
-        // TOCTOU narrowing: re-check containment immediately before
-        // the atomic persist. Mirrors `mutate_doc`'s post-mutation check.
-        if !allow_outside {
-            recheck_claude_containment(file)?;
-        }
-        // Delegate the actual bytes-to-disk phase to `apply_mutation`'s
-        // sibling implementation so the sidecar + tempfile semantics are
-        // shared between the in-lock wrapper path and any future caller
-        // that holds the plan outside the lock.
-        write_doc_unless_unchanged(file, &plan.new_doc, integrity, on_disk.as_deref())?;
-        Ok(created)
-    })
-}
-
 /// Dry-run scalar mutation preview for `set` / `set-json`. Captures the
 /// pre-mutation value at `path` (as JSON, via `convert::toml_to_json`) plus
 /// the value the live `set_at_path` would write. `old_value` is `None` when
@@ -1400,10 +1281,6 @@ pub(crate) fn compute_set_json_mutation(
 /// Re-canonicalise `file`'s parent and assert it still starts with the
 /// `.claude/` canonical root. Narrows the TOCTOU window between the
 /// inside-lock `guard_write_path` and the subsequent `atomic_write`.
-///
-/// Also invoked by `integrity_dispatch::IntegrityOp::Refresh` so the
-/// sidecar-write path (`refresh_sidecar` → `write_sidecar_for`) gets the
-/// same belt-and-braces check the `mutate_doc` family performs.
 pub(crate) fn recheck_claude_containment(file: &Path) -> Result<()> {
     let parent = file
         .parent()
@@ -2061,8 +1938,7 @@ fn lexically_anchored(path: &Path) -> bool {
 /// Sorted directory listing — keeps test output deterministic across
 /// platforms. `fs::read_dir` does not specify an order on POSIX or NTFS;
 /// sorting by `file_name` (OS-string-lexicographic) makes the listing
-/// stable. Shared by `flow::list`, `flow::find_plans`, `flow::doctor`, and
-/// `flow::resolve::enumerate_flows`.
+/// stable.
 pub(crate) fn read_dir_sorted(dir: &Path) -> Result<Vec<fs::DirEntry>> {
     let mut entries: Vec<fs::DirEntry> = fs::read_dir(dir)
         .with_context(|| format!("reading directory {}", dir.display()))?
@@ -2074,7 +1950,7 @@ pub(crate) fn read_dir_sorted(dir: &Path) -> Result<Vec<fs::DirEntry>> {
 
 /// Render `path` relative to `root` using forward slashes, falling back to
 /// the absolute form when `path` is provably outside `root` — the fallback
-/// `find_plans` and `backlog add --allow-outside` want in a display field.
+/// `backlog add --allow-outside` wants in a display field.
 ///
 /// A caller for whom the fallback is a wrong answer rather than a wide one
 /// calls `relativise_under` and branches on the `None`.
@@ -2223,25 +2099,12 @@ fn unverbatim(prefix: Prefix<'_>) -> Prefix<'_> {
     }
 }
 
-/// The `/`-spelled path under `root` that `rel` names on disk — the key a
-/// sweep hit, a cluster file and an orphan probe agree on, so the `.github/`
-/// mirror of a `claude/` file is one key. A leaf that does not exist keeps
-/// its lexical spelling; `None` is `join_under`'s refusal, or a resolved
-/// symlink that leaves the tree.
-pub(crate) fn canonical_key(root: &Path, rel: &str) -> Option<String> {
-    let joined = join_under(root, rel)?;
-    let resolved = joined.canonicalize().unwrap_or(joined);
-    relativise_under(root, &resolved)
-}
-
 /// Stderr-warn when a read path resolves outside `<repo-or-cwd-root>/.claude/`.
-/// Used by `items find-duplicates --across` to flag the case where a caller
-/// points the secondary-ledger flag at an arbitrary filesystem path; a
-/// subsequent TOML parse error there would echo file contents through the
-/// anyhow/toml chain and turn tomlctl into a parsing oracle. The warning is
-/// advisory only — we do NOT refuse the read — because the flag is legitimate
-/// for cross-repo cross-ledger comparisons under `--allow-outside` semantics
-/// on the write side. Canonicalisation failures (missing file, unreadable
+/// Used by the `--dry-run` previews to flag a caller pointing a writer at an
+/// arbitrary filesystem path; a subsequent TOML parse error there would echo
+/// file contents through the anyhow/toml chain and turn tomlctl into a
+/// parsing oracle. The warning is advisory only — we do NOT refuse the read.
+/// Canonicalisation failures (missing file, unreadable
 /// parent) short-circuit to `Ok(())` so this helper never masks the downstream
 /// not-found / IO error that the caller's normal read path surfaces.
 pub(crate) fn warn_if_read_outside_claude(file: &Path) {
@@ -2531,7 +2394,6 @@ mod sidecar_recovery_tests {
     const OPTS: IntegrityOpts = IntegrityOpts {
         write_sidecar: true,
         verify_on_read: false,
-        strict: false,
     };
 
     /// A directory at the store's path makes the final rename fail after the
@@ -2610,7 +2472,6 @@ resolution = "fix in abc123"
         IntegrityOpts {
             write_sidecar: true,
             verify_on_read: true,
-            strict: false,
         }
     }
 
@@ -2618,7 +2479,6 @@ resolution = "fix in abc123"
         IntegrityOpts {
             write_sidecar: true,
             verify_on_read: false,
-            strict: false,
         }
     }
 
@@ -2667,7 +2527,6 @@ resolution = "fix in abc123"
             let opts = IntegrityOpts {
                 write_sidecar,
                 verify_on_read: false,
-                strict: false,
             };
             let err = write_toml_with_sidecar(&target, &led(), opts).unwrap_err();
             assert!(
@@ -2699,7 +2558,6 @@ resolution = "fix in abc123"
             IntegrityOpts {
                 write_sidecar: false,
                 verify_on_read: false,
-                strict: false,
             },
         )
         .unwrap();
@@ -3689,25 +3547,6 @@ arr = [1, 2]
                     assert_eq!(join_under(root, rel), None, "{rel}");
                 }
             }
-        });
-    }
-
-    /// The key is the same string whether or not the leaf exists, and a
-    /// refused spelling stays refused rather than falling back to a guess.
-    #[test]
-    fn canonical_key_relativises_present_and_absent_leaves_alike() {
-        with_root(|root| {
-            fs::create_dir_all(root.join("src")).unwrap();
-            fs::write(root.join("src").join("a.rs"), "").unwrap();
-            assert_eq!(
-                canonical_key(root, r".\src\a.rs").as_deref(),
-                Some("src/a.rs")
-            );
-            assert_eq!(
-                canonical_key(root, "src/absent.rs").as_deref(),
-                Some("src/absent.rs")
-            );
-            assert_eq!(canonical_key(root, "../a.rs"), None);
         });
     }
 

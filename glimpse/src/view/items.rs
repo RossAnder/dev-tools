@@ -1,12 +1,11 @@
 //! An item surface: the filtered, grouped and sorted list of ledger rows with marks, flashes and saving state.
 //!
 //! A facet row naming the group-by, sort, closed toggle and filter sits above the list.
-//! Each item row reads `▸● ○ R12 warning category effort summary… ↻ ID  file:line`:
-//! cursor and mark, then the `item_columns` in their configured order — by default
-//! status glyph, id, severity (or backlog kind), category, effort, the summary with the
-//! saving mark, pending-input mark and a running agent's chip at its right end, and the
-//! anchor in a fixed-width column. The summary takes the width the others leave; the
-//! anchor column narrows, then drops, before the summary falls under [`SUMMARY_MIN`].
+//! Each item row reads `▸● ○ B-1a2b bug summary… ↻ ✉  area`: cursor and mark, then the
+//! `item_columns` in their configured order — by default status glyph, id, backlog kind,
+//! the summary with the saving mark and pending-input mark at its right end, and the area
+//! in a fixed-width column. The summary takes the width the others leave; the area column
+//! narrows, then drops, before the summary falls under [`SUMMARY_MIN`].
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -19,12 +18,12 @@ use ratatui::widgets::{Paragraph, Widget};
 use tui_input::Input;
 
 use super::table::{Column, LEAD, Row, cell, draw_rows, header};
-use super::{Place, initials, place, text_width, truncate};
+use super::{Place, place, text_width, truncate};
 use crate::actions::Overlay;
 use crate::app::App;
 use crate::config::ItemColumn;
-use crate::ledger::{Anchor, ItemRow, Seen, StatusClass};
-use crate::model::{AgentStatus, TaskStatus};
+use crate::ledger::{ItemRow, Seen, StatusClass};
+use crate::model::TaskStatus;
 use crate::surface::{HeaderKey, ItemsState, Surface, VisibleRow};
 
 /// An item row's on-screen rect and the id it shows, for mouse hits.
@@ -101,7 +100,7 @@ fn render_at(buf: &mut Buffer, area: Rect, app: &App, now: Instant) -> Drawn {
 
     let mut columns = Columns::measure(state, &visible);
     columns.fit(&app.item_columns, width);
-    let table = columns.table(state, &app.item_columns, width);
+    let table = columns.table(&app.item_columns, width);
     let sorted = app
         .item_columns
         .iter()
@@ -180,9 +179,6 @@ fn render_at(buf: &mut Buffer, area: Rect, app: &App, now: Instant) -> Drawn {
 /// Inbox and Plan draw their own empty text.
 fn empty_text(state: &ItemsState) -> String {
     let (name, command) = match state.surface {
-        Surface::Review => ("review", "/review"),
-        Surface::Optimise => ("optimise", "/optimise"),
-        Surface::PlanReview => ("plan-review", "/review-plan"),
         Surface::Backlog => ("backlog", "/backlog"),
         Surface::Tasks | Surface::Inbox | Surface::Plan => return String::new(),
     };
@@ -206,7 +202,7 @@ pub(crate) fn cursor_at(visible: &[VisibleRow], cursor: Option<&str>) -> Option<
         .position(|entry| matches!(entry, VisibleRow::Item(id) if id == cursor))
 }
 
-/// `group severity · sort id · closed hidden · /cache`; the filter shows only when set.
+/// `group kind · sort id · closed hidden · /cache`; the filter shows only when set.
 /// While the filter prompt is open the row ends in `/` and the prompt draws after it.
 fn facet_line(app: &App, state: &ItemsState) -> Line<'static> {
     let closed = if state.show_closed { "shown" } else { "hidden" };
@@ -254,12 +250,11 @@ pub(crate) fn prompt_cursor(area: Rect, app: &App) -> Option<Position> {
 }
 
 /// Widths of the aligned columns over the visible rows; a column no row fills is zero
-/// and drawn not at all.
+/// and drawn not at all. The category and effort columns no ledger row fills are always
+/// zero.
 struct Columns {
     id: usize,
     class: usize,
-    category: usize,
-    effort: usize,
     area: usize,
     tier: usize,
     rank: usize,
@@ -272,8 +267,6 @@ impl Columns {
         let mut columns = Columns {
             id: 0,
             class: 0,
-            category: 0,
-            effort: 0,
             area: 0,
             tier: 0,
             rank: 0,
@@ -284,27 +277,22 @@ impl Columns {
             VisibleRow::Header { .. } => None,
         }) {
             columns.id = columns.id.max(text_width(&row.id));
-            columns.class = columns.class.max(text_width(classifier(row).0));
-            columns.category = columns.category.max(text_width(&row.category));
-            columns.effort = columns.effort.max(text_width(&row.effort));
-            columns.area = columns.area.max(text_width(&anchor_text(&row.anchor)));
+            columns.class = columns.class.max(text_width(&row.kind));
+            columns.area = columns.area.max(text_width(&row.anchor.to_string()));
             columns.tier = columns.tier.max(text_width(&row.tier));
             if let Some(at) = columns.positions.get(&row.id) {
                 columns.rank = columns.rank.max(text_width(&rank_text(*at)));
             }
         }
-        let surface = state.surface;
         for (width, column) in [
             (&mut columns.id, ItemColumn::Id),
             (&mut columns.class, ItemColumn::Kind),
-            (&mut columns.category, ItemColumn::Category),
-            (&mut columns.effort, ItemColumn::Effort),
             (&mut columns.area, ItemColumn::Area),
             (&mut columns.tier, ItemColumn::Tier),
             (&mut columns.rank, ItemColumn::Rank),
         ] {
             if *width > 0 {
-                *width = (*width).max(text_width(title(surface, column)));
+                *width = (*width).max(text_width(title(column)));
             }
         }
         columns
@@ -342,8 +330,7 @@ impl Columns {
             ItemColumn::Status => 1,
             ItemColumn::Id => self.id,
             ItemColumn::Kind => self.class,
-            ItemColumn::Category => self.category,
-            ItemColumn::Effort => self.effort,
+            ItemColumn::Category | ItemColumn::Effort => 0,
             ItemColumn::Area => self.area,
             ItemColumn::Tier => self.tier,
             ItemColumn::Rank => self.rank,
@@ -368,11 +355,11 @@ impl Columns {
     }
 
     /// The header's columns for `order`, sized as the rows draw them.
-    fn table(&self, state: &ItemsState, order: &[ItemColumn], width: usize) -> Vec<Column> {
+    fn table(&self, order: &[ItemColumn], width: usize) -> Vec<Column> {
         order
             .iter()
             .map(|column| Column {
-                title: title(state.surface, *column),
+                title: title(*column),
                 width: match column {
                     ItemColumn::Summary => self.summary_room(order, width),
                     other => self.width(*other),
@@ -382,26 +369,11 @@ impl Columns {
     }
 }
 
-/// A column's header title on `surface`: the kind column shows a finding's severity,
-/// and the anchor column a file, a plan section or a backlog area.
-fn title(surface: Surface, column: ItemColumn) -> &'static str {
-    match (column, surface) {
-        (ItemColumn::Status, _) => "",
-        (ItemColumn::Kind, Surface::Backlog) => "kind",
-        (ItemColumn::Kind, _) => "severity",
-        (ItemColumn::Area, Surface::Backlog) => "area",
-        (ItemColumn::Area, Surface::PlanReview) => "section",
-        (ItemColumn::Area, _) => "file",
-        (other, _) => other.as_str(),
-    }
-}
-
-/// The severity of a finding, or the kind of a backlog row, and whether it is the kind.
-fn classifier(row: &ItemRow) -> (&str, bool) {
-    if row.kind.is_empty() {
-        (&row.severity, false)
-    } else {
-        (&row.kind, true)
+/// A column's header title.
+fn title(column: ItemColumn) -> &'static str {
+    match column {
+        ItemColumn::Status => "",
+        other => other.as_str(),
     }
 }
 
@@ -478,14 +450,10 @@ fn value_cell(
             Span::styled(glyph(row.class), theme.item_status(class_name(row.class)))
         }
         ItemColumn::Id => Span::styled(padded(&row.id), muted(theme.item_id)),
-        ItemColumn::Kind => match classifier(row) {
-            (kind, true) => Span::styled(padded(kind), muted(theme.item_kind)),
-            (severity, false) => Span::styled(padded(severity), theme.severity(severity)),
-        },
-        ItemColumn::Category => Span::styled(padded(&row.category), muted(theme.facet)),
-        ItemColumn::Effort => Span::styled(padded(&row.effort), muted(theme.effort)),
+        ItemColumn::Kind => Span::styled(padded(&row.kind), muted(theme.item_kind)),
+        ItemColumn::Category | ItemColumn::Effort => Span::raw(padded("")),
         ItemColumn::Area => Span::styled(
-            padded(&shorten_path(&anchor_text(&row.anchor), w)),
+            padded(&shorten_path(&row.anchor.to_string(), w)),
             muted(theme.facet),
         ),
         ItemColumn::Tier => Span::styled(padded(&row.tier), muted(theme.facet)),
@@ -522,17 +490,14 @@ fn summary_cell(row: &ItemRow, marks: Vec<Span<'static>>, room: usize) -> Vec<Sp
     spans
 }
 
-/// The saving mark, the pending-input mark and a running agent's chip, space-separated.
+/// The saving mark and the pending-input mark, space-separated.
 fn row_marks(app: &App, state: &ItemsState, id: &str) -> Vec<Span<'static>> {
     let saving = state
         .saving
         .contains(id)
         .then(|| Span::styled("↻", app.theme.item_saving));
     let mut spans = Vec::new();
-    for mark in [saving, pending_mark(app, id), agent_chip(app, id)]
-        .into_iter()
-        .flatten()
-    {
+    for mark in [saving, pending_mark(app, id)].into_iter().flatten() {
         if !spans.is_empty() {
             spans.push(Span::raw(" "));
         }
@@ -567,16 +532,6 @@ fn shorten_path(text: &str, max: usize) -> String {
     format!("…{}", text[start..].trim_start_matches(is_separator))
 }
 
-/// `file:line` for a finding, the heading or area otherwise.
-fn anchor_text(anchor: &Anchor) -> String {
-    match anchor {
-        Anchor::Code { file, line, .. } if *line > 0 => format!("{file}:{line}"),
-        Anchor::Code { file, .. } => file.clone(),
-        Anchor::Section(text) | Anchor::Area(text) => text.clone(),
-        Anchor::None => String::new(),
-    }
-}
-
 /// `✉`, coloured by the newest pending input record that names `id`.
 fn pending_mark(app: &App, id: &str) -> Option<Span<'static>> {
     let kind = app.surface.ledger_kind()?;
@@ -589,36 +544,21 @@ fn pending_mark(app: &App, id: &str) -> Option<Span<'static>> {
     Some(Span::styled("✉", style))
 }
 
-/// The type initials of a running agent whose dispatch names `id`, dimmed once its
-/// transcript has gone quiet.
-fn agent_chip(app: &App, id: &str) -> Option<Span<'static>> {
-    let agent = app
-        .index
-        .agents_for_item(&app.snapshot, id)
-        .into_iter()
-        .find(|agent| agent.status == AgentStatus::Running)?;
-    let style = if app.stale_agents.contains(&agent.id) {
-        app.theme.agent_chip_stale
-    } else {
-        app.theme.agent_chip
-    };
-    Some(super::chip(&initials(&agent.agent_type), style))
-}
-
 pub(crate) fn glyph(class: StatusClass) -> &'static str {
     match class {
         StatusClass::Live => "○",
-        StatusClass::Parked => "⏸",
+        StatusClass::Promoted => "⏸",
         StatusClass::Done => "✓",
         StatusClass::Declined => "✗",
     }
 }
 
-/// The key [`crate::theme::Theme::item_status`] takes.
+/// The key [`crate::theme::Theme::item_status`] takes; its `item_parked` token colours a
+/// promoted row.
 pub(crate) fn class_name(class: StatusClass) -> &'static str {
     match class {
         StatusClass::Live => "live",
-        StatusClass::Parked => "parked",
+        StatusClass::Promoted => "parked",
         StatusClass::Done => "done",
         StatusClass::Declined => "declined",
     }
@@ -628,7 +568,7 @@ pub(crate) fn class_name(class: StatusClass) -> &'static str {
 fn flash_status(class: StatusClass) -> TaskStatus {
     match class {
         StatusClass::Live => TaskStatus::InProgress,
-        StatusClass::Parked => TaskStatus::Deferred,
+        StatusClass::Promoted => TaskStatus::Deferred,
         StatusClass::Done => TaskStatus::Done,
         StatusClass::Declined => TaskStatus::Pending,
     }
@@ -643,44 +583,16 @@ mod tests {
     use super::*;
     use crate::app::Action;
     use crate::config::Config;
-    use crate::ledger::{Kind, Ledger};
+    use crate::ledger::{Anchor, Kind, Ledger};
     use crate::model::fixture;
     use crate::surface::Surface;
 
-    fn finding(id: &str, severity: &str, summary: &str, file: &str, line: u64) -> ItemRow {
-        ItemRow {
-            id: id.to_string(),
-            status: "open".to_string(),
-            class: StatusClass::Live,
-            severity: severity.to_string(),
-            category: "correctness".to_string(),
-            effort: "small".to_string(),
-            summary: summary.to_string(),
-            anchor: Anchor::Code {
-                file: file.to_string(),
-                line,
-                symbol: String::new(),
-            },
-            ..ItemRow::default()
-        }
-    }
-
-    fn review_app() -> App {
-        let mut app = App::new(fixture(), &Config::default());
-        let rows = vec![
-            finding("R1", "warning", "Lock held across await", "src/a.rs", 12),
-            finding("R2", "critical", "Path escapes the root", "src/b.rs", 40),
-            finding("R3", "warning", "Unbounded read", "src/c.rs", 7),
-        ];
-        let ledger = Ledger {
-            kind: Kind::Review,
-            source: tomlctl::LedgerRef::File("review-ledger.toml".into()),
-            revision: Some("v1".to_string()),
-            rows,
-        };
-        app.apply_ledger(ledger, Instant::now());
-        app.apply(Action::SwitchSurface(Surface::Review));
-        app
+    fn three_rows_app() -> App {
+        backlog_app(vec![
+            capture("R1", "debt", "Lock held across await", "src/a.rs"),
+            capture("R2", "bug", "Path escapes the root", "src/b.rs"),
+            capture("R3", "debt", "Unbounded read", "src/c.rs"),
+        ])
     }
 
     fn draw(app: &App, width: u16, height: u16) -> (Vec<String>, Vec<Target>) {
@@ -702,20 +614,21 @@ mod tests {
     }
 
     #[test]
-    fn the_review_surface_lists_rows_grouped_by_severity() {
-        let mut app = review_app();
+    fn the_backlog_surface_lists_rows_grouped_by_kind() {
+        let mut app = three_rows_app();
         app.apply(Action::CycleGroup);
         let (rows, targets) = draw(&app, 100, 12);
-        assert!(rows[0].contains("group severity · sort id · closed hidden"));
-        let (critical, _) = row_of(&rows, "▾ critical (1)");
-        let (warning, _) = row_of(&rows, "▾ warning (2)");
+        assert!(rows[0].contains("group kind · sort id · closed hidden"));
+        let (bug, _) = row_of(&rows, "▾ bug (1)");
+        let (debt, _) = row_of(&rows, "▾ debt (2)");
         let (r2, line) = row_of(&rows, "R2");
-        assert!(critical < r2 && r2 < warning, "{rows:#?}");
-        assert!(line.contains("○ R2 critical correctness small  Path escapes the root"));
-        assert!(line.trim_end().ends_with("src/b.rs:40"), "{line:?}");
+        assert!(bug < r2 && r2 < debt, "{rows:#?}");
+        assert!(line.contains("○ R2 bug"), "{line:?}");
+        assert!(line.contains("Path escapes the root"), "{line:?}");
+        assert!(line.trim_end().ends_with("src/b.rs"), "{line:?}");
         let (r1, _) = row_of(&rows, "R1");
         let (r3, _) = row_of(&rows, "R3");
-        assert!(warning < r1 && r1 < r3);
+        assert!(debt < r1 && r1 < r3);
         let ids: Vec<&str> = targets.iter().map(|(_, id)| id.as_str()).collect();
         assert_eq!(ids, ["R2", "R1", "R3"]);
         assert_eq!(targets[0].0.y, u16::try_from(r2).expect("row"));
@@ -725,7 +638,7 @@ mod tests {
     fn the_filter_prompt_renders_in_the_facet_row() {
         use ratatui::crossterm::event::{KeyCode, KeyEvent};
 
-        let mut app = review_app();
+        let mut app = three_rows_app();
         app.apply(Action::OpenFilter);
         for c in "R3".chars() {
             app.overlay_key(KeyEvent::from(KeyCode::Char(c)));
@@ -750,7 +663,7 @@ mod tests {
 
     #[test]
     fn a_marked_row_shows_its_mark() {
-        let mut app = review_app();
+        let mut app = three_rows_app();
         app.apply(Action::ToggleMark);
         let (rows, _) = draw(&app, 100, 8);
         let (_, r1) = row_of(&rows, "R1");
@@ -761,12 +674,12 @@ mod tests {
 
     #[test]
     fn a_saving_row_shows_the_saving_mark() {
-        let mut app = review_app();
-        if let Some(state) = app.items.get_mut(&Surface::Review) {
+        let mut app = three_rows_app();
+        if let Some(state) = app.items.get_mut(&Surface::Backlog) {
             state.saving.insert("R3".to_string());
         }
         let (rows, _) = draw(&app, 100, 8);
-        assert!(row_of(&rows, "R3").1.contains("↻ src/c.rs:7"));
+        assert!(row_of(&rows, "R3").1.contains("↻ src/c.rs"));
         assert!(!row_of(&rows, "R1").1.contains('↻'));
     }
 
@@ -774,12 +687,12 @@ mod tests {
     fn a_row_with_a_pending_request_shows_the_mark() {
         use crate::ledger::InputRow;
 
-        let mut app = review_app();
+        let mut app = three_rows_app();
         let request = |id: &str, status: &str| InputRow {
             id: id.to_string(),
             kind: "request".to_string(),
             status: status.to_string(),
-            ledger: "review".to_string(),
+            ledger: "backlog".to_string(),
             items: vec!["R3".to_string()],
             ..InputRow::default()
         };
@@ -790,13 +703,13 @@ mod tests {
             Instant::now(),
         );
         let (rows, _) = draw(&app, 100, 8);
-        assert!(row_of(&rows, "R3").1.contains("✉ src/c.rs:7"));
+        assert!(row_of(&rows, "R3").1.contains("✉ src/c.rs"));
         assert!(!row_of(&rows, "R1").1.contains('✉'));
     }
 
     #[test]
     fn the_list_scrolls_to_keep_the_cursor_on_screen() {
-        let mut app = review_app();
+        let mut app = three_rows_app();
         app.apply(Action::ItemMove(crate::app::Dir::Down));
         app.apply(Action::ItemMove(crate::app::Dir::Down));
         let (rows, targets) = draw(&app, 100, 4);
@@ -813,7 +726,7 @@ mod tests {
         app.apply_ledger(
             Ledger {
                 kind: Kind::Backlog,
-                source: tomlctl::LedgerRef::File(".claude/backlog.toml".into()),
+                source: tomlctl::LedgerRef::Backlog,
                 revision: Some("v1".to_string()),
                 rows,
             },
@@ -906,34 +819,29 @@ mod tests {
 
     #[test]
     fn a_header_row_titles_the_columns_and_marks_the_sort() {
-        let mut app = review_app();
+        let mut app = three_rows_app();
         let (rows, _) = draw(&app, 100, 6);
         assert!(rows[1].contains(" id▲"), "{:?}", rows[1]);
-        for title in ["severity", "category", "effort", "summary", "file"] {
+        for title in ["kind", "summary", "area"] {
             assert!(rows[1].contains(title), "{title}: {:?}", rows[1]);
+        }
+        for empty in ["category", "effort"] {
+            assert!(!rows[1].contains(empty), "{empty}: {:?}", rows[1]);
         }
         assert!(
             rows[2].contains("R1"),
             "the list starts under it: {rows:#?}"
         );
 
-        app.apply(Action::CycleSort);
+        app.apply(Action::SortBy(HeaderKey::Item(ItemColumn::Kind)));
         let (rows, _) = draw(&app, 100, 6);
-        assert!(rows[1].contains("severity▲"), "{:?}", rows[1]);
+        assert!(rows[1].contains("kind▲"), "{:?}", rows[1]);
         assert!(!rows[1].contains("id▲"), "{:?}", rows[1]);
-
-        let backlog = backlog_app(vec![capture("B-1", "debt", "Summary", "src/a.rs")]);
-        let (rows, _) = draw(&backlog, 60, 3);
-        assert!(
-            rows[1].contains("kind") && rows[1].contains("area"),
-            "{:?}",
-            rows[1]
-        );
     }
 
     #[test]
     fn header_and_id_cells_are_handed_back_for_clicks() {
-        let app = review_app();
+        let app = three_rows_app();
         let area = Rect::new(0, 0, 100, 6);
         let mut buf = Buffer::empty(area);
         let drawn = render_at(&mut buf, area, &app, Instant::now());
@@ -942,7 +850,10 @@ mod tests {
             keys,
             app.item_columns
                 .iter()
-                .filter(|column| !matches!(column, ItemColumn::Tier | ItemColumn::Rank))
+                .filter(|column| !matches!(
+                    column,
+                    ItemColumn::Category | ItemColumn::Effort | ItemColumn::Tier | ItemColumn::Rank
+                ))
                 .map(|column| HeaderKey::Item(*column))
                 .collect::<Vec<_>>()
         );
@@ -981,17 +892,17 @@ mod tests {
     #[test]
     fn an_empty_list_names_the_next_step() {
         let mut app = App::new(fixture(), &Config::default());
-        app.apply(Action::SwitchSurface(Surface::PlanReview));
-        if let Some(state) = app.items.get_mut(&Surface::PlanReview) {
+        app.apply(Action::SwitchSurface(Surface::Backlog));
+        if let Some(state) = app.items.get_mut(&Surface::Backlog) {
             state.revision = Seen::Missing;
         }
         let (rows, _) = draw(&app, 80, 4);
         assert_eq!(
             rows[1].trim_end(),
-            "no plan-review ledger · /review-plan writes one"
+            "no backlog ledger · /backlog writes one"
         );
 
-        let mut app = backlog_app(Vec::new());
+        app = backlog_app(Vec::new());
         let (rows, _) = draw(&app, 80, 4);
         assert_eq!(rows[1].trim_end(), "no items yet · /backlog adds them");
 
@@ -1061,20 +972,10 @@ mod tests {
 
     #[test]
     fn a_list_taller_than_the_pane_draws_the_tail_around_the_cursor() {
-        let mut app = App::new(fixture(), &Config::default());
         let rows = (1..=9)
-            .map(|n| finding(&format!("R{n}"), "warning", "Summary", "src/a.rs", n))
+            .map(|n| capture(&format!("R{n}"), "debt", "Summary", "src/a.rs"))
             .collect();
-        app.apply_ledger(
-            Ledger {
-                kind: Kind::Review,
-                source: tomlctl::LedgerRef::File("review-ledger.toml".into()),
-                revision: Some("v1".to_string()),
-                rows,
-            },
-            Instant::now(),
-        );
-        app.apply(Action::SwitchSurface(Surface::Review));
+        let mut app = backlog_app(rows);
         for _ in 0..7 {
             app.apply(Action::ItemMove(crate::app::Dir::Down));
         }
@@ -1084,6 +985,6 @@ mod tests {
         let ys: Vec<u16> = targets.iter().map(|(rect, _)| rect.y).collect();
         assert_eq!(ys, [2, 3, 4, 5]);
         assert!(rows[4].starts_with("▸  ○ R8"), "{rows:#?}");
-        assert!(rows[5].contains("R9 warning"), "{rows:#?}");
+        assert!(rows[5].contains("R9 debt"), "{rows:#?}");
     }
 }

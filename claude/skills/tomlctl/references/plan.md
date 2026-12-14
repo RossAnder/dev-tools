@@ -36,6 +36,7 @@ planning is owned by the [`plan-v2-engine` skill](../../plan-v2-engine/SKILL.md)
 - [`plan stage`](#plan-stage)
 - [`plan gate`](#plan-gate)
 - [`plan approve`](#plan-approve)
+- [`plan close`](#plan-close)
 - [`plan next`](plan-engine.md#plan-next)
 - [`plan drift`](plan-engine.md#plan-drift)
 - [`plan emit`](#plan-emit)
@@ -56,7 +57,7 @@ A refused call exits 1, except a clap usage error (a missing required flag such 
 `--reason`, `--for worker` needs `--task`) and the `--for`, `--review` and `--outcome` vocabularies
 are `kind=validation` refusals through `--error-format json`, not clap usage errors. Every plan verb on a flow with no `plan.toml` is
 `kind=not_found`, with `file` set to the `plan.toml` path and a message naming the flow and
-`tomlctl plan open --slug <slug>`; for a mistyped slug, check the spelling with `flow list`, and a v1 flow stays v1.
+`tomlctl plan open --slug <slug>`; for a mistyped slug, check the spelling with `flow list`.
 `plan probes --emit` gives the same message when neither `tasks.toml` nor `plan.toml` exists; a flow with
 `tasks.toml` and no `plan.toml` still emits, and a `plan.toml` with no `tasks.toml` keeps
 `file does not exist: <path>`. `--record` on a missing store is unchanged.
@@ -110,8 +111,7 @@ tomlctl plan open --slug <slug> [--from <id>[,<id>...]] [--branch <branch>] [--s
 
 Idempotent on its own flow: an existing brief or note is never replaced, and a re-run with no change
 leaves `plan.toml`'s bytes alone. On an approved plan it writes nothing and warns about any flag
-given. A flow whose `plan_path` is anything but its own `brief.md` is refused with `kind=validation`,
-because seeding `plan.toml` would stop a v1 flow importing or rendering its plan. A brief or note
+given. A brief or note
 that would land outside the repo root once symlinks are resolved is refused with `kind=validation`;
 `--allow-outside` governs the stores only and does not lift this.
 
@@ -119,7 +119,7 @@ that would land outside the repo root once symlinks are resolved is refused with
 {"ok":true,"slug":"<slug>","brief":"docs/flows/<slug>/brief.md","created":["<path>"]}
 ```
 
-`created` lists what this call wrote: `context.toml`, `execution-record.toml`, `tasks.toml`, any
+`created` lists what this call wrote: `context.toml`, `tasks.toml`, any
 note, `brief.md` and `plan.toml` on a first run, and nothing on a re-run.
 
 ## `plan decide`
@@ -471,11 +471,36 @@ partway leaves a plan with no new approval, which a re-run can still approve.
 
 `--amend` leaves `status`, the binding and the registry as they are, and the earlier stamp stays. These
 writes land after the commit the stamp names. The verb reports the status transition and appends no
-execution-record entry.
+run record.
 
 ```json
 {"ok":true,"commit":"<sha>","transition":{"from":"draft","to":"in-progress"},"promoted":["B-1"],"skipped_stale":[]}
 ```
+
+## `plan close`
+
+Marks a flow whose milestones are all done and committed, or empty, `complete` in `context.toml`
+(refreshing its `updated`), drops it from the active-flow registry, and warns about review findings
+and backlog claims still open on it. Warnings never block the close.
+
+```bash
+tomlctl plan close --slug <slug>
+```
+
+It takes only `--slug` and the write bundle. It is refused with `kind=validation` when the flow has
+no `plan.toml`, or when a milestone is neither `done` nor `empty` in `plan emit schedule`'s
+reading, naming that milestone, its state and how many rows are not done. A flow already `complete`
+closes again without rewriting `context.toml` or gathering backlog warnings, and reports
+`already_closed`.
+
+```json
+{"ok":true,"slug":"<slug>","status":"complete","already_closed":false,"deregistered":true,"warnings":[{"kind":"findings","status":"open","ids":["F3"]},{"kind":"backlog","bucket":"stalled","ids":["B-0be00001"]}]}
+```
+
+`deregistered` is whether the registry held the flow before the close. `warnings` holds one entry
+per review-store finding status (`unverified`, `open`, `scheduled`) that has findings, and one per
+backlog bucket (`unlinked`, `stalled`, `in-progress`) that holds claims on the flow, each with its
+ids.
 
 ## `plan drift`
 

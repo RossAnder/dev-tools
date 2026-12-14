@@ -1,5 +1,6 @@
-//! The integrity surface's two refusals: stamping a sidecar over a CRLF `.toml`,
-//! and a writer's `--verify-integrity` check on a store that fails it.
+//! The integrity surface's line-ending handling — a CRLF mismatch named on one
+//! line, a value's CRLF written escaped — and a writer's `--verify-integrity`
+//! check on a store that fails it.
 
 use crate::common::Command;
 use serde_json::Value as JsonValue;
@@ -59,85 +60,27 @@ fn assert_names_the_remedy(message: &str) {
     }
 }
 
+/// A value holding CRLF reaches the file escaped, so the store a writer puts
+/// down holds no CRLF and its stamped sidecar verifies.
 #[test]
-fn refresh_refuses_a_toml_holding_crlf_and_leaves_the_sidecar_alone() {
-    let (dir, store) = fresh_store("data.toml", &LF_BODY.replace('\n', "\r\n"));
-    let stale = "stale sidecar bytes\n";
-    fs::write(sidecar(&store), stale).unwrap();
-
-    let err = error_of(tomlctl(&dir).args(["integrity", "refresh"]).arg(&store));
-
-    assert_eq!(err["kind"], "integrity", "{err}");
-    assert!(err["file"].as_str().unwrap().contains("data.toml"), "{err}");
-    let message = err["message"].as_str().unwrap();
-    assert_names_the_remedy(message);
-    assert!(!message.contains('\n'), "{message}");
-    assert_eq!(fs::read_to_string(sidecar(&store)).unwrap(), stale);
-}
-
-#[test]
-fn refresh_refuses_a_toml_with_a_single_crlf_and_writes_no_sidecar() {
-    let (dir, store) = fresh_store("data.toml", "a = 1\r\nb = 2\n");
-
-    let err = error_of(tomlctl(&dir).args(["integrity", "refresh"]).arg(&store));
-
-    assert_eq!(err["kind"], "integrity", "{err}");
-    assert!(!sidecar(&store).exists());
-}
-
-#[test]
-fn refresh_stamps_a_non_toml_file_holding_crlf_over_its_raw_bytes() {
-    let body = "{\r\n  \"a\": 1\r\n}\r\n";
-    let (dir, store) = fresh_store("data.json", body);
-
-    tomlctl(&dir)
-        .args(["integrity", "refresh"])
-        .arg(&store)
-        .assert()
-        .success();
-
-    let stamped = fs::read_to_string(sidecar(&store)).unwrap();
-    assert!(
-        stamped.starts_with(&digest_of(body.as_bytes())),
-        "{stamped}"
-    );
-}
-
-#[test]
-fn refresh_stamps_an_lf_toml_with_a_lone_cr_over_its_raw_bytes() {
-    let body = "a = \"x\ty\"\n# a lone \r stays content\n";
-    let (dir, store) = fresh_store("data.toml", body);
-
-    tomlctl(&dir)
-        .args(["integrity", "refresh"])
-        .arg(&store)
-        .assert()
-        .success();
-
-    let stamped = fs::read_to_string(sidecar(&store)).unwrap();
-    assert!(
-        stamped.starts_with(&digest_of(body.as_bytes())),
-        "{stamped}"
-    );
-}
-
-/// A value holding CRLF reaches the file escaped, so a store this tool wrote can
-/// always be refreshed afterwards.
-#[test]
-fn a_value_holding_crlf_does_not_make_the_written_store_refuse_a_refresh() {
+fn a_value_holding_crlf_is_written_escaped_under_a_verifying_sidecar() {
     let (dir, store) = fresh_store("data.toml", LF_BODY);
 
     tomlctl(&dir)
-        .args(["items", "update"])
+        .arg("set")
         .arg(&store)
-        .arg("R1")
-        .args(["--json", r#"{"summary":"first\r\nsecond\r\n"}"#])
+        .args(["summary", "first\r\nsecond\r\n"])
         .assert()
         .success();
 
+    let bytes = fs::read(&store).unwrap();
+    assert!(!bytes.windows(2).any(|pair| pair == b"\r\n"), "{bytes:?}");
+    let stamped = fs::read_to_string(sidecar(&store)).unwrap();
+    assert!(stamped.starts_with(&digest_of(&bytes)), "{stamped}");
     tomlctl(&dir)
-        .args(["integrity", "refresh"])
+        .args(["get"])
         .arg(&store)
+        .args(["summary", "--verify-integrity"])
         .assert()
         .success();
 }
@@ -193,17 +136,20 @@ fn a_digest_over_the_crlf_bytes_still_verifies() {
         .success();
 }
 
-/// One verb per `mutate_doc` sibling: `set`, then `items add` and `items remove`.
+/// The document writers `set` and `set-json`, and a store writer, `tasks add`.
 fn writer_commands(dir: &tempfile::TempDir, store: &Path) -> Vec<Command> {
     let mut set = tomlctl(dir);
     set.arg("set").arg(store).args(["key", "value"]);
-    let mut add = tomlctl(dir);
-    add.args(["items", "add"])
+    let mut set_json = tomlctl(dir);
+    set_json
+        .arg("set-json")
         .arg(store)
-        .args(["--json", r#"{"id":"R2","status":"open"}"#]);
-    let mut remove = tomlctl(dir);
-    remove.args(["items", "remove"]).arg(store).arg("R1");
-    vec![set, add, remove]
+        .args(["key", "--json", "1"]);
+    let mut add = tomlctl(dir);
+    add.args(["tasks", "add", "--file"])
+        .arg(store)
+        .args(["--title", "Added", "--effort", "S"]);
+    vec![set, set_json, add]
 }
 
 #[test]

@@ -93,15 +93,10 @@ pub(crate) fn lens(
     } else {
         r#"["defect", "cleanup", "advisory"]"#
     };
-    let v1 = if family == "code" {
-        "v1_category = \"quality\"\n"
-    } else {
-        ""
-    };
     format!(
         "+++\nid = \"{id}\"\nstatus = \"stable\"\nfamilies = [\"{family}\"]\nmode = \"{mode}\"\n\
          produces = {produces}\nowns = [\"{tag}\"]\nactivation = \"{activation}\"\nslice = \"{slice}\"\n\
-         {v1}{extra}+++\n## Question\nWhat does {id} ask?\n\n## Owns\n`{tag}` — owned here.\n\n\
+         {extra}+++\n## Question\nWhat does {id} ask?\n\n## Owns\n`{tag}` — owned here.\n\n\
          ## Probes — {family}\n- one probe\n\n## Does not flag\n- confirmations\n"
     )
 }

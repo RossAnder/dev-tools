@@ -7,7 +7,7 @@ use crate::common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{cli, git_available, git_command, sandbox};
+use common::{cli, git_available, git_command, refresh_sidecar, sandbox};
 use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
@@ -37,7 +37,6 @@ produces = ["defect", "cleanup", "advisory"]
 owns = ["logic"]
 activation = "floor"
 slice = "per-subsystem"
-v1_category = "quality"
 +++
 ## Question
 Does it compute the right thing?
@@ -621,12 +620,13 @@ fn run_ids_never_reuse_a_removed_id() {
     let Some(repo) = repo() else { return };
     repo.start(&repo.first, &[]);
     repo.start(&repo.first, &[]);
-    repo.tomlctl()
-        .args(["items", "remove", "--raw-store"])
-        .arg(repo.store())
-        .args(["U2", "--array", "runs"])
-        .assert()
-        .success();
+    let mut store = repo.read_store();
+    store["runs"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|run| run["id"].as_str() != Some("U2"));
+    fs::write(repo.store(), toml::to_string(&store).unwrap()).unwrap();
+    refresh_sidecar(&repo.store());
     assert_eq!(repo.start(&repo.first, &[])["run"], "U3");
 
     fs::remove_file(repo.store()).unwrap();

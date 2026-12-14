@@ -24,7 +24,6 @@ mod cells;
 mod cover;
 mod digest;
 mod escalation;
-mod export;
 pub(crate) mod facade;
 mod query;
 mod recheck;
@@ -39,7 +38,6 @@ mod select;
 mod settle;
 mod stats;
 mod survey;
-mod sync;
 mod target;
 mod tier;
 mod triage;
@@ -67,11 +65,6 @@ pub(crate) use tier::Tier;
 #[derive(Subcommand)]
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum ReviewOp {
-    /// Read every v1 ledger row carrying a `v2_ref` back into this store as a
-    /// `sync` verdict and the status it maps to.
-    #[command(name = "sync-v1")]
-    SyncV1(sync::ReviewSyncArgs),
-
     /// Start, patch, finish, list or show review runs.
     Run {
         #[command(subcommand)]
@@ -148,10 +141,6 @@ pub(crate) enum ReviewOp {
     /// Yield, refute, audit and outcome rates per lens, probe or run. Writes nothing.
     Stats(stats::ReviewStatsArgs),
 
-    /// Export open defect and cleanup findings into a v1 ledger.
-    #[command(name = "export-v1")]
-    ExportV1(export::ReviewExportArgs),
-
     /// Mint fix tasks in a v2 flow's task store from open defect and cleanup
     /// findings, and mark each finding `scheduled` with its task.
     Schedule(schedule::ReviewScheduleArgs),
@@ -175,7 +164,6 @@ trait Verb {
 
 pub(crate) fn dispatch(op: ReviewOp) -> Result<()> {
     match op {
-        ReviewOp::SyncV1(args) => args.run(),
         ReviewOp::Run { op } => op.run(),
         ReviewOp::Survey(args) => args.run(),
         ReviewOp::Plan(args) => args.run(),
@@ -196,7 +184,6 @@ pub(crate) fn dispatch(op: ReviewOp) -> Result<()> {
         ReviewOp::Escalation { op } => op.run(),
         ReviewOp::Apply(args) => args.run(),
         ReviewOp::Stats(args) => args.run(),
-        ReviewOp::ExportV1(args) => args.run(),
         ReviewOp::Schedule(args) => args.run(),
         ReviewOp::Reconcile(args) => args.run(),
         ReviewOp::Catalogue(args) => args.run(),

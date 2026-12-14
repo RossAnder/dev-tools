@@ -553,14 +553,14 @@ fn triage_refuses_a_settled_finding() {
             .unwrap();
         f3.as_table_mut()
             .unwrap()
-            .insert("status".into(), "exported".into());
+            .insert("status".into(), "scheduled".into());
     });
 
     for args in [["--dismiss", "not a bug"], ["--reopen", "it is a bug"]] {
         let out = repo.triage("F3", &args).failure();
         let stderr = String::from_utf8_lossy(&out.get_output().stderr);
         assert!(
-            stderr.contains("F3 is exported; triage does not move a exported finding"),
+            stderr.contains("F3 is scheduled; triage does not move a scheduled finding"),
             "{args:?}: {stderr}"
         );
         let after = fs::read_to_string(repo.root.join(".claude/review-v2/t.toml")).unwrap();
@@ -569,7 +569,7 @@ fn triage_refuses_a_settled_finding() {
 }
 
 #[test]
-fn reopen_retires_the_v1_link() {
+fn reopen_clears_the_resolution() {
     let repo = Repo::new();
     repo.rewrite(|doc| {
         let f3 = doc["findings"]
@@ -581,9 +581,7 @@ fn reopen_retires_the_v1_link() {
             .as_table_mut()
             .unwrap();
         f3.insert("status".into(), "resolved".into());
-        f3.insert("resolution".into(), "fixed in v1".into());
-        f3.insert("exported_as".into(), "R7".into());
-        f3.insert("export_ledger".into(), ".claude/reviews/t.toml".into());
+        f3.insert("resolution".into(), "fixed upstream".into());
     });
 
     let out = repo.triaged("F3", &["--reopen", "the fix regressed"]);
@@ -595,14 +593,6 @@ fn reopen_retires_the_v1_link() {
     assert_eq!(text(&f3, "status"), Some("open"));
     assert_eq!(text(&f3, "reopen_reason"), Some("the fix regressed"));
     assert_eq!(text(&f3, "resolution"), None);
-    assert_eq!(f3.get("exported_as"), None);
-    assert_eq!(f3.get("export_ledger"), None);
-    assert_eq!(
-        f3.get("retired_links"),
-        Some(&toml::Value::Array(vec![
-            ".claude/reviews/t.toml#R7".into()
-        ])),
-    );
 }
 
 #[test]

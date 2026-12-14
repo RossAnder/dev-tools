@@ -4,10 +4,9 @@
 //! (`schema`, `normalise`, `ids`), with `dispatch` fanning `BacklogOp` out to
 //! them, so parallel tasks each own one file.
 //!
-//! The store's array is named `backlog`, never `items`: an array named
-//! `items` in a file under `.claude/` is the default target of
-//! `tomlctl items add|update|apply`, whose dedup stamping would overwrite the
-//! content-derived `dedup_id` that every backlog id is built from.
+//! The store's array is named `backlog`, never `items`, so no generic
+//! `items` writer reaches it and the content-derived `dedup_id` every
+//! backlog id is built from is never overwritten.
 
 mod add;
 mod add_many;

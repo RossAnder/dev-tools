@@ -190,7 +190,7 @@ ended_at = ""
 |---|---|---|
 | `schema_version` | integer | `1`. A store stamped with a higher version is refused on every read and write — the next write would drop its unknown keys. |
 | `last_updated` | bare date | Stamped by every write that changes the store. |
-| `agents` | array of tables | One row per `(session_id, agent_id)`. Named `agents`, never `items`: an `items` array under `.claude/` is the default target of `tomlctl items add \| update \| apply`, whose `dedup_id` stamping would touch every row. |
+| `agents` | array of tables | One row per `(session_id, agent_id)`. Named `agents`, never `items`, so no generic `items` verb defaults to it. |
 
 The writer lays `segments` out as `[[agents.segments]]` blocks; the reader accepts the inline
 `segments = [ { task_ids = [16], started_at = "…", ended_at = "…" } ]` form too. The store is
@@ -226,7 +226,7 @@ An unknown `harness`, `kind` or `status` value refuses the whole store, naming t
 | Field | Value | Meaning |
 |---|---|---|
 | `task_ids` | task ids | The flow tasks the assignment covered, sorted and deduplicated. More than one id is a cluster dispatch; `[]` is an agent with no task-level dispatch, such as a verification agent attached by session affinity or a [ledger dispatch](#ledger-attribution). |
-| `item_ids` | ledger item ids | The findings the assignment covered, from the dispatch's [ledger line](#ledger-attribution), deduplicated in first-seen order — a lexical sort would put `R10` before `R3`. Omitted from the store when empty, and absent reads as `[]`. |
+| `item_ids` | ledger item ids | The findings the assignment covered, in first-seen order. Omitted from the store when empty, and absent reads as `[]`. |
 | `started_at` | RFC 3339 UTC | When the assignment opened. |
 | `ended_at` | RFC 3339 UTC or `""` | When it closed. At most one segment is open — the last, while its `ended_at` is `""`. |
 
@@ -275,8 +275,7 @@ accepted only when its canonical file name is `rollout-*.jsonl` and carries the 
 The **dispatch** is the newest user-authored line in that transcript carrying at least one
 `tasks show <id> --slug <slug>` command — the fetch line every task dispatch prompt contains,
 a v2 worker's `plan view --slug <slug> --for worker --task <id>` counting the same —
-or a [ledger line](#ledger-attribution), which review, optimise, plan-review and apply
-dispatches carry. In a Codex rollout that is a user-role `response_item` message's
+or a [ledger line](#ledger-attribution), which review dispatches carry. In a Codex rollout that is a user-role `response_item` message's
 `input_text`, or an `inter_agent_communication` item's `content`.
 Its task ids become the segment's task set and its item ids the segment's item set. A line
 whose `tasks show` commands and ledger lines name two different slugs yields no dispatch, and
@@ -332,18 +331,12 @@ and anywhere in the prompt, in the form:
 
 ```text
 ledger: .claude/flows/<slug>/<ledger>.toml
-ledger: .claude/flows/<slug>/<ledger>.toml items: R3,R7
 ```
 
-`<ledger>` is `review-ledger`, `optimise-findings` or `plan-review-findings`. The lens agents of
-`/review`, `/optimise` and `/review-plan` carry the path only; apply implementers append
-` items: ` and their comma-separated item ids, each an `R`, `O` or `P` followed by digits. The
-line's slug selects the flow as a `tasks show` slug does, and its ids land in the segment's
-`item_ids`, deduplicated in first-seen order; several ledger lines in one prompt pool their ids.
-A ledger dispatch names no task, so its segment's `task_ids` is `[]`.
+`<ledger>` is `review-v2`. The line's slug selects the flow as a `tasks show` slug does. A ledger
+dispatch names no task, so its segment's `task_ids` is `[]`.
 
-Only a flow-local path matches. A flow-less ledger — `.claude/reviews/<scope>.toml`,
-`.claude/optimise-findings/<scope>.toml`, `.claude/plan-review-findings/<scope>.toml` — has no
+Only a flow-local path matches. A flow-less review store, `.claude/review-v2/<scope>.toml`, has no
 `agents.toml` to write to, so carriers still emit the line for it and it goes unattributed: the
 agent falls back to session affinity, or to `no-flow`.
 

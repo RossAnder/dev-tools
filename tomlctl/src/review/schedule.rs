@@ -1,7 +1,7 @@
 //! `review schedule` — open defect and cleanup findings into fix tasks in a
 //! v2 flow's `tasks.toml`, each finding then marked `scheduled` with its task.
 //!
-//! Selection is `export-v1`'s, over both the code and perf families. Findings
+//! Selection runs over both the code and perf families. Findings
 //! whose edited paths overlap share one task, up to `--max-findings` a task;
 //! a larger overlap group is split into tasks that need one another wherever
 //! they hold the same file. A finding blocked on evidence
@@ -25,7 +25,6 @@ use serde_json::{Map, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::catalogue::{FileKind, run_catalogue};
-use super::export::description;
 use super::fields::{self, BlockedOn, Family, FindingStatus, Kind, RoutingGlobs};
 use super::invalid;
 use super::select::{self, Selection};
@@ -241,7 +240,7 @@ pub(crate) fn run(
     {
         return Err(invalid(format!(
             "{VERB}: flow {} has no plan store (.claude/flows/{}/plan.toml); fix tasks are \
-             scheduled only into a v2 flow, and a v1 flow's findings go through export-v1",
+             scheduled only into a v2 flow",
             request.flow, request.flow
         )));
     }
@@ -450,7 +449,7 @@ fn preview(
     })
 }
 
-/// `export-v1`'s selection run once per family a fix task can take, merged
+/// The hand-off selection run once per family a fix task can take, merged
 /// in store order (`--all`) or the order the ids were given, with the indexes
 /// of the findings that get a settle task. Every other blocked finding is
 /// refused, under `--all` too, where selection passes over it.
@@ -1232,6 +1231,44 @@ impl Compose<'_> {
             })
         }
     }
+}
+
+/// `fix` or `edit` (with `old`, `target_file` and `instances`), then
+/// `failure_scenario`, one per line.
+fn description(projected: &Row) -> String {
+    let get = |key: &str| {
+        projected
+            .get(key)
+            .and_then(JsonValue::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    };
+    let mut lines = Vec::new();
+    if let Some(fix) = get("fix") {
+        lines.push(format!("Fix: {fix}"));
+    }
+    if let Some(edit) = get("edit") {
+        match get("direction") {
+            Some(direction) => lines.push(format!("Edit ({direction}): {edit}")),
+            None => lines.push(format!("Edit: {edit}")),
+        }
+    }
+    if let Some(old) = get("old") {
+        lines.push(format!("Old text: {old}"));
+    }
+    if let Some(target) = get("target_file") {
+        lines.push(format!("Target file: {target}"));
+    }
+    if let Some(instances) = projected.get("instances").and_then(JsonValue::as_array) {
+        let sites: Vec<&str> = instances.iter().filter_map(JsonValue::as_str).collect();
+        if !sites.is_empty() {
+            lines.push(format!("Instances: {}", sites.join(", ")));
+        }
+    }
+    if let Some(scenario) = get("failure_scenario") {
+        lines.push(format!("Failure scenario: {scenario}"));
+    }
+    lines.join("\n")
 }
 
 fn outcome(f: &Finding) -> String {

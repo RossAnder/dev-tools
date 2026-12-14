@@ -625,11 +625,8 @@ pub fn store_path(root: &Path) -> PathBuf {
 /// [`seed_tasks`] writes.
 pub const TASKS_SLUG: &str = "fixture-tasks-flow";
 
-/// The sibling `flow init` leaves beside a store. Its `plan_path` is the one
-/// `--slug` resolves `import-plan`, `render` and `check --plan` through — a
-/// `plan_path` inside the store is never consulted there — and without the
-/// file `--slug` refuses those verbs with `kind=not_found` before any plan is
-/// read. It ends on a table, so a caller can append an `[artifacts]` one.
+/// The `context.toml` a flow keeps beside its store. It ends on a table, so a
+/// caller can append an `[artifacts]` one.
 pub fn tasks_context(slug: &str, plan_path: &str) -> String {
     format!(
         "slug = \"{slug}\"\n\
@@ -696,12 +693,7 @@ pub fn tomlctl_process() -> assert_cmd::Command {
 /// one, or removing one the test process has, sends the command to a child
 /// process, since the in-process run reads the rest of its environment from
 /// the test process.
-const OVERLAY_KEYS: [&str; 4] = [
-    "TOMLCTL_ROOT",
-    "TOMLCTL_LOCK_TIMEOUT",
-    "TOMLCTL_NO_DEDUP_ID",
-    "CLAUDE_CONFIG_DIR",
-];
+const OVERLAY_KEYS: [&str; 3] = ["TOMLCTL_ROOT", "TOMLCTL_LOCK_TIMEOUT", "CLAUDE_CONFIG_DIR"];
 
 /// A tomlctl command shaped like `assert_cmd::Command`. It runs inside the
 /// test process through `tomlctl::run_with` unless it sets a working
@@ -975,7 +967,7 @@ pub fn age_terminal_date(store: &Path, field: &str) {
 /// `<hex>  <basename>\n` shape [`assert_sidecar_matches`] checks. A fixture
 /// edited out of band otherwise leaves a stale digest behind, so any later
 /// `--verify-integrity` read would fail as an apparent product bug.
-fn refresh_sidecar(file: &Path) {
+pub fn refresh_sidecar(file: &Path) {
     use sha2::{Digest, Sha256};
     use std::fmt::Write;
     let bytes = fs::read(file).unwrap();
@@ -1079,8 +1071,7 @@ mod tests {
     fn overlay_keys_run_in_process() {
         let (_dir, root) = sandbox();
         let mut cmd = cli(&root);
-        cmd.env("TOMLCTL_NO_DEDUP_ID", "1")
-            .env("CLAUDE_CONFIG_DIR", root.join("config"))
+        cmd.env("CLAUDE_CONFIG_DIR", root.join("config"))
             .env_remove("TOMLCTL_LOCK_TIMEOUT");
         assert!(cmd.runs_in_process());
         let out = cmd.arg("--version").assert().success();

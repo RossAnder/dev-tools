@@ -5,18 +5,13 @@ use clap::{Command, CommandFactory as _};
 
 use crate::cli::Cli;
 
-/// `items` subcommands that take the write-integrity flags but are left
-/// unguarded: `sweep --update` rewrites only the `instances` of a ledger's
-/// open items.
-const UNGUARDED_ITEMS: &[&str] = &["sweep"];
-
 fn has_long(cmd: &Command, long: &str) -> bool {
     cmd.get_arguments().any(|a| a.get_long() == Some(long))
 }
 
 fn missing_raw_store(root: &Command) -> Vec<String> {
     let mut missing = Vec::new();
-    for name in ["set", "set-json", "array-append"] {
+    for name in ["set", "set-json"] {
         let cmd = root
             .find_subcommand(name)
             .unwrap_or_else(|| panic!("`{name}` is not a subcommand"));
@@ -27,10 +22,7 @@ fn missing_raw_store(root: &Command) -> Vec<String> {
     let items = root.find_subcommand("items").expect("`items` subcommand");
     for cmd in items.get_subcommands() {
         let name = cmd.get_name();
-        if has_long(cmd, "no-write-integrity")
-            && !UNGUARDED_ITEMS.contains(&name)
-            && !has_long(cmd, "raw-store")
-        {
+        if has_long(cmd, "no-write-integrity") && !has_long(cmd, "raw-store") {
             missing.push(format!("items {name}"));
         }
     }
@@ -49,12 +41,5 @@ fn generic_writers_carry_the_owned_store_guard() {
              before the write: {}",
             missing.join(", ")
         );
-        let items = root.find_subcommand("items").expect("`items` subcommand");
-        for name in UNGUARDED_ITEMS {
-            assert!(
-                items.find_subcommand(name).is_some(),
-                "`items {name}` is allowlisted as unguarded but is no longer a subcommand"
-            );
-        }
     });
 }

@@ -25,8 +25,8 @@ VIEW OPTIONS
                                 the config's)
         --orientation <O>       auto, vertical or horizontal (default: the last run's
                                 flip, else the config's)
-        --surface <S>           tasks, review, optimise, plan-review, backlog, inbox or
-                                plan: the surface to open on (default: the last run's)
+        --surface <S>           tasks, backlog, inbox or plan: the surface to open on
+                                (default: the last run's)
         --theme <T>             kanso-zen, kanso-pearl, eggshell, ansi or mono: the
                                 colour set, over the config's and the last run's
         --once                  render one frame as plain text to stdout and exit
@@ -34,9 +34,6 @@ VIEW OPTIONS
         --snapshot <FILE>       --once only: render a `tomlctl tasks snapshot` JSON
                                 file instead of reading the flow
         --select <ID>           --once only: select task ID instead of the frontier
-        --ledger <FILE>         --once only: show this review, optimise, plan-review
-                                or backlog ledger on its surface; without --snapshot
-                                or --slug the task graph is left empty
         --group <F>             --once only: group the item surface's rows by F, one
                                 of the fields `g` cycles through on that surface
         --sort <F>              --once only: sort the item surface's rows by F, one
@@ -72,7 +69,6 @@ pub(crate) struct Once {
     pub(crate) height: u16,
     pub(crate) snapshot: Option<PathBuf>,
     pub(crate) select: Option<u32>,
-    pub(crate) ledger: Option<PathBuf>,
     pub(crate) arrange: Arrange,
 }
 
@@ -169,7 +165,6 @@ fn parse_inner<I: IntoIterator<Item = String>>(args: I) -> Result<Parsed, String
     let mut select = None;
     let mut surface = None;
     let mut theme = None;
-    let mut ledger = None;
     let mut arrange = Arrange::default();
     let mut focus = false;
     let mut dry_run = false;
@@ -249,15 +244,8 @@ fn parse_inner<I: IntoIterator<Item = String>>(args: I) -> Result<Parsed, String
             (None, "--surface") => {
                 let v = value("--surface")?;
                 surface = Some(Surface::from_key(&v).ok_or_else(|| {
-                    format!(
-                        "unknown surface `{v}`: expected tasks, review, optimise, plan-review, \
-                         backlog, inbox or plan"
-                    )
+                    format!("unknown surface `{v}`: expected tasks, backlog, inbox or plan")
                 })?);
-                true
-            }
-            (None, "--ledger") => {
-                ledger = Some(PathBuf::from(value("--ledger")?));
                 true
             }
             (None, "--group") => {
@@ -316,14 +304,11 @@ fn parse_inner<I: IntoIterator<Item = String>>(args: I) -> Result<Parsed, String
                 && (size.is_some()
                     || snapshot.is_some()
                     || select.is_some()
-                    || ledger.is_some()
                     || arrange != Arrange::default())
             {
-                return Err(
-                    "--size, --snapshot, --select, --ledger, --group, --sort and \
+                return Err("--size, --snapshot, --select, --group, --sort and \
                             --closed need --once"
-                        .to_string(),
-                );
+                    .to_string());
             }
             let once = once.then(|| {
                 let (width, height) = size.unwrap_or(DEFAULT_SIZE);
@@ -332,7 +317,6 @@ fn parse_inner<I: IntoIterator<Item = String>>(args: I) -> Result<Parsed, String
                     height,
                     snapshot,
                     select,
-                    ledger,
                     arrange,
                 }
             });
@@ -478,23 +462,21 @@ mod tests {
     }
 
     #[test]
-    fn surface_and_ledger_parse() {
+    fn surface_parses() {
         assert_eq!(
-            view(&["--surface", "plan-review"]).surface,
-            Some(Surface::PlanReview)
+            view(&["--surface", "backlog"]).surface,
+            Some(Surface::Backlog)
         );
         assert_eq!(view(&["--surface=inbox"]).surface, Some(Surface::Inbox));
         assert_eq!(view(&["--surface", "plan"]).surface, Some(Surface::Plan));
-        let v = view(&["--once", "--ledger", "r.toml", "--surface", "review"]);
-        assert_eq!(v.surface, Some(Surface::Review));
-        assert_eq!(
-            v.once.expect("--once parsed").ledger,
-            Some(PathBuf::from("r.toml"))
-        );
-        assert!(fails(&["--surface", "Review"]).contains("unknown surface"));
-        assert!(fails(&["--surface", "ledger"]).contains("unknown surface"));
-        assert!(fails(&["--ledger", "r.toml"]).contains("--once"));
-        assert!(fails(&["ensure-pane", "--surface", "review"]).contains("for `ensure-pane`"));
+        for removed in ["review", "optimise", "plan-review", "Backlog", "ledger"] {
+            assert!(
+                fails(&["--surface", removed]).contains("unknown surface"),
+                "{removed}"
+            );
+        }
+        assert!(fails(&["--once", "--ledger", "b.toml"]).contains("unknown argument"));
+        assert!(fails(&["ensure-pane", "--surface", "backlog"]).contains("for `ensure-pane`"));
     }
 
     #[test]
@@ -525,7 +507,6 @@ mod tests {
                 height: 30,
                 snapshot: Some(PathBuf::from("s.json")),
                 select: None,
-                ledger: None,
                 arrange: Arrange::default(),
             })
         );
@@ -557,28 +538,28 @@ mod tests {
                 closed: true,
             }
         );
-        let once = view(&["--once", "--group=severity"])
+        let once = view(&["--once", "--group=tier"])
             .once
             .expect("--once parsed");
-        assert_eq!(once.arrange.group, Some(Group::Severity));
+        assert_eq!(once.arrange.group, Some(Group::Tier));
         assert_eq!(once.arrange.sort, None);
         assert!(!once.arrange.closed);
     }
 
     #[test]
     fn group_sort_and_closed_are_checked_and_need_once() {
-        let bad_group = fails(&["--once", "--group", "Severity"]);
+        let bad_group = fails(&["--once", "--group", "severity"]);
         assert!(
-            bad_group.contains("unknown group `Severity`"),
+            bad_group.contains("unknown group `severity`"),
             "{bad_group}"
         );
         assert!(
-            bad_group.contains("none, severity, category, effort, file, status, kind, area"),
+            bad_group.contains("none, kind, area, status, tags, origin, flow, tier"),
             "{bad_group}"
         );
         let bad_sort = fails(&["--once", "--sort", "oldest"]);
         assert!(
-            bad_sort.contains("expected one of id, severity, effort, newest"),
+            bad_sort.contains("expected one of id, newest, kind, status"),
             "{bad_sort}"
         );
         assert!(fails(&["--once", "--group"]).contains("needs a value"));
@@ -602,8 +583,8 @@ mod tests {
         };
         assert!(
             check_arrange(
-                Surface::Review,
-                &arrange(Some(Group::File), Some(Sort::Effort), true)
+                Surface::Backlog,
+                &arrange(Some(Group::Area), Some(Sort::Tier), true)
             )
             .is_ok()
         );
@@ -615,28 +596,13 @@ mod tests {
             .is_ok()
         );
         assert!(check_arrange(Surface::Inbox, &arrange(None, None, true)).is_ok());
-        let err = check_arrange(
-            Surface::Backlog,
-            &arrange(Some(Group::Severity), None, false),
-        )
-        .expect_err("backlog rows carry no severity");
-        assert_eq!(
-            err,
-            "--group severity: the backlog surface offers none, kind, area, status, tags, origin, flow, tier"
-        );
-        let err = check_arrange(
-            Surface::PlanReview,
-            &arrange(None, Some(Sort::Effort), false),
-        )
-        .expect_err("plan-review rows carry no effort");
-        assert!(
-            err.starts_with("--sort effort: the plan-review surface"),
-            "{err}"
-        );
+        let err = check_arrange(Surface::Plan, &arrange(Some(Group::Tier), None, false))
+            .expect_err("plan rows carry no tier");
+        assert_eq!(err, "--group tier: the plan surface offers none");
+        let err = check_arrange(Surface::Plan, &arrange(None, Some(Sort::Tier), false))
+            .expect_err("plan rows carry no tier");
+        assert!(err.starts_with("--sort tier: the plan surface"), "{err}");
         assert!(check_arrange(Surface::Tasks, &arrange(None, None, true)).is_err());
-        let err = check_arrange(Surface::Review, &arrange(None, Some(Sort::Kind), false))
-            .expect_err("findings carry a severity, not a kind");
-        assert!(err.starts_with("--sort kind: the review surface"), "{err}");
         assert!(check_arrange(Surface::Backlog, &arrange(None, Some(Sort::Kind), false)).is_ok());
         assert!(check_arrange(Surface::Inbox, &arrange(None, Some(Sort::Kind), false)).is_err());
     }
@@ -646,7 +612,6 @@ mod tests {
         for (key, sort) in [
             ("kind", Sort::Kind),
             ("status", Sort::Status),
-            ("category", Sort::Category),
             ("summary", Sort::Summary),
             ("area", Sort::Area),
         ] {

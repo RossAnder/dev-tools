@@ -1,7 +1,6 @@
 //! The integration tests, linked as one executable. Each sibling file is a
 //! module here, so an edit to the library relinks one test binary instead of
-//! one per file. `tasks_corpus` stays its own target because it is run by
-//! name.
+//! one per file.
 
 mod common;
 
@@ -18,20 +17,12 @@ mod backlog_write;
 mod blocks;
 mod broken_pipe;
 mod capabilities;
-mod clusters;
 mod doc_writes;
 mod field_flags;
 mod flow_active;
 mod flow_doctor;
-mod flow_ensure_artifact;
-mod flow_envelope;
-mod flow_find_plans;
-mod flow_init;
 mod flow_list;
-mod flow_path_seam;
-mod flow_record;
 mod flow_resolve;
-mod flow_stale;
 mod flow_tracking;
 mod flow_tracking_e2e;
 mod gate_base;
@@ -40,15 +31,12 @@ mod gate_replay;
 mod gate_run_list;
 mod gate_runner;
 mod id_aliases;
-mod id_minting;
 mod in_process;
 mod inputs;
 mod integration;
 mod integrity_guards;
-mod items_dedupe;
 mod items_dry_run;
 mod items_get_ids;
-mod items_id_prefix;
 mod json;
 mod last_updated_stamp;
 mod library_facade;
@@ -77,7 +65,6 @@ mod plan_run_records;
 mod plan_stage;
 mod plan_task_check;
 mod plan_view;
-mod render_progress_log;
 mod review_add;
 mod review_anchor;
 mod review_apply;
@@ -87,7 +74,6 @@ mod review_cells;
 mod review_cover;
 mod review_digest;
 mod review_escalations;
-mod review_export;
 mod review_finish;
 mod review_harness;
 mod review_plan_records;
@@ -105,7 +91,6 @@ mod review_settle;
 mod review_stats;
 mod review_store_v2;
 mod review_survey;
-mod review_sync;
 mod review_triage;
 mod review_verdict;
 mod review_vocabulary;
@@ -114,12 +99,9 @@ mod sweep;
 mod tasks_audit;
 mod tasks_finding_links;
 mod tasks_graph;
-mod tasks_import;
 mod tasks_read;
-mod tasks_render;
 mod tasks_snapshot;
 mod tasks_spec_add;
-mod tasks_train;
 mod tasks_write;
 mod updated_stamp;
 
@@ -136,7 +118,7 @@ fn every_test_file_is_a_module_of_this_binary() {
             let stem = path.file_stem()?.to_str()?.to_string();
             (path.extension()? == "rs").then_some(stem)
         })
-        .filter(|stem| stem != "it" && stem != "tasks_corpus")
+        .filter(|stem| stem != "it")
         .filter(|stem| !declared.contains(&format!("\nmod {stem};")))
         .collect();
     assert!(

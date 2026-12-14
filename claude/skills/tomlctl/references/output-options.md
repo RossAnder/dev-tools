@@ -40,7 +40,6 @@ tomlctl tasks show 3 --slug auth-overhaul --with body --omit detail --max-chars 
 tomlctl tasks show 3 --slug auth-overhaul --with body --text-view
 tomlctl tasks list --slug auth-overhaul --where-contains files=output.rs --template '{id} {title:30}'
 tomlctl backlog check --summary '<summary>' --kind bug --area <area> --header --get verdict  # novel
-tomlctl items orphans ledger.toml --template '{id}: {class}'   # R7: symbol-missing
 tomlctl set .claude/flows/auth-overhaul/context.toml status review -q  # nothing; exit 0
 ```
 
@@ -52,13 +51,13 @@ tomlctl set .claude/flows/auth-overhaul/context.toml status review -q  # nothing
 
 **Unknown paths.** When none of the `--select`, `--omit`, `--get` or template paths is present on any row of a non-empty row set, or on a single object, the call errors with the list of fields that do exist, plus `did you mean <path>?` for up to three matching paths one object level deeper — `backlog show <id> --get summary` suggests `item.summary`. A path no row carries passes beside one that matches and projects to absent (renders empty), so an optional field such as `promoted_to` can ride along in a `--select`; the cost is that a typo beside a valid path goes unflagged. A `--template` path is the exception: one that resolves on no row prints `tomlctl: --template path <path> matched nothing` on stderr, exit status unchanged, unless its first segment is an optional field a documented template names (`advisories`, `area`, `context`, `promoted_to`, `resolution`); `--error-format json` suppresses the line. A wildcard path is valid when the segments before its first `*` resolve on some row. The exception to both rules is a path that names a field of an array: it resolves nowhere, so when it matches on no row it is refused even beside a valid path — `flow doctor --select ok,checks.name` exits 1 with `did you mean checks.*.name?`. The suggestion is offered only when it resolves (or the array is empty); otherwise the error lists the fields the elements carry. Validation runs against the full row set before `--where*` and `--limit` cut it; a key missing from only some rows is omitted (or rendered empty) on those rows. An empty row set validates nothing and prints its empty result, so `tasks check --get class` on a clean store exits 0.
 
-**Truncation.** When `--limit` actually removes rows, the report records `"limited": {"shown": n, "total": N}` — in the header of an object report; as a header line `{"limited":{…}}` before the rows of a bare-array report under `--lines`; and by wrapping a bare-array report as `{"rows":[…],"limited":{…}}` in pretty mode. Under `--get` / `--template`, which have no header, `tomlctl: showing n of N rows` goes to stderr instead (suppressed under `--error-format json`). `items list`, `backlog list` and `tasks list` report it the same way — pretty `{"rows":[…],"limited":{…}}`, a leading `{"limited":{…}}` line under `--lines` — except that their `--ndjson`, `--pluck` and `--raw` streams stay header-free and take the stderr line, so `--ndjson` output still feeds `items add-many` unchanged ([output shapes](query.md#output-shapes---raw----lines----ndjson)). No `limited` appears when nothing was cut. The list verbs refuse `--rows` and `--header`: their rows are the listed items.
+**Truncation.** When `--limit` actually removes rows, the report records `"limited": {"shown": n, "total": N}` — in the header of an object report; as a header line `{"limited":{…}}` before the rows of a bare-array report under `--lines`; and by wrapping a bare-array report as `{"rows":[…],"limited":{…}}` in pretty mode. Under `--get` / `--template`, which have no header, `tomlctl: showing n of N rows` goes to stderr instead (suppressed under `--error-format json`). `items list`, `backlog list` and `tasks list` report it the same way — pretty `{"rows":[…],"limited":{…}}`, a leading `{"limited":{…}}` line under `--lines` — except that their `--ndjson`, `--pluck` and `--raw` streams stay header-free and take the stderr line ([output shapes](query.md#output-shapes---raw----lines----ndjson)). No `limited` appears when nothing was cut. The list verbs refuse `--rows` and `--header`: their rows are the listed items.
 
-**Write envelopes.** On a write's `{"ok":true,…}` envelope a shaping failure — an unknown path, `--limit` — prints the unshaped envelope, warns on stderr and exits 0: the write has landed, and an exit of 1 would invite a retry that applies it twice. `items add --id-prefix R … --get id` prints the minted id, and `flow record … --get id` the minted `E<n>`.
+**Write envelopes.** On a write's `{"ok":true,…}` envelope a shaping failure — an unknown path, `--limit` — prints the unshaped envelope, warns on stderr and exits 0: the write has landed, and an exit of 1 would invite a retry that applies it twice.
 
-**Text output.** `get --raw`, `json get --raw`, `items next-id`, `tasks render --stdout`, `flow render-progress-log --stdout`, `tasks edges --dot`, `plan view --for human|worker` and `plan probes --emit` print text, not JSON: they honour `-q` and `--max-chars`, which cuts the whole text, and refuse every other output flag with one shared message (`` `--select` does not apply to this command's text output ``), followed by `; for JSON use` and the command's JSON form where it has one: `plan view --for digest`, or `tasks show <id> --with spec` for one task, on `plan view`, and `get`, `json get`, `items list` without `--raw` or `tasks edges` without `--dot`. `plan check` has no JSON form to name. `items sweep --update` prints a write envelope, so `--lines` there gives one compact line.
+**Text output.** `get --raw`, `json get --raw`, `tasks edges --dot`, `plan view --for human|worker` and `plan probes --emit` print text, not JSON: they honour `-q` and `--max-chars`, which cuts the whole text, and refuse every other output flag with one shared message (`` `--select` does not apply to this command's text output ``), followed by `; for JSON use` and the command's JSON form where it has one: `plan view --for digest`, or `tasks show <id> --with spec` for one task, on `plan view`, and `get`, `json get`, `items list` without `--raw` or `tasks edges` without `--dot`. `plan check` has no JSON form to name.
 
-**`-q` and payload verdicts.** Most commands signal failure through a non-zero exit, so `-q` loses nothing. These carry their verdict in the payload and exit 0 regardless, so under `-q` they report only that they ran — read the payload instead: `flow stale`, `flow doctor`, `backlog check`, `items find-duplicates`, `plan drift`, `plan stage`, and `backlog evidence audit` without `--strict`.
+**`-q` and payload verdicts.** Most commands signal failure through a non-zero exit, so `-q` loses nothing. These carry their verdict in the payload and exit 0 regardless, so under `-q` they report only that they ran — read the payload instead: `flow doctor`, `backlog check`, `plan drift`, `plan stage`, and `backlog evidence audit` without `--strict`.
 
 ## Rows and header per command
 
@@ -66,26 +65,18 @@ Under `--lines`, a report wrapped in an object emits its other fields as one hea
 
 | Verb | One row per | Header fields |
 |---|---|---|
-| `items clusters` | cluster | `batches`, `dropped_deps` |
-| `items orphans` | orphan record | — |
-| `items find-duplicates` | duplicate group | — |
-| `items sweep` (read-only) | swept item | `skipped_items`, `files_scanned`, `coverage_complete`, `truncated` |
 | `sweep` | `file:line` hit | `files_scanned`, `skipped`, `truncated`, `coverage_complete` |
 | `inputs list` | input record | `path`, `revision` |
 | `tasks edges` | edge | — |
-| `tasks batches` | Kahn layer | — |
 | `tasks check` | finding | `ok` |
 | `plan check` | finding | `ok` |
 | `tasks snapshot` | task row | every other snapshot field |
 | `backlog check` | candidate | `verdict`, `dedup_id`, `thresholds` |
 | `backlog check --ndjson` | probe (`line`, `summary`, `verdict`, `dedup_id`, `candidates`) | `thresholds` |
-| `tasks train` | commit group (`ids`, `refs`, `files`, `checkpoints`, `shared_with_pending`) | `granularity` |
 | `tasks update <id>,<id>` | updated row (`id`, `ref`, `changed`) | `ok` |
-| `flow record --ndjson` | recorded entry | `ok`, `ids`, `path` |
 | `backlog add-many` | input line's outcome (`line`, `action`, `id`) | `ok`, `path`, `created`, `added`, `bumped`, `skipped`, `advisories` |
 | `backlog evidence audit` | finding | `root`, `counts` |
 | `flow list` | flow | `ok`, `skipped` |
-| `flow find-plans` | plan | — |
 | `agents list` | agent record | — |
 | `agents audit` | matching command (`agent`, `command`) | — |
 | `blocks verify` | block | `ok` |
@@ -96,4 +87,4 @@ Under `--lines`, a report wrapped in an object emits its other fields as one hea
 
 `items list`, `backlog list` and `tasks list` run on the query engine, whose `--lines` / `--ndjson` is documented under [output shapes](query.md#output-shapes---raw----lines----ndjson). `tomlctl capabilities` lists every output flag under its root `global_flags` key, and advertises them as features: `output_options` for the original six, then `path_wildcard`, `rows_header`, `global_where`, `array_predicates`, `max_chars`, `omit`, `template_width`, `list_limited`, `template_escapes`, `text_view` and `relaxed_refusals`.
 
-`review digest`, `review stats`, `review catalogue` and `review export-v1` each print a single object, so `--rows` names the array to act on: `review digest --rows unverified` (or `contested`, `advisory`), `review stats --rows rows`, `review catalogue --rows entries`, `review export-v1 --rows exported`.
+`review digest`, `review stats` and `review catalogue` each print a single object, so `--rows` names the array to act on: `review digest --rows unverified` (or `contested`, `advisory`), `review stats --rows rows`, `review catalogue --rows entries`.

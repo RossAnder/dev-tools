@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use crate::app::{FLASH, Scroll};
 use crate::config::ItemColumn;
-use crate::ledger::{Anchor, EFFORTS, InputRow, ItemRow, Kind, SEVERITIES, Seen, StatusClass};
+use crate::ledger::{Anchor, InputRow, ItemRow, Kind, Seen, StatusClass};
 use crate::model::{Snapshot, TaskStatus};
 use crate::nav::Target;
 use crate::scroll;
@@ -18,9 +18,6 @@ use crate::scroll;
 pub(crate) enum Surface {
     #[default]
     Tasks,
-    Review,
-    Optimise,
-    PlanReview,
     Backlog,
     Inbox,
     /// A v2 flow's plan records and run history; read-only.
@@ -29,15 +26,7 @@ pub(crate) enum Surface {
 
 impl Surface {
     /// In digit order: `ALL[n]` is the surface on key `n + 1`.
-    pub(crate) const ALL: [Surface; 7] = [
-        Self::Tasks,
-        Self::Review,
-        Self::Optimise,
-        Self::PlanReview,
-        Self::Backlog,
-        Self::Inbox,
-        Self::Plan,
-    ];
+    pub(crate) const ALL: [Surface; 4] = [Self::Tasks, Self::Backlog, Self::Inbox, Self::Plan];
 
     pub(crate) fn from_digit(digit: char) -> Option<Surface> {
         let n = digit.to_digit(10)? as usize;
@@ -53,9 +42,6 @@ impl Surface {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Tasks => "Tasks",
-            Self::Review => "Review",
-            Self::Optimise => "Optimise",
-            Self::PlanReview => "Plan-review",
             Self::Backlog => "Backlog",
             Self::Inbox => "Inbox",
             Self::Plan => "Plan",
@@ -66,9 +52,6 @@ impl Surface {
     pub(crate) fn short(self) -> &'static str {
         match self {
             Self::Tasks => "Ta",
-            Self::Review => "Rv",
-            Self::Optimise => "Op",
-            Self::PlanReview => "PR",
             Self::Backlog => "Bl",
             Self::Inbox => "In",
             Self::Plan => "Pl",
@@ -80,9 +63,6 @@ impl Surface {
     pub(crate) fn key(self) -> &'static str {
         match self {
             Self::Tasks => "tasks",
-            Self::Review => "review",
-            Self::Optimise => "optimise",
-            Self::PlanReview => "plan-review",
             Self::Backlog => "backlog",
             Self::Inbox => "inbox",
             Self::Plan => "plan",
@@ -96,9 +76,6 @@ impl Surface {
     /// The ledger an item surface lists; `None` for Tasks, Inbox and Plan.
     pub(crate) fn ledger_kind(self) -> Option<Kind> {
         Some(match self {
-            Self::Review => Kind::Review,
-            Self::Optimise => Kind::Optimise,
-            Self::PlanReview => Kind::PlanReview,
             Self::Backlog => Kind::Backlog,
             Self::Tasks | Self::Inbox | Self::Plan => return None,
         })
@@ -115,15 +92,6 @@ impl Surface {
     /// Each lists only the fields that surface's rows carry.
     pub(crate) fn groups(self) -> &'static [Group] {
         match self {
-            Self::Review | Self::Optimise => &[
-                Group::None,
-                Group::Severity,
-                Group::Category,
-                Group::Effort,
-                Group::File,
-                Group::Status,
-            ],
-            Self::PlanReview => &[Group::None, Group::Severity, Group::Category, Group::Status],
             Self::Backlog => &[
                 Group::None,
                 Group::Kind,
@@ -142,25 +110,6 @@ impl Surface {
     /// the fields that surface's rows carry. The Inbox sorts by [`InboxColumn`] instead.
     pub(crate) fn sorts(self) -> &'static [Sort] {
         match self {
-            Self::Review | Self::Optimise => &[
-                Sort::Id,
-                Sort::Severity,
-                Sort::Effort,
-                Sort::Newest,
-                Sort::Status,
-                Sort::Category,
-                Sort::Summary,
-                Sort::Area,
-            ],
-            Self::PlanReview => &[
-                Sort::Id,
-                Sort::Severity,
-                Sort::Newest,
-                Sort::Status,
-                Sort::Category,
-                Sort::Summary,
-                Sort::Area,
-            ],
             Self::Backlog => &[
                 Sort::Id,
                 Sort::Newest,
@@ -179,16 +128,12 @@ impl Surface {
     }
 
     /// The order a click on `column`'s header sorts by, when this surface offers one.
-    /// The kind column shows a finding's severity, so it sorts by severity where the
-    /// rows carry one.
     pub(crate) fn column_sort(self, column: ItemColumn) -> Option<Sort> {
         let sort = match column {
             ItemColumn::Status => Sort::Status,
             ItemColumn::Id => Sort::Id,
-            ItemColumn::Kind if self.sorts().contains(&Sort::Severity) => Sort::Severity,
             ItemColumn::Kind => Sort::Kind,
-            ItemColumn::Category => Sort::Category,
-            ItemColumn::Effort => Sort::Effort,
+            ItemColumn::Category | ItemColumn::Effort => return None,
             ItemColumn::Summary => Sort::Summary,
             ItemColumn::Area => Sort::Area,
             ItemColumn::Tier => Sort::Tier,
@@ -202,10 +147,6 @@ impl Surface {
 pub(crate) enum Group {
     #[default]
     None,
-    Severity,
-    Category,
-    Effort,
-    File,
     Status,
     Kind,
     Area,
@@ -220,10 +161,6 @@ impl Group {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::None => "none",
-            Self::Severity => "severity",
-            Self::Category => "category",
-            Self::Effort => "effort",
-            Self::File => "file",
             Self::Status => "status",
             Self::Kind => "kind",
             Self::Area => "area",
@@ -238,10 +175,6 @@ impl Group {
     pub(crate) fn key(self) -> &'static str {
         match self {
             Self::None => "none",
-            Self::Severity => "severity",
-            Self::Category => "category",
-            Self::Effort => "effort",
-            Self::File => "file",
             Self::Status => "status",
             Self::Kind => "kind",
             Self::Area => "area",
@@ -257,12 +190,9 @@ impl Group {
 pub(crate) enum Sort {
     #[default]
     Id,
-    Severity,
-    Effort,
     Newest,
     Kind,
     Status,
-    Category,
     Summary,
     Area,
     /// Most recently seen first.
@@ -279,12 +209,9 @@ impl Sort {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Id => "id",
-            Self::Severity => "severity",
-            Self::Effort => "effort",
             Self::Newest => "newest",
             Self::Kind => "kind",
             Self::Status => "status",
-            Self::Category => "category",
             Self::Summary => "summary",
             Self::Area => "area",
             Self::LastSeen => "last-seen",
@@ -299,12 +226,9 @@ impl Sort {
     pub(crate) fn key(self) -> &'static str {
         match self {
             Self::Id => "id",
-            Self::Severity => "severity",
-            Self::Effort => "effort",
             Self::Newest => "newest",
             Self::Kind => "kind",
             Self::Status => "status",
-            Self::Category => "category",
             Self::Summary => "summary",
             Self::Area => "area",
             Self::LastSeen => "last-seen",
@@ -1291,21 +1215,10 @@ const EMPTY_LABEL: &str = "(none)";
 const FOCUS_LABEL: &str = "focus";
 
 fn group_key(group: Group, row: &ItemRow) -> (GroupRank, Cow<'_, str>) {
-    let file = match &row.anchor {
-        Anchor::Code { file, .. } => file.as_str(),
-        _ => "",
-    };
-    let area = match &row.anchor {
-        Anchor::Area(area) => area.as_str(),
-        _ => "",
-    };
+    let area = place(&row.anchor);
     let (rank, value) = match group {
         Group::None => (0, Cow::Borrowed("")),
-        Group::Severity => (severity_rank(&row.severity), row.severity.as_str().into()),
-        Group::Effort => (effort_rank(&row.effort), row.effort.as_str().into()),
         Group::Status => (row.class as u8, row.status.as_str().into()),
-        Group::Category => (0, row.category.as_str().into()),
-        Group::File => (0, file.into()),
         Group::Kind => (0, row.kind.as_str().into()),
         Group::Area => (0, area.into()),
         Group::Tags => (0, Cow::Owned(tag_set(&row.tags))),
@@ -1348,14 +1261,6 @@ fn rank_in(vocabulary: &[&str], value: &str) -> u8 {
     u8::try_from(position.unwrap_or(vocabulary.len())).unwrap_or(u8::MAX)
 }
 
-fn severity_rank(severity: &str) -> u8 {
-    rank_in(&SEVERITIES, severity)
-}
-
-fn effort_rank(effort: &str) -> u8 {
-    rank_in(&EFFORTS, effort)
-}
-
 fn tier_rank(tier: &str) -> u8 {
     rank_in(tomlctl::BACKLOG_TIERS, tier)
 }
@@ -1368,13 +1273,10 @@ type Placed<'a> = (usize, &'a ItemRow);
 fn compare(sort: Sort, dir: SortDir, (ia, a): Placed<'_>, (ib, b): Placed<'_>) -> Ordering {
     let primary = match sort {
         Sort::Id => dir.apply(id_key(&a.id).cmp(&id_key(&b.id))),
-        Sort::Severity => dir.apply(severity_rank(&a.severity).cmp(&severity_rank(&b.severity))),
-        Sort::Effort => dir.apply(effort_rank(&a.effort).cmp(&effort_rank(&b.effort))),
         Sort::Newest => dir.apply((&b.created, ib).cmp(&(&a.created, ia))),
         Sort::LastSeen => dir.apply((&b.last_seen, ib).cmp(&(&a.last_seen, ia))),
         Sort::Status => dir.apply((a.class as u8, &a.status).cmp(&(b.class as u8, &b.status))),
         Sort::Kind => compare_text(&a.kind, &b.kind, dir),
-        Sort::Category => compare_text(&a.category, &b.category, dir),
         Sort::Summary => compare_text(&a.summary, &b.summary, dir),
         Sort::Area => compare_text(place(&a.anchor), place(&b.anchor), dir),
         Sort::SeenCount => {
@@ -1512,8 +1414,6 @@ pub(crate) fn id_shaped(term: &str) -> bool {
 
 fn place(anchor: &Anchor) -> &str {
     match anchor {
-        Anchor::Code { file, .. } => file,
-        Anchor::Section(section) => section,
         Anchor::Area(area) => area,
         Anchor::None => "",
     }
@@ -1540,12 +1440,12 @@ mod tests {
 
     use super::*;
 
-    fn item(id: &str, status: &str, severity: &str) -> ItemRow {
+    fn item(id: &str, status: &str, kind: &str) -> ItemRow {
         ItemRow {
             id: id.to_owned(),
             status: status.to_owned(),
             class: StatusClass::of(status),
-            severity: severity.to_owned(),
+            kind: kind.to_owned(),
             ..ItemRow::default()
         }
     }
@@ -1559,7 +1459,7 @@ mod tests {
     }
 
     fn loaded(rows: Vec<ItemRow>) -> ItemsState {
-        let mut state = ItemsState::new(Surface::Review);
+        let mut state = ItemsState::new(Surface::Backlog);
         state.apply_ledger(rows, rev(0), true, Instant::now());
         state
     }
@@ -1589,14 +1489,14 @@ mod tests {
     #[test]
     fn digits_map_to_surfaces_in_order() {
         assert_eq!(Surface::from_digit('1'), Some(Surface::Tasks));
-        assert_eq!(Surface::from_digit('6'), Some(Surface::Inbox));
-        assert_eq!(Surface::from_digit('7'), Some(Surface::Plan));
+        assert_eq!(Surface::from_digit('2'), Some(Surface::Backlog));
+        assert_eq!(Surface::from_digit('3'), Some(Surface::Inbox));
+        assert_eq!(Surface::from_digit('4'), Some(Surface::Plan));
         assert_eq!(Surface::from_digit('0'), None);
-        assert_eq!(Surface::from_digit('8'), None);
+        assert_eq!(Surface::from_digit('5'), None);
         for surface in Surface::ALL {
             assert_eq!(Surface::from_digit(surface.digit()), Some(surface));
         }
-        assert_eq!(Surface::PlanReview.label(), "Plan-review");
         assert_eq!(Surface::Plan.label(), "Plan");
     }
 
@@ -1613,28 +1513,15 @@ mod tests {
     #[test]
     fn saved_keys_stay_fixed() {
         let surfaces = Surface::ALL.map(Surface::key);
-        assert_eq!(
-            surfaces,
-            [
-                "tasks",
-                "review",
-                "optimise",
-                "plan-review",
-                "backlog",
-                "inbox",
-                "plan"
-            ]
-        );
+        assert_eq!(surfaces, ["tasks", "backlog", "inbox", "plan"]);
         for surface in Surface::ALL {
             assert_eq!(Surface::from_key(surface.key()), Some(surface));
         }
-        assert_eq!(Surface::from_key("Review"), None);
+        for removed in ["review", "optimise", "plan-review", "Backlog"] {
+            assert_eq!(Surface::from_key(removed), None, "{removed}");
+        }
         let groups = [
             Group::None,
-            Group::Severity,
-            Group::Category,
-            Group::Effort,
-            Group::File,
             Group::Status,
             Group::Kind,
             Group::Area,
@@ -1647,18 +1534,14 @@ mod tests {
         assert_eq!(
             groups,
             [
-                "none", "severity", "category", "effort", "file", "status", "kind", "area", "tags",
-                "origin", "flow", "tier"
+                "none", "status", "kind", "area", "tags", "origin", "flow", "tier"
             ]
         );
         let sorts = [
             Sort::Id,
-            Sort::Severity,
-            Sort::Effort,
             Sort::Newest,
             Sort::Kind,
             Sort::Status,
-            Sort::Category,
             Sort::Summary,
             Sort::Area,
             Sort::LastSeen,
@@ -1672,12 +1555,9 @@ mod tests {
             sorts,
             [
                 "id",
-                "severity",
-                "effort",
                 "newest",
                 "kind",
                 "status",
-                "category",
                 "summary",
                 "area",
                 "last-seen",
@@ -1792,30 +1672,30 @@ mod tests {
     }
 
     #[test]
-    fn grouping_by_severity_orders_critical_first() {
+    fn grouping_by_kind_puts_an_empty_kind_last() {
         let mut state = loaded(vec![
-            item("R1", "open", "suggestion"),
+            item("R1", "open", "debt"),
             item("R2", "open", ""),
-            item("R3", "open", "critical"),
-            item("R4", "open", "warning"),
-            item("R5", "open", "critical"),
+            item("R3", "open", "bug"),
+            item("R4", "open", "annoyance"),
+            item("R5", "open", "bug"),
         ]);
         state.cycle_group();
-        assert_eq!(state.group, Group::Severity);
+        assert_eq!(state.group, Group::Kind);
         let header = |label: &str| VisibleRow::Header {
             label: label.to_owned(),
-            count: if label == "critical" { 2 } else { 1 },
+            count: if label == "bug" { 2 } else { 1 },
         };
         let row = |id: &str| VisibleRow::Item(id.to_owned());
         assert_eq!(
             state.visible(),
             [
-                header("critical"),
+                header("annoyance"),
+                row("R4"),
+                header("bug"),
                 row("R3"),
                 row("R5"),
-                header("warning"),
-                row("R4"),
-                header("suggestion"),
+                header("debt"),
                 row("R1"),
                 header(EMPTY_LABEL),
                 row("R2"),
@@ -1827,9 +1707,9 @@ mod tests {
     fn closed_rows_are_hidden_until_toggled() {
         let mut state = loaded(vec![
             item("R1", "open", "warning"),
-            item("R2", "fixed", "warning"),
-            item("R3", "deferred", "warning"),
-            item("R4", "wontfix", "warning"),
+            item("R2", "resolved", "warning"),
+            item("R3", "promoted", "warning"),
+            item("R4", "dismissed", "warning"),
         ]);
         assert_eq!(items(&state), ["R1", "R3"]);
         state.show_closed = true;
@@ -1867,10 +1747,10 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_matches_a_section_anchor() {
+    fn the_filter_matches_an_area_anchor() {
         let mut state = loaded(vec![
             ItemRow {
-                anchor: Anchor::Section("Risks".into()),
+                anchor: Anchor::Area("Risks".into()),
                 ..item("P1", "open", "warning")
             },
             item("P2", "open", "warning"),
@@ -2139,30 +2019,45 @@ mod tests {
             ..row
         };
         let state = inbox(vec![
-            on(input("I1", "note", "user", "new"), "review", &["R3", "R4"]),
+            on(
+                input("I1", "note", "user", "new"),
+                "backlog",
+                &["B-3", "B-4"],
+            ),
             on(
                 input("I2", "note", "user", "acknowledged"),
-                "review",
-                &["R3"],
+                "backlog",
+                &["B-3"],
             ),
-            on(input("I8", "capture", "user", "new"), "", &["R3"]),
-            on(input("I3", "note", "user", "handled"), "review", &["R3"]),
-            on(input("I4", "note", "user", "withdrawn"), "review", &["R3"]),
-            on(input("I5", "request", "user", "new"), "optimise", &["R3"]),
-            on(input("I6", "request", "user", "new"), "review", &["R30"]),
-            on(input("I7", "question", "review", "new"), "review", &["R3"]),
+            on(input("I8", "capture", "user", "new"), "", &["B-3"]),
+            on(input("I3", "note", "user", "handled"), "backlog", &["B-3"]),
+            on(
+                input("I4", "note", "user", "withdrawn"),
+                "backlog",
+                &["B-3"],
+            ),
+            on(input("I5", "request", "user", "new"), "review", &["B-3"]),
+            on(input("I6", "request", "user", "new"), "backlog", &["B-30"]),
+            on(
+                input("I7", "question", "backlog", "new"),
+                "backlog",
+                &["B-3"],
+            ),
         ]);
-        let ids = |ledger, item| -> Vec<String> {
+        let ids = |item| -> Vec<String> {
             state
-                .pending_for(ledger, item)
+                .pending_for(Kind::Backlog, item)
                 .into_iter()
                 .map(|r| r.id.clone())
                 .collect()
         };
-        assert_eq!(ids(Kind::Review, "R3"), ["I1", "I2", "I7"]);
-        assert_eq!(ids(Kind::Review, "R4"), ["I1"]);
-        assert_eq!(ids(Kind::Optimise, "R3"), ["I5"]);
-        assert!(ids(Kind::Backlog, "R3").is_empty());
+        assert_eq!(
+            ids("B-3"),
+            ["I1", "I2", "I7"],
+            "a record naming a removed ledger is not listed"
+        );
+        assert_eq!(ids("B-4"), ["I1"]);
+        assert!(ids("B-9").is_empty());
     }
 
     #[test]
@@ -2173,13 +2068,13 @@ mod tests {
             ..input(id, "note", "user", status)
         };
         let state = inbox(vec![
-            on("I10", "new", "review"),
-            on("I3", "handled", "review"),
-            on("I2", "acknowledged", "review"),
-            on("I4", "new", "optimise"),
+            on("I10", "new", "backlog"),
+            on("I3", "handled", "backlog"),
+            on("I2", "acknowledged", "backlog"),
+            on("I4", "new", "review"),
         ]);
         let ids: Vec<&str> = state
-            .pending_for(Kind::Review, "R3")
+            .pending_for(Kind::Backlog, "R3")
             .into_iter()
             .map(|r| r.id.as_str())
             .collect();
@@ -2259,15 +2154,15 @@ mod tests {
 
     #[test]
     fn a_header_cycles_asc_then_desc_then_off() {
-        let mut state = ItemsState::new(Surface::Review);
-        assert!(state.cycle_header(ItemColumn::Effort));
-        assert_eq!((state.sort, state.sort_dir), (Sort::Effort, SortDir::Asc));
-        assert_eq!(state.header_sort(ItemColumn::Effort), Some(SortDir::Asc));
-        state.cycle_header(ItemColumn::Effort);
-        assert_eq!((state.sort, state.sort_dir), (Sort::Effort, SortDir::Desc));
-        state.cycle_header(ItemColumn::Effort);
+        let mut state = ItemsState::new(Surface::Backlog);
+        assert!(state.cycle_header(ItemColumn::Tier));
+        assert_eq!((state.sort, state.sort_dir), (Sort::Tier, SortDir::Asc));
+        assert_eq!(state.header_sort(ItemColumn::Tier), Some(SortDir::Asc));
+        state.cycle_header(ItemColumn::Tier);
+        assert_eq!((state.sort, state.sort_dir), (Sort::Tier, SortDir::Desc));
+        state.cycle_header(ItemColumn::Tier);
         assert_eq!((state.sort, state.sort_dir), (Sort::Id, SortDir::Asc));
-        assert_eq!(state.header_sort(ItemColumn::Effort), None);
+        assert_eq!(state.header_sort(ItemColumn::Tier), None);
 
         state.cycle_header(ItemColumn::Kind);
         state.cycle_header(ItemColumn::Kind);
@@ -2286,16 +2181,12 @@ mod tests {
     }
 
     #[test]
-    fn the_kind_column_sorts_a_finding_by_severity() {
-        assert_eq!(
-            Surface::Review.column_sort(ItemColumn::Kind),
-            Some(Sort::Severity)
-        );
+    fn every_column_sort_is_one_the_surface_offers() {
         assert_eq!(
             Surface::Backlog.column_sort(ItemColumn::Kind),
             Some(Sort::Kind)
         );
-        assert_eq!(Surface::PlanReview.column_sort(ItemColumn::Effort), None);
+        assert_eq!(Surface::Backlog.column_sort(ItemColumn::Category), None);
         for surface in Surface::ALL {
             for column in ItemColumn::ALL {
                 if let Some(sort) = surface.column_sort(column) {
@@ -2306,14 +2197,14 @@ mod tests {
     }
 
     #[test]
-    fn desc_reverses_severity_but_ties_stay_in_id_order() {
+    fn desc_reverses_the_kind_but_ties_stay_in_id_order() {
         let mut state = loaded(vec![
-            item("R1", "open", "warning"),
-            item("R2", "open", "critical"),
-            item("R3", "open", "suggestion"),
-            item("R4", "open", "critical"),
+            item("R1", "open", "debt"),
+            item("R2", "open", "bug"),
+            item("R3", "open", "question"),
+            item("R4", "open", "bug"),
         ]);
-        state.sort = Sort::Severity;
+        state.sort = Sort::Kind;
         assert_eq!(items(&state), ["R2", "R4", "R1", "R3"]);
         state.flip_dir();
         assert_eq!(state.sort_dir, SortDir::Desc);
@@ -2430,7 +2321,7 @@ mod tests {
 
     #[test]
     fn paging_an_empty_list_leaves_the_cursor_none() {
-        let mut state = ItemsState::new(Surface::Review);
+        let mut state = ItemsState::new(Surface::Backlog);
         state.page_cursor(Scroll::PageDown);
         assert_eq!(state.cursor, None);
         let mut inbox = InboxState::default();

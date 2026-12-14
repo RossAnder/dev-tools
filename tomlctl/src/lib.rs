@@ -11,9 +11,7 @@ mod backlog;
 mod blocks;
 mod capabilities;
 mod cli;
-mod clusters;
 mod convert;
-mod dedup;
 mod errors;
 mod fields;
 mod flow;
@@ -25,11 +23,9 @@ mod integrity;
 mod invocation;
 mod io;
 mod items;
-mod items_sweep;
 mod json;
 pub mod layout;
 mod ledgers;
-mod orphans;
 mod output;
 mod owner;
 mod payload;
@@ -62,8 +58,7 @@ pub use crate::backlog::focus::{FocusChange as BacklogFocusChange, FocusOp as Ba
 pub use crate::backlog::schema::MANAGED_FIELDS as BACKLOG_MANAGED_FIELDS;
 pub use crate::backlog::schema::TIERS as BACKLOG_TIERS;
 pub use crate::backlog::triage::BacklogTriage;
-pub use crate::items::STATUS_COMPANIONS;
-pub use crate::ledgers::{LedgerKind, LedgerRef, RestoreRow};
+pub use crate::ledgers::{LedgerRef, RestoreRow};
 
 /// The stack [`run`] needs. Debug builds of clap's derived command tree take
 /// close to 1 MB, the whole of a Windows main thread, so callers run it on a
@@ -73,13 +68,7 @@ pub const CLI_STACK_BYTES: usize = 8 * 1024 * 1024;
 /// The files of a flow directory that [`snapshot`] reads, store first. Its
 /// `revision` hashes them in this order, so a poller fingerprinting exactly
 /// these files sees every change the snapshot can.
-pub const SNAPSHOT_INPUTS: [&str; 5] = [
-    "tasks.toml",
-    "execution-record.toml",
-    "agents.toml",
-    "context.toml",
-    "plan.toml",
-];
+pub const SNAPSHOT_INPUTS: [&str; 3] = ["tasks.toml", "agents.toml", "plan.toml"];
 
 /// Refuses a flow slug the CLI's `--slug` would refuse, so a consumer can
 /// reject one up front rather than on every [`snapshot`] call.
@@ -178,47 +167,10 @@ pub fn ledger_read_if_changed(
     ledgers::read(root, ledger, known_revision)
 }
 
-/// Every flow under `<root>/.claude/flows` holding a task store or a ledger,
-/// and every flow-less review, optimise and plan-review ledger.
-pub fn ledger_scopes(root: &Path) -> anyhow::Result<serde_json::Value> {
-    io::silence_advisories();
-    ledgers::scopes(root)
-}
-
-/// Moves each of `ids` whose status is still `expect_status` to `to`, writing
-/// the transition's form `fields` and dropping the companions of the status
-/// it leaves. Returns `{"applied": [ids], "skipped_stale": [{id, field,
-/// expected, found}]}`. Refuses with `root mismatch` unless `root` is the
-/// process root, and refuses any transition the write model does not offer.
-pub fn ledger_transition(
-    root: &Path,
-    ledger: &LedgerRef,
-    ids: &[String],
-    to: &str,
-    fields: serde_json::Map<String, serde_json::Value>,
-    expect_status: &str,
-) -> anyhow::Result<serde_json::Value> {
-    io::silence_advisories();
-    ledgers::transition(root, ledger, ids, to, fields, expect_status)
-}
-
-/// Sets `severity`, `effort` and `category` on each of `ids` whose fields
-/// still match `expect`, on a review or optimise ledger; returns what
-/// [`ledger_transition`] does, and refuses a mismatched root the same way.
-pub fn ledger_classify(
-    root: &Path,
-    ledger: &LedgerRef,
-    ids: &[String],
-    fields: serde_json::Map<String, serde_json::Value>,
-    expect: serde_json::Map<String, serde_json::Value>,
-) -> anyhow::Result<serde_json::Value> {
-    io::silence_advisories();
-    ledgers::classify(root, ledger, ids, fields, expect)
-}
-
 /// Undoes one write on `id`: restores `set`, removes `unset`, provided the
-/// row still holds `expect`. Returns what [`ledger_transition`] does, and
-/// refuses a mismatched root the same way.
+/// row still holds `expect`. Returns `{"applied": [ids], "skipped_stale":
+/// [{id, field, expected, found}]}`, and refuses with `root mismatch` unless
+/// `root` is the process root.
 pub fn ledger_restore(
     root: &Path,
     ledger: &LedgerRef,
@@ -249,7 +201,7 @@ pub fn ledger_restore_many(
 
 /// Applies `triage` to each of `ids` in `<root>/.claude/backlog.toml` whose
 /// status is still `expect_status`, as `backlog triage` does. Returns what
-/// [`ledger_transition`] does, refuses a mismatched root the same way, and
+/// [`ledger_restore`] does, refuses a mismatched root the same way, and
 /// refuses a missing store rather than creating one.
 pub fn backlog_triage(
     root: &Path,
@@ -283,7 +235,7 @@ fn backlog_facade_write() -> WriteIntegrityArgs {
 /// Sets `tier` (removes it, for `None`) on each of `ids` in
 /// `<root>/.claude/backlog.toml` whose fields still match `expect`, with
 /// `{"tier": null}` expecting an untiered row. Returns what
-/// [`ledger_transition`] does and refuses a mismatched root the same way.
+/// [`ledger_restore`] does and refuses a mismatched root the same way.
 pub fn backlog_set_tier(
     root: &Path,
     ids: &[String],

@@ -61,7 +61,7 @@ fn inputs_add_then_list_pending() {
     let payload = root.join("note.json");
     fs::write(
         &payload,
-        r#"{"kind": "note", "text": "look at R3", "ledger": "review", "items": ["R3"]}"#,
+        r#"{"kind": "note", "text": "look at R3", "ledger": "plan", "flow": "demo", "items": ["R3"]}"#,
     )
     .unwrap();
     let at_path = format!("@{}", payload.display());
@@ -93,7 +93,7 @@ fn inputs_add_then_list_pending() {
         .map(|r| r["id"].clone())
         .collect();
     assert_eq!(pending, json!([capture, note]).as_array().unwrap().clone());
-    let review: Vec<Value> = listed(&root, &["--pending", "--ledger", "review"])
+    let review: Vec<Value> = listed(&root, &["--pending", "--ledger", "plan"])
         .iter()
         .map(|r| r["id"].clone())
         .collect();
@@ -110,7 +110,8 @@ fn inputs_answer_marks_the_question_handled() {
     let question = json!({
         "kind": "question",
         "author": "review",
-        "ledger": "review",
+        "ledger": "plan",
+        "flow": "demo",
         "items": ["R3"],
         "prompt": "Defer R3?",
         "choice": "single",
@@ -143,7 +144,7 @@ fn inputs_answer_marks_the_question_handled() {
     assert_eq!(answer["answers"], asked);
     assert_eq!(answer["picked"], json!(["yes"]));
     assert_eq!(answer["text"], "after the release");
-    assert_eq!(answer["ledger"], "review", "the answer inherits the target");
+    assert_eq!(answer["ledger"], "plan", "the answer inherits the target");
 
     let answers: Vec<Value> = listed(&root, &["--pending", "--kind", "answer"])
         .iter()
@@ -335,4 +336,22 @@ fn inputs_list_on_a_missing_store() {
         .write_stdin("")
         .assert()
         .failure();
+}
+
+#[test]
+fn a_record_naming_a_dropped_ledger_is_refused() {
+    let (_dir, root) = sandbox();
+    for ledger in ["review", "optimise", "plan-review"] {
+        let record =
+            json!({"kind": "note", "text": "x", "ledger": ledger, "flow": "demo"}).to_string();
+        let out = cli(&root)
+            .args(["--error-format", "json", "inputs", "add", "--json"])
+            .arg(&record)
+            .write_stdin("")
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        let error = parse_json_error_envelope(&stderr);
+        assert_eq!(error["kind"], "validation", "{ledger}: {stderr}");
+    }
 }

@@ -614,7 +614,7 @@ fn command_lint_checks_flags_written_after_a_placeholder() {
     let drifted = commands.join("drifted.md");
     fs::write(
         &drifted,
-        "```bash\ntomlctl flow init --slug <slug> --bogus-flag\n```\n",
+        "```bash\ntomlctl flow active add --slug <slug> --bogus-flag\n```\n",
     )
     .unwrap();
     let report = command_lint_report(std::slice::from_ref(&drifted), root);
@@ -627,7 +627,7 @@ fn command_lint_checks_flags_written_after_a_placeholder() {
     // clap names the offending flag but not the invocation it came from, so
     // the report carries the source line alongside the rejection.
     assert_eq!(
-        report.failures[0].1, "tomlctl flow init --slug <slug> --bogus-flag",
+        report.failures[0].1, "tomlctl flow active add --slug <slug> --bogus-flag",
         "the failure must quote the offending line: {:?}",
         report.failures[0]
     );
@@ -696,8 +696,8 @@ fn command_lint_still_truncates_at_shell_plumbing() {
     fs::write(
         &clean,
         "```bash\n\
-         tomlctl flow init --slug <slug> --plan docs/plans/<slug>.md\n\
-         tomlctl items add-many <ledger> --ndjson - <<'EOF'\n\
+         tomlctl flow active add --slug <slug> --branch <branch>\n\
+         tomlctl backlog add-many --ndjson - <<'EOF'\n\
          tomlctl flow active > /dev/null --bogus-flag\n\
          tomlctl flow active 2>/dev/null --bogus-flag\n\
          tomlctl flow active < --bogus-flag\n\

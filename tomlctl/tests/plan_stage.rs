@@ -602,17 +602,7 @@ fn a_dag_error_names_tasks_check_which_reports_the_class() {
         String::from_utf8_lossy(&output.stdout)
     );
 
-    flow.verb(
-        &[
-            "tasks",
-            "update",
-            "1",
-            "--unlock-import-fields",
-            "--set",
-            "needs=",
-        ],
-        "",
-    );
+    flow.verb(&["tasks", "update", "1", "--set", "needs="], "");
     assert_stage(&flow, "ready", "plan approve");
 }
 

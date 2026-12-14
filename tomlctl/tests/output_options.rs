@@ -20,14 +20,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::common;
 use common::{
-    TASKS_SLUG, cli, git_available, git_command, sandbox, seed_ledger_in, write_tasks_store,
+    TASKS_SLUG, cli, git_available, git_command, sandbox, seed_ledger_in, stage_tasks_flow,
+    write_tasks_store,
 };
 
 const LEDGER: &str = ".claude/review-ledger.toml";
 const JSON_DOC: &str = ".claude/data.json";
 const BLOCK_FILE: &str = "doc.md";
 const PLANS_DIR: &str = "docs/plans";
-const EXPORT_LEDGER: &str = ".claude/reviews/exported.toml";
 const REVIEW_REPORT: &str = ".claude/review-report.md";
 /// Where `gate base add` puts its tree: absent from the fixture, so `gate
 /// base remove` has nothing to remove and `add` has a place to go.
@@ -43,9 +43,7 @@ const GATE_LOG: &str = "gate.log";
 const GATE_LOG_TEXT: &str = "test a::b ... FAILED\ntest result: FAILED. 0 passed; 1 failed\n";
 const GATE_IDS: &str = "gate.ids";
 
-/// `R1` and `R2` are tier-A duplicates sharing `src/a.rs`; `R3` depends on
-/// `R1` and sweeps for `gamma`; `R4` names a file that does not exist, so
-/// `items orphans` has a row.
+/// A ledger fixture for the generic readers and writers.
 const LEDGER_FIXTURE: &str = r#"schema_version = 1
 last_updated = 2026-01-01
 
@@ -80,7 +78,6 @@ status = "open"
 file = "src/gone.rs"
 "#;
 
-/// Task 3 is `done` with no commit, so `tasks train` has a group to print.
 const TASKS_FIXTURE: &str = r#"schema_version = 1
 last_updated = 2026-09-07
 plan_path = "docs/plans/fixture-tasks-flow.md"
@@ -174,7 +171,6 @@ produces = ["defect", "cleanup", "advisory"]
 owns = ["logic"]
 activation = "floor"
 slice = "per-subsystem"
-v1_category = "quality"
 +++
 ## Question
 Does it compute the right thing?
@@ -358,8 +354,7 @@ citation = "src/a.rs:1"
 at = 2026-10-14
 "#;
 
-/// A flow holding a `plan.toml` refuses `tasks import-plan` and `tasks render`,
-/// so plan verbs get slugs of their own: `PLAN_SLUG` is a committed draft that
+/// Plan verbs get flow slugs of their own, apart from the tasks flow: `PLAN_SLUG` is a committed draft that
 /// `plan check` passes, `READY_SLUG` the same draft with its run closed, which
 /// `plan approve` needs, and `APPROVED_SLUG` an approved plan with drift.
 const PLAN_SLUG: &str = "plan-fixture";
@@ -592,145 +587,19 @@ fn cases() -> Vec<Case> {
         read(&["items", "list", LEDGER], Top, "id"),
         read(&["items", "get", LEDGER, "R1"], One, "id"),
         read(&["items", "get", LEDGER, "R1,R2"], Top, "id"),
-        write(
-            &[
-                "items",
-                "add",
-                LEDGER,
-                "--id-prefix",
-                "R",
-                "--json",
-                r#"{"status":"open","file":"src/c.rs","summary":"new"}"#,
-            ],
-            "id",
-        ),
-        write(
-            &[
-                "items",
-                "add-many",
-                LEDGER,
-                "--id-prefix",
-                "R",
-                "--ndjson",
-                "-",
-            ],
-            "ids",
-        )
-        .stdin(r#"{"status":"open","file":"src/c.rs","summary":"x"}"#),
-        write(
-            &[
-                "items",
-                "update",
-                LEDGER,
-                "R1",
-                "--json",
-                r#"{"status":"fixed"}"#,
-            ],
-            "ok",
-        ),
-        write(&["items", "remove", LEDGER, "R4"], "ok"),
-        text(&["items", "next-id", LEDGER, "--prefix", "R"]),
-        write(&["items", "apply", LEDGER, "--ops", "-"], "ok")
-            .stdin(r#"[{"op":"remove","id":"R4"}]"#),
-        write(
-            &["items", "apply", LEDGER, "--id-prefix", "R", "--ops", "-"],
-            "ids",
-        )
-        .stdin(r#"[{"op":"add","json":{"status":"open","file":"src/c.rs"}}]"#),
-        read(&["items", "find-duplicates", LEDGER], Top, "tier"),
-        read(&["items", "fingerprint", LEDGER, "R1"], One, "dedup_id"),
-        read(&["items", "orphans", LEDGER], Top, "class"),
-        read(
-            &["items", "sweep", LEDGER, "--ids", "R3"],
-            Field("items"),
-            "id",
-        )
-        .git(),
-        write(
-            &["items", "sweep", LEDGER, "--ids", "R3", "--update"],
-            "updated",
-        )
-        .git(),
-        read(&["items", "clusters", LEDGER], Field("clusters"), "id"),
-        write(&["items", "backfill-dedup-id", LEDGER], "backfilled"),
         read(
             &["blocks", "verify", BLOCK_FILE, "--block", "demo"],
             Field("blocks"),
             "name",
         ),
-        write(
-            &[
-                "array-append",
-                LEDGER,
-                "items",
-                "--json",
-                r#"{"id":"R9","status":"open"}"#,
-            ],
-            "appended",
-        ),
         read(&["capabilities"], One, "version"),
-        write(&["integrity", "refresh", LEDGER], "ok"),
         read(&["flow", "active", "list"], One, "active"),
         write(&["flow", "active", "add", "--slug", "other"], "slug"),
         write(&["flow", "active", "remove", "--slug", S], "removed"),
         write(&["flow", "active", "touch", "--slug", S], "slug"),
-        read(&["flow", "find-plans", "--dirs", PLANS_DIR], Top, "slug"),
-        read(&["flow", "stale", "--slug", S], One, "stale"),
-        write(
-            &[
-                "flow",
-                "init",
-                "--slug",
-                "fresh-flow",
-                "--plan",
-                "docs/plans/fresh.md",
-            ],
-            "slug",
-        ),
-        read(
-            &["flow", "envelope", "build", "--command", "review"],
-            One,
-            "command",
-        ),
-        read(
-            &[
-                "flow",
-                "ensure-artifact",
-                "--slug",
-                S,
-                "--kind",
-                "review-ledger",
-            ],
-            One,
-            "exists",
-        )
-        .isolated(),
         read(&["flow", "resolve"], One, "slug"),
         read(&["flow", "doctor"], One, "ok").isolated(),
         read(&["flow", "list"], Field("flows"), "slug"),
-        write(
-            &[
-                "flow",
-                "record",
-                "--slug",
-                S,
-                "--type",
-                "checkpoint",
-                "--set",
-                "agent=implement",
-                "--set",
-                "summary=checkpoint reached",
-            ],
-            "id",
-        ),
-        write(&["flow", "record", "--slug", S, "--ndjson", "-"], "id")
-            .rows("rows")
-            .stdin(concat!(
-                r#"{"type":"checkpoint","agent":"implement","summary":"one"}"#,
-                "\n",
-                r#"{"type":"checkpoint","agent":"implement","summary":"two"}"#
-            )),
-        text(&["flow", "render-progress-log", "--slug", S, "--stdout"]),
         read(&["flow", "tracking"], One, "mode"),
         write(&["flow", "tracking", "--set", "local"], "mode").git(),
         read(&["json", "get", JSON_DOC, "a"], One, "b"),
@@ -817,7 +686,6 @@ fn cases() -> Vec<Case> {
             Field("findings"),
             "class",
         ),
-        write(&["tasks", "import-plan", "--slug", S], "unchanged"),
         write(
             &[
                 "tasks", "add", "--slug", S, "--title", "Third", "--effort", "S", "--files",
@@ -862,15 +730,12 @@ fn cases() -> Vec<Case> {
         read(&["tasks", "edges", "--slug", S], Top, "kind"),
         text(&["tasks", "edges", "--slug", S, "--dot"]),
         read(&["tasks", "ready", "--slug", S], One, "ready"),
-        read(&["tasks", "batches", "--slug", S], Field("batches"), "0"),
-        read(&["tasks", "train", "--slug", S], Field("groups"), "ids"),
         read(
             &["tasks", "closure", "--task", "2", "--up", "--slug", S],
             One,
             "ids",
         ),
         read(&["tasks", "check", "--slug", S], Field("findings"), "class"),
-        text(&["tasks", "render", "--slug", S, "--stdout"]),
         read(&["tasks", "snapshot", "--slug", S], Field("tasks"), "ref"),
         write(
             &["agents", "record", "--harness", "claude-code"],
@@ -942,7 +807,6 @@ fn cases() -> Vec<Case> {
             "--ids-file",
             GATE_IDS,
         ]),
-        write(&["review", "sync-v1", "--slug", S], "ok"),
         write(
             &[
                 "review",
@@ -1047,18 +911,6 @@ fn cases() -> Vec<Case> {
         write(
             &["review", "triage", "F1", "--slug", S, "--dismiss", "not real"],
             "mode",
-        ),
-        write(
-            &[
-                "review",
-                "export-v1",
-                "F1",
-                "--slug",
-                S,
-                "--to",
-                EXPORT_LEDGER,
-            ],
-            "ledger",
         ),
         write(
             &["review", "apply", "F1", "--slug", APPLY_SLUG, "--dry-run"],
@@ -1949,27 +1801,9 @@ fn fixture() -> Fixture {
         fixture_git(&root, &["commit", "-q", "-m", "fixture"]);
         base = fixture_git(&root, &["rev-parse", "HEAD"]);
     }
-    setup(
-        &root,
-        &[
-            "flow",
-            "init",
-            "--slug",
-            S,
-            "--plan",
-            &format!("docs/plans/{S}.md"),
-        ],
-        "",
-    );
-    let store = root.join(".claude/flows").join(S).join("tasks.toml");
+    let store = stage_tasks_flow(&root, S, &format!("docs/plans/{S}.md"), None);
     write_tasks_store(&store, TASKS_FIXTURE);
-    setup(&root, &["tasks", "render", "--slug", S], "");
-    // The `flow record` and `flow render-progress-log` cases need an execution record.
-    put(
-        &root,
-        &format!(".claude/flows/{S}/execution-record.toml"),
-        "schema_version = 1\n",
-    );
+    setup(&root, &["flow", "active", "add", "--slug", S], "");
     let builtin = root.join(BUILTIN).to_string_lossy().replace('\\', "/");
     put(
         &root,
@@ -2158,7 +1992,6 @@ const PATH_ARGS: &[&str] = &[
     BUILTIN,
     PROJECT_LENSES,
     PROBE_CAPTURE,
-    EXPORT_LEDGER,
     REVIEW_REPORT,
     BASE_TREE,
     GATE_RUN_DIR,
@@ -2713,10 +2546,7 @@ fn a_compact_read_fails_a_bad_get() {
     let reads: &[&[&str]] = &[
         &["validate", "doc.toml"],
         &["flow", "resolve"],
-        &["flow", "stale", "--slug", "nope", "--json"],
-        &["flow", "stale", "--slug", "nope"],
         &["flow", "doctor"],
-        &["flow", "envelope", "build", "--command", "review"],
         &["flow", "active", "list"],
     ];
     let doc = root.join("doc.toml");

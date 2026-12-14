@@ -1,5 +1,5 @@
 //! The `Cmd` subcommand enum, the small verb groups without a module of
-//! their own (`json`, `integrity`, `blocks`, `agents`), and the legacy
+//! their own (`json`, `blocks`, `agents`, `gate`), and the legacy
 //! shortcut adapter.
 
 use clap::Subcommand;
@@ -116,7 +116,7 @@ pub(crate) enum Cmd {
         integrity: ReadIntegrityArgs,
     },
 
-    /// Operations on `[[items]]` arrays-of-tables (ledger schema).
+    /// Read the rows of any array-of-tables, `[[items]]` by default.
     Items {
         #[command(subcommand)]
         op: ItemsOp,
@@ -130,46 +130,6 @@ pub(crate) enum Cmd {
     Blocks {
         #[command(subcommand)]
         op: BlocksOp,
-    },
-
-    /// Append one or more records to an arbitrary array-of-tables. Thin
-    /// discoverable wrapper over `items apply --array <name> --ops [...]`:
-    /// `--json` and the field flags build a single object; `--ndjson`
-    /// appends one per line (from stdin with `-` or from a file path).
-    /// Primary use: append to `[[rollback_events]]` logs from
-    /// `/review-apply` / `/optimise-apply` without constructing the
-    /// `items apply` op-framing JSON.
-    ArrayAppend {
-        file: PathBuf,
-        #[arg(help = "Array-of-tables name (e.g. rollback_events)")]
-        array: String,
-        #[arg(
-            long,
-            conflicts_with = "ndjson",
-            help = "JSON object for a single record; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file). Field flags merge over it."
-        )]
-        json: Option<String>,
-        #[arg(
-            long = "ndjson",
-            conflicts_with_all = ["json", "set", "set_json", "set_file"],
-            help = "NDJSON source: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
-        )]
-        ndjson: Option<String>,
-        #[command(flatten)]
-        fields: crate::fields::FieldArgs,
-        /// Preview the operation without writing. Emits a `would_change`
-        /// summary on stdout and leaves the file + sidecar byte-identical.
-        #[arg(
-            long = "dry-run",
-            help = "Preview the operation without writing. Emits a would_change summary; no file or sidecar touch."
-        )]
-        dry_run: bool,
-        #[command(flatten)]
-        integrity: WriteIntegrityArgs,
-        #[command(flatten)]
-        stamp: StampArgs,
-        #[command(flatten)]
-        raw_store: RawStoreArg,
     },
 
     /// Emit a JSON description of this binary's capabilities. Downstream
@@ -193,15 +153,6 @@ pub(crate) enum Cmd {
             help = "Check that every NAME is an advertised feature or subcommand: all present prints {\"ok\":true}; any missing exits 1 naming each one"
         )]
         require: Vec<String>,
-    },
-
-    /// Sidecar-maintenance operations. Carved out as its own subcommand
-    /// group so bootstrap / recovery primitives live next to the read-side
-    /// `--verify-integrity` flag they support, rather than competing for
-    /// real estate under `items` or `set`.
-    Integrity {
-        #[command(subcommand)]
-        op: IntegrityOp,
     },
 
     /// Flow-aware operations: resolve the active flow, manage the
@@ -512,57 +463,6 @@ pub(crate) enum JsonOp {
         path: String,
         #[arg(long = "dry-run")]
         dry_run: bool,
-        #[command(flatten)]
-        integrity: WriteIntegrityArgs,
-    },
-}
-
-#[derive(Subcommand)]
-pub(crate) enum IntegrityOp {
-    /// Regenerate `<file>.sha256` from the file's current on-disk bytes.
-    ///
-    /// Bootstrap: `/plan-new` materialises `execution-record.toml` via the
-    /// `Write` tool (a single-filesystem-op atomic write that bypasses
-    /// tomlctl's write pipeline and therefore never produces a sidecar).
-    /// The first downstream read with `--verify-integrity` then fails.
-    /// Running `integrity refresh` immediately after the `Write` closes
-    /// the gap so every subsequent read honours the integrity contract
-    /// without a special "first-read-after-bootstrap" grace branch.
-    ///
-    /// Recovery: if a sidecar was accidentally deleted (git clean, stray
-    /// rm) but the TOML is intact, refresh regenerates the sidecar from
-    /// the existing bytes without a round-trip through `set` (which would
-    /// rewrite the TOML and bump mtime for no semantic reason).
-    ///
-    /// Does NOT modify the TOML file itself — the caller is trusting that
-    /// the current on-disk bytes are authoritative. Acquires the same
-    /// exclusive lock a write path would, so it serialises correctly
-    /// with concurrent writers.
-    ///
-    /// Refresh is a pure content-digest primitive — it hashes the raw
-    /// on-disk bytes and never parses TOML. A malformed file (e.g. one
-    /// truncated by a partial write) will silently receive a valid
-    /// sidecar. For the recovery path, consider running `tomlctl validate
-    /// <path>` before `integrity refresh` so syntactic corruption surfaces
-    /// instead of being papered over.
-    ///
-    /// Carries the full `WriteIntegrityArgs` bundle for parity with
-    /// every other write subcommand, but not every flag has a semantic
-    /// hook on this sidecar-only operation:
-    ///
-    /// - `--allow-outside`: honoured (same containment guard as other writes).
-    /// - `--verify-integrity`: when set, if a sidecar already exists, it is
-    ///   verified before being overwritten. A digest mismatch propagates as
-    ///   a hard error — guards against clobbering a mismatched sidecar
-    ///   during recovery. No existing sidecar → silent proceed (the whole
-    ///   point of the bootstrap path).
-    /// - `--no-write-integrity`: structurally meaningless (refresh IS the
-    ///   sidecar write); passing it errors with a directed message.
-    /// - `--strict-integrity`: structurally meaningless (refresh has no
-    ///   fallback path to strict-ify); silently ignored so composable
-    ///   wrapper scripts that blanket-add the flag don't trip.
-    Refresh {
-        file: PathBuf,
         #[command(flatten)]
         integrity: WriteIntegrityArgs,
     },

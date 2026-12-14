@@ -568,11 +568,6 @@ fn a_stale_or_misplaced_row_is_refused_and_nothing_is_written() {
     let misplaced = flow.add_refused(elsewhere);
     assert!(misplaced.contains("`file` is"), "{misplaced}");
 
-    let mut markdown = task_edit("add-the-guard", "action", None, None);
-    markdown["plan_section"] = json!("### 1. Add the guard");
-    let section = flow.add_refused(markdown);
-    assert!(section.contains("does not apply on a v2 flow"), "{section}");
-
     let mut bare = task_edit("add-the-guard", "action", None, None);
     bare.as_object_mut().unwrap().remove("target");
     let untargeted = flow.add_refused(bare);
@@ -935,20 +930,19 @@ fn stderr_of(assert: &assert_cmd::assert::Assert) -> String {
 }
 
 #[test]
-fn markdown_and_code_stores_keep_their_requiredness() {
+fn flow_less_plan_and_code_stores_need_line() {
     let scoped = Scoped::new();
 
     let mut plan = base("defect");
     plan["file"] = json!("docs/plans/p.md");
     plan["symbol"] = json!("add-it");
-    plan["line"] = json!(5);
     let refused = scoped.add("P1", "C1", &plan).failure();
     assert!(
-        stderr_of(&refused).contains("`plan_section` is required"),
+        stderr_of(&refused).contains("`line` is required"),
         "{}",
         stderr_of(&refused)
     );
-    plan["plan_section"] = json!("### 1. Add it [S]");
+    plan["line"] = json!(5);
     scoped.add("P1", "C2", &plan).success();
 
     let mut code = base("defect");

@@ -1,6 +1,5 @@
 //! Black-box coverage for the `tomlctl tasks` write verbs — `add`,
-//! `add-many`, `update` and `remove` — and, for target resolution alone, the
-//! two remaining verbs that write: `import-plan` and `render`.
+//! `add-many`, `update` and `remove`.
 //!
 //! Every case drives the built binary against a throwaway `TOMLCTL_ROOT`
 //! carrying a staged flow tree, so the store is reached exactly the way a
@@ -871,10 +870,6 @@ fn update_ndjson_refuses_unknown_keys_and_a_shared_ref() {
             "agent, commit, ref, set",
         ),
         ("{\"ids\":[2,3],\"ref\":\"shared\"}\n", "single task id"),
-        (
-            "{\"id\":2,\"set\":{\"files\":\"a.rs\"}}\n",
-            "--unlock-import-fields",
-        ),
         ("{\"id\":2,\"set\":{\"ref\":\"renamed\"}}\n", "row key"),
     ] {
         let err = tasks_err(
@@ -978,14 +973,7 @@ fn update_ndjson_refuses_a_list_element_holding_a_comma() {
 
     let err = tasks_err(
         &root,
-        &[
-            "update",
-            "--slug",
-            TASKS_SLUG,
-            "--unlock-import-fields",
-            "--ndjson",
-            "-",
-        ],
+        &["update", "--slug", TASKS_SLUG, "--ndjson", "-"],
         "{\"id\":2,\"set\":{\"files\":[\"src/a.rs\",\"src/b.rs,src/c.rs\"]}}\n",
     );
     assert_eq!(err["kind"], json!("validation"));
@@ -1010,14 +998,7 @@ fn update_ndjson_reversing_an_edge_passes_in_either_row_order() {
         let store = seed_tasks(&root, WRITE_FIXTURE);
         tasks(
             &root,
-            &[
-                "update",
-                "--slug",
-                TASKS_SLUG,
-                "--unlock-import-fields",
-                "--ndjson",
-                "-",
-            ],
+            &["update", "--slug", TASKS_SLUG, "--ndjson", "-"],
             &ndjson,
         );
         let doc = read_store(&store);
@@ -1037,14 +1018,7 @@ fn update_ndjson_refuses_a_batch_ending_in_a_cycle() {
 
     let err = tasks_err(
         &root,
-        &[
-            "update",
-            "--slug",
-            TASKS_SLUG,
-            "--unlock-import-fields",
-            "--ndjson",
-            "-",
-        ],
+        &["update", "--slug", TASKS_SLUG, "--ndjson", "-"],
         "{\"id\":1,\"set\":{\"needs\":[2]}}\n{\"id\":2,\"status\":\"in-progress\"}\n",
     );
     assert_eq!(err["kind"], json!("validation"));
@@ -1068,10 +1042,9 @@ fn edge_ids(row: &toml::Value, key: &str) -> Vec<i64> {
         .collect()
 }
 
-/// Both default refusals. A row past `pending` is what the execution record's
-/// `task_ref` and the commit train's SHA join on; a row other rows wait on
-/// carries an ordering they still need. Neither costs a byte on its way to
-/// being refused.
+/// Both default refusals. A row past `pending` holds work that has started or
+/// landed; a row other rows wait on carries an ordering they still need.
+/// Neither costs a byte on its way to being refused.
 #[test]
 fn remove_refuses_a_settled_row_and_a_depended_on_row_without_force() {
     let (_tmp, root) = sandbox();
@@ -1150,9 +1123,8 @@ fn a_forced_removal_splices_its_dependencies_into_every_dependent() {
     assert_eq!(check["findings"], json!([]), "{check}");
 }
 
-/// The stamp goes out with the row it is keyed on, so the envelope names the
-/// fields it was holding — a caller re-importing the plan gets the plan's
-/// `files` back with nothing in the output to say the hand patch existed.
+/// A stored stamp goes out with the row it is keyed on, and the envelope names
+/// the fields it was holding.
 #[test]
 fn a_removal_reports_the_import_override_fields_it_pruned() {
     let (_tmp, root) = sandbox();
@@ -1192,22 +1164,16 @@ fn a_removal_reports_the_import_override_fields_it_pruned() {
 /// refused in post-parse validation: clap's own missing-argument error would
 /// exit 2 with usage prose that `command_lint` cannot see and a carrier cannot
 /// branch on.
-///
-/// `import-plan` and `render` resolve that group for themselves and are reached
-/// by neither the read sweep nor the graph one, so they are swept here with the
-/// four verbs that write the store.
 #[test]
 fn every_write_verb_refuses_an_empty_target_as_validation() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, WRITE_FIXTURE);
 
-    let cases: [(&[&str], &str); 6] = [
+    let cases: [(&[&str], &str); 4] = [
         (&["add", "--title", "Untargeted", "--effort", "S"], "add"),
         (&["add-many", "--ndjson", "-"], "add-many"),
         (&["update", "1", "--status", "done"], "update"),
         (&["remove", "1", "--force"], "remove"),
-        (&["import-plan"], "import-plan"),
-        (&["render"], "render"),
     ];
 
     for (args, verb) in cases {

@@ -340,10 +340,9 @@ fn dependents_walk_forward_transitively_where_deps_name_only_direct_targets() {
     assert_eq!(ids(&deps_of_five["deps"]), vec![3], "{deps_of_five}");
 }
 
-/// The stamp `update --unlock-import-fields` leaves is otherwise readable only
-/// by opening the TOML or waiting for an import to report `plan/override-held`,
-/// so `show` carries it as a trailing key on the row that holds one — and on no
-/// other row, whatever the projection.
+/// A stored import-override stamp is otherwise readable only by opening the
+/// TOML, so `show` carries it as a trailing key on the row that holds one — and
+/// on no other row, whatever the projection.
 #[test]
 fn a_stamped_row_shows_the_plan_values_its_patch_replaced() {
     let (_tmp, root) = sandbox();

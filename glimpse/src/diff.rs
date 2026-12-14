@@ -15,8 +15,6 @@ pub(crate) struct Changes {
     pub(crate) agents_started: Vec<String>,
     /// Agents that were not stopped in the old snapshot and are now.
     pub(crate) agents_stopped: Vec<String>,
-    /// Record entries absent from the old snapshot.
-    pub(crate) record_added: Vec<String>,
 }
 
 #[cfg(test)]
@@ -61,28 +59,18 @@ pub(crate) fn diff(old: &Snapshot, new: &Snapshot) -> Changes {
         }
     }
 
-    let old_record: std::collections::HashSet<&str> =
-        old.record.iter().map(|entry| entry.id.as_str()).collect();
-    let record_added = new
-        .record
-        .iter()
-        .filter(|entry| !old_record.contains(entry.id.as_str()))
-        .map(|entry| entry.id.clone())
-        .collect();
-
     Changes {
         topology_changed: topology_hash(&old.tasks) != topology_hash(&new.tasks),
         status_changed,
         agents_started,
         agents_stopped,
-        record_added,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{RecordEntry, TaskStatus, fixture};
+    use crate::model::{TaskStatus, fixture};
 
     #[test]
     fn identical_snapshots_change_nothing() {
@@ -132,20 +120,5 @@ mod tests {
         let changes = diff(&old, &new);
         assert_eq!(changes.agents_started, ["A9"]);
         assert_eq!(changes.agents_stopped, [stopped_id]);
-    }
-
-    #[test]
-    fn new_record_entries_are_listed_in_order() {
-        let old = fixture();
-        let mut new = old.clone();
-        for id in ["E90", "E91"] {
-            new.record.push(RecordEntry {
-                id: id.to_string(),
-                ..RecordEntry::default()
-            });
-        }
-        let changes = diff(&old, &new);
-        assert_eq!(changes.record_added, ["E90", "E91"]);
-        assert!(changes.agents_started.is_empty());
     }
 }

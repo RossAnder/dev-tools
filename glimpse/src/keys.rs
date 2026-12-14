@@ -76,7 +76,7 @@ pub(crate) fn map(event: KeyEvent) -> Option<Action> {
         KeyCode::Char('q') | KeyCode::Esc => Action::Back,
         KeyCode::Backspace => Action::GoBack,
         KeyCode::Char('b') => Action::ToggleLinks,
-        KeyCode::Char(digit @ '1'..='7') => Action::SwitchSurface(Surface::from_digit(digit)?),
+        KeyCode::Char(digit @ '1'..='9') => Action::SwitchSurface(Surface::from_digit(digit)?),
         KeyCode::Char(' ') => Action::ToggleMark,
         KeyCode::Char('V') => Action::MarkVisible,
         KeyCode::Char('g') => Action::CycleGroup,
@@ -618,22 +618,25 @@ mod tests {
     }
 
     #[test]
-    fn digits_switch_surfaces_and_space_marks() {
+    fn digits_one_to_four_switch_the_kept_surfaces() {
         for (digit, surface) in [
             ('1', Surface::Tasks),
-            ('2', Surface::Review),
-            ('3', Surface::Optimise),
-            ('4', Surface::PlanReview),
-            ('5', Surface::Backlog),
-            ('6', Surface::Inbox),
-            ('7', Surface::Plan),
+            ('2', Surface::Backlog),
+            ('3', Surface::Inbox),
+            ('4', Surface::Plan),
         ] {
             assert_eq!(
                 map(press(KeyCode::Char(digit))),
                 Some(Action::SwitchSurface(surface))
             );
         }
-        assert_eq!(map(press(KeyCode::Char('8'))), None);
+        for digit in ['5', '6', '7', '8'] {
+            assert_eq!(map(press(KeyCode::Char(digit))), None, "{digit}");
+        }
+    }
+
+    #[test]
+    fn space_marks_and_letters_map_to_list_actions() {
         let cases = [
             (' ', Action::ToggleMark),
             ('V', Action::MarkVisible),
@@ -755,7 +758,7 @@ mod tests {
     #[test]
     fn the_theme_picker_takes_the_wheel_and_swallows_clicks() {
         let mut app = app_with_regions();
-        app.regions.tabs = vec![(Rect::new(0, 1, 7, 1), Surface::Review)];
+        app.regions.tabs = vec![(Rect::new(0, 1, 7, 1), Surface::Backlog)];
         app.apply(Action::ToggleThemes);
         assert_eq!(
             mouse(event(MouseEventKind::ScrollDown, 70, 10), &app),
@@ -775,12 +778,12 @@ mod tests {
         let mut app = app_with_regions();
         app.regions.tabs = vec![
             (Rect::new(0, 1, 7, 1), Surface::Tasks),
-            (Rect::new(8, 1, 10, 1), Surface::Review),
+            (Rect::new(8, 1, 10, 1), Surface::Backlog),
         ];
         let left = MouseEventKind::Down(MouseButton::Left);
         assert_eq!(
             mouse(event(left, 9, 1), &app),
-            Some(Action::SwitchSurface(Surface::Review))
+            Some(Action::SwitchSurface(Surface::Backlog))
         );
         assert_eq!(mouse(event(left, 7, 1), &app), None, "the gap");
         assert_eq!(

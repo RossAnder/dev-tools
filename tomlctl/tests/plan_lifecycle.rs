@@ -677,10 +677,6 @@ fn a_plan_runs_from_open_to_drift() {
     assert_eq!(left["field"].as_str(), Some("checkpoint"));
     assert_eq!(left["new"].as_str(), Some(""));
 
-    let (kind, message) = flow.refused(&["tasks", "import-plan", "--slug", SLUG]);
-    assert_eq!(kind, "validation", "{message}");
-    assert!(message.contains("plan view"), "{message}");
-
     let check = flow.plan(&["check"]);
     assert_eq!(check["ok"], true, "{check}");
     assert_eq!(

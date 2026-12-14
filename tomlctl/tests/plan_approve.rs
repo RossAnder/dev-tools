@@ -275,13 +275,8 @@ fn approve_stamps_the_plan_and_activates_the_flow() {
     assert_eq!(context["branch"].as_str(), Some("feat/retry"));
     assert_eq!(context["scope"][0].as_str(), Some("src/**"));
     assert_eq!(context["created"], context_before["created"]);
-    assert_ne!(
-        context["updated"], context_before["updated"],
-        "`flow stale` reads it as last activity"
-    );
+    assert_ne!(context["updated"], context_before["updated"]);
     assert_eq!(context["plan_path"], context_before["plan_path"]);
-    assert_eq!(context["tasks"], context_before["tasks"]);
-    assert_eq!(context["artifacts"], context_before["artifacts"]);
 
     let registry = flow.toml(&flow.registry());
     let entry = registry["active"]

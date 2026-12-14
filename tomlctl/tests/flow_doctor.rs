@@ -3,8 +3,7 @@
 //! Each test materialises a tempdir-rooted fake repo, synthesises one or
 //! more flows under `<tmp>/.claude/flows/<slug>/`, and runs the built
 //! `tomlctl` binary via `assert_cmd` with `TOMLCTL_ROOT` pointed at the
-//! tempdir. Mirrors the sandbox strategy used in `tests/flow_active.rs`
-//! and `tests/flow_ensure_artifact.rs`.
+//! tempdir. Mirrors the sandbox strategy used in `tests/flow_active.rs`.
 
 use crate::common::Command;
 use serde_json::Value as JsonValue;
@@ -47,71 +46,22 @@ fn write_artifact_with_sidecar(path: &Path, body: &str) {
     fs::write(sidecar_path(path), format!("{hex}  {basename}\n")).unwrap();
 }
 
-/// The four `[artifacts]` keys every flow minted before the per-flow task
-/// store carries on disk — the corpus a hard fail on a missing `tasks` key
-/// would break repo-wide.
-fn legacy_artifacts_lines(slug: &str) -> String {
-    format!(
-        r#"review_ledger = ".claude/flows/{slug}/review-ledger.toml"
-optimise_findings = ".claude/flows/{slug}/optimise-findings.toml"
-execution_record = ".claude/flows/{slug}/execution-record.toml"
-plan_review_findings = ".claude/flows/{slug}/plan-review-findings.toml"
-"#
-    )
-}
+/// A minimal store body for tests that only need a file with a sidecar.
+const EMPTY_STORE: &str = "schema_version = 1\nlast_updated = 2026-05-08\n";
 
-/// The full canonical `[artifacts]` body `flow init` writes today.
-fn canonical_artifacts_lines(slug: &str) -> String {
-    format!(
-        "{}tasks = \".claude/flows/{slug}/tasks.toml\"\n",
-        legacy_artifacts_lines(slug)
-    )
-}
-
-/// The `[tasks]` counter block a seeded flow carries unless a test needs the
-/// join skewed or the block absent. `total` and `completed` derive from
-/// different artifacts, so only a pair that agrees is a clean starting point.
-const ZERO_COUNTERS: &str = "\n[tasks]\ntotal = 0\ncompleted = 0\nin_progress = 0\n\n";
-
-/// [`seed_flow`] with the agreeing counters every other test wants.
-fn seed_flow_with_artifacts(root: &Path, slug: &str, artifacts_lines: &str) {
-    seed_flow(root, slug, ZERO_COUNTERS, artifacts_lines);
-}
-
-/// Seed a flow under `<root>/.claude/flows/<slug>/` whose `[tasks]` block is
-/// `counters` and whose `[artifacts]` table body is `artifacts_lines`:
-/// `context.toml` + its sidecar, and a plan
-/// file at `docs/plans/<slug>.md` so `plan-path-resolves` passes.
-fn seed_flow(root: &Path, slug: &str, counters: &str, artifacts_lines: &str) {
-    let flow_dir = root.join(".claude").join("flows").join(slug);
-    fs::create_dir_all(&flow_dir).unwrap();
-
-    // Plan file the flow points at.
-    let plans_dir = root.join("docs").join("plans");
-    fs::create_dir_all(&plans_dir).unwrap();
-    let plan_file = plans_dir.join(format!("{slug}.md"));
-    fs::write(&plan_file, "# plan\n").unwrap();
-
+/// Seed a clean flow: a `context.toml` as `plan open` writes one, with its
+/// sidecar, so the doctor reports neither a failure nor an advisory.
+fn seed_clean_flow(root: &Path, slug: &str) {
     let context_body = format!(
         r#"slug = "{slug}"
-plan_path = "docs/plans/{slug}.md"
+plan_path = "docs/flows/{slug}/brief.md"
 status = "in-progress"
 created = 2026-05-08
 updated = 2026-05-08
 scope = []
-{counters}[artifacts]
-{artifacts_lines}"#
+"#
     );
-    write_artifact_with_sidecar(&flow_dir.join("context.toml"), &context_body);
-}
-
-/// A minimal store body for tests that only need a file with a sidecar.
-const EMPTY_STORE: &str = "schema_version = 1\nlast_updated = 2026-05-08\n";
-
-/// Seed a clean, current flow — canonical five-key `[artifacts]` table, so
-/// the doctor reports neither a failure nor an advisory.
-fn seed_clean_flow(root: &Path, slug: &str) {
-    seed_flow_with_artifacts(root, slug, &canonical_artifacts_lines(slug));
+    write_artifact_with_sidecar(&context_path(root, slug), &context_body);
 }
 
 /// Seed an `active-flow.toml` registry pointing at the listed slugs (in
@@ -197,24 +147,63 @@ fn clean_flow_returns_ok_true_with_all_checks_passing() {
     }
 
     // Coverage pin: each named check is present at least once.
-    for name in [
-        "context-exists",
-        "context-sidecar",
-        "tasks-exists",
-        "tasks-sidecar",
-        "tasks-counters",
-        "artifacts-canonical",
-        "plan-path-resolves",
-        "active-flow-registry",
-        "gitignore-claude",
-    ] {
-        find_check(&v, name, None);
-    }
+    let names: Vec<&str> = checks.iter().filter_map(|c| c["name"].as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "context-exists",
+            "context-parses",
+            "context-sidecar",
+            "tasks-sidecar",
+            "active-flow-registry",
+            "gitignore-claude",
+        ],
+        "{v}"
+    );
 }
 
-// ---------------------------------------------------------------------------
-// Acceptance: legacy four-key [artifacts] table.
-// ---------------------------------------------------------------------------
+/// The checks of the plan-document era are gone: doctor reads no
+/// `[artifacts]`, `plan_path` or `[tasks]` counters, so a context carrying
+/// stale values in all three is still healthy.
+#[test]
+fn a_context_with_v1_tables_reports_no_v1_check() {
+    let (_g, root) = fresh_root();
+    let slug = "legacy";
+    let body = format!(
+        "slug = \"{slug}\"\nplan_path = \"docs/plans/gone.md\"\nstatus = \"in-progress\"\n\
+         [tasks]\ntotal = 1\ncompleted = 5\n[artifacts]\nreview_ledger = \"elsewhere.toml\"\n"
+    );
+    write_artifact_with_sidecar(&context_path(&root, slug), &body);
+
+    let v = run_doctor(&root, &["--slug", slug, "--fix"]);
+    assert_eq!(v["ok"], JsonValue::Bool(true), "{v}");
+    assert!(v["warnings"].as_array().unwrap().is_empty(), "{v}");
+    assert!(v["fixes_applied"].as_array().unwrap().is_empty(), "{v}");
+    assert_eq!(
+        fs::read_to_string(context_path(&root, slug)).unwrap(),
+        body,
+        "doctor --fix must not rewrite context.toml"
+    );
+}
+
+/// A `context.toml` that does not parse fails `context-parses`.
+#[test]
+fn an_unparseable_context_fails_its_parse_check() {
+    let (_g, root) = fresh_root();
+    write_artifact_with_sidecar(&context_path(&root, "broken"), "not = [valid\n");
+
+    let v = run_doctor(&root, &["--slug", "broken"]);
+    assert_eq!(v["ok"], JsonValue::Bool(false), "{v}");
+    let chk = find_check(&v, "context-parses", Some("broken"));
+    assert_eq!(chk["ok"], JsonValue::Bool(false), "{chk}");
+    assert!(
+        chk["detail"]
+            .as_str()
+            .unwrap_or("")
+            .contains("parsing context.toml"),
+        "{chk}"
+    );
+}
 
 /// `<root>/.claude/flows/<slug>/context.toml`.
 fn context_path(root: &Path, slug: &str) -> PathBuf {
@@ -222,199 +211,6 @@ fn context_path(root: &Path, slug: &str) -> PathBuf {
         .join("flows")
         .join(slug)
         .join("context.toml")
-}
-
-/// A flow whose `[artifacts]` table predates the task store still passes
-/// `artifacts-canonical`; the absent `tasks` key surfaces as a top-level
-/// advisory naming the key.
-#[test]
-fn legacy_four_key_artifacts_passes_with_tasks_warning() {
-    let (_g, root) = fresh_root();
-    seed_flow_with_artifacts(&root, "legacy", &legacy_artifacts_lines("legacy"));
-    seed_active_flow_registry(&root, &["legacy"]);
-
-    let v = run_doctor(&root, &["--slug", "legacy"]);
-    let chk = find_check(&v, "artifacts-canonical", Some("legacy"));
-    assert_eq!(
-        chk["ok"],
-        JsonValue::Bool(true),
-        "a missing [artifacts].tasks key must NOT fail the check; got: {chk}"
-    );
-    assert_eq!(
-        v["ok"],
-        JsonValue::Bool(true),
-        "an otherwise-clean legacy flow must still return ok=true; got: {v}"
-    );
-
-    let warnings = v["warnings"].as_array().expect("warnings must be array");
-    assert!(
-        warnings
-            .iter()
-            .any(|w| w.as_str().unwrap_or("").contains("tasks")),
-        "the absent key must surface as a warning naming `tasks`; got: {warnings:?}"
-    );
-}
-
-/// A `tasks` key that is PRESENT but points somewhere else still fails the
-/// check — the tolerance above is for absence only.
-#[test]
-fn divergent_tasks_artifact_value_fails_the_check() {
-    let (_g, root) = fresh_root();
-    let artifacts = format!(
-        "{}tasks = \".claude/flows/other-flow/tasks.toml\"\n",
-        legacy_artifacts_lines("wrong-tasks")
-    );
-    seed_flow_with_artifacts(&root, "wrong-tasks", &artifacts);
-    seed_active_flow_registry(&root, &["wrong-tasks"]);
-
-    let v = run_doctor(&root, &["--slug", "wrong-tasks"]);
-    assert_eq!(v["ok"], JsonValue::Bool(false));
-    let chk = find_check(&v, "artifacts-canonical", Some("wrong-tasks"));
-    assert_eq!(
-        chk["ok"],
-        JsonValue::Bool(false),
-        "a divergent [artifacts].tasks value must fail; got: {chk}"
-    );
-    let detail = chk["detail"].as_str().expect("detail must be present");
-    assert!(
-        detail.contains("tasks"),
-        "detail must name the divergent key; got: {detail}"
-    );
-}
-
-/// The canonical `[artifacts]` body with `key` pointed at `value`.
-fn artifacts_with(slug: &str, key: &str, value: &str) -> String {
-    canonical_artifacts_lines(slug)
-        .lines()
-        .map(|line| {
-            if line.starts_with(&format!("{key} = ")) {
-                format!("{key} = \"{value}\"\n")
-            } else {
-                format!("{line}\n")
-            }
-        })
-        .collect()
-}
-
-/// A custom path for an artifact other than the record still fails the check.
-#[test]
-fn a_custom_review_ledger_path_still_fails() {
-    let (_g, root) = fresh_root();
-    let slug = "custom-ledger";
-    seed_flow_with_artifacts(
-        &root,
-        slug,
-        &artifacts_with(
-            slug,
-            "review_ledger",
-            &format!(".claude/flows/{slug}/ledger-2.toml"),
-        ),
-    );
-    seed_active_flow_registry(&root, &[slug]);
-
-    let v = run_doctor(&root, &["--slug", slug]);
-    assert_eq!(v["ok"], JsonValue::Bool(false), "{v}");
-    let chk = find_check(&v, "artifacts-canonical", Some(slug));
-    assert_eq!(chk["ok"], JsonValue::Bool(false), "{chk}");
-    assert!(
-        chk["detail"]
-            .as_str()
-            .unwrap_or("")
-            .contains("review_ledger"),
-        "{chk}"
-    );
-}
-
-/// A flow with no execution record and no `[artifacts].execution_record` key
-/// is healthy, and doctor names no record check for it.
-#[test]
-fn record_less_flow_is_healthy() {
-    let (_g, root) = fresh_root();
-    let slug = "record-less";
-    let lines: String = canonical_artifacts_lines(slug)
-        .lines()
-        .filter(|line| !line.starts_with("execution_record = "))
-        .map(|line| format!("{line}\n"))
-        .collect();
-    seed_flow_with_artifacts(&root, slug, &lines);
-    seed_active_flow_registry(&root, &[slug]);
-    assert!(
-        !root
-            .join(".claude/flows")
-            .join(slug)
-            .join("execution-record.toml")
-            .exists()
-    );
-
-    let v = run_doctor(&root, &["--slug", slug]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "{v}");
-    assert!(v["warnings"].as_array().unwrap().is_empty(), "{v}");
-    let names: Vec<&str> = v["checks"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|c| c["name"].as_str())
-        .collect();
-    assert!(
-        !names.iter().any(|n| n.starts_with("execution-record")),
-        "{names:?}"
-    );
-}
-
-/// A legacy four-key table whose plan declares NO `## Tasks` section: `--fix`
-/// reports the advisory and leaves the file's bytes exactly as they were. That
-/// gate is the whole scope of the guarantee — the backfill test below covers
-/// the other side of it.
-#[test]
-fn fix_leaves_a_task_less_flows_context_bytes_untouched() {
-    let (_g, root) = fresh_root();
-    seed_flow_with_artifacts(&root, "legacy", &legacy_artifacts_lines("legacy"));
-    seed_active_flow_registry(&root, &["legacy"]);
-
-    let context = context_path(&root, "legacy");
-    let before = fs::read(&context).unwrap();
-    assert!(
-        !fs::read_to_string(plan_path(&root, "legacy"))
-            .unwrap()
-            .contains("## Tasks"),
-        "precondition: the gate this test scopes to is the plan declaring no task section"
-    );
-
-    let v = run_doctor(&root, &["--slug", "legacy", "--fix"]);
-    let warnings = v["warnings"].as_array().expect("warnings must be array");
-    assert!(
-        warnings
-            .iter()
-            .any(|w| w.as_str().unwrap_or("").contains("tasks")),
-        "precondition: --fix run must still reach the tasks advisory; got: {warnings:?}"
-    );
-
-    assert_eq!(
-        fs::read(&context).unwrap(),
-        before,
-        "doctor --fix must not write context.toml bytes"
-    );
-    assert!(
-        !String::from_utf8_lossy(&fs::read(&context).unwrap()).contains("tasks ="),
-        "doctor --fix must not backfill the [artifacts].tasks key for a task-less plan"
-    );
-}
-
-/// `<root>/docs/plans/<slug>.md` — the plan `seed_flow_with_artifacts` writes
-/// and `context.toml` points at.
-fn plan_path(root: &Path, slug: &str) -> PathBuf {
-    root.join("docs").join("plans").join(format!("{slug}.md"))
-}
-
-/// Overwrite that plan with one carrying a `## Tasks` section — the single
-/// input the task-store checks and the `[artifacts].tasks` backfill are all
-/// gated on.
-fn declare_a_task_section(root: &Path, slug: &str) {
-    fs::write(
-        plan_path(root, slug),
-        "# plan\n\n## Tasks\n\n### 1. Do the thing [S]\n- **Files**: `src/lib.rs`\n",
-    )
-    .unwrap();
 }
 
 /// `<root>/.claude/flows/<slug>/tasks.toml`.
@@ -425,25 +221,17 @@ fn tasks_store_path(root: &Path, slug: &str) -> PathBuf {
         .join("tasks.toml")
 }
 
-/// A plan that declares no task section legitimately carries no store, so both
-/// task-store checks report structurally — keeping the per-flow check count
-/// stable — and each carries the reason it did not look. An `ok=true` with no
-/// detail would be indistinguishable from a store that was actually there.
+/// An absent task store reports its sidecar check structurally, keeping the
+/// per-flow check count stable, with the reason it did not look. An `ok=true`
+/// with no detail would be indistinguishable from a store that was there.
 #[test]
-fn task_store_checks_skip_a_flow_whose_plan_declares_no_task_section() {
+fn the_task_store_sidecar_check_skips_an_absent_store() {
     let (_g, root) = fresh_root();
     seed_clean_flow(&root, "prose-only");
     seed_active_flow_registry(&root, &["prose-only"]);
 
     let v = run_doctor(&root, &["--slug", "prose-only"]);
     assert_eq!(v["ok"], JsonValue::Bool(true), "got: {v}");
-
-    let exists = find_check(&v, "tasks-exists", Some("prose-only"));
-    assert_eq!(exists["ok"], JsonValue::Bool(true), "got: {exists}");
-    assert!(
-        exists["detail"].as_str().unwrap_or("").contains("## Tasks"),
-        "tasks-exists must say why it did not look; got: {exists}"
-    );
 
     let sidecar = find_check(&v, "tasks-sidecar", Some("prose-only"));
     assert_eq!(sidecar["ok"], JsonValue::Bool(true), "got: {sidecar}");
@@ -456,83 +244,18 @@ fn task_store_checks_skip_a_flow_whose_plan_declares_no_task_section() {
     );
 
     assert!(v["warnings"].as_array().unwrap().is_empty(), "got: {v}");
-}
-
-/// A plan that DOES declare one, with no store on disk: doctor creates no
-/// artifacts, so a failing check would have no route out. The absence stays
-/// advisory and the run stays green — but the advisory has to name the flow
-/// and the verb that clears it, or it is a report nobody can act on.
-#[test]
-fn a_declared_task_section_with_no_store_warns_without_failing() {
-    let (_g, root) = fresh_root();
-    seed_clean_flow(&root, "planned");
-    declare_a_task_section(&root, "planned");
-    seed_active_flow_registry(&root, &["planned"]);
-
-    let v = run_doctor(&root, &["--slug", "planned", "--fix"]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "got: {v}");
-
-    let chk = find_check(&v, "tasks-exists", Some("planned"));
-    assert_eq!(chk["ok"], JsonValue::Bool(true), "got: {chk}");
     assert!(
-        chk["detail"].as_str().unwrap_or("").contains("missing"),
-        "the check must report the absence, not the skip; got: {chk}"
-    );
-
-    let warnings = v["warnings"].as_array().expect("warnings must be array");
-    assert!(
-        warnings.iter().any(|w| {
-            let text = w.as_str().unwrap_or("");
-            text.contains("planned") && text.contains("import-plan")
-        }),
-        "got: {warnings:?}"
-    );
-
-    assert!(
-        !tasks_store_path(&root, "planned").exists(),
-        "doctor --fix must NOT create a missing task store"
+        !tasks_store_path(&root, "prose-only").exists(),
+        "doctor must NOT create a missing task store"
     );
 }
 
-/// `flow init` seeds no task store for a `/tdd` cycle sub-flow, so doctor must
-/// not advise importing one even when the mini-plan declares `## Tasks`.
-#[test]
-fn a_tdd_subflow_with_no_store_skips_the_missing_store_warning() {
-    let (_g, root) = fresh_root();
-    let slug = "planned-tdd-001";
-    seed_clean_flow(&root, slug);
-    declare_a_task_section(&root, slug);
-    seed_active_flow_registry(&root, &[slug]);
-
-    let v = run_doctor(&root, &["--slug", slug]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "got: {v}");
-
-    let chk = find_check(&v, "tasks-exists", Some(slug));
-    assert_eq!(chk["ok"], JsonValue::Bool(true), "got: {chk}");
-    assert_eq!(
-        chk["detail"].as_str().unwrap_or(""),
-        "skipped: tdd sub-flow",
-        "got: {chk}"
-    );
-
-    let warnings = v["warnings"].as_array().expect("warnings must be array");
-    assert!(
-        !warnings
-            .iter()
-            .any(|w| w.as_str().unwrap_or("").contains("import-plan")),
-        "got: {warnings:?}"
-    );
-}
-
-/// A task store on disk carries a digest whatever the plan section says, so
-/// this check is gated on the file rather than on the plan. A mismatch fails
-/// the run, repairs nothing on a report-only pass, and is regenerated under
-/// `--fix` like any other artifact sidecar.
+/// A mismatched task-store digest fails the run, repairs nothing on a
+/// report-only pass, and is regenerated under `--fix` like any other sidecar.
 #[test]
 fn a_tampered_task_store_sidecar_fails_and_is_regenerated_under_fix() {
     let (_g, root) = fresh_root();
     seed_clean_flow(&root, "stored");
-    declare_a_task_section(&root, "stored");
     seed_active_flow_registry(&root, &["stored"]);
 
     let store = tasks_store_path(&root, "stored");
@@ -551,12 +274,6 @@ fn a_tampered_task_store_sidecar_fails_and_is_regenerated_under_fix() {
     assert!(
         chk["detail"].as_str().unwrap_or("").contains("mismatch"),
         "detail must surface the mismatch reason; got: {chk}"
-    );
-    // The store is present; only its digest disagrees.
-    assert_eq!(
-        find_check(&v, "tasks-exists", Some("stored"))["ok"],
-        JsonValue::Bool(true),
-        "got: {v}"
     );
     assert_eq!(
         fs::read_to_string(sidecar_path(&store)).unwrap(),
@@ -581,136 +298,6 @@ fn a_tampered_task_store_sidecar_fails_and_is_regenerated_under_fix() {
         run_doctor(&root, &["--slug", "stored"])["ok"],
         JsonValue::Bool(true),
         "the regenerated digest must clear the check"
-    );
-}
-
-/// The advisory an absent `[artifacts].tasks` key raises is clearable: for a
-/// flow whose plan declares a task section, `--fix` fills the key in place.
-/// Only an ABSENT key is ever filled — a present one, canonical or not, is
-/// `artifacts-canonical`'s to judge.
-#[test]
-fn fix_backfills_the_tasks_key_for_a_flow_whose_plan_declares_a_task_section() {
-    let (_g, root) = fresh_root();
-    seed_flow_with_artifacts(
-        &root,
-        "planned-legacy",
-        &legacy_artifacts_lines("planned-legacy"),
-    );
-    declare_a_task_section(&root, "planned-legacy");
-    seed_active_flow_registry(&root, &["planned-legacy"]);
-
-    let context = context_path(&root, "planned-legacy");
-    assert!(
-        !fs::read_to_string(&context).unwrap().contains("tasks ="),
-        "precondition: the key must start absent"
-    );
-
-    let v = run_doctor(&root, &["--slug", "planned-legacy", "--fix"]);
-    let fixes = v["fixes_applied"]
-        .as_array()
-        .expect("fixes_applied must be array");
-    assert!(
-        fixes.iter().any(|f| f["name"]
-            == JsonValue::String("artifacts-tasks-backfill".to_string())
-            && f["scope"] == JsonValue::String("planned-legacy".to_string())
-            && f["ok"] == JsonValue::Bool(true)),
-        "got: {v}"
-    );
-
-    let after = fs::read_to_string(&context).unwrap();
-    assert!(
-        after.contains(r#"tasks = ".claude/flows/planned-legacy/tasks.toml""#),
-        "the backfilled value must be the canonical one; got:\n{after}"
-    );
-
-    // Clearing the advisory is the point, and the rewrite has to leave a
-    // digest that still covers the bytes it produced.
-    let again = run_doctor(&root, &["--slug", "planned-legacy"]);
-    assert!(
-        !again["warnings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|w| w.as_str().unwrap_or("").contains("[artifacts].tasks")),
-        "the backfill must clear the advisory it answers; got: {again}"
-    );
-    assert_eq!(
-        find_check(&again, "context-sidecar", Some("planned-legacy"))["ok"],
-        JsonValue::Bool(true),
-        "got: {again}"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// Acceptance: the [tasks] counter join is advisory in both tiers.
-// ---------------------------------------------------------------------------
-
-/// A `completed` past `total` stays advisory: there is no repair `--fix` could
-/// apply, so the run stays green.
-#[test]
-fn counters_past_the_row_count_warn_without_failing_the_run() {
-    let (_g, root) = fresh_root();
-    seed_flow(
-        &root,
-        "skewed",
-        "\n[tasks]\ntotal = 2\ncompleted = 5\nin_progress = 0\n\n",
-        &canonical_artifacts_lines("skewed"),
-    );
-    seed_active_flow_registry(&root, &["skewed"]);
-
-    let v = run_doctor(&root, &["--slug", "skewed"]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "got: {v}");
-    assert_eq!(
-        find_check(&v, "tasks-counters", Some("skewed"))["ok"],
-        JsonValue::Bool(true),
-        "the advisory must not flip the envelope; got: {v}"
-    );
-
-    let warnings = v["warnings"].as_array().expect("warnings must be array");
-    assert!(
-        warnings.iter().any(|w| {
-            let text = w.as_str().unwrap_or("");
-            text.contains("skewed") && text.contains("completed = 5") && text.contains("total = 2")
-        }),
-        "the advisory must name the flow and both counters; got: {warnings:?}"
-    );
-
-    // Control: the same shape with counters that agree raises nothing, so what
-    // fired above is the skew and not the presence of a `[tasks]` block.
-    seed_clean_flow(&root, "agreed");
-    let agreed = run_doctor(&root, &["--slug", "agreed"]);
-    assert!(
-        agreed["warnings"].as_array().unwrap().is_empty(),
-        "got: {agreed}"
-    );
-}
-
-/// A flow with no counters reports the check structurally — keeping the
-/// per-flow check count stable — and carries the reason it did not look.
-#[test]
-fn the_counter_check_skips_a_flow_without_counters() {
-    let (_g, root) = fresh_root();
-    seed_flow(&root, "bare", "\n", &canonical_artifacts_lines("bare"));
-    seed_active_flow_registry(&root, &["bare"]);
-
-    let v = run_doctor(&root, &["--slug", "bare"]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "got: {v}");
-
-    let chk = find_check(&v, "tasks-counters", Some("bare"));
-    assert_eq!(chk["ok"], JsonValue::Bool(true), "got: {chk}");
-    assert!(
-        chk["detail"].as_str().unwrap_or("").starts_with("skipped:"),
-        "the check must say why it did not look; got: {chk}"
-    );
-    assert!(v["warnings"].as_array().unwrap().is_empty(), "got: {v}");
-
-    // Control: a flow carrying counters is not skipped.
-    seed_clean_flow(&root, "counted");
-    let counted = run_doctor(&root, &["--slug", "counted"]);
-    assert_eq!(
-        find_check(&counted, "tasks-counters", Some("counted"))["detail"],
-        JsonValue::Null,
-        "a flow carrying counters must not report as skipped; got: {counted}"
     );
 }
 
@@ -989,39 +576,6 @@ fn a_tampered_plan_store_sidecar_fails_and_is_regenerated_under_fix() {
     );
 }
 
-/// A `plan.toml` flow has no plan document, so `tasks-exists` reports the store
-/// itself and never the document's `## Tasks` section or `import-plan`.
-#[test]
-fn tasks_exists_reports_the_store_for_a_flow_holding_plan_toml() {
-    let (_g, root) = fresh_root();
-    seed_clean_flow(&root, "v2-flow");
-    write_artifact_with_sidecar(&plan_store_path(&root, "v2-flow"), PLAN_STORE);
-    seed_active_flow_registry(&root, &["v2-flow"]);
-
-    let absent = run_doctor(&root, &["--slug", "v2-flow"]);
-    let chk = find_check(&absent, "tasks-exists", Some("v2-flow"));
-    assert_eq!(chk["ok"], JsonValue::Bool(true), "{chk}");
-    let detail = chk["detail"].as_str().unwrap();
-    assert!(detail.starts_with("missing:"), "{detail}");
-    assert!(!detail.contains("## Tasks"), "{detail}");
-    assert!(
-        !absent["warnings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|w| w.as_str().unwrap_or("").contains("import-plan")),
-        "{absent}"
-    );
-
-    write_artifact_with_sidecar(&tasks_store_path(&root, "v2-flow"), EMPTY_STORE);
-    let present = run_doctor(&root, &["--slug", "v2-flow"]);
-    assert_eq!(
-        find_check(&present, "tasks-exists", Some("v2-flow"))["detail"],
-        JsonValue::Null,
-        "{present}"
-    );
-}
-
 // ---------------------------------------------------------------------------
 // Acceptance: missing artifact reports without fixing.
 // ---------------------------------------------------------------------------
@@ -1046,7 +600,7 @@ fn missing_context_reports_without_creation_under_fix() {
         "detail must surface missing reason; got: {detail}"
     );
 
-    // Doctor must NEVER create missing artifacts (that's flow init's job).
+    // Doctor must NEVER create missing artifacts (that's `plan open`'s job).
     assert!(
         !flow_dir.join("context.toml").exists(),
         "doctor --fix must NOT create missing context.toml"
@@ -1060,10 +614,7 @@ fn missing_context_reports_without_creation_under_fix() {
         assert!(
             matches!(
                 name,
-                "sidecar-refresh"
-                    | "active-prune"
-                    | "active-worktree-relative"
-                    | "artifacts-tasks-backfill"
+                "sidecar-refresh" | "active-prune" | "active-worktree-relative"
             ),
             "doctor must never emit a create-action fix; got: {f}"
         );

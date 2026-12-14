@@ -323,7 +323,6 @@ fn verify_sidecar_if_requested(file: &Path, verify: bool) -> Result<()> {
     let opts = crate::integrity::IntegrityOpts {
         write_sidecar: false,
         verify_on_read: true,
-        strict: false,
     };
     maybe_verify_integrity(file, opts)
 }

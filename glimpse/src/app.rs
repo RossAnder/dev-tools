@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use ratatui::crossterm::event::{Event as TermEvent, KeyCode, KeyEvent, KeyEventKind};
 use ratatui::layout::Rect;
-use tomlctl::{BacklogFocus, LedgerKind, LedgerRef};
+use tomlctl::{BacklogFocus, LedgerRef};
 use tui_input::Input;
 use tui_input::backend::crossterm::EventHandler;
 
@@ -24,7 +24,7 @@ use crate::config::{
 use crate::diagram::Zoom;
 use crate::diagram::subset::Focus;
 use crate::diff::{Changes, diff};
-use crate::flows::{FlowEntry, ScopeEntry, Scopes};
+use crate::flows::FlowEntry;
 use crate::form::{FieldValue, Form, FormOutcome};
 use crate::ledger::{InputRow, Inputs, ItemRow, Ledger};
 use crate::model::{AgentStatus, Index, Snapshot, TaskStatus};
@@ -205,8 +205,6 @@ pub(crate) enum Action {
     /// Widens (`true`) or narrows horizontal layer columns by [`COLUMN_STEP`].
     ResizeColumns(bool),
     SwitchFlow(String),
-    /// Shows a flow-less ledger on the item surfaces in place of the flow's.
-    SwitchScope(LedgerKind, String),
     SwitchSurface(Surface),
     /// Moves the item cursor on the current item surface; `Move` becomes this off Tasks.
     ItemMove(Dir),
@@ -231,8 +229,7 @@ pub(crate) enum Action {
     ToggleClosed,
     /// Opens the status moves offered for the marks, else the cursor row.
     OpenMenu,
-    /// Opens the severity, effort and category form on review and optimise, and the tier
-    /// form on the backlog.
+    /// Opens the tier form on the backlog.
     OpenClassify,
     /// Backlog only: takes the marks, else the cursor row, out of the focus queue when all
     /// are queued, else adds the unqueued ones at its bottom.
@@ -271,15 +268,6 @@ pub(crate) struct LinksList {
     pub(crate) cursor: usize,
     /// The rows the last frame drew; a page move steps by it.
     pub(crate) page: usize,
-}
-
-/// One row the selector cursor can rest on, in display order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SelectorEntry<'a> {
-    Flow(&'a FlowEntry),
-    /// A flow holding ledgers but no task store.
-    LedgerOnly(&'a str),
-    Scope(&'a ScopeEntry),
 }
 
 /// The open theme picker. Moving its cursor shows the set under it at once; cancelling
@@ -339,8 +327,6 @@ pub(crate) struct App {
     pub(crate) activity_open: bool,
     pub(crate) selector_open: bool,
     pub(crate) flows: Vec<FlowEntry>,
-    /// The ledger-only flows and flow-less ledgers the selector lists after `flows`.
-    pub(crate) scopes: Scopes,
     /// An index into [`App::selector_entries`].
     pub(crate) selector_cursor: usize,
     /// The selector rows the last frame drew; a page move steps by it.
@@ -410,12 +396,6 @@ pub(crate) struct App {
     /// One state per item surface, present from the start and empty until its ledger is read.
     pub(crate) items: HashMap<Surface, ItemsState>,
     pub(crate) inbox: InboxState,
-    /// The flow-less ledger the item surfaces show in place of the flow's, once picked
-    /// in the selector.
-    pub(crate) scope: Option<(LedgerKind, String)>,
-    /// The ledger-only flow picked in the selector. No snapshot of it ever arrives, so
-    /// `snapshot.slug` still names the flow before it.
-    pub(crate) ledger_flow: Option<String>,
     /// The ledger each item surface last read, so a read of another ledger starts the
     /// surface over rather than flashing every row as an arrival. It is also the only
     /// write target for the surface's rows.
@@ -473,7 +453,6 @@ impl App {
             activity_open: false,
             selector_open: false,
             flows: Vec::new(),
-            scopes: Scopes::default(),
             selector_cursor: 0,
             selector_page: 1,
             flashes: HashMap::new(),
@@ -517,8 +496,6 @@ impl App {
                 .map(|surface| (surface, ItemsState::new(surface)))
                 .collect(),
             inbox: InboxState::default(),
-            scope: None,
-            ledger_flow: None,
             ledger_sources: HashMap::new(),
             overlay: None,
             writes: Writes::default(),
@@ -772,7 +749,7 @@ impl App {
                     self.selector_cursor = self
                         .selector_entries()
                         .iter()
-                        .position(|entry| self.is_current(*entry))
+                        .position(|entry| self.is_current(entry))
                         .unwrap_or(0);
                 }
                 None
@@ -788,15 +765,12 @@ impl App {
                 None
             }
             Action::Details if self.selector_open => {
-                let picked = match self.selector_entries().get(self.selector_cursor) {
-                    Some(SelectorEntry::Flow(flow)) => Action::SwitchFlow(flow.slug.clone()),
-                    Some(SelectorEntry::LedgerOnly(slug)) => Action::SwitchFlow(slug.to_string()),
-                    Some(SelectorEntry::Scope(entry)) => {
-                        Action::SwitchScope(entry.kind, entry.scope.clone())
-                    }
-                    None => return None,
-                };
-                self.apply(picked)
+                let slug = self
+                    .selector_entries()
+                    .get(self.selector_cursor)?
+                    .slug
+                    .clone();
+                self.apply(Action::SwitchFlow(slug))
             }
             Action::Details if self.inbox_question().is_some() => {
                 if let Some(question) = self.inbox_question().cloned() {
@@ -944,17 +918,8 @@ impl App {
             }
             Action::SwitchFlow(slug) => {
                 self.selector_open = false;
-                // Leaving a flow-less ledger for the current flow still needs the runtime,
-                // which re-points the item feeds.
-                let left_scope = self.scope.take().is_some();
-                let left_ledger_flow = self.ledger_flow.take().is_some();
-                if slug == self.snapshot.slug && !left_scope && !left_ledger_flow {
+                if slug == self.snapshot.slug {
                     return None;
-                }
-                if !self.flows.iter().any(|flow| flow.slug == slug)
-                    && self.scopes.ledger_only.contains(&slug)
-                {
-                    self.ledger_flow = Some(slug.clone());
                 }
                 // A hand-picked flow would be switched away from at the next
                 // flow change otherwise.
@@ -962,18 +927,6 @@ impl App {
                 self.back.clear();
                 self.doc = None;
                 Some(Action::SwitchFlow(slug))
-            }
-            Action::SwitchScope(kind, scope) => {
-                self.selector_open = false;
-                if self.scope.as_ref() == Some(&(kind, scope.clone())) {
-                    return None;
-                }
-                self.auto_flow = false;
-                self.back.clear();
-                self.doc = None;
-                self.scope = Some((kind, scope.clone()));
-                self.apply(Action::SwitchSurface(surface_of(kind)));
-                Some(Action::SwitchScope(kind, scope))
             }
             Action::SwitchSurface(surface) => {
                 self.surface = surface;
@@ -1128,20 +1081,12 @@ impl App {
                 None
             }
             Action::OpenClassify => {
-                let backlog = self.surface == Surface::Backlog;
-                if (backlog || matches!(self.surface, Surface::Review | Surface::Optimise))
+                if self.surface == Surface::Backlog
                     && let Some(selection) = self.selection()
                 {
-                    self.overlay = Some(if backlog {
-                        Overlay::Form {
-                            form: actions::tier_form(&selection),
-                            purpose: Purpose::Tier(selection),
-                        }
-                    } else {
-                        Overlay::Form {
-                            form: actions::classify_form(&selection),
-                            purpose: Purpose::Classify(selection),
-                        }
+                    self.overlay = Some(Overlay::Form {
+                        form: actions::tier_form(&selection),
+                        purpose: Purpose::Tier(selection),
                     });
                 }
                 None
@@ -1316,9 +1261,6 @@ impl App {
     /// snapshot of a different flow replaces the old one without flashes.
     pub(crate) fn apply_snapshot(&mut self, snapshot: Snapshot, now: Instant) {
         let old_topology = self.index.topology_hash();
-        if self.ledger_flow.as_ref() == Some(&snapshot.slug) {
-            self.ledger_flow = None;
-        }
         if snapshot.slug == self.snapshot.slug {
             let changes = diff(&self.snapshot, &snapshot);
             for (id, _, _) in &changes.status_changed {
@@ -1494,38 +1436,14 @@ impl App {
         });
     }
 
-    /// Takes a new ledger scope listing. The selector cursor stays in range, and a picked
-    /// scope or ledger-only flow that vanished stays picked until something else is.
-    pub(crate) fn apply_scopes(&mut self, scopes: Scopes) {
-        self.scopes = scopes;
-        let last = self.selector_entries().len().saturating_sub(1);
-        self.selector_cursor = self.selector_cursor.min(last);
+    /// The selector's rows: the flows with a task store.
+    pub(crate) fn selector_entries(&self) -> Vec<&FlowEntry> {
+        self.flows.iter().collect()
     }
 
-    /// The selector's rows: flows with a task store, ledger-only flows, then flow-less
-    /// ledgers. A ledger-only slug the flow list already holds is listed once, as a flow.
-    pub(crate) fn selector_entries(&self) -> Vec<SelectorEntry<'_>> {
-        let flows = self.flows.iter().map(SelectorEntry::Flow);
-        let ledger_only = self
-            .scopes
-            .ledger_only
-            .iter()
-            .filter(|slug| !self.flows.iter().any(|flow| &flow.slug == *slug))
-            .map(|slug| SelectorEntry::LedgerOnly(slug.as_str()));
-        let scopes = self.scopes.scopes.iter().map(SelectorEntry::Scope);
-        flows.chain(ledger_only).chain(scopes).collect()
-    }
-
-    /// Whether `entry` is what the item surfaces and the task view show now.
-    pub(crate) fn is_current(&self, entry: SelectorEntry<'_>) -> bool {
-        match (entry, &self.scope) {
-            (SelectorEntry::Scope(e), Some((kind, scope))) => e.kind == *kind && e.scope == *scope,
-            (SelectorEntry::Scope(_), None) | (_, Some(_)) => false,
-            (SelectorEntry::LedgerOnly(slug), None) => self.ledger_flow.as_deref() == Some(slug),
-            (SelectorEntry::Flow(flow), None) => {
-                self.ledger_flow.is_none() && flow.slug == self.snapshot.slug
-            }
-        }
+    /// Whether `flow` is the flow the task view shows now.
+    pub(crate) fn is_current(&self, flow: &FlowEntry) -> bool {
+        flow.slug == self.snapshot.slug
     }
 
     /// The current surface's item state; `None` on Tasks and Inbox.
@@ -1670,12 +1588,8 @@ impl App {
             self.notify(refusal);
             return None;
         }
-        let Some(ledger) = self
-            .ledger_sources
-            .get(&surface)
-            .and_then(actions::writable)
-        else {
-            self.notify("this ledger is read-only".to_owned());
+        let Some(ledger) = self.ledger_sources.get(&surface).cloned() else {
+            self.notify("this ledger has not been read yet".to_owned());
             return None;
         };
         Some(Selection {
@@ -1686,16 +1600,8 @@ impl App {
         })
     }
 
-    /// The overlay after a move is picked from the menu: a confirmation when it declines a
-    /// critical row, else the move's form.
+    /// The overlay after a move is picked from the menu: the move's form.
     fn picked(&mut self, selection: Selection, transition: Transition) -> Option<Overlay> {
-        if !selection.critical_declines(transition.to).is_empty() {
-            let form = actions::confirm_form(&selection, transition.to);
-            return Some(Overlay::Form {
-                purpose: Purpose::Confirm(selection, transition),
-                form,
-            });
-        }
         let form = actions::transition_form(&selection, transition);
         Some(Overlay::Form {
             purpose: Purpose::Transition(selection, transition),
@@ -1731,16 +1637,6 @@ impl App {
                     })
                 }
             },
-            Purpose::Confirm(selection, transition) => {
-                let yes = matches!(values, [FieldValue::One(answer)] if answer == "yes");
-                yes.then(|| {
-                    let form = actions::transition_form(&selection, transition);
-                    Overlay::Form {
-                        purpose: Purpose::Transition(selection, transition),
-                        form,
-                    }
-                })
-            }
             Purpose::Transition(selection, transition) => {
                 let fields = actions::companions(transition, values);
                 let plan = actions::transition_plan(
@@ -1750,12 +1646,6 @@ impl App {
                     &mut self.writes.next_request,
                 );
                 self.dispatch(&selection, plan);
-                None
-            }
-            Purpose::Classify(selection) => {
-                let plan =
-                    actions::classify_plan(&selection, values, &mut self.writes.next_request);
-                self.dispatch_unless_empty(&selection, plan);
                 None
             }
             Purpose::Tier(selection) => {
@@ -1877,7 +1767,7 @@ impl App {
     /// Undoes the newest write; see [`Writes::undo_last`].
     fn undo_last(&mut self) {
         let sources = &self.ledger_sources;
-        let shown = |surface: Surface| sources.get(&surface).and_then(actions::writable);
+        let shown = |surface: Surface| sources.get(&surface).cloned();
         let saving = Saving {
             items: &mut self.items,
             inbox: &mut self.inbox,
@@ -2246,7 +2136,6 @@ fn change_count(changes: &Changes) -> usize {
         + changes.status_changed.len()
         + changes.agents_started.len()
         + changes.agents_stopped.len()
-        + changes.record_added.len()
 }
 
 fn transcript_mtime(path: &str) -> Option<SystemTime> {
@@ -2256,14 +2145,6 @@ fn transcript_mtime(path: &str) -> Option<SystemTime> {
     std::fs::metadata(path)
         .and_then(|meta| meta.modified())
         .ok()
-}
-
-fn surface_of(kind: LedgerKind) -> Surface {
-    match kind {
-        LedgerKind::Review => Surface::Review,
-        LedgerKind::Optimise => Surface::Optimise,
-        LedgerKind::PlanReview => Surface::PlanReview,
-    }
 }
 
 /// `running` agents whose transcript `mtime` is older than `stale_after`.
@@ -2339,7 +2220,6 @@ mod tests {
             slug: slug.to_string(),
             status: "in-progress".to_string(),
             updated: String::new(),
-            plan_path: String::new(),
             tasks_mtime: SystemTime::UNIX_EPOCH,
         }
     }
@@ -2500,7 +2380,7 @@ mod tests {
         app.stale_agents.clear();
         assert!(app.needs_tick(t0), "A2 is running and not stale");
 
-        app.surface = Surface::Review;
+        app.surface = Surface::Backlog;
         app.details_open = false;
         app.activity_open = false;
         assert!(!app.needs_tick(t0), "no elapsed clock is drawn here");
@@ -2835,88 +2715,11 @@ mod tests {
         assert_eq!(app.apply(Action::SwitchFlow("demo-flow".to_string())), None);
     }
 
-    fn scopes() -> Scopes {
-        Scopes {
-            ledger_only: vec!["loose".to_string(), "other".to_string()],
-            scopes: vec![ScopeEntry {
-                kind: LedgerKind::Optimise,
-                scope: "core".to_string(),
-            }],
-        }
-    }
-
-    #[test]
-    fn the_selector_picks_ledger_only_flows_and_flowless_scopes() {
-        let mut app = app();
-        app.flows = vec![flow("other"), flow("demo-flow")];
-        app.apply_scopes(scopes());
-        let entries = app.selector_entries();
-        assert_eq!(entries.len(), 4, "`other` is listed once, as a flow");
-        assert_eq!(entries[2], SelectorEntry::LedgerOnly("loose"));
-
-        app.apply(Action::ToggleSelector);
-        app.apply(Action::Move(Dir::Down));
-        assert_eq!(
-            app.apply(Action::Details),
-            Some(Action::SwitchFlow("loose".to_string())),
-            "a ledger-only flow switches like any flow"
-        );
-        assert_eq!(app.ledger_flow.as_deref(), Some("loose"));
-
-        app.apply(Action::ToggleSelector);
-        assert_eq!(
-            app.selector_cursor, 2,
-            "the cursor starts on the picked flow"
-        );
-        app.apply(Action::Move(Dir::Down));
-        app.apply(Action::Move(Dir::Down));
-        assert_eq!(
-            app.selector_cursor, 3,
-            "the cursor clamps on the last scope"
-        );
-        assert_eq!(
-            app.apply(Action::Details),
-            Some(Action::SwitchScope(
-                LedgerKind::Optimise,
-                "core".to_string()
-            ))
-        );
-        assert!(!app.selector_open);
-        assert_eq!(app.scope, Some((LedgerKind::Optimise, "core".to_string())));
-        assert_eq!(
-            app.surface,
-            Surface::Optimise,
-            "the scope's surface is shown"
-        );
-        assert_eq!(
-            app.apply(Action::SwitchScope(
-                LedgerKind::Optimise,
-                "core".to_string()
-            )),
-            None
-        );
-
-        assert_eq!(
-            app.apply(Action::SwitchFlow("demo-flow".to_string())),
-            Some(Action::SwitchFlow("demo-flow".to_string())),
-            "the current flow is switched back to from a scope"
-        );
-        assert_eq!(app.scope, None);
-        assert_eq!(app.ledger_flow, None);
-
-        app.selector_cursor = 3;
-        app.apply_scopes(Scopes::default());
-        assert_eq!(
-            app.selector_cursor, 1,
-            "a shorter listing clamps the cursor"
-        );
-    }
-
-    /// A review ledger named by `path`, as `--once` reads one.
-    fn review(path: &str, revision: &str, rows: &[(&str, &str)]) -> Ledger {
+    /// A backlog ledger read at `revision`.
+    fn review(revision: &str, rows: &[(&str, &str)]) -> Ledger {
         Ledger {
-            kind: Kind::Review,
-            source: LedgerRef::File(path.into()),
+            kind: Kind::Backlog,
+            source: LedgerRef::Backlog,
             revision: Some(revision.to_string()),
             rows: rows
                 .iter()
@@ -2932,8 +2735,8 @@ mod tests {
 
     fn review_app() -> App {
         let mut app = app();
-        let rows = [("R1", "open"), ("R2", "open"), ("R3", "fixed")];
-        app.apply_ledger(review("r.toml", "v1", &rows), Instant::now());
+        let rows = [("R1", "open"), ("R2", "open"), ("R3", "resolved")];
+        app.apply_ledger(review("v1", &rows), Instant::now());
         app
     }
 
@@ -2944,7 +2747,7 @@ mod tests {
     #[test]
     fn page_on_an_item_surface_moves_the_cursor() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::SelectItem("R1".to_string()));
         app.details_scroll = 4;
         app.apply(Action::Page(Scroll::Bottom));
@@ -2959,7 +2762,7 @@ mod tests {
     #[test]
     fn page_with_the_legend_open_scrolls_the_legend() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::SelectItem("R1".to_string()));
         app.legend_open = true;
         app.legend_max_scroll = 30;
@@ -2974,7 +2777,7 @@ mod tests {
     #[test]
     fn y_copies_the_id_under_the_cursor_or_the_selected_task() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::SelectItem("R2".to_string()));
         assert_eq!(
             app.apply(Action::CopyId),
@@ -3003,7 +2806,7 @@ mod tests {
     #[test]
     fn shift_y_copies_the_whole_record_as_plain_text() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::SelectItem("R2".to_string()));
         let Some(Action::Copy(text)) = app.apply(Action::CopyRecord) else {
             panic!("expected a copy");
@@ -3041,18 +2844,18 @@ mod tests {
     #[test]
     fn a_header_click_cycles_the_sort_and_d_flips_it() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         let state = |app: &App| {
             let state = app.current_items().expect("the review surface");
             (state.sort, state.sort_dir)
         };
-        let effort = HeaderKey::Item(ItemColumn::Effort);
-        app.apply(Action::SortBy(effort));
-        assert_eq!(state(&app), (Sort::Effort, SortDir::Asc));
-        assert_eq!(app.live_notice(Instant::now()), Some("sort by effort asc"));
-        app.apply(Action::SortBy(effort));
-        assert_eq!(state(&app), (Sort::Effort, SortDir::Desc));
-        app.apply(Action::SortBy(effort));
+        let kind = HeaderKey::Item(ItemColumn::Kind);
+        app.apply(Action::SortBy(kind));
+        assert_eq!(state(&app), (Sort::Kind, SortDir::Asc));
+        assert_eq!(app.live_notice(Instant::now()), Some("sort by kind asc"));
+        app.apply(Action::SortBy(kind));
+        assert_eq!(state(&app), (Sort::Kind, SortDir::Desc));
+        app.apply(Action::SortBy(kind));
         assert_eq!(
             state(&app),
             (Sort::Id, SortDir::Asc),
@@ -3060,24 +2863,21 @@ mod tests {
         );
 
         app.items
-            .get_mut(&Surface::Review)
+            .get_mut(&Surface::Backlog)
             .expect("review")
             .scroll_pinned = true;
         app.apply(Action::FlipSortDir);
         assert_eq!(state(&app), (Sort::Id, SortDir::Desc));
         assert!(
-            !app.items[&Surface::Review].scroll_pinned,
+            !app.items[&Surface::Backlog].scroll_pinned,
             "a new direction lets the list follow the cursor again"
         );
 
-        app.apply_ledger(
-            review("other.toml", "v1", &[("R7", "open")]),
-            Instant::now(),
-        );
+        app.apply_ledger(review("v2", &[("R7", "open")]), Instant::now());
         assert_eq!(
             state(&app),
             (Sort::Id, SortDir::Desc),
-            "a new file keeps it"
+            "a new read keeps it"
         );
 
         let mut app = inbox_app();
@@ -3093,7 +2893,7 @@ mod tests {
     #[test]
     fn an_id_cell_click_copies_the_id_with_a_notice() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         assert_eq!(
             app.apply(Action::CopyItem("R3".to_string())),
             Some(Action::Copy("R3".to_string()))
@@ -3108,7 +2908,7 @@ mod tests {
         assert!(app.overlay.is_none(), "Tasks has no columns to pick");
 
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         assert_eq!(app.item_columns, ItemColumn::ALL);
         app.apply(Action::OpenColumns);
         assert!(matches!(
@@ -3358,7 +3158,7 @@ mod tests {
     #[test]
     fn full_screen_details_take_page_before_the_list() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::SelectItem("R1".to_string()));
         app.details_open = true;
         app.details_fullscreen = true;
@@ -3373,7 +3173,7 @@ mod tests {
     fn switching_surface_keeps_the_task_selection() {
         let mut app = review_app();
         app.nav = Some(Box::new(Step));
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::Move(Dir::Down));
         assert_eq!(cursor(&app), Some("R2"), "a move goes to the item cursor");
         assert_eq!(app.selected, Some(4), "the task selection is untouched");
@@ -3383,7 +3183,7 @@ mod tests {
         assert_eq!(app.selected, Some(4));
         app.apply(Action::Move(Dir::Down));
         assert_eq!(app.selected, Some(5));
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         assert_eq!(
             cursor(&app),
             Some("R2"),
@@ -3394,7 +3194,7 @@ mod tests {
     #[test]
     fn back_clears_marks_before_closing_details() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.legend_open = true;
         app.apply(Action::Details);
         app.apply(Action::ToggleMark);
@@ -3411,7 +3211,7 @@ mod tests {
     #[test]
     fn details_on_an_item_surface_needs_a_cursor_row() {
         let mut app = app();
-        app.apply(Action::SwitchSurface(Surface::Optimise));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::Details);
         assert!(!app.details_open, "an empty surface has nothing to detail");
         app.apply(Action::SwitchSurface(Surface::Inbox));
@@ -3422,7 +3222,7 @@ mod tests {
     #[test]
     fn item_actions_reach_only_the_current_surface() {
         let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::ToggleClosed);
         app.apply(Action::SelectItem("R3".to_string()));
         assert_eq!(cursor(&app), Some("R3"));
@@ -3438,14 +3238,9 @@ mod tests {
         app.apply(Action::CycleGroup);
         app.apply(Action::CycleSort);
         app.apply(Action::MarkVisible);
-        let review = &app.items[&Surface::Review];
-        assert_eq!(
-            (review.group, review.sort),
-            (Group::Severity, Sort::Severity)
-        );
-        assert_eq!(review.marks.len(), 2);
         let backlog = &app.items[&Surface::Backlog];
-        assert_eq!((backlog.group, backlog.sort), (Group::None, Sort::Id));
+        assert_eq!((backlog.group, backlog.sort), (Group::Kind, Sort::Newest));
+        assert_eq!(backlog.marks.len(), 2);
     }
 
     #[test]
@@ -3456,20 +3251,20 @@ mod tests {
             .retain(|agent| agent.status != AgentStatus::Running);
         app.apply_snapshot(snap, Instant::now());
         let t0 = Instant::now();
-        let rows = [("R1", "deferred"), ("R2", "open"), ("R3", "fixed")];
-        app.apply_ledger(review("r.toml", "v2", &rows), t0);
-        assert_eq!(app.items[&Surface::Review].new_since_view, 1);
+        let rows = [("R1", "promoted"), ("R2", "open"), ("R3", "resolved")];
+        app.apply_ledger(review("v2", &rows), t0);
+        assert_eq!(app.items[&Surface::Backlog].new_since_view, 1);
         assert_eq!(
             app.tick_interval(t0),
             None,
             "a hidden surface's flash does not keep the clock running"
         );
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         assert_eq!(app.tick_interval(t0), Some(TICK), "R1 is now visible");
         app.tick(t0 + FLASH);
         assert_eq!(app.tick_interval(t0 + FLASH), None);
 
-        assert_eq!(app.items[&Surface::Review].new_since_view, 0);
+        assert_eq!(app.items[&Surface::Backlog].new_since_view, 0);
     }
 
     #[test]
@@ -3480,20 +3275,20 @@ mod tests {
             .retain(|agent| agent.status != AgentStatus::Running);
         let t0 = Instant::now();
         app.items
-            .get_mut(&Surface::Review)
+            .get_mut(&Surface::Backlog)
             .unwrap()
             .flashes
             .insert("R1".to_string(), t0);
         app.inbox.flashes.insert("I1".to_string(), t0);
         app.flashes.insert(4, t0);
 
-        app.surface = Surface::Review;
-        assert!(app.needs_tick(t0), "the visible review flash is live");
+        app.surface = Surface::Backlog;
+        assert!(app.needs_tick(t0), "the visible backlog flash is live");
 
-        app.surface = Surface::Optimise;
+        app.surface = Surface::Plan;
         assert!(
             !app.needs_tick(t0),
-            "review, Inbox and task flashes are not visible"
+            "backlog, Inbox and task flashes are not visible"
         );
 
         app.surface = Surface::Inbox;
@@ -3501,28 +3296,6 @@ mod tests {
 
         app.surface = Surface::Tasks;
         assert!(app.needs_tick(t0), "the visible task flash is live");
-    }
-
-    #[test]
-    fn a_ledger_from_another_file_starts_its_surface_over() {
-        let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
-        app.apply(Action::CycleGroup);
-        app.apply(Action::ToggleMark);
-        let t0 = Instant::now();
-        app.apply_ledger(review("other.toml", "v1", &[("R7", "open")]), t0);
-        let state = &app.items[&Surface::Review];
-        assert!(state.flashes.is_empty(), "a new file is a first read");
-        assert!(state.marks.is_empty());
-        assert_eq!(state.group, Group::Severity, "the user's arrangement stays");
-        assert_eq!(cursor(&app), Some("R7"));
-    }
-
-    fn flow_review(slug: &str) -> LedgerRef {
-        LedgerRef::Flow {
-            slug: slug.to_string(),
-            kind: LedgerKind::Review,
-        }
     }
 
     /// A ledger whose rows carry their raw form, as a real read does.
@@ -3533,29 +3306,29 @@ mod tests {
             revision: Some("v1".to_string()),
             rows: rows
                 .iter()
-                .map(|(id, status, severity)| ItemRow {
+                .map(|(id, status, row_kind)| ItemRow {
                     id: id.to_string(),
                     read_only: id.starts_with('#'),
                     status: status.to_string(),
                     class: StatusClass::of(status),
-                    severity: severity.to_string(),
-                    raw: serde_json::json!({"id": id, "status": status, "severity": severity}),
+                    kind: row_kind.to_string(),
+                    raw: serde_json::json!({"id": id, "status": status, "kind": row_kind}),
                     ..ItemRow::default()
                 })
                 .collect(),
         }
     }
 
-    fn writable_review_app() -> App {
+    fn writable_backlog_app() -> App {
         let mut app = app();
         let rows = [
-            ("R1", "open", "warning"),
-            ("R2", "open", "critical"),
-            ("R3", "deferred", "warning"),
+            ("R1", "open", "debt"),
+            ("R2", "open", "bug"),
+            ("R3", "resolved", "debt"),
         ];
-        let read = ledger(Kind::Review, flow_review("demo"), &rows);
+        let read = ledger(Kind::Backlog, LedgerRef::Backlog, &rows);
         app.apply_ledger(read, Instant::now());
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app
     }
 
@@ -3588,65 +3361,47 @@ mod tests {
             .collect()
     }
 
-    /// Marks R1 and R2 and defers them through the menu and its form.
-    fn defer_r1_r2(app: &mut App) {
-        mark(app, Surface::Review, &["R1", "R2"]);
+    /// Marks R1 and R2 and dismisses them through the menu and its form.
+    fn dismiss_r1_r2(app: &mut App) {
+        mark(app, Surface::Backlog, &["R1", "R2"]);
         app.apply(Action::OpenMenu);
-        assert_eq!(
-            menu_choices(app),
-            vec!["deferred", "wontfix", "verified-clean"]
-        );
+        assert_eq!(menu_choices(app), vec!["dismissed", "resolved"]);
         key(app, KeyCode::Enter);
         type_text(app, "later");
-        key(app, KeyCode::Tab);
-        type_text(app, "v2");
         key(app, KeyCode::Enter);
         assert!(app.overlay.is_none(), "submitting closes the form");
     }
 
     #[test]
-    fn deferring_two_marked_findings_submits_one_transition() {
-        let mut app = writable_review_app();
-        defer_r1_r2(&mut app);
+    fn dismissing_two_marked_rows_submits_one_triage() {
+        let mut app = writable_backlog_app();
+        dismiss_r1_r2(&mut app);
         let writes = app.take_writes();
         assert_eq!(writes.len(), 1, "{writes:?}");
-        let WriteRequest::Transition {
-            ledger,
+        let WriteRequest::BacklogTriage {
             ids,
-            to,
-            fields,
+            triage,
             expect_status,
             ..
         } = &writes[0]
         else {
-            panic!("expected a transition, got {:?}", writes[0]);
+            panic!("expected a triage, got {:?}", writes[0]);
         };
+        assert_eq!(ids, &vec!["R1".to_string(), "R2".to_string()]);
+        assert_eq!(expect_status, "open");
         assert_eq!(
-            ledger,
-            &tomlctl::LedgerRef::Flow {
-                slug: "demo".to_string(),
-                kind: LedgerKind::Review
+            triage,
+            &tomlctl::BacklogTriage::Dismiss {
+                reason: "later".to_string()
             }
         );
-        assert_eq!(ids, &vec!["R1".to_string(), "R2".to_string()]);
-        assert_eq!((to.as_str(), expect_status.as_str()), ("deferred", "open"));
-        assert_eq!(fields["defer_reason"], "later");
-        assert_eq!(fields["defer_trigger"], "v2");
         assert_eq!(saving(&app), vec!["R1", "R2"]);
         assert!(app.take_writes().is_empty(), "taken once");
     }
 
     #[test]
     fn a_mixed_status_selection_offers_only_common_transitions() {
-        let mut app = writable_review_app();
-        mark(&mut app, Surface::Review, &["R1", "R3"]);
-        app.apply(Action::OpenMenu);
-        assert!(app.overlay.is_none(), "open and deferred share no move");
-        assert_eq!(
-            app.live_notice(Instant::now()),
-            Some("no move is offered from deferred and open")
-        );
-
+        let mut app = app();
         let rows = [
             ("B-1", "open", ""),
             ("B-2", "dismissed", ""),
@@ -3657,6 +3412,14 @@ mod tests {
             Instant::now(),
         );
         app.apply(Action::SwitchSurface(Surface::Backlog));
+        mark(&mut app, Surface::Backlog, &["B-1", "B-3"]);
+        app.apply(Action::OpenMenu);
+        assert!(app.overlay.is_none(), "open and resolved share no move");
+        assert_eq!(
+            app.live_notice(Instant::now()),
+            Some("no move is offered from open and resolved")
+        );
+
         mark(&mut app, Surface::Backlog, &["B-2", "B-3"]);
         app.apply(Action::OpenMenu);
         assert_eq!(menu_choices(&app), vec!["open"]);
@@ -3680,8 +3443,8 @@ mod tests {
 
     #[test]
     fn undo_submits_a_restore_with_the_written_values() {
-        let mut app = writable_review_app();
-        defer_r1_r2(&mut app);
+        let mut app = writable_backlog_app();
+        dismiss_r1_r2(&mut app);
         let request = app.take_writes()[0].request();
         app.apply(Action::Undo);
         assert!(
@@ -3700,30 +3463,19 @@ mod tests {
         let WriteRequest::Restore { ledger, rows, .. } = &restores[0] else {
             panic!("expected a restore, got {:?}", restores[0]);
         };
-        assert!(matches!(ledger, tomlctl::LedgerRef::Flow { .. }));
+        assert_eq!(ledger, &LedgerRef::Backlog);
         let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
         assert_eq!(ids, vec!["R1", "R2"]);
         for row in rows {
-            assert_eq!(
-                row.set,
-                *serde_json::json!({"status": "open"}).as_object().unwrap(),
-                "{}",
-                row.id
+            assert_eq!(row.set["status"], "open", "{}", row.id);
+            assert!(
+                row.unset.contains(&"dismiss_reason".to_string()),
+                "{}: {:?}",
+                row.id,
+                row.unset
             );
-            assert_eq!(
-                row.unset,
-                vec!["defer_reason".to_string(), "defer_trigger".to_string()],
-                "{}",
-                row.id
-            );
-            assert_eq!(
-                row.expect,
-                *serde_json::json!({"status": "deferred", "defer_reason": "later", "defer_trigger": "v2"})
-                    .as_object()
-                    .unwrap(),
-                "{}",
-                row.id
-            );
+            assert_eq!(row.expect["status"], "dismissed", "{}", row.id);
+            assert_eq!(row.expect["dismiss_reason"], "later", "{}", row.id);
         }
         assert_eq!(saving(&app), vec!["R1", "R2"]);
         app.apply_written(WriteOutcome {
@@ -3739,8 +3491,8 @@ mod tests {
 
     #[test]
     fn a_stale_outcome_clears_saving_and_notices() {
-        let mut app = writable_review_app();
-        defer_r1_r2(&mut app);
+        let mut app = writable_backlog_app();
+        dismiss_r1_r2(&mut app);
         let request = app.take_writes()[0].request();
         app.apply_written(WriteOutcome {
             request,
@@ -3749,7 +3501,7 @@ mod tests {
                 id: "R2".to_string(),
                 field: "status".to_string(),
                 expected: "open".into(),
-                found: "fixed".into(),
+                found: "resolved".into(),
             }],
             error: None,
         });
@@ -3780,8 +3532,8 @@ mod tests {
 
     #[test]
     fn a_failed_write_clears_every_row_it_marked() {
-        let mut app = writable_review_app();
-        defer_r1_r2(&mut app);
+        let mut app = writable_backlog_app();
+        dismiss_r1_r2(&mut app);
         let request = app.take_writes()[0].request();
         app.apply_written(WriteOutcome {
             request,
@@ -3807,127 +3559,41 @@ mod tests {
     }
 
     #[test]
-    fn undo_after_the_surface_moved_to_another_ledger_marks_nothing_there() {
-        let mut app = writable_review_app();
-        defer_r1_r2(&mut app);
-        let request = app.take_writes()[0].request();
-        app.apply_written(WriteOutcome {
-            request,
-            applied: vec!["R1".to_string(), "R2".to_string()],
-            ..WriteOutcome::default()
-        });
-        let rows = [("R1", "open", "warning"), ("R2", "open", "critical")];
-        let other = flow_review("other");
-        app.apply_ledger(ledger(Kind::Review, other, &rows), Instant::now());
-
-        app.apply(Action::Undo);
-        let restores = app.take_writes();
-        let [
-            WriteRequest::Restore {
-                ledger: tomlctl::LedgerRef::Flow { slug, .. },
-                rows,
-                ..
-            },
-        ] = restores.as_slice()
-        else {
-            panic!("expected one restore to the written ledger, got {restores:?}");
-        };
-        assert_eq!(slug, "demo", "the restore still goes out");
-        let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
-        assert_eq!(ids, vec!["R1", "R2"]);
-        assert!(
-            saving(&app).is_empty(),
-            "the other ledger's rows are untouched"
-        );
-        assert_eq!(
-            app.live_notice(Instant::now()),
-            Some("undoing R1, R2 in another ledger")
-        );
-    }
-
-    #[test]
-    fn declining_a_critical_finding_asks_first() {
-        let mut app = writable_review_app();
-        mark(&mut app, Surface::Review, &["R2"]);
-        app.apply(Action::OpenMenu);
-        key(&mut app, KeyCode::Down);
-        key(&mut app, KeyCode::Enter);
-        assert!(
-            matches!(
-                &app.overlay,
-                Some(Overlay::Form {
-                    purpose: Purpose::Confirm(..),
-                    ..
-                })
-            ),
-            "wontfix on a critical row asks first"
-        );
-        key(&mut app, KeyCode::Enter);
-        assert!(app.overlay.is_none(), "the default answer is no");
-        assert!(app.take_writes().is_empty());
-
-        app.apply(Action::OpenMenu);
-        key(&mut app, KeyCode::Down);
-        key(&mut app, KeyCode::Enter);
-        key(&mut app, KeyCode::Down);
-        key(&mut app, KeyCode::Enter);
-        assert!(matches!(
-            &app.overlay,
-            Some(Overlay::Form {
-                purpose: Purpose::Transition(..),
-                ..
-            })
-        ));
-    }
-
-    #[test]
     fn a_read_only_cursor_row_is_refused() {
         let mut app = app();
         let rows = [("#1", "open", "")];
-        let read = ledger(Kind::Review, flow_review("demo"), &rows);
+        let read = ledger(Kind::Backlog, LedgerRef::Backlog, &rows);
         app.apply_ledger(read, Instant::now());
-        app.apply(Action::SwitchSurface(Surface::Review));
+        app.apply(Action::SwitchSurface(Surface::Backlog));
         app.apply(Action::OpenMenu);
         assert!(app.overlay.is_none());
         assert_eq!(
             app.live_notice(Instant::now()),
             Some("#1 has no ledger id, so it cannot be changed")
         );
-
-        let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
-        app.apply(Action::OpenMenu);
-        assert!(app.overlay.is_none(), "a ledger named by path is read-only");
     }
 
     #[test]
-    fn writes_target_the_ledger_read_even_after_the_flow_moves_on() {
-        let mut app = writable_review_app();
-        app.scopes.ledger_only.push("other".to_string());
+    fn backlog_writes_survive_a_flow_switch() {
+        let mut app = writable_backlog_app();
         app.apply(Action::SwitchFlow("other".to_string()));
-        assert_eq!(app.ledger_flow.as_deref(), Some("other"));
-        app.apply(Action::SwitchScope(LedgerKind::Review, "loose".to_string()));
-        assert_eq!(app.surface, Surface::Review, "the scope shows its surface");
+        app.apply(Action::SwitchSurface(Surface::Backlog));
 
-        defer_r1_r2(&mut app);
+        dismiss_r1_r2(&mut app);
         let writes = app.take_writes();
-        let [WriteRequest::Transition { ledger, .. }] = writes.as_slice() else {
-            panic!("expected one transition, got {writes:?}");
-        };
-        assert_eq!(
-            ledger,
-            &flow_review("demo"),
-            "the rows on screen came from demo, so the write goes there"
+        assert!(
+            matches!(writes.as_slice(), [WriteRequest::BacklogTriage { .. }]),
+            "the backlog is repo-wide, so a flow switch leaves its writes alone: {writes:?}"
         );
     }
 
     #[test]
     fn the_filter_prompt_filters_live_and_back_closes_it_first() {
-        let mut app = writable_review_app();
+        let mut app = writable_backlog_app();
         app.apply(Action::ToggleMark);
         app.apply(Action::OpenFilter);
         type_text(&mut app, "R3");
-        assert_eq!(app.items[&Surface::Review].filter, "R3");
+        assert_eq!(app.items[&Surface::Backlog].filter, "R3");
         assert_eq!(
             cursor(&app),
             Some("R3"),
@@ -3935,14 +3601,14 @@ mod tests {
         );
         key(&mut app, KeyCode::Esc);
         assert!(app.overlay.is_none());
-        assert_eq!(app.items[&Surface::Review].filter, "", "cancel restores");
+        assert_eq!(app.items[&Surface::Backlog].filter, "", "cancel restores");
 
         app.apply(Action::OpenFilter);
         type_text(&mut app, "R");
         app.apply(Action::Back);
         assert!(app.overlay.is_none());
         assert_eq!(
-            app.items[&Surface::Review].marks.len(),
+            app.items[&Surface::Backlog].marks.len(),
             1,
             "Back closed the prompt, not the marks"
         );
@@ -4368,15 +4034,15 @@ mod tests {
         );
         assert!(app.writes.undo.is_empty(), "a withdrawal has no undo");
 
-        let mut app = writable_review_app();
+        let mut app = writable_backlog_app();
         app.apply(Action::Withdraw);
         assert!(app.overlay.is_none(), "w acts only on the Inbox");
     }
 
     #[test]
-    fn a_request_targets_the_marked_rows_and_refuses_a_read_only_ledger() {
-        let mut app = writable_review_app();
-        mark(&mut app, Surface::Review, &["R1", "R3"]);
+    fn a_request_targets_the_marked_rows() {
+        let mut app = writable_backlog_app();
+        mark(&mut app, Surface::Backlog, &["R1", "R3"]);
         app.apply(Action::OpenRequest);
         let Some(InputForm::Request(selection)) = input_purpose(&app) else {
             panic!("expected the request form, got {:?}", app.overlay);
@@ -4384,10 +4050,7 @@ mod tests {
         let ids: Vec<&str> = selection.rows.iter().map(|r| r.id.as_str()).collect();
         assert_eq!(ids, vec!["R1", "R3"]);
 
-        let mut app = review_app();
-        app.apply(Action::SwitchSurface(Surface::Review));
-        app.apply(Action::OpenRequest);
-        assert!(app.overlay.is_none(), "a ledger named by path is read-only");
+        let mut app = writable_backlog_app();
         app.apply(Action::SwitchSurface(Surface::Tasks));
         app.apply(Action::OpenRequest);
         assert!(app.overlay.is_none(), "Tasks has no rows to target");
@@ -4549,7 +4212,8 @@ mod tests {
 
     #[test]
     fn queue_keys_do_nothing_off_the_backlog() {
-        let mut app = writable_review_app();
+        let mut app = writable_backlog_app();
+        app.apply(Action::SwitchSurface(Surface::Inbox));
         app.apply(Action::ToggleQueue);
         app.apply(Action::QueueUp);
         app.apply(Action::QueueDown);
@@ -4582,9 +4246,9 @@ mod tests {
     }
 
     #[test]
-    fn seven_reaches_the_plan_surface_and_the_other_digits_keep_theirs() {
+    fn four_reaches_the_plan_surface_and_the_other_digits_keep_theirs() {
         let mut app = app();
-        press(&mut app, KeyCode::Char('7'));
+        press(&mut app, KeyCode::Char('4'));
         assert_eq!(app.surface, Surface::Plan);
         for surface in Surface::ALL {
             press(&mut app, KeyCode::Char(surface.digit()));
@@ -4603,7 +4267,7 @@ mod tests {
     fn cursor_page_and_section_keys_move_the_plan_surface_cursor() {
         let mut app = app();
         let view = app.view;
-        press(&mut app, KeyCode::Char('7'));
+        press(&mut app, KeyCode::Char('4'));
         press(&mut app, KeyCode::Down);
         assert_eq!(plan_cursor(&app), Some("contracts:C1"));
         press(&mut app, KeyCode::Up);
@@ -4668,7 +4332,7 @@ mod tests {
         let mut app = app();
         let t0 = Instant::now();
         app.stale_agents.clear();
-        app.surface = Surface::Review;
+        app.surface = Surface::Backlog;
         assert!(!app.needs_tick(t0));
         app.surface = Surface::Plan;
         assert!(

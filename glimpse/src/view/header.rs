@@ -8,53 +8,22 @@ use ratatui::widgets::Paragraph;
 
 use crate::app::App;
 use crate::ledger::{Seen, StatusClass};
-use crate::model::{AgentStatus, RecordEntry, TaskStatus};
+use crate::model::{AgentStatus, TaskStatus};
 use crate::surface::Surface;
 
-/// The latest flow-level record entry: a status transition or a reconcile.
-fn latest_flow_event(app: &App) -> Option<&RecordEntry> {
-    app.snapshot
-        .record
-        .iter()
-        .rev()
-        .find(|entry| matches!(entry.entry_type.as_str(), "status-transition" | "reconcile"))
+/// The second row's text: the source error, else the config warning.
+fn second_row(app: &App) -> Option<Line<'static>> {
+    let text = app.source_error.as_ref().or(app.warning.as_ref())?;
+    Some(Line::from(Span::styled(
+        format!("! {text}"),
+        app.theme.warning,
+    )))
 }
 
-/// Panes shorter than this drop the flow event row.
-const HISTORY_MIN_ROWS: u16 = 30;
-
-/// The second row's text: the source error, else the config warning, else
-/// the latest flow-level event when the pane is `tall`.
-fn second_row(app: &App, tall: bool) -> Option<Line<'static>> {
-    if let Some(error) = &app.source_error {
-        return Some(Line::from(Span::styled(
-            format!("! {error}"),
-            app.theme.warning,
-        )));
-    }
-    if let Some(warning) = &app.warning {
-        return Some(Line::from(Span::styled(
-            format!("! {warning}"),
-            app.theme.warning,
-        )));
-    }
-    if !tall {
-        return None;
-    }
-    latest_flow_event(app).map(|entry| {
-        Line::from(Span::styled(
-            format!("{} {}: {}", entry.date, entry.entry_type, entry.summary),
-            app.theme.secondary,
-        ))
-    })
-}
-
-/// The identity row and the surface tabs, plus a row when there is an error, a
-/// warning or, in a pane at least `HISTORY_MIN_ROWS` tall, a flow event to show. A
-/// `compact` header folds the tabs into its one row and drops the flow event, which
-/// is history rather than state.
-pub(crate) fn height(app: &App, compact: bool, pane_rows: u16) -> u16 {
-    u16::try_from(rows(app, compact, pane_rows).len()).unwrap_or(u16::MAX)
+/// The identity row and the surface tabs, plus a row when there is an error or a
+/// warning to show. A `compact` header folds the tabs into its one row.
+pub(crate) fn height(app: &App, compact: bool) -> u16 {
+    u16::try_from(rows(app, compact).len()).unwrap_or(u16::MAX)
 }
 
 /// The cells a tab covers on its row: its first column and its width.
@@ -75,18 +44,13 @@ impl From<Line<'static>> for Row {
     }
 }
 
-fn rows(app: &App, compact: bool, pane_rows: u16) -> Vec<Row> {
+fn rows(app: &App, compact: bool) -> Vec<Row> {
     let mut rows = if compact {
         vec![compact_row(app)]
     } else {
         vec![first_row(app).into(), tabs_row(app)]
     };
-    let second = if compact && app.source_error.is_none() && app.warning.is_none() {
-        None
-    } else {
-        second_row(app, pane_rows >= HISTORY_MIN_ROWS)
-    };
-    rows.extend(second.map(Row::from));
+    rows.extend(second_row(app).map(Row::from));
     rows
 }
 
@@ -183,7 +147,7 @@ fn arrival_badge(app: &App, surface: Surface, style: Style) -> Option<Span<'stat
     (arrived > 0).then(|| Span::styled(format!("+{arrived}"), style.patch(app.theme.arrival_badge)))
 }
 
-/// ` Tasks   Review 12 +3   Optimise 4 …`: every tab padded a cell either side, so the
+/// ` Tasks   Backlog 12 +3   Inbox 4 …`: every tab padded a cell either side, so the
 /// current one's fill is centred on its text, and a cell apart. Padding and badge take
 /// the tab's style, so the fill runs unbroken across the tab.
 fn tabs_row(app: &App) -> Row {
@@ -237,8 +201,8 @@ fn compact_tabs(app: &App, spans: &mut Vec<Span<'static>>, tabs: &mut Vec<TabCel
     }
 }
 
-/// `slug  3/8  ⟳  1▶  R12+3 …`: the first row with the flow status, the checkpoint
-/// policy and the words dropped, and the tabs folded in, to fit a narrow pane.
+/// `slug  3/8  ⟳  1▶  Bl12+3 …`: the first row with the flow status and the words
+/// dropped, and the tabs folded in, to fit a narrow pane.
 fn compact_row(app: &App) -> Row {
     let snap = &app.snapshot;
     let done = snap
@@ -295,13 +259,6 @@ fn first_row(app: &App) -> Line<'static> {
             app.theme.status(&snap.flow_status),
         ));
     }
-    if !snap.policy.checkpoints.is_empty() {
-        spans.push(GAP);
-        spans.push(Span::styled(
-            snap.policy.checkpoints.clone(),
-            app.theme.checkpoint,
-        ));
-    }
     spans.push(GAP);
     spans.push(Span::raw(format!("{done}/{} done", snap.tasks.len())));
     spans.push(GAP);
@@ -333,16 +290,14 @@ fn running_chip(app: &App, text: String, running: usize) -> Span<'static> {
     }
 }
 
-/// Returns each tab's on-screen rect, clipped to `area`, for mouse hits. `pane_rows` is
-/// the whole pane's height, which decides whether the flow event row is drawn.
+/// Returns each tab's on-screen rect, clipped to `area`, for mouse hits.
 pub(crate) fn render(
     frame: &mut Frame,
     area: Rect,
     app: &App,
     compact: bool,
-    pane_rows: u16,
 ) -> Vec<(Rect, Surface)> {
-    let rows = rows(app, compact, pane_rows);
+    let rows = rows(app, compact);
     let mut targets = Vec::new();
     for (row, y) in rows.iter().zip(area.y..area.bottom()) {
         for &(start, width, surface) in &row.tabs {
@@ -376,14 +331,10 @@ mod tests {
     }
 
     fn draw_as(app: &App, compact: bool) -> Vec<String> {
-        draw_in(app, compact, 40)
-    }
-
-    fn draw_in(app: &App, compact: bool, pane_rows: u16) -> Vec<String> {
         let mut terminal = Terminal::new(TestBackend::new(100, 3)).expect("terminal");
         terminal
             .draw(|frame| {
-                render(frame, frame.area(), app, compact, pane_rows);
+                render(frame, frame.area(), app, compact);
             })
             .expect("draw");
         let buffer = terminal.backend().buffer().clone();
@@ -405,7 +356,6 @@ mod tests {
         for want in [
             "demo-flow",
             "in-progress",
-            "milestones",
             "3/8 done",
             "⟳ follow",
             "1 running",
@@ -416,25 +366,16 @@ mod tests {
                 rows[0]
             );
         }
-        assert!(
-            rows[2].contains("status-transition") && rows[2].contains("planned -> in-progress"),
-            "the third row carries the latest flow event: {:?}",
-            rows[2]
-        );
-        assert_eq!(height(&app, false, 40), 3);
+        assert_eq!(rows[2], "", "{rows:?}");
+        assert_eq!(height(&app, false), 2);
     }
 
     #[test]
-    fn a_short_pane_has_no_history_row_but_keeps_a_source_error() {
+    fn a_source_error_takes_a_third_row() {
         let mut app = App::new(fixture(), &Config::default());
-        assert_eq!(height(&app, false, 24), 2);
-        assert_eq!(height(&app, false, 30), 3);
-        let rows = draw_in(&app, false, 24);
-        assert_eq!(rows[2], "", "{rows:?}");
-
         app.source_error = Some("parse failed".to_string());
-        assert_eq!(height(&app, false, 24), 3);
-        assert!(draw_in(&app, false, 24)[2].contains("parse failed"));
+        assert_eq!(height(&app, false), 3);
+        assert!(draw(&app)[2].contains("parse failed"));
     }
 
     fn rows_of(statuses: &[&str]) -> Vec<ItemRow> {
@@ -460,25 +401,17 @@ mod tests {
         let mut app = App::new(fixture(), &Config::default());
         load(
             &mut app,
-            Surface::Review,
-            rows_of(&["open", "open", "fixed", "deferred"]),
-            Some("r1"),
+            Surface::Backlog,
+            rows_of(&["open", "resolved", "promoted"]),
+            Some("b1"),
         );
-        app.items
-            .get_mut(&Surface::Review)
-            .expect("review")
-            .new_since_view = 3;
-        load(&mut app, Surface::Optimise, rows_of(&["open"]), Some("o1"));
-        load(&mut app, Surface::Backlog, Vec::new(), None);
-        app.surface = Surface::Optimise;
+        app.inbox.new_since_view = 3;
+        app.surface = Surface::Backlog;
 
         let rows = draw(&app);
-        assert_eq!(
-            rows[1],
-            " Tasks   Review 2 +3   Optimise 1   Plan-review   Backlog   Inbox   Plan 4"
-        );
+        assert_eq!(rows[1], " Tasks   Backlog 1   Inbox +3   Plan 4");
         assert!(
-            draw_as(&app, true)[0].ends_with("  Rv2+3 Op1 PR Bl In Pl4"),
+            draw_as(&app, true)[0].ends_with("  Bl1 In+3 Pl4"),
             "{:?}",
             draw_as(&app, true)[0]
         );
@@ -486,54 +419,43 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(100, 3)).expect("terminal");
         let mut tabs = Vec::new();
         terminal
-            .draw(|frame| tabs = render(frame, frame.area(), &app, false, 40))
+            .draw(|frame| tabs = render(frame, frame.area(), &app, false))
             .expect("draw");
         let buffer = terminal.backend().buffer();
         let column = |needle: &str| {
             let at = rows[1].find(needle).expect("on the tabs row");
             u16::try_from(rows[1][..at].chars().count()).expect("column")
         };
-        let active = column("Optimise");
+        let active = column("Backlog");
         assert_eq!(
             buffer[(active, 1)].fg,
             app.theme.surface_tab_active.fg.expect("a colour"),
             "the active tab"
         );
         let fill = app.theme.surface_tab_active.bg.expect("a fill");
-        let end = active + u16::try_from("Optimise 1".len()).expect("width");
+        let end = active + u16::try_from("Backlog 1".len()).expect("width");
         assert_eq!(buffer[(active - 1, 1)].bg, fill, "a padding cell before");
         assert_eq!(buffer[(end, 1)].bg, fill, "a padding cell after");
         assert_ne!(buffer[(active - 2, 1)].bg, fill, "the gap is not filled");
         assert_ne!(buffer[(end + 1, 1)].bg, fill);
         assert_eq!(
-            buffer[(column("Review"), 1)].fg,
-            app.theme.surface_tab.fg.expect("a colour")
+            buffer[(column("Inbox"), 1)].fg,
+            app.theme.surface_tab.fg.expect("a colour"),
+            "Inbox is unread, not absent"
         );
-        assert_ne!(buffer[(column("Review"), 1)].bg, fill);
-        assert_eq!(
-            buffer[(column("Backlog"), 1)].fg,
-            app.theme.tab_empty.fg.expect("a colour"),
-            "Backlog has no ledger"
-        );
-        for unread in ["Plan-review", "Inbox"] {
-            assert_eq!(
-                buffer[(column(unread), 1)].fg,
-                app.theme.surface_tab.fg.expect("a colour"),
-                "{unread} is unread, not absent"
-            );
-        }
+        assert_ne!(buffer[(column("Inbox"), 1)].bg, fill);
         assert_eq!(
             buffer[(column("+3"), 1)].fg,
             app.theme.arrival_badge.fg.expect("a colour")
         );
 
-        let optimise = tabs
+        let backlog = tabs
             .iter()
-            .find(|(_, surface)| *surface == Surface::Optimise)
+            .find(|(_, surface)| *surface == Surface::Backlog)
             .map(|(rect, _)| *rect)
             .expect("a tab rect");
-        assert_eq!((optimise.x, optimise.y), (active - 1, 1));
-        assert_eq!(optimise.width, end + 1 - (active - 1), "the padded tab");
+        assert_eq!((backlog.x, backlog.y), (active - 1, 1));
+        assert_eq!(backlog.width, end + 1 - (active - 1), "the padded tab");
         assert_eq!(tabs.len(), Surface::ALL.len());
     }
 
@@ -544,31 +466,24 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(100, 3)).expect("terminal");
         let mut tabs = Vec::new();
         terminal
-            .draw(|frame| tabs = render(frame, frame.area(), &app, true, 40))
+            .draw(|frame| tabs = render(frame, frame.area(), &app, true))
             .expect("draw");
         let surfaces: Vec<Surface> = tabs.iter().map(|(_, s)| *s).collect();
         assert_eq!(
             surfaces,
-            [
-                Surface::Review,
-                Surface::Optimise,
-                Surface::PlanReview,
-                Surface::Backlog,
-                Surface::Inbox,
-                Surface::Plan
-            ],
+            [Surface::Backlog, Surface::Inbox, Surface::Plan],
             "Tasks has no folded tab"
         );
-        let at = rows[0].find(" PR ").expect("the plan-review tab") + 1;
+        let at = rows[0].find(" In ").expect("the inbox tab") + 1;
         let x = u16::try_from(rows[0][..at].chars().count()).expect("column");
-        assert_eq!(tabs[2].0, Rect::new(x, 0, 2, 1));
+        assert_eq!(tabs[1].0, Rect::new(x, 0, 2, 1));
         let at = rows[0].find(" Pl4").expect("the plan tab") + 1;
         let x = u16::try_from(rows[0][..at].chars().count()).expect("column");
-        assert_eq!(tabs[5].0, Rect::new(x, 0, 3, 1));
+        assert_eq!(tabs[2].0, Rect::new(x, 0, 3, 1));
     }
 
     #[test]
-    fn the_compact_tabs_label_plan_and_plan_review_apart() {
+    fn the_compact_tabs_label_each_surface() {
         let mut snap = fixture();
         snap.plan = None;
         for app in [
@@ -583,7 +498,7 @@ mod tests {
                 .split(' ')
                 .map(|tab| tab.chars().take(2).collect())
                 .collect();
-            assert_eq!(labels, ["Rv", "Op", "PR", "Bl", "In", "Pl"], "{row:?}");
+            assert_eq!(labels, ["Bl", "In", "Pl"], "{row:?}");
         }
     }
 
@@ -601,7 +516,7 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(100, 3)).expect("terminal");
         terminal
             .draw(|frame| {
-                render(frame, frame.area(), &app, false, 40);
+                render(frame, frame.area(), &app, false);
             })
             .expect("draw");
         let x = u16::try_from(rows[1].chars().count() - "Plan".len()).expect("column");
@@ -671,9 +586,9 @@ mod tests {
     fn the_compact_header_is_one_short_row_unless_something_is_wrong() {
         let mut app = App::new(fixture(), &Config::default());
         let rows = draw_as(&app, true);
-        assert_eq!(rows[0], "demo-flow  3/8  ⟳   1▶   Rv Op PR Bl In Pl4");
-        assert_eq!(rows[1], "", "the flow event is dropped");
-        assert_eq!(height(&app, true, 40), 1);
+        assert_eq!(rows[0], "demo-flow  3/8  ⟳   1▶   Bl In Pl4");
+        assert_eq!(rows[1], "");
+        assert_eq!(height(&app, true), 1);
 
         app.follow = false;
         app.pending_changes = 2;
@@ -681,7 +596,7 @@ mod tests {
         let rows = draw_as(&app, true);
         assert!(rows[0].contains("⏸+2"), "{:?}", rows[0]);
         assert!(rows[1].contains("unknown config key"));
-        assert_eq!(height(&app, true, 40), 2);
+        assert_eq!(height(&app, true), 2);
     }
 
     #[test]
@@ -690,7 +605,7 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(100, 2)).expect("terminal");
         terminal
             .draw(|frame| {
-                render(frame, frame.area(), &app, false, 40);
+                render(frame, frame.area(), &app, false);
             })
             .expect("draw");
         let buffer = terminal.backend().buffer();
@@ -717,7 +632,7 @@ mod tests {
     }
 
     #[test]
-    fn an_error_or_warning_replaces_the_event_row() {
+    fn a_source_error_outranks_a_warning() {
         let mut app = App::new(fixture(), &Config::default());
         app.warning = Some("unknown config key".to_string());
         assert!(draw(&app)[2].contains("unknown config key"));
@@ -726,15 +641,6 @@ mod tests {
         app.source_error = Some(error.to_string());
         let rows = draw(&app);
         assert!(rows[2].contains(error), "{:?}", rows[2]);
-        assert!(!rows[2].contains("status-transition"));
-    }
-
-    #[test]
-    fn a_flow_with_nothing_to_report_takes_the_identity_and_tabs_rows() {
-        let mut snap = fixture();
-        snap.record.clear();
-        let app = App::new(snap, &Config::default());
-        assert_eq!(height(&app, false, 40), 2);
-        assert_eq!(height(&app, true, 40), 1);
+        assert!(!rows[2].contains("unknown config key"));
     }
 }

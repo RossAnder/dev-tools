@@ -362,43 +362,30 @@ fn a_second_stop_replaces_the_usage_rather_than_adding_to_it() {
     );
 }
 
-fn ledger_line(slug: &str, items: &str) -> String {
+fn ledger_line(slug: &str) -> String {
     user_line(&format!(
-        "ledger: .claude/flows/{slug}/review-ledger.toml items: {items}\nApply them."
+        "ledger: .claude/flows/{slug}/review-v2.toml\nReview them."
     ))
 }
 
 #[test]
-fn a_ledger_dispatch_records_its_flow_and_items() {
+fn a_ledger_dispatch_records_its_flow() {
     let (_dir, root) = flow();
     let projects = Projects::new();
-    projects.agent("a1", &[ledger_line(TASKS_SLUG, "R3,R7")], &subagent_meta());
+    projects.agent("a1", &[ledger_line(TASKS_SLUG)], &subagent_meta());
 
     let out = record(&root, &payload("SubagentStart", &root, &projects, "a1"));
     assert_eq!(
         out,
         json!({"recorded": true, "slug": TASKS_SLUG, "event": "start",
-               "id": "A1", "task_ids": [], "item_ids": ["R3", "R7"]})
+               "id": "A1", "task_ids": [], "item_ids": []})
     );
 
-    let text = fs::read_to_string(store(&root)).unwrap();
-    let doc: toml::Value = toml::from_str(&text).unwrap();
-    let written = doc["agents"][0]["segments"][0]["item_ids"]
-        .as_array()
-        .unwrap();
-    assert_eq!(
-        written
-            .iter()
-            .map(|id| id.as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["R3", "R7"],
-        "{text}"
-    );
     let row = &list(&root, TASKS_SLUG)[0];
     assert_eq!(row["status"], "running");
     let segments = row["segments"].as_array().unwrap();
     assert_eq!(segments.len(), 1);
-    assert_eq!(segments[0]["item_ids"], json!(["R3", "R7"]));
+    assert_eq!(segments[0]["item_ids"], Value::Null);
     assert_eq!(task_ids(&segments[0]), [] as [u64; 0]);
     assert_eq!(segments[0]["ended_at"], "");
 }
@@ -407,7 +394,7 @@ fn a_ledger_dispatch_records_its_flow_and_items() {
 fn a_stop_without_a_tail_dispatch_keeps_the_live_segment() {
     let (_dir, root) = flow();
     let projects = Projects::new();
-    projects.agent("a1", &[ledger_line(TASKS_SLUG, "R3,R7")], &subagent_meta());
+    projects.agent("a1", &[ledger_line(TASKS_SLUG)], &subagent_meta());
     record(&root, &payload("SubagentStart", &root, &projects, "a1"));
 
     // More than the stop read's 1 MiB tail, so the dispatch falls outside it.
@@ -420,14 +407,14 @@ fn a_stop_without_a_tail_dispatch_keeps_the_live_segment() {
     assert_eq!(
         out,
         json!({"recorded": true, "slug": TASKS_SLUG, "event": "stop",
-               "id": "A1", "task_ids": [], "item_ids": ["R3", "R7"]})
+               "id": "A1", "task_ids": [], "item_ids": []})
     );
 
     let row = &list(&root, TASKS_SLUG)[0];
     assert_eq!(row["status"], "stopped");
     let segments = row["segments"].as_array().unwrap();
     assert_eq!(segments.len(), 1);
-    assert_eq!(segments[0]["item_ids"], json!(["R3", "R7"]));
+    assert_eq!(segments[0]["item_ids"], Value::Null);
     assert_ne!(segments[0]["ended_at"], "");
 }
 

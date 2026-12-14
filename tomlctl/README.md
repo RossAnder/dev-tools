@@ -340,94 +340,75 @@ downstream flow-command templates can feature-gate at boot without parsing
 ```json
 {
   "version": "0.31.0",
-  "features": ["count_distinct", "raw", "lines", "infer_prefix",
-               "dedupe_by", "dedup_id_auto", "find_duplicates_across",
-               "fingerprint", "capabilities", "error_format_json",
-               "strict_read", "dry_run", "backfill_dedup_id",
-               "integrity_refresh", "agent_context", "flow_resolve",
-               "flow_active", "flow_doctor", "flow_init",
-               "flow_ensure_artifact", "flow_envelope_build", "flow_stale",
-               "flow_find_plans", "flow_list", "flow_render_progress_log",
+  "features": ["count_distinct", "raw", "lines", "capabilities",
+               "error_format_json", "strict_read", "dry_run", "agent_context",
+               "flow_resolve", "flow_active", "flow_doctor", "flow_list",
                "json_ops", "backlog_capture", "backlog_add_many",
-               "backlog_check",
-               "backlog_cluster", "backlog_compact", "backlog_evidence",
-               "backlog_list", "backlog_show", "backlog_relate",
-               "backlog_triage", "backlog_triage_expect",
-               "backlog_reconcile",
-               "tasks_import_plan", "tasks_add",
-               "tasks_add_many", "tasks_update", "tasks_remove",
-               "tasks_show", "tasks_list", "tasks_edges", "tasks_ready",
-               "tasks_batches", "tasks_closure", "tasks_check",
-               "tasks_render", "tasks_snapshot", "agents_record",
-               "agents_list", "inputs", "items_apply_expect", "sweep",
-               "items_sweep", "items_clusters", "orphans_instances",
-               "output_options", "next_id_bare", "id_prefix",
-               "auto_last_updated", "multi_id", "path_wildcard",
-               "rows_header", "global_where", "array_predicates",
-               "max_chars", "omit", "template_width", "list_limited",
-               "field_flags", "flow_record", "multi_set",
-               "context_updated_stamp", "apply_id_prefix",
-               "id_high_water", "tasks_train", "show_absent",
+               "backlog_check", "backlog_cluster", "backlog_compact",
+               "backlog_evidence", "backlog_list", "backlog_show",
+               "backlog_relate", "backlog_triage", "backlog_triage_expect",
+               "backlog_reconcile", "tasks_add", "tasks_add_many",
+               "tasks_update", "tasks_remove", "tasks_show", "tasks_list",
+               "tasks_edges", "tasks_ready", "tasks_closure", "tasks_check",
+               "tasks_snapshot", "agents_record", "agents_list", "inputs",
+               "sweep", "output_options", "auto_last_updated", "multi_id",
+               "path_wildcard", "rows_header", "global_where",
+               "array_predicates", "max_chars", "omit", "template_width",
+               "list_limited", "field_flags", "multi_set",
+               "context_updated_stamp", "id_high_water", "show_absent",
                "update_ref", "backlog_check_batch", "suggestions",
-               "review_store", "review_survey", "review_cells",
-               "review_add", "review_verdict", "review_resolve",
-               "review_digest", "review_triage", "review_stats",
-               "review_sync_v1", "review_export_v1", "review_catalogue",
+               "review_store", "review_survey", "review_cells", "review_add",
+               "review_verdict", "review_resolve", "review_digest",
+               "review_triage", "review_stats", "review_catalogue",
                "review_schema", "review_apply", "review_targets",
                "review_plan_outcomes", "review_run_list", "regex_unicode",
-               "template_escapes",
-               "text_view", "relaxed_refusals", "items_get_multi",
-               "list_grep", "reconcile_counts", "toml_records",
-               "tasks_update_batch", "backlog_triage_batch",
-               "flow_record_row_task", "backlog_get", "backlog_edit",
-               "backlog_next", "backlog_focus", "backlog_tier",
-               "backlog_datetime_stamps", "owned_store_guard",
-               "plan_store", "task_status_parked",
-               "tasks_ready_checkpoint", "premise_probes_scoped",
-               "premise_probe_record", "plan_drift_uncommitted",
-               "plan_view_writes_build", "review_run_head",
-               "review_run_show", "review_ruled_out",
-               "review_same_as_link", "tasks_finding_links",
-               "review_schedule", "review_reconcile", "review_anchor",
-               "review_reproduce", "review_stats_apply",
-               "review_blocked_on", "review_settle",
-               "review_triage_answer", "review_fix_files",
-               "review_addressed", "review_digest_with",
-               "review_add_dry_run", "review_reproduce_checker",
-               "accept_run_by", "reproduce_status_milestone",
-               "gate_probes", "plan_emit", "agents_audit",
-               "plan_emit_lane_check", "plan_emit_commit_paths",
+               "template_escapes", "text_view", "relaxed_refusals",
+               "items_get_multi", "list_grep", "reconcile_counts",
+               "toml_records", "tasks_update_batch", "backlog_triage_batch",
+               "backlog_get", "backlog_edit", "backlog_next", "backlog_focus",
+               "backlog_tier", "backlog_datetime_stamps", "owned_store_guard",
+               "plan_store", "task_status_parked", "tasks_ready_checkpoint",
+               "premise_probes_scoped", "premise_probe_record",
+               "plan_drift_uncommitted", "plan_view_writes_build",
+               "review_run_head", "review_run_show", "review_ruled_out",
+               "review_same_as_link", "tasks_finding_links", "review_schedule",
+               "review_reconcile", "review_anchor", "review_reproduce",
+               "review_stats_apply", "review_blocked_on", "review_settle",
+               "review_triage_answer", "review_fix_files", "review_addressed",
+               "review_digest_with", "review_add_dry_run",
+               "review_reproduce_checker", "accept_run_by",
+               "reproduce_status_milestone", "gate_probes", "plan_emit",
+               "agents_audit", "plan_emit_lane_check", "plan_emit_commit_paths",
                "effect_mark", "plan_run_gate_blocks", "milestone_schedule",
-               "snapshot_plan_records",
-               "plan_run_records", "plan_run_visual", "plan_close",
-               "authored_files", "agent_usage",
+               "snapshot_plan_records", "plan_run_records", "plan_run_visual",
+               "plan_close", "authored_files", "agent_usage",
                "review_finding_read", "decision_class", "ui_look",
-               "inputs_plan_ledger", "plan_request",
-               "generated_config", "review_propose_kinds",
-               "review_plan_ceiling", "review_escalations",
-               "review_stats_yield",
-               "gate_base_rerun",
-               "gate_accept",
-               "gate_list_after_round",
-               "worker_build_check",
-               "baseline_gates",
-               "launch_args_builds",
-               "handover_blocks",
-               "drift_affected_decisions",
-               "run_note_sources",
-               "review_plan_digest",
-               "plan_decide_new", "review_schedule_tasks",
+               "inputs_plan_ledger", "plan_request", "generated_config",
+               "review_propose_kinds", "review_plan_ceiling",
+               "review_escalations", "review_stats_yield", "gate_base_rerun",
+               "gate_accept", "gate_list_after_round", "worker_build_check",
+               "baseline_gates", "launch_args_builds", "handover_blocks",
+               "drift_affected_decisions", "run_note_sources",
+               "review_plan_digest", "plan_decide_new", "review_schedule_tasks",
                "path_folder_entries", "lane_check_preflight",
-               "gate_blocks_strict", "plan_records_new",
-               "handover_reopen", "run_report_include",
-               "tasks_show_auto_with", "header_fallback",
+               "gate_blocks_strict", "plan_records_new", "handover_reopen",
+               "run_report_include", "tasks_show_auto_with", "header_fallback",
                "tasks_update_echo", "tasks_update_dry_run",
                "review_same_as_advisory", "review_schedule_constraint",
-               "tasks_show_ref", "capabilities_require", "gate_metadata", "gate_narrow", "gate_reap", "gate_base", "review_apply_digest_refresh", "review_converted_from", "review_apply_picks", "plan_request_writes", "report_tracked_stores", "plan_emit_commit_notes", "plan_next",
+               "tasks_show_ref", "capabilities_require", "gate_metadata",
+               "gate_narrow", "gate_reap", "gate_base",
+               "review_apply_digest_refresh", "review_converted_from",
+               "review_apply_picks", "plan_request_writes",
+               "report_tracked_stores", "plan_emit_commit_notes", "plan_next",
                "gates_config", "gate_runner", "gate_extract", "gate_run_list",
                "gate_base_overlay", "plan_gate_proofs", "plan_task_check",
                "plan_view_latest_holder", "plan_request_declared_configs",
-               "flow_tracking", "commit_paths_stage", "audit_ref", "drift_stale_stamps", "milestone_before", "gate_resume", "gate_progress", "transient_scope", "rerun_budget", "dotnet_proofs", "wrapper_runners", "narrow_owned", "closing_run", "task_expected_s", "plan_progress", "plan_drain", "review_flow_bounds", "report_kept_transcripts"],
+               "flow_tracking", "commit_paths_stage", "audit_ref",
+               "drift_stale_stamps", "milestone_before", "gate_resume",
+               "gate_progress", "transient_scope", "rerun_budget",
+               "dotnet_proofs", "wrapper_runners", "narrow_owned",
+               "closing_run", "task_expected_s", "plan_progress", "plan_drain",
+               "review_flow_bounds", "report_kept_transcripts"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "array-append", "capabilities",
                   "integrity", "flow", "json", "backlog", "tasks",
@@ -488,28 +469,15 @@ Feature meanings:
 | `count_distinct` | `--count-distinct <FIELD>` on `items list` |
 | `raw` | `--raw` scalar emit on `get` and on single-value `items list` shapes |
 | `lines` | `--lines` on `items list --pluck` prints one value per line; on every other command `--lines` is the global compact NDJSON form listed under `output_options` |
-| `infer_prefix` | `items next-id --infer-from-file` |
-| `dedupe_by` | `--dedupe-by <FIELDS>` on `items add` / `items add-many` |
-| `dedup_id_auto` | auto-populate `dedup_id` in every write funnel |
-| `find_duplicates_across` | `items find-duplicates --across <other>` cross-ledger tier A/B |
-| `fingerprint` | `items fingerprint <file> <ID>` — one stored row's tier-B `dedup_id` plus the five fingerprinted field values it hashed, including for a unique row `find-duplicates` cannot report |
 | `capabilities` | this subcommand itself |
 | `error_format_json` | `--error-format json` global flag + `ErrorKind` taxonomy |
 | `strict_read` | `--strict-read` on every read subcommand except `items sweep` (write-side integrity bundle) and the standalone `sweep` (no integrity flags) |
 | `dry_run` | `--dry-run` on the write subcommands that support previewing mutations, including `set`, `set-json`, `array-append`, `items add`, `items add-many`, `items update`, `items remove`, `items apply`, `items backfill-dedup-id`, `flow init`, `flow ensure-artifact`, `flow doctor`, `flow active add`, `flow active remove`, `flow active touch`, `json set`, `json unset`, `backlog add`, `backlog add-many`, `backlog compact`, `tasks import-plan`, and `items sweep --update` |
-| `backfill_dedup_id` | `items backfill-dedup-id <file>` |
-| `integrity_refresh` | `tomlctl integrity refresh <file>` — sidecar bootstrap / recovery primitive |
 | `agent_context` | `tomlctl capabilities .commands` emits per-subcommand flag schema (type / required / default / values / repeatable + mutex_groups) for runtime introspection without parsing `--help` prose |
 | `flow_resolve` | `flow resolve` — the 6-step active-flow resolution, emitting the JSON flow envelope |
 | `flow_active` | `flow active list` / `add` / `remove` — the `.claude/active-flow.toml` registry |
 | `flow_doctor` | `flow doctor` — cross-flow invariant checks; `--fix` repairs sidecar mismatches, prunes stale registry entries, and backfills an absent `[artifacts].tasks` key |
-| `flow_init` | `flow init --slug <SLUG> --plan <PATH>` — idempotent bootstrap of a new flow |
-| `flow_ensure_artifact` | `flow ensure-artifact --kind <KIND>` — report a flow artifact, and with `--bootstrap` materialise it |
-| `flow_envelope_build` | `flow envelope build --command <CARRIER>` — emit the canonical `flow-bootstrap` input envelope on stdout |
-| `flow_stale` | `flow stale --slug <SLUG> --threshold <DURATION>` — staleness verdict for a flow's `context.toml` |
-| `flow_find_plans` | `flow find-plans` — discover plan markdown under the configured plans directories or `--dirs` |
 | `flow_list` | `flow list` — enumerate every flow under `.claude/flows/`, filterable by `--status` / `--branch` / `--active-only` |
-| `flow_render_progress_log` | `flow render-progress-log --slug <SLUG>` — regenerate a flow's derived `PROGRESS-LOG.md` from its `execution-record.toml`; `--stdout` previews without writing |
 | `json_ops` | `json get` / `set` / `unset` — dotted-path read and write against JSON files such as `.claude/settings.json` |
 | `backlog_capture` | `backlog add` — capture a discovery into the repo-scoped backlog store |
 | `backlog_add_many` | `backlog add-many --ndjson <SRC>` — capture a batch, one `backlog add --json` payload per line, under one lock and one write; a malformed line, an unknown key or a refused row aborts the whole batch, naming its line |
@@ -522,8 +490,7 @@ Feature meanings:
 | `backlog_relate` | `backlog relate <A> --to <ID> --as <KIND>` — write a typed edge between two items |
 | `backlog_triage` | `backlog triage <ID>... --promote` / `--dismiss` / `--resolve` / `--reopen` — transition items out of (or back into) `open`; `--promote --to` must name an existing flow or plan and stores a plan some flow binds as that flow's slug, `--external` stores `external:<REF>` unresolved, and `--allow-closed` accepts a flow at `review` or `complete`. Resolving or dismissing a promoted item keeps its `promoted` / `promoted_to` claim |
 | `backlog_triage_expect` | `backlog triage --expect-status <STATUS>` — move only the ids still at that status; the envelope lists the moved ids under `applied` and each other id under `skipped_stale` with its expected and found status |
-| `backlog_reconcile` | `backlog reconcile [--flow <SLUG>]` — join each `promoted` item to the tasks that close it in its flow's `tasks.toml` and bucket it as `ready`, `in-progress`, `stalled`, `unlinked`, `orphaned`, `dangling` or `external`, each entry with a `reason`; read-only by default. `--adopt` links an item no task links yet to the tasks whose prose names its id and lists the flows in `render_needed`, which must be re-rendered with `tasks render` before the next import; `--apply` resolves the `ready` items, recording `resolved_flow`, `resolved_tasks` and `resolved_commits` |
-| `tasks_import_plan` | `tasks import-plan --slug <SLUG>` — upsert a plan's `## Tasks`, `## Execution Policy` and `## Dependency Graph` into the store, keyed on each row's `ref`; `--reconcile-record` adopts the execution record's completions |
+| `backlog_reconcile` | `backlog reconcile [--flow <SLUG>]` — join each `promoted` item to the tasks that close it in its flow's `tasks.toml` and bucket it as `ready`, `in-progress`, `stalled`, `unlinked`, `orphaned`, `dangling` or `external`, each entry with a `reason`; read-only by default. `--adopt` links an item no task links yet to the tasks whose prose names its id; `--apply` resolves the `ready` items, recording `resolved_flow`, `resolved_tasks` and `resolved_commits` |
 | `tasks_add` | `tasks add --title <TEXT> --effort <S\|M\|L>` — append one row, refusing a dangling dependency target or a cycle before writing |
 | `tasks_add_many` | `tasks add-many --ndjson <SRC>` — append a batch of rows all-or-nothing |
 | `tasks_update` | `tasks update <N>[,<N>...] --status <STATUS>` — patch the mutable fields of one row, or of several in one locked write that prints `{"ok":true,"results":[{"id":N,"ref":"...","changed":[...]},...]}` (one id prints `{"ok":true,"id":N,"ref":"...","changed":[...]}`); an unknown id writes nothing; `ref` moves only under an explicit `--ref`, which takes a single id |
@@ -532,22 +499,14 @@ Feature meanings:
 | `tasks_list` | `tasks list` — query rows with the full `items list` predicate, projection and aggregation surface |
 | `tasks_edges` | `tasks edges --kind needs\|coupling\|overlap` — the edge list, or Graphviz DOT under `--dot` |
 | `tasks_ready` | `tasks ready --in-flight <N1,N2,...>` — the dispatchable frontier, which rows a file claim holds, and what unblocks once the round lands |
-| `tasks_batches` | `tasks batches` — the graph's Kahn layers, each sorted ascending |
 | `tasks_closure` | `tasks closure --checkpoint <ID>` / `--task <N> --up` / `--down` — a checkpoint group's task set or one task's transitive closure, plus its maximal elements |
 | `tasks_check` | `tasks check --in-flight <N1,N2,...>` — the store's invariant checks; any `error`-class finding exits 1, and `--plan` reports render drift as a warning, so gate drift on `tasks render --check` |
-| `tasks_render` | `tasks render` — rewrite the plan's `## Execution Policy`, `## Tasks` and `## Dependency Graph` from the store; `--stdout` previews and `--check` reports drift without writing |
 | `tasks_snapshot` | `tasks snapshot --slug <SLUG>` — one read-only JSON view of a flow for a viewer: rows, Kahn layers, the `tasks ready` frontier, edges, checkpoints, the execution record joined to its rows, and the agent records; absent sibling files read as empty, and `revision` fingerprints the raw input bytes |
 | `agents_record` | `agents record --harness <HARNESS> [PAYLOAD]` — record one hook payload (an agent starting, idling or stopping) into the dispatching flow's `.claude/flows/<SLUG>/agents.toml`; the manual form of what `glimpse hook` does in-process; never run by carriers or sub-agents |
 | `agents_list` | `agents list --slug <SLUG>` — a flow's agent lifecycle records as a JSON array |
 | `inputs` | `inputs list` / `add` / `ack` / `handle` / `withdraw` / `answer` — the repo-scoped `.claude/inputs.toml` store of captures, requests, notes, questions and answers, each moving `new` → `acknowledged` → `handled` (or withdrawn while `new`) |
-| `items_apply_expect` | a per-op `expect` object on `items apply` update and remove ops, mapping field to expected value (`null` for an absent field), checked against the row as stored; `--on-stale abort` (the default) fails the whole batch naming every stale op, `--on-stale skip` applies the rest and lists the dropped ops under `skipped_stale` |
 | `sweep` | `sweep -e <REGEX>...` — regex hits over the repo's tracked files as sorted `file:line` sites, with `skipped` counts, `truncated` and `coverage_complete`; `.claude/**` and `docs/plans/**` are excluded by default |
-| `items_sweep` | `items sweep <file>` — re-run each item's stored `sweep` patterns and diff the hits against its `instances` (`new` / `gone` / `kept` / `unverified`); `--update` rewrites an open item's `instances` in listed order, appending new sites, and refuses while the run is truncated or an anchor is unverified for any reason but `excluded` |
-| `items_clusters` | `items clusters <file> --ids <R1,R7,...>` — file-disjoint clusters over `file` plus `instances`, layered by `depends_on` into batches, each cluster carrying `lite_file_scope`; out-of-selection dependencies land in `dropped_deps` and a cycle is refused |
-| `orphans_instances` | `items orphans` reports an `instance-missing` class for every `instances` anchor that does not resolve, with `reason` one of `missing-file`, `symbol-missing`, `io-error`, `outside-repo`, `unparseable` |
 | `output_options` | the global output flags `--select`, `--limit`, `--lines`, `--get`, `--template` and `-q`/`--quiet` (later releases add `--rows`, `--header`, `--where*`, `--omit` and `--max-chars`, each with its own row), accepted before or after the subcommand on every command and listed once under the root `global_flags` key — a command's accepted flags are its `.commands` flags plus `global_flags` |
-| `next_id_bare` | `items next-id` prints the bare id (`R23`), with no JSON quotes |
-| `id_prefix` | `items add --id-prefix <P>` / `items add-many --id-prefix <P>` — mint each new row's id inside the locked write; the envelope carries `id` (add) or `ids` (add-many), a dedupe skip reports the matched row's `id`, and a payload that already carries an `id` is refused |
 | `auto_last_updated` | CLI writes through `set`, `set-json`, `array-append` and `items add` / `add-many` / `update` / `remove` / `apply` / `sweep --update` / `backfill-dedup-id` refresh an existing root `last_updated` to today (UTC) when they change anything else; `--no-stamp` opts out, and dry-run previews are unstamped |
 | `multi_id` | `tasks update`, `tasks show` and `backlog show` take a comma- or space-separated id list; one id prints exactly the single-id output; `items get` takes one too (see `items_get_multi`) |
 | `path_wildcard` | a `*` segment in a `--select`, `--get` or template path matches every element of an array or every value of an object; `--select` keys the matches by the path string as an array, `--get` prints one match per line, a template placeholder joins them with commas; a path that resolves nothing suggests up to three dotted paths one level deeper |
@@ -559,12 +518,9 @@ Feature meanings:
 | `template_width` | a template placeholder `{path:N}` truncates its value as `--max-chars N` does |
 | `list_limited` | the list verbs report a `limited` header (`{"shown":n,"total":N}`) when `--limit` cut rows; streamed `--ndjson`, `--pluck` and `--raw` output reports it on stderr instead |
 | `field_flags` | `--set KEY=VALUE` (string), `--set-json KEY=JSON` (or `KEY=@<path>`, the JSON read from that file) and `--set-file KEY=PATH` (file text, `-` for stdin) build the payload on `items add`, `items update`, `array-append` and `flow record`, merging over an optional `--json`; a dotted key nests; a repeated key, or a key that is a dotted prefix of another, is refused, and `items update` refuses dotted keys (it replaces top-level fields whole) |
-| `flow_record` | `flow record --slug <SLUG> --type <TYPE>` — append a validated execution-record entry: id minted as `E<n>`, `date` defaulted to today (UTC), `task_ref` filled from `--task <N>`, over-cap text truncated and unsafe `files` dropped (both reported), `scope_warnings` for files outside the flow's scope; `--ndjson` appends a batch all-or-nothing |
 | `multi_set` | `set <FILE> --set PATH=VALUE...` — several scalars in one write, alongside or instead of the positional pair; a repeated or overlapping path is refused |
 | `context_updated_stamp` | `set`, `set-json` and `array-append` on a `context.toml` refresh its existing root `updated` to today (UTC) unless the write set it; `--no-stamp` opts out |
-| `apply_id_prefix` | `items apply --id-prefix <P>` mints an id for each add op, in op order inside the lock, and reports them as `ids`; an add op that carries an `id` is refused |
 | `id_high_water` | removing an id records its number in the root `[id_high_water]` table, so minting never reuses a removed top id |
-| `tasks_train` | `tasks train --slug <SLUG>` — the commit groups for the `done` rows with no `commit`, by `commit_granularity`, merged on any shared file and on any dependency cycle between groups, in commit order; `shared_with_pending` names a group file a row not yet `done` claims |
 | `show_absent` | `tasks show <N> --with absent` — the row's `files` that do not exist under the repository root |
 | `update_ref` | `tasks update` envelopes carry each row's `ref` |
 | `regex_unicode` | the `regex` crate's `unicode-perl` and `unicode-case` features: `\w`, `\d` and `\s` match Unicode, and case-insensitive matching folds Unicode case, in `--where-regex`, `--grep` and `sweep` |
@@ -577,7 +533,6 @@ Feature meanings:
 | `toml_records` | a `.toml` path on a payload flag (`--ndjson`, `--json`) is read as a record file, so prose needs no JSON escaping |
 | `tasks_update_batch` | `tasks update --ndjson <SRC>` — one patch per row, every row in one write; the envelope is `{ok, results:[...]}` |
 | `backlog_triage_batch` | `backlog triage --ndjson <SRC>` — one transition per row, all in one write or none; `--dry-run` is accepted only with `--ndjson` |
-| `flow_record_row_task` | each `flow record --ndjson` row may carry its own `task`, overriding the `--task` default |
 | `backlog_get` | `backlog get <ID>[,<ID>...]` — the stored row only, with no relations or evidence listing |
 | `backlog_edit` | `backlog edit <ID>` with field flags, or `--ndjson` for a row per id — change `context`, `tags`, `evidence`, `origin`, `flow`, `base_sha` and `tier` only; all rows apply in one write, or none |
 | `backlog_next` | `backlog next [--tier T] [--fill]` — a read verb printing the ranked open rows in queue order, each with its `position`; `--fill` appends unranked open rows oldest-first |
@@ -596,8 +551,6 @@ Feature meanings:
 | `review_digest` | `review digest --run <U>` for the orchestrator, `review list` / `show --for <ROLE>` role projections, and `review report --run <U> --out <PATH>` |
 | `review_triage` | `review triage <ID>... --dismiss` / `--defer` / `--reopen` / `--park` / `--resolve` / `--backlog-ref` / `--convert` (with `--run <U>` to mint a finished run's replacement into a named open run), each prose flag with a `--<flag>-file` twin, and `--expect-status` compare-and-set |
 | `review_stats` | `review stats` — yield, refute, audit and outcome rates per lens, probe or run, over one store or `--all`; writes nothing |
-| `review_sync_v1` | `review sync-v1` — read v1 ledger rows carrying a `v2_ref` back onto their v2 findings |
-| `review_export_v1` | `review export-v1 <ID>... \| --all --to <LEDGER>` — write open defect and cleanup findings into a v1 ledger for `/review-apply` or `/optimise-apply` |
 | `review_catalogue` | `review catalogue` — the merged lens catalogue's index; `--vocabulary`, `--owners`, and `--check` exiting 1 on a validation error |
 | `review_schema` | `review schema finding\|cell-return\|verdict-return` — JSON Schemas built from the field catalogue |
 | `review_apply` | `review apply <ID>... --slug <SLUG> [--user-accepted] [--dry-run]` — write the edits of open plan defect and cleanup findings on a v2 flow through each target's own store, compare-and-set on `expect`; refuses advisory and untiered rows, and user-tier rows or an approved plan without `--user-accepted`; prints `{ok, applied, already, skipped_stale}` and stamps each applied finding `resolved` with an `applied` table |

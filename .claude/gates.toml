@@ -52,11 +52,6 @@ paths = [
 ]
 
 [[gate]]
-match = '^bash scripts/gate-stamp\.sh run plan-corpus$'
-runner = "libtest"
-rerun = "cargo test --manifest-path tomlctl/Cargo.toml --test tasks_corpus -- --ignored --exact {ids}"
-
-[[gate]]
 match = '^bash scripts/verify-shared-blocks\.sh$'
 tier = "cheap"
 files = "bash scripts/verify-shared-blocks.sh"

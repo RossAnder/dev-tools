@@ -127,7 +127,6 @@ str_enum!(
         Backlogged => "backlogged",
         Converted => "converted",
         Resolved => "resolved",
-        Exported => "exported",
         Scheduled => "scheduled",
     }
 );
@@ -145,21 +144,16 @@ impl FindingStatus {
             Self::Converted => &["converted_to"],
             Self::Resolved => &["resolution", "resolved", "addressed"],
             Self::Open => &["reopen_reason"],
-            Self::Unverified
-            | Self::Superseded
-            | Self::Refuted
-            | Self::Exported
-            | Self::Scheduled => &[],
+            Self::Unverified | Self::Superseded | Self::Refuted | Self::Scheduled => &[],
         }
     }
 
     /// No disposition moves these: withdrawn, merged into another row,
-    /// replaced by a conversion, owned by a v1 ledger since export, or held
-    /// by a live task in an apply flow.
+    /// replaced by a conversion, or held by a live task in an apply flow.
     pub(crate) fn is_settled(self) -> bool {
         matches!(
             self,
-            Self::Superseded | Self::Merged | Self::Converted | Self::Exported | Self::Scheduled
+            Self::Superseded | Self::Merged | Self::Converted | Self::Scheduled
         )
     }
 
@@ -181,15 +175,6 @@ impl FindingStatus {
         matches!(
             self,
             Self::Dismissed | Self::Deferred | Self::Parked | Self::Backlogged | Self::Converted
-        )
-    }
-
-    /// A sync may overwrite these: the finding as exported (or still `open`
-    /// when an export's v2 write never landed), or as a sync left it.
-    pub(crate) fn is_syncable(self) -> bool {
-        matches!(
-            self,
-            Self::Open | Self::Exported | Self::Resolved | Self::Dismissed | Self::Deferred
         )
     }
 
@@ -229,11 +214,6 @@ const ALL_COMPANION_ARRAY: [&str; companion_count()] = {
 
 /// Every status's companions, in status order.
 pub(crate) const ALL_COMPANIONS: &[&str] = &ALL_COMPANION_ARRAY;
-
-/// A finding's link to the v1 row it was exported as. Not companions: a sync
-/// keeps them when it moves an exported finding to resolved, dismissed or
-/// deferred.
-pub(crate) const LINK_FIELDS: &[&str] = &["exported_as", "export_ledger"];
 
 /// A scheduled finding's link to its fix task in an apply flow.
 pub(crate) const APPLY_LINK_FIELDS: &[&str] = &["apply_flow", "apply_task", "apply_task_id"];
@@ -777,19 +757,6 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
         .kinds(KindSet::ADVISORY)
         .need(Need::WhenChallenge),
     // findings: plan family
-    // Required by `review add` on a markdown plan's defect or cleanup, and
-    // refused on a v2 flow.
-    field(Finding, "plan_section", Ty::Str, PLAN)
-        .plan_only()
-        .cap(200),
-    field(Finding, "anchor_old", Ty::Str, PLAN)
-        .plan_only()
-        .kinds(DEFECT_OR_CLEANUP)
-        .cap(400),
-    field(Finding, "anchor_new", Ty::Str, PLAN)
-        .plan_only()
-        .kinds(DEFECT_OR_CLEANUP)
-        .cap(800),
     field(Finding, "target", Ty::Str, TARGET)
         .plan_only()
         .cap(300),
@@ -837,14 +804,11 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Finding, "addressed", Ty::StrList, STATUS)
         .plan_only()
         .computed(),
-    field(Finding, "exported_as", Ty::Str, STATUS).computed(),
-    field(Finding, "export_ledger", Ty::Str, STATUS).computed(),
     // The apply flow's slug and task ref of a scheduled finding. Not
     // companions: a move to resolved keeps them.
     field(Finding, "apply_flow", Ty::Str, STATUS).computed(),
     field(Finding, "apply_task", Ty::Str, STATUS).computed(),
     field(Finding, "apply_task_id", Ty::Int, STATUS).computed(),
-    field(Finding, "retired_links", Ty::StrList, STATUS).computed(),
     // verdicts
     field(Verdict, "finding", Ty::Str, AUDIT_ONLY).required(),
     field(Verdict, "run", Ty::Str, AUDIT_ONLY).computed(),
@@ -1802,12 +1766,9 @@ mod tests {
         (Finding, "resolution", None, "R - - - R - - R"),
         (Finding, "resolved", None, "R - - - R - - R"),
         (Finding, "addressed", None, "R - - - R - - R"),
-        (Finding, "exported_as", None, "R - - - R - - R"),
-        (Finding, "export_ledger", None, "R - - - R - - R"),
         (Finding, "apply_flow", None, "R - - - R - - R"),
         (Finding, "apply_task", None, "R - - - R - - R"),
         (Finding, "apply_task_id", None, "R - - - R - - R"),
-        (Finding, "retired_links", None, "R - - - R - - R"),
         (Finding, "lens", None, "- R R - R R R R"),
         (Finding, "cell", None, "- R - - R R R R"),
         (Finding, "severity", None, "- R - R R R - R"),
@@ -1830,9 +1791,6 @@ mod tests {
         (Finding, "proposal", None, "- - - - R - - R"),
         (Finding, "proposal_at", None, "- - - - R - - R"),
         (Finding, "effort", Some(Kind::Defect), "- - - R - - - R"),
-        (Finding, "plan_section", None, "- R - R - R - R"),
-        (Finding, "anchor_old", None, "- R - R - R - R"),
-        (Finding, "anchor_new", None, "- R - R - R - R"),
         (Finding, "target", None, "R R - R R R - R"),
         (Finding, "expect", None, "- R - R - R - R"),
         (Finding, "new", None, "- R - R - R - R"),
@@ -1936,13 +1894,7 @@ mod tests {
         };
         assert_eq!(
             set(FindingStatus::is_settled),
-            sorted(vec![
-                "superseded",
-                "merged",
-                "converted",
-                "exported",
-                "scheduled"
-            ])
+            sorted(vec!["superseded", "merged", "converted", "scheduled"])
         );
         assert_eq!(
             set(FindingStatus::is_reopenable),
@@ -1966,16 +1918,6 @@ mod tests {
             ])
         );
         assert_eq!(
-            set(FindingStatus::is_syncable),
-            sorted(vec![
-                "open",
-                "exported",
-                "resolved",
-                "dismissed",
-                "deferred"
-            ])
-        );
-        assert_eq!(
             set(FindingStatus::decided_by_verdict),
             sorted(vec!["unverified", "open", "refuted"])
         );
@@ -1993,7 +1935,6 @@ mod tests {
                 "backlogged",
                 "converted",
                 "resolved",
-                "exported",
                 "scheduled",
             ]
         );
@@ -2013,7 +1954,6 @@ mod tests {
                 "reopen_reason",
             ])
         );
-        assert!(ALL_COMPANIONS.iter().all(|c| !LINK_FIELDS.contains(c)));
         assert!(
             ALL_COMPANIONS
                 .iter()

@@ -7,7 +7,7 @@
 //! its id, and `--apply` resolves the rows whose closing tasks are all done.
 //! With neither flag the verb writes nothing.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -156,11 +156,6 @@ fn reconcile(
         counts.insert(bucket.name().to_string(), json!(entries.len()));
         buckets.insert(bucket.name().to_string(), JsonValue::Array(entries));
     }
-    let render_needed: BTreeSet<&str> = survey
-        .adopted
-        .iter()
-        .map(|adoption| adoption.flow.as_str())
-        .collect();
     Ok(json!({
         "ok": true,
         "flow": flow,
@@ -182,7 +177,6 @@ fn reconcile(
             .iter()
             .map(SkippedFlow::to_json)
             .collect::<Vec<_>>(),
-        "render_needed": render_needed,
     }))
 }
 
@@ -397,12 +391,8 @@ fn classify(claim: &Claim, stores: &BTreeMap<String, Store>) -> Entry {
             entry.reason = "promoted to an external reference".to_string();
             return entry;
         }
-        Target::Plan { path } => {
-            entry.reason = format!("plan `{path}` is bound to no flow");
-            return entry;
-        }
         Target::Unknown(raw) => {
-            entry.reason = format!("`{raw}` names no flow and no plan");
+            entry.reason = format!("`{raw}` names no flow");
             return entry;
         }
     };
@@ -924,8 +914,9 @@ mod tests {
     }
 
     #[test]
-    fn unknown_and_unbound_plan_targets_dangle_and_external_ones_are_external() {
+    fn unknown_and_plan_path_targets_dangle_and_external_ones_are_external() {
         let report = with_root(|root| {
+            seed_flow(root, "loose", "in-progress");
             write(root, "docs/plans/loose.md", b"# Plan\n");
             seed_backlog(
                 root,
@@ -950,7 +941,7 @@ mod tests {
             entry(&report, "dangling", "B-aaaa0002")["reason"]
                 .as_str()
                 .unwrap()
-                .contains("bound to no flow")
+                .contains("`docs/plans/loose.md` names no flow")
         );
     }
 
@@ -1129,7 +1120,7 @@ mod tests {
     }
 
     #[test]
-    fn adopt_links_a_prose_referenced_id_and_names_the_flow_to_render() {
+    fn adopt_links_a_prose_referenced_id() {
         let (report, links) = with_root(|root| {
             seed_flow(root, "alpha", "in-progress");
             seed_tasks(
@@ -1161,7 +1152,6 @@ mod tests {
             json!([{"id": "B-aaaa0001", "flow": "alpha", "task_refs": ["one"]}]),
             "{report}"
         );
-        assert_eq!(report["render_needed"], json!(["alpha"]));
         assert_eq!(
             links,
             vec![BacklogLink {
@@ -1292,12 +1282,7 @@ mod tests {
             run(Some("alpha"), false, false)
         });
         assert_eq!(report["flow"], "alpha");
-        assert_eq!(
-            bucket_ids(&report, "unlinked"),
-            ["B-aaaa0001", "B-aaaa0002"],
-            "{report}"
-        );
-        assert_eq!(entry(&report, "unlinked", "B-aaaa0002")["target"], "alpha");
+        assert_eq!(bucket_ids(&report, "unlinked"), ["B-aaaa0001"], "{report}");
         assert_eq!(bucket_ids(&report, "dangling"), Vec::<String>::new());
     }
 }

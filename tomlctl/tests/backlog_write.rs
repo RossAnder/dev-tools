@@ -584,7 +584,7 @@ fn triage_with_two_mode_flags_is_a_parser_error() {
             "B-a1b2c3d4",
             "--promote",
             "--to",
-            "docs/plans/x.md",
+            "alpha",
             "--dismiss",
             "--reason",
             "not worth it",
@@ -784,8 +784,8 @@ fn promoted_to(root: &Path, id: &str) -> Option<String> {
     field(row(&read_store(root), "backlog", id), "promoted_to").map(str::to_owned)
 }
 
-/// A flow bound to `docs/plans/<TASKS_SLUG>.md` whose `context.toml` sits at
-/// `status` rather than the fixture's `in-progress`.
+/// The fixture flow, with its `context.toml` at `status` rather than
+/// `in-progress`.
 fn seed_flow_at(root: &Path, status: &str) {
     seed_tasks(root, "schema_version = 1\n");
     let ctx = root
@@ -908,13 +908,22 @@ fn promote_into_a_closed_flow_needs_allow_closed() {
 }
 
 #[test]
-fn promote_to_a_bound_plan_path_stores_the_flow_slug() {
+fn promote_to_a_plan_path_is_not_found_even_when_a_flow_binds_it() {
     let (_tmp, root) = sandbox();
     seed_tasks(&root, "schema_version = 1\n");
     let id = add_drift(&root);
     let plan = format!("docs/plans/{TASKS_SLUG}.md");
+    let plan_file = root.join(&plan);
+    fs::create_dir_all(plan_file.parent().unwrap()).unwrap();
+    fs::write(&plan_file, "# Plan\n").unwrap();
+    let before = snapshot(&root);
 
-    let out = backlog(&root, &["triage", &id, "--promote", "--to", &plan]);
+    let err = refused_triage(&root, &[&id, "--promote", "--to", &plan]);
+    assert_eq!(err["kind"], json!("not_found"), "{err}");
+    assert_eq!(err["arg"], json!("to"), "{err}");
+    assert_eq!(snapshot(&root), before);
+
+    let out = backlog(&root, &["triage", &id, "--promote", "--to", TASKS_SLUG]);
     assert_eq!(out["to"], json!(TASKS_SLUG));
     assert_eq!(promoted_to(&root, &id).as_deref(), Some(TASKS_SLUG));
 }

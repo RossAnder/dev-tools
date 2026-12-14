@@ -21,21 +21,6 @@ pub(crate) type RequestId = u64;
 /// One control edit, carrying the compare-and-set values glimpse displayed.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum WriteRequest {
-    Transition {
-        request: RequestId,
-        ledger: LedgerRef,
-        ids: Vec<String>,
-        to: String,
-        fields: Map<String, Value>,
-        expect_status: String,
-    },
-    Classify {
-        request: RequestId,
-        ledger: LedgerRef,
-        ids: Vec<String>,
-        fields: Map<String, Value>,
-        expect: Map<String, Value>,
-    },
     /// Puts back every row of one undo entry in a single guarded write.
     Restore {
         request: RequestId,
@@ -78,9 +63,7 @@ pub(crate) enum WriteRequest {
 impl WriteRequest {
     pub(crate) fn request(&self) -> RequestId {
         match self {
-            WriteRequest::Transition { request, .. }
-            | WriteRequest::Classify { request, .. }
-            | WriteRequest::Restore { request, .. }
+            WriteRequest::Restore { request, .. }
             | WriteRequest::BacklogTriage { request, .. }
             | WriteRequest::BacklogTier { request, .. }
             | WriteRequest::BacklogFocus { request, .. }
@@ -206,21 +189,6 @@ fn root_conflict(root: &Path) -> Option<String> {
 /// Runs one request through the tomlctl facade.
 fn perform(root: &Path, request: WriteRequest) -> Result<Value, String> {
     let result = match request {
-        WriteRequest::Transition {
-            ledger,
-            ids,
-            to,
-            fields,
-            expect_status,
-            ..
-        } => tomlctl::ledger_transition(root, &ledger, &ids, &to, fields, &expect_status),
-        WriteRequest::Classify {
-            ledger,
-            ids,
-            fields,
-            expect,
-            ..
-        } => tomlctl::ledger_classify(root, &ledger, &ids, fields, expect),
         WriteRequest::Restore { ledger, rows, .. } => {
             tomlctl::ledger_restore_many(root, &ledger, rows)
         }
@@ -270,22 +238,18 @@ mod tests {
     use super::*;
     use std::sync::{Arc, Mutex};
     use std::time::Instant;
-    use tomlctl::LedgerKind;
 
     use crate::actions::{self, Selection};
     use crate::ledger::{ItemRow, Kind, Ledger};
     use crate::surface::Surface;
 
     fn transition(request: RequestId) -> WriteRequest {
-        WriteRequest::Transition {
+        WriteRequest::BacklogTriage {
             request,
-            ledger: LedgerRef::Flow {
-                slug: "demo".to_string(),
-                kind: LedgerKind::Review,
+            ids: vec![format!("B-{request}")],
+            triage: BacklogTriage::Dismiss {
+                reason: "dup".to_string(),
             },
-            ids: vec![format!("R{request}")],
-            to: "wontfix".to_string(),
-            fields: Map::new(),
             expect_status: "open".to_string(),
         }
     }
@@ -407,8 +371,8 @@ mod tests {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// A throwaway repo root exported as `TOMLCTL_ROOT` until dropped, holding a review
-    /// ledger for flow `demo` and a backlog seeded from the test fixtures.
+    /// A throwaway repo root exported as `TOMLCTL_ROOT` until dropped, holding a backlog
+    /// seeded from the test fixture.
     struct Sandbox {
         root: PathBuf,
         _lock: std::sync::MutexGuard<'static, ()>,
@@ -420,10 +384,7 @@ mod tests {
             let root =
                 std::env::temp_dir().join(format!("glimpse-writer-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
-            let flow = root.join(".claude").join("flows").join("demo");
-            std::fs::create_dir_all(&flow).expect("flow dir");
-            let review = include_str!("../tests/fixtures/review-ledger.toml");
-            std::fs::write(flow.join("review-ledger.toml"), review).expect("review ledger");
+            std::fs::create_dir_all(root.join(".claude")).expect("claude dir");
             let backlog = include_str!("../tests/fixtures/backlog.toml");
             std::fs::write(root.join(".claude").join("backlog.toml"), backlog).expect("backlog");
             // SAFETY: every test here that reads or sets TOMLCTL_ROOT holds `ROOT_ENV`, and
@@ -525,54 +486,58 @@ mod tests {
     }
 
     #[test]
-    fn a_review_deferral_and_its_undo_leave_the_row_as_it_was() {
-        let sandbox = Sandbox::new("defer");
-        let ledger = LedgerRef::Flow {
-            slug: "demo".to_string(),
-            kind: LedgerKind::Review,
-        };
-        round_trip(&sandbox, Kind::Review, ledger, &[("R1", "deferred")]);
-    }
-
-    #[test]
     fn one_restore_puts_back_rows_moved_from_different_statuses() {
         let sandbox = Sandbox::new("restore-many");
-        let ledger = LedgerRef::Flow {
-            slug: "demo".to_string(),
-            kind: LedgerKind::Review,
-        };
         round_trip(
             &sandbox,
-            Kind::Review,
-            ledger,
-            &[("R1", "wontfix"), ("R2", "open")],
+            Kind::Backlog,
+            LedgerRef::Backlog,
+            &[("B-0a1b2c3d", "dismissed"), ("B-2c3d4e5f", "open")],
         );
     }
 
     #[test]
     fn a_stale_row_in_a_restore_is_skipped_and_the_rest_put_back() {
         let sandbox = Sandbox::new("restore-stale");
-        let ledger = LedgerRef::Flow {
-            slug: "demo".to_string(),
-            kind: LedgerKind::Review,
-        };
+        let ledger = LedgerRef::Backlog;
         let mut next = 0;
-        let (r1, undo1) = moved(&sandbox, Kind::Review, &ledger, "R1", "deferred", &mut next);
-        let (_, undo2) = moved(&sandbox, Kind::Review, &ledger, "R2", "open", &mut next);
-        moved(&sandbox, Kind::Review, &ledger, "R2", "wontfix", &mut next);
+        let (first, undo1) = moved(
+            &sandbox,
+            Kind::Backlog,
+            &ledger,
+            "B-0a1b2c3d",
+            "dismissed",
+            &mut next,
+        );
+        let (_, undo2) = moved(
+            &sandbox,
+            Kind::Backlog,
+            &ledger,
+            "B-2c3d4e5f",
+            "open",
+            &mut next,
+        );
+        moved(
+            &sandbox,
+            Kind::Backlog,
+            &ledger,
+            "B-2c3d4e5f",
+            "resolved",
+            &mut next,
+        );
         let restore = actions::restore([&undo1, &undo2], &ledger, &mut next);
         let restored =
             WriteOutcome::from_result(restore.request(), perform(&sandbox.root, restore));
         assert_eq!(restored.error, None);
-        assert_eq!(restored.applied, vec!["R1".to_string()]);
+        assert_eq!(restored.applied, vec!["B-0a1b2c3d".to_string()]);
         let stale: Vec<&str> = restored
             .skipped_stale
             .iter()
             .map(|s| s.id.as_str())
             .collect();
-        assert_eq!(stale, vec!["R2"], "never retried");
-        assert_eq!(sandbox.row(&ledger, "R1").raw, r1.raw);
-        assert_eq!(sandbox.row(&ledger, "R2").status, "wontfix");
+        assert_eq!(stale, vec!["B-2c3d4e5f"], "never retried");
+        assert_eq!(sandbox.row(&ledger, "B-0a1b2c3d").raw, first.raw);
+        assert_eq!(sandbox.row(&ledger, "B-2c3d4e5f").status, "resolved");
     }
 
     #[test]

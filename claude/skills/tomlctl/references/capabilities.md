@@ -29,17 +29,10 @@ Representative entries:
 | `count_distinct` | `--count-distinct <FIELD>` on `items list` |
 | `raw` / `lines` | `--raw` / `--lines` output shapes |
 | `dedupe_by` / `dedup_id_auto` | `--dedupe-by <FIELDS>` + auto-populate on every write |
-| `find_duplicates_across` | `items find-duplicates --across <other>` (tier A/B) |
 | `error_format_json` | `--error-format json` + `ErrorKind` taxonomy |
-| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on every write subcommand (`set`, `set-json`, `array-append`, `items add`, `items add-many`, `items update`, `items remove`, `items apply`, `items backfill-dedup-id`, `items sweep --update`) |
-| `backfill_dedup_id` / `integrity_refresh` | legacy upgrade + sidecar regen |
+| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on every write subcommand (`set`, `set-json`) |
 | `sweep` | `tomlctl sweep -e <regex>` — sorted `file:line` hits over `git ls-files` with `skipped` counts and `coverage_complete` |
-| `items_sweep` | `items sweep` — per-item `new` / `gone` / `kept` / `unverified` diff of stored `sweep` strings against `instances`, plus `--update` |
-| `items_clusters` | `items clusters` — file-disjoint clusters, `depends_on` batches, per-cluster `lite_file_scope` |
 | `output_options` | the global `--select` / `--limit` / `--lines` / `--get` / `--template` / `-q` on every command ([Output options](output-options.md#output-options)) |
-| `orphans_instances` | `items orphans` reports the `instance-missing` class (one row per unresolvable `instances` anchor, with `reason`) |
-| `next_id_bare` | `items next-id` prints the bare id |
-| `id_prefix` | `items add` / `items add-many --id-prefix <P>` mint the id inside the write lock |
 | `auto_last_updated` | CLI writes stamp an existing `last_updated` field |
 | `multi_id` | `tasks update`, `tasks show` and `backlog show` take lists of ids |
 | `text_view` / `template_escapes` / `relaxed_refusals` | `--text-view`; `\n` `\t` `\\` in templates; the redundant `--rows` / `--header` / `--template --select` refusals lifted |
@@ -48,8 +41,6 @@ Representative entries:
 | `path_wildcard` / `rows_header` / `global_where` / `array_predicates` | `*` path segments; `--rows` / `--header`; `--where*` on every row report; any-element matching on array fields |
 | `max_chars` / `omit` / `template_width` / `list_limited` | `--max-chars`; `--omit`; `{path:N}` placeholders; the `limited` header on the list verbs |
 | `field_flags` / `multi_set` / `context_updated_stamp` | `--set` / `--set-json` / `--set-file`; several pairs in one `set`; `updated` refreshed on `context.toml` writes |
-| `flow_record` / `tasks_train` | `flow record` execution-record writes; `tasks train` commit groups |
-| `apply_id_prefix` / `id_high_water` | `items apply --id-prefix <P>`; a removed top id is never minted again |
 | `show_absent` / `update_ref` / `backlog_check_batch` | `tasks show --with absent`; `ref` in `tasks update` envelopes; `backlog check --ndjson` |
 | `review_store` / `review_add` / `review_survey` / `review_catalogue` | the `review` group over the v2 review store, one feature per verb family ([references/review.md](review.md)) |
 | `tasks_finding_links` / `review_schedule` / `review_reconcile` / `review_anchor` / `review_reproduce` / `review_stats_apply` | review findings fixed through a v2 flow: `[[finding_links]]` on task rows; `review schedule`, `reconcile`, `anchor`, `reproduce` / `reproduce-status` and `stats --apply` ([references/review-apply.md](review-apply.md)) |
@@ -79,7 +70,7 @@ Shape: `commands.<subcommand>` (recursively for nested subcommands like `items.s
 
 - `flags` — map of flag-name → entry. Each entry has `type` (`string` / `bool` / `enum`), `required` (bool), `repeatable` (bool), and optional `default` and `values` (allowed enum variants). Positional arguments appear with their angle-bracketed display name (e.g. `<file>`).
 - `mutex_groups` — list of clap `ArgGroup` mutex sets; an agent can refuse a combination locally without round-tripping through the binary. Note: mutex groups are assembled from two sources — clap's generated `ArgGroup` declarations AND a supplementary `MUTEX_GROUPS` const in `capabilities.rs`. If you extend the CLI, update both; omitting the const supplement will produce incomplete mutex data in the capabilities output.
-- `subcommands` — present only when the command has nested subcommands (e.g. `items`, `blocks`, `integrity`).
+- `subcommands` — present only when the command has nested subcommands (e.g. `items`, `blocks`).
 
 The global flags — `--error-format` and the [output options](output-options.md#output-options) — appear once, under the document's root `global_flags` key, in the same entry shape, and in no command's `flags`. A command accepts its `.commands` flags plus every `global_flags` entry.
 
@@ -89,8 +80,8 @@ Feature-gate on its presence before driving flags from the schema:
 # pseudocode
 caps = tomlctl_capabilities()
 if "agent_context" in caps.features:
-    schema = caps.commands["items"]["subcommands"]["update"]["flags"]
+    schema = caps.commands["tasks"]["subcommands"]["update"]["flags"]
     # build the invocation from schema
 else:
-    # fallback: parse `tomlctl items update --help`
+    # fallback: parse `tomlctl tasks update --help`
 ```

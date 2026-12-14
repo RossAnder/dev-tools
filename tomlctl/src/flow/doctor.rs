@@ -5,23 +5,12 @@
 //! ## Checks (run per flow, then once globally)
 //!
 //! Per-flow (each scoped to `<slug>`):
-//! - `context.toml` exists at `<root>/.claude/flows/<slug>/context.toml`.
+//! - `context.toml` exists at `<root>/.claude/flows/<slug>/context.toml`,
+//!   and parses.
 //! - The sidecars (`<file>.sha256`, for `context.toml` and `tasks.toml`) exist
-//!   and their digests match a fresh recompute of the file's bytes. So does `plan.toml`'s, whose
-//!   `plan-sidecar` check appears only for a flow holding that file.
-//! - `tasks.toml` exists when the flow's plan declares a `## Tasks` section.
-//!   An absent store is advisory (a warning): doctor never creates
-//!   artifacts, so the route out is `tomlctl tasks import-plan`. A `plan.toml`
-//!   flow has no plan document, so its check reports the store's presence alone.
-//! - The `[artifacts]` table inside `context.toml` lists paths that match
-//!   the canonical computation for the slug (the same map that
-//!   `flow init` writes). A missing `tasks` key is advisory (a warning),
-//!   not a check failure.
-//! - `plan_path` (top-level field of `context.toml`) names a repo-relative
-//!   `.md` document under the root that exists on disk. A value failing the
-//!   containment or extension rule fails the check instead of being stat'd.
-//! - The `[tasks]` counters: `completed > total` is advisory (a warning), as
-//!   doctor has no repair to offer — see `check_tasks_counters`.
+//!   and their digests match a fresh recompute of the file's bytes. So does
+//!   `plan.toml`'s, whose `plan-sidecar` check appears only for a flow
+//!   holding that file.
 //!
 //! Global (run once):
 //! - `active-flow.toml` registry entries point at flow dirs that exist on
@@ -41,12 +30,9 @@
 //!   "ok": true,
 //!   "checks": [
 //!     {"name":"context-exists","scope":"<slug>","ok":true},
+//!     {"name":"context-parses","scope":"<slug>","ok":true},
 //!     {"name":"context-sidecar","scope":"<slug>","ok":true},
-//!     {"name":"tasks-exists","scope":"<slug>","ok":true},
 //!     {"name":"tasks-sidecar","scope":"<slug>","ok":true},
-//!     {"name":"artifacts-canonical","scope":"<slug>","ok":true},
-//!     {"name":"plan-path-resolves","scope":"<slug>","ok":true},
-//!     {"name":"tasks-counters","scope":"<slug>","ok":true},
 //!     {"name":"active-flow-registry","scope":"global","ok":true},
 //!     {"name":"gitignore-claude","scope":"global","ok":true}
 //!   ],
@@ -56,15 +42,8 @@
 //! ```
 //!
 //! `--fix` is the only write path; it honours `WriteIntegrityArgs` +
-//! `--dry-run`. NEVER creates missing artifacts (that's `flow init`'s job).
-//! Its one `context.toml` mutation is backfilling an absent
-//! `[artifacts].tasks` key, and only for a flow whose plan declares a
-//! `## Tasks` section — so the advisory that key raises is clearable while
-//! an unscoped `--fix` still leaves every task-less flow's bytes alone.
-//!
-//! The per-artifact sidecar helpers are replicated here rather than reused
-//! from `flow::ensure_artifact`, which exposes no `pub(crate)` per-artifact
-//! check.
+//! `--dry-run`. It never creates a missing store and never rewrites a
+//! flow's `context.toml`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -79,7 +58,6 @@ use crate::flow::active::{
     active_flow_path, is_machine_local_worktree, mutate_active, normalise_entry_worktree,
     normalised_worktree, registry_anchor,
 };
-use crate::flow::artifacts::CanonicalArtifacts;
 use crate::flow::schema::ActiveDoc;
 use crate::integrity::{
     crlf_mismatch_clause, refresh_sidecar, refuse_crlf_stamp, sha256_hex_of_file, sidecar_path,
@@ -305,30 +283,30 @@ fn push_sidecar_check(
     Ok(())
 }
 
-/// Run all per-flow checks for a single slug. Appends to `checks`, and to
-/// `tasks_backfills` the slugs whose `context.toml` is missing its
-/// `[artifacts].tasks` key while the plan declares a task section. Returns
-/// a list of `(file, scope)` pairs whose sidecars are stale (mismatched or
-/// missing) — the caller uses this list to drive `--fix` regen.
-#[allow(clippy::type_complexity)]
+/// Run all per-flow checks for a single slug, appending to `checks`. Returns
+/// the `(file, scope)` pairs whose sidecars are stale (mismatched or
+/// missing), which `--fix` regenerates.
 fn check_one_flow(
     root: &Path,
     slug: &str,
     checks: &mut Vec<Check>,
-    warnings: &mut Vec<JsonValue>,
-    tasks_backfills: &mut Vec<String>,
 ) -> Result<Vec<(PathBuf, String)>> {
     let flow_dir = root.join(".claude").join("flows").join(slug);
     let context_file = flow_dir.join("context.toml");
     let tasks_file = flow_dir.join("tasks.toml");
     let plan_file = flow_dir.join("plan.toml");
-    let v2_flow = crate::tasks::is_v2_flow(&tasks_file);
     let mut stale_sidecars: Vec<(PathBuf, String)> = Vec::new();
 
-    // 1. context.toml exists.
-    let context_exists = context_file.exists();
-    if context_exists {
+    if context_file.exists() {
         checks.push(Check::ok("context-exists", slug.to_string()));
+        match read_toml(&context_file) {
+            Ok(_) => checks.push(Check::ok("context-parses", slug.to_string())),
+            Err(e) => checks.push(Check::fail(
+                "context-parses",
+                slug.to_string(),
+                format!("parsing context.toml: {e}"),
+            )),
+        }
     } else {
         checks.push(Check::fail(
             "context-exists",
@@ -337,13 +315,6 @@ fn check_one_flow(
         ));
     }
 
-    // The context doc is parsed once here: the record path, the plan's
-    // task-section probe and the artifacts / plan-path checks all project
-    // from it. The sidecar checks hash the file's bytes separately.
-    let context_doc = context_exists.then(|| read_toml(&context_file));
-    let parsed_context = context_doc.as_ref().and_then(|parsed| parsed.as_ref().ok());
-
-    // 3 & 4. Artifact sidecars.
     push_sidecar_check(
         root,
         slug,
@@ -352,63 +323,6 @@ fn check_one_flow(
         checks,
         &mut stale_sidecars,
     )?;
-    // An unparseable context falls back to the by-slug probe, which reads the
-    // file itself and so reports what it finds there now.
-    let plan_declares_tasks = match parsed_context {
-        Some(doc) => super::resolve::plan_declares_tasks_in(slug, doc),
-        None => context_exists && super::resolve::plan_declares_tasks(slug),
-    };
-
-    // 5. Task store existence, observable only for a plan that declares a
-    //    task section — a plan with none legitimately carries no store. An
-    //    absent store where one is expected stays advisory: doctor creates
-    //    no artifacts, so a failing check would have no route out. A `/tdd`
-    //    sub-flow is exempt: `flow init` seeds no store for one, so its
-    //    absence there is the expected state rather than a missed import. A
-    //    `plan.toml` flow has no plan document to probe or import from.
-    if v2_flow {
-        checks.push(Check {
-            name: "tasks-exists",
-            scope: slug.to_string(),
-            ok: true,
-            detail: (!tasks_file.exists()).then(|| {
-                format!(
-                    "missing: {} (a plan.toml flow has no plan document to import from)",
-                    relativise(root, &tasks_file)
-                )
-            }),
-        });
-    } else if !plan_declares_tasks {
-        checks.push(Check {
-            name: "tasks-exists",
-            scope: slug.to_string(),
-            ok: true,
-            detail: Some("skipped: the plan declares no `## Tasks` section".to_string()),
-        });
-    } else if tasks_file.exists() {
-        checks.push(Check::ok("tasks-exists", slug.to_string()));
-    } else if super::init::is_tdd_subflow_slug(slug) {
-        checks.push(Check {
-            name: "tasks-exists",
-            scope: slug.to_string(),
-            ok: true,
-            detail: Some("skipped: tdd sub-flow".to_string()),
-        });
-    } else {
-        checks.push(Check {
-            name: "tasks-exists",
-            scope: slug.to_string(),
-            ok: true,
-            detail: Some(format!("missing: {}", relativise(root, &tasks_file))),
-        });
-        warnings.push(JsonValue::String(format!(
-            "task store missing for `{slug}` at {path} while its plan declares a `## Tasks` section — run `tomlctl tasks import-plan --slug {slug}`",
-            path = relativise(root, &tasks_file)
-        )));
-    }
-
-    // 6. Task-store sidecar, gated on the file rather than on the plan: a
-    //    store on disk carries a digest whatever the plan section says.
     push_sidecar_check(
         root,
         slug,
@@ -417,8 +331,7 @@ fn check_one_flow(
         checks,
         &mut stale_sidecars,
     )?;
-
-    if v2_flow {
+    if plan_file.exists() {
         push_sidecar_check(
             root,
             slug,
@@ -429,212 +342,7 @@ fn check_one_flow(
         )?;
     }
 
-    // 7 & 8 — only meaningful when context.toml parses. A parse failure on
-    // a present context.toml emits a single fail-check covering both, with
-    // a directed `detail` string, and skips the artifacts/plan branches.
-    if let Some(parsed) = context_doc {
-        match parsed {
-            Ok(doc) => {
-                check_artifacts_canonical(
-                    slug,
-                    &doc,
-                    plan_declares_tasks,
-                    checks,
-                    warnings,
-                    tasks_backfills,
-                );
-                check_plan_path_resolves(slug, &doc, checks);
-                check_tasks_counters(slug, &doc, checks, warnings);
-            }
-            Err(e) => {
-                checks.push(Check::fail(
-                    "artifacts-canonical",
-                    slug.to_string(),
-                    format!("parsing context.toml: {e}"),
-                ));
-                checks.push(Check::fail(
-                    "plan-path-resolves",
-                    slug.to_string(),
-                    format!("parsing context.toml: {e}"),
-                ));
-                checks.push(Check {
-                    name: "tasks-counters",
-                    scope: slug.to_string(),
-                    ok: true,
-                    detail: Some("skipped: context.toml did not parse".to_string()),
-                });
-            }
-        }
-    }
-
     Ok(stale_sidecars)
-}
-
-/// Check that the `[artifacts]` table inside `context.toml` matches the
-/// canonical map for `slug`. A missing key or a value disagreement
-/// surfaces as a single failing check whose `detail` names the first
-/// divergence found (deterministic — keys are checked in canonical
-/// order). Two exceptions land on `warnings` instead: an absent `tasks`
-/// key, so flows without a task store stay green, and a custom
-/// `execution_record` path when `record_contained` says it resolved under
-/// the root, since every record reader honours one. When the plan declares
-/// a task section the absent `tasks` key also lands on `backfills`, which
-/// is what gives that advisory a `--fix` route; a custom record path gets
-/// none, because it is a supported configuration rather than a defect.
-fn check_artifacts_canonical(
-    slug: &str,
-    doc: &TomlValue,
-    plan_declares_tasks: bool,
-    checks: &mut Vec<Check>,
-    warnings: &mut Vec<JsonValue>,
-    backfills: &mut Vec<String>,
-) {
-    let canon = CanonicalArtifacts::for_slug(slug);
-    let arts = doc
-        .as_table()
-        .and_then(|t| t.get("artifacts"))
-        .and_then(|v| v.as_table());
-    let Some(arts) = arts else {
-        checks.push(Check::fail(
-            "artifacts-canonical",
-            slug.to_string(),
-            "context.toml missing [artifacts] table".to_string(),
-        ));
-        return;
-    };
-    let pairs = canon.to_pairs();
-    for (key, want) in pairs {
-        if key == "tasks" || key == "execution_record" {
-            continue;
-        }
-        match arts.get(key).and_then(|v| v.as_str()) {
-            None => {
-                checks.push(Check::fail(
-                    "artifacts-canonical",
-                    slug.to_string(),
-                    format!("[artifacts].{key} missing (expected `{want}`)"),
-                ));
-                return;
-            }
-            Some(got) if got != want => {
-                checks.push(Check::fail(
-                    "artifacts-canonical",
-                    slug.to_string(),
-                    format!("[artifacts].{key} = `{got}` (expected `{want}`)"),
-                ));
-                return;
-            }
-            Some(_) => {}
-        }
-    }
-
-    // Absence of `tasks` is advisory — a flow carrying no task store must
-    // still pass — while a present-but-divergent value fails like any
-    // other key.
-    let want_tasks = &canon.tasks;
-    match arts.get("tasks").and_then(|v| v.as_str()) {
-        None => {
-            warnings.push(JsonValue::String(format!(
-                "[artifacts].tasks missing for `{slug}` (expected `{want_tasks}`) — advisory, not a failure"
-            )));
-            if plan_declares_tasks {
-                backfills.push(slug.to_string());
-            }
-        }
-        Some(got) if got != want_tasks => {
-            checks.push(Check::fail(
-                "artifacts-canonical",
-                slug.to_string(),
-                format!("[artifacts].tasks = `{got}` (expected `{want_tasks}`)"),
-            ));
-            return;
-        }
-        Some(_) => {}
-    }
-
-    checks.push(Check {
-        name: "artifacts-canonical",
-        scope: slug.to_string(),
-        ok: true,
-        detail: None,
-    });
-}
-
-/// Check that `plan_path` (top-level string field of `context.toml`)
-/// resolves to a file on disk. Resolution goes through the plan-path seam
-/// `tasks` owns, so an absolute, escaping or non-`.md` value is refused
-/// rather than stat'd — a recorded path is file-controlled input, and
-/// stat'ing one verbatim answers "does this file exist" for any path.
-fn check_plan_path_resolves(slug: &str, doc: &TomlValue, checks: &mut Vec<Check>) {
-    let plan_path = doc
-        .as_table()
-        .and_then(|t| t.get("plan_path"))
-        .and_then(|v| v.as_str())
-        .filter(|value| !value.is_empty());
-    let Some(plan_path) = plan_path else {
-        checks.push(Check::fail(
-            "plan-path-resolves",
-            slug.to_string(),
-            "context.toml missing top-level `plan_path` field".to_string(),
-        ));
-        return;
-    };
-    match crate::tasks::context_plan_path_in(slug, doc) {
-        Ok(resolved) if resolved.exists() => {
-            checks.push(Check::ok("plan-path-resolves", slug.to_string()))
-        }
-        Ok(_) => checks.push(Check::fail(
-            "plan-path-resolves",
-            slug.to_string(),
-            format!("plan_path `{plan_path}` does not resolve to an existing file"),
-        )),
-        Err(e) => checks.push(Check::fail(
-            "plan-path-resolves",
-            slug.to_string(),
-            format!("plan_path `{plan_path}` is not usable: {e}"),
-        )),
-    }
-}
-
-/// Gate the two `[tasks]` counters: `completed > total` lands on `warnings`, never on the check's `ok`:
-/// carriers gate on `doctor.ok`, and the condition has no repair `--fix`
-/// could apply. A flow with no readable counters is reported as skipped.
-fn check_tasks_counters(
-    slug: &str,
-    doc: &TomlValue,
-    checks: &mut Vec<Check>,
-    warnings: &mut Vec<JsonValue>,
-) {
-    let counters = doc
-        .as_table()
-        .and_then(|t| t.get("tasks"))
-        .and_then(|v| v.as_table())
-        .map(|tasks| {
-            (
-                tasks.get("total").and_then(TomlValue::as_integer),
-                tasks.get("completed").and_then(TomlValue::as_integer),
-            )
-        });
-    match counters {
-        Some((Some(total), Some(completed))) if completed > total => {
-            warnings.push(JsonValue::String(format!(
-                "[tasks].completed = {completed} exceeds [tasks].total = {total} for `{slug}` — the counters derive from different artifacts and their join has gone stale; `/plan-update <plan> status` re-derives both"
-            )));
-        }
-        _ => {}
-    }
-
-    let counters_readable = matches!(counters, Some((Some(_), Some(_))));
-    if counters_readable {
-        checks.push(Check::ok("tasks-counters", slug.to_string()));
-    } else {
-        checks.push(Check {
-            name: "tasks-counters",
-            scope: slug.to_string(),
-            ok: true,
-            detail: Some("skipped: no readable [tasks] counters".to_string()),
-        });
-    }
 }
 
 /// Inspect `active-flow.toml` for entries pointing at flow dirs that don't
@@ -909,61 +617,6 @@ fn apply_worktree_rewrites(
     Ok(())
 }
 
-/// Insert the canonical `[artifacts].tasks` entry into each named flow's
-/// `context.toml`. Only ever fills an absent key — a present one, canonical
-/// or divergent, is the `artifacts-canonical` check's to judge, and is left
-/// exactly as written.
-fn apply_tasks_key_backfill(
-    root: &Path,
-    slugs: &[String],
-    integrity_args: &WriteIntegrityArgs,
-    fixes: &mut Vec<Fix>,
-) -> Result<()> {
-    let opts = write_integrity_opts(integrity_args);
-    let allow_outside = integrity_args.allow_outside;
-    for slug in slugs {
-        let context = root
-            .join(".claude")
-            .join("flows")
-            .join(slug)
-            .join("context.toml");
-        let want = CanonicalArtifacts::for_slug(slug).tasks;
-        let result = with_exclusive_lock(&context, || {
-            guard_write_path(&context, allow_outside)?;
-            let (mut doc, on_disk) = read_toml_with_source(&context)?;
-            let arts = doc
-                .as_table_mut()
-                .and_then(|t| t.get_mut("artifacts"))
-                .and_then(|v| v.as_table_mut())
-                .context("context.toml carries no [artifacts] table")?;
-            if arts.contains_key("tasks") {
-                return Ok(false);
-            }
-            arts.insert("tasks".to_string(), TomlValue::String(want.clone()));
-            if !allow_outside {
-                recheck_claude_containment(&context)?;
-            }
-            write_doc_unless_unchanged(&context, &doc, opts, Some(&on_disk))?;
-            Ok::<bool, anyhow::Error>(true)
-        });
-        let (action, ok) = match result {
-            Ok(true) => (format!("backfilled [artifacts].tasks = `{want}`"), true),
-            Ok(false) => ("[artifacts].tasks already present".to_string(), true),
-            Err(e) => (
-                format!("failed to backfill [artifacts].tasks: {e:#}"),
-                false,
-            ),
-        };
-        fixes.push(Fix {
-            name: "artifacts-tasks-backfill",
-            scope: slug.clone(),
-            action,
-            ok,
-        });
-    }
-    Ok(())
-}
-
 /// Render the would-be fixes plan for `--fix --dry-run`. No FS mutation —
 /// each entry is reported with the live-path "what would have happened" prose,
 /// `ok=true` except a sidecar refresh the live path would refuse over CRLF.
@@ -972,7 +625,6 @@ fn dry_run_fix_plan(
     stale_sidecars: &[(PathBuf, String)],
     stale_slugs: &[String],
     worktree_rewrites: &[String],
-    tasks_backfills: &[String],
     fixes: &mut Vec<Fix>,
 ) {
     for (file, scope) in stale_sidecars {
@@ -1009,17 +661,6 @@ fn dry_run_fix_plan(
             ok: true,
         });
     }
-    for slug in tasks_backfills {
-        fixes.push(Fix {
-            name: "artifacts-tasks-backfill",
-            scope: slug.clone(),
-            action: format!(
-                "would backfill [artifacts].tasks = `{}`",
-                CanonicalArtifacts::for_slug(slug).tasks
-            ),
-            ok: true,
-        });
-    }
 }
 
 pub(crate) fn dispatch(
@@ -1048,10 +689,8 @@ pub(crate) fn dispatch(
     let mut checks: Vec<Check> = Vec::new();
     let mut warnings: Vec<JsonValue> = Vec::new();
     let mut stale_sidecars: Vec<(PathBuf, String)> = Vec::new();
-    let mut tasks_backfills: Vec<String> = Vec::new();
     for s in &slugs {
-        let mut local_stale =
-            check_one_flow(&root, s, &mut checks, &mut warnings, &mut tasks_backfills)?;
+        let mut local_stale = check_one_flow(&root, s, &mut checks)?;
         stale_sidecars.append(&mut local_stale);
     }
 
@@ -1110,16 +749,12 @@ pub(crate) fn dispatch(
                 &stale_sidecars,
                 &stale_slugs,
                 &worktree_rewrites,
-                &tasks_backfills,
                 &mut fixes,
             );
         } else {
             apply_sidecar_fixes(&root, &stale_sidecars, &integrity, &mut fixes)?;
             apply_active_prune(&root, &stale_slugs, &integrity, &mut fixes)?;
             apply_worktree_rewrites(&root, &anchor, &worktree_rewrites, &integrity, &mut fixes)?;
-            // Last: the backfill rewrites context.toml and its sidecar
-            // together, so a sidecar refreshed above stays consistent.
-            apply_tasks_key_backfill(&root, &tasks_backfills, &integrity, &mut fixes)?;
         }
     }
 
@@ -1149,176 +784,7 @@ pub(crate) fn dispatch(
 mod tests {
     use super::*;
 
-    fn artifacts_doc(pairs: &[(String, String)]) -> TomlValue {
-        let mut arts = toml::Table::new();
-        for (key, want) in pairs {
-            arts.insert(key.clone(), TomlValue::String(want.clone()));
-        }
-        let mut root = toml::Table::new();
-        root.insert("artifacts".to_string(), TomlValue::Table(arts));
-        TomlValue::Table(root)
-    }
-
-    /// The canonical pairs minus `tasks` — the shape every flow minted
-    /// without a task store carries on disk.
-    fn without_tasks(slug: &str) -> Vec<(String, String)> {
-        CanonicalArtifacts::for_slug(slug)
-            .to_pairs()
-            .iter()
-            .filter(|(key, _)| *key != "tasks")
-            .map(|(key, want)| ((*key).to_string(), (*want).to_string()))
-            .collect()
-    }
-
-    #[test]
-    fn missing_tasks_key_passes_with_an_advisory_warning() {
-        let doc = artifacts_doc(&without_tasks("feature-x"));
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-
-        check_artifacts_canonical(
-            "feature-x",
-            &doc,
-            false,
-            &mut checks,
-            &mut warnings,
-            &mut backfills,
-        );
-
-        assert_eq!(checks.len(), 1);
-        assert!(checks[0].ok, "detail: {:?}", checks[0].detail);
-        assert_eq!(warnings.len(), 1, "got: {warnings:?}");
-        let w = warnings[0].as_str().unwrap();
-        assert!(w.contains("tasks"), "warning must name tasks; got: {w}");
-        assert!(
-            backfills.is_empty(),
-            "a plan with no task section must not stage a context.toml write; got: {backfills:?}"
-        );
-    }
-
-    #[test]
-    fn a_plan_declaring_tasks_stages_the_missing_key_for_backfill() {
-        let doc = artifacts_doc(&without_tasks("feature-x"));
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-
-        check_artifacts_canonical(
-            "feature-x",
-            &doc,
-            true,
-            &mut checks,
-            &mut warnings,
-            &mut backfills,
-        );
-
-        assert!(checks[0].ok, "detail: {:?}", checks[0].detail);
-        assert_eq!(warnings.len(), 1, "got: {warnings:?}");
-        assert_eq!(backfills, vec!["feature-x".to_string()]);
-    }
-
-    #[test]
-    fn divergent_tasks_value_still_fails() {
-        let mut pairs = without_tasks("feature-x");
-        pairs.push((
-            "tasks".to_string(),
-            ".claude/flows/other-flow/tasks.toml".to_string(),
-        ));
-        let doc = artifacts_doc(&pairs);
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-
-        check_artifacts_canonical(
-            "feature-x",
-            &doc,
-            true,
-            &mut checks,
-            &mut warnings,
-            &mut backfills,
-        );
-
-        assert_eq!(checks.len(), 1);
-        assert!(!checks[0].ok, "divergent tasks value must fail the check");
-        let detail = checks[0].detail.as_deref().unwrap_or_default();
-        assert!(detail.contains("tasks"), "detail must name tasks: {detail}");
-        assert!(warnings.is_empty(), "got: {warnings:?}");
-        assert!(
-            backfills.is_empty(),
-            "a present key is never overwritten; got: {backfills:?}"
-        );
-    }
-
-    #[test]
-    fn canonical_tasks_value_passes_without_a_warning() {
-        let mut pairs = without_tasks("feature-x");
-        pairs.push((
-            "tasks".to_string(),
-            ".claude/flows/feature-x/tasks.toml".to_string(),
-        ));
-        let doc = artifacts_doc(&pairs);
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-
-        check_artifacts_canonical(
-            "feature-x",
-            &doc,
-            true,
-            &mut checks,
-            &mut warnings,
-            &mut backfills,
-        );
-
-        assert_eq!(checks.len(), 1);
-        assert!(checks[0].ok, "detail: {:?}", checks[0].detail);
-        assert!(warnings.is_empty(), "got: {warnings:?}");
-        assert!(backfills.is_empty(), "got: {backfills:?}");
-    }
-
-    /// The canonical pairs with `key` overridden to `value`.
-    fn with_override(slug: &str, key: &str, value: &str) -> TomlValue {
-        let pairs: Vec<(String, String)> = CanonicalArtifacts::for_slug(slug)
-            .to_pairs()
-            .iter()
-            .map(|(k, want)| {
-                let v = if *k == key { value } else { *want };
-                ((*k).to_string(), v.to_string())
-            })
-            .collect();
-        artifacts_doc(&pairs)
-    }
-
-    #[test]
-    fn a_custom_path_for_another_artifact_still_fails() {
-        let doc = with_override(
-            "feature-x",
-            "review_ledger",
-            ".claude/flows/feature-x/ledger-2.toml",
-        );
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-
-        check_artifacts_canonical(
-            "feature-x",
-            &doc,
-            true,
-            &mut checks,
-            &mut warnings,
-            &mut backfills,
-        );
-
-        assert_eq!(checks.len(), 1);
-        assert!(!checks[0].ok, "a custom review_ledger path must fail");
-        let detail = checks[0].detail.as_deref().unwrap_or_default();
-        assert!(detail.contains("review_ledger"), "{detail}");
-        assert!(warnings.is_empty(), "got: {warnings:?}");
-    }
-
-    /// A store on disk is sidecar-checked whatever the plan says, and a
-    /// tampered digest lands on the `--fix` list.
+    /// A tampered digest fails the check and lands on the `--fix` list.
     #[test]
     fn a_tampered_task_store_sidecar_fails_and_stages_a_refresh() {
         // Sandboxed root: the mismatch re-check takes a shared lock, whose
@@ -1348,76 +814,6 @@ mod tests {
             assert!(!checks[0].ok, "detail: {:?}", checks[0].detail);
             assert_eq!(stale, vec![(store, "feature-x".to_string())]);
         });
-    }
-
-    fn tasks_doc(body: &str) -> TomlValue {
-        toml::from_str(body).unwrap()
-    }
-
-    #[test]
-    fn completed_over_total_warns_without_failing_the_check() {
-        let doc = tasks_doc("[tasks]\ntotal = 9\ncompleted = 10\n");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-
-        check_tasks_counters("feature-x", &doc, &mut checks, &mut warnings);
-
-        assert_eq!(checks.len(), 1);
-        assert!(
-            checks[0].ok,
-            "a stale ratio must not flip doctor.ok: {:?}",
-            checks[0].detail
-        );
-        assert_eq!(warnings.len(), 1, "got: {warnings:?}");
-        let w = warnings[0].as_str().unwrap();
-        assert!(w.contains("10") && w.contains("9"), "got: {w}");
-    }
-
-    #[test]
-    fn counters_that_can_hold_stay_quiet() {
-        let doc = tasks_doc("[tasks]\ntotal = 10\ncompleted = 10\n");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-
-        check_tasks_counters("feature-x", &doc, &mut checks, &mut warnings);
-
-        assert!(checks[0].ok);
-        assert!(warnings.is_empty(), "got: {warnings:?}");
-    }
-
-    #[test]
-    fn a_flow_offering_neither_half_reports_skipped() {
-        let doc = tasks_doc("slug = \"feature-x\"\n");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-
-        check_tasks_counters("feature-x", &doc, &mut checks, &mut warnings);
-
-        assert_eq!(checks.len(), 1);
-        assert!(checks[0].ok);
-        assert!(
-            checks[0]
-                .detail
-                .as_deref()
-                .unwrap_or_default()
-                .starts_with("skipped:")
-        );
-        assert!(warnings.is_empty(), "got: {warnings:?}");
-    }
-
-    fn run_one_flow(root: &Path, slug: &str) -> (Vec<Check>, Vec<(PathBuf, String)>) {
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-        let stale = check_one_flow(root, slug, &mut checks, &mut warnings, &mut backfills).unwrap();
-        (checks, stale)
-    }
-
-    fn named<'a>(checks: &'a [Check], name: &str) -> &'a Check {
-        checks
-            .iter()
-            .find(|check| check.name == name)
-            .unwrap_or_else(|| panic!("no `{name}` check"))
     }
 
     #[test]

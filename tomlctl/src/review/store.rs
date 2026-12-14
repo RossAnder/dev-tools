@@ -190,7 +190,6 @@ pub(crate) struct Binding {
     pub(crate) hash: String,
     pub(crate) path: String,
     pub(crate) methods: Vec<String>,
-    pub(crate) v1_category: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -316,11 +315,6 @@ fn reassessed_severity<'a>(
         .map_or(own, |(_, severity)| severity)
 }
 
-/// The `retired_links` entry naming v1 row `v1_id` in `ledger`.
-fn retired_entry(ledger: &str, v1_id: &str) -> String {
-    format!("{ledger}#{v1_id}")
-}
-
 impl Finding {
     pub(crate) fn status(&self) -> FindingStatus {
         self.status
@@ -328,8 +322,8 @@ impl Finding {
 
     /// The only status write. A change of status, or any `companions`, first
     /// clears every status's companions; a same-status call with none keeps
-    /// what the row carries. Link fields and `retired_links` are never
-    /// touched, so a caller carrying a companion forward reads it first.
+    /// what the row carries. Apply link fields are never touched, so a
+    /// caller carrying a companion forward reads it first.
     pub(crate) fn set_status(&mut self, status: FindingStatus, companions: &[(&str, TomlValue)]) {
         if status == self.status() && companions.is_empty() {
             return;
@@ -340,54 +334,6 @@ impl Finding {
         self.status = status;
         for (key, value) in companions {
             self.rest.insert((*key).to_string(), value.clone());
-        }
-    }
-
-    /// Move the v1 link onto `retired_links` as `<export_ledger>#<exported_as>`
-    /// and drop both link fields, so neither sync nor export follows it again.
-    /// A no-op on a finding with no `exported_as`.
-    pub(crate) fn retire_link(&mut self) {
-        let Some(v1_id) = self
-            .text("exported_as")
-            .filter(|id| !id.is_empty())
-            .map(str::to_string)
-        else {
-            return;
-        };
-        let ledger = text(&self.rest, "export_ledger");
-        let entry = retired_entry(&ledger, &v1_id);
-        let retired = self
-            .rest
-            .entry("retired_links")
-            .or_insert_with(|| TomlValue::Array(Vec::new()));
-        if !retired.is_array() {
-            *retired = TomlValue::Array(Vec::new());
-        }
-        if let TomlValue::Array(entries) = retired
-            && !entries.iter().any(|e| e.as_str() == Some(entry.as_str()))
-        {
-            entries.push(TomlValue::String(entry));
-        }
-        for key in fields::LINK_FIELDS {
-            self.rest.remove(*key);
-        }
-    }
-
-    pub(crate) fn is_retired(&self, ledger: &str, v1_id: &str) -> bool {
-        let entry = retired_entry(ledger, v1_id);
-        texts(&self.rest, "retired_links").contains(&entry)
-    }
-
-    /// Drop the `retired_links` entry for `ledger`'s `v1_id`, and the field
-    /// itself once it is empty.
-    pub(crate) fn unretire_link(&mut self, ledger: &str, v1_id: &str) {
-        let entry = retired_entry(ledger, v1_id);
-        let Some(TomlValue::Array(entries)) = self.rest.get_mut("retired_links") else {
-            return;
-        };
-        entries.retain(|e| e.as_str() != Some(entry.as_str()));
-        if entries.is_empty() {
-            self.rest.remove("retired_links");
         }
     }
 
@@ -899,7 +845,6 @@ fn binding_from_toml(t: &Table, at: &str) -> Result<Binding> {
         hash: text(t, "hash"),
         path: text(t, "path"),
         methods: texts(t, "methods"),
-        v1_category: text(t, "v1_category"),
     })
 }
 
@@ -909,7 +854,6 @@ fn binding_to_toml(b: &Binding) -> Table {
     put_text(&mut t, "hash", &b.hash);
     put_text(&mut t, "path", &b.path);
     put_texts(&mut t, "methods", &b.methods);
-    put_text(&mut t, "v1_category", &b.v1_category);
     t
 }
 
@@ -1690,7 +1634,7 @@ slice = ["tomlctl/src/review/store.rs"]
 concerns = ["correctness", "type-design"]
 agent = "review-finder"
 reason = "proposed"
-bound = [{ concern = "correctness", hash = "9c1e", path = "lenses/correctness.md", methods = ["trace"], v1_category = "quality" }]
+bound = [{ concern = "correctness", hash = "9c1e", path = "lenses/correctness.md", methods = ["trace"] }]
 facets = ["rust"]
 status = "covered"
 sealed = true
@@ -1922,24 +1866,24 @@ rationale = "reproduced"
     #[test]
     fn set_status_clears_stale_companions() {
         let mut f = finding(
-            "status = \"open\"\nreopen_reason = \"back again\"\nexported_as = \"R4\"\nexport_ledger = \"review-ledger.toml\"\n",
+            "status = \"open\"\nreopen_reason = \"back again\"\napply_flow = \"auth-apply\"\n",
         );
         f.set_status(
             FindingStatus::Resolved,
-            &[("resolution", TomlValue::String("fixed in v1".into()))],
+            &[("resolution", TomlValue::String("fixed in place".into()))],
         );
         assert_eq!(f.status(), FindingStatus::Resolved);
         assert_eq!(companion(&f, "reopen_reason"), None, "{:?}", f.rest);
-        assert_eq!(companion(&f, "resolution"), Some("fixed in v1"));
+        assert_eq!(companion(&f, "resolution"), Some("fixed in place"));
         assert_eq!(
-            companion(&f, "exported_as"),
-            Some("R4"),
+            companion(&f, "apply_flow"),
+            Some("auth-apply"),
             "a link field is not a companion"
         );
 
         let mut g = finding("status = \"dismissed\"\ndismiss_reason = \"noise\"\n");
-        g.set_status(FindingStatus::Exported, &[]);
-        assert_eq!(g.status(), FindingStatus::Exported);
+        g.set_status(FindingStatus::Scheduled, &[]);
+        assert_eq!(g.status(), FindingStatus::Scheduled);
         assert_eq!(companion(&g, "dismiss_reason"), None, "{:?}", g.rest);
     }
 
@@ -1976,34 +1920,6 @@ rationale = "reproduced"
             companion(&f, "defer_trigger"),
             None,
             "given companions replace the set"
-        );
-    }
-
-    #[test]
-    fn retire_link_moves_the_link_to_retired_links() {
-        let mut f = finding(
-            "status = \"exported\"\nexported_as = \"R4\"\nexport_ledger = \"review-ledger.toml\"\n",
-        );
-        f.retire_link();
-        assert_eq!(companion(&f, "exported_as"), None);
-        assert_eq!(companion(&f, "export_ledger"), None);
-        assert!(f.is_retired("review-ledger.toml", "R4"));
-        assert!(!f.is_retired("review-ledger.toml", "R5"));
-        let row = finding_to_toml(&f);
-        assert_eq!(
-            row["retired_links"],
-            TomlValue::Array(vec![TomlValue::String("review-ledger.toml#R4".into())])
-        );
-
-        let unlinked = f.clone();
-        f.retire_link();
-        assert_eq!(f, unlinked, "no link, nothing to retire");
-
-        f.unretire_link("review-ledger.toml", "R4");
-        assert!(!f.is_retired("review-ledger.toml", "R4"));
-        assert!(
-            !f.rest.contains_key("retired_links"),
-            "an emptied list is dropped"
         );
     }
 

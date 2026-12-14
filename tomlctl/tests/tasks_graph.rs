@@ -1,7 +1,7 @@
 //! Black-box coverage for the `tomlctl tasks` graph verbs — `ready`,
-//! `batches`, `closure` and `check`.
+//! `closure` and `check`.
 //!
-//! All four are pure reads over one staged store, so a single fixture carries
+//! All three are pure reads over one staged store, so a single fixture carries
 //! every shape they are asked about: a chain, a fork whose two arms claim one
 //! file, two checkpoint groups, and a row the last import no longer names. The
 //! second fixture is that graph with one edge reversed, which is what the
@@ -204,8 +204,6 @@ agent = ""
 commit = ""
 "#;
 
-const PLAN_FIXTURE: &str = include_str!("fixtures/tasks/house-plan.md");
-
 /// The engine's node cap, mirrored — it is private to the graph module, so
 /// widening it there has to move this line with it.
 const NODE_CAP: u32 = 512;
@@ -318,7 +316,7 @@ fn classes(findings: &Value) -> Vec<&str> {
 }
 
 // ---------------------------------------------------------------------------
-// ready / batches / closure
+// ready / closure
 // ---------------------------------------------------------------------------
 
 /// With 2 in flight, 3 is unblocked by dependency but claims 2's file, so it
@@ -357,18 +355,6 @@ fn ready_separates_the_dispatchable_frontier_from_a_held_file_claim() {
             "blocked": [{"id": 4, "blocker": 2, "blocker_status": "in-progress"},
                         {"id": 5, "blocker": 2, "blocker_status": "in-progress"}],
         })
-    );
-}
-
-/// Kahn layers over the whole graph, each ascending.
-#[test]
-fn batches_layers_the_graph_in_dependency_order() {
-    let (_tmp, root) = sandbox();
-    seed_tasks(&root, GRAPH_FIXTURE);
-
-    assert_eq!(
-        tasks(&root, &["batches"]),
-        json!({"batches": [[1], [2, 3], [4], [5]]})
     );
 }
 
@@ -556,7 +542,7 @@ fn a_cyclic_store_fails_check_and_refuses_the_graph_verbs() {
     assert_eq!(envelope["findings"][0]["severity"], json!("error"));
     assert_eq!(envelope["findings"][0]["ids"], json!([1, 2, 3]));
 
-    for verb in ["ready", "batches"] {
+    for verb in ["ready", "snapshot"] {
         let err = tasks_err(&root, &[verb, "--slug", TASKS_SLUG]);
         assert_eq!(err["kind"], json!("validation"), "{verb}");
         assert!(
@@ -598,7 +584,7 @@ fn a_store_past_the_node_cap_fails_check_with_an_error_class_finding() {
 
     // The graph verbs refuse the same store outright, which is what the
     // finding exists to announce.
-    for verb in ["ready", "batches"] {
+    for verb in ["ready", "snapshot"] {
         assert_eq!(
             tasks_err(&root, &[verb, "--slug", TASKS_SLUG])["kind"],
             json!("validation"),
@@ -611,26 +597,16 @@ fn a_store_past_the_node_cap_fails_check_with_an_error_class_finding() {
 // integrity
 // ---------------------------------------------------------------------------
 
-/// Every verb that loads the store without writing it — the reads, a `render`
-/// preview and an `import-plan` dry run — threads `--verify-integrity` through
-/// its own load, so a passing verified read cannot tell a plumbed verb from one
-/// that drops the flag on the floor. Only a sidecar that no longer covers the
-/// store separates them — and the contract is that such a read errors, never
-/// repairs.
+/// Every verb that loads the store without writing it threads
+/// `--verify-integrity` through its own load, so a passing verified read
+/// cannot tell a plumbed verb from one that drops the flag on the floor. Only
+/// a sidecar that no longer covers the store separates them — and the contract
+/// is that such a read errors, never repairs.
 #[test]
 fn every_non_writing_verb_refuses_a_tampered_sidecar_under_verify_integrity() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, GRAPH_FIXTURE);
     let sidecar = sidecar_of(&store);
-
-    // `render` and `import-plan` read the plan the staged context records, so
-    // the unflagged controls below need one on disk.
-    let plan = root
-        .join("docs")
-        .join("plans")
-        .join(format!("{TASKS_SLUG}.md"));
-    fs::create_dir_all(plan.parent().unwrap()).unwrap();
-    fs::write(&plan, PLAN_FIXTURE).unwrap();
 
     // One flipped hex digit: the store's own bytes stay valid TOML, so nothing
     // but the digest comparison can be what refuses the reads below.
@@ -638,16 +614,14 @@ fn every_non_writing_verb_refuses_a_tampered_sidecar_under_verify_integrity() {
     tampered[0] = if tampered[0] == b'0' { b'1' } else { b'0' };
     fs::write(&sidecar, &tampered).expect("the sidecar is rewritten");
 
-    let cases: [&[&str]; 9] = [
+    let cases: [&[&str]; 7] = [
         &["show", "1"],
         &["list"],
         &["edges"],
         &["ready"],
-        &["batches"],
         &["closure", "--checkpoint", "A"],
         &["check"],
-        &["render", "--stdout"],
-        &["import-plan", "--dry-run"],
+        &["snapshot"],
     ];
 
     for args in cases {
@@ -697,7 +671,7 @@ fn every_graph_verb_refuses_an_empty_target_as_validation() {
 
     let cases: [&[&str]; 4] = [
         &["ready"],
-        &["batches"],
+        &["snapshot"],
         &["closure", "--checkpoint", "A"],
         &["check"],
     ];

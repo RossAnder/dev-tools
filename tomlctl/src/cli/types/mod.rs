@@ -41,29 +41,16 @@ pub(crate) const FEATURES: &[&str] = &[
     "count_distinct",
     "raw",
     "lines",
-    "infer_prefix",
-    "dedupe_by",
-    "dedup_id_auto",
-    "find_duplicates_across",
-    "fingerprint",
     "capabilities",
     "error_format_json",
     "strict_read",
     "dry_run",
-    "backfill_dedup_id",
-    "integrity_refresh", // sidecar bootstrap / recovery primitive
-    "agent_context",     // capabilities .commands flag schema
+    "agent_context", // capabilities .commands flag schema
     // Flow / json subcommand cluster.
     "flow_resolve",
     "flow_active",
     "flow_doctor",
-    "flow_init",
-    "flow_ensure_artifact",
-    "flow_envelope_build",
-    "flow_stale",
-    "flow_find_plans",
     "flow_list",
-    "flow_render_progress_log",
     "json_ops",
     // Repo-scoped capture log: the `backlog` subcommand cluster.
     "backlog_capture", // the `add` verb
@@ -79,7 +66,6 @@ pub(crate) const FEATURES: &[&str] = &[
     "backlog_triage_expect", // `triage --expect-status`
     "backlog_reconcile",
     // Per-flow task DAG store: the `tasks` subcommand cluster.
-    "tasks_import_plan",
     "tasks_add",
     "tasks_add_many",
     "tasks_update",
@@ -88,10 +74,8 @@ pub(crate) const FEATURES: &[&str] = &[
     "tasks_list",
     "tasks_edges",
     "tasks_ready",
-    "tasks_batches",
     "tasks_closure",
     "tasks_check",
-    "tasks_render",
     "tasks_snapshot",
     // Hook-written agent lifecycle records: the `agents` subcommand cluster.
     "agents_record",
@@ -99,16 +83,10 @@ pub(crate) const FEATURES: &[&str] = &[
     // Repo-scoped input store: the `inputs` subcommand cluster.
     "inputs",
     // Per-op `expect` precondition and `--on-stale` on `items apply`.
-    "items_apply_expect",
     // Regex sweep over tracked files and the ledger verbs built on it.
     "sweep",
-    "items_sweep",
-    "items_clusters",
-    "orphans_instances",
     "output_options", // the root's global output flags
     // Write ergonomics.
-    "next_id_bare",      // `items next-id` prints the bare id
-    "id_prefix",         // `items add`/`add-many --id-prefix` mint inside the lock
     "auto_last_updated", // CLI writes stamp an existing `last_updated`
     "multi_id",          // `tasks update`/`tasks show`/`backlog show` take id lists
     // Output shaping.
@@ -122,13 +100,10 @@ pub(crate) const FEATURES: &[&str] = &[
     "list_limited",
     // Field flags and schema-aware writes.
     "field_flags",
-    "flow_record",
     "multi_set",
     "context_updated_stamp",
-    "apply_id_prefix",
     "id_high_water",
     // Task and backlog conveniences.
-    "tasks_train",
     "show_absent",
     "update_ref",
     "backlog_check_batch",
@@ -144,8 +119,6 @@ pub(crate) const FEATURES: &[&str] = &[
     "review_digest",
     "review_triage",
     "review_stats",
-    "review_sync_v1",
-    "review_export_v1",
     "review_catalogue",
     "review_schema",
     "review_apply",
@@ -163,7 +136,6 @@ pub(crate) const FEATURES: &[&str] = &[
     "toml_records",
     "tasks_update_batch",
     "backlog_triage_batch",
-    "flow_record_row_task",
     "backlog_get",
     "backlog_edit",
     "backlog_next",
@@ -326,9 +298,7 @@ pub(crate) const SUBCOMMANDS: &[&str] = &[
     "validate",
     "items",
     "blocks",
-    "array-append",
     "capabilities",
-    "integrity",
     "flow",
     "json",
     "backlog",

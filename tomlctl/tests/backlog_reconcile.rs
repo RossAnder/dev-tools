@@ -201,7 +201,7 @@ fn apply_resolves_a_ready_row_with_its_link_and_keeps_the_claim() {
 }
 
 #[test]
-fn adopt_links_an_unlinked_row_and_names_the_flow_to_render() {
+fn adopt_links_an_unlinked_row_and_reports_no_render_duty() {
     let (_tmp, root) = sandbox();
     let tasks = seed_fixture_flow(
         &root,
@@ -216,7 +216,7 @@ fn adopt_links_an_unlinked_row_and_names_the_flow_to_render() {
     let before = reconcile(&root, &[]);
     assert_eq!(bucket_ids(&before, "unlinked"), ["B-aaaa0001"], "{before}");
     assert_eq!(before["adopted"], json!([]));
-    assert_eq!(before["render_needed"], json!([]));
+    assert!(before.get("render_needed").is_none(), "{before}");
 
     let report = reconcile(&root, &["--adopt"]);
     assert_eq!(
@@ -224,7 +224,7 @@ fn adopt_links_an_unlinked_row_and_names_the_flow_to_render() {
         json!([{"id": "B-aaaa0001", "flow": TASKS_SLUG, "task_refs": ["one"]}]),
         "{report}"
     );
-    assert_eq!(report["render_needed"], json!([TASKS_SLUG]));
+    assert!(report.get("render_needed").is_none(), "{report}");
     assert_eq!(bucket_ids(&report, "in-progress"), ["B-aaaa0001"]);
     assert_eq!(bucket_ids(&report, "unlinked"), Vec::<String>::new());
 
@@ -291,10 +291,7 @@ fn a_target_naming_nothing_dangles() {
     assert_eq!(dangling["target"], "no-such-flow");
     assert_eq!(dangling["flow_status"], Value::Null);
     let why = reason(&report, "dangling", "B-aaaa0001");
-    assert!(
-        why.contains("`no-such-flow` names no flow and no plan"),
-        "{why}"
-    );
+    assert!(why.contains("`no-such-flow` names no flow"), "{why}");
 }
 
 #[test]

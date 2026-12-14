@@ -269,20 +269,22 @@ fn a_flow_recording_another_plan_is_refused_untouched() {
     let (_dir, root) = root();
     let plans = root.join("docs").join("plans");
     fs::create_dir_all(&plans).expect("plans dir");
-    let plan = plans.join(format!("{SLUG}.md"));
-    fs::write(&plan, "# Plan\n").expect("plan");
-    tomlctl(
-        &root,
-        &[
-            "flow",
-            "init",
-            "--slug",
-            SLUG,
-            "--plan",
-            plan.to_str().expect("utf-8"),
-        ],
+    fs::write(plans.join(format!("{SLUG}.md")), "# Plan\n").expect("plan");
+    let context = flow_file(&root, "context.toml");
+    fs::create_dir_all(context.parent().expect("flow dir")).expect("flow dir");
+    fs::write(
+        &context,
+        format!(
+            "slug = \"{SLUG}\"\nplan_path = \"docs/plans/{SLUG}.md\"\nstatus = \"draft\"\n\
+             created = 2026-05-08\nupdated = 2026-05-08\nscope = []\n"
+        ),
     )
-    .success();
+    .expect("context");
+    fs::write(
+        root.join(".claude").join("active-flow.toml"),
+        format!("schema_version = 1\n\n[[active]]\nslug = \"{SLUG}\"\n"),
+    )
+    .expect("registry");
 
     let refused = tomlctl(&root, &["plan", "open", "--slug", SLUG]).failure();
 

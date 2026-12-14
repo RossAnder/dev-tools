@@ -198,14 +198,6 @@ pub(crate) struct ImportOverride {
 }
 
 impl ImportOverride {
-    pub(crate) fn new(r#ref: &str) -> Self {
-        Self {
-            r#ref: r#ref.to_string(),
-            files: None,
-            needs: None,
-        }
-    }
-
     pub(crate) fn is_empty(&self) -> bool {
         self.files.is_none() && self.needs.is_none()
     }

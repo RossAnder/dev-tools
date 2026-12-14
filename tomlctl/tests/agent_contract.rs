@@ -1,12 +1,13 @@
 //! The agent-facing I/O contract: the `@<path>` payload form on every
-//! JSON-accepting flag, the single-line pipe idiom for `--ndjson -`, the
-//! `--select` + `--ndjson` output composition, and case-insensitive
-//! `--tier`. Each is documented in `claude/skills/tomlctl/references/`;
-//! these pin the behaviour those references promise.
+//! JSON-accepting flag, the single-line pipe idiom for `--ndjson -`, the one
+//! stdin read per call, and the `--select` + `--ndjson` output composition.
+//! Each is documented in `claude/skills/tomlctl/references/`; these pin the
+//! behaviour those references promise.
 
 use crate::common;
 
 use crate::common::Command;
+use common::{TASKS_SLUG, seed_tasks};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -35,93 +36,81 @@ fn tomlctl(root: &Path) -> Command {
     cmd
 }
 
+const EMPTY_TASKS: &str = "schema_version = 1\nlast_updated = 2026-09-07\n";
+
 #[test]
-fn items_apply_reads_ops_from_at_file() {
+fn set_json_reads_its_value_from_at_file() {
     let dir = tempfile::tempdir().unwrap();
     let ledger = seeded_ledger(dir.path());
-    let ops = dir.path().join("ops.json");
-    fs::write(
-        &ops,
-        r#"[{"op":"add","json":{"id":"R42","summary":"added via @file","status":"open"}}]"#,
-    )
-    .unwrap();
+    let value = dir.path().join("value.json");
+    fs::write(&value, r#"{"phase":"set via @file"}"#).unwrap();
 
     tomlctl(dir.path())
-        .args(["items", "apply"])
+        .arg("set-json")
         .arg(&ledger)
-        .arg("--ops")
-        .arg(format!("@{}", ops.display()))
+        .arg("meta")
+        .arg("--json")
+        .arg(format!("@{}", value.display()))
         .assert()
         .success();
 
     let out = fs::read_to_string(&ledger).unwrap();
-    assert!(out.contains("added via @file"), "got:\n{out}");
+    assert!(out.contains("set via @file"), "got:\n{out}");
 }
 
 #[test]
-fn items_add_many_takes_rows_on_stdin_and_defaults_from_at_file() {
+fn tasks_add_many_takes_single_line_rows_on_stdin() {
     let dir = tempfile::tempdir().unwrap();
-    let ledger = seeded_ledger(dir.path());
-    let defaults = dir.path().join("defaults.json");
-    fs::write(&defaults, r#"{"status":"open","rounds":1}"#).unwrap();
+    let store = seed_tasks(dir.path(), EMPTY_TASKS);
 
-    // Two sources on one invocation: rows on stdin, defaults from a file.
     tomlctl(dir.path())
-        .args(["items", "add-many"])
-        .arg(&ledger)
-        .args(["--ndjson", "-", "--defaults-json"])
-        .arg(format!("@{}", defaults.display()))
+        .args(["tasks", "add-many", "--slug", TASKS_SLUG, "--ndjson", "-"])
         .write_stdin(
-            "{\"id\":\"R2\",\"summary\":\"a|b\"}\n{\"id\":\"R3\",\"summary\":\"tab\\there\"}\n",
+            "{\"title\":\"a|b\",\"effort\":\"S\"}\n{\"title\":\"tab\\there\",\"effort\":\"S\"}\n",
         )
         .assert()
         .success()
         .stdout(predicates::str::contains(r#""added":2"#));
 
-    let out = fs::read_to_string(&ledger).unwrap();
-    assert!(out.contains(r#"id = "R3""#), "got:\n{out}");
-    assert_eq!(
-        out.matches("rounds = 1").count(),
-        2,
-        "defaults stamped on both rows:\n{out}"
-    );
+    let doc: toml::Value = toml::from_str(&fs::read_to_string(&store).unwrap()).unwrap();
+    let titles: Vec<&str> = doc["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["a|b", "tab\there"]);
 }
 
 #[test]
-fn items_add_many_accepts_at_prefixed_ndjson_path() {
+fn tasks_add_many_accepts_at_prefixed_ndjson_path() {
     let dir = tempfile::tempdir().unwrap();
-    let ledger = seeded_ledger(dir.path());
+    let store = seed_tasks(dir.path(), EMPTY_TASKS);
     let rows = dir.path().join("rows.ndjson");
-    fs::write(
-        &rows,
-        "{\"id\":\"R9\",\"summary\":\"from @path\",\"status\":\"open\"}\n",
-    )
-    .unwrap();
+    fs::write(&rows, "{\"title\":\"from @path\",\"effort\":\"S\"}\n").unwrap();
 
     tomlctl(dir.path())
-        .args(["items", "add-many"])
-        .arg(&ledger)
-        .arg("--ndjson")
+        .args(["tasks", "add-many", "--slug", TASKS_SLUG, "--ndjson"])
         .arg(format!("@{}", rows.display()))
         .assert()
         .success();
 
-    assert!(fs::read_to_string(&ledger).unwrap().contains("from @path"));
+    assert!(fs::read_to_string(&store).unwrap().contains("from @path"));
 }
 
 #[test]
-fn at_file_missing_names_the_path_and_leaves_the_ledger_alone() {
+fn at_file_missing_names_the_path_and_leaves_the_file_alone() {
     let dir = tempfile::tempdir().unwrap();
     let ledger = seeded_ledger(dir.path());
     let before = fs::read_to_string(&ledger).unwrap();
 
     tomlctl(dir.path())
-        .args(["items", "apply"])
+        .arg("set-json")
         .arg(&ledger)
-        .args(["--ops", "@no-such-ops.json"])
+        .args(["meta", "--json", "@no-such-value.json"])
         .assert()
         .failure()
-        .stderr(predicates::str::contains("@no-such-ops.json"));
+        .stderr(predicates::str::contains("@no-such-value.json"));
 
     assert_eq!(fs::read_to_string(&ledger).unwrap(), before);
 }
@@ -129,17 +118,31 @@ fn at_file_missing_names_the_path_and_leaves_the_ledger_alone() {
 #[test]
 fn second_stdin_sentinel_points_at_the_at_form() {
     let dir = tempfile::tempdir().unwrap();
-    let ledger = seeded_ledger(dir.path());
+    let store = dir.path().join(".claude/review-v2/t.toml");
+    fs::create_dir_all(store.parent().unwrap()).unwrap();
+    fs::write(
+        &store,
+        "schema_version = 1\n\n[[runs]]\nid = \"U1\"\ncommand = \"review-v2\"\nfamily = \"code\"\n\
+         depth = \"quick\"\nstarted = \"2026-10-12T10:00:00Z\"\nbase = \"abc\"\nscope = [\"src/**\"]\n",
+    )
+    .unwrap();
+    let before = fs::read(&store).unwrap();
 
     tomlctl(dir.path())
-        .args(["items", "add-many"])
-        .arg(&ledger)
-        .args(["--ndjson", "-", "--defaults-json", "-"])
-        .write_stdin("{\"id\":\"R2\"}\n")
+        .args(["review", "run", "update", "U1", "--scope", "t"])
+        .args([
+            "--set-file",
+            "baselines.fmt=-",
+            "--set-file",
+            "baselines.lint=-",
+        ])
+        .write_stdin("logs/fmt.txt\n")
         .assert()
         .failure()
         .stderr(predicates::str::contains("already consumed"))
         .stderr(predicates::str::contains("@<path>"));
+
+    assert_eq!(fs::read(&store).unwrap(), before);
 }
 
 #[test]
@@ -170,31 +173,4 @@ fn items_list_exclude_composes_with_ndjson() {
         assert!(v.get("status").is_none(), "excluded field leaked:\n{line}");
         assert!(v.get("id").is_some());
     }
-}
-
-#[test]
-fn find_duplicates_tier_is_case_insensitive() {
-    let dir = tempfile::tempdir().unwrap();
-    let ledger = seeded_ledger(dir.path());
-    for tier in ["B", "b", "A", "c"] {
-        tomlctl(dir.path())
-            .args(["items", "find-duplicates"])
-            .arg(&ledger)
-            .args(["--tier", tier])
-            .assert()
-            .success();
-    }
-}
-
-#[test]
-fn find_duplicates_tier_possible_values_are_uppercase() {
-    let dir = tempfile::tempdir().unwrap();
-    let ledger = seeded_ledger(dir.path());
-    tomlctl(dir.path())
-        .args(["items", "find-duplicates"])
-        .arg(&ledger)
-        .args(["--tier", "D"])
-        .assert()
-        .failure()
-        .stderr(predicates::str::contains("[possible values: A, B, C]"));
 }

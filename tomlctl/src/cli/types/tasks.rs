@@ -4,12 +4,10 @@ use clap::{Arg, Args, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
 use super::{QueryArgs, ReadIntegrityArgs, WriteIntegrityArgs};
-use crate::tasks::CommitGranularity;
 
-/// Store target shared by every `tasks` verb. Not a `required` group:
-/// `import-plan --plan <path> --dry-run` validates a plan with no store at
-/// all, and every other verb refuses an empty target in post-parse
-/// validation so the refusal is a `kind=validation` envelope, not usage prose.
+/// Store target shared by every `tasks` verb. Not a `required` group: every
+/// verb refuses an empty target in post-parse validation, so the refusal is a
+/// `kind=validation` envelope, not usage prose.
 #[derive(Args, Clone)]
 #[command(next_help_heading = "Store target")]
 #[group(multiple = false)]
@@ -149,31 +147,6 @@ pub(crate) enum EdgeKind {
 #[derive(Subcommand)]
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum TasksOp {
-    /// Import a plan's `## Tasks`, `## Execution Policy` and
-    /// `## Dependency Graph` sections into the store. An upsert keyed on
-    /// each row's `ref`: existing rows keep `status`, `agent` and `commit`,
-    /// new rows arrive `pending`, and nothing is deleted.
-    ImportPlan {
-        #[command(flatten)]
-        target: TasksTarget,
-        /// Plan markdown to import. Under `--slug`, defaults to the flow's
-        /// recorded plan path; may be passed alone (no store target) to
-        /// validate a plan with `--dry-run` before a flow exists.
-        #[arg(long = "plan", value_name = "PATH")]
-        plan: Option<PathBuf>,
-        /// Also read the flow's `execution-record.toml` task-completions,
-        /// mark matched rows `done`, and adopt the record's `ref` on a
-        /// unique normalised match.
-        #[arg(long = "reconcile-record")]
-        reconcile_record: bool,
-        /// Preview the import without writing. Emits the same envelope plus
-        /// any findings and leaves the file + sidecar byte-identical.
-        #[arg(long = "dry-run")]
-        dry_run: bool,
-        #[command(flatten)]
-        integrity: WriteIntegrityArgs,
-    },
-
     /// Append one task row. Its `ref` is derived from the title, and
     /// dangling dependency targets or a cycle are refused before writing.
     Add {
@@ -279,10 +252,10 @@ pub(crate) enum TasksOp {
 
     /// Patch the mutable fields of one or more rows in one write. Every id is
     /// resolved before anything changes, so an unknown id aborts the whole
-    /// call. `ref` is immutable unless `--ref` is given explicitly — renaming
-    /// it orphans the execution record's `task_ref` and the last import's ref
-    /// set — and `--ref` takes a single id. `--ndjson` patches each row's ids
-    /// with that row's own values, every row in the same one write.
+    /// call. `ref` is immutable unless `--ref` is given explicitly, since the
+    /// specs, links and change trail key on it, and `--ref` takes a single id.
+    /// `--ndjson` patches each row's ids with that row's own values, every row
+    /// in the same one write.
     #[command(
         mut_args(ids_help("Task ids to patch, comma- or space-separated")),
         mut_args(ids_optional_under("ndjson"))
@@ -308,15 +281,6 @@ pub(crate) enum TasksOp {
         /// Rewrite the row's `ref`. Never inferred from a retitle.
         #[arg(long = "ref", value_name = "SLUG")]
         task_ref: Option<String>,
-        /// Permit `--set files=` and `--set needs=`, and stamp the row with
-        /// the plan values the patch replaces. The next import keeps the
-        /// hand-patched values while the plan still states that base.
-        #[arg(long = "unlock-import-fields", conflicts_with = "relock")]
-        unlock: bool,
-        /// Drop that stamp, handing `files` and `needs` back to the plan: the
-        /// next import restores whatever it states.
-        #[arg(long = "relock-import-fields")]
-        relock: bool,
         #[arg(
             long = "set",
             value_name = "KEY=VAL",
@@ -326,7 +290,7 @@ pub(crate) enum TasksOp {
         /// Batch rows, one per line: `{ids | id, status?, agent?, commit?,
         /// ref?, set?}`, where `ids` is an array or a comma-separated string
         /// and `set` a table of `--set` fields. `-` reads stdin; a `.toml`
-        /// path is a record file. The import-field flags apply to every row.
+        /// path is a record file.
         #[arg(
             long = "ndjson",
             value_name = "SRC",
@@ -341,9 +305,8 @@ pub(crate) enum TasksOp {
         integrity: WriteIntegrityArgs,
     },
 
-    /// Delete one row. `import-plan` keeps a row the plan stopped producing,
-    /// so a plan-deleted task is retired here or not at all. A row past
-    /// `pending`, or one other rows depend on, is refused unless `--force`.
+    /// Delete one row. A row past `pending`, or one other rows depend on, is
+    /// refused unless `--force`.
     Remove {
         /// Task id to remove.
         id: u32,
@@ -455,39 +418,6 @@ pub(crate) enum TasksOp {
         integrity: ReadIntegrityArgs,
     },
 
-    /// Print the Kahn layers of the whole graph, each sorted ascending.
-    Batches {
-        #[command(flatten)]
-        target: TasksTarget,
-        #[command(flatten)]
-        integrity: ReadIntegrityArgs,
-    },
-
-    /// Print the commit groups for the `done` rows with no `commit`, in
-    /// commit order. Groups follow the commit granularity, then merge on any
-    /// shared file and on any dependency running both ways between them.
-    /// `shared_with_pending` names a group file a row not yet `done` claims.
-    Train {
-        #[command(flatten)]
-        target: TasksTarget,
-        /// Narrow the window to these checkpoint groups' members.
-        #[arg(
-            long = "checkpoint",
-            value_delimiter = ',',
-            conflicts_with = "ids",
-            value_name = "ID,..."
-        )]
-        checkpoint: Vec<String>,
-        /// Narrow the window to these task ids.
-        #[arg(long = "ids", value_delimiter = ',', value_name = "N1,N2,...")]
-        ids: Vec<u32>,
-        /// Override the store's `[policy] commit_granularity`.
-        #[arg(long = "granularity", value_enum, value_name = "GRANULARITY")]
-        granularity: Option<CommitGranularity>,
-        #[command(flatten)]
-        integrity: ReadIntegrityArgs,
-    },
-
     /// Print a checkpoint group's task set, or one task's transitive
     /// dependencies (`--up`) or dependents (`--down`), plus the set's
     /// maximal elements.
@@ -515,10 +445,6 @@ pub(crate) enum TasksOp {
     Check {
         #[command(flatten)]
         target: TasksTarget,
-        /// Also compare the plan markdown against the render output and
-        /// report a `render/drift` warning when they differ.
-        #[arg(long = "plan")]
-        plan: bool,
         /// Ids currently dispatched. A row waiting on one of them is not
         /// reported as a stalled dependency.
         #[arg(long = "in-flight", value_delimiter = ',', value_name = "N1,N2,...")]
@@ -527,29 +453,9 @@ pub(crate) enum TasksOp {
         integrity: ReadIntegrityArgs,
     },
 
-    /// Rewrite the plan's `## Execution Policy`, `## Tasks` and
-    /// `## Dependency Graph` sections from the store.
-    ///
-    /// A derived write, like `flow render-progress-log`: the output carries
-    /// no integrity sidecar, and the target is resolved from the flow
-    /// context or the store's recorded plan path — never from a free
-    /// argument — so the write-side containment flags have no hook here.
-    Render {
-        #[command(flatten)]
-        target: TasksTarget,
-        /// Print the rendered plan to stdout instead of writing it.
-        #[arg(long = "stdout")]
-        stdout: bool,
-        /// Report drift and exit 1 without writing.
-        #[arg(long = "check")]
-        check: bool,
-        #[command(flatten)]
-        integrity: ReadIntegrityArgs,
-    },
-
     /// Print one consistent read of the flow for a viewer: task rows, graph
-    /// products, the execution record joined to the rows, and the agent
-    /// records. Sibling files are optional and read as empty when absent;
+    /// products, the agent records and the plan store. Sibling files are
+    /// optional and read as empty when absent;
     /// `revision` fingerprints the raw input bytes.
     Snapshot {
         #[command(flatten)]

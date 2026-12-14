@@ -1,28 +1,26 @@
-//! dispatch — `fn run()`, the `blocks`/`inputs`/`integrity` sub-dispatchers,
-//! plus the integrity-opts translators that glue clap types to
-//! `IntegrityOpts`. The `items` dispatcher lives in the `items` child and the
-//! TOML document writers (`set`, `set-json`, `array-append`) in `doc`. The clap
-//! surface lives in `super::types` and the output helpers in
-//! `crate::output`.
+//! dispatch — `fn run()`, the `blocks`/`inputs` sub-dispatchers, plus the
+//! integrity-opts translators that glue clap types to `IntegrityOpts`. The
+//! `items` dispatcher lives in the `items` child and the TOML document
+//! writers (`set`, `set-json`) in `doc`. The clap surface lives in
+//! `super::types` and the output helpers in `crate::output`.
 //!
 //! Pure plumbing; no business logic — every `Cmd` / `ItemsOp` / `BlocksOp`
 //! arm delegates to `items::` / `blocks::` / `io::` helpers that own the
 //! underlying behaviour.
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow};
 
 use super::types::{
-    AgentsOp, BlocksOp, Cli, Cmd, ErrorFormat, FEATURES, InputsOp, IntegrityOp, ReadIntegrityArgs,
-    SUBCOMMANDS, WriteIntegrityArgs,
+    AgentsOp, BlocksOp, Cli, Cmd, ErrorFormat, FEATURES, InputsOp, ReadIntegrityArgs, SUBCOMMANDS,
+    WriteIntegrityArgs,
 };
 
 use crate::blocks::blocks_verify;
 use crate::convert::{navigate, toml_to_json};
-use crate::integrity::{IntegrityOpts, refresh_sidecar, sidecar_path, verify_integrity};
+use crate::integrity::{IntegrityOpts, verify_integrity};
 use crate::io::{
-    guard_write_path, read_doc, read_doc_borrowed, read_json_arg, read_json_value_from_arg,
-    read_ndjson_source, recheck_claude_containment, repo_or_cwd_root, strict_read_check,
-    warn_if_created, with_exclusive_lock, with_shared_lock,
+    read_doc, read_doc_borrowed, read_json_arg, read_json_value_from_arg, read_ndjson_source,
+    repo_or_cwd_root, strict_read_check, warn_if_created, with_shared_lock,
 };
 use crate::items::parse_ndjson;
 use crate::output::{
@@ -48,10 +46,6 @@ pub(crate) fn read_integrity_opts(args: &ReadIntegrityArgs) -> IntegrityOpts {
         // only reached on write paths, which use `write_integrity_opts`.
         write_sidecar: true,
         verify_on_read: args.verify_integrity,
-        // Read paths never hit the sidecar-write failure branch, so `strict`
-        // has no effect here. Pin it `false` so the opt's semantics stay
-        // predictable if the struct is ever inspected after the read.
-        strict: false,
     }
 }
 
@@ -59,18 +53,13 @@ pub(crate) fn write_integrity_opts(args: &WriteIntegrityArgs) -> IntegrityOpts {
     IntegrityOpts {
         write_sidecar: !args.no_write_integrity,
         verify_on_read: args.verify_integrity,
-        strict: args.strict_integrity,
     }
 }
 
-/// Emit the canonical success envelope for the SIMPLE write arms
-/// (`set` / `set-json` / `update` / `remove` / `apply`) and pair it with the
-/// `warn_if_created` stderr note. Key order is load-bearing —
-/// `serde_json`'s `preserve_order` keeps insertion order, so the emitted
-/// order is `ok`→`created`→`path`. The ENRICHED arms
-/// (`array-append` / `items add[-many]` / `backfill`) keep their inline
-/// envelopes because they interleave arm-specific keys (`appended` / `added` /
-/// `skipped_rows` / `backfilled`).
+/// Emit the canonical success envelope for the `set` / `set-json` write arms
+/// and pair it with the `warn_if_created` stderr note. Key order is
+/// load-bearing — `serde_json`'s `preserve_order` keeps insertion order, so
+/// the emitted order is `ok`→`created`→`path`.
 fn write_envelope(file: &std::path::Path, created: bool) -> Result<()> {
     warn_if_created(file, created);
     print_json_compact(&serde_json::json!({
@@ -221,8 +210,6 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
         }
         Cmd::Items { op } => items::items_dispatch(op)?,
         Cmd::Blocks { op } => blocks_dispatch(op)?,
-        c @ Cmd::ArrayAppend { .. } => doc::array_append(c)?,
-        Cmd::Integrity { op } => integrity_dispatch(op)?,
         Cmd::Flow { op } => crate::flow::dispatch(op)?,
         Cmd::Backlog { op } => crate::backlog::dispatch::dispatch(op)?,
         Cmd::Tasks { op } => crate::tasks::dispatch::dispatch(op)?,
@@ -263,12 +250,9 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
         }
         Cmd::Json { op } => {
             // Resolve `--json -` stdin sentinel for `json set` at the CLI
-            // boundary, mirroring TOML `set-json` / `items add` behaviour.
-            // Without this, `json::handle_set` receives the literal string
-            // `"-"` and fails with `parsing --json value `-`: EOF while
-            // parsing a value`. The plan-new / plan-update / review-plan
-            // carriers all instruct callers to write plansDirectory via the
-            // stdin-heredoc form (`cat <<'EOF' | tomlctl json set … --json -`).
+            // boundary, mirroring TOML `set-json` behaviour. Without this,
+            // `json::handle_set` receives the literal string `"-"` and fails
+            // with `parsing --json value `-`: EOF while parsing a value`.
             // `read_json_arg` honours the STDIN_CONSUMED + TTY + size guards
             // already in force across the TOML write paths.
             let op = match op {
@@ -421,71 +405,6 @@ fn blocks_dispatch(op: BlocksOp) -> Result<()> {
             if !report.ok {
                 return Err(crate::invocation::ExitWith(1).into());
             }
-        }
-    }
-    Ok(())
-}
-
-fn integrity_dispatch(op: IntegrityOp) -> Result<()> {
-    match op {
-        IntegrityOp::Refresh { file, integrity } => {
-            // `integrity refresh` flattens `WriteIntegrityArgs` for parity
-            // with every other write subcommand, but not every flag has a
-            // semantic hook on this sidecar-only operation. Surface the
-            // semantically-meaningless ones here so composable wrapper scripts
-            // fail loud on the truly broken combination and no-op on the
-            // harmless one:
-            //
-            // - `--no-write-integrity`: refresh IS the sidecar write — making
-            //   the flag structurally meaningless. Bail with a directed
-            //   message rather than silently no-op (which would leave the
-            //   caller convinced the sidecar was refreshed).
-            // - `--strict-integrity`: refresh has no sidecar-failure
-            //   fallback path to strict-ify (we already fail hard on any
-            //   `atomic_write` error). Silently ignore so wrapper scripts
-            //   that blanket-add the flag across a mix of write subcommands
-            //   don't need to special-case refresh.
-            if integrity.no_write_integrity {
-                bail!(
-                    "--no-write-integrity is meaningless on `integrity refresh` — the subcommand's entire purpose is to write the sidecar"
-                );
-            }
-            let _ = integrity.strict_integrity; // Silently ignored; see above.
-            let allow_outside = integrity.allow_outside;
-            let verify_before_overwrite = integrity.verify_integrity;
-            // Take the same exclusive lock any write path would, so a
-            // concurrent `tomlctl set` / `items add` observes a consistent
-            // (TOML, sidecar) pair rather than overlapping our refresh.
-            with_exclusive_lock(&file, || {
-                // Containment guard mirrors `mutate_doc`: refuse to write
-                // the sidecar for a file outside `.claude/` unless the
-                // caller explicitly opts out. A malicious artifacts path
-                // could otherwise trick us into writing next to an
-                // arbitrary target.
-                guard_write_path(&file, allow_outside)?;
-                // `--verify-integrity` on refresh means "verify the
-                // existing sidecar matches before overwriting". This gates
-                // the recovery path against clobbering a mismatched sidecar
-                // (e.g. if the TOML was tampered with between the previous
-                // write and this refresh, the caller wants to know before
-                // the sidecar gets regenerated against the tampered bytes).
-                // Missing sidecar → proceed silently; bootstrap is the
-                // whole point of this subcommand.
-                if verify_before_overwrite && sidecar_path(&file).exists() {
-                    verify_integrity(&file)?;
-                }
-                // In-lock pre-persist containment re-check, mirroring
-                // `mutate_doc` — the inside-lock `guard_write_path`
-                // above is the primary defence; this call is the belt-and-braces
-                // TOCTOU narrowing against a parent-symlink swap between the
-                // guard and the `atomic_write` inside `refresh_sidecar`.
-                if !allow_outside {
-                    recheck_claude_containment(&file)?;
-                }
-                refresh_sidecar(&file)?;
-                Ok(())
-            })?;
-            print_json_compact(&serde_json::json!({"ok": true}))?;
         }
     }
     Ok(())

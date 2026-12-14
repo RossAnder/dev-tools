@@ -724,7 +724,6 @@ fn plan_binds_hashes_and_root_scoped_facets() {
             .ends_with("lenses/correctness.md"),
         "{bound:?}"
     );
-    assert_eq!(bound["v1_category"].as_str(), Some("quality"));
 }
 
 #[test]

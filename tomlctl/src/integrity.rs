@@ -1,7 +1,7 @@
 //! Integrity-sidecar helpers — the `<file>.sha256` read and write surface.
 //!
 //! Scope:
-//!   - `IntegrityOpts` bundle (the pair of read/write integrity flags)
+//!   - `IntegrityOpts` bundle (the read/write integrity flags)
 //!   - `sidecar_path` — canonical `<file>.sha256` path
 //!   - `hex_lower` — lowercase hex encoding of a byte slice
 //!   - `sha256_hex_of_file` — hash a file's current on-disk bytes
@@ -30,11 +30,6 @@ use crate::errors::{ErrorKind, tagged_err};
 pub(crate) struct IntegrityOpts {
     pub(crate) write_sidecar: bool,
     pub(crate) verify_on_read: bool,
-    /// When true, a sidecar-write failure becomes a hard error. When false
-    /// (default), the failure is logged to stderr and the outer operation
-    /// still succeeds — the primary TOML data has already been atomically
-    /// persisted at that point.
-    pub(crate) strict: bool,
 }
 
 /// Return the canonical sidecar path for `file`: `<file>.sha256`.
@@ -154,29 +149,12 @@ pub(crate) fn maybe_verify_integrity(file: &Path, integrity: IntegrityOpts) -> R
 }
 
 /// Regenerate the `<file>.sha256` sidecar against `file`'s current on-disk
-/// bytes. Does NOT modify the TOML file itself — the caller is trusting that
+/// bytes, for a writer that put the file down outside tomlctl's TOML write
+/// pipeline. Does NOT modify the file itself — the caller is trusting that
 /// the current on-disk bytes are authoritative.
 ///
-/// Primary use case: bootstrap. `/plan-new` materialises the 2-line
-/// `execution-record.toml` skeleton via the `Write` tool (which bypasses
-/// tomlctl's write pipeline and never produces a sidecar). The first
-/// subsequent `/implement` read with `--verify-integrity` then fails with
-/// "sidecar ... is missing". Calling `refresh_sidecar` after the `Write`
-/// materialises the sidecar so every downstream read honours the integrity
-/// contract without a special bootstrap-grace branch.
-///
-/// Secondary use case: recovery. A sidecar that was deleted by accident
-/// (git clean, stray rm) can be regenerated from the current file without
-/// a round-trip through `tomlctl set` (which would rewrite the TOML and
-/// bump mtime for no semantic reason).
-///
 /// Refresh is a pure content-digest primitive — it hashes raw bytes and
-/// never parses TOML. A malformed file (e.g. a truncated partial write, or
-/// hand-corrupted content) will silently get a valid sidecar; the next
-/// `--verify-integrity` read will still pass digest, but the first TOML
-/// parse will fail with `kind=parse`. For the recovery scenario, consider
-/// running `tomlctl validate <path>` before `integrity refresh` so
-/// syntactic corruption surfaces before the sidecar papers over it.
+/// never parses TOML, so a malformed file silently gets a valid sidecar.
 ///
 /// A `.toml` holding CRLF is refused and its sidecar left as it is
 /// (`refuse_crlf_stamp`).

@@ -6,7 +6,7 @@
 //! A `merged` target is followed through `merged_into` to the row it joined,
 //! and a `converted` advisory through `converted_to` to its replacement.
 //! The outcome by target status and the row's verdict:
-//!   open, exported, scheduled: confirmed or plausible → repeat; refuted → contested
+//!   open, scheduled: confirmed or plausible → repeat; refuted → contested
 //!   refuted:         confirmed → reopened; plausible → contested; refuted → repeat
 //!   resolved:        confirmed → regression; plausible → contested; refuted → repeat
 //!   dismissed, deferred, parked, backlogged → suppressed
@@ -87,12 +87,12 @@ enum Outcome {
 
 impl Outcome {
     fn for_target(status: FindingStatus, call: Call) -> Option<Self> {
-        use FindingStatus::{Exported, Open, Refuted, Resolved, Scheduled};
+        use FindingStatus::{Open, Refuted, Resolved, Scheduled};
         Some(match (status, call) {
             (s, _) if s.is_suppressing() => Self::Suppressed,
-            (Open | Exported | Scheduled | Refuted | Resolved, Call::Advisory) => Self::Repeat,
-            (Open | Exported | Scheduled, Call::Refuted) => Self::Contested,
-            (Open | Exported | Scheduled, _) => Self::Repeat,
+            (Open | Scheduled | Refuted | Resolved, Call::Advisory) => Self::Repeat,
+            (Open | Scheduled, Call::Refuted) => Self::Contested,
+            (Open | Scheduled, _) => Self::Repeat,
             (Refuted | Resolved, Call::Plausible) => Self::Contested,
             (Refuted | Resolved, Call::Refuted) => Self::Repeat,
             (Refuted, Call::Confirmed) => Self::Reopened,

@@ -6,77 +6,23 @@
 //!
 //! `store::resolve_store_path` raises the empty-target refusal, so no arm
 //! repeats it. The one validation clap cannot express stays here: `closure`'s
-//! mode paired with its direction. `render` and `check --plan` reach their
-//! plan through `import_plan`, so the recorded `plan_path` — file-controlled
-//! input that `atomic_write` accepts unguarded — is validated in exactly one
-//! place.
+//! mode paired with its direction.
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
 use super::closure::{Direction, Target};
 use super::finding::finding_json;
-use super::schema::Store;
-use super::{
-    add, backlog_refs, batches, check, closure, edges, import_plan, list, ready, remove, render,
-    show, store, train, update,
-};
+use super::{add, backlog_refs, check, closure, edges, list, ready, remove, show, store, update};
 use crate::cli::TasksOp;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{advise, atomic_write, read_ndjson_source, relativise, repo_or_cwd_root};
+use crate::io::{advise, read_ndjson_source};
 use crate::output::{Rows, print_json, print_json_compact, print_report, print_rows_compact};
 
 pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
     match op {
-        TasksOp::ImportPlan {
-            target,
-            plan,
-            reconcile_record,
-            dry_run,
-            integrity,
-        } => {
-            if target.slug.is_some() || target.file.is_some() {
-                let path =
-                    store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
-                refuse_v2_flow(&path, "import-plan")?;
-            }
-            let request = import_plan::ImportRequest {
-                slug: target.slug.as_deref(),
-                file: target.file.as_deref(),
-                plan: plan.as_deref(),
-                reconcile_record,
-                dry_run,
-            };
-            let import_plan::ImportOutcome {
-                added,
-                updated,
-                unchanged,
-                added_refs,
-                removed_refs,
-                adopted_refs,
-                unmatched_refs,
-                cleared_checkpoint_refs,
-                findings,
-            } = import_plan::import_plan(&request, &integrity)?;
-            // A write that got this far refused nothing, so only `--dry-run`
-            // can carry an error-class finding into the envelope.
-            print_json_compact(&json!({
-                "ok": check::exit_code(&findings) == 0,
-                "added": added,
-                "updated": updated,
-                "unchanged": unchanged,
-                "removed_refs": removed_refs,
-                "added_refs": added_refs,
-                "adopted_refs": adopted_refs,
-                "unmatched_refs": unmatched_refs,
-                "cleared_checkpoint_refs": cleared_checkpoint_refs,
-                "findings": findings.iter().map(finding_json).collect::<Vec<_>>(),
-            }))
-        }
-
         TasksOp::Add {
             target,
             title,
@@ -155,8 +101,6 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             commit,
             checkpoint,
             task_ref,
-            unlock,
-            relock,
             set,
             ndjson,
             dry_run,
@@ -165,8 +109,7 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
             let outcomes = match ndjson {
                 Some(src) => {
-                    let rows =
-                        update::rows_from_ndjson(&read_ndjson_source(&src)?, unlock, relock)?;
+                    let rows = update::rows_from_ndjson(&read_ndjson_source(&src)?)?;
                     update::update_rows(&path, &integrity, &rows, dry_run)?
                 }
                 None => {
@@ -176,8 +119,6 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                         commit,
                         checkpoint,
                         task_ref,
-                        unlock,
-                        relock,
                         set,
                     };
                     update::update_many(&path, &integrity, &ids.into_ids(), fields, dry_run)?
@@ -283,25 +224,6 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             print_json(&frontier)
         }
 
-        TasksOp::Batches { target, integrity } => {
-            let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
-            let store = store::load(&path, &integrity)?;
-            print_report(batches::batches(&store)?, Rows::Field("batches"))
-        }
-
-        TasksOp::Train {
-            target,
-            checkpoint,
-            ids,
-            granularity,
-            integrity,
-        } => {
-            let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
-            let store = store::load(&path, &integrity)?;
-            let report = train::train(&store, &checkpoint, &ids, granularity)?;
-            print_report(report, Rows::Field("groups"))
-        }
-
         TasksOp::Closure {
             target,
             checkpoint,
@@ -318,7 +240,6 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
 
         TasksOp::Check {
             target,
-            plan,
             in_flight,
             integrity,
         } => {
@@ -329,10 +250,6 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                 &store,
                 target.slug.as_deref(),
             )?);
-            if plan && !store::is_v2_flow(&path) {
-                let plan_path = plan_target(target.slug.as_deref(), &store)?;
-                findings.extend(render::check_render_drift(&store, &read_plan(&plan_path)?)?);
-            }
             let code = check::exit_code(&findings);
             let rendered: Vec<_> = findings.iter().map(finding_json).collect();
             print_report(
@@ -343,52 +260,6 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                 return Err(crate::invocation::ExitWith(code).into());
             }
             Ok(())
-        }
-
-        TasksOp::Render {
-            target,
-            stdout,
-            check: check_only,
-            integrity,
-        } => {
-            let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
-            refuse_v2_flow(&path, "render")?;
-            let store = store::load(&path, &integrity)?;
-            let plan_path = plan_target(target.slug.as_deref(), &store)?;
-            let source = read_plan(&plan_path)?;
-            let relative = relativise(&repo_or_cwd_root()?, &plan_path);
-
-            // Both non-writing modes branch before the render lands anywhere:
-            // `--check` is a report and `--stdout` a preview, so neither may
-            // leave a byte behind on a plan it disagrees with.
-            if check_only {
-                let drift = render::check_render_drift(&store, &source)?;
-                let code = i32::from(drift.is_some());
-                print_json(&json!({
-                    "ok": code == 0,
-                    "path": relative,
-                    "findings": drift.iter().map(finding_json).collect::<Vec<_>>(),
-                }))?;
-                if code != 0 {
-                    return Err(crate::invocation::ExitWith(code).into());
-                }
-                return Ok(());
-            }
-
-            let plan = render::render_into_plan(&store, &source)?;
-            if stdout {
-                crate::output::print_text(&plan)?;
-                return Ok(());
-            }
-
-            // Derived output, like `flow render-progress-log`: no `.sha256`
-            // sidecar, so the write goes straight through `atomic_write`.
-            atomic_write(&plan_path, plan.as_bytes())?;
-            print_json_compact(&json!({
-                "ok": true,
-                "path": relative,
-                "sections": render::SECTION_TITLES,
-            }))
         }
 
         TasksOp::Snapshot { target, integrity } => {
@@ -429,19 +300,6 @@ fn with_advisories(
     envelope
 }
 
-fn read_plan(path: &Path) -> Result<String> {
-    fs::read_to_string(path).with_context(|| format!("reading plan `{}`", path.display()))
-}
-
-/// The plan `render` rewrites and `check --plan` compares against: the flow
-/// context's `plan_path` under `--slug`, the store's own under `--file`.
-fn plan_target(slug: Option<&str>, store: &Store) -> Result<PathBuf> {
-    match slug {
-        Some(slug) => import_plan::resolve_recorded_plan_path(slug, store),
-        None => import_plan::resolve_store_plan_path(store),
-    }
-}
-
 /// The shapes `Target` cannot express and clap's pairwise `conflicts_with`
 /// does not catch: no mode at all, and a direction with no task to walk from.
 /// A direction alongside `--checkpoint` is refused, not ignored.
@@ -471,16 +329,6 @@ fn closure_target(
             "no closure target: pass --checkpoint <ID> or --task <N> --up|--down".to_string(),
         )),
     }
-}
-
-/// A flow with a `plan.toml` has no plan document to import or render.
-fn refuse_v2_flow(store_path: &Path, verb: &str) -> Result<()> {
-    if store::is_v2_flow(store_path) {
-        return Err(refuse(format!(
-            "`tasks {verb}` does not apply to a flow with a plan.toml: it has no plan document; use `plan view`"
-        )));
-    }
-    Ok(())
 }
 
 fn refuse(message: String) -> anyhow::Error {

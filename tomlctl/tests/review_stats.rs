@@ -1,5 +1,5 @@
 //! `tomlctl review stats` against a sandbox store with two runs, verifier and
-//! audit verdicts, probe cells, and v1 rows linked back through `v2_ref`.
+//! audit verdicts and probe cells.
 
 use crate::common;
 
@@ -11,7 +11,6 @@ use serde_json::{Value as JsonValue, json};
 
 const STORE_PATH: &str = ".claude/review-v2/t.toml";
 const FLOW_STORE_PATH: &str = ".claude/flows/f1/review-v2.toml";
-const REVIEW_LEDGER: &str = ".claude/reviews/t.toml";
 
 const STORE: &str = r#"schema_version = 1
 
@@ -258,9 +257,7 @@ lens = "hygiene"
 file = "src/util.rs"
 line = 9
 summary = "dead helper"
-status = "exported"
-exported_as = "R1"
-export_ledger = ".claude/reviews/t.toml"
+status = "open"
 
 [[findings]]
 id = "F14"
@@ -272,9 +269,7 @@ lens = "correctness"
 file = "src/lib.rs"
 line = 60
 summary = "wrong default"
-status = "exported"
-exported_as = "R2"
-export_ledger = ".claude/reviews/t.toml"
+status = "open"
 
 [[verdicts]]
 finding = "F1"
@@ -365,39 +360,6 @@ citation = "src/lib.rs:48"
 rationale = "Audit agrees with the verifier. checked_add is used."
 "#;
 
-const REVIEW: &str = r#"schema_version = 1
-last_updated = 2026-10-12
-
-[[items]]
-id = "R1"
-file = "src/util.rs"
-line = 9
-severity = "suggestion"
-effort = "trivial"
-category = "quality"
-summary = "dead helper"
-first_flagged = 2026-10-12
-rounds = 1
-status = "wontfix"
-wontfix_rationale = "Kept for the plugin ABI. Revisit in 2027."
-v2_ref = ".claude/review-v2/t.toml#F13"
-
-[[items]]
-id = "R2"
-file = "src/lib.rs"
-line = 60
-severity = "warning"
-effort = "small"
-category = "quality"
-summary = "wrong default"
-first_flagged = 2026-10-12
-rounds = 1
-status = "fixed"
-resolved = 2026-10-14
-resolution = "abc123 set the default"
-v2_ref = ".claude/review-v2/t.toml#F14"
-"#;
-
 struct Repo {
     _dir: tempfile::TempDir,
     root: PathBuf,
@@ -408,7 +370,6 @@ impl Repo {
         let (dir, root) = sandbox();
         let repo = Self { _dir: dir, root };
         repo.write(STORE_PATH, STORE);
-        repo.write(REVIEW_LEDGER, REVIEW);
         repo
     }
 
@@ -521,83 +482,6 @@ fn panel_finding_is_verified_only_by_its_quorum() {
 }
 
 #[test]
-fn stats_outcomes_join_v1_status() {
-    let repo = Repo::new();
-    let out = repo.stats(&["--scope", "t", "--outcomes"]);
-    assert!(
-        out.get("rows").is_none(),
-        "a section alone prints no rows: {out}"
-    );
-    let outcomes = out["outcomes"].as_array().expect("outcomes is an array");
-    let group = |lens: &str, kind: &str| {
-        outcomes
-            .iter()
-            .find(|g| g["lens"] == lens && g["kind"] == kind)
-            .unwrap_or_else(|| panic!("no outcome group {lens}/{kind}: {out}"))
-    };
-
-    let fixed = group("correctness", "defect");
-    assert_eq!(fixed["exported"], 1, "{fixed}");
-    assert_eq!(fixed["v1"], json!({"fixed": 1}), "{fixed}");
-    assert_eq!(fixed["v2"], json!({"resolved": 1}), "{fixed}");
-
-    let wontfix = group("hygiene", "cleanup");
-    assert_eq!(wontfix["v1"], json!({"wontfix": 1}), "{wontfix}");
-    assert_eq!(wontfix["v2"], json!({"dismissed": 1}), "{wontfix}");
-    assert_eq!(
-        wontfix["wontfix_reasons"][0]["reason"], "Kept for the plugin ABI. Revisit in 2027.",
-        "{wontfix}"
-    );
-    assert_eq!(
-        wontfix["wontfix_reasons"][0]["v1"], ".claude/reviews/t.toml#R1",
-        "{wontfix}"
-    );
-
-    assert_eq!(repo.read(STORE_PATH), STORE, "the store is only read");
-    assert_eq!(
-        repo.read(REVIEW_LEDGER),
-        REVIEW,
-        "the v1 ledger is only read"
-    );
-    assert!(
-        !repo.root.join(format!("{STORE_PATH}.sha256")).exists(),
-        "no sidecar is written"
-    );
-}
-
-#[test]
-fn outcomes_skip_a_retired_link() {
-    let repo = Repo::new();
-    let reexported = STORE.replace(
-        "summary = \"wrong default\"\nstatus = \"exported\"\nexported_as = \"R2\"\n",
-        "summary = \"wrong default\"\nstatus = \"exported\"\nexported_as = \"R3\"\nretired_links = [\".claude/reviews/t.toml#R2\"]\n",
-    );
-    assert_ne!(reexported, STORE, "the F14 fixture moved");
-    repo.write(STORE_PATH, &reexported);
-    let mut ledger = REVIEW.to_string();
-    ledger.push_str(
-        "\n[[items]]\nid = \"R3\"\nfile = \"src/lib.rs\"\nline = 60\nseverity = \"warning\"\neffort = \"small\"\ncategory = \"quality\"\nsummary = \"wrong default\"\nfirst_flagged = 2026-10-15\nrounds = 1\nstatus = \"open\"\nrelated = [\"R2\"]\nv2_ref = \".claude/review-v2/t.toml#F14\"\n",
-    );
-    repo.write(REVIEW_LEDGER, &ledger);
-
-    let out = repo.stats(&["--scope", "t", "--outcomes"]);
-    let group = out["outcomes"]
-        .as_array()
-        .expect("outcomes is an array")
-        .iter()
-        .find(|g| g["lens"] == "correctness" && g["kind"] == "defect")
-        .unwrap_or_else(|| panic!("no correctness/defect group: {out}"))
-        .clone();
-    assert_eq!(group["exported"], 1, "{group}");
-    assert_eq!(
-        group["linked"], 1,
-        "the retired R2 still names F14 but is not its link: {group}"
-    );
-    assert_eq!(group["v1"], json!({"open": 1}), "{group}");
-    assert_eq!(group["v2"], json!({"open": 1}), "{group}");
-}
-
-#[test]
 fn stats_escapes_count_refinds_in_covered_cells() {
     let repo = Repo::new();
     let out = repo.stats(&["--scope", "t", "--escapes"]);
@@ -659,10 +543,6 @@ fn calibration_ignores_unaudited_refutations() {
     assert!(
         hygiene.contains(&"Style only.".to_string()),
         "a user dismissal is an exemplar, first sentence only: {out}"
-    );
-    assert!(
-        hygiene.contains(&"Kept for the plugin ABI.".to_string()),
-        "a v1 wontfix reason is an exemplar: {out}"
     );
 }
 
@@ -1260,19 +1140,14 @@ fn stats_apply_reports_blocked_rates_and_settle_outcomes() {
 }
 
 #[test]
-fn stats_apply_reads_no_v1_ledger_and_leaves_outcomes_alone() {
+fn stats_apply_without_apply_links_reports_no_outcomes() {
     let repo = Repo::new();
-    let before = repo.stats(&["--scope", "t", "--outcomes"]);
-    fs::remove_file(repo.root.join(REVIEW_LEDGER)).unwrap();
     let out = repo.stats(&["--scope", "t", "--apply"]);
     assert_eq!(
         out["apply"]["outcomes"],
         json!([]),
-        "an exported finding is not a native apply outcome: {out}"
+        "a finding no apply flow scheduled is not an apply outcome: {out}"
     );
-    repo.write(REVIEW_LEDGER, REVIEW);
-    let both = repo.stats(&["--scope", "t", "--outcomes", "--apply"]);
-    assert_eq!(both["outcomes"], before["outcomes"], "{both}");
 }
 
 #[test]

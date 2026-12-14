@@ -55,7 +55,7 @@ pub(crate) const STATUSES: [&str; 4] = [
     STATUS_WITHDRAWN,
 ];
 
-pub(crate) const LEDGERS: [&str; 5] = ["review", "optimise", "plan-review", "backlog", "plan"];
+pub(crate) const LEDGERS: [&str; 2] = ["backlog", "plan"];
 pub(crate) const CHOICES: [&str; 3] = ["single", "multi", "text"];
 
 const AUTHOR_USER: &str = "user";
@@ -838,7 +838,6 @@ mod tests {
     const OPTS: IntegrityOpts = IntegrityOpts {
         write_sidecar: true,
         verify_on_read: false,
-        strict: false,
     };
 
     fn add_ok(root: &Path, record: JsonValue) -> String {
@@ -870,7 +869,7 @@ mod tests {
             json!({
                 "kind": "question",
                 "author": "review",
-                "ledger": "review",
+                "ledger": "plan",
                 "flow": "some-flow",
                 "items": ["R3"],
                 "prompt": "Defer R3?",
@@ -927,7 +926,7 @@ mod tests {
             assert_eq!(reply["kind"], "answer");
             assert_eq!(reply["answers"], asked);
             assert_eq!(reply["picked"], json!(["yes"]));
-            assert_eq!(reply["ledger"], "review", "the answer inherits the target");
+            assert_eq!(reply["ledger"], "plan", "the answer inherits the target");
             assert_eq!(reply["flow"], "some-flow");
             let closed = row(root, &asked);
             assert_eq!(closed["status"], "handled");
@@ -1033,7 +1032,7 @@ text = "because"
                 json!({"kind": "note", "text": "x", "flow": "f", "items": ["R1"]}),
                 json!({"kind": "note", "text": "x", "scope": "s"}),
                 json!({"kind": "note", "text": "x", "items": ["R1"]}),
-                json!({"kind": "note", "text": "x", "ledger": "review", "flow": "f", "scope": "s"}),
+                json!({"kind": "note", "text": "x", "ledger": "plan", "flow": "f", "scope": "s"}),
             ] {
                 assert!(
                     add(root, &record, OPTS).is_err(),
@@ -1230,11 +1229,11 @@ text = "because"
             question(root);
             add_ok(
                 root,
-                json!({"kind": "note", "text": "x", "ledger": "optimise", "items": ["O1"]}),
+                json!({"kind": "note", "text": "x", "ledger": "backlog", "items": ["O1"]}),
             );
             let done = add_ok(
                 root,
-                json!({"kind": "note", "text": "y", "ledger": "review"}),
+                json!({"kind": "note", "text": "y", "ledger": "plan", "flow": "some-flow"}),
             );
             handle(root, &ids(&[&done]), "review", "noted", OPTS).unwrap();
             let pick = |filter: Filter| -> Vec<String> {
@@ -1244,7 +1243,7 @@ text = "because"
                     .collect()
             };
             let review = Filter {
-                ledger: Some("review".into()),
+                ledger: Some("plan".into()),
                 ..Filter::default()
             };
             assert_eq!(pick(review.clone()), ids(&["I1", "I3"]));

@@ -1095,33 +1095,6 @@ fn a_spec_makes_a_store_with_no_plan_toml_keep_the_mark() {
     assert_eq!(add(&root, "Third"), 3);
 }
 
-/// Removing a row a v1 store just gained returns it to the bytes it had, with no
-/// mark and no raised stamp, and its next add takes the freed id as it always has.
-/// `last_updated` is left out so the test cannot fail across midnight.
-#[test]
-fn a_v1_store_gains_no_bytes_from_a_removal() {
-    let (_tmp, root) = sandbox();
-    let store = seed_tasks(&root, FIXTURE);
-    let body = |store: &Path| -> Vec<String> {
-        fs::read_to_string(store)
-            .unwrap()
-            .lines()
-            .filter(|line| !line.starts_with("last_updated"))
-            .map(str::to_string)
-            .collect()
-    };
-    update(&root, &["1", "--status", "done"], "");
-    let before = body(&store);
-
-    assert_eq!(add(&root, "Third"), 3);
-    remove(&root, "3", "dropped");
-
-    let after = body(&store);
-    assert_eq!(after, before);
-    assert_eq!(after[0], "schema_version = 1");
-    assert_eq!(add(&root, "Fourth"), 3);
-}
-
 // ---------------------------------------------------------------------------
 // A removed task's ref
 // ---------------------------------------------------------------------------
@@ -1386,16 +1359,11 @@ fn a_v2_flow_opens_files_and_needs_with_no_flag_and_no_stamp() {
 }
 
 #[test]
-fn the_unlock_flag_writes_no_stamp_on_a_v2_flow() {
+fn a_hand_set_files_writes_no_stamp() {
     let (_tmp, root) = sandbox();
     let store = seed_tasks(&root, FIXTURE);
-    mark_v2(&store);
 
-    let out = update(
-        &root,
-        &["2", "--unlock-import-fields", "--set", "files=src/b.rs"],
-        "",
-    );
+    let out = update(&root, &["2", "--set", "files=src/b.rs"], "");
 
     assert_eq!(out["changed"], json!(["files"]), "{out}");
     assert!(side_table(&read_store(&store), "import_overrides").is_empty());
@@ -1412,33 +1380,6 @@ fn a_v2_flow_still_validates_the_needs_graph() {
 
     assert!(message(&err).contains("99"), "{err}");
     assert_eq!(fs::read(&store).unwrap(), before);
-}
-
-/// The unlock check runs under the lock, and a v1 flow keeps the refusal on both
-/// forms and the stamp under the flag.
-#[test]
-fn a_v1_flow_still_needs_the_unlock_flag_and_still_stamps() {
-    let (_tmp, root) = sandbox();
-    let store = seed_tasks(&root, FIXTURE);
-    let before = fs::read(&store).unwrap();
-
-    let err = update_err(&root, &["2", "--set", "files=src/b.rs"], "");
-    assert!(message(&err).contains("--unlock-import-fields"), "{err}");
-    let err = update_err(
-        &root,
-        &NDJSON,
-        "{\"id\":2,\"set\":{\"files\":[\"src/b.rs\"]}}\n",
-    );
-    assert!(message(&err).contains("--unlock-import-fields"), "{err}");
-    assert_eq!(fs::read(&store).unwrap(), before);
-
-    update(
-        &root,
-        &["--unlock-import-fields", "--ndjson", "-"],
-        "{\"id\":2,\"set\":{\"files\":[\"src/b.rs\"]}}\n",
-    );
-    let doc = read_store(&store);
-    assert_eq!(side_table(&doc, "import_overrides").len(), 1, "{doc}");
 }
 
 /// A key no store opens is still refused while parsing, before any id resolves.

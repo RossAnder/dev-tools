@@ -28,7 +28,6 @@ use super::fields::{Depth, Family, Kind, str_enum};
 use super::store::{Binding, Run};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::hex_lower;
-use crate::ledgers::LedgerKind;
 use crate::query::compile_user_bytes_regex;
 
 str_enum!(EntryType {
@@ -118,7 +117,6 @@ const LENS_KEYS: &[&str] = &[
     "methods",
     "slice",
     "kinds",
-    "v1_category",
     "research_domain",
 ];
 const FACET_KEYS: &[&str] = &["families", "apply_when", "attaches_to"];
@@ -252,11 +250,6 @@ pub(crate) enum CatalogueError {
         signal: String,
         reason: String,
     },
-    BadV1Category {
-        path: PathBuf,
-        family: String,
-        value: String,
-    },
 }
 
 impl fmt::Display for CatalogueError {
@@ -372,15 +365,6 @@ impl fmt::Display for CatalogueError {
                 "{}: signal `{signal}` has a `contains` pattern that does not compile: {reason}",
                 p(path)
             ),
-            Self::BadV1Category {
-                path,
-                family,
-                value,
-            } => write!(
-                f,
-                "{}: `v1_category` `{value}` is not valid for family `{family}`",
-                p(path)
-            ),
         }
     }
 }
@@ -421,8 +405,6 @@ pub(crate) struct Entry {
     pub(crate) slice: Option<SliceRule>,
     /// The file kinds a judgement lens reads; empty means code.
     pub(crate) kinds: Vec<FileKind>,
-    /// `(family, category)` pairs as declared; [`Catalogue::validate`] checks them.
-    pub(crate) v1_category: Vec<(String, String)>,
     pub(crate) attaches_to: Vec<String>,
     pub(crate) executor: Option<Executor>,
     pub(crate) fence: Option<String>,
@@ -455,7 +437,6 @@ impl Entry {
             methods: Vec::new(),
             slice: None,
             kinds: Vec::new(),
-            v1_category: Vec::new(),
             attaches_to: Vec::new(),
             executor: None,
             fence: None,
@@ -484,13 +465,6 @@ impl Entry {
 
     pub(crate) fn section(&self, key: &str) -> Option<&Section> {
         self.sections.iter().find(|s| s.key == key)
-    }
-
-    pub(crate) fn v1_category_for(&self, family: Family) -> Option<&str> {
-        self.v1_category
-            .iter()
-            .find(|(f, _)| f == family.as_str())
-            .map(|(_, c)| c.as_str())
     }
 
     pub(crate) fn path_text(&self) -> String {
@@ -922,7 +896,7 @@ impl Catalogue {
                     return Err(refuse(format!("`{concern}` is not run by a cell")));
                 }
                 self.check_usable(check, concern, family)?;
-                bound.push(binding(concern, check, family));
+                bound.push(binding(concern, check));
             }
         } else {
             let max = if depth == Depth::Deep { 2 } else { 3 };
@@ -972,7 +946,7 @@ impl Catalogue {
                         )));
                     }
                 }
-                bound.push(binding(concern, lens, family));
+                bound.push(binding(concern, lens));
                 lenses.push(concern);
             }
         }
@@ -1241,25 +1215,6 @@ impl Catalogue {
                         });
                     }
                 }
-                for (family, value) in &entry.v1_category {
-                    let kind = match Family::parse(family) {
-                        Some(f @ Family::Code) if entry.families.contains(&f) => {
-                            Some(LedgerKind::Review)
-                        }
-                        Some(f @ Family::Perf) if entry.families.contains(&f) => {
-                            Some(LedgerKind::Optimise)
-                        }
-                        _ => None,
-                    };
-                    let allowed = kind.and_then(LedgerKind::categories).unwrap_or_default();
-                    if !allowed.contains(&value.as_str()) {
-                        errors.push(CatalogueError::BadV1Category {
-                            path: path(),
-                            family: family.clone(),
-                            value: value.clone(),
-                        });
-                    }
-                }
             }
             EntryType::Facet => {
                 for target in &entry.attaches_to {
@@ -1326,16 +1281,12 @@ fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
 }
 
-fn binding(concern: &str, entry: &Entry, family: Family) -> Binding {
+fn binding(concern: &str, entry: &Entry) -> Binding {
     Binding {
         concern: concern.to_string(),
         hash: entry.hash.clone(),
         path: entry.path_text(),
         methods: entry.methods.clone(),
-        v1_category: entry
-            .v1_category_for(family)
-            .unwrap_or_default()
-            .to_string(),
     }
 }
 
@@ -1869,42 +1820,6 @@ impl<'a> Front<'a> {
             always_at: nested.word("always_at", false, Depth::parse, Depth::VALUES),
         }
     }
-
-    /// A string applies to every declared family but `plan`; a table maps
-    /// family to category.
-    fn v1_category(&mut self, families: &[Family]) -> Vec<(String, String)> {
-        let table: &'a Table = self.table;
-        match table.get("v1_category") {
-            None => Vec::new(),
-            Some(TomlValue::String(category)) => {
-                let named: Vec<&Family> = families.iter().filter(|f| **f != Family::Plan).collect();
-                if named.is_empty() {
-                    return vec![(Family::Plan.as_str().to_string(), category.clone())];
-                }
-                named
-                    .into_iter()
-                    .map(|f| (f.as_str().to_string(), category.clone()))
-                    .collect()
-            }
-            Some(TomlValue::Table(map)) => {
-                let mut out = Vec::new();
-                for (family, category) in map {
-                    match category.as_str() {
-                        Some(c) => out.push((family.clone(), c.to_string())),
-                        None => self.problem("v1_category", "values must be strings"),
-                    }
-                }
-                out
-            }
-            Some(_) => {
-                self.problem(
-                    "v1_category",
-                    "must be a string or a table of family = category",
-                );
-                Vec::new()
-            }
-        }
-    }
 }
 
 fn parse_entry(raw: RawEntry, errors: &mut Vec<CatalogueError>) -> Option<Entry> {
@@ -1961,7 +1876,6 @@ fn parse_entry(raw: RawEntry, errors: &mut Vec<CatalogueError>) -> Option<Entry>
                     format!("of lens {:?} holds \"lockfile\", which no lens reads", e.id),
                 );
             }
-            e.v1_category = f.v1_category(&e.families);
             f.text("research_domain", false);
         }
         EntryType::Facet => {
@@ -2417,7 +2331,6 @@ owns = ["logic", "edge-cases"]
 activation = "floor"
 slice = "per-subsystem"
 methods = ["trace"]
-v1_category = "quality"
 +++
 
 # Correctness
@@ -2452,7 +2365,6 @@ produces = ["defect", "cleanup"]
 owns = ["types"]
 activation = "candidate"
 slice = "per-subsystem"
-v1_category = { code = "architecture" }
 +++
 ## Question
 Can the types hold illegal states?
@@ -2604,8 +2516,6 @@ Each acceptance command against two controls.
         assert_eq!(lens.activation, Some(Activation::Floor));
         assert_eq!(lens.slice, Some(SliceRule::PerSubsystem));
         assert_eq!(lens.owns, strings(&["logic", "edge-cases"]));
-        assert_eq!(lens.v1_category_for(Family::Code), Some("quality"));
-        assert_eq!(lens.v1_category_for(Family::Plan), None);
         let keys: Vec<&str> = lens.sections.iter().map(|s| s.key.as_str()).collect();
         assert_eq!(
             keys,
@@ -2931,7 +2841,6 @@ question = "Is the output right for every input?"
         assert!(bind(&["src/a.rs", "legacy/sub/**"]).is_err());
         let ok = bind(&["src/a.rs"]).expect("outside the scope binds");
         assert_eq!(ok.bound[0].concern, "type-design");
-        assert_eq!(ok.bound[0].v1_category, "architecture");
 
         let facets = |slice: &[&str]| {
             cat.bind_cell(
