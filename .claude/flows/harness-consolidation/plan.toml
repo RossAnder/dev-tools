@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 4
-D = 30
+D = 38
 H = 3
 Q = 11
 
@@ -103,6 +103,7 @@ door = "one-way"
 class = "ux"
 binds = [
     "docs/ideas/consolidation/README.md",
+    "73",
     "74",
 ]
 rejected = []
@@ -633,6 +634,202 @@ check = ""
 surfaced = false
 vetoed = false
 
+[[decision]]
+id = "D31"
+decision = "Keep milestone E as one milestone of about 40 rows and one gate, as the plan was cut, rather than splitting a schema milestone out ahead of it."
+why = "Keep one milestone: cheaper to plan, as the plan was cut."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = ["docs/flows/harness-consolidation/design/direction.md"]
+evidence = "rg over tomlctl/src, tomlctl/tests, glimpse and claude for -v2 names, checkpoint and the stripped task-store fields, 2026-12-14"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Split a schema milestone out ahead of E"
+because = "the user kept one milestone"
+
+[[decision]]
+id = "D32"
+decision = "Rename checkpoint to milestone everywhere in milestone E: the stored row key and [[milestones]], every flag, the JSON row key and --set/--where field, the finding-class ids (checkpoint/invalid-cut, checkpoint/orphan-task), the snapshot's group list, glimpse's checkpoint theme key, and the Rust identifiers (the Checkpoint type merged into the milestone row type, store.checkpoints and every row.checkpoint field) in tomlctl and glimpse."
+why = "Everything, Rust names too: the user chose the full rename, accepting that glimpse configs naming the checkpoint theme key must be edited."
+provenance = "user-confirmed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "tomlctl/src/tasks/schema.rs",
+    "glimpse/src/theme.rs",
+    "70",
+    "82",
+    "83",
+    "101",
+    "104",
+    "105",
+    "106",
+    "107",
+]
+evidence = """rg '"checkpoint/' tomlctl/src; tomlctl/src/tasks/snapshot.rs out.insert("checkpoints"); glimpse/src/theme.rs ("checkpoint", "violet")"""
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Also classes and snapshot, Rust names and theme key kept"
+because = "the user chose the full rename"
+
+[[decision.rejected]]
+option = "Stored keys and flags only"
+because = "checks would still report checkpoint/... about milestones"
+
+[[decision]]
+id = "D33"
+decision = "Milestone E is not a UI milestone: glimpse only reads renamed store names and keys and renames its checkpoint theme key, adding or re-laying no surface, so E gets no layout round, capture states or visual pass."
+why = "No surface is added or rearranged; the views keep their layout."
+provenance = "agent-assumed"
+door = "two-way"
+class = "look"
+binds = [
+    "glimpse/src/theme.rs",
+    "82",
+]
+rejected = []
+evidence = "glimpse/src/theme.rs, glimpse/src/model.rs: field and key renames only"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D34"
+decision = "The checkpoint rename runs in two rows: row 69 changes the stored shape (v1 fields stripped, [[checkpoints]] merged into [[milestones]], the row key milestone, version 8) with the Rust names unchanged; row 70 then renames every Rust identifier, flag, finding class, output key and the tasks_ready_checkpoint capability across tomlctl, with the README feature rows the capabilities test pins."
+why = "The stored-shape change sits in one from_toml/to_toml pair, while the identifier rename is compile-coupled across about 47 files; splitting keeps each change reviewable and lets the review-store row run beside row 69."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "69",
+    "70",
+]
+rejected = []
+evidence = "rg -l -i checkpoint tomlctl/src lists 47 files; tomlctl/tests/capabilities.rs checks README parity with FEATURES"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D35"
+decision = "The layout stamp is .claude/layout.toml holding version = 1. The tasks store's one required version is 8 and the review store's is 3, the next integers, so a binary from before the rename refuses a migrated store as newer. The stamp is one of the exclude-block patterns, kept or ignored with the flow stores."
+why = "The next integers make the old binary's newer-version refusal guard migrated stores for free, and a stamp that follows the flow stores is present exactly where they are."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/review/store.rs",
+    "68",
+    "69",
+    "71",
+    "73",
+    "74",
+]
+rejected = []
+evidence = "tomlctl/src/tasks/schema.rs SCHEMA_VERSION = 7 refuses only newer; tomlctl/src/review/store.rs SCHEMA_VERSION = 2; tomlctl/src/flow/tracking.rs patterns()"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D36"
+decision = "The new binary refuses only access to a verb-owned store (flow directories, the registry, backlog, inputs, review scope stores, agents) in a repo that holds flow data and no stamp. Reading a config file (.claude/gates.toml, .claude/review-lenses/, .claude/generated.toml, settings) and the file-agnostic verbs (capabilities, sweep, gate, json, get on a named file) never refuse, so the gate and the dispatch tests run in the unmigrated dev-tools tree."
+why = "E's gate and the pre-commit hook run in dev-tools before the cutover migrates it; a refusal at every repo-root resolution would fail them."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/io.rs",
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/lib.rs",
+    "68",
+    "82",
+]
+rejected = []
+evidence = "tomlctl/src/io.rs repo_or_cwd_root serves every verb; the cli::dispatch::tests gate reads claude/ and .claude/review-lenses/ in the repo itself"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D37"
+decision = "The integration-test fallout is cut by test family into seven mechanical rows of up to about seventeen files each, after one helper row that makes the shared sandbox constructors write the stamp without changing a helper's signature; like D14 they are exempt from the three-file size. Each code row fixes the in-crate tests of the files it owns."
+why = "About 99 test files and fixtures carry an old name, the checkpoints shape or a store seed the refusal would stop; family rows keep each worker's narrow test run to its own modules."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/tests/common/mod.rs",
+    "76",
+    "97",
+    "98",
+    "99",
+    "100",
+    "101",
+    "102",
+    "103",
+]
+rejected = []
+evidence = "rg over tomlctl/tests for -v2 names, checkpoint, schema_version and .claude seeds: 99 files"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D38"
+decision = "The seven skill-directory moves, their name: lines and the dispatch-test paths that pin them are one row; each skill family's text sweep is its own row after it; the agent files with the shared-block manifest are one row, since preloads, run-dir names and block markers share those files; dev-tools' .gitignore run-dir lines ride the link-script row."
+why = "The moves and the tests pinning them must agree in one change, while the text sweeps are file-disjoint and run in parallel after it."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/skills",
+    "claude/agents",
+    "scripts/shared-blocks.toml",
+    ".gitignore",
+    "78",
+    "80",
+    "81",
+    "104",
+    "105",
+    "106",
+    "107",
+]
+rejected = []
+evidence = "tomlctl/src/cli/dispatch/tests/lint.rs and catalogue.rs join skills/review-v2-lenses; scripts/shared-blocks.toml block carriers are all under claude/agents"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
 [[contract]]
 id = "C1"
 kind = "interface"
@@ -1096,6 +1293,26 @@ milestones = "c747b649ce4425c0"
 rest = "7f08d25720433495"
 rows = "0198095b219c26b7"
 specs = "2369baa1696673c3"
+
+[[run]]
+step = "elaborate:E"
+run_id = ""
+session = "cf66e929-e436-4a75-a4ac-6e645b093bd4"
+started = 2026-12-14T20:42:15Z
+finished = 2026-12-14T21:09:00Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:E"
+workflow = "plan-v2-prove"
+args_hash = "3b47f363705655d945d42a7a8254058f07472953d055dca78274cf640ff0ad82"
+run_id = "wf_9ac1891f-4a9"
+session = "cf66e929-e436-4a75-a4ac-6e645b093bd4"
+started = 2026-12-14T21:00:46Z
+finished = 2026-12-14T21:06:28Z
+skip_reason = ""
+outcome = "ok"
 
 [[handover]]
 id = "H1"
