@@ -29,30 +29,33 @@ use crate::output::{print_json, print_json_compact};
 const CONFIG_KEY: &str = "tomlctl.flowStores";
 
 /// The runs root's name under the repository root.
-pub(crate) const RUNS_DIR: &str = ".implement-v2-runs";
+pub(crate) const RUNS_DIR: &str = crate::layout::IMPLEMENT_RUNS_DIR;
 
 const BLOCK_START: &str = "# >>> tomlctl flow stores (local)";
 const BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
 
 /// The exclude block's patterns, one per line, in the order written.
-pub(crate) const PATTERNS: &[&str] = &[
-    "/.claude/flows/",
-    "/docs/flows/",
-    "/.claude/backlog.toml*",
-    "/.claude/backlog-evidence/",
-    "/.claude/inputs.toml*",
-    "/.claude/active-flow.toml*",
-    "/.claude/review-v2/",
-    "/.claude/.locks/",
-    "/.implement-v2-runs/",
-    "/.review-v2-runs/",
-];
+pub(crate) fn patterns() -> Vec<String> {
+    use crate::layout::{IMPLEMENT_RUNS_DIR, REVIEW_RUNS_DIR, REVIEW_SCOPE_DIR};
+    vec![
+        "/.claude/flows/".to_string(),
+        "/docs/flows/".to_string(),
+        "/.claude/backlog.toml*".to_string(),
+        "/.claude/backlog-evidence/".to_string(),
+        "/.claude/inputs.toml*".to_string(),
+        "/.claude/active-flow.toml*".to_string(),
+        format!("/.claude/{REVIEW_SCOPE_DIR}/"),
+        "/.claude/.locks/".to_string(),
+        format!("/{IMPLEMENT_RUNS_DIR}/"),
+        format!("/{REVIEW_RUNS_DIR}/"),
+    ]
+}
 
-/// Whether the repo-relative, `/`-separated `path` is one of [`PATTERNS`] or
+/// Whether the repo-relative, `/`-separated `path` is one of [`patterns`] or
 /// lies under one, as git reads the exclude block.
 pub(crate) fn excluded(path: &str) -> bool {
     let path = path.trim_end_matches('/');
-    PATTERNS.iter().any(|pattern| {
+    patterns().iter().any(|pattern| {
         let pattern = pattern.trim_start_matches('/');
         if let Some(prefix) = pattern.strip_suffix('*') {
             path.starts_with(prefix)
@@ -264,8 +267,8 @@ fn write_block(exclude: &Path, local: bool) -> Result<&'static str> {
 
 fn block_text() -> String {
     let mut out = format!("{BLOCK_START}\n");
-    for pattern in PATTERNS {
-        out.push_str(pattern);
+    for pattern in patterns() {
+        out.push_str(&pattern);
         out.push('\n');
     }
     out.push_str(BLOCK_END);
@@ -300,7 +303,7 @@ fn strip_block(text: &str) -> (String, bool) {
 
 /// The exclude patterns as pathspecs: rooted, with no trailing slash.
 fn pathspecs() -> Vec<String> {
-    PATTERNS
+    patterns()
         .iter()
         .map(|p| {
             format!(

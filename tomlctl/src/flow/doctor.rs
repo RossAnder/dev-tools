@@ -6,11 +6,8 @@
 //!
 //! Per-flow (each scoped to `<slug>`):
 //! - `context.toml` exists at `<root>/.claude/flows/<slug>/context.toml`.
-//! - The execution record exists: the path `[artifacts].execution_record`
-//!   names, else the sibling `execution-record.toml`.
-//! - All three sidecars (`<file>.sha256`, for `context.toml`, the execution
-//!   record and `tasks.toml`) exist and their digests match
-//!   a fresh recompute of the file's bytes. So does `plan.toml`'s, whose
+//! - The sidecars (`<file>.sha256`, for `context.toml` and `tasks.toml`) exist
+//!   and their digests match a fresh recompute of the file's bytes. So does `plan.toml`'s, whose
 //!   `plan-sidecar` check appears only for a flow holding that file.
 //! - `tasks.toml` exists when the flow's plan declares a `## Tasks` section.
 //!   An absent store is advisory (a warning): doctor never creates
@@ -19,17 +16,12 @@
 //! - The `[artifacts]` table inside `context.toml` lists paths that match
 //!   the canonical computation for the slug (the same map that
 //!   `flow init` writes). A missing `tasks` key is advisory (a warning),
-//!   not a check failure, as is an `execution_record` naming a custom path
-//!   that stays under the root.
+//!   not a check failure.
 //! - `plan_path` (top-level field of `context.toml`) names a repo-relative
 //!   `.md` document under the root that exists on disk. A value failing the
 //!   containment or extension rule fails the check instead of being stat'd.
-//! - The `[tasks]` counters join: `completed` is derived from the execution
-//!   record and `total` counts task-store rows, so `completed > total` is
-//!   arithmetically impossible and a record `task_ref` naming no store row is
-//!   the join defect a wrong ratio is a symptom of. Both are advisory
-//!   (warnings): a stale ratio is cosmetic, and doctor has no repair to
-//!   offer — see `check_tasks_counters`.
+//! - The `[tasks]` counters: `completed > total` is advisory (a warning), as
+//!   doctor has no repair to offer — see `check_tasks_counters`.
 //!
 //! Global (run once):
 //! - `active-flow.toml` registry entries point at flow dirs that exist on
@@ -49,9 +41,7 @@
 //!   "ok": true,
 //!   "checks": [
 //!     {"name":"context-exists","scope":"<slug>","ok":true},
-//!     {"name":"execution-record-exists","scope":"<slug>","ok":false,"detail":"..."},
 //!     {"name":"context-sidecar","scope":"<slug>","ok":true},
-//!     {"name":"execution-record-sidecar","scope":"<slug>","ok":true},
 //!     {"name":"tasks-exists","scope":"<slug>","ok":true},
 //!     {"name":"tasks-sidecar","scope":"<slug>","ok":true},
 //!     {"name":"artifacts-canonical","scope":"<slug>","ok":true},
@@ -76,7 +66,6 @@
 //! from `flow::ensure_artifact`, which exposes no `pub(crate)` per-artifact
 //! check.
 
-use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -354,33 +343,6 @@ fn check_one_flow(
     let context_doc = context_exists.then(|| read_toml(&context_file));
     let parsed_context = context_doc.as_ref().and_then(|parsed| parsed.as_ref().ok());
 
-    // 2. The execution record exists — the one `flow record` writes, which
-    //    the context's `[artifacts].execution_record` may name. A recorded
-    //    path escaping the root fails the check instead of being stat'd.
-    let er_file = match super::execution_record_path(root, &flow_dir, &context_file, parsed_context)
-    {
-        Ok(path) => {
-            if path.exists() {
-                checks.push(Check::ok("execution-record-exists", slug.to_string()));
-            } else {
-                checks.push(Check::fail(
-                    "execution-record-exists",
-                    slug.to_string(),
-                    format!("missing: {}", relativise(root, &path)),
-                ));
-            }
-            Some(path)
-        }
-        Err(e) => {
-            checks.push(Check::fail(
-                "execution-record-exists",
-                slug.to_string(),
-                format!("{e}"),
-            ));
-            None
-        }
-    };
-
     // 3 & 4. Artifact sidecars.
     push_sidecar_check(
         root,
@@ -390,23 +352,6 @@ fn check_one_flow(
         checks,
         &mut stale_sidecars,
     )?;
-    match &er_file {
-        Some(er_file) => push_sidecar_check(
-            root,
-            slug,
-            "execution-record-sidecar",
-            er_file,
-            checks,
-            &mut stale_sidecars,
-        )?,
-        None => checks.push(Check {
-            name: "execution-record-sidecar",
-            scope: slug.to_string(),
-            ok: true,
-            detail: Some("skipped: the execution record path does not resolve".to_string()),
-        }),
-    }
-
     // An unparseable context falls back to the by-slug probe, which reads the
     // file itself and so reports what it finds there now.
     let plan_declares_tasks = match parsed_context {
@@ -494,20 +439,12 @@ fn check_one_flow(
                     slug,
                     &doc,
                     plan_declares_tasks,
-                    er_file.is_some(),
                     checks,
                     warnings,
                     tasks_backfills,
                 );
                 check_plan_path_resolves(slug, &doc, checks);
-                check_tasks_counters(
-                    slug,
-                    &doc,
-                    &tasks_file,
-                    er_file.as_deref(),
-                    checks,
-                    warnings,
-                );
+                check_tasks_counters(slug, &doc, checks, warnings);
             }
             Err(e) => {
                 checks.push(Check::fail(
@@ -548,7 +485,6 @@ fn check_artifacts_canonical(
     slug: &str,
     doc: &TomlValue,
     plan_declares_tasks: bool,
-    record_contained: bool,
     checks: &mut Vec<Check>,
     warnings: &mut Vec<JsonValue>,
     backfills: &mut Vec<String>,
@@ -567,23 +503,11 @@ fn check_artifacts_canonical(
         return;
     };
     let pairs = canon.to_pairs();
-    let mut custom_record: Option<String> = None;
     for (key, want) in pairs {
-        if key == "tasks" {
+        if key == "tasks" || key == "execution_record" {
             continue;
         }
         match arts.get(key).and_then(|v| v.as_str()) {
-            Some(got)
-                if key == "execution_record"
-                    && got != want
-                    && !got.is_empty()
-                    && record_contained =>
-            {
-                warnings.push(JsonValue::String(format!(
-                    "[artifacts].execution_record for `{slug}` names the custom path `{got}` (canonical `{want}`) — the record lives there and every record reader and writer follows it, but `tasks snapshot` (glimpse) reads only the sibling `execution-record.toml`"
-                )));
-                custom_record = Some(format!("custom execution record path `{got}`"));
-            }
             None => {
                 checks.push(Check::fail(
                     "artifacts-canonical",
@@ -632,7 +556,7 @@ fn check_artifacts_canonical(
         name: "artifacts-canonical",
         scope: slug.to_string(),
         ok: true,
-        detail: custom_record,
+        detail: None,
     });
 }
 
@@ -672,78 +596,12 @@ fn check_plan_path_resolves(slug: &str, doc: &TomlValue, checks: &mut Vec<Check>
     }
 }
 
-/// Refs a single join warning names before it elides the rest — a record
-/// written before the store existed can miss on every entry it holds.
-const MAX_NAMED_REFS: usize = 5;
-
-/// The task store's `ref` set. `None` covers every state in which there is
-/// nothing to join against — no store, an unreadable one, or a seeded store
-/// no import has filled yet — so an un-imported flow reports no unmatched
-/// refs rather than all of them.
-fn store_refs(tasks_file: &Path) -> Option<HashSet<String>> {
-    if !tasks_file.exists() {
-        return None;
-    }
-    let doc = read_toml(tasks_file).ok()?;
-    let refs: HashSet<String> = doc
-        .get("items")
-        .and_then(TomlValue::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|row| row.get("ref").and_then(TomlValue::as_str))
-        .map(str::to_string)
-        .collect();
-    (!refs.is_empty()).then_some(refs)
-}
-
-/// Distinct `task_ref`s of the record's `done` task-completions — the same
-/// set `[tasks].completed` counts, so the two cannot disagree about which
-/// refs are in play. A `failed` or `skipped` entry names an unfinished task
-/// and is no part of either. A record path that did not resolve holds none.
-fn record_completion_refs(er_file: Option<&Path>) -> Vec<String> {
-    let Some(Ok(doc)) = er_file.map(read_toml) else {
-        return Vec::new();
-    };
-    let mut refs: Vec<String> = Vec::new();
-    let items = doc
-        .get("items")
-        .and_then(TomlValue::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
-    for item in items {
-        let field = |key: &str| item.get(key).and_then(TomlValue::as_str);
-        if field("type") != Some("task-completion") || field("status") != Some("done") {
-            continue;
-        }
-        let Some(task_ref) = field("task_ref").filter(|value| !value.is_empty()) else {
-            continue;
-        };
-        if !refs.iter().any(|seen| seen == task_ref) {
-            refs.push(task_ref.to_string());
-        }
-    }
-    refs
-}
-
-/// Gate the join between the two `[tasks]` counters. `completed` is derived
-/// from the execution record while `total` counts task-store rows, so the
-/// ratio only means anything when every record `task_ref` names a row.
-/// The two halves gate independently: `completed > total` needs only the
-/// counters, and the ref join needs a populated store and is skipped without
-/// one, the way `tasks-exists` is skipped for a plan that declares no task
-/// section. A flow offering neither is reported as skipped.
-///
-/// Both land on `warnings`, never on the check's `ok` — carriers gate on
-/// `doctor.ok`, and neither condition has a repair `--fix` could apply:
-/// `total` needs the store doctor never creates, and the record-derived
-/// `completed` is the pre-subtraction number the carrier's join gate exists
-/// to correct.
+/// Gate the two `[tasks]` counters: `completed > total` lands on `warnings`, never on the check's `ok`:
+/// carriers gate on `doctor.ok`, and the condition has no repair `--fix`
+/// could apply. A flow with no readable counters is reported as skipped.
 fn check_tasks_counters(
     slug: &str,
     doc: &TomlValue,
-    tasks_file: &Path,
-    er_file: Option<&Path>,
     checks: &mut Vec<Check>,
     warnings: &mut Vec<JsonValue>,
 ) {
@@ -766,39 +624,15 @@ fn check_tasks_counters(
         _ => {}
     }
 
-    let store = store_refs(tasks_file);
-    if let Some(store) = store.as_ref() {
-        let unmatched: Vec<String> = record_completion_refs(er_file)
-            .into_iter()
-            .filter(|task_ref| !store.contains(task_ref))
-            .collect();
-        if !unmatched.is_empty() {
-            let mut named = unmatched
-                .iter()
-                .take(MAX_NAMED_REFS)
-                .map(String::as_str)
-                .collect::<Vec<_>>()
-                .join(", ");
-            let elided = unmatched.len().saturating_sub(MAX_NAMED_REFS);
-            if elided > 0 {
-                named = format!("{named} (+{elided} more)");
-            }
-            warnings.push(JsonValue::String(format!(
-                "{n} execution-record completion(s) for `{slug}` name no task-store row: {named} — `[tasks].completed` counts refs `[tasks].total` does not; `tomlctl tasks import-plan --slug {slug} --reconcile-record` reports the full set as `unmatched_refs`",
-                n = unmatched.len()
-            )));
-        }
-    }
-
     let counters_readable = matches!(counters, Some((Some(_), Some(_))));
-    if counters_readable || store.is_some() {
+    if counters_readable {
         checks.push(Check::ok("tasks-counters", slug.to_string()));
     } else {
         checks.push(Check {
             name: "tasks-counters",
             scope: slug.to_string(),
             ok: true,
-            detail: Some("skipped: no [tasks] counters and no imported task store".to_string()),
+            detail: Some("skipped: no readable [tasks] counters".to_string()),
         });
     }
 }
@@ -1347,7 +1181,6 @@ mod tests {
             "feature-x",
             &doc,
             false,
-            true,
             &mut checks,
             &mut warnings,
             &mut backfills,
@@ -1375,7 +1208,6 @@ mod tests {
             "feature-x",
             &doc,
             true,
-            true,
             &mut checks,
             &mut warnings,
             &mut backfills,
@@ -1401,7 +1233,6 @@ mod tests {
         check_artifacts_canonical(
             "feature-x",
             &doc,
-            true,
             true,
             &mut checks,
             &mut warnings,
@@ -1435,7 +1266,6 @@ mod tests {
             "feature-x",
             &doc,
             true,
-            true,
             &mut checks,
             &mut warnings,
             &mut backfills,
@@ -1461,62 +1291,6 @@ mod tests {
     }
 
     #[test]
-    fn a_contained_custom_record_path_passes_with_a_warning() {
-        let doc = with_override(
-            "feature-x",
-            "execution_record",
-            ".claude/flows/feature-x/record-2.toml",
-        );
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-
-        check_artifacts_canonical(
-            "feature-x",
-            &doc,
-            true,
-            true,
-            &mut checks,
-            &mut warnings,
-            &mut backfills,
-        );
-
-        assert_eq!(checks.len(), 1);
-        assert!(checks[0].ok, "detail: {:?}", checks[0].detail);
-        let detail = checks[0].detail.as_deref().unwrap_or_default();
-        assert!(detail.contains("record-2.toml"), "{detail}");
-        assert_eq!(warnings.len(), 1, "got: {warnings:?}");
-        let w = warnings[0].as_str().unwrap();
-        assert!(
-            w.contains("record-2.toml") && w.contains("tasks snapshot"),
-            "{w}"
-        );
-        assert!(backfills.is_empty(), "got: {backfills:?}");
-    }
-
-    #[test]
-    fn an_unresolved_custom_record_path_still_fails() {
-        let doc = with_override("feature-x", "execution_record", "../outside.toml");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-        let mut backfills = Vec::new();
-
-        check_artifacts_canonical(
-            "feature-x",
-            &doc,
-            true,
-            false,
-            &mut checks,
-            &mut warnings,
-            &mut backfills,
-        );
-
-        assert_eq!(checks.len(), 1);
-        assert!(!checks[0].ok, "an escaping record path must fail");
-        assert!(warnings.is_empty(), "got: {warnings:?}");
-    }
-
-    #[test]
     fn a_custom_path_for_another_artifact_still_fails() {
         let doc = with_override(
             "feature-x",
@@ -1530,7 +1304,6 @@ mod tests {
         check_artifacts_canonical(
             "feature-x",
             &doc,
-            true,
             true,
             &mut checks,
             &mut warnings,
@@ -1581,41 +1354,13 @@ mod tests {
         toml::from_str(body).unwrap()
     }
 
-    /// A store row set and a record whose `done` completions are `alpha` and
-    /// `gamma`; `delta` is `failed` and therefore joins to nothing by design.
-    fn join_fixture(dir: &Path, store: Option<&str>) -> (PathBuf, PathBuf) {
-        let tasks_file = dir.join("tasks.toml");
-        if let Some(store) = store {
-            fs::write(&tasks_file, store).unwrap();
-        }
-        let er_file = dir.join("execution-record.toml");
-        fs::write(
-            &er_file,
-            "schema_version = 1\n\
-             [[items]]\nid = \"E1\"\ntype = \"task-completion\"\nstatus = \"done\"\ntask_ref = \"alpha\"\n\
-             [[items]]\nid = \"E2\"\ntype = \"task-completion\"\nstatus = \"done\"\ntask_ref = \"gamma\"\n\
-             [[items]]\nid = \"E3\"\ntype = \"task-completion\"\nstatus = \"failed\"\ntask_ref = \"delta\"\n",
-        )
-        .unwrap();
-        (tasks_file, er_file)
-    }
-
     #[test]
     fn completed_over_total_warns_without_failing_the_check() {
-        let dir = tempfile::tempdir().unwrap();
-        let (tasks_file, er_file) = join_fixture(dir.path(), None);
         let doc = tasks_doc("[tasks]\ntotal = 9\ncompleted = 10\n");
         let mut checks = Vec::new();
         let mut warnings = Vec::new();
 
-        check_tasks_counters(
-            "feature-x",
-            &doc,
-            &tasks_file,
-            Some(&er_file),
-            &mut checks,
-            &mut warnings,
-        );
+        check_tasks_counters("feature-x", &doc, &mut checks, &mut warnings);
 
         assert_eq!(checks.len(), 1);
         assert!(
@@ -1630,146 +1375,23 @@ mod tests {
 
     #[test]
     fn counters_that_can_hold_stay_quiet() {
-        let dir = tempfile::tempdir().unwrap();
-        let (tasks_file, er_file) = join_fixture(dir.path(), None);
         let doc = tasks_doc("[tasks]\ntotal = 10\ncompleted = 10\n");
         let mut checks = Vec::new();
         let mut warnings = Vec::new();
 
-        check_tasks_counters(
-            "feature-x",
-            &doc,
-            &tasks_file,
-            Some(&er_file),
-            &mut checks,
-            &mut warnings,
-        );
+        check_tasks_counters("feature-x", &doc, &mut checks, &mut warnings);
 
         assert!(checks[0].ok);
         assert!(warnings.is_empty(), "got: {warnings:?}");
-    }
-
-    #[test]
-    fn a_record_ref_naming_no_store_row_warns() {
-        let dir = tempfile::tempdir().unwrap();
-        let (tasks_file, er_file) = join_fixture(
-            dir.path(),
-            Some("schema_version = 1\n[[items]]\nid = 1\nref = \"alpha\"\n"),
-        );
-        let doc = tasks_doc("[tasks]\ntotal = 1\ncompleted = 1\n");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-
-        check_tasks_counters(
-            "feature-x",
-            &doc,
-            &tasks_file,
-            Some(&er_file),
-            &mut checks,
-            &mut warnings,
-        );
-
-        assert!(checks[0].ok);
-        assert_eq!(warnings.len(), 1, "got: {warnings:?}");
-        let w = warnings[0].as_str().unwrap();
-        assert!(w.contains("gamma"), "the unmatched ref must be named: {w}");
-        assert!(!w.contains("alpha"), "a matched ref is not unmatched: {w}");
-        assert!(
-            !w.contains("delta"),
-            "a `failed` completion is no part of the join: {w}"
-        );
-    }
-
-    #[test]
-    fn an_absent_store_skips_the_ref_join() {
-        let dir = tempfile::tempdir().unwrap();
-        let (tasks_file, er_file) = join_fixture(dir.path(), None);
-        let doc = tasks_doc("[tasks]\ntotal = 1\ncompleted = 1\n");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-
-        check_tasks_counters(
-            "feature-x",
-            &doc,
-            &tasks_file,
-            Some(&er_file),
-            &mut checks,
-            &mut warnings,
-        );
-
-        assert!(checks[0].ok);
-        assert!(
-            warnings.is_empty(),
-            "no store means nothing to join against; got: {warnings:?}"
-        );
-    }
-
-    #[test]
-    fn a_seeded_but_unimported_store_skips_the_ref_join() {
-        let dir = tempfile::tempdir().unwrap();
-        let (tasks_file, er_file) = join_fixture(dir.path(), Some("schema_version = 1\n"));
-        let doc = tasks_doc("[tasks]\ntotal = 0\ncompleted = 0\n");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-
-        check_tasks_counters(
-            "feature-x",
-            &doc,
-            &tasks_file,
-            Some(&er_file),
-            &mut checks,
-            &mut warnings,
-        );
-
-        assert!(checks[0].ok);
-        assert!(warnings.is_empty(), "got: {warnings:?}");
-    }
-
-    /// The two halves gate independently — a legacy `context.toml` carrying
-    /// no counters still has its record joined against the store.
-    #[test]
-    fn a_context_without_a_tasks_table_still_joins_the_refs() {
-        let dir = tempfile::tempdir().unwrap();
-        let (tasks_file, er_file) = join_fixture(
-            dir.path(),
-            Some("schema_version = 1\n[[items]]\nid = 1\nref = \"alpha\"\n"),
-        );
-        let doc = tasks_doc("slug = \"feature-x\"\n");
-        let mut checks = Vec::new();
-        let mut warnings = Vec::new();
-
-        check_tasks_counters(
-            "feature-x",
-            &doc,
-            &tasks_file,
-            Some(&er_file),
-            &mut checks,
-            &mut warnings,
-        );
-
-        assert_eq!(checks.len(), 1);
-        assert!(checks[0].ok);
-        assert!(checks[0].detail.is_none(), "got: {:?}", checks[0].detail);
-        assert_eq!(warnings.len(), 1, "got: {warnings:?}");
-        assert!(warnings[0].as_str().unwrap().contains("gamma"));
     }
 
     #[test]
     fn a_flow_offering_neither_half_reports_skipped() {
-        let dir = tempfile::tempdir().unwrap();
-        let (tasks_file, er_file) = join_fixture(dir.path(), None);
         let doc = tasks_doc("slug = \"feature-x\"\n");
         let mut checks = Vec::new();
         let mut warnings = Vec::new();
 
-        check_tasks_counters(
-            "feature-x",
-            &doc,
-            &tasks_file,
-            Some(&er_file),
-            &mut checks,
-            &mut warnings,
-        );
+        check_tasks_counters("feature-x", &doc, &mut checks, &mut warnings);
 
         assert_eq!(checks.len(), 1);
         assert!(checks[0].ok);
@@ -1796,71 +1418,6 @@ mod tests {
             .iter()
             .find(|check| check.name == name)
             .unwrap_or_else(|| panic!("no `{name}` check"))
-    }
-
-    /// The record checks follow the path the context names, so a flow whose
-    /// record lives elsewhere is judged on the file `flow record` writes.
-    #[test]
-    fn the_record_checks_read_the_path_the_context_names() {
-        crate::test_support::with_root(|root| {
-            let slug = "feature-x";
-            let dir = root.join(".claude").join("flows").join(slug);
-            fs::create_dir_all(&dir).unwrap();
-            fs::write(
-                dir.join("context.toml"),
-                "[artifacts]\nexecution_record = '.claude/flows/feature-x/record-2.toml'\n",
-            )
-            .unwrap();
-            let named_record = dir.join("record-2.toml");
-            fs::write(&named_record, "schema_version = 1\n").unwrap();
-
-            let (checks, stale) = run_one_flow(root, slug);
-
-            let exists = named(&checks, "execution-record-exists");
-            assert!(exists.ok, "detail: {:?}", exists.detail);
-            let sidecar = named(&checks, "execution-record-sidecar");
-            assert!(!sidecar.ok);
-            assert!(
-                sidecar
-                    .detail
-                    .as_deref()
-                    .unwrap_or_default()
-                    .contains("record-2.toml"),
-                "detail: {:?}",
-                sidecar.detail
-            );
-            assert!(stale.iter().any(|(file, _)| *file == named_record));
-        });
-    }
-
-    #[test]
-    fn an_escaping_record_path_fails_the_exists_check() {
-        crate::test_support::with_root(|root| {
-            let slug = "feature-x";
-            let dir = root.join(".claude").join("flows").join(slug);
-            fs::create_dir_all(&dir).unwrap();
-            fs::write(
-                dir.join("context.toml"),
-                "[artifacts]\nexecution_record = '../x.toml'\n",
-            )
-            .unwrap();
-
-            let (checks, stale) = run_one_flow(root, slug);
-
-            let exists = named(&checks, "execution-record-exists");
-            assert!(!exists.ok);
-            assert!(
-                exists
-                    .detail
-                    .as_deref()
-                    .unwrap_or_default()
-                    .contains("execution_record"),
-                "detail: {:?}",
-                exists.detail
-            );
-            assert!(named(&checks, "execution-record-sidecar").ok);
-            assert!(!stale.iter().any(|(file, _)| file.ends_with("x.toml")));
-        });
     }
 
     #[test]

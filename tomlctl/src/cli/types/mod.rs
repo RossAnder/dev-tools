@@ -220,6 +220,7 @@ pub(crate) const FEATURES: &[&str] = &[
     "snapshot_plan_records",
     "plan_run_records",
     "plan_run_visual",
+    "plan_close",
     "authored_files",
     "agent_usage",
     "review_finding_read",

@@ -1,12 +1,10 @@
 //! `tomlctl flow init` — bootstrap a flow's `context.toml`,
-//! `execution-record.toml`, `tasks.toml`, and active-flow registry entry in
-//! one idempotent invocation.
+//! `tasks.toml`, and active-flow registry entry in one idempotent invocation.
 //!
 //! Re-running on an existing slug is a no-op:
 //! - `context.toml` exists and is parseable → preserve `created` verbatim,
 //!   return its current shape as the response (`action="noop"`).
-//! - `execution-record.toml` and `tasks.toml` are left untouched if already
-//!   present (we still refresh their sidecars only if missing).
+//! - `tasks.toml` is left untouched if already present (we still refresh their sidecars only if missing).
 //! - active-flow registry is upserted regardless (so a re-init recovers a
 //!   missing entry without forcing the user through `flow active add`).
 //!
@@ -96,18 +94,6 @@ fn context_path_for(slug: &str) -> Result<PathBuf> {
         .join("context.toml"))
 }
 
-/// Resolve `<root>/.claude/flows/<slug>/execution-record.toml`, the path the
-/// canonical `[artifacts]` map `init` writes names. Readers resolve the
-/// record through `flow::record_path` instead.
-fn execution_record_path_for(slug: &str) -> Result<PathBuf> {
-    let root = repo_or_cwd_root()?;
-    Ok(root
-        .join(".claude")
-        .join("flows")
-        .join(slug)
-        .join("execution-record.toml"))
-}
-
 /// Resolve `<root>/.claude/flows/<slug>/tasks.toml`.
 fn tasks_path_for(slug: &str) -> Result<PathBuf> {
     let root = repo_or_cwd_root()?;
@@ -166,10 +152,6 @@ fn build_seed_doc(
     arts.insert(
         "optimise_findings".to_string(),
         TomlValue::String(artifacts.optimise_findings.clone()),
-    );
-    arts.insert(
-        "execution_record".to_string(),
-        TomlValue::String(artifacts.execution_record.clone()),
     );
     arts.insert(
         "plan_review_findings".to_string(),
@@ -324,15 +306,6 @@ fn bootstrap_seeded_store(
     })
 }
 
-/// Bootstrap `execution-record.toml` if missing; `Ok(true)` when this call
-/// wrote it.
-pub(crate) fn bootstrap_execution_record(
-    file: &Path,
-    integrity_args: &WriteIntegrityArgs,
-) -> Result<bool> {
-    bootstrap_seeded_store(file, &crate::io::seed_doc_for(file)?, integrity_args)
-}
-
 /// Bootstrap the per-flow task store `tasks.toml` if missing; `Ok(true)` when
 /// this call wrote it. Its skeleton comes from the same basename-keyed
 /// `io::seed_doc_for` the auto-create write path uses, so a store created
@@ -407,7 +380,6 @@ struct InitTarget {
     root: PathBuf,
     plan_path: String,
     context_path: PathBuf,
-    execution_record_path: PathBuf,
     tasks_path: PathBuf,
     seeds_tasks_store: bool,
     artifacts: CanonicalArtifacts,
@@ -424,7 +396,6 @@ fn init_target(slug: &str, plan: &Path) -> Result<InitTarget> {
     let existing = try_load_existing_context(&context_path)?;
     Ok(InitTarget {
         plan_path,
-        execution_record_path: execution_record_path_for(slug)?,
         tasks_path: tasks_path_for(slug)?,
         seeds_tasks_store: !is_tdd_subflow_slug(slug),
         artifacts: CanonicalArtifacts::for_slug(slug),
@@ -483,7 +454,6 @@ fn dry_run_envelope(
             "action": if target.existing.is_some() { "noop" } else { "init" },
             "slug": slug,
             "seed": seed_json,
-            "execution_record_bootstrap": !target.execution_record_path.exists(),
             "tasks_store_bootstrap": target.seeds_tasks_store && !target.tasks_path.exists(),
             "active_registration": active_entry_to_json(&new_active),
         },
@@ -503,7 +473,6 @@ pub(crate) fn init_flow(
         root,
         plan_path,
         context_path,
-        execution_record_path,
         tasks_path,
         seeds_tasks_store,
         artifacts,
@@ -561,13 +530,10 @@ pub(crate) fn init_flow(
         created.push(context_rel.clone());
     }
 
-    // Bootstrap execution-record.toml and tasks.toml (idempotent — the helper
+    // Bootstrap tasks.toml (idempotent — the helper
     // checks existence and skips the write when present, but still ensures the
     // sidecar is materialised). The skeleton comes from `io::seed_doc_for`
     // (single source), so the helper computes its own date.
-    if bootstrap_execution_record(&execution_record_path, &integrity)? {
-        created.push(artifacts.execution_record.clone());
-    }
     if seeds_tasks_store && bootstrap_tasks_store(&tasks_path, &integrity)? {
         created.push(artifacts.tasks.clone());
     }

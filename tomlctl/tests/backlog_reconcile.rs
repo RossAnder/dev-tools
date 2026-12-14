@@ -247,17 +247,17 @@ fn a_closed_flow_orphans_a_row_with_a_pending_closing_task() {
         &[("one", "pending", "", "")],
         &[("one", &["B-aaaa0001"], &[])],
     );
-    set_fixture_status(&root, "review");
+    set_fixture_status(&root, "complete");
     seed_backlog(&root, &[("B-aaaa0001", TASKS_SLUG)]);
 
     let report = reconcile(&root, &[]);
     assert_eq!(bucket_ids(&report, "orphaned"), ["B-aaaa0001"], "{report}");
     let orphan = entry(&report, "orphaned", "B-aaaa0001");
-    assert_eq!(orphan["flow_status"], "review");
+    assert_eq!(orphan["flow_status"], "complete");
     assert_eq!(orphan["closes"], json!(["one"]));
     let why = reason(&report, "orphaned", "B-aaaa0001");
     assert!(
-        why.contains(&format!("flow `{TASKS_SLUG}` is at `review`")),
+        why.contains(&format!("flow `{TASKS_SLUG}` is at `complete`")),
         "{why}"
     );
     assert!(why.contains("one (pending)"), "{why}");

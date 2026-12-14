@@ -6,6 +6,7 @@ mod approve;
 pub(crate) mod authored;
 pub(crate) mod check;
 pub(crate) mod claims;
+mod close;
 mod commit_paths;
 mod drift;
 mod emit;

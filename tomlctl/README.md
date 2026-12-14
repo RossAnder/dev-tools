@@ -399,7 +399,7 @@ downstream flow-command templates can feature-gate at boot without parsing
                "plan_emit_lane_check", "plan_emit_commit_paths",
                "effect_mark", "plan_run_gate_blocks", "milestone_schedule",
                "snapshot_plan_records",
-               "plan_run_records", "plan_run_visual",
+               "plan_run_records", "plan_run_visual", "plan_close",
                "authored_files", "agent_usage",
                "review_finding_read", "decision_class", "ui_look",
                "inputs_plan_ledger", "plan_request",
@@ -642,6 +642,7 @@ Feature meanings:
 | `snapshot_plan_records` | `tasks snapshot` also carries each task's spec, the plan's milestones, its changes and its plan keys |
 | `plan_run_records` | `plan run notes`, `plan run gate` and `plan run report` read and record a milestone run's notes, gate result and report |
 | `plan_run_visual` | `plan run visual --accept` records the user's acceptance of a failed visual pass in the plan store |
+| `plan_close` | `plan close --slug <SLUG>` marks a flow whose milestones are all done and committed `complete`, drops it from the active-flow registry, and warns about review findings and backlog claims still open on it |
 | `authored_files` | the library's `authored_list` and `authored_read` list and read the authored files under a flow's directory |
 | `agent_usage` | the agent record carries a `usage` table of the token counts a hook payload reported |
 | `review_finding_read` | the library's `review_finding` reads a single finding row from a review store |

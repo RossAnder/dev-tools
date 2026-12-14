@@ -142,7 +142,7 @@ fn classify(resolved: &Path) -> Option<OwnedStore> {
     }
     if let Some([claude, dir, file]) = tail(3)
         && same(claude, ".claude")
-        && same(dir, "review-v2")
+        && same(dir, crate::layout::REVIEW_SCOPE_DIR)
         && Path::new(file)
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("toml"))
@@ -162,7 +162,7 @@ fn classify(resolved: &Path) -> Option<OwnedStore> {
         if same(file, "execution-record.toml") {
             return Some(OwnedStore::ExecutionRecord);
         }
-        if same(file, "review-v2.toml") {
+        if same(file, crate::layout::REVIEW_STORE_FILE) {
             return Some(OwnedStore::Review);
         }
     }

@@ -263,7 +263,7 @@ pub(crate) enum BacklogOp {
         #[arg(
             long = "allow-closed",
             requires = "promote",
-            help = "Accept a --to flow at `review` or `complete`"
+            help = "Accept a --to flow at `complete`"
         )]
         allow_closed: bool,
         #[arg(

@@ -880,7 +880,7 @@ fn promote_external_stores_the_prefix_exactly_once() {
 #[test]
 fn promote_into_a_closed_flow_needs_allow_closed() {
     let (_tmp, root) = sandbox();
-    seed_flow_at(&root, "review");
+    seed_flow_at(&root, "complete");
     let id = add_drift(&root);
     let before = snapshot(&root);
 
@@ -888,7 +888,7 @@ fn promote_into_a_closed_flow_needs_allow_closed() {
     assert_eq!(err["kind"], json!("validation"), "{err}");
     assert_eq!(err["arg"], json!("to"), "{err}");
     let message = err["message"].as_str().unwrap();
-    assert!(message.contains("`review`"), "{message}");
+    assert!(message.contains("`complete`"), "{message}");
     assert!(message.contains("--allow-closed"), "{message}");
     assert_eq!(snapshot(&root), before);
 

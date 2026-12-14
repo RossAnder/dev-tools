@@ -35,9 +35,9 @@ pub(crate) enum Target {
 }
 
 impl Target {
-    /// A flow parked at `review` or `complete`, which no new work will reach.
+    /// A flow at `complete`, which no new work will reach.
     pub(crate) fn is_closed(&self) -> bool {
-        matches!(self, Target::Flow { status, .. } if status == "review" || status == "complete")
+        matches!(self, Target::Flow { status, .. } if status == "complete")
     }
 
     pub(crate) fn stored_value(&self) -> String {
@@ -300,12 +300,10 @@ mod tests {
     }
 
     #[test]
-    fn flows_at_review_or_complete_are_closed() {
+    fn flows_at_complete_are_closed() {
         with_root(|root| {
-            seed_flow(root, "parked", "review", "docs/plans/parked.md");
             seed_flow(root, "done", "complete", "docs/plans/done.md");
             seed_flow(root, "live", "in-progress", "docs/plans/live.md");
-            assert!(resolve(root, "parked").is_closed());
             assert!(resolve(root, "done").is_closed());
             assert!(!resolve(root, "live").is_closed());
         });

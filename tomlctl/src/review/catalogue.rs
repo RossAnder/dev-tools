@@ -2258,7 +2258,7 @@ fn claude_dir_from(
 
 /// `<claude dir>/skills/review-v2-lenses`, where the built-in catalogue is expected.
 pub(crate) fn default_builtin_root() -> Option<PathBuf> {
-    claude_dir().map(|d| d.join("skills").join("review-v2-lenses"))
+    claude_dir().map(|d| d.join("skills").join(crate::layout::LENS_SKILL_DIR))
 }
 
 /// The project layer a verb loads. An explicit `--project` must be a

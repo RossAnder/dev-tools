@@ -119,16 +119,15 @@ fn a_fresh_open_writes_the_brief_and_the_stores() {
         .iter()
         .filter_map(Value::as_str)
         .collect();
-    for name in [
-        "context.toml",
-        "execution-record.toml",
-        "tasks.toml",
-        "plan.toml",
-    ] {
+    for name in ["context.toml", "tasks.toml", "plan.toml"] {
         let rel = format!(".claude/flows/{SLUG}/{name}");
         assert!(created.contains(&rel.as_str()), "{rel} in {created:?}");
         assert!(flow_file(&root, name).exists(), "{name} on disk");
     }
+    assert!(
+        !flow_file(&root, "execution-record.toml").exists(),
+        "no execution record is seeded"
+    );
     assert!(
         created.contains(&brief_rel.as_str()),
         "{brief_rel} in {created:?}"

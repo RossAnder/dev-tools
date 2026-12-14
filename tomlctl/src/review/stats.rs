@@ -271,13 +271,13 @@ fn all_store_paths(root: &Path) -> Result<Vec<Candidate>> {
     let claude = root.join(".claude");
     let mut out = Vec::new();
     for dir in sorted_entries(&claude.join("flows"))? {
-        let path = dir.join("review-v2.toml");
+        let path = dir.join(crate::layout::REVIEW_STORE_FILE);
         let slug = dir.file_name().map(|n| n.to_string_lossy().into_owned());
         if path.is_file() && slug.as_deref().is_some_and(valid_name) {
             out.push((path, slug, None));
         }
     }
-    for path in sorted_entries(&claude.join("review-v2"))? {
+    for path in sorted_entries(&claude.join(crate::layout::REVIEW_SCOPE_DIR))? {
         let is_toml = path.extension().is_some_and(|e| e == "toml");
         let scope = path.file_stem().map(|n| n.to_string_lossy().into_owned());
         if is_toml && path.is_file() && scope.as_deref().is_some_and(valid_name) {

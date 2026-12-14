@@ -80,7 +80,7 @@ fn seed_flow_with_artifacts(root: &Path, slug: &str, artifacts_lines: &str) {
 
 /// Seed a flow under `<root>/.claude/flows/<slug>/` whose `[tasks]` block is
 /// `counters` and whose `[artifacts]` table body is `artifacts_lines`:
-/// `context.toml` + `execution-record.toml` + matching sidecars, and a plan
+/// `context.toml` + its sidecar, and a plan
 /// file at `docs/plans/<slug>.md` so `plan-path-resolves` passes.
 fn seed_flow(root: &Path, slug: &str, counters: &str, artifacts_lines: &str) {
     let flow_dir = root.join(".claude").join("flows").join(slug);
@@ -103,21 +103,10 @@ scope = []
 {artifacts_lines}"#
     );
     write_artifact_with_sidecar(&flow_dir.join("context.toml"), &context_body);
-
-    // execution-record.toml — minimal 2-line bootstrap shape.
-    write_artifact_with_sidecar(&execution_record_path(root, slug), EMPTY_RECORD);
 }
 
-/// The two-line bootstrap execution record every seeded flow starts with.
-const EMPTY_RECORD: &str = "schema_version = 1\nlast_updated = 2026-05-08\n";
-
-/// `<root>/.claude/flows/<slug>/execution-record.toml`.
-fn execution_record_path(root: &Path, slug: &str) -> PathBuf {
-    root.join(".claude")
-        .join("flows")
-        .join(slug)
-        .join("execution-record.toml")
-}
+/// A minimal store body for tests that only need a file with a sidecar.
+const EMPTY_STORE: &str = "schema_version = 1\nlast_updated = 2026-05-08\n";
 
 /// Seed a clean, current flow — canonical five-key `[artifacts]` table, so
 /// the doctor reports neither a failure nor an advisory.
@@ -210,9 +199,7 @@ fn clean_flow_returns_ok_true_with_all_checks_passing() {
     // Coverage pin: each named check is present at least once.
     for name in [
         "context-exists",
-        "execution-record-exists",
         "context-sidecar",
-        "execution-record-sidecar",
         "tasks-exists",
         "tasks-sidecar",
         "tasks-counters",
@@ -309,73 +296,7 @@ fn artifacts_with(slug: &str, key: &str, value: &str) -> String {
         .collect()
 }
 
-/// Every record reader honours a contained custom `execution_record`, so
-/// doctor passes it with a warning naming the sibling-only snapshot, and
-/// `--fix` leaves the recorded path as written.
-#[test]
-fn a_contained_custom_record_path_passes_with_a_warning_and_survives_fix() {
-    let (_g, root) = fresh_root();
-    let slug = "custom-record";
-    let custom = format!(".claude/flows/{slug}/record-2.toml");
-    seed_flow_with_artifacts(
-        &root,
-        slug,
-        &artifacts_with(slug, "execution_record", &custom),
-    );
-    write_artifact_with_sidecar(&root.join(&custom), EMPTY_RECORD);
-    seed_active_flow_registry(&root, &[slug]);
-
-    let v = run_doctor(&root, &["--slug", slug]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "{v}");
-    let chk = find_check(&v, "artifacts-canonical", Some(slug));
-    assert_eq!(chk["ok"], JsonValue::Bool(true), "{chk}");
-    assert!(
-        chk["detail"]
-            .as_str()
-            .unwrap_or("")
-            .contains("record-2.toml"),
-        "{chk}"
-    );
-    let warnings = v["warnings"].as_array().expect("warnings must be array");
-    assert!(
-        warnings.iter().any(|w| {
-            let w = w.as_str().unwrap_or("");
-            w.contains("record-2.toml") && w.contains("tasks snapshot")
-        }),
-        "{warnings:?}"
-    );
-
-    let context = context_path(&root, slug);
-    let before = fs::read(&context).unwrap();
-    let v = run_doctor(&root, &["--slug", slug, "--fix"]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "{v}");
-    assert_eq!(
-        fs::read(&context).unwrap(),
-        before,
-        "--fix must not rewrite a custom record path back to canonical"
-    );
-}
-
-/// A recorded record path that escapes the root is still a failure.
-#[test]
-fn an_escaping_custom_record_path_still_fails() {
-    let (_g, root) = fresh_root();
-    let slug = "escaping-record";
-    seed_flow_with_artifacts(
-        &root,
-        slug,
-        &artifacts_with(slug, "execution_record", "../outside.toml"),
-    );
-    seed_active_flow_registry(&root, &[slug]);
-
-    let v = run_doctor(&root, &["--slug", slug]);
-    assert_eq!(v["ok"], JsonValue::Bool(false), "{v}");
-    let chk = find_check(&v, "artifacts-canonical", Some(slug));
-    assert_eq!(chk["ok"], JsonValue::Bool(false), "{chk}");
-}
-
-/// The tolerance is the execution record's alone: a custom path for any
-/// other artifact still fails the check.
+/// A custom path for an artifact other than the record still fails the check.
 #[test]
 fn a_custom_review_ledger_path_still_fails() {
     let (_g, root) = fresh_root();
@@ -401,6 +322,42 @@ fn a_custom_review_ledger_path_still_fails() {
             .unwrap_or("")
             .contains("review_ledger"),
         "{chk}"
+    );
+}
+
+/// A flow with no execution record and no `[artifacts].execution_record` key
+/// is healthy, and doctor names no record check for it.
+#[test]
+fn record_less_flow_is_healthy() {
+    let (_g, root) = fresh_root();
+    let slug = "record-less";
+    let lines: String = canonical_artifacts_lines(slug)
+        .lines()
+        .filter(|line| !line.starts_with("execution_record = "))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    seed_flow_with_artifacts(&root, slug, &lines);
+    seed_active_flow_registry(&root, &[slug]);
+    assert!(
+        !root
+            .join(".claude/flows")
+            .join(slug)
+            .join("execution-record.toml")
+            .exists()
+    );
+
+    let v = run_doctor(&root, &["--slug", slug]);
+    assert_eq!(v["ok"], JsonValue::Bool(true), "{v}");
+    assert!(v["warnings"].as_array().unwrap().is_empty(), "{v}");
+    let names: Vec<&str> = v["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|c| c["name"].as_str())
+        .collect();
+    assert!(
+        !names.iter().any(|n| n.starts_with("execution-record")),
+        "{names:?}"
     );
 }
 
@@ -688,46 +645,8 @@ fn fix_backfills_the_tasks_key_for_a_flow_whose_plan_declares_a_task_section() {
 // Acceptance: the [tasks] counter join is advisory in both tiers.
 // ---------------------------------------------------------------------------
 
-/// A task store carrying two rows. The counter join reads the `ref` set and
-/// nothing else, so the rows carry what identifies them and stop there.
-const POPULATED_STORE: &str = r#"schema_version = 1
-last_updated = 2026-05-08
-plan_path = "docs/plans/joined.md"
-last_import_refs = ["do-the-thing", "check-the-thing"]
-
-[[items]]
-id = 1
-ref = "do-the-thing"
-title = "Do the thing"
-status = "done"
-
-[[items]]
-id = 2
-ref = "check-the-thing"
-title = "Check the thing"
-status = "pending"
-"#;
-
-/// An execution record whose `done` task-completions name `refs`, in order —
-/// the set `[tasks].completed` counts.
-fn record_completing(refs: &[&str]) -> String {
-    let mut body = String::from(EMPTY_RECORD);
-    for (index, task_ref) in refs.iter().enumerate() {
-        body.push_str(&format!(
-            "\n[[items]]\nid = \"E{id}\"\ntype = \"task-completion\"\ndate = 2026-05-08\n\
-             agent = \"implement-lite\"\ntask_ref = \"{task_ref}\"\nstatus = \"done\"\n\
-             summary = \"Completed.\"\n",
-            id = index + 1
-        ));
-    }
-    body
-}
-
-/// `[tasks].completed` is derived from the execution record and `total` counts
-/// store rows, so a `completed` past `total` is the join between them having
-/// gone stale. It stays advisory: doctor creates no store and cannot re-derive
-/// the record-side number, so there is no repair `--fix` could apply and the
-/// run stays green.
+/// A `completed` past `total` stays advisory: there is no repair `--fix` could
+/// apply, so the run stays green.
 #[test]
 fn counters_past_the_row_count_warn_without_failing_the_run() {
     let (_g, root) = fresh_root();
@@ -766,59 +685,10 @@ fn counters_past_the_row_count_warn_without_failing_the_run() {
     );
 }
 
-/// The second tier: `completed` counts a ref no store row carries, so the two
-/// counters are counting different sets. The join needs rows to compare
-/// against and is skipped without them — otherwise a flow whose record
-/// predates its store would report every completion it holds.
+/// A flow with no counters reports the check structurally — keeping the
+/// per-flow check count stable — and carries the reason it did not look.
 #[test]
-fn a_record_completion_naming_no_store_row_warns_without_failing_the_run() {
-    let (_g, root) = fresh_root();
-    seed_clean_flow(&root, "joined");
-    declare_a_task_section(&root, "joined");
-    seed_active_flow_registry(&root, &["joined"]);
-    write_artifact_with_sidecar(
-        &execution_record_path(&root, "joined"),
-        &record_completing(&["do-the-thing", "a-ref-no-row-carries"]),
-    );
-
-    let names_the_orphan = |v: &JsonValue| {
-        v["warnings"]
-            .as_array()
-            .expect("warnings must be array")
-            .iter()
-            .filter_map(JsonValue::as_str)
-            .find(|w| w.contains("a-ref-no-row-carries"))
-            .map(str::to_string)
-    };
-
-    // No store on disk: the join has nothing to compare against and must stay
-    // quiet, or the warning below would be firing on the record alone.
-    let unimported = run_doctor(&root, &["--slug", "joined"]);
-    assert_eq!(names_the_orphan(&unimported), None, "got: {unimported}");
-
-    write_artifact_with_sidecar(&tasks_store_path(&root, "joined"), POPULATED_STORE);
-    let v = run_doctor(&root, &["--slug", "joined"]);
-    assert_eq!(v["ok"], JsonValue::Bool(true), "got: {v}");
-    assert_eq!(
-        find_check(&v, "tasks-counters", Some("joined"))["ok"],
-        JsonValue::Bool(true),
-        "the advisory must not flip the envelope; got: {v}"
-    );
-
-    let warning = names_the_orphan(&v).unwrap_or_else(|| panic!("got: {v}"));
-    assert!(warning.contains("joined"), "{warning}");
-    assert!(
-        !warning.contains("do-the-thing"),
-        "the completion the store DOES carry must not be named — the warning is \
-         the join, not a count of the record's entries: {warning}"
-    );
-}
-
-/// A flow offering neither counters nor a populated store has nothing to join,
-/// so the check reports structurally — keeping the per-flow check count stable
-/// the way the task-store checks do — and carries the reason it did not look.
-#[test]
-fn the_counter_join_skips_a_flow_offering_neither_counters_nor_a_store() {
+fn the_counter_check_skips_a_flow_without_counters() {
     let (_g, root) = fresh_root();
     seed_flow(&root, "bare", "\n", &canonical_artifacts_lines("bare"));
     seed_active_flow_registry(&root, &["bare"]);
@@ -834,8 +704,7 @@ fn the_counter_join_skips_a_flow_offering_neither_counters_nor_a_store() {
     );
     assert!(v["warnings"].as_array().unwrap().is_empty(), "got: {v}");
 
-    // Control: counters alone are enough to reach the join, so the skip above
-    // is the absent block rather than the absent store.
+    // Control: a flow carrying counters is not skipped.
     seed_clean_flow(&root, "counted");
     let counted = run_doctor(&root, &["--slug", "counted"]);
     assert_eq!(
@@ -978,14 +847,15 @@ fn a_crlf_store_matching_once_folded_names_line_endings_in_the_detail() {
     assert!(!detail.contains('\n'), "{detail}");
 
     // Control: an LF store with a wrong digest is the same failure with no clause.
-    let record = execution_record_path(&root, "feature-x");
+    let tasks = tasks_store_path(&root, "feature-x");
+    write_artifact_with_sidecar(&tasks, EMPTY_STORE);
     fs::write(
-        sidecar_path(&record),
-        format!("{}  execution-record.toml\n", "0".repeat(64)),
+        sidecar_path(&tasks),
+        format!("{}  tasks.toml\n", "0".repeat(64)),
     )
     .unwrap();
     let v = run_doctor(&root, &["--slug", "feature-x"]);
-    let chk = find_check(&v, "execution-record-sidecar", Some("feature-x"));
+    let chk = find_check(&v, "tasks-sidecar", Some("feature-x"));
     assert!(
         !chk["detail"].as_str().unwrap().contains("line endings"),
         "{chk}"
@@ -1003,8 +873,9 @@ fn fix_reports_the_refused_crlf_store_and_continues_to_the_next() {
     let context = context_path(&root, "feature-x");
     convert_to_crlf(&context);
     let context_sidecar = fs::read(sidecar_path(&context)).unwrap();
-    let record = execution_record_path(&root, "feature-x");
-    fs::remove_file(sidecar_path(&record)).unwrap();
+    let tasks = tasks_store_path(&root, "feature-x");
+    write_artifact_with_sidecar(&tasks, EMPTY_STORE);
+    fs::remove_file(sidecar_path(&tasks)).unwrap();
 
     let v = run_doctor(&root, &["--slug", "feature-x", "--fix"]);
     let fixes = v["fixes_applied"].as_array().expect("fixes must be array");
@@ -1026,12 +897,8 @@ fn fix_reports_the_refused_crlf_store_and_continues_to_the_next() {
         "a refused fix must leave the sidecar as it was"
     );
 
-    assert_eq!(
-        about("execution-record.toml")["ok"],
-        JsonValue::Bool(true),
-        "{v}"
-    );
-    assert!(sidecar_path(&record).exists());
+    assert_eq!(about("tasks.toml")["ok"], JsonValue::Bool(true), "{v}");
+    assert!(sidecar_path(&tasks).exists());
 }
 
 #[test]
@@ -1146,7 +1013,7 @@ fn tasks_exists_reports_the_store_for_a_flow_holding_plan_toml() {
         "{absent}"
     );
 
-    write_artifact_with_sidecar(&tasks_store_path(&root, "v2-flow"), EMPTY_RECORD);
+    write_artifact_with_sidecar(&tasks_store_path(&root, "v2-flow"), EMPTY_STORE);
     let present = run_doctor(&root, &["--slug", "v2-flow"]);
     assert_eq!(
         find_check(&present, "tasks-exists", Some("v2-flow"))["detail"],
@@ -1166,7 +1033,7 @@ fn missing_context_reports_without_creation_under_fix() {
     let (_g, root) = fresh_root();
     let flow_dir = root.join(".claude").join("flows").join("ghost");
     fs::create_dir_all(&flow_dir).unwrap();
-    // No context.toml. No execution-record.toml. Empty flow dir.
+    // No context.toml. Empty flow dir.
 
     let v = run_doctor(&root, &["--slug", "ghost", "--fix"]);
     assert_eq!(v["ok"], JsonValue::Bool(false));
@@ -1183,10 +1050,6 @@ fn missing_context_reports_without_creation_under_fix() {
     assert!(
         !flow_dir.join("context.toml").exists(),
         "doctor --fix must NOT create missing context.toml"
-    );
-    assert!(
-        !flow_dir.join("execution-record.toml").exists(),
-        "doctor --fix must NOT create missing execution-record.toml"
     );
 
     // The fixes_applied list never carries a "create" action. The allowlist is

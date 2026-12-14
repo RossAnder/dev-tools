@@ -551,31 +551,39 @@ pub(super) fn gate_commands(
         .collect())
 }
 
-const REVIEW_RUNS_DIR: &str = ".review-v2-runs";
+use crate::layout::REVIEW_RUNS_DIR;
 const FLOW_REVIEW_PREFIX: &str = ".claude/flows/";
-const FLOW_REVIEW_SUFFIX: &str = "/review-v2.toml";
-const SCOPE_REVIEW_PREFIX: &str = ".claude/review-v2/";
 const SCOPE_REVIEW_SUFFIX: &str = ".toml";
+
+fn flow_review_suffix() -> String {
+    format!("/{}", crate::layout::REVIEW_STORE_FILE)
+}
+
+fn scope_review_prefix() -> String {
+    format!(".claude/{}/", crate::layout::REVIEW_SCOPE_DIR)
+}
 const ROUTE_CHECKER: &str = "checker";
 const ROUTE_VERIFIER: &str = "verifier";
 
 /// A `[[finding_links]]` store path read back as the object the review
 /// pipeline takes: `("slug", s)` or `("scope", s)`.
 fn review_store_key(rel: &str) -> Result<(&'static str, &str)> {
+    let flow_suffix = flow_review_suffix();
+    let scope_prefix = scope_review_prefix();
     let (key, name) = if let Some(slug) = rel
         .strip_prefix(FLOW_REVIEW_PREFIX)
-        .and_then(|rest| rest.strip_suffix(FLOW_REVIEW_SUFFIX))
+        .and_then(|rest| rest.strip_suffix(flow_suffix.as_str()))
     {
         ("slug", slug)
     } else if let Some(scope) = rel
-        .strip_prefix(SCOPE_REVIEW_PREFIX)
+        .strip_prefix(scope_prefix.as_str())
         .and_then(|rest| rest.strip_suffix(SCOPE_REVIEW_SUFFIX))
     {
         ("scope", scope)
     } else {
         return Err(refuse(format!(
-            "finding link store `{rel}` is neither {FLOW_REVIEW_PREFIX}<slug>{FLOW_REVIEW_SUFFIX} \
-             nor {SCOPE_REVIEW_PREFIX}<scope>{SCOPE_REVIEW_SUFFIX}"
+            "finding link store `{rel}` is neither {FLOW_REVIEW_PREFIX}<slug>{flow_suffix} \
+             nor {scope_prefix}<scope>{SCOPE_REVIEW_SUFFIX}"
         )));
     };
     crate::flow::validate_slug(name)?;

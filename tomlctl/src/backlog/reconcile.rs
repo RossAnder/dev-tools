@@ -218,6 +218,29 @@ fn survey(flow: Option<&str>, adopt: bool, integrity: &WriteIntegrityArgs) -> Re
     })
 }
 
+/// Each promoted row claiming flow `slug`, as `(id, bucket)` in backlog order,
+/// bucketed as `backlog reconcile --flow` buckets it. Never adopts and writes
+/// nothing.
+pub(crate) fn flow_claims(
+    slug: &str,
+    read_args: &ReadIntegrityArgs,
+) -> Result<Vec<(String, &'static str)>> {
+    let backlog = schema::read_store(read_args)?;
+    let resolver = Resolver::new(&repo_or_cwd_root()?)?;
+    let claims = promoted_claims(&backlog, &resolver, Some(slug));
+    let mut stores: BTreeMap<String, Store> = BTreeMap::new();
+    if !claims.is_empty() {
+        stores.insert(slug.to_string(), load_flow_store(slug, read_args)?);
+    }
+    Ok(claims
+        .iter()
+        .map(|claim| {
+            let entry = classify(claim, &stores);
+            (entry.id, entry.bucket.name())
+        })
+        .collect())
+}
+
 fn promoted_claims(backlog: &TomlValue, resolver: &Resolver, flow: Option<&str>) -> Vec<Claim> {
     items_array(backlog, schema::ARRAY_BACKLOG)
         .iter()
@@ -866,7 +889,7 @@ mod tests {
     #[test]
     fn a_closed_flow_orphans_unfinished_rows_but_not_ready_ones() {
         let report = with_root(|root| {
-            seed_flow(root, "parked", "review");
+            seed_flow(root, "parked", "complete");
             seed_tasks(
                 root,
                 "parked",
@@ -890,12 +913,12 @@ mod tests {
         );
         assert_eq!(bucket_ids(&report, "ready"), ["B-aaaa0003"]);
         let orphan = entry(&report, "orphaned", "B-aaaa0002");
-        assert_eq!(orphan["flow_status"], "review");
+        assert_eq!(orphan["flow_status"], "complete");
         assert!(
             orphan["reason"]
                 .as_str()
                 .unwrap()
-                .contains("flow `parked` is at `review`"),
+                .contains("flow `parked` is at `complete`"),
             "{orphan}"
         );
     }

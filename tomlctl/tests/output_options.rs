@@ -366,6 +366,8 @@ const PLAN_SLUG: &str = "plan-fixture";
 const READY_SLUG: &str = "plan-ready";
 const APPROVED_SLUG: &str = "plan-approved";
 const APPLY_SLUG: &str = "apply-fixture";
+/// A plan whose every row is done and committed, which `plan close` accepts.
+const CLOSE_SLUG: &str = "plan-closable";
 /// Flows with an open `implement:A` run: one nothing was requested in, one
 /// holding an open request, one holding a ruled one.
 const REQUEST_ADD_SLUG: &str = "request-add";
@@ -1436,6 +1438,7 @@ fn cases() -> Vec<Case> {
         read(&["plan", "drain", "--slug", PLAN_SLUG], One, "requested"),
         write(&["plan", "drain", "--slug", PLAN_SLUG, "--request"], "requested").clock(),
         read(&["plan", "gate", "--slug", PLAN_SLUG], One, "assumptions"),
+        write(&["plan", "close", "--slug", CLOSE_SLUG], "status"),
         write(
             &[
                 "plan",
@@ -1832,12 +1835,29 @@ fn request_flows(root: &Path) {
     );
 }
 
+/// A flow whose only row is done and stamped with a commit, so its milestone
+/// is done.
+fn close_flow(root: &Path) {
+    open_plan(root, CLOSE_SLUG);
+    write_tasks_store(
+        &root
+            .join(".claude/flows")
+            .join(CLOSE_SLUG)
+            .join("tasks.toml"),
+        &PLAN_TASKS.replace("{slug}", CLOSE_SLUG).replace(
+            "status = \"pending\"",
+            "status = \"done\"\ncommit = \"abc1234\"",
+        ),
+    );
+}
+
 /// The `plan` group's flows, added to its fixture alone so that no other group
 /// sees them in `flow list` or `flow resolve`. Approving a plan then committing
 /// `PLAN_FILE` is what gives `plan drift` an affected task.
 fn plan_flows(root: &Path) {
     request_flows(root);
     visual_flow(root);
+    close_flow(root);
     open_plan(root, PLAN_SLUG);
     open_plan(root, READY_SLUG);
     open_plan(root, APPROVED_SLUG);
@@ -1944,6 +1964,12 @@ fn fixture() -> Fixture {
     let store = root.join(".claude/flows").join(S).join("tasks.toml");
     write_tasks_store(&store, TASKS_FIXTURE);
     setup(&root, &["tasks", "render", "--slug", S], "");
+    // The `flow record` and `flow render-progress-log` cases need an execution record.
+    put(
+        &root,
+        &format!(".claude/flows/{S}/execution-record.toml"),
+        "schema_version = 1\n",
+    );
     let builtin = root.join(BUILTIN).to_string_lossy().replace('\\', "/");
     put(
         &root,

@@ -264,9 +264,11 @@ fn dispatch_in(text: &str, prompt_of: fn(&str) -> Option<String>) -> Option<Disp
     static LEDGER: OnceLock<Regex> = OnceLock::new();
     // Multi-line: the line sits below a prompt's `DISPATCH:` header.
     let ledger = LEDGER.get_or_init(|| {
-        Regex::new(
-            r"(?m)^ledger: \.claude/flows/([a-z0-9][a-z0-9-]{0,63})/(?:review-ledger|optimise-findings|plan-review-findings|review-v2)\.toml(?: items: ([ROP][0-9]+(?:,[ROP][0-9]+)*))?",
-        )
+        let store = crate::layout::REVIEW_STORE_FILE;
+        let store = regex::escape(store.strip_suffix(".toml").unwrap_or(store));
+        Regex::new(&format!(
+            r"(?m)^ledger: \.claude/flows/([a-z0-9][a-z0-9-]{{0,63}})/(?:review-ledger|optimise-findings|plan-review-findings|{store})\.toml(?: items: ([ROP][0-9]+(?:,[ROP][0-9]+)*))?"
+        ))
         .expect("ledger dispatch pattern compiles")
     });
 

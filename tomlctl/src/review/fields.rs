@@ -340,7 +340,7 @@ const RETIRED: &[(&str, &str)] = &[(
 const EFFORTS: &[&str] = &["trivial", "small", "medium", "large"];
 const GRADES: &[&str] = &["high", "medium", "low"];
 const ANGLES: &[&str] = &["risk", "challenge", "probe", "alternative", "direction"];
-pub(crate) const COMMANDS: &[&str] = &["review-v2", "optimise-v2", "review-plan-v2"];
+pub(crate) const COMMANDS: &[&str] = &crate::layout::REVIEW_COMMANDS;
 const SUBSTRATES: &[&str] = &["workflow", "agent-waves"];
 /// `delta` widens a re-check's digest to the review delta at its start.
 pub(crate) const RECHECK_SCOPES: &[&str] = &["delta"];

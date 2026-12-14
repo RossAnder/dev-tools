@@ -89,6 +89,11 @@ pub(crate) enum PlanOp {
     /// Check the preconditions, then stamp the approval and activate the flow.
     Approve(PlanApproveArgs),
 
+    /// Mark a flow whose milestones are all done and committed, or empty,
+    /// `complete` and drop it from the registry, warning about its open review
+    /// findings and backlog claims without blocking.
+    Close(PlanCloseArgs),
+
     /// Files changed since approval, minus this plan's commits, per affected
     /// task. Warns and exits 0.
     Drift(PlanDriftArgs),
@@ -1094,6 +1099,14 @@ pub(crate) struct PlanApproveArgs {
         help = "Approve despite plan edits made after the review's re-check, recording why they need no review"
     )]
     pub(crate) waive_review_delta: Option<String>,
+    #[command(flatten)]
+    pub(crate) integrity: WriteIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanCloseArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }

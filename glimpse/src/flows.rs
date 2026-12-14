@@ -211,7 +211,7 @@ mod tests {
     }
 
     const SAMPLE: &str = r#"{"ok":true,"flows":[
-        {"slug":"a","status":"review","updated":"2026-06-09","plan_path":"docs/plans/a.md","branch":"main","scope":["x/**"]},
+        {"slug":"a","status":"complete","updated":"2026-06-09","plan_path":"docs/plans/a.md","branch":"main","scope":["x/**"]},
         {"slug":"b","status":"in-progress","updated":"2026-09-29","plan_path":"docs/plans/b.md","scope":[]}
     ],"skipped":[]}"#;
 
@@ -231,7 +231,7 @@ mod tests {
 
     #[test]
     fn parse_rejects_a_malformed_envelope() {
-        let bad = serde_json::json!({"flows": [{"status": "review"}]});
+        let bad = serde_json::json!({"flows": [{"status": "complete"}]});
         assert!(parse_flows(&bad, |_| Some(at(1))).is_err());
         assert!(parse_flows(&serde_json::json!("not an envelope"), |_| Some(at(1))).is_err());
     }

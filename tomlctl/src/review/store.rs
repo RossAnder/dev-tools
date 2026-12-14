@@ -49,14 +49,11 @@ pub(crate) const SCHEMA_VERSION: i64 = 2;
 /// The version every other store is written as.
 pub(crate) const BASE_SCHEMA_VERSION: i64 = 1;
 
-/// Basename of the per-flow store under `.claude/flows/<slug>/`.
-const STORE_FILE: &str = "review-v2.toml";
-/// Directory under `.claude/` holding the flow-less `<scope>.toml` stores.
-const SCOPE_DIR: &str = "review-v2";
-/// Directory at the repo root holding each store's run artifacts. Agents write them
-/// with the Write tool, and writes under `.claude/` are protected paths that no allow
-/// rule can pre-approve.
-const RUNS_DIR: &str = ".review-v2-runs";
+// Run artifacts sit outside `.claude/` because agents write them with the Write
+// tool, and writes under `.claude/` are protected paths no allow rule can pre-approve.
+use crate::layout::{
+    REVIEW_RUNS_DIR as RUNS_DIR, REVIEW_SCOPE_DIR as SCOPE_DIR, REVIEW_STORE_FILE as STORE_FILE,
+};
 
 type Table = Map<String, TomlValue>;
 

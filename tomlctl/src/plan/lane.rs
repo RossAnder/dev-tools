@@ -41,7 +41,7 @@ use crate::tasks::{load_store, resolve_store_path};
 const STEP_PREFIX: &str = "implement:";
 const ELABORATE_PREFIX: &str = "elaborate:";
 const REVIEW_STEP: &str = "review";
-const REVIEW_STORE: &str = "review-v2.toml";
+use crate::layout::REVIEW_STORE_FILE as REVIEW_STORE;
 const PLAN_FAMILY: &str = "plan";
 const SIDECAR_SUFFIX: &str = ".sha256";
 const DIGEST_HEX_LEN: usize = 16;

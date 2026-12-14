@@ -281,6 +281,11 @@ fn resolve(
         Vec::new()
     };
 
+    let registry_entries: Vec<ActiveEntry> = registry_entries
+        .into_iter()
+        .filter(|e| !flows.iter().any(|f| f.slug == e.slug && f.is_complete()))
+        .collect();
+
     if !registry_entries.is_empty() {
         // Step 3: best-binding match. When neither --branch nor --worktree is
         // supplied, step-3 has nothing to score against — emit a breadcrumb

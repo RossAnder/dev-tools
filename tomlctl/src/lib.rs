@@ -1,8 +1,9 @@
 // Crate root for the `tomlctl` library: module wiring plus `run()`, the parse,
 // dispatch and error-report cycle the binary's `main` delegates to. CLI
 // parsing, dispatch and output plumbing belong in `cli.rs`, per-subcommand
-// behaviour in sibling modules. Modules stay private; anything a library
-// consumer needs is exposed as a `pub` wrapper or constant here.
+// behaviour in sibling modules. Modules stay private, except `layout`, the
+// public module of harness names; anything else a library consumer needs is
+// exposed as a `pub` wrapper or constant here.
 
 mod agents;
 mod anchor;
@@ -26,6 +27,7 @@ mod io;
 mod items;
 mod items_sweep;
 mod json;
+pub mod layout;
 mod ledgers;
 mod orphans;
 mod output;

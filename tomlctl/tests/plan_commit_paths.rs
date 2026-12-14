@@ -145,6 +145,7 @@ fn flow_lists_the_stores_notes_and_linked_review_store_less_the_work_list() {
     write(&root, &format!("{flow}/gate.log"), "gate output\n");
     write(&root, &run_note, "Status: done\n");
     for store in [
+        ".claude/active-flow.toml",
         ".claude/backlog.toml",
         ".claude/inputs.toml",
         REVIEW_STORE,
@@ -159,6 +160,8 @@ fn flow_lists_the_stores_notes_and_linked_review_store_less_the_work_list() {
     assert_eq!(
         out["paths"],
         json!([
+            ".claude/active-flow.toml",
+            ".claude/active-flow.toml.sha256",
             ".claude/backlog.toml",
             ".claude/backlog.toml.sha256",
             format!("{flow}/plan.toml"),

@@ -1441,11 +1441,11 @@ compacted_on = 2026-06-01
     fn a_closed_flow_is_refused_unless_allow_closed() {
         with_root(|root| {
             seed(root);
-            seed_flow(root, "parked", "review");
+            seed_flow(root, "parked", "complete");
             let err = promote(root, "parked", false, false).unwrap_err();
             assert_eq!(kind_of(&err), "validation", "{err:#}");
             assert_eq!(arg_of(&err), Some("to"), "{err:#}");
-            assert!(format!("{err:#}").contains("`review`"), "{err:#}");
+            assert!(format!("{err:#}").contains("`complete`"), "{err:#}");
             assert_eq!(promote(root, "parked", false, true).unwrap(), "parked");
         });
     }

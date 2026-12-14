@@ -22,7 +22,7 @@ mod ids;
 mod next;
 mod normalise;
 mod query;
-mod reconcile;
+pub(crate) mod reconcile;
 mod relate;
 pub(crate) mod schema;
 mod target;

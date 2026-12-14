@@ -30,7 +30,7 @@ use crate::tasks::schema::{Accept, Store};
 
 const STORE_FILE: &str = "plan.toml";
 pub(crate) const BRIEF_FILE: &str = "brief.md";
-pub(super) const REVIEW_STORE_FILE: &str = "review-v2.toml";
+pub(super) use crate::layout::REVIEW_STORE_FILE;
 const REVIEW_STEP: &str = "review";
 
 /// `<root>/.claude/flows/<slug>/plan.toml`. The flow-init slug rule admits

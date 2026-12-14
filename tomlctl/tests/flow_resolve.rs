@@ -560,6 +560,104 @@ last_used = "2026-05-09T12:00:00Z"
     assert_eq!(v["slug"], serde_json::json!("feature-y"));
 }
 
+#[test]
+fn active_latest_skips_a_complete_flow_newest_in_the_registry() {
+    let (dir, _claude) = fresh_root();
+    seed_flow_context(
+        dir.path(),
+        "open",
+        &make_context("open", "in-progress", None, &[]),
+    );
+    seed_flow_context(
+        dir.path(),
+        "closed",
+        &make_context("closed", "complete", None, &[]),
+    );
+    seed_all_canonical_artifacts(dir.path(), "open");
+    seed_all_canonical_artifacts(dir.path(), "closed");
+    seed_active_registry(
+        dir.path(),
+        r#"schema_version = 1
+
+[[active]]
+slug = "open"
+last_used = "2026-05-08T10:00:00Z"
+
+[[active]]
+slug = "closed"
+last_used = "2026-05-09T12:00:00Z"
+"#,
+    );
+
+    let v = run_resolve(&dir, &[]);
+    assert_eq!(v["resolved"], serde_json::json!(true));
+    assert_eq!(v["source"], serde_json::json!("active-latest"));
+    assert_eq!(v["slug"], serde_json::json!("open"));
+}
+
+#[test]
+fn active_binding_skips_a_complete_flow_so_the_next_entry_wins() {
+    let (dir, _claude) = fresh_root();
+    seed_flow_context(
+        dir.path(),
+        "open",
+        &make_context("open", "in-progress", Some("feat/x"), &[]),
+    );
+    seed_flow_context(
+        dir.path(),
+        "closed",
+        &make_context("closed", "complete", Some("feat/x"), &[]),
+    );
+    seed_all_canonical_artifacts(dir.path(), "open");
+    seed_all_canonical_artifacts(dir.path(), "closed");
+    seed_active_registry(
+        dir.path(),
+        r#"schema_version = 1
+
+[[active]]
+slug = "open"
+last_used = "2026-05-08T10:00:00Z"
+[active.binding]
+branch = "feat/x"
+
+[[active]]
+slug = "closed"
+last_used = "2026-05-09T12:00:00Z"
+[active.binding]
+branch = "feat/x"
+"#,
+    );
+
+    let v = run_resolve(&dir, &["--branch", "feat/x"]);
+    assert_eq!(v["source"], serde_json::json!("active-binding"), "{v}");
+    assert_eq!(v["slug"], serde_json::json!("open"));
+}
+
+#[test]
+fn explicit_flag_still_resolves_a_complete_flow() {
+    let (dir, _claude) = fresh_root();
+    seed_flow_context(
+        dir.path(),
+        "closed",
+        &make_context("closed", "complete", None, &[]),
+    );
+    seed_all_canonical_artifacts(dir.path(), "closed");
+    seed_active_registry(
+        dir.path(),
+        r#"schema_version = 1
+
+[[active]]
+slug = "closed"
+last_used = "2026-05-09T12:00:00Z"
+"#,
+    );
+
+    let v = run_resolve(&dir, &["--flow", "closed"]);
+    assert_eq!(v["resolved"], serde_json::json!(true));
+    assert_eq!(v["source"], serde_json::json!("explicit-flag"));
+    assert_eq!(v["slug"], serde_json::json!("closed"));
+}
+
 /// A registry entry whose flow directory is gone falls through, and the
 /// warning names the missing `context.toml` repo-relative.
 #[test]

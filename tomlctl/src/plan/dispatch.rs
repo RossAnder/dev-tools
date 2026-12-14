@@ -5,8 +5,8 @@
 use anyhow::Result;
 
 use super::{
-    approve, check, drift, emit, gate, milestone, next, open, probes, progress, records, request,
-    run_notes, run_report, run_visual, stage, task_check, view,
+    approve, check, close, drift, emit, gate, milestone, next, open, probes, progress, records,
+    request, run_notes, run_report, run_visual, stage, task_check, view,
 };
 use crate::cli::{
     PlanHandoverOp, PlanMilestoneOp, PlanOp, PlanRequestOp, PlanRunAbandonArgs, PlanRunOp,
@@ -57,6 +57,7 @@ pub(crate) fn dispatch(op: PlanOp) -> Result<()> {
         PlanOp::Drain(args) => progress::drain(args),
         PlanOp::Gate(args) => approve::gate(args),
         PlanOp::Approve(args) => approve::approve(args),
+        PlanOp::Close(args) => close::run(args),
         PlanOp::Drift(args) => drift::run(args),
         PlanOp::Emit { op } => emit::dispatch(op),
     }

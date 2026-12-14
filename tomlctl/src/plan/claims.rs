@@ -14,6 +14,7 @@ use crate::generated::canonical_path;
 
 const BACKLOG_STORE: &str = ".claude/backlog.toml";
 const INPUTS_STORE: &str = ".claude/inputs.toml";
+const REGISTRY_STORE: &str = ".claude/active-flow.toml";
 const SIDECAR_SUFFIX: &str = ".sha256";
 
 /// Whether `entry` owns `path`: their canonical forms are equal, or the path's
@@ -111,7 +112,7 @@ pub(crate) struct FlowPaths {
     pub(crate) store_dir: String,
     pub(crate) docs_dir: String,
     pub(crate) run_notes_dir: String,
-    /// The backlog, inputs and flow review stores, each with its sidecar.
+    /// The backlog, inputs, flow registry and flow review stores, each with its sidecar.
     pub(crate) exempt_stores: Vec<String>,
 }
 
@@ -121,7 +122,8 @@ impl FlowPaths {
         for store in [
             BACKLOG_STORE.to_string(),
             INPUTS_STORE.to_string(),
-            format!(".claude/flows/{slug}/review-v2.toml"),
+            REGISTRY_STORE.to_string(),
+            format!(".claude/flows/{slug}/{}", crate::layout::REVIEW_STORE_FILE),
         ] {
             exempt_stores.push(format!("{store}{SIDECAR_SUFFIX}"));
             exempt_stores.push(store);

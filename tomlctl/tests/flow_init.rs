@@ -128,7 +128,6 @@ fn init_stores_the_worktree_relative_to_the_root() {
 
 /// A fresh `flow init` materialises:
 /// - `.claude/flows/<slug>/context.toml` + `.sha256`
-/// - `.claude/flows/<slug>/execution-record.toml` + `.sha256`
 /// - one `[[active]]` entry in `.claude/active-flow.toml` + `.sha256`
 #[test]
 fn fresh_init_creates_context_record_sidecars_and_active_entry() {
@@ -145,7 +144,6 @@ fn fresh_init_creates_context_record_sidecars_and_active_entry() {
         v["created"],
         serde_json::json!([
             ".claude/flows/feature-x/context.toml",
-            ".claude/flows/feature-x/execution-record.toml",
             ".claude/flows/feature-x/tasks.toml",
         ])
     );
@@ -153,10 +151,6 @@ fn fresh_init_creates_context_record_sidecars_and_active_entry() {
         v["context_path"],
         serde_json::json!(".claude/flows/feature-x/context.toml"),
         "context_path must be repo-relative and forward-slashed like `artifacts`"
-    );
-    assert_eq!(
-        v["artifacts"]["execution_record"],
-        serde_json::json!(".claude/flows/feature-x/execution-record.toml")
     );
     assert_eq!(
         v["artifacts"]["review_ledger"],
@@ -185,8 +179,12 @@ fn fresh_init_creates_context_record_sidecars_and_active_entry() {
         .join("flows")
         .join("feature-x")
         .join("execution-record.toml");
-    assert!(exec_record.exists(), "execution-record.toml must exist");
-    assert_sidecar_matches(&exec_record);
+    assert!(!exec_record.exists(), "no execution-record.toml is seeded");
+    let ctx_text = fs::read_to_string(&context).unwrap();
+    assert!(
+        !ctx_text.contains("execution_record"),
+        "context must not name an execution record; got:\n{ctx_text}"
+    );
 
     let tasks = tasks_store_path(&dir, "feature-x");
     assert!(tasks.exists(), "tasks.toml must exist");
@@ -207,17 +205,6 @@ fn fresh_init_creates_context_record_sidecars_and_active_entry() {
     assert_eq!(
         arr[0].get("slug").and_then(|v| v.as_str()),
         Some("feature-x")
-    );
-
-    // execution-record.toml content is the canonical 2-line bootstrap.
-    let er_text = fs::read_to_string(&exec_record).unwrap();
-    assert!(
-        er_text.starts_with("schema_version = 1\n"),
-        "execution-record.toml must start with schema_version = 1; got:\n{er_text}"
-    );
-    assert!(
-        er_text.contains("last_updated ="),
-        "execution-record.toml must contain a last_updated field; got:\n{er_text}"
     );
 
     // tasks.toml is SEEDED, not empty — same schema skeleton the
@@ -386,10 +373,7 @@ fn tdd_cycle_subflow_gets_no_task_store() {
     assert_eq!(v["action"], serde_json::json!("init"));
     assert_eq!(
         v["created"],
-        serde_json::json!([
-            ".claude/flows/feature-x-tdd-001/context.toml",
-            ".claude/flows/feature-x-tdd-001/execution-record.toml",
-        ])
+        serde_json::json!([".claude/flows/feature-x-tdd-001/context.toml",])
     );
     assert!(context.exists(), "context.toml must exist");
     assert!(!tasks.exists(), "a tdd sub-flow must not get a tasks.toml");
@@ -439,10 +423,9 @@ fn dry_run_does_not_mutate_anything() {
     let wc = &v["would_change"];
     assert_eq!(wc["action"], serde_json::json!("init"));
     assert_eq!(wc["slug"], serde_json::json!("feature-x"));
-    assert_eq!(
-        wc["execution_record_bootstrap"],
-        serde_json::json!(true),
-        "fresh root → execution-record bootstrap is true in dry-run"
+    assert!(
+        wc.get("execution_record_bootstrap").is_none(),
+        "dry-run no longer reports an execution-record bootstrap"
     );
     let active_reg = &wc["active_registration"];
     assert_eq!(active_reg["slug"], serde_json::json!("feature-x"));
