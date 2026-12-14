@@ -1,9 +1,10 @@
 slug = "harness-consolidation"
 plan_path = "docs/flows/harness-consolidation/brief.md"
-status = "draft"
+status = "in-progress"
 created = 2026-12-14
 updated = 2026-12-14
 scope = []
+branch = "main"
 
 [tasks]
 total = 0

@@ -1109,3 +1109,10 @@ last_used = "2026-12-09T13:07:59.4971505Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "harness-consolidation"
+last_used = "2026-12-14T13:43:10.940067023Z"
+
+[active.binding]
+branch = "main"

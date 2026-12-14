@@ -495,6 +495,15 @@ tasks = [
 provides = ""
 consumes = ""
 
+[[approval]]
+commit = "dad55d324d72fb8535ba99bcede735ee01f43583"
+at = 2026-12-14T13:43:10Z
+brief_sha256 = "45aee7d7a78f6c3c64a9635595788c4dcbda090ddc730fb6d36751ce5ce0fca2"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive the delta"
+
 [[run]]
 step = "investigate"
 workflow = "plan-v2-investigate"
