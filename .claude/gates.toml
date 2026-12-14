@@ -59,3 +59,5 @@ rerun = "cargo test --manifest-path tomlctl/Cargo.toml --test tasks_corpus -- --
 [[gate]]
 match = '^bash scripts/verify-(shared|plan-story)-blocks\.sh$'
 tier = "cheap"
+files = "bash scripts/verify-shared-blocks.sh"
+paths = ["claude/agents/**", "scripts/shared-blocks.toml", "scripts/doc-diff-gate.sh", "tomlctl/src/test_support.rs", "tomlctl/tests/common/mod.rs"]

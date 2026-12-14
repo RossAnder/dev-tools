@@ -1,0 +1,611 @@
+schema_version = 7
+last_updated = 2026-12-14
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+C = 4
+D = 21
+H = 3
+
+[[decision]]
+id = "D1"
+decision = "Name the plan-review Workflow plan-review (script plan-review.js), dropping only the -v2; the pipeline becomes review-pipeline and the rest drop -v2."
+why = "README D21's review-plan is also the kept /review-plan command's stem, and the Workflow lint fails a meta name that equals a command stem, because a saved Workflow becomes a command of that name."
+provenance = "user-confirmed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "tomlctl/src/cli/dispatch/tests/lint.rs",
+    "claude/workflows/plan-v2-review.js",
+    "79",
+]
+rejected = []
+evidence = "lint.rs workflow_script_problems refuses a meta name in md_stems(claude/commands); notes/gate-pins.md"
+if_false = "the Workflow takes another non-colliding name such as review-plan-flow, or the lint rule changes"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D2"
+decision = "Add tomlctl plan close --slug <s>: it sets the flow complete, deregisters it and prints warnings for open, unverified or scheduled findings and for backlog claims still on the flow. It never runs unasked: at the end of every /implement run that leaves each milestone of the flow committed, apply milestones included, the report offers to close the flow through a question, leaving it open as the alternative, because the user may or may not follow with a review round. The flow-store commit carries the registry change. flow resolve skips complete flows on every implicit step; an explicit slug still reaches a closed flow."
+why = "Nothing in v2 closes a flow today, and the registry steps of flow resolve still return complete flows, so the review commands bind closed flows."
+provenance = "user-stated"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/flow/resolve.rs",
+    "claude/skills/implement-v2-engine/references/finish.md",
+    "7",
+    "10",
+    "11",
+    "30",
+]
+rejected = []
+evidence = "notes/flow-closer.md; resolve.rs steps 3 and 4 have no status filter; plan open and plan approve are the only status writers"
+if_false = "the closer lives elsewhere (flow close, a report-only warning) or refuses instead of warning"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = true
+
+[[decision]]
+id = "D3"
+decision = "Rename the milestone vocabulary fully in the rename milestone: [[checkpoints]] merges into [[milestones]], and the task row key checkpoint and every --checkpoint flag become milestone, migrated with the stores."
+why = "checkpoint is v1 vocabulary; after D3 merges the tables, a row key still called checkpoint would name a milestone by the old word."
+provenance = "user-confirmed"
+door = "one-way"
+class = "vocabulary"
+binds = [
+    "tomlctl/src/tasks/schema.rs",
+    "69",
+    "70",
+    "83",
+]
+rejected = []
+evidence = "D3; notes/migration-inventory.md (122 checkpoint rows zip losslessly); rg counts about 200 checkpoint sites in tomlctl/src and about 40 --checkpoint mentions in claude/"
+if_false = "only the table merges and the row key and flags keep the checkpoint name, a smaller rename milestone"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D4"
+decision = "Archive lumina as a local repo at ~/dev/lumina-archive, built with git subtree split so its history is kept, then delete it here; pushing it anywhere is left to the user."
+why = "D24 picks a separate archive repo built by subtree split; its location and name were left open."
+provenance = "user-confirmed"
+door = "one-way"
+class = "structure"
+binds = [
+    "lumina",
+    "36",
+]
+rejected = []
+evidence = "D24; git log -- lumina shows 374 commits; origin is github.com/RossAnder/dev-tools"
+if_false = "the archive goes elsewhere, or is only an annotated tag on the last commit holding lumina"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D5"
+decision = "In other repos the migration deletes only the plan documents a v1 flow names (its plan_path and that file's .premerge.md and .revised.md siblings), and lists the rest of docs/plans/ in its report; dev-tools moves its README D19 keepers and deletes docs/plans/ whole."
+why = "docs/plans/ in other repos holds user documents no flow names, such as reportdesignkit's Notes.md; deleting the directory would destroy them."
+provenance = "user-confirmed"
+door = "one-way"
+class = "ux"
+binds = [
+    "docs/ideas/consolidation/README.md",
+    "74",
+]
+rejected = []
+evidence = "notes/migration-inventory.md: 21 unreferenced files in reportdesignkit, 9 in strapi-server, 6 in partnerhub_pages, 1 in my-advantage-tech"
+if_false = "the migration deletes docs/plans/ whole in every repo, unreferenced user documents included"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D6"
+decision = "Cut dev-tools over by a handover after the rename milestone's commits, outside any /implement run: install the new tomlctl, relink the config dir, run the migration over dev-tools, commit, restart Claude Code; the closing milestone then runs from that fresh session under /implement."
+why = "The engine running the rename milestone uses the old binary, frozen old skill bodies and old-named stores; installing and migrating inside that run would have the new binary refuse or misread the stores the engine still has to write."
+provenance = "user-confirmed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "claude/skills/implement-v2-engine/SKILL.md",
+    "83",
+]
+rejected = []
+evidence = "notes/engine-self-edit.md (frozen bodies, live binary); notes/migration-inventory.md (the running flow's open implement run would block its own migration)"
+if_false = "the rename milestone installs and migrates as external gates and the engine finishes its own milestone on the new binary, exempting its own open run"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D7"
+decision = "Adopt the structure challenge's draft: a tomlctl layout module owns every store, run-dir, command and lens-dir name, filled with today's values in an early non-breaking milestone and flipped in the rename; the new binary refuses an unmigrated repo through a repo-level layout stamp plus one required version per store, naming cargo xtask migrate; the migration is cargo xtask migrate <folder> [--apply] in xtask/src/migrate/, holding the old-to-new name map and writing through tomlctl's library so stores are parsed, written with sidecars and re-verified by the new schema code."
+why = "tomlctl never holds an old name, so the rg sweep needs no exception and nothing in the binary reads the old names; the breaking milestone flips one module instead of about 15 source and 45 test files."
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "xtask/src/main.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/io.rs",
+    "3",
+    "68",
+    "72",
+    "73",
+    "74",
+]
+evidence = "notes/structure-challenge.md; review/store.rs mutate_minting seeds a missing store; tasks/schema.rs from_toml refuses only newer versions; notes/hot-files.md finding 3"
+if_false = "the migration ships as a tomlctl verb, or the rename edits every name site in place"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "layout module plus a tomlctl migrate verb"
+because = "the binary would carry the old-name map in one sweep-excluded module until a follow-up cut"
+
+[[decision.rejected]]
+option = "rename in place with version floors and a script"
+because = "the breaking milestone edits about 60 files, and a review write in an unmigrated repo silently seeds a new store beside the old one"
+
+[[decision]]
+id = "D8"
+decision = "Cut six milestones in this order: A tomlctl foundations (installed), B decouple v2 from v1 and archive lumina, C delete the v1 harness, D prune tomlctl and glimpse (installed), E the breaking rename from a fresh session with no install, F docs after the cutover; defer D, E and F."
+why = "Additions are installed before text names them, text stops calling a v1 piece before the piece is cut, and every breaking change sits in E behind the cutover handover, so other repos and the running engine keep working until then."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["docs/flows/harness-consolidation/design/direction.md"]
+rejected = []
+evidence = "notes/engine-self-edit.md (install before naming, text before cut, restart before a milestone needing edited bodies); notes/v2-uses-of-cuts.md (last callers); README ordering constraints"
+if_false = "milestones merge or reorder, and a later milestone can name a verb the installed binary lacks or cut one a carrier still calls"
+revisit_if = "elaborating D finds a cut whose last caller is still live"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D9"
+decision = "Discard dev-tools' own v1 flow dirs, registry entries and repo-level v1 ledgers through cargo xtask migrate at the cutover, exactly as in the other repos, rather than through tasks; D deletes docs/plans/ whole after moving the README D19 keepers, and deletes jiggly-exploring-robin before cutting the exported status."
+why = "One discard rule for all eight repos, and no worker has to delete hundreds of files under other flows' directories; jiggly-exploring-robin holds the only exported rows, which the D binary could not read."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "docs/ideas/consolidation/README.md",
+    "58",
+    "64",
+    "74",
+]
+rejected = []
+evidence = "notes/migration-inventory.md (discard rule: a flow dir without plan.toml); notes/v2-uses-of-cuts.md (Exported is a read error; only jiggly-exploring-robin holds it)"
+if_false = "a C or D task deletes the 59 v1 flow dirs here and the migration finds nothing to discard in dev-tools"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D10"
+decision = "At D's elaboration, the planning orchestrator files jiggly-exploring-robin's F30 and F8 to the backlog and re-points or closes the 14 backlog items naming deleted flows and the 3 depending on v1 commands, through the backlog verbs, before any D row deletes that flow."
+why = "The backlog's only agent writer is the orchestrator, so workers cannot make these edits, and README D16 requires the filing before the flow goes."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    ".claude/backlog.toml",
+    "58",
+]
+rejected = []
+evidence = "CLAUDE.md Backlog capture (orchestrator is the only agent writer); README W2 and D16"
+if_false = "the filing happens in this planning session or a worker proposes it as tangential entries"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D11"
+decision = "When glimpse drops its Review, Optimise and Plan-review surfaces, a saved state whose per-surface arrangements name a removed surface drops those arrangements and keeps everything else; the full saved-state migration stays Plan B's."
+why = "Saved state is positional in Surface::ALL, so removing variants would misapply arrangements; dropping them costs the user one re-sort, and Plan B owns the full migration."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "glimpse/src/state.rs",
+    "53",
+]
+rejected = []
+evidence = "glimpse/src/state.rs State.arrangements, survey-4 R7"
+if_false = "the saved state is reset whole, or migrated by name now"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D12"
+decision = "Rewrite the root CLAUDE.md in milestone E, after its renames, so the session that runs F after the cutover loads text naming the plain harness; the crate CLAUDE.md files and the READMEs stay in F. Lines a gate or the hook wiring pins change with what they describe."
+why = "Every session loads the root CLAUDE.md as instructions, so the post-cutover session must not read text naming the deleted harness; one editor of it is kept."
+provenance = "user-stated"
+door = "two-way"
+class = "cost"
+binds = [
+    "CLAUDE.md",
+    "84",
+]
+rejected = []
+evidence = "notes/hot-files.md (no test reads root CLAUDE.md; 36 survey mentions)"
+if_false = "each milestone carries a CLAUDE.md task and sessions read current text throughout"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = true
+
+[[decision]]
+id = "D13"
+decision = "Archive lumina by git subtree split of lumina/ and claude/plugins/lumina-story-blocks/ into ~/dev/lumina-archive under those same paths, plus one snapshot commit there copying the lumina flow dirs, lumina plans and the six docs/adr records under archive/ (archive/flows, archive/plans, archive/adr), so the archive holds no .claude/flows/ for the migration to find; then delete lumina/, the plugin, docs/adr/ and every lumina line in shared files here."
+why = "D24 keeps the crate's history; flows, plans and ADRs have no history worth splitting and only need to be readable in the archive."
+provenance = "user-stated"
+door = "one-way"
+class = "structure"
+binds = [
+    "lumina",
+    "claude/plugins/lumina-story-blocks",
+    "docs/adr",
+    "36",
+]
+rejected = []
+evidence = "survey-5 section 4 (every path that leaves with lumina) and 2.4 (all 6 ADRs cut)"
+if_false = "the archive holds only the crate, or flows and ADRs are discarded outright"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D14"
+decision = "Exempt from the three-file task size the edits that one gate pins across many files: the v1_category strip over the lens files, a shared-block edit across its carriers, and a verb group's compile-coupled cut; each is one task."
+why = "Splitting them would leave the tree failing a gate between sibling tasks, or a block out of byte parity."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "scripts/shared-blocks.toml",
+    "26",
+    "46",
+    "48",
+    "55",
+    "56",
+    "57",
+]
+rejected = []
+evidence = "notes/gate-pins.md (shared blocks span 7 to 13 agents; v1_category one commit); notes/hot-files.md"
+if_false = "these are split by file and ordered with needs, at the cost of red intermediate states"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D15"
+decision = "No milestone of this plan is a UI milestone: A, B, C, E and F touch no UI surface, and D only removes glimpse surfaces without adding or re-laying one; D's elaboration revisits the call."
+why = "The layout step is for a surface added or reshaped; removing three tabs leaves the remaining layout as it is."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = ["glimpse/src/state.rs"]
+rejected = []
+evidence = "survey-4 R1 and R7; README W8 cut list"
+if_false = "D declares capture states for glimpse's remaining surfaces and gets a visual pass"
+revisit_if = "D's elaboration finds the tab removal changes the remaining layout"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D16"
+decision = "Add a files form to the shared-block verifier gate entry in .claude/gates.toml, so a worker task touching a block carrier runs the verifier; the repo has no CI to mirror."
+why = "B and C edit shared blocks across many agents, and without a files form a parity slip waits for the milestone gate."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [".claude/gates.toml"]
+rejected = []
+evidence = "plan check plan/gate-no-files-form on milestones B and C; no .github, .gitlab-ci or azure pipelines in the repo"
+if_false = "parity slips surface only at the milestone gate"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D17"
+decision = "Fold plan-structure's goal-coverage concern into plan-grounding, a stable floor lens, and cut plan-structure."
+why = "Goal coverage keeps running on every plan review; plan-premortem is opt-in and experimental."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/skills/review-v2-lenses/lenses/plan-grounding.md",
+    "18",
+    "16",
+    "26",
+]
+evidence = "lens frontmatter: plan-structure floor, plan-grounding stable floor, plan-premortem experimental opt-in; notes/cold-read-B.md point 2"
+if_false = "goal coverage moves to plan-premortem and premortem is promoted"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "plan-premortem, promoted to floor and stable"
+because = "it would add an experimental lens's cost to every plan review"
+
+[[decision]]
+id = "D18"
+decision = "The engine marker ENGINE-AUTOCOMMIT: <engine> is stated in the context an engine hands commit-conventions, never in the commit message; the skill detects it there and never writes it into the message."
+why = "The v1 sentinel worked the same way, and four tasks across three engines and the skill must agree on one mechanism."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "docs/flows/harness-consolidation/design/direction.md",
+    "29",
+    "30",
+    "33",
+    "34",
+]
+rejected = []
+evidence = "commit-conventions/SKILL.md matches the v1 sentinel in the surrounding prompt context; notes/cold-read-B.md point 7"
+if_false = "the marker is written into each engine commit message as a trailer"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D19"
+decision = "Drop the plan rung of the lint-baseline and profile-baseline checks and optimise's plan bench key, rather than re-pointing them at gates."
+why = "Neither a flow's milestone gates nor .claude/gates.toml holds a runnable lint or bench command to read."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/review-v2-lenses/checks/lint-baseline.md",
+    "15",
+    "24",
+]
+rejected = []
+evidence = "R7; .claude/gates.toml holds match regexes and files forms only; notes/cold-read-B.md point 12"
+if_false = "the rung reads the first linter command among the bound flow's milestone gates"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D20"
+decision = "The doc diff gate's id rule blocks the v2 finding and unit forms F<n> and U<n> in place of v1's [OWTP]; task ids are not matched."
+why = "v2 task ids are bare numbers or refs that no letter-prefix rule fits, and decision, contract and handover ids are rarely cited in code."
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "scripts/doc-diff-gate.sh",
+    "39",
+]
+rejected = []
+evidence = "doc-diff-gate.sh LEDGER_DENY='[OWTP]'; notes/cold-read-B.md point 10"
+if_false = "the rule also blocks C<n>, D<n> or H<n>"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D21"
+decision = "apply-v2 requires the verification agent only when a fix milestone is a UI milestone, worded as implement-v2 words it."
+why = "Only the visual pass's capture dispatches it, and apply hands its milestones to the same engine."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/commands/apply-v2.md",
+    "31",
+]
+rejected = []
+evidence = "implement-v2-engine references/visual.md dispatches verification; notes/cold-read-B.md point 11"
+if_false = "apply-v2 drops the verification requirement entirely"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "tomlctl plan close --slug <s> closes a flow whose milestones are all done or empty, deregisters it and prints warnings; the implement engine's finish step offers it and runs it before the flow-store commit."
+check = "test -f tomlctl/src/plan/close.rs && grep -q 'plan close' claude/skills/implement*-engine/references/finish.md"
+tasks = [
+    7,
+    30,
+]
+provides = "plan close"
+consumes = "implement-v2-engine finish step"
+
+[[contract]]
+id = "C2"
+kind = "invariant"
+claim = "Every engine states the line ENGINE-AUTOCOMMIT: <engine> in the context it hands commit-conventions for a commit, never in the commit message, and commit-conventions skips its split offer on exactly that marker."
+check = "grep -q 'ENGINE-AUTOCOMMIT' claude/skills/commit-conventions/SKILL.md && grep -q 'ENGINE-AUTOCOMMIT: implement' claude/skills/implement*-engine/references/finish.md && grep -q 'ENGINE-AUTOCOMMIT: plan' claude/skills/plan*-engine/references/approve.md && grep -q 'ENGINE-AUTOCOMMIT: apply' claude/skills/apply*-engine/SKILL.md"
+tasks = [
+    29,
+    30,
+    33,
+    34,
+]
+provides = ""
+consumes = ""
+
+[[contract]]
+id = "C3"
+kind = "interface"
+claim = "crate::layout exports the review store file, scope dir, run dirs, review commands and lens skill dir, and the store, plan, guard, stats, tracking, fields, catalogue, correlate and close modules read them from it."
+check = "grep -q 'REVIEW_STORE_FILE' tomlctl/src/layout.rs && grep -q 'IMPLEMENT_RUNS_DIR' tomlctl/src/layout.rs && grep -q 'layout::' tomlctl/src/review/store.rs"
+tasks = [
+    3,
+    4,
+    5,
+    6,
+    7,
+]
+provides = "crate::layout"
+consumes = "review store, plan, guard, stats, tracking, fields, catalogue, correlate, plan close"
+
+[[contract]]
+id = "C4"
+kind = "invariant"
+claim = "Once plan-structure is folded into plan-grounding, nothing in the review carriers or the vocabulary names it."
+check = "rg -q 'plan-structure' claude/commands/review-plan*.md claude/skills/review*-lenses/vocabulary.toml claude/skills/review*-lenses/lenses; test $? -eq 1"
+tasks = [
+    16,
+    18,
+    19,
+    20,
+    26,
+]
+provides = ""
+consumes = ""
+
+[[run]]
+step = "investigate"
+workflow = "plan-v2-investigate"
+args_hash = "abdc2dce11b44403cd014abcadc1aa93f153fbb545ce3510abdc49772a7bdcdc"
+run_id = "wf_83585536-b10"
+session = "9f69e357-9396-48a2-ada8-410327527259"
+started = 2026-12-14T10:37:22Z
+finished = 2026-12-14T10:44:41Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "9f69e357-9396-48a2-ada8-410327527259"
+started = 2026-12-14T10:44:48Z
+finished = 2026-12-14T10:50:09Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "9f69e357-9396-48a2-ada8-410327527259"
+started = 2026-12-14T10:56:10Z
+finished = 2026-12-14T10:56:10Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-v2-prove"
+args_hash = "f40394ebff9874ff8d6a71008d3996b3aab2d1e228a21decd9cd26e14ef09eae"
+run_id = "wf_218d390f-b76"
+session = "9f69e357-9396-48a2-ada8-410327527259"
+started = 2026-12-14T11:21:59Z
+finished = 2026-12-14T11:28:55Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-v2-review"
+run_id = "wf_bda09b7d-381"
+session = "9f69e357-9396-48a2-ada8-410327527259"
+started = 2026-12-14T12:25:29Z
+finished = 2026-12-14T13:42:13Z
+skip_reason = ""
+outcome = "errors"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-v2-prove"
+args_hash = "c0d3a9a0b4a54f4729a435a6b9bb564a904985c3d188df14010d0fa65c6df60f"
+run_id = "wf_01bd70ec-0a3"
+session = "9f69e357-9396-48a2-ada8-410327527259"
+started = 2026-12-14T13:05:43Z
+finished = 2026-12-14T13:12:49Z
+skip_reason = ""
+outcome = "ok"
+
+[[handover]]
+id = "H1"
+reason = "restart"
+action = "Start a new Claude Code session before milestone E: elaborate it there with /plan-v2 harness-consolidation --elaborate E, then run /implement-v2 harness-consolidation from that session."
+when = "After milestone D's commits, before milestone E starts."
+done_when = "Milestone E's elaboration and run happen in a session started after milestone D's commit."
+source_task = 63
+done = false
+blocks = [
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+]
+
+[[handover]]
+id = "H2"
+reason = "restart"
+action = "Cut dev-tools over, in a plain shell with no /implement run open. 1. cargo xtask migrate ~/dev and read the report. 2. With the tomlctl still installed, abandon any open run it lists in dev-tools: tomlctl plan run abandon --slug <slug> --step <step> --reason 'cutover'. 3. cargo xtask install (tomlctl and glimpse). 4. bash scripts/link-claude.sh, which relinks ~/.claude and prunes the dangling v1 links. 5. cargo xtask migrate ~/dev/dev-tools --apply. 6. Commit the migrated stores and deletions in dev-tools. 7. Restart Claude Code. Then elaborate F with /plan harness-consolidation --elaborate F and run /implement harness-consolidation. Migrate the other repos under ~/dev whenever you choose, before using the new binary in each; there, an open run is cleared with --apply --abandon-open-runs."
+when = "After milestone E's commits, before milestone F starts."
+done_when = "The ready check exits 0 and a fresh session lists /plan, /implement, /review, /optimise, /review-plan and /apply."
+source_task = 83
+done = false
+blocks = [
+    85,
+    86,
+    87,
+    88,
+]
+ready_check = "test -f .claude/layout.toml"
+
+[[handover]]
+id = "H3"
+reason = "permissions"
+action = "Close dev-tools' four finished v2 flows with the closer milestone A added (README D17); a worker cannot write another flow's stores. 1. Check the installed tomlctl has the verb: tomlctl capabilities --require plan_close. 2. tomlctl plan close --slug v2-run-loop. 3. tomlctl plan close --slug v2-verify-early. 4. tomlctl plan close --slug v2-soak-fixes. 5. tomlctl plan close --slug tomlctl-audit-fixes. Read each result's warnings; a warning never blocks the close. 6. Commit each flow's context.toml, the registry and their sidecars, staging each path by name."
+when = "After milestone A's commits and its tomlctl install, before milestone B starts."
+done_when = "The ready check exits 0: none of the four flows is still in-progress."
+source_task = 9
+done = false
+ready_check = """! grep -qs 'status = "in-progress"' .claude/flows/v2-run-loop/context.toml .claude/flows/v2-verify-early/context.toml .claude/flows/v2-soak-fixes/context.toml .claude/flows/tomlctl-audit-fixes/context.toml"""

@@ -1,0 +1,18 @@
+slug = "harness-consolidation"
+plan_path = "docs/flows/harness-consolidation/brief.md"
+status = "draft"
+created = 2026-12-14
+updated = 2026-12-14
+scope = []
+
+[tasks]
+total = 0
+completed = 0
+in_progress = 0
+
+[artifacts]
+review_ledger = ".claude/flows/harness-consolidation/review-ledger.toml"
+optimise_findings = ".claude/flows/harness-consolidation/optimise-findings.toml"
+execution_record = ".claude/flows/harness-consolidation/execution-record.toml"
+plan_review_findings = ".claude/flows/harness-consolidation/plan-review-findings.toml"
+tasks = ".claude/flows/harness-consolidation/tasks.toml"
