@@ -1309,9 +1309,9 @@ verdict = "healthy"
 
 [[specs]]
 ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
-outcome = "lumina, its plugin and the ADRs live with their history in ~/dev/lumina-archive and nowhere in this repo."
+outcome = "lumina, its plugin and the ADRs live with their history in ~/Dev/lumina-archive and nowhere in this repo."
 constraints = [
-    "The worker's no-commit, no-branch and no-merge rules cover this repository. For this task only, by the user's grant, the worker may clone into its scratch directory, create the split branches there, and init, subtree-add into and commit in ~/dev/lumina-archive. It runs no git command that writes in this repository.",
+    "The worker's no-commit, no-branch and no-merge rules cover this repository. For this task only, by the user's grant, the worker may clone into its scratch directory, create the split branches there, and init, subtree-add into and commit in ~/Dev/lumina-archive. It runs no git command that writes in this repository.",
     "Leave the archive local and unpushed.",
     "Remove only the three paths in this task's files from this repo; shared files are rows 37 to 39.",
     "Never change this repo's refs or index.",
@@ -1324,27 +1324,17 @@ executor = "deep"
 
 [[specs.accept]]
 behaviour = "the archive holds lumina's history and lumina is gone here"
-check = 'test ! -e lumina && test ! -e claude/plugins/lumina-story-blocks && test ! -e docs/adr && test "$(git -C "$HOME/dev/lumina-archive" rev-list --count HEAD)" -ge 300'
+check = 'test ! -e lumina && test ! -e claude/plugins/lumina-story-blocks && test ! -e docs/adr && test "$(git -C "$HOME/Dev/lumina-archive" rev-list --count HEAD)" -ge 300'
 kind = "forward"
 positive = ""
 writes_build = false
-
-[specs.accept.probe]
-at = "86f3e39f52ed4e788c854f094a322032594d8ce6"
-neg_rc = 1
-verdict = "healthy"
 
 [[specs.accept]]
 behaviour = "the archive holds the snapshot of lumina flows, plans and ADRs under archive/ and no live flow directory"
-check = 'test -d "$HOME/dev/lumina-archive/archive/adr" && test -d "$HOME/dev/lumina-archive/archive/flows/lumina-pty-service" && test -d "$HOME/dev/lumina-archive/archive/plans" && test ! -e "$HOME/dev/lumina-archive/.claude/flows"'
+check = 'test -d "$HOME/Dev/lumina-archive/archive/adr" && test -d "$HOME/Dev/lumina-archive/archive/flows/lumina-pty-service" && test -d "$HOME/Dev/lumina-archive/archive/plans" && test ! -e "$HOME/Dev/lumina-archive/.claude/flows"'
 kind = "forward"
 positive = ""
 writes_build = false
-
-[specs.accept.probe]
-at = "86f3e39f52ed4e788c854f094a322032594d8ce6"
-neg_rc = 1
-verdict = "healthy"
 
 [[specs]]
 ref = "remove-lumina-and-plansdirectory-from-settings-the-marketplace-and-the-mcp-config"
@@ -2355,6 +2345,47 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "align-the-review-engine-skills-index-and-envelope-row-with-measurement-and-compose"
+outcome = "review-v2-engine/SKILL.md describes measurement.md and the plan-executor cell selection as those references now read: no v1 baselines and no checkpoint-marker ordering."
+constraints = [
+    "Change only the references-index line for measurement.md and the plan-executor cells row of the depth-envelope table; keep every other line.",
+    "Read claude/skills/review-v2-engine/references/measurement.md and compose.md first and match their wording.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the skill no longer names v1 baselines or checkpoint-marker tasks"
+check = "! rg -q 'v1 baselines|checkpoint-marker' claude/skills/review-v2-engine/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "format-the-carriers-test-table-after-the-test-bootstrap-entry-edit"
+outcome = "tomlctl/src/cli/dispatch/tests/carriers.rs is rustfmt-clean, so the crate's format check passes."
+constraints = [
+    "Apply only rustfmt's own change to carriers.rs; change no test content.",
+    "carriers.rs declares no mod children, so rustfmt --edition 2024 on the file alone is safe.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the tomlctl crate's format check passes"
+check = "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 gates = [
@@ -2479,6 +2510,141 @@ old = "[]"
 new = "[89]"
 actor = "orchestrator"
 reason = "carried from gate A round 0: task 89 edits tomlctl/tests/backlog_write.rs before this row does; needs follows the files"
+
+[[changes]]
+at = 2026-12-14T17:51:13Z
+ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
+field = "action"
+old = "Build ~/dev/lumina-archive with the history of lumina/ and claude/plugins/lumina-story-blocks/ under those paths, add one snapshot commit there copying the lumina flow dirs, the lumina plans and docs/adr under archive/, then delete lumina/, the plugin and docs/adr from this working tree."
+new = "Build ~/Dev/lumina-archive with the history of lumina/ and claude/plugins/lumina-story-blocks/ under those paths, add one snapshot commit there copying the lumina flow dirs, the lumina plans and docs/adr under archive/, then delete lumina/, the plugin and docs/adr from this working tree."
+actor = "orchestrator"
+reason = "D4 and D13 amended by the user at milestone B's launch: this machine keeps its repos under ~/Dev and has no ~/dev, so the archive is built at ~/Dev/lumina-archive; every path in the task moves with it"
+
+[[changes]]
+at = 2026-12-14T17:51:13Z
+ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
+field = "detail"
+old = "Decisions D4 and D13. Do the history work in a scratch clone so this repo's refs and index are untouched: `git clone --no-local <repo root> <scratch>/dt`, then in that clone `git subtree split --prefix=lumina -b crate` and `git subtree split --prefix=claude/plugins/lumina-story-blocks -b plugin`. Create the archive with `git init ~/dev/lumina-archive` and an initial commit (git subtree add refuses an empty repo), then bring each split branch in under its original prefix (for example `git subtree add --prefix=lumina <scratch>/dt crate`), keeping its commits. Snapshot: copy the 29 lumina flow dirs to archive/flows/<slug>/, the lumina plans named in docs/ideas/consolidation/survey-5-docs-data.md section 4 to archive/plans/, and the six docs/adr records to archive/adr/, and commit them there. The archive must hold no .claude/flows/ directory, so cargo xtask migrate never takes it for a flow-using repo. Then remove lumina/, claude/plugins/lumina-story-blocks/ and docs/adr/ from this working tree with rm -r; the orchestrator stages the deletions. The lumina flow dirs and plans are not deleted here; the migration and milestone D remove them. Do not push the archive anywhere."
+new = "Decisions D4 and D13. Do the history work in a scratch clone so this repo's refs and index are untouched: `git clone --no-local <repo root> <scratch>/dt`, then in that clone `git subtree split --prefix=lumina -b crate` and `git subtree split --prefix=claude/plugins/lumina-story-blocks -b plugin`. Create the archive with `git init ~/Dev/lumina-archive` and an initial commit (git subtree add refuses an empty repo), then bring each split branch in under its original prefix (for example `git subtree add --prefix=lumina <scratch>/dt crate`), keeping its commits. Snapshot: copy the 29 lumina flow dirs to archive/flows/<slug>/, the lumina plans named in docs/ideas/consolidation/survey-5-docs-data.md section 4 to archive/plans/, and the six docs/adr records to archive/adr/, and commit them there. The archive must hold no .claude/flows/ directory, so cargo xtask migrate never takes it for a flow-using repo. Then remove lumina/, claude/plugins/lumina-story-blocks/ and docs/adr/ from this working tree with rm -r; the orchestrator stages the deletions. The lumina flow dirs and plans are not deleted here; the migration and milestone D remove them. Do not push the archive anywhere."
+actor = "orchestrator"
+reason = "D4 and D13 amended by the user at milestone B's launch: this machine keeps its repos under ~/Dev and has no ~/dev, so the archive is built at ~/Dev/lumina-archive; every path in the task moves with it"
+
+[[changes]]
+at = 2026-12-14T17:51:13Z
+ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
+field = "title"
+old = "Archive lumina to ~/dev/lumina-archive and delete it here"
+new = "Archive lumina to ~/Dev/lumina-archive and delete it here"
+actor = "orchestrator"
+reason = "D4 and D13 amended by the user at milestone B's launch: this machine keeps its repos under ~/Dev and has no ~/dev, so the archive is built at ~/Dev/lumina-archive; every path in the task moves with it"
+
+[[changes]]
+at = 2026-12-14T17:51:13Z
+ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
+field = "spec.outcome"
+old = "lumina, its plugin and the ADRs live with their history in ~/dev/lumina-archive and nowhere in this repo."
+new = "lumina, its plugin and the ADRs live with their history in ~/Dev/lumina-archive and nowhere in this repo."
+actor = "orchestrator"
+reason = "D4 and D13 amended by the user at milestone B's launch: this machine keeps its repos under ~/Dev and has no ~/dev, so the archive is built at ~/Dev/lumina-archive; every path in the task moves with it"
+
+[[changes]]
+at = 2026-12-14T17:51:13Z
+ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
+field = "spec.constraints"
+old = """["The worker's no-commit, no-branch and no-merge rules cover this repository. For this task only, by the user's grant, the worker may clone into its scratch directory, create the split branches there, and init, subtree-add into and commit in ~/dev/lumina-archive. It runs no git command that writes in this repository.","Leave the archive local and unpushed.","Remove only the three paths in this task's files from this repo; shared files are rows 37 to 39.","Never change this repo's refs or index."]"""
+new = """["The worker's no-commit, no-branch and no-merge rules cover this repository. For this task only, by the user's grant, the worker may clone into its scratch directory, create the split branches there, and init, subtree-add into and commit in ~/Dev/lumina-archive. It runs no git command that writes in this repository.","Leave the archive local and unpushed.","Remove only the three paths in this task's files from this repo; shared files are rows 37 to 39.","Never change this repo's refs or index."]"""
+actor = "orchestrator"
+reason = "D4 and D13 amended by the user at milestone B's launch: this machine keeps its repos under ~/Dev and has no ~/dev, so the archive is built at ~/Dev/lumina-archive; every path in the task moves with it"
+
+[[changes]]
+at = 2026-12-14T17:51:13Z
+ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
+field = "spec.accept"
+old = '''[{"behaviour":"the archive holds lumina's history and lumina is gone here","check":"test ! -e lumina && test ! -e claude/plugins/lumina-story-blocks && test ! -e docs/adr && test \"$(git -C \"$HOME/dev/lumina-archive\" rev-list --count HEAD)\" -ge 300","kind":"forward","positive":"","writes_build":false,"probe":{"at":"86f3e39f52ed4e788c854f094a322032594d8ce6","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the archive holds the snapshot of lumina flows, plans and ADRs under archive/ and no live flow directory","check":"test -d \"$HOME/dev/lumina-archive/archive/adr\" && test -d \"$HOME/dev/lumina-archive/archive/flows/lumina-pty-service\" && test -d \"$HOME/dev/lumina-archive/archive/plans\" && test ! -e \"$HOME/dev/lumina-archive/.claude/flows\"","kind":"forward","positive":"","writes_build":false,"probe":{"at":"86f3e39f52ed4e788c854f094a322032594d8ce6","neg_rc":1,"pos_rc":null,"verdict":"healthy"}}]'''
+new = '''[{"behaviour":"the archive holds lumina's history and lumina is gone here","check":"test ! -e lumina && test ! -e claude/plugins/lumina-story-blocks && test ! -e docs/adr && test \"$(git -C \"$HOME/Dev/lumina-archive\" rev-list --count HEAD)\" -ge 300","kind":"forward","positive":"","writes_build":false},{"behaviour":"the archive holds the snapshot of lumina flows, plans and ADRs under archive/ and no live flow directory","check":"test -d \"$HOME/Dev/lumina-archive/archive/adr\" && test -d \"$HOME/Dev/lumina-archive/archive/flows/lumina-pty-service\" && test -d \"$HOME/Dev/lumina-archive/archive/plans\" && test ! -e \"$HOME/Dev/lumina-archive/.claude/flows\"","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "D4 and D13 amended by the user at milestone B's launch: this machine keeps its repos under ~/Dev and has no ~/dev, so the archive is built at ~/Dev/lumina-archive; every path in the task moves with it"
+
+[[changes]]
+at = 2026-12-14T17:57:52Z
+ref = "make-review-plan-v2-a-flow-only-carrier"
+field = "files"
+old = '["claude/commands/review-plan-v2.md","tomlctl/src/cli/dispatch/tests/carriers.rs"]'
+new = '["claude/commands/review-plan-v2.md","tomlctl/src/cli/dispatch/tests/carriers.rs","tomlctl/src/cli/dispatch/tests/finding_classes.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q3: drop claude/commands/review-plan-v2.md from the PROSE list: the flow-only carrier no longer names the dag/checkpoint classes the removed import step cited, so prose_class_names_exist_in_the_source fails with 'names no class at all'"
+
+[[changes]]
+at = 2026-12-14T17:57:52Z
+ref = "delete-the-nine-v1-commands"
+field = "needs"
+old = "[]"
+new = "[16]"
+actor = "orchestrator"
+reason = "granted scope Q3: task 16 now edits tomlctl/src/cli/dispatch/tests/finding_classes.rs, which this row also holds; it runs after that work"
+
+[[changes]]
+at = 2026-12-14T17:57:52Z
+ref = "delete-the-cut-skills-checks-and-the-flow-bootstrap-agent"
+field = "needs"
+old = "[41,52]"
+new = "[41,52,16]"
+actor = "orchestrator"
+reason = "granted scope Q3: task 16 now edits tomlctl/src/cli/dispatch/tests/finding_classes.rs, which this row also holds; it runs after that work"
+
+[[changes]]
+at = 2026-12-14T17:57:52Z
+ref = "rename-the-commands-and-their-carrier-gate-rows"
+field = "needs"
+old = "[]"
+new = "[16]"
+actor = "orchestrator"
+reason = "granted scope Q3: task 16 now edits tomlctl/src/cli/dispatch/tests/finding_classes.rs, which this row also holds; it runs after that work"
+
+[[changes]]
+at = 2026-12-14T17:57:52Z
+ref = "rename-the-skills-and-every-caller"
+field = "needs"
+old = "[77]"
+new = "[77,16]"
+actor = "orchestrator"
+reason = "granted scope Q3: task 16 now edits tomlctl/src/cli/dispatch/tests/finding_classes.rs, which this row also holds; it runs after that work"
+
+[[changes]]
+at = 2026-12-14T17:59:10Z
+ref = "align-the-review-engine-skills-index-and-envelope-row-with-measurement-and-compose"
+field = "*"
+old = ""
+new = "Align the review engine skill's index and envelope row with measurement and compose"
+actor = "orchestrator"
+reason = "task 27 escalated and tasks 15 and 27 noted it: after milestone B's edits, review-v2-engine/SKILL.md's references index still says measurement.md holds 'the v1 baselines', and its depth-envelope plan-executor row still says 'checkpoint-marker tasks first', which measurement.md and compose.md no longer say"
+
+[[changes]]
+at = 2026-12-14T18:00:57Z
+ref = "format-the-carriers-test-table-after-the-test-bootstrap-entry-edit"
+field = "*"
+old = ""
+new = "Format the carriers test table after the test-bootstrap entry edit"
+actor = "orchestrator"
+reason = "commit B blocked: the pre-commit hook's cargo fmt --manifest-path tomlctl/Cargo.toml -- --check fails on one hunk in carriers.rs, the test-bootstrap.md entry task 32 edited; milestone B's gates hold no crate format check, so the gate passed over it"
+
+[[changes]]
+at = 2026-12-14T18:01:02Z
+ref = "delete-the-nine-v1-commands"
+field = "needs"
+old = "[16]"
+new = "[16,91]"
+actor = "orchestrator"
+reason = "task 91 edits tomlctl/src/cli/dispatch/tests/carriers.rs before this row does; needs follows the files"
+
+[[changes]]
+at = 2026-12-14T18:01:02Z
+ref = "rename-the-commands-and-their-carrier-gate-rows"
+field = "needs"
+old = "[16]"
+new = "[16,91]"
+actor = "orchestrator"
+reason = "task 91 edits tomlctl/src/cli/dispatch/tests/carriers.rs before this row does; needs follows the files"
 
 [[items]]
 id = 1
@@ -2827,7 +2993,7 @@ id = 15
 ref = "resolve-the-review-flow-with-one-flow-resolve-call-at-stage-0"
 title = "Resolve the review flow with one flow resolve call at stage 0"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2845,15 +3011,15 @@ deps_note = ""
 action = "Replace stage 0's envelope, sync-v1 and task-store import steps with one `tomlctl flow resolve` call, and state the flow-less scope rule in the engine itself."
 detail = """Work list: survey-1 section 2 for review-v2-engine/SKILL.md, plan-flow.md, review-v2.md and optimise-v2.md, and R1 and R9 in section 3. Stage 0 runs `tomlctl flow resolve [--flow <slug>] [--path <p>]... --branch "$(git branch --show-current)"`: with no argument it passes only --branch; a --flow argument passes --flow; path arguments pass one --path each. Its output has a boolean resolved and a top-level slug: bind slug when resolved is true, else no flow. A non-zero exit (an explicit --flow naming no flow) stops the run with the error it printed; it never falls back to a flow-less scope. Write out the flow-less <scope> rule where SKILL.md says 'as v1 derives it': take the first of a path argument's last component, a feature-name argument, the current branch, or recent, and slug it to the review store's rule ^[a-z0-9][a-z0-9-]{0,63}$ (lowercase, every other character to '-', runs collapsed, ends trimmed, cut to 64; empty becomes recent). Implicit resolution already skips complete flows (milestone A); an explicit --flow on a closed flow still binds it, and say so in one line. Remove the sync-v1 step, the import step, the bootstrap summary line, the flow-bootstrap count in the agent total and the markdown-mode family delta. Drop optimise-v2.md's plan bench: key rung outright (decision D19). The engine's depth envelopes are unrelated and stay. In the same task drop flow-contract-flow-context from the review-v2 and optimise-v2 rows of carrier_invokes_required_skills in carriers.rs, so this task's own check passes."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 16
 ref = "make-review-plan-v2-a-flow-only-carrier"
 title = "Make review-plan-v2 a flow-only carrier"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2861,6 +3027,7 @@ heading_depth = 3
 files = [
     "claude/commands/review-plan-v2.md",
     "tomlctl/src/cli/dispatch/tests/carriers.rs",
+    "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
 ]
 needs = [15]
 coupling = []
@@ -2868,15 +3035,15 @@ deps_note = ""
 action = "Remove markdown mode from /review-plan-v2, moving the floor lenses, plan-checks cell and plan-executor rules into the flow-mode body first."
 detail = """Work list: survey-1 section 2, claude/commands/review-plan-v2.md (line refs as of 2026-12-14). The argument is a flow slug; one naming no flow with plan.toml stops with 'no plan flow <x>'. Stage 0 runs one `tomlctl flow resolve --flow <slug>` when a slug is given, else `tomlctl flow resolve --branch "$(git branch --show-current)"`, and binds the top-level slug when resolved is true; with no resolved flow that has plan.toml it stops with 'no plan flow'. The floor lens list drops plan-structure and names no new lens: goal-coverage moves into plan-grounding, already a floor lens (row 18). In the same task drop flow-contract-flow-context, the plansdirectory-prompt, task-store and plan-output-format skills from review-plan-v2's row of carrier_invokes_required_skills in carriers.rs, so this task's own check passes."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 17
 ref = "run-the-plan-family-survey-and-store-check-in-flow-terms-only"
 title = "Run the plan-family survey and store check in flow terms only"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2892,15 +3059,15 @@ deps_note = ""
 action = "Make store-check's flow section the check, drop the format-contract and break-set-baseline rows from survey.md, and remove the surveyor's import-plan and check --plan paths."
 detail = "Work list: survey-1 section 2 (survey.md, store-check.md) and survey-2 'claude/agents/review-surveyor.md'. The check files format-contract.md and break-set-baseline.md themselves are deleted in milestone C."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 18
 ref = "fold-plan-structures-goal-coverage-into-plan-grounding-and-cut-the-lens"
 title = "Fold plan-structure's goal coverage into plan-grounding and cut the lens"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2916,15 +3083,15 @@ deps_note = ""
 action = "Delete plan-structure.md, move the goal-coverage concern and its Owns paragraph into plan-grounding.md, and in vocabulary.toml cut approver-sections, format-conformance and execution-policy and re-own goal-coverage to plan-grounding."
 detail = "Decision D10 with the user's pick of plan-grounding, a stable floor lens, so goal coverage keeps running on every plan review. plan-grounding.md is also rewritten in record vocabulary here (survey-1 section 2, plan family): goals are the brief's Intent and Success criteria, and the edit form names record targets. The catalogue validator ties owns to Owns paragraphs, so the lens and the vocabulary change together. Reword rollback-adequacy's 'declared checkpoint policy' as milestone commits in vocabulary.toml (about :652); the same phrase in plan-risk.md is row 19's. If the lens skill requires a version bump when a hashed section changes, bump plan-grounding's version."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 19
 ref = "rewrite-plan-risk-plan-executor-and-plan-premortem-in-record-terms"
 title = "Rewrite plan-risk, plan-executor and plan-premortem in record terms"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2940,15 +3107,15 @@ deps_note = ""
 action = "Rewrite the three plan lenses for a flow's records: milestones instead of checkpoint policy and Execution Policy, the brief's Intent and Success criteria instead of Summary and Success Criteria, handover rows instead of After Merge, record targets instead of plan_section/anchor edit forms."
 detail = "Work list: survey-1 section 2, 'claude/skills/review-v2-lenses/lenses — plan family'. The record vocabulary is claude/skills/review-v2-method/references/plan-records.md. In plan-risk.md, reword 'declared checkpoint policy' (rollback-adequacy) as milestone commits, matching row 18's vocabulary.toml edit."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 20
 ref = "rewrite-plan-dependencies-feasibility-and-the-dry-run-method-in-record-terms"
 title = "Rewrite plan-dependencies, feasibility and the dry-run method in record terms"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2964,15 +3131,15 @@ deps_note = ""
 action = "Rewrite plan-dependencies (milestones are the commit unit, no Depends-on line), feasibility's edit form, and dry-run's preamble list (what plan view --for worker shows) for a flow's records."
 detail = "Work list: survey-1 section 2, plan family and methods/dry-run.md."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 21
 ref = "make-the-review-methods-plan-findings-record-only"
 title = "Make the review method's plan findings record-only"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -2988,15 +3155,15 @@ deps_note = ""
 action = "Cut the markdown-mode plan finding rules and example, and make plan-records.md the native plan vocabulary rather than a translation from markdown sections."
 detail = "Work list: survey-1 section 2 for these three files."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 22
 ref = "remove-the-markdown-plan-paths-from-the-plan-executor-and-sweeper-agents"
 title = "Remove the markdown plan paths from the plan-executor and sweeper agents"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3011,15 +3178,15 @@ deps_note = ""
 action = "Drop the plan-executor's and review-sweeper's markdown-plan branches so both work only on a flow's records."
 detail = "Work list: survey-2 sections 'claude/agents/plan-executor.md' and 'claude/agents/review-sweeper.md'."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 23
 ref = "collapse-the-acceptance-checks-onto-their-flow-sections"
 title = "Collapse the acceptance checks onto their flow sections"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3035,15 +3202,15 @@ deps_note = ""
 action = "Make each check's '## v2 flow' section its body, drop the markdown body, and inline into two-control-probe the verdict table and pitfalls it still needs from flow-contract-plan-output-format's references/acceptance-probing.md."
 detail = "Work list: survey-1 section 2 for the three checks; notes/v2-uses-of-cuts.md finding on two-control-probe. Read claude/skills/flow-contract-plan-output-format/references/acceptance-probing.md as the source of what to inline; that skill is deleted in milestone C. falsifiability's step 3 judges statically against milestone gates now that break-set-baseline is gone."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 24
 ref = "drop-the-lint-and-profile-baselines-plan-rung-and-the-tokio-provenance-line"
 title = "Drop the lint and profile baselines' plan rung and the tokio provenance line"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3059,15 +3226,15 @@ deps_note = ""
 action = "Delete each baseline check's plan rung (a plan's ## Verification Commands lint:/bench: key), leaving its other discovery rungs; delete tokio.md's 'v1 async and concurrency agent' provenance sentence."
 detail = "R7, decided as dropping the rung (decision D19): neither the flow's milestone gates nor .claude/gates.toml holds a runnable lint or bench command to read. profile-baseline.md also names 'the plan's bench: key' as its first source (about :24): delete that too."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 25
 ref = "drop-the-v1-form-framing-from-the-sweep-trace-and-history-idiom-methods"
 title = "Drop the v1-form framing from the sweep, trace and history-idiom methods"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3083,15 +3250,15 @@ deps_note = ""
 action = "Replace each method's 'holds the v1 form of this procedure; this entry is the one a v2 cell follows' line with a neutral statement that this entry is the cell's procedure."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 26
 ref = "strip-v1_category-from-the-lens-files"
 title = "Strip v1_category from the lens files"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3130,15 +3297,15 @@ deps_note = ""
 action = "Delete the v1_category frontmatter line from each of the 26 lens files; also rewrite ripple.md's and test-gaps.md's plan-family edit forms as record targets and intent-fidelity.md's 'bound to a v2 flow' as 'bound to a flow with plan.toml'."
 detail = "survey-1 section 2, 'the 26 v1_category carriers'. The installed binary treats the key as optional, so dropping it from the files is safe now; milestone D removes it from the catalogue schema."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 27
 ref = "cut-the-v1-baselines-from-measurement-and-the-v1-lines-from-compose-and-the-lens-skill"
 title = "Cut the v1 baselines from measurement and the v1 lines from compose and the lens skill"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3154,15 +3321,15 @@ deps_note = ""
 action = "Remove measurement's v1 baselines, sync-v1, outcomes and v1_category keys, re-basing the seeded checks on resolved and dismissed v2 findings; drop v1_category and the checkpoint-marker wording from compose.md; drop the v1_category field, v1 rejection-cluster wording and the lumina mapping section from the lens skill."
 detail = "README decision D9: cut the baselines; thresholds are re-derived once five v2 runs exist, so say that in one line in place of the thresholds that used them. The Cost signal points at the baselines section for its orchestrator-context method of record: keep that method, moved into the Cost signal itself, before deleting the section. Work list: survey-1 section 2 for the three files and R9."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 28
 ref = "drop-the-merge-offer-and-v1-flow-refusal-from-triage-and-the-markdown-plan-line-from-agent-waves"
 title = "Drop the merge offer and v1-flow refusal from triage and the markdown plan line from agent waves"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3177,15 +3344,15 @@ deps_note = ""
 action = "In triage-and-close.md the plan family always closes through plan-flow's tiered apply, with no merge offer and no v1-flow refusal; in agent-waves.md delete the 'plan: <plan path>' markdown line."
 detail = "survey-1 section 2 for both files."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 29
 ref = "remove-the-apply-engines-v1-branches-and-write-out-the-schedule-selection-rule"
 title = "Remove the apply engine's v1 branches and write out the schedule selection rule"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3200,15 +3367,15 @@ deps_note = ""
 action = "Drop the apply engine's v1-flow refusal route, v1-carrier warning, export-v1 mentions and the stale verification-agent gate claim; write review schedule's selection rule out in full in review-apply.md instead of by reference to export-v1; mark the engine's approval commits with the engine marker."
 detail = "survey-1 section 2 for both files, R10. Read tomlctl/src/review/schedule.rs and export.rs to state the rule exactly: the refused classes, --all holding back test removals and plausible cleanups, effort = large. Gates run through tomlctl gate run-list, never the verification agent. The flow-closing note says the implement engine's report offers to close the flow once every milestone is committed. Row 33 removes approve.md's step 6 (the record) first: update this engine's cross-references to approve.md (around :223, 'the plan check, the stamp, the record and the second commit. Skip approve.md's section 8') to match approve.md as row 33 left it. When the engine invokes commit-conventions for a commit, it states the line ENGINE-AUTOCOMMIT: apply in the context it hands the skill, never in the message (design/direction.md#overarching). The pointer to the tomlctl skill's references/review-apply.md stays."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 30
 ref = "offer-to-close-the-flow-at-the-end-of-every-implement-run"
 title = "Offer to close the flow at the end of every implement run"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3225,15 +3392,15 @@ deps_note = ""
 action = "When an implement run (apply milestones included) leaves every milestone of the flow done or empty, ask the user through a question whether to close the flow, leaving it open as the alternative; on close, run tomlctl plan close before the flow-store commit and show its warnings in the report."
 detail = "Decision D2 as the user stated it: offered, never run unasked, because a review round may or may not follow. Sites (notes/flow-closer.md): finish.md step 10 after the stamp and reconciles and before the flow-store commit, gated by the same all-done-or-empty schedule test that removes the base tree; run-milestone.md's stage-done re-entry, where a close is committed as its own commit of context.toml, the registry and their sidecars; report.md's 'status still to be moved' line and SKILL.md's 'Closing the flow' paragraph become the close result with its warnings. Amend SKILL.md rule 8, which allows only a handover's commit outside a milestone's two, to allow that re-entry close commit too. Ask by the v2-dialogue rule: 'Close the flow' and 'Leave it open' (recommended when warnings exist). Also delete SKILL.md's 'never touches /implement, the v1 implementer agents or a v1 plan' line. Wherever the engine invokes commit-conventions for a commit, it states the line ENGINE-AUTOCOMMIT: implement in the context it hands the skill, never in the commit message (design/direction.md#overarching)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 31
 ref = "drop-the-v1-lines-from-the-implement-and-apply-carriers-and-require-verification-only-where-used"
 title = "Drop the v1 lines from the implement and apply carriers and require verification only where used"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3248,15 +3415,15 @@ deps_note = ""
 action = "Delete the v1 contrast lines (/implement unchanged, v1 plans, /review-apply and /optimise-apply unchanged, 'builds no flow envelope' paragraph). In both carriers' worker-type step, require plan-worker-lite and plan-worker-deep always, and check verification together with ui-inspector once the engine has picked a UI milestone (one with capture states or controls), worded as implement-v2.md words the ui-inspector check today."
 detail = "survey-1 section 2 for both carriers. The verification agent is only dispatched by the visual pass's capture (implement-v2-engine references/visual.md)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 32
 ref = "fold-the-research-vet-steps-into-test-bootstrap"
 title = "Fold the research vet steps into test-bootstrap"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3271,15 +3438,15 @@ deps_note = ""
 action = "Inline the vet steps test-bootstrap uses from flow-contract-vet-research, without the [[vet_events]] write and without items sweep, and drop the lifecycle sentence naming /plan-new, /implement and /review."
 detail = "README decision D11, R2. Read claude/skills/flow-contract-vet-research/SKILL.md for the steps and inline steps 1-5, 7 and 8 into Phase 2.5; keep the console vet line. Drop step 6 ([[vet_events]]) whole, step 3's clause about deferred/wontfix/wontapply ledger items, and step 4's pattern-finding sweep paragraph (tomlctl sweep, items sweep); test-bootstrap binds no ledger and its candidates carry no sweep strings. Drop the command/agent_index wording of the sample-size paragraph. The skill is deleted in milestone C. survey-1 section 2, test-bootstrap.md. In the same task drop flow-contract-vet-research from test-bootstrap's row of carrier_invokes_required_skills in carriers.rs, so this task's own check passes."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 33
 ref = "drop-the-execution-record-and-v1-warning-from-plan-approval"
 title = "Drop the execution record and v1 warning from plan approval"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3298,15 +3465,15 @@ deps_note = ""
 action = "Delete approve's step 6 (flow record, render-progress-log), the v1-carrier warning and every reference to both; reword plan-v2-engine SKILL.md's v1 discriminators, write-and-prove's 'the v1 fields' and fanout-check.sh's v1-flow comment; mark approval commits with the engine marker."
 detail = "survey-1 section 2 for the four files, README decision D1. Delete approve.md's step 6 and renumber the steps after it; row 29 updates the apply engine's cross-references afterwards. The SKILL.md discriminator 'a plan_path under docs/flows/' becomes 'a flow with plan.toml'. Every plan-engine commit is marked: approve.md's two commits, elaborate.md's elaboration commit (the 'Commit once, with the message from the commit-conventions skill' paragraph) and open-and-challenge.md's untrack commit each state the line ENGINE-AUTOCOMMIT: plan in the context handed to commit-conventions, never in the message (design/direction.md#overarching)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 34
 ref = "key-the-commit-conventions-carve-out-on-the-engine-marker"
 title = "Key the commit-conventions carve-out on the engine marker"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3322,15 +3489,15 @@ deps_note = ""
 action = "Replace the IMPLEMENT-AUTOCOMMIT: phase-2-step-5 carve-out with ENGINE-AUTOCOMMIT: <engine>, detected in the surrounding invocation context, under which the atomicity split offer is skipped and the line is never written into the message; reword the /implement Phase 2 triggers as the engines' milestone, flow-store and approval commits; drop /commit's execution-record warning and the flow resolve that feeds it."
 detail = "README decision D13 (this plan's decision D18); survey-1 section 2 for the three files and R5. The marker's exact form is in design/direction.md#overarching."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 35
 ref = "promote-backlog-items-to-flows-only"
 title = "Promote backlog items to flows only"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3345,15 +3512,15 @@ deps_note = ""
 action = "Cut seed flows and promotion to a plan path: --to takes a flow slug or external:, and 'plan it now' stops and names /plan-v2 --from <ids>; the unlinked adopt arm writes backlog links straight into tasks.toml with no render or drift guard; drop plansDirectory, flow-bootstrap and lumina examples."
 detail = "README decision D8, R3; survey-1 section 2 for /backlog and backlog-capture. Milestone A made only `complete` a closed status (task 12), so wherever either file calls a flow at `review` closed or refused (backlog.md's 'Pick an existing flow' filter and its `validation` arm, backlog-capture's promote paragraph), name `complete` alone. Leave backlog-capture's cheap-in-file mentions for milestone C, which edits them with the implement agents."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 36
 ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
-title = "Archive lumina to ~/dev/lumina-archive and delete it here"
+title = "Archive lumina to ~/Dev/lumina-archive and delete it here"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3366,18 +3533,18 @@ files = [
 needs = []
 coupling = []
 deps_note = ""
-action = "Build ~/dev/lumina-archive with the history of lumina/ and claude/plugins/lumina-story-blocks/ under those paths, add one snapshot commit there copying the lumina flow dirs, the lumina plans and docs/adr under archive/, then delete lumina/, the plugin and docs/adr from this working tree."
-detail = "Decisions D4 and D13. Do the history work in a scratch clone so this repo's refs and index are untouched: `git clone --no-local <repo root> <scratch>/dt`, then in that clone `git subtree split --prefix=lumina -b crate` and `git subtree split --prefix=claude/plugins/lumina-story-blocks -b plugin`. Create the archive with `git init ~/dev/lumina-archive` and an initial commit (git subtree add refuses an empty repo), then bring each split branch in under its original prefix (for example `git subtree add --prefix=lumina <scratch>/dt crate`), keeping its commits. Snapshot: copy the 29 lumina flow dirs to archive/flows/<slug>/, the lumina plans named in docs/ideas/consolidation/survey-5-docs-data.md section 4 to archive/plans/, and the six docs/adr records to archive/adr/, and commit them there. The archive must hold no .claude/flows/ directory, so cargo xtask migrate never takes it for a flow-using repo. Then remove lumina/, claude/plugins/lumina-story-blocks/ and docs/adr/ from this working tree with rm -r; the orchestrator stages the deletions. The lumina flow dirs and plans are not deleted here; the migration and milestone D remove them. Do not push the archive anywhere."
+action = "Build ~/Dev/lumina-archive with the history of lumina/ and claude/plugins/lumina-story-blocks/ under those paths, add one snapshot commit there copying the lumina flow dirs, the lumina plans and docs/adr under archive/, then delete lumina/, the plugin and docs/adr from this working tree."
+detail = "Decisions D4 and D13. Do the history work in a scratch clone so this repo's refs and index are untouched: `git clone --no-local <repo root> <scratch>/dt`, then in that clone `git subtree split --prefix=lumina -b crate` and `git subtree split --prefix=claude/plugins/lumina-story-blocks -b plugin`. Create the archive with `git init ~/Dev/lumina-archive` and an initial commit (git subtree add refuses an empty repo), then bring each split branch in under its original prefix (for example `git subtree add --prefix=lumina <scratch>/dt crate`), keeping its commits. Snapshot: copy the 29 lumina flow dirs to archive/flows/<slug>/, the lumina plans named in docs/ideas/consolidation/survey-5-docs-data.md section 4 to archive/plans/, and the six docs/adr records to archive/adr/, and commit them there. The archive must hold no .claude/flows/ directory, so cargo xtask migrate never takes it for a flow-using repo. Then remove lumina/, claude/plugins/lumina-story-blocks/ and docs/adr/ from this working tree with rm -r; the orchestrator stages the deletions. The lumina flow dirs and plans are not deleted here; the migration and milestone D remove them. Do not push the archive anywhere."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 37
 ref = "remove-lumina-and-plansdirectory-from-settings-the-marketplace-and-the-mcp-config"
 title = "Remove lumina and plansDirectory from settings, the marketplace and the MCP config"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3393,15 +3560,15 @@ deps_note = ""
 action = "Delete the SessionEnd lumina ingest hook, the lumina@dev-tools-local plugin entry and plansDirectory from .claude/settings.json, the lumina entry from the marketplace, and .mcp.json when lumina is its only server (else its lumina entry)."
 detail = "survey-5 section 4 'Archive with lumina' and section 5; survey-2 'Hooks and settings'. tomlctl's only other plansDirectory reader is find_plans, which defaults to docs/plans/ without it."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 38
 ref = "remove-lumina-from-the-ignore-attribute-and-workspace-files"
 title = "Remove lumina from the ignore, attribute and workspace files"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3419,15 +3586,15 @@ deps_note = ""
 action = "Delete the lumina lines and comments from .gitignore, .gitattributes, the root Cargo.toml (its exclude entry and the comment naming it), tomlctl/Cargo.toml's dependency-graph comment and the root .cargo/config.toml comment."
 detail = "survey-5 sections 4 and 5."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 39
 ref = "remove-the-lumina-verifier-from-the-hook-and-gates-and-fix-the-doc-gates-id-prefixes"
 title = "Remove the lumina verifier from the hook and gates and fix the doc gate's id prefixes"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "B"
 phase = ""
 phase_depth = 0
@@ -3445,8 +3612,8 @@ deps_note = ""
 action = "Delete scripts/verify-plan-story-blocks.sh and the hook line that runs it, narrow gates.toml's verifier match to verify-shared-blocks.sh and fix its header comment, drop doc-diff-gate.sh's lumina exclusions and comments and make its id-prefix rule block the v2 finding and task id forms rather than the v1 [OWTP] prefixes, and drop the lumina scopes from commit-conventions.toml."
 detail = "notes/gate-pins.md item 4; survey-2 'scripts/verify-plan-story-blocks.sh', '.githooks/pre-commit', '.claude/gates.toml', 'scripts/doc-diff-gate.sh'; survey-1 '.claude/commit-conventions.toml'. The id rule becomes LEDGER_DENY='[FU]' (decision D20: v2 finding F<n> and unit U<n> ids); v2 task ids are bare numbers or refs and are not matched. doc-diff-gate.sh --self-test carries specimens (G4, G4b and the tab case) built on O22 and T7 ids: rewrite them on F and U ids so the self-test still passes. Leave the plan-corpus wiring alone; milestone D removes it with docs/plans."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
 [[items]]
 id = 41
@@ -3471,7 +3638,10 @@ files = [
     "tomlctl/src/cli/dispatch/tests/carriers.rs",
     "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
 ]
-needs = []
+needs = [
+    16,
+    91,
+]
 coupling = []
 deps_note = ""
 action = "Delete the nine v1 command files from the working tree (rm), and in the same task remove their rows (implement.md, review.md, plan-new.md, review-plan.md, tdd.md, optimise.md, optimise-apply.md, review-apply.md, plan-update.md) from carrier_invokes_required_skills in carriers.rs and claude/commands/review-plan.md from finding_classes.rs's PROSE list, so this task's own check passes; the orchestrator stages the deletions."
@@ -3516,6 +3686,7 @@ files = [
 needs = [
     41,
     52,
+    16,
 ]
 coupling = []
 deps_note = ""
@@ -4501,7 +4672,10 @@ files = [
     "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs",
     "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
 ]
-needs = []
+needs = [
+    16,
+    91,
+]
 coupling = []
 deps_note = ""
 action = "Move (mv) the six carriers to plan.md, implement.md, review.md, optimise.md, review-plan.md and apply.md, sweep their text, and rename their gate rows; the orchestrator stages the moves."
@@ -4535,7 +4709,10 @@ files = [
     "tomlctl/src/cli/dispatch/tests/catalogue.rs",
     "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
 ]
-needs = [77]
+needs = [
+    77,
+    16,
+]
 coupling = []
 deps_note = ""
 action = "Rename the skill dirs and name: lines per survey-1 section 0, with every caller, preloads, relative links and the dispatch test paths; sweep 'v2' prose."
@@ -4805,3 +4982,46 @@ detail = ""
 acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
+
+[[items]]
+id = 90
+ref = "align-the-review-engine-skills-index-and-envelope-row-with-measurement-and-compose"
+title = "Align the review engine skill's index and envelope row with measurement and compose"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["claude/skills/review-v2-engine/SKILL.md"]
+needs = [
+    15,
+    27,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
+
+[[items]]
+id = 91
+ref = "format-the-carriers-test-table-after-the-test-bootstrap-entry-edit"
+title = "Format the carriers test table after the test-bootstrap entry edit"
+effort = "S"
+status = "done"
+checkpoint = "B"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/cli/dispatch/tests/carriers.rs"]
+needs = [32]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "0db4f59afb5161b39779eb90544236e5240701d4"
