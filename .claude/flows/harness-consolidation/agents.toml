@@ -4726,3 +4726,49 @@ turns = 6
 task_ids = [92]
 started_at = "2026-12-14T18:12:52.876562724Z"
 ended_at = "2026-12-14T18:13:09.669117116Z"
+
+[[agents]]
+id = "A161"
+harness = "claude-code"
+session_id = "d734294c-14e4-464e-b080-c7487d4fe839"
+agent_id = "a40c40eec17176b8b"
+agent_type = "plan-cold-reader"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T18:37:29.125130539Z"
+updated_at = "2026-12-14T18:42:53.83412637Z"
+ended_at = "2026-12-14T18:42:53.83412637Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/d734294c-14e4-464e-b080-c7487d4fe839/subagents/workflows/wf_caf07d99-a30/agent-a40c40eec17176b8b.jsonl"
+summary = ""
+context_tokens = 138929
+
+[agents.usage]
+input = 134
+cache_write = 138804
+cache_read = 5689819
+output = 33754
+turns = 66
+
+[[agents.segments]]
+task_ids = [
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    93,
+]
+started_at = "2026-12-14T18:37:29.125130539Z"
+ended_at = "2026-12-14T18:42:53.83412637Z"

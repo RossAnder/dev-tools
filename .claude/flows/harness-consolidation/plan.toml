@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 4
-D = 21
+D = 30
 H = 3
 Q = 3
 
@@ -224,7 +224,7 @@ vetoed = false
 [[decision]]
 id = "D11"
 decision = "When glimpse drops its Review, Optimise and Plan-review surfaces, a saved state whose per-surface arrangements name a removed surface drops those arrangements and keeps everything else; the full saved-state migration stays Plan B's."
-why = "Saved state is positional in Surface::ALL, so removing variants would misapply arrangements; dropping them costs the user one re-sort, and Plan B owns the full migration."
+why = "Saved arrangements are read by surface name from [items.<key>] tables, so a removed surface's table simply stops being read and the kept surfaces keep theirs; the full saved-state migration is Plan B's."
 provenance = "agent-assumed"
 door = "two-way"
 class = "ux"
@@ -233,8 +233,8 @@ binds = [
     "53",
 ]
 rejected = []
-evidence = "glimpse/src/state.rs State.arrangements, survey-4 R7"
-if_false = "the saved state is reset whole, or migrated by name now"
+evidence = "glimpse/src/state.rs reads arrangements with items.get(surface.key()); glimpse/src/surface.rs Surface::key and from_key; cold-read-D.md false premise 1"
+if_false = "the saved state is reset whole"
 revisit_if = ""
 check = ""
 surfaced = false
@@ -435,6 +435,199 @@ binds = [
 rejected = []
 evidence = "implement-v2-engine references/visual.md dispatches verification; notes/cold-read-B.md point 11"
 if_false = "apply-v2 drops the verification requirement entirely"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D22"
+decision = "Milestone D is not a UI milestone: it removes glimpse's Review, Optimise and Plan-review tabs and the execution-record header, and adds or re-lays no surface, so it gets no layout round, capture states or visual pass."
+why = "The layout step is for a surface added or an arrangement reshaped; dropping three tabs leaves every remaining view laid out as it is."
+provenance = "user-confirmed"
+door = "two-way"
+class = "look"
+binds = [
+    "glimpse/src/surface.rs",
+    "glimpse/src/view/header.rs",
+    "53",
+    "54",
+]
+rejected = []
+evidence = "glimpse/src/surface.rs Surface::ALL; survey-4 R1, R2, R7; decision D15"
+if_false = "D declares capture states for glimpse's remaining surfaces and gets a visual pass after its gate"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D23"
+decision = "Renumber glimpse's surface keys when the three ledger tabs go: Tasks on 1, Backlog on 2, Inbox on 3, Plan on 4; a saved state's per-surface arrangements move with their surface, and those naming a removed surface are dropped (D11)."
+why = "Surface::ALL is positional and maps key n to ALL[n-1], so removing three variants renumbers the rest unless dead keys are kept; a compact row keeps the tab bar and key map aligned."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "glimpse/src/surface.rs",
+    "glimpse/src/keys.rs",
+    "glimpse/src/state.rs",
+    "53",
+]
+rejected = []
+evidence = "glimpse/src/surface.rs Surface::ALL and from_digit; glimpse/src/keys.rs maps '1'..='7' through from_digit; saved arrangements are keyed by name (glimpse/src/state.rs), so renumbering needs no remap"
+if_false = "Backlog, Inbox and Plan keep keys 5, 6 and 7, and keys 2 to 4 do nothing until Plan B's Findings tab takes one"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D24"
+decision = "Cut tomlctl integrity refresh with the other generic writers in milestone D, as README W7 lists it; any mutating verb still writes a fresh sidecar, so no repair primitive is lost that a normal write cannot redo."
+why = "README W7 names integrity refresh among the cuts and the brief's success criteria require that capabilities lists no cut verb, yet no D row cut it."
+provenance = "user-confirmed"
+door = "one-way"
+class = "structure"
+binds = [
+    "tomlctl/src/integrity.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "55",
+    "63",
+    "65",
+    "66",
+    "93",
+]
+rejected = []
+evidence = "README W7; survey-3 section 1 (integrity refresh: CUT as the user listed, or keep as the migration's repair primitive); xtask migrate rebuilds sidecars itself (decision D7)"
+if_false = "integrity refresh stays as the one verb that rewrites a sidecar without changing its store, documented in write.md, and its tests stay"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D25"
+decision = "Leave the text of backlog items B-7b662012 and B-b9b7e4c1 as written: they are ideas whose context cites v1 commands as history, and the final sweep does not read the backlog."
+why = "Rewording them to today's -v2 names would go stale again at milestone E's rename, and the ideas themselves do not depend on v1."
+provenance = "user-confirmed"
+door = "two-way"
+class = "vocabulary"
+binds = [".claude/backlog.toml"]
+rejected = []
+evidence = "survey-5 section 1.7 (REVISE their text, or leave it as history); README W2; decision D10"
+if_false = "their context is rewritten to name the plain commands after the rename, through backlog edit"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D26"
+decision = "Cut the tomlctl reference text before the code: the reference rewrites (rows 65, 66, 67) run first with no needs, and each code cut needs the rewrite naming its verbs. Two exceptions land with the code instead: the finding-class rows in tasks.md, the task-store skill and store-check.md go with row 57, and write.md's DATE_KEYS enumeration stays as it is."
+why = "Every tomlctl task's check runs the dispatch tests, whose command_lint and flag_table_lint refuse a documented verb or flag the CLI lacks but never require a live verb to be documented; the finding-class and DATE_KEYS gates compare docs and source in both directions."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/src/cli/dispatch/tests/lint.rs",
+    "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
+    "tomlctl/src/cli/dispatch/tests/skills.rs",
+    "claude/skills/tomlctl/references/tasks.md",
+    "55",
+    "56",
+    "57",
+    "58",
+    "59",
+    "65",
+    "66",
+    "67",
+]
+rejected = []
+evidence = "lint.rs command_lint_scan_set and flag_table_lint (one direction only); finding_classes.rs DOCUMENTED, PLAN_DOCUMENTED and PROSE; skills.rs write_reference_enumerates_every_date_key; .claude/gates.toml dispatch-tests files form over tomlctl/src/**"
+if_false = "each code cut's task check fails on the dispatch tests until its reference row lands, and every cut task would have to carry its own docs"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D27"
+decision = "The ledger facade keeps its backlog half only: LedgerRef shrinks to its Backlog variant, and ledger_read, ledger_read_if_changed, ledger_restore, ledger_restore_many, set_backlog_tier, RestoreRow and with_borrowed_doc stay; LedgerKind, the Flow, Scope and File variants, ledger_transition, ledger_classify, ledger_scopes and STATUS_COMPANIONS go."
+why = "glimpse's backlog surface and undo still read and write through the facade, and Plan B adds a review-store variant beside Backlog; File served only --once --ledger, which D23 of the README drops."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/ledgers.rs",
+    "tomlctl/src/lib.rs",
+    "53",
+    "55",
+]
+rejected = []
+evidence = "survey-4 'tomlctl coupling' table; tomlctl/src/ledgers.rs LedgerKind and LedgerRef; inputs.rs uses ledgers::with_borrowed_doc"
+if_false = "the backlog half becomes free backlog_* functions without LedgerRef, and glimpse's writer and actions are reshaped around them"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D28"
+decision = "One task owns the integration-test fallout of the cuts and tests/it.rs: it deletes each test file whose subject is a cut verb, with its mod line, and rewrites each test that only sets up through a cut verb to seed its fixture directly; the code-cut rows edit only the test files they already name."
+why = "it.rs lists every test module and its every_test_file_is_a_module_of_this_binary test refuses a stray file, so deletions spread over several tasks would contend for it; about thirty files are affected and no row owned them."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/tests/it.rs",
+    "63",
+    "64",
+    "93",
+]
+rejected = []
+evidence = "tomlctl/tests/it.rs; rg of cut-verb invocations over tomlctl/tests (agent_contract, doc_writes, field_flags, id_minting, integration, integrity_guards, last_updated_stamp, payload_toml, store_guard, sweep and others)"
+if_false = "each code-cut row carries its own test deletions and they serialise on it.rs"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D29"
+decision = "D10 was carried out at this elaboration: jiggly-exploring-robin's F8 is filed as B-61a69b9e and F30, already fixed, is linked to B-734077ea, both marked backlogged in its store; B-c5783e08 is dismissed as obsolete; B-3d7b3a14 and B-19a4001d are promoted to this flow for rows 53 and 67; jiggly-exploring-robin is deregistered so row 58's deletion leaves no stale registry entry. The other open items naming deleted flows keep flow as provenance."
+why = "The backlog's flow field records the flow that minted a row, not a claim, so re-pointing it would falsify history; only items made obsolete or owned by D's own rows change."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    ".claude/backlog.toml",
+    ".claude/active-flow.toml",
+    "58",
+]
+rejected = []
+evidence = "backlog.md (--flow: the flow that minted the row); B-734077ea resolution (drain holds install and link gates); flow doctor's active-flow-registry check"
+if_false = "the remaining items naming deleted flows are re-pointed or dismissed one by one"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D30"
+decision = "Rename glimpse's StatusClass::Parked to Promoted, shown as promoted in the legend and the status column, once the ledger statuses are gone, so parked names only the v2 task status."
+why = "After the ledger surfaces go, the class covers only the backlog's promoted rows, and the shared word is what backlog item B-3d7b3a14 reports as confusing."
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "glimpse/src/ledger.rs",
+    "glimpse/src/view/legend.rs",
+    "53",
+]
+rejected = []
+evidence = "glimpse/src/ledger.rs StatusClass::of; glimpse/src/view/items.rs and view/legend.rs labels; backlog B-3d7b3a14"
+if_false = "the class keeps its name and B-3d7b3a14 is reopened for Plan B"
 revisit_if = ""
 check = ""
 surfaced = false
@@ -778,6 +971,26 @@ milestones = "474865828d748e65"
 rest = "7f08d25720433495"
 rows = "ecd9ca7c381a7b14"
 specs = "60bba420a2255f69"
+
+[[run]]
+step = "elaborate:D"
+run_id = ""
+session = "d734294c-14e4-464e-b080-c7487d4fe839"
+started = 2026-12-14T18:18:44Z
+finished = 2026-12-14T18:44:33Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:D"
+workflow = "plan-v2-prove"
+args_hash = "e59994985a7adb2d4e6134d2a587adb4bfdea6220b1eeceda3dbe865c97f0d66"
+run_id = "wf_caf07d99-a30"
+session = "d734294c-14e4-464e-b080-c7487d4fe839"
+started = 2026-12-14T18:37:32Z
+finished = 2026-12-14T18:42:56Z
+skip_reason = ""
+outcome = "ok"
 
 [[handover]]
 id = "H1"

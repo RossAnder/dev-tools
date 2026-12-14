@@ -5644,7 +5644,7 @@ tags = [
     "ledger",
     "freshness",
 ]
-status = "open"
+status = "dismissed"
 created = 2026-10-09
 last_seen = 2026-10-09
 seen_count = 1
@@ -5653,6 +5653,8 @@ origin = "backlog"
 context = "review/optimise pass --no-stamp on the interim checkpoint to defer freshness, and now stamp explicitly when Step 3 writes nothing. The vet-research array-append (shared by review, optimise, review-plan, plan-new, plan-update, test-bootstrap) stamps on its own, which defeats the deferral; the apply-side vet skill already passes --no-stamp. Adding --no-stamp here is right only if every one of those carriers has a later stamping write, so audit all six before changing it."
 base_sha = "df947af5bd632fde4e3582efb051c71895e4476d"
 related = ["B-76668b92"]
+dismissed = 2026-12-14
+dismiss_reason = "obsolete: the v1 carriers that ran the vet-research array-append were deleted by harness-consolidation milestone C, and milestone D cuts array-append itself"
 
 [[backlog]]
 id = "B-edb20f98"
@@ -9681,7 +9683,7 @@ tags = [
     "glimpse",
     "parked",
 ]
-status = "open"
+status = "promoted"
 created = 2026-11-10T04:30:21Z
 last_seen = 2026-11-10T04:30:21Z
 seen_count = 1
@@ -9695,6 +9697,8 @@ evidence = [
     "glimpse/src/theme.rs:415",
 ]
 related = ["B-23893ca4"]
+promoted = 2026-12-14
+promoted_to = "harness-consolidation"
 
 [[backlog]]
 id = "B-ef8adde8"
@@ -18097,7 +18101,7 @@ kind = "debt"
 summary = "`plan close` verb has no row in the tomlctl skill's plan reference (claude/skills/tomlctl/references/plan.md)"
 area = "claude/skills/tomlctl/references"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-14T17:09:47Z
 last_seen = 2026-12-14T17:09:47Z
 seen_count = 1
@@ -18106,6 +18110,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "harness-consolidation milestone A added `tomlctl plan close` with its capability (plan_close), README row and output_options case, but no task wrote its flag table into the tomlctl skill's references, and the cli::dispatch flag-table gate did not require one. Add the verb's flags and output there, or in a sibling file if plan.md is near the skill-reference line ceiling. Milestone D's reference rewrite (task 67) is the natural place to pick it up."
 base_sha = "5b92c46978149e74cbeff26fa0dfd0e3391ca87c"
+promoted = 2026-12-14
+promoted_to = "harness-consolidation"
 
 [[backlog]]
 id = "B-7e567e49"
@@ -18122,3 +18128,22 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "harness-consolidation milestone C made the research agents read as general investigators a person can call ad hoc, replacing 'orchestrator' with 'caller' elsewhere, but left this block unchanged because the survey listed it as surviving. An ad hoc caller may have no verification agent. A fix rewords the block once and keeps the three carriers in parity through scripts/verify-shared-blocks.sh."
 base_sha = "9dc628c5f7646e2b107d93d165599e3d9c539d01"
+
+[[backlog]]
+id = "B-61a69b9e"
+kind = "direction"
+summary = "plan handover set now updates handovers in place, yet review still refuses every handover target as having no writer"
+area = "tomlctl/src/plan"
+tags = ["type-design"]
+status = "open"
+created = 2026-12-14T18:26:32Z
+last_seen = 2026-12-14T18:26:32Z
+seen_count = 1
+dedup_id = "61a69b9eb2de4fde"
+origin = "review"
+flow = "jiggly-exploring-robin"
+context = """
+Filed from the jiggly-exploring-robin review store (finding F8, parked) before harness-consolidation milestone D deletes that flow (README D16). The reshape added upsert_handover, the same id-keyed row path record_edit uses for decisions and contracts, but record_edit still refuses RecordKind::Handover ('a handover has no review write path'), write_key keeps an unreachable! arm, review/tier.rs forces every handover target to Advisory, and review/apply.rs still says 'no verb writes a handover yet', which is now false. A flow-mode plan review that finds a handover missing when or done_when (what plan/handover-incomplete reports) cannot apply its fix; the user must hand-run plan handover set. Whether review should edit a human-facing step is a decision, so this is not a cleanup.
+Adoption cost: Medium: route RecordKind::Handover through upsert_handover in record_edit/write_key (refusing done as the row path does), drop the Handover arm from tier.rs's forced-Advisory rule, and replace the apply.rs refusals; or, if handovers should stay review-read-only, change the two apply.rs messages to say so rather than 'yet'. Re-anchor the evidence line before acting."""
+base_sha = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+evidence = ["tomlctl/src/plan/records.rs:400"]

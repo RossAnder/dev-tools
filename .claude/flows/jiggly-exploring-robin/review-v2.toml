@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-11-10
+last_updated = 2026-12-14
 
 [[runs]]
 id = "U1"
@@ -1397,7 +1397,6 @@ summary = "A worker's wrong-root `error` return reaches the index with `error: '
 severity = "minor"
 failure_scenario = "A worker finds `git rev-parse --show-toplevel` differs from `root:`, changes nothing and returns {status:'error', note:''}. RETURN_SCHEMA has no field for the two paths, so toEntry takes the `!ret.note` branch and emits {status:'error', error:'wrote no note'}. drain.md says `error` names the root mismatch and a wrong root stops the engine, otherwise treat as no-return; the engine sees no mismatch, relaunches every task, then parks each on the second error. A wrong-root return that does carry a note gets error null and no fail(), so the run closes `ok`."
 fix = "Add a `reason` string to RETURN_SCHEMA (required, '' unless status is error) and to the worker return contract in plan-worker-lite.md and plan-worker-deep.md (shared block, line 78). In toEntry, before the note check, map ret.status === 'error' to fail(`task N: worker returned error: ${ret.reason}`) and entry(t.id, 'error', {...fields, error: ret.reason || 'worker returned error with no reason'}). Update the prompt's return shape at workerPrompt and the index tables in run-milestone.md and drain.md if the field name changes."
-fix_shape = "edits"
 effort = "small"
 counter = "Refuted if the Workflow runtime surfaces free text outside the schema to the script, or if the engine is documented to treat `error` + 'wrote no note' as the wrong-root signal; neither appears in run-milestone.md or drain.md."
 grade = "high"
@@ -1412,6 +1411,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R22"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F2"
@@ -1429,7 +1429,6 @@ summary = "fileKey folds case and backslashes but not a leading `./`, so `./src/
 severity = "minor"
 failure_scenario = """Two dispatched tasks with no needs path between them hold `files: ["./tomlctl/src/x.rs"]` and `["tomlctl/src/x.rs"]`. fileKey maps them to distinct keys, nextWave puts both in the same wave, and two workers edit one file concurrently, each seeing the other's half-written edit and one overwriting the other. tomlctl itself treats the two spellings as one file (tasks::schema::normal_path strips a leading `./`), and stored paths keep the spelling as written."""
 fix = '''Make fileKey match normal_path: `f.replace(/\\/g, '/').replace(/^(\.\/)+/, '').toLowerCase()`, and update the comment above it to name the `./` spelling. Same pattern outside the slice: tomlctl/src/tasks/graph.rs overlap_pairs and first_claim compare node.files raw, so tasks check's dag/unreachable-claim and tasks ready's held miss the same pair; normalising there through normal_path is a separate edit.'''
-fix_shape = "edits"
 effort = "trivial"
 counter = "Refuted if every writer of a row's `files` (tasks add/add-many/update, import-plan, plan verbs) canonicalises paths before storing; schema.rs:578-579 says stored paths stay as written, and no `./` refusal was found in tomlctl/src/tasks."
 grade = "medium"
@@ -1444,6 +1443,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R23"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F3"
@@ -1461,7 +1461,6 @@ summary = "A wrong-root worker's reason never reaches the index `error`, so the 
 severity = "minor"
 failure_scenario = "Worker finds git toplevel != root, changes nothing, returns {status:'error', note:''} (plan-worker procedure step 1; note is '' when none written). RETURN_SCHEMA has no reason field, so toEntry hits `!ret.note` and sets error='wrote no note'. drain.md step 2 says `error` names the root mismatch and a wrong root stops the engine; with no such text the drain treats it as no-return, relaunches into the same wrong root, then parks the task instead of stopping."
 fix = "Add a required string `reason` to RETURN_SCHEMA (empty unless status is error) and to the workers' Return section; in toEntry, when ret.status === 'error', set the entry's error to ret.reason (falling back to 'wrote no note' only for other statuses). Alternatively have the Workflow compare root itself before dispatch. Keep drain.md step 2's claim and run-milestone.md's index table in step with whichever field carries it."
-fix_shape = "edits"
 effort = "small"
 counter = "If the harness lets a schema-validated agent return carry a message outside the schema, or the drain reads some other channel for the root mismatch, the reason does reach it; neither appears in the slice."
 grade = "high"
@@ -1476,6 +1475,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R24"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F4"
@@ -1493,7 +1493,6 @@ summary = "A done or failed return with no note or a wrong note path keeps its s
 severity = "minor"
 failure_scenario = "Worker sets its row done but its note Write under docs/flows/ is denied (SKILL.md rule 6: denied under dontAsk) and it returns note ''. toEntry keeps status 'done' with error 'wrote no note'; settleBlocked treats it as done and dispatches dependents. drain.md step 2 maps done to 'Nothing, unless deviations or a handover' and has no case for a non-null `error`, so the missing note reaches no needs_human section; a failed return with no note leaves step 6's 'Read its note' nothing to read."
 fix = "In drain.md step 2, add a rule: any entry whose `error` is non-null alongside a worker status (done, failed, parked) is read and reported in needs_human (e.g. under `reconcile:` as 'task <n>: <error>'); for a missing note on failed or parked, read the row's status and treat it as no-return for relaunch. Optionally make the Workflow treat a note-less `done` as not done for settleBlocked so dependents are held."
-fix_shape = "edits"
 effort = "small"
 counter = "If the drain's Status-line grep (drain.md step 2) is meant to catch a missing note and report it under reconcile, the gap is covered; the text only covers a disagreeing line, not an absent file."
 grade = "medium"
@@ -1509,6 +1508,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R22"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F5"
@@ -1526,7 +1526,6 @@ summary = "The stop rule forbids the one unchanged relaunch that error, no-retur
 severity = "minor"
 failure_scenario = "A launch whose only dispatched worker throws (or returns nothing, or another task id). Step 4 resets the row to pending; step 6 says relaunch unchanged once, so the replan moves no field. Step 6's stop rule then fires: the launch moved no row to done and the replan moved no field. The engine goes to step 8 without relaunching; the row is pending, not failed or parked, so no needs_human section lists it. mismatch is also absent from step 6's table though step 2 routes it there."
 fix = "Reword the stop rule to exclude the owed relaunch: 'Stop relaunching when a launch moved no row to done, the replan moved no field, and no row is owed its one unchanged relaunch for error, no-return or mismatch.' Add mismatch to step 6's 'error or no-return' row. Add a needs_human line for a row left pending when relaunching stopped."
-fix_shape = "edits"
 effort = "small"
 counter = "If 'the replan moved no field' is meant to count the step-4 status reset as a move, the stop rule would not fire; but drain.md:78 and :129 say status is not a plan field, so it is not counted as one."
 grade = "high"
@@ -1541,6 +1540,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R25"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F6"
@@ -1625,9 +1625,9 @@ angle = "direction"
 rationale = "The reshape added upsert_handover, the same id-keyed row path record_edit uses for decisions and contracts, but record_edit still refuses RecordKind::Handover ('a handover has no review write path'), write_key keeps an unreachable! arm, review/tier.rs:96 forces every handover target to Advisory, and review/apply.rs:360 and :548 still say 'no verb writes a handover yet', which is now false. A flow-mode plan review that finds a handover missing when or done_when (exactly what plan/handover-incomplete reports) cannot apply its fix; the user must hand-run plan handover set. Whether review should edit a human-facing step is a decision, so this is not a cleanup."
 adoption_cost = "Medium: route RecordKind::Handover through upsert_handover in record_edit/write_key (refusing `done` as the row path does), drop the Handover arm from tier.rs's forced-Advisory rule, and replace the apply.rs refusals; or, if handovers should stay review-read-only, change the two apply.rs messages to say so rather than 'yet'."
 anchor = "code|tomlctl/src/plan/records.rs|record_edit"
-status = "parked"
+status = "backlogged"
 first_seen = 2026-11-10
-park_reason = "Whether review may edit a human-facing handover step is a design decision; parked by the user at U1 triage."
+backlog_ref = "B-61a69b9e"
 
 [[findings]]
 id = "F9"
@@ -1645,7 +1645,6 @@ summary = "Premise gained a recorded `probe` but `tasks show`'s premises_json ne
 severity = "minor"
 failure_scenario = "Run `plan probes --record <capture> --premises --slug s` so task 4's premises[0] stores probe {verdict: fails}. `tasks show 4 --slug s` prints premises via show.rs premises_json, which maps only claim/check/at, so the verdict and its `at` commit are absent; the same command does print each accept row's probe via accept_json. A caller gating dispatch on `tasks show` sees no premise result."
 fix = "In tomlctl/src/tasks/show.rs premises_json, add a `probe` object (at, neg_rc, pos_rc, verdict) when `p.probe` is Some, mirroring accept_json. Then, as spec_value already does for `accept`, strip premise probes before premises_json in tasks/update.rs spec_value (the `premises` expect value) and spec_moves, so an `expect` a caller can supply still matches and a probe-only difference is not reported as a move."
-fix_shape = "edits"
 effort = "small"
 counter = "A design note or test stating `tasks show` deliberately hides premise verdicts (plan view --for worker prints them via view.rs spec_block) would make this a deliberate projection choice; I found none in show.rs or its tests."
 grade = "medium"
@@ -1661,6 +1660,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R27"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F10"
@@ -1678,7 +1678,6 @@ summary = "Pre-flight stops on stage done, but stage is done whenever every row 
 severity = "major"
 failure_scenario = "The final milestone's gate fails after round 2 (drain step 7 leaves its fix rows done) or times out twice, or the session ends between gate pass and stamp. Every row is now done with an empty commit. The next /implement-v2 runs plan stage, which returns done (stage.rs: all rows Done, commit ignored); pre-flight reports 'nothing to run, status still to be moved' and stops before Re-entry's unstamped-milestone settling, so the milestone's work is never gated, committed or stamped."
 fix = "In run-milestone.md section 1, treat stage done as done only when `tasks list --where-missing commit` prints no row; otherwise continue to Re-entry's unstamped-milestone settling. Align SKILL.md Arguments (line 37, 'stage is not approved or running is refused') and commands/implement-v2.md Bindings (line 18) with the same exception. Alternatively make plan stage report running while any row lacks a commit."
-fix_shape = "edits"
 effort = "small"
 counter = "Refuted if plan stage reads a row's commit before returning done, or if pre-flight ran the unstamped-milestone listing before the stage gate; stage.rs:168-170 shows neither."
 grade = "high"
@@ -1693,6 +1692,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R28"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F11"
@@ -1710,7 +1710,6 @@ summary = "A round with nothing to launch has no drain path: the step table skip
 severity = "major"
 failure_scenario = "A milestone whose only pending row has a base premise that fails (or every member is withheld, has empty files or no spec): the dispatch set is empty, so nothing launches. run-milestone.md:157 says go to the drain, but SKILL.md's table skips Drain and replan when there was no launch, so the withheld row is never re-specced; the gate is skipped (row not done) and every later invocation repeats the same empty round. Following run-milestone instead, drain step 1 runs plan run finish, which refuses: no unfinished run of step implement:<id>."
 fix = "Define the no-launch round: in SKILL.md's table make Drain and replan skip only steps 1 to 5 when no launch ran, and still run step 6 (the replan) for withheld rows and rows dropped at launch; in drain.md step 1 say it is skipped when this round launched nothing. run-milestone.md:147 and :157 then point at drain step 6."
-fix_shape = "edits"
 effort = "small"
 counter = "Refuted if some other step replans withheld rows when nothing launched (Re-entry's Failed rows covers only failed rows, not pending withheld ones), or if plan run finish accepts a step with no open run; records.rs:660-665 refuses it."
 grade = "high"
@@ -1725,6 +1724,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R29"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F12"
@@ -1742,7 +1742,6 @@ summary = "The stop rule fires before the 'relaunch unchanged once' rule for err
 severity = "minor"
 failure_scenario = "A run is stopped (drain step 1 drains it as every task no-return), or a one-task relaunch round's worker returns nothing. Step 4 resets the rows to pending; step 6 says relaunch unchanged once, so the replan moves no field, and no row moved to done. The stop rule (launch moved no row to done and the replan moved no field) then ends relaunching, so the retry never happens; the rows are pending, not failed, so the report's failed: section omits them and no section names them."
 fix = "Exempt the first unchanged relaunch of an error or no-return task from the stop rule: stop only when the launch moved no row to done, the replan moved no field, and no task is due its single unchanged relaunch. Add a report line for rows left pending after a second no-return (or park them, as step 6's table already says)."
-fix_shape = "edits"
 effort = "trivial"
 counter = "Refuted if the step 4 status reset counts as 'the replan moved a field'; the stop rule names the replan and step 4 is described separately as needing no reason, so the reading is ambiguous at best."
 grade = "medium"
@@ -1757,6 +1756,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R25"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F13"
@@ -1774,7 +1774,6 @@ summary = "Commit step has no branch for an empty candidate set: git commit with
 severity = "minor"
 failure_scenario = "An invocation ends after the milestone commit but before the stamp, and before re-entry the user commits an unrelated dirty file (as the pre-flight tells them to), so HEAD no longer lists the rows' files. Stamping on re-entry then runs the gate again; at step 10 git status prints none of the rows' files, so git add -- gets no paths and `git commit -m msg --` exits 1 'nothing to commit'. A failed commit stops the engine and stamps nothing, so every later invocation loops. The same applies to a milestone whose rows changed no file."
 fix = "In step 10, when git status prints none of the candidates, make no milestone commit and stamp the rows with `git log -1 --format=%H -- <paths>`. In 'Stamping on re-entry', find the milestone commit that way instead of requiring it to be HEAD."
-fix_shape = "edits"
 effort = "small"
 counter = "Refuted if the step 10 text already skips the commit when nothing prints; it does not. Distinct from backlog B-ef8adde8, which is about how porcelain output spells paths, not an empty set."
 grade = "high"
@@ -1789,6 +1788,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R30"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F14"
@@ -1806,7 +1806,6 @@ summary = "plan view --human doubles the full stop after a handover's when and d
 severity = "minor"
 failure_scenario = """A handover written as documented (plan-store.md example: when = "Once the run reports done.", done_when ending in '.') rendered by `plan view --human` prints 'When: Once the run reports done.. Done when: ... list.. (after task 3)' because view.rs records_block appends '.' after each field. The updated test asserts exactly that doubled-stop line, so it locks the wrong output in. A done handover with empty when/done_when prints 'When: . Done when: .'."""
 fix = "In tomlctl/src/plan/view.rs records_block, append the full stop only when the field text does not already end in sentence punctuation (or drop the literal '.' and print the field as written), and omit a 'When:'/'Done when:' clause whose text is empty. Update the two needles in plan_view.rs human_prints_the_whole_plan_as_markdown to the single-stop form ('When: Earlier. Done when: Already true. (after task 2)')."
-fix_shape = "edits"
 effort = "trivial"
 counter = "If the human view is meant to show stored text verbatim followed by a fixed separator and the double stop was accepted deliberately; no comment, doc or commit message (0f385a84) says so."
 grade = "high"
@@ -1820,6 +1819,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R31"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F15"
@@ -1837,7 +1837,6 @@ summary = "The breaking handover reshape (handover add removed, set added, plan 
 severity = "minor"
 failure_scenario = "A tomlctl installed from 6454bc72 (0.21.0, all six engine features) but before 0f385a84 reports the same version and passes /implement-v2's pre-flight feature check and /plan-v2's review_apply check; the engines then run `tomlctl plan handover set --ndjson`, which that binary rejects as an unknown subcommand, and it refuses every schema_version 2 plan.toml as 'newer than the supported 1'. No pre-flight can tell the two 0.21.0 binaries apart."
 fix = "Advertise a feature for the reshaped handover surface (e.g. `plan_handover_set`) in tomlctl/src/capabilities.rs, add it to the expected list in capabilities_features_contains_every_plan_feature, and add it to the pre-flight feature lists in claude/commands/implement-v2.md (step 2) and claude/commands/plan-v2.md (step 2). Bump the crate version (Cargo.toml, glimpse/Cargo.lock, capabilities_version_matches_cargo_toml) so the BREAKING CHANGE is visible in --version too."
-fix_shape = "edits"
 effort = "small"
 counter = "If no binary was ever installed from the 6454bc72..0f385a84^ window, nothing hits it today; the gap still lets a future stale install pass the pre-flight. A feature named for handovers that I did not grep (capabilities.rs has no 'handover' match) would refute it."
 grade = "medium"
@@ -1853,6 +1852,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R32"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F16"
@@ -1943,7 +1943,6 @@ summary = "The breaking plan handover add->set change shipped at the same 0.21.0
 severity = "minor"
 failure_scenario = "A user runs cargo install at 6454bc72 (0.21.0, the six engine features the /implement-v2 pre-flight requires). 0f385a84 then removes `plan handover add` and adds `plan handover set` without a version bump or a new feature. Both /plan-v2 and /implement-v2 pre-flights pass on the stale binary, and the engines' `tomlctl plan handover set --ndjson` call (drain.md:318, write-and-prove.md:69) fails with a clap unrecognized-subcommand error mid-run."
 fix = "Add a feature string (e.g. `plan_handover_set`) to FEATURES in tomlctl/src/cli/types/mod.rs, list it in the README capabilities JSON block and feature table, bump tomlctl to 0.22.0 (Cargo.toml, both Cargo.lock files, README version line), and add the feature to the /implement-v2 and /plan-v2 pre-flight capability checks."
-fix_shape = "edits"
 effort = "small"
 counter = "Refuted if FEATURES or capabilities.rs advertises the handover reshape under some name, or if the version was bumped after 0f385a84; `git log 6454bc72..HEAD -- tomlctl/Cargo.toml` shows no bump and grep finds no handover feature."
 grade = "high"
@@ -1958,6 +1957,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R36"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F20"
@@ -1998,7 +1998,6 @@ summary = "Committed drift skips only .claude/flows/<slug>/, so the unstamped fl
 severity = "minor"
 failure_scenario = "After any milestone the engine makes a second, unstamped flow-store commit holding .claude/flows/<slug>/, docs/flows/<slug>/notes/run/*.md and .claude/backlog.toml. The next `plan drift` lists docs/flows/<slug>/notes/run/<n>.md (and the backlog store) in changed_files as commits no row owns, while the same paths uncommitted are skipped as 'never drift' by uncommitted_files. The run's own notes are reported as drift."
 fix = "Build one skip list in run() — `.claude/flows/<slug>/` and `docs/flows/<slug>/` — and pass it to both parse_log and parse_status (parse_log taking &[String] like parse_status), so committed and uncommitted paths under either flow directory are dropped alike. Update the parse_log doc comment and the `plan drift` section of claude/skills/tomlctl/references/plan.md to say both directories are never listed in changed_files."
-fix_shape = "edits"
 effort = "small"
 counter = "If the docs/flows/<slug>/ asymmetry is deliberate (committed brief/design edits meant to surface as drift), this is a doc gap, not a defect; no comment, test or commit message (3c8f8d6c, e2a53fb0) states that reason."
 grade = "medium"
@@ -2012,6 +2011,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R38"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F22"
@@ -2029,7 +2029,6 @@ summary = "Drift accepts an approved commit that resolves but is no longer an an
 severity = "minor"
 failure_scenario = "Approve, run a milestone (stamped commit), then `git pull --rebase`: the approval and milestone commits are rewritten, the old approval still resolves from the reflog, so cat-file -e passes. `old..HEAD` then lists the rebased approval and milestone commits, whose new shas match no row's stamp, and their files land in changed_files and in `affected` for every pending row sharing a file. Reproduced in a scratch repo: cat-file rc=0, merge-base --is-ancestor rc=1, range lists work.rs from the rebased owned commit."
 fix = "After the cat-file check, run `git merge-base --is-ancestor --end-of-options <commit> HEAD` and refuse with the same kind=validation message and `plan approve --amend` hint when it exits 1. Note in plan.md's `plan drift` section that a rewritten approval is refused, not only a gc'd one."
-fix_shape = "edits"
 effort = "small"
 counter = "If flows never rebase (commits only on a branch that is never rewritten) the trigger is unreachable in practice; the repo history shows a 'Merge branch main of origin' pull, so merge, not rebase, may be the user's habit."
 grade = "high"
@@ -2042,6 +2041,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R39"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F23"
@@ -2158,7 +2158,6 @@ summary = "v2 puts install/link landing work in milestone gates, but the gate al
 severity = "major"
 failure_scenario = "Milestone B of human-only-handovers gates `cargo test ... cli::dispatch::tests` then `cargo install --path tomlctl`. drain.md dispatches every gate with keep_going: true, so when the test gate fails the verification agent still runs the install: the PATH tomlctl is replaced by a binary from a tree that fails its tests (compiles, so install succeeds), before the writes_build accept checks even run. The engine's fix rounds then drive that binary, and an uncommitted milestone leaves it installed. v1's install: key runs last and only after every earlier command passed."
 fix = "Decide how an install/link step is separated from the checks it must follow, then make write-and-prove.md:72, drain.md's gate section and v2-pipeline.md:162 agree. Options: a separate milestone field (e.g. installs) the drain runs in a second verification dispatch without keep_going, only once every gate and accept check passed; or a drain rule that runs gates naming an install verb last and only on a clean first dispatch."
-fix_shape = "needs-plan"
 effort = "medium"
 counter = "Refuted if drain.md elsewhere withholds keep_going or reorders install-type gates after a passing run; I read drain.md:225-290 and found no such rule, and verification.md:21/117 runs every command under keep_going."
 grade = "high"
@@ -2172,6 +2171,7 @@ evidence = [
 anchor = "code|claude/skills/plan-v2-engine/references/write-and-prove.md|Handovers"
 status = "superseded"
 first_seen = 2026-11-10
+fix_shape = "needs-plan"
 
 [[findings]]
 id = "F28"
@@ -2233,7 +2233,6 @@ summary = "v2 puts install/link landing work in milestone gates, but the gate al
 severity = "major"
 failure_scenario = "Milestone B of human-only-handovers gates `cargo test ... cli::dispatch::tests` then `cargo install --path tomlctl`. drain.md dispatches every gate with keep_going: true, so when the test gate fails the verification agent still runs the install: the PATH tomlctl is replaced by a binary from a tree that fails its tests (compiles, so install succeeds), before the writes_build accept checks even run. The engine's fix rounds then drive that binary, and an uncommitted milestone leaves it installed. v1's install: key runs last and only after every earlier command passed."
 fix = "Decide how an install/link step is separated from the checks it must follow, then make write-and-prove.md:72, drain.md's gate section and v2-pipeline.md:162 agree. Options: a separate milestone field (e.g. installs) the drain runs in a second verification dispatch without keep_going, only once every gate and accept check passed; or a drain rule that runs gates naming an install verb last and only on a clean first dispatch."
-fix_shape = "needs-plan"
 effort = "medium"
 counter = "Refuted if drain.md elsewhere withholds keep_going or reorders install-type gates after a passing run; I read drain.md:225-290 and found no such rule, and verification.md:21/117 runs every command under keep_going."
 grade = "high"
@@ -2245,8 +2244,10 @@ evidence = [
     "claude/commands/implement.md:256 — v1 contract: install: commands come last so they run only when every command before them passed",
 ]
 anchor = "code|claude/skills/plan-v2-engine/references/write-and-prove.md|Handovers"
-status = "open"
+status = "backlogged"
 first_seen = 2026-11-10
+backlog_ref = "B-734077ea"
+fix_shape = "needs-plan"
 
 [[findings]]
 id = "F31"
@@ -2264,7 +2265,6 @@ summary = "Global harness files cite design/handover.md#..., one flow's design f
 severity = "minor"
 failure_scenario = "/plan-v2 on any flow other than human-only-handovers reads :57 and :72 under :55's rule that a `design/<name>.md#anchor` citation names docs/flows/<slug>/design/; docs/flows/<slug>/design/handover.md does not exist, so the six reasons and the homes for agent work are unreachable and the orchestrator improvises. The plan-risk lens is global (any repo), so its finder is told to move work 'to its home (design/handover.md#...)' that no file there holds."
 fix = "Cite the owning contracts instead of the flow-local design file: the reason table in claude/skills/tomlctl/references/plan.md (plan handover set, :148-160) and the After Merge rule in claude/skills/flow-contract-plan-output-format/SKILL.md:259-260, or inline the short home list. Sites: write-and-prove.md:57 and :72, claude/skills/review-v2-lenses/lenses/plan-risk.md:37, docs/ideas/v2-pipeline.md:162 (or give that one its full docs/flows/human-only-handovers/ path)."
-fix_shape = "edits"
 effort = "small"
 counter = "Refuted if the harness or tomlctl resolves design/ citations against a fixed flow for these skills, or the engine copies handover.md into every flow; ls docs/flows/*/design shows only human-only-handovers holds one."
 grade = "high"
@@ -2279,6 +2279,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R44"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[findings]]
 id = "F32"
@@ -2370,7 +2371,6 @@ summary = "A schema_version 1 store's handover `command` text is dropped on read
 severity = "minor"
 failure_scenario = 'A plan.toml written at schema_version 1 holds an undone [[handover]] whose only text is `command = "..."`. Any writing plan verb (plan run start, plan decide, plan approve) reads it through handover_from_toml, which takes only action, when and done_when and drops unknown keys, then writes the store back at version 2 with the command gone. plan check then reports the handover as having no reason, action, when or done_when, and the step survives only in git history.'
 fix = "In handover_from_toml, when `action` is absent and a string `command` is present, read `command` into `action`. Add a round-trip test over a schema_version 1 fixture carrying a handover `command`, asserting the text survives a plan write as `action`. Say in claude/skills/tomlctl/references/plan-store.md that a version 1 `command` is read as `action`."
-fix_shape = "edits"
 effort = "small"
 counter = "Refuted if handover_from_toml or from_toml already maps `command` to `action`, or if a schema_version 1 store is refused on write rather than rewritten at 2."
 grade = "high"
@@ -2384,6 +2384,7 @@ status = "exported"
 first_seen = 2026-11-10
 exported_as = "R48"
 export_ledger = ".claude/flows/jiggly-exploring-robin/review-ledger.toml"
+fix_shape = "edits"
 
 [[verdicts]]
 finding = "F1"
