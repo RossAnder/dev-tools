@@ -26,6 +26,10 @@ brief, not a plan.
 7. The named agents stay for ad hoc use (implement-*, research-*, verification and the v2
    agents); their v1 dependencies are rework, not cuts.
 8. glimpse is fully modernised onto the v2 flow system.
+9. Every recommendation in "Decisions" below is accepted as written (user, 2026-12-14),
+   with D25 amended: every non-v2 flow, in every repo, counts as closed and ready for removal;
+   nothing is finished first.
+10. v2 flows untouched for two weeks are closed (done 2026-12-14, see "Flows closed").
 
 ## Scale
 
@@ -150,6 +154,24 @@ Windows with MSYS; `doc-diff-gate.sh` blocks v1 id prefixes `[OWTP]`, not v2 `F`
 says `.review-v2-runs/` is git-ignored (it is not); `themes/README.md` documents an uncommitted
 `scripts/themes.sh`; the 16 finished v2 flows still read `in-progress`.
 
+## Flows closed (2026-12-14)
+
+Closed with `tomlctl set .claude/flows/<slug>/context.toml status complete`, the v2 flows whose last
+touch was before 2026-11-30. Last touch is the latest commit to `.claude/flows/<slug>/` or
+`docs/flows/<slug>/`, or the mtime of an uncommitted or ignored file there (committed files'
+mtimes are not used: a checkout rewrites them).
+
+- dev-tools (12): human-only-handovers, glimpse-v2-visibility, tomlctl-test-and-gate-cost,
+  milestone-cadence, milestones-by-dependency, v2-apply, v2-harness-tuning, mid-run-requests,
+  review-v2-cells-and-handoff, v2-ui-fidelity, implement-v2-run-hardening, v2-usage-audit-gaps.
+- reportdesignkit: package-design-tools, overlay-folds. partnerhub_pages: site-worker-new-strapi,
+  preview-cpu-trim. advantage-portal-feeds: fxlink-feed, reference-feeds. These four repos hold
+  the change uncommitted.
+
+Still open in dev-tools: v2-run-loop, v2-verify-early, v2-soak-fixes, tomlctl-audit-fixes
+(in-progress) and the drafts v2-carry-forward, v2-visual-loop. Nothing closes a v2 flow yet (D2), so
+this was done by hand.
+
 ## Ordering constraints
 
 - W1 before W4: v2 must stop calling v1 before v1 is deleted.
@@ -161,11 +183,11 @@ says `.review-v2-runs/` is git-ignored (it is not); `themes/README.md` documents
 - `docs/plans/` with the `plan-corpus` wiring; `v1_category` code with its 31 files; the shared
   block edits with the hash repin.
 
-## Open decisions
+## Decisions (accepted 2026-12-14)
 
-Recommendation first; a bare recommendation means it follows from the settled rulings.
+All accepted as recommended; D25 as amended in settled decision 9.
 
-| # | Decision | Recommendation |
+| # | Decision | Accepted |
 |---|---|---|
 | D1 | Execution record and `PROGRESS-LOG.md` in v2 | Drop entirely: approve step 6, `plan open` seeding, `flow record`, the snapshot `record` field, glimpse's header |
 | D2 | What closes a flow; fate of `review`/`complete` statuses | `/implement`'s report step closes the flow once every milestone is committed, through a tomlctl verb that warns on open findings and backlog claims; drop the `review` status |
@@ -191,4 +213,4 @@ Recommendation first; a bare recommendation means it follows from the settled ru
 | D22 | `claude/themes/kanso-zen.json` | Move into `themes/claude/` |
 | D23 | glimpse shape | One Findings tab with a family facet; triage writes directly through CAS-guarded facades (as backlog does); live run view inside the flow's task view with a drain key; G2 layout stands; flow-less review stores listed in the selector; drop `--once --ledger` |
 | D24 | How lumina is archived | A separate archive repo built with `git subtree split` (keeps its history), then delete here; alternatively an annotated tag on the last commit that holds it |
-| D25 | v1 flows and v1 data in the other seven repos (7 still in progress) | Same rule as here: discard; finish or abandon the 7 in-progress ones before the cut, since their commands go |
+| D25 | v1 flows and v1 data in the other seven repos (7 still in progress) | Discard with the same rule as here; every non-v2 flow counts as closed, the 7 in-progress ones included, and nothing is finished first |
