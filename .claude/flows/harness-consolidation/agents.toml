@@ -5323,3 +5323,1396 @@ turns = 6
 task_ids = [95]
 started_at = "2026-12-14T20:32:02.038250076Z"
 ended_at = "2026-12-14T20:32:17.960887589Z"
+
+[[agents]]
+id = "A181"
+harness = "claude-code"
+session_id = "cf66e929-e436-4a75-a4ac-6e645b093bd4"
+agent_id = "a7b38d3c478cd9f04"
+agent_type = "plan-cold-reader"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:00:43.808462026Z"
+updated_at = "2026-12-14T21:06:26.59333586Z"
+ended_at = "2026-12-14T21:06:26.59333586Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/cf66e929-e436-4a75-a4ac-6e645b093bd4/subagents/workflows/wf_9ac1891f-4a9/agent-a7b38d3c478cd9f04.jsonl"
+summary = ""
+context_tokens = 151621
+
+[agents.usage]
+input = 126
+cache_write = 151494
+cache_read = 5895065
+output = 36431
+turns = 62
+
+[[agents.segments]]
+task_ids = [
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+]
+started_at = "2026-12-14T21:00:43.808462026Z"
+ended_at = "2026-12-14T21:06:26.59333586Z"
+
+[[agents]]
+id = "A182"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a3e9ba94b015ee1f9"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:29:07.077300922Z"
+updated_at = "2026-12-14T21:40:16.143084559Z"
+ended_at = "2026-12-14T21:40:16.143084559Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a3e9ba94b015ee1f9.jsonl"
+summary = ""
+context_tokens = 208702
+
+[agents.usage]
+input = 174
+cache_write = 207791
+cache_read = 12537632
+output = 51797
+turns = 85
+
+[[agents.segments]]
+task_ids = [68]
+started_at = "2026-12-14T21:29:07.077300922Z"
+ended_at = "2026-12-14T21:40:16.143084559Z"
+
+[[agents]]
+id = "A183"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "afdd054e7214741db"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:29:07.788317138Z"
+updated_at = "2026-12-14T21:30:24.593374032Z"
+ended_at = "2026-12-14T21:30:24.593374032Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-afdd054e7214741db.jsonl"
+summary = ""
+context_tokens = 83085
+
+[agents.usage]
+input = 24
+cache_write = 64026
+cache_read = 719895
+output = 8807
+turns = 11
+
+[[agents.segments]]
+task_ids = [81]
+started_at = "2026-12-14T21:29:07.788317138Z"
+ended_at = "2026-12-14T21:30:24.593374032Z"
+
+[[agents]]
+id = "A184"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "af89c03a4855323b4"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:29:07.795884731Z"
+updated_at = "2026-12-14T21:45:21.194391849Z"
+ended_at = "2026-12-14T21:45:21.194391849Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-af89c03a4855323b4.jsonl"
+summary = ""
+context_tokens = 445810
+
+[agents.usage]
+input = 284
+cache_write = 426002
+cache_read = 39555410
+output = 108669
+turns = 140
+
+[[agents.segments]]
+task_ids = [69]
+started_at = "2026-12-14T21:29:07.795884731Z"
+ended_at = "2026-12-14T21:45:21.194391849Z"
+
+[[agents]]
+id = "A185"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a93f032134151f920"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:40:16.156576541Z"
+updated_at = "2026-12-14T21:46:45.24669666Z"
+ended_at = "2026-12-14T21:46:45.24669666Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a93f032134151f920.jsonl"
+summary = ""
+context_tokens = 184732
+
+[agents.usage]
+input = 140
+cache_write = 165226
+cache_read = 8774849
+output = 38646
+turns = 68
+
+[[agents.segments]]
+task_ids = [71]
+started_at = "2026-12-14T21:40:16.156576541Z"
+ended_at = "2026-12-14T21:46:45.24669666Z"
+
+[[agents]]
+id = "A186"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a04b3bbd983718568"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:45:21.211824967Z"
+updated_at = "2026-12-14T21:58:53.353708866Z"
+ended_at = "2026-12-14T21:58:53.353708866Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a04b3bbd983718568.jsonl"
+summary = ""
+context_tokens = 392736
+
+[agents.usage]
+input = 224
+cache_write = 372478
+cache_read = 26820119
+output = 86406
+turns = 111
+
+[[agents.segments]]
+task_ids = [70]
+started_at = "2026-12-14T21:45:21.211824967Z"
+ended_at = "2026-12-14T21:58:53.353708866Z"
+
+[[agents]]
+id = "A187"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a693c80e3a10664c8"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:58:53.37548887Z"
+updated_at = "2026-12-14T22:04:48.12627535Z"
+ended_at = "2026-12-14T22:04:48.12627535Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a693c80e3a10664c8.jsonl"
+summary = ""
+context_tokens = 202154
+
+[agents.usage]
+input = 126
+cache_write = 182955
+cache_read = 8575922
+output = 37673
+turns = 61
+
+[[agents.segments]]
+task_ids = [82]
+started_at = "2026-12-14T21:58:53.37548887Z"
+ended_at = "2026-12-14T22:04:48.12627535Z"
+
+[[agents]]
+id = "A188"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a02bd44a6d5417cbf"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:58:53.694545976Z"
+updated_at = "2026-12-14T21:59:24.723107567Z"
+ended_at = "2026-12-14T21:59:24.723107567Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a02bd44a6d5417cbf.jsonl"
+summary = ""
+context_tokens = 67731
+
+[agents.usage]
+input = 18
+cache_write = 67332
+cache_read = 425179
+output = 2923
+turns = 8
+
+[[agents.segments]]
+task_ids = [78]
+started_at = "2026-12-14T21:58:53.694545976Z"
+ended_at = "2026-12-14T21:59:24.723107567Z"
+
+[[agents]]
+id = "A189"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a33477da0a11c1d37"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.749469472Z"
+updated_at = "2026-12-14T22:00:15.077274897Z"
+ended_at = "2026-12-14T22:00:15.077274897Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a33477da0a11c1d37.jsonl"
+summary = ""
+context_tokens = 83942
+
+[agents.usage]
+input = 26
+cache_write = 65474
+cache_read = 860285
+output = 5171
+turns = 13
+
+[[agents.segments]]
+task_ids = [77]
+started_at = "2026-12-14T21:59:24.749469472Z"
+ended_at = "2026-12-14T22:00:15.077274897Z"
+
+[[agents]]
+id = "A190"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "add7b229b86af609c"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.756547669Z"
+updated_at = "2026-12-14T22:01:29.708347888Z"
+ended_at = "2026-12-14T22:01:29.708347888Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-add7b229b86af609c.jsonl"
+summary = ""
+context_tokens = 133768
+
+[agents.usage]
+input = 46
+cache_write = 114592
+cache_read = 2134499
+output = 14884
+turns = 23
+
+[[agents.segments]]
+task_ids = [80]
+started_at = "2026-12-14T21:59:24.756547669Z"
+ended_at = "2026-12-14T22:01:29.708347888Z"
+
+[[agents]]
+id = "A191"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a8cfcfaacc0b8023f"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.763485147Z"
+updated_at = "2026-12-14T22:01:28.062346477Z"
+ended_at = "2026-12-14T22:01:28.062346477Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a8cfcfaacc0b8023f.jsonl"
+summary = ""
+context_tokens = 101933
+
+[agents.usage]
+input = 42
+cache_write = 82710
+cache_read = 1573832
+output = 12669
+turns = 21
+
+[[agents.segments]]
+task_ids = [79]
+started_at = "2026-12-14T21:59:24.763485147Z"
+ended_at = "2026-12-14T22:01:28.062346477Z"
+
+[[agents]]
+id = "A192"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a4c51169c93597a76"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.770419099Z"
+updated_at = "2026-12-14T22:08:51.661646101Z"
+ended_at = "2026-12-14T22:08:51.661646101Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a4c51169c93597a76.jsonl"
+summary = ""
+context_tokens = 321063
+
+[agents.usage]
+input = 268
+cache_write = 301611
+cache_read = 27332124
+output = 62444
+turns = 132
+
+[[agents.segments]]
+task_ids = [83]
+started_at = "2026-12-14T21:59:24.770419099Z"
+ended_at = "2026-12-14T22:08:51.661646101Z"
+
+[[agents]]
+id = "A193"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a333b4084c3ea2a01"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.777448302Z"
+updated_at = "2026-12-14T22:02:00.797512786Z"
+ended_at = "2026-12-14T22:02:00.797512786Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a333b4084c3ea2a01.jsonl"
+summary = ""
+context_tokens = 129866
+
+[agents.usage]
+input = 70
+cache_write = 110666
+cache_read = 3056578
+output = 18332
+turns = 34
+
+[[agents.segments]]
+task_ids = [104]
+started_at = "2026-12-14T21:59:24.777448302Z"
+ended_at = "2026-12-14T22:02:00.797512786Z"
+
+[[agents]]
+id = "A194"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a9a37b8fd706a0668"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.784507221Z"
+updated_at = "2026-12-14T22:04:08.556996203Z"
+ended_at = "2026-12-14T22:04:08.556996203Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a9a37b8fd706a0668.jsonl"
+summary = ""
+context_tokens = 194079
+
+[agents.usage]
+input = 112
+cache_write = 174517
+cache_read = 5915998
+output = 34550
+turns = 55
+
+[[agents.segments]]
+task_ids = [106]
+started_at = "2026-12-14T21:59:24.784507221Z"
+ended_at = "2026-12-14T22:04:08.556996203Z"
+
+[[agents]]
+id = "A195"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a89f0d3d29cde721f"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.79181836Z"
+updated_at = "2026-12-14T22:09:20.614825933Z"
+ended_at = "2026-12-14T22:09:20.614825933Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a89f0d3d29cde721f.jsonl"
+summary = ""
+context_tokens = 154943
+
+[agents.usage]
+input = 94
+cache_write = 135790
+cache_read = 4848636
+output = 26613
+turns = 46
+
+[[agents.segments]]
+task_ids = [105]
+started_at = "2026-12-14T21:59:24.79181836Z"
+ended_at = "2026-12-14T22:09:20.614825933Z"
+
+[[agents]]
+id = "A196"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "ad87756dc3e139c47"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T21:59:24.799244137Z"
+updated_at = "2026-12-14T22:03:26.326862906Z"
+ended_at = "2026-12-14T22:03:26.326862906Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-ad87756dc3e139c47.jsonl"
+summary = ""
+context_tokens = 178928
+
+[agents.usage]
+input = 96
+cache_write = 159758
+cache_read = 5620054
+output = 28074
+turns = 47
+
+[[agents.segments]]
+task_ids = [107]
+started_at = "2026-12-14T21:59:24.799244137Z"
+ended_at = "2026-12-14T22:03:26.326862906Z"
+
+[[agents]]
+id = "A197"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "afaeda29100a49f0a"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:13:29.081824996Z"
+updated_at = "2026-12-14T22:14:20.055970111Z"
+ended_at = "2026-12-14T22:14:20.055970111Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-afaeda29100a49f0a.jsonl"
+summary = ""
+context_tokens = 80854
+
+[agents.usage]
+input = 28
+cache_write = 73525
+cache_read = 859952
+output = 5265
+turns = 13
+
+[[agents.segments]]
+task_ids = [69]
+started_at = "2026-12-14T22:13:29.081824996Z"
+ended_at = "2026-12-14T22:14:20.055970111Z"
+
+[[agents]]
+id = "A198"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a0a9f49aaa9882f81"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:14:20.072665689Z"
+updated_at = "2026-12-14T22:15:06.360802801Z"
+ended_at = "2026-12-14T22:15:06.360802801Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a0a9f49aaa9882f81.jsonl"
+summary = ""
+context_tokens = 78655
+
+[agents.usage]
+input = 28
+cache_write = 58829
+cache_read = 852315
+output = 4449
+turns = 13
+
+[[agents.segments]]
+task_ids = [70]
+started_at = "2026-12-14T22:14:20.072665689Z"
+ended_at = "2026-12-14T22:15:06.360802801Z"
+
+[[agents]]
+id = "A199"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "ad40c2d2b8891d22a"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:14:20.080175169Z"
+updated_at = "2026-12-14T22:15:18.953464666Z"
+ended_at = "2026-12-14T22:15:18.953464666Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ad40c2d2b8891d22a.jsonl"
+summary = ""
+context_tokens = 89170
+
+[agents.usage]
+input = 24
+cache_write = 70013
+cache_read = 784476
+output = 5987
+turns = 11
+
+[[agents.segments]]
+task_ids = [71]
+started_at = "2026-12-14T22:14:20.080175169Z"
+ended_at = "2026-12-14T22:15:18.953464666Z"
+
+[[agents]]
+id = "A200"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a7f2723d750b69117"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:06.375495251Z"
+updated_at = "2026-12-14T22:15:23.246722367Z"
+ended_at = "2026-12-14T22:15:23.246722367Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a7f2723d750b69117.jsonl"
+summary = ""
+context_tokens = 65433
+
+[agents.usage]
+input = 12
+cache_write = 65245
+cache_read = 306354
+output = 1454
+turns = 6
+
+[[agents.segments]]
+task_ids = [78]
+started_at = "2026-12-14T22:15:06.375495251Z"
+ended_at = "2026-12-14T22:15:23.246722367Z"
+
+[[agents]]
+id = "A201"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a4bffa0348eead5aa"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:18.969002673Z"
+updated_at = "2026-12-14T22:19:16.912005202Z"
+ended_at = "2026-12-14T22:19:16.912005202Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4bffa0348eead5aa.jsonl"
+summary = ""
+context_tokens = 137587
+
+[agents.usage]
+input = 78
+cache_write = 118732
+cache_read = 3777023
+output = 23812
+turns = 37
+
+[[agents.segments]]
+task_ids = [72]
+started_at = "2026-12-14T22:15:18.969002673Z"
+ended_at = "2026-12-14T22:19:16.912005202Z"
+
+[[agents]]
+id = "A202"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a2f8251c8cc2ffc7f"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:18.976520369Z"
+updated_at = "2026-12-14T22:21:04.402266572Z"
+ended_at = "2026-12-14T22:21:04.402266572Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a2f8251c8cc2ffc7f.jsonl"
+summary = ""
+context_tokens = 112660
+
+[agents.usage]
+input = 78
+cache_write = 93597
+cache_read = 3439408
+output = 14259
+turns = 37
+
+[[agents.segments]]
+task_ids = [76]
+started_at = "2026-12-14T22:15:18.976520369Z"
+ended_at = "2026-12-14T22:21:04.402266572Z"
+
+[[agents]]
+id = "A203"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "ada0343dbafd63a34"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:23.277189502Z"
+updated_at = "2026-12-14T22:15:54.069334361Z"
+ended_at = "2026-12-14T22:15:54.069334361Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ada0343dbafd63a34.jsonl"
+summary = ""
+context_tokens = 68122
+
+[agents.usage]
+input = 20
+cache_write = 49218
+cache_read = 510309
+output = 3221
+turns = 9
+
+[[agents.segments]]
+task_ids = [104]
+started_at = "2026-12-14T22:15:23.277189502Z"
+ended_at = "2026-12-14T22:15:54.069334361Z"
+
+[[agents]]
+id = "A204"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a75d089c936a99d65"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:23.284384935Z"
+updated_at = "2026-12-14T22:15:39.332959077Z"
+ended_at = "2026-12-14T22:15:39.332959077Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a75d089c936a99d65.jsonl"
+summary = ""
+context_tokens = 60198
+
+[agents.usage]
+input = 12
+cache_write = 41757
+cache_read = 304008
+output = 1528
+turns = 6
+
+[[agents.segments]]
+task_ids = [77]
+started_at = "2026-12-14T22:15:23.284384935Z"
+ended_at = "2026-12-14T22:15:39.332959077Z"
+
+[[agents]]
+id = "A205"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a471c04edbb49e037"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:23.291462303Z"
+updated_at = "2026-12-14T22:15:59.301392082Z"
+ended_at = "2026-12-14T22:15:59.301392082Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a471c04edbb49e037.jsonl"
+summary = ""
+context_tokens = 66422
+
+[agents.usage]
+input = 20
+cache_write = 47586
+cache_read = 502652
+output = 3732
+turns = 9
+
+[[agents.segments]]
+task_ids = [107]
+started_at = "2026-12-14T22:15:23.291462303Z"
+ended_at = "2026-12-14T22:15:59.301392082Z"
+
+[[agents]]
+id = "A206"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "ae0a9170ec5bfaddd"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:23.298508612Z"
+updated_at = "2026-12-14T22:16:04.896125959Z"
+ended_at = "2026-12-14T22:16:04.896125959Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ae0a9170ec5bfaddd.jsonl"
+summary = ""
+context_tokens = 70135
+
+[agents.usage]
+input = 20
+cache_write = 50862
+cache_read = 519275
+output = 4559
+turns = 9
+
+[[agents.segments]]
+task_ids = [106]
+started_at = "2026-12-14T22:15:23.298508612Z"
+ended_at = "2026-12-14T22:16:04.896125959Z"
+
+[[agents]]
+id = "A207"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a65b3ea13ff0bdecf"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:23.305567365Z"
+updated_at = "2026-12-14T22:15:56.215623924Z"
+ended_at = "2026-12-14T22:15:56.215623924Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a65b3ea13ff0bdecf.jsonl"
+summary = ""
+context_tokens = 73143
+
+[agents.usage]
+input = 22
+cache_write = 54240
+cache_read = 599204
+output = 3258
+turns = 10
+
+[[agents.segments]]
+task_ids = [80]
+started_at = "2026-12-14T22:15:23.305567365Z"
+ended_at = "2026-12-14T22:15:56.215623924Z"
+
+[[agents]]
+id = "A208"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "adff126078e5f4b07"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:15:39.349268421Z"
+updated_at = "2026-12-14T22:16:12.349488767Z"
+ended_at = "2026-12-14T22:16:12.349488767Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-adff126078e5f4b07.jsonl"
+summary = ""
+context_tokens = 67042
+
+[agents.usage]
+input = 18
+cache_write = 48074
+cache_read = 438114
+output = 3596
+turns = 8
+
+[[agents.segments]]
+task_ids = [79]
+started_at = "2026-12-14T22:15:39.349268421Z"
+ended_at = "2026-12-14T22:16:12.349488767Z"
+
+[[agents]]
+id = "A209"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "aa657917ea3719146"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:16:12.367371593Z"
+updated_at = "2026-12-14T22:19:52.568134289Z"
+ended_at = "2026-12-14T22:19:52.568134289Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-aa657917ea3719146.jsonl"
+summary = ""
+context_tokens = 140854
+
+[agents.usage]
+input = 74
+cache_write = 121957
+cache_read = 3236985
+output = 27399
+turns = 36
+
+[[agents.segments]]
+task_ids = [84]
+started_at = "2026-12-14T22:16:12.367371593Z"
+ended_at = "2026-12-14T22:19:52.568134289Z"
+
+[[agents]]
+id = "A210"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a77ef019db8c36a16"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:16:12.375102955Z"
+updated_at = "2026-12-14T22:17:37.724690858Z"
+ended_at = "2026-12-14T22:17:37.724690858Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a77ef019db8c36a16.jsonl"
+summary = ""
+context_tokens = 77227
+
+[agents.usage]
+input = 30
+cache_write = 58675
+cache_read = 899690
+output = 6505
+turns = 14
+
+[[agents.segments]]
+task_ids = [96]
+started_at = "2026-12-14T22:16:12.375102955Z"
+ended_at = "2026-12-14T22:17:37.724690858Z"
+
+[[agents]]
+id = "A211"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a4ee0d3179ad3edf6"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:19:16.924165816Z"
+updated_at = "2026-12-14T22:27:04.152779051Z"
+ended_at = "2026-12-14T22:27:04.152779051Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4ee0d3179ad3edf6.jsonl"
+summary = ""
+context_tokens = 160159
+
+[agents.usage]
+input = 90
+cache_write = 141121
+cache_read = 4872118
+output = 53219
+turns = 44
+
+[[agents.segments]]
+task_ids = [73]
+started_at = "2026-12-14T22:19:16.924165816Z"
+ended_at = "2026-12-14T22:27:04.152779051Z"
+
+[[agents]]
+id = "A212"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a5eba801d08065527"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:21:04.42275822Z"
+updated_at = "2026-12-14T22:28:08.144560149Z"
+ended_at = "2026-12-14T22:28:08.144560149Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a5eba801d08065527.jsonl"
+summary = ""
+context_tokens = 243638
+
+[agents.usage]
+input = 178
+cache_write = 224014
+cache_read = 12782200
+output = 48692
+turns = 88
+
+[[agents.segments]]
+task_ids = [97]
+started_at = "2026-12-14T22:21:04.42275822Z"
+ended_at = "2026-12-14T22:28:08.144560149Z"
+
+[[agents]]
+id = "A213"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a2aa31876f3e1772d"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:21:04.430048524Z"
+updated_at = "2026-12-14T22:26:04.832652076Z"
+ended_at = "2026-12-14T22:26:04.832652076Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a2aa31876f3e1772d.jsonl"
+summary = ""
+context_tokens = 190277
+
+[agents.usage]
+input = 140
+cache_write = 171102
+cache_read = 8400805
+output = 33839
+turns = 69
+
+[[agents.segments]]
+task_ids = [98]
+started_at = "2026-12-14T22:21:04.430048524Z"
+ended_at = "2026-12-14T22:26:04.832652076Z"
+
+[[agents]]
+id = "A214"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "affc91f7b46cb483f"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:26:04.850166291Z"
+updated_at = "2026-12-14T22:35:02.402850201Z"
+ended_at = "2026-12-14T22:35:02.402850201Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-affc91f7b46cb483f.jsonl"
+summary = ""
+context_tokens = 285409
+
+[agents.usage]
+input = 218
+cache_write = 265927
+cache_read = 18533543
+output = 59708
+turns = 108
+
+[[agents.segments]]
+task_ids = [99]
+started_at = "2026-12-14T22:26:04.850166291Z"
+ended_at = "2026-12-14T22:35:02.402850201Z"
+
+[[agents]]
+id = "A215"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a3b6b363d58aa784c"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:27:04.170508359Z"
+updated_at = "2026-12-14T22:36:24.738636734Z"
+ended_at = "2026-12-14T22:36:24.738636734Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a3b6b363d58aa784c.jsonl"
+summary = ""
+context_tokens = 210183
+
+[agents.usage]
+input = 122
+cache_write = 191084
+cache_read = 8952636
+output = 59539
+turns = 59
+
+[[agents.segments]]
+task_ids = [74]
+started_at = "2026-12-14T22:27:04.170508359Z"
+ended_at = "2026-12-14T22:36:24.738636734Z"
+
+[[agents]]
+id = "A216"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a4fdcafb894f88605"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:28:08.159697804Z"
+updated_at = "2026-12-14T22:33:12.313422203Z"
+ended_at = "2026-12-14T22:33:12.313422203Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4fdcafb894f88605.jsonl"
+summary = ""
+context_tokens = 191725
+
+[agents.usage]
+input = 132
+cache_write = 172427
+cache_read = 7922562
+output = 34470
+turns = 65
+
+[[agents.segments]]
+task_ids = [100]
+started_at = "2026-12-14T22:28:08.159697804Z"
+ended_at = "2026-12-14T22:33:12.313422203Z"
+
+[[agents]]
+id = "A217"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a9299602ef9828670"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:33:12.331898386Z"
+updated_at = "2026-12-14T22:40:34.506782669Z"
+ended_at = "2026-12-14T22:40:34.506782669Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a9299602ef9828670.jsonl"
+summary = ""
+context_tokens = 257020
+
+[agents.usage]
+input = 168
+cache_write = 237572
+cache_read = 13565369
+output = 55540
+turns = 83
+
+[[agents.segments]]
+task_ids = [101]
+started_at = "2026-12-14T22:33:12.331898386Z"
+ended_at = "2026-12-14T22:40:34.506782669Z"
+
+[[agents]]
+id = "A218"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "acfb33dd31dda640b"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:35:02.47436394Z"
+updated_at = "2026-12-14T22:39:06.728521951Z"
+ended_at = "2026-12-14T22:39:06.728521951Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-acfb33dd31dda640b.jsonl"
+summary = ""
+context_tokens = 171753
+
+[agents.usage]
+input = 130
+cache_write = 152388
+cache_read = 7198720
+output = 24638
+turns = 64
+
+[[agents.segments]]
+task_ids = [102]
+started_at = "2026-12-14T22:35:02.47436394Z"
+ended_at = "2026-12-14T22:39:06.728521951Z"
+
+[[agents]]
+id = "A219"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "ad7c891be82e26351"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:36:24.754799285Z"
+updated_at = "2026-12-14T22:40:56.862672019Z"
+ended_at = "2026-12-14T22:40:56.862672019Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ad7c891be82e26351.jsonl"
+summary = ""
+context_tokens = 155340
+
+[agents.usage]
+input = 54
+cache_write = 136360
+cache_read = 2876365
+output = 32425
+turns = 26
+
+[[agents.segments]]
+task_ids = [75]
+started_at = "2026-12-14T22:36:24.754799285Z"
+ended_at = "2026-12-14T22:40:56.862672019Z"
+
+[[agents]]
+id = "A220"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a97a0f34e1bf98df2"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:39:06.742728004Z"
+updated_at = "2026-12-14T22:42:30.904468519Z"
+ended_at = "2026-12-14T22:42:30.904468519Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a97a0f34e1bf98df2.jsonl"
+summary = ""
+context_tokens = 143005
+
+[agents.usage]
+input = 92
+cache_write = 123970
+cache_read = 4521575
+output = 22435
+turns = 45
+
+[[agents.segments]]
+task_ids = [103]
+started_at = "2026-12-14T22:39:06.742728004Z"
+ended_at = "2026-12-14T22:42:30.904468519Z"
+
+[[agents]]
+id = "A221"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "ab1bb9b2e30a8a53c"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:43:40.149300682Z"
+updated_at = "2026-12-14T22:44:36.039017077Z"
+ended_at = "2026-12-14T22:44:36.039017077Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-ab1bb9b2e30a8a53c.jsonl"
+summary = ""
+context_tokens = 73406
+
+[agents.usage]
+input = 26
+cache_write = 54594
+cache_read = 717087
+output = 4403
+turns = 12
+
+[[agents.segments]]
+task_ids = [76]
+started_at = "2026-12-14T22:43:40.149300682Z"
+ended_at = "2026-12-14T22:44:36.039017077Z"
+
+[[agents]]
+id = "A222"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "aed910b4f949914ed"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:43:40.156495541Z"
+updated_at = "2026-12-14T22:44:23.740218424Z"
+ended_at = "2026-12-14T22:44:23.740218424Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-aed910b4f949914ed.jsonl"
+summary = ""
+context_tokens = 66581
+
+[agents.usage]
+input = 18
+cache_write = 66380
+cache_read = 417972
+output = 2456
+turns = 8
+
+[[agents.segments]]
+task_ids = [108]
+started_at = "2026-12-14T22:43:40.156495541Z"
+ended_at = "2026-12-14T22:44:23.740218424Z"
+
+[[agents]]
+id = "A223"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a7649059ce140e290"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:44:36.060243092Z"
+updated_at = "2026-12-14T22:45:22.633521699Z"
+ended_at = "2026-12-14T22:45:22.633521699Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a7649059ce140e290.jsonl"
+summary = ""
+context_tokens = 68963
+
+[agents.usage]
+input = 20
+cache_write = 49712
+cache_read = 501883
+output = 5164
+turns = 9
+
+[[agents.segments]]
+task_ids = [97]
+started_at = "2026-12-14T22:44:36.060243092Z"
+ended_at = "2026-12-14T22:45:22.633521699Z"
+
+[[agents]]
+id = "A224"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "aa3796ea8c1338c21"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:44:36.074441325Z"
+updated_at = "2026-12-14T22:45:23.689224987Z"
+ended_at = "2026-12-14T22:45:23.689224987Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-aa3796ea8c1338c21.jsonl"
+summary = ""
+context_tokens = 89693
+
+[agents.usage]
+input = 28
+cache_write = 70860
+cache_read = 914652
+output = 4668
+turns = 13
+
+[[agents.segments]]
+task_ids = [100]
+started_at = "2026-12-14T22:44:36.074441325Z"
+ended_at = "2026-12-14T22:45:23.689224987Z"
+
+[[agents]]
+id = "A225"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a4da4dacb8f21ef58"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:44:36.067431228Z"
+updated_at = "2026-12-14T22:45:19.335638408Z"
+ended_at = "2026-12-14T22:45:19.335638408Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a4da4dacb8f21ef58.jsonl"
+summary = ""
+context_tokens = 70092
+
+[agents.usage]
+input = 22
+cache_write = 50968
+cache_read = 568933
+output = 5067
+turns = 10
+
+[[agents.segments]]
+task_ids = [99]
+started_at = "2026-12-14T22:44:36.067431228Z"
+ended_at = "2026-12-14T22:45:19.335638408Z"
+
+[[agents]]
+id = "A226"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a641cff07fa5a5086"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:45:19.350149436Z"
+updated_at = "2026-12-14T22:45:56.254456083Z"
+ended_at = "2026-12-14T22:45:56.254456083Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a641cff07fa5a5086.jsonl"
+summary = ""
+context_tokens = 67318
+
+[agents.usage]
+input = 22
+cache_write = 48261
+cache_read = 563808
+output = 4002
+turns = 10
+
+[[agents.segments]]
+task_ids = [102]
+started_at = "2026-12-14T22:45:19.350149436Z"
+ended_at = "2026-12-14T22:45:56.254456083Z"
+
+[[agents]]
+id = "A227"
+harness = "claude-code"
+session_id = "917ee617-2197-47c1-90d7-544d2dcfd2a2"
+agent_id = "a2dc3c2880b747b45"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-14T22:47:33.38623421Z"
+updated_at = "2026-12-14T22:47:46.876524332Z"
+ended_at = "2026-12-14T22:47:46.876524332Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_593a3c58-3d3/agent-a2dc3c2880b747b45.jsonl"
+summary = ""
+context_tokens = 57054
+
+[agents.usage]
+input = 10
+cache_write = 38731
+cache_read = 233930
+output = 1206
+turns = 5
+
+[[agents.segments]]
+task_ids = [109]
+started_at = "2026-12-14T22:47:33.38623421Z"
+ended_at = "2026-12-14T22:47:46.876524332Z"

@@ -18498,3 +18498,308 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "cargo clippy --workspace warns on it; cargo clippy --fix --bin glimpse -p glimpse removes it."
 base_sha = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
+
+[[backlog]]
+id = "B-754057e8"
+kind = "debt"
+summary = "A repo whose only flow data is a pre-rename .claude/review-v2/ scope store is not detected as unmigrated, since the predicate looks only at the new review scope dir"
+area = "tomlctl/src/layout.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "754057e833db9808"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "tomlctl may name no old directory, so the stamp check cannot see the old scope dir; such a repo is stamped at its first new store and its old scope stores go unseen until cargo xtask migrate runs. Run the migration before the new binary in any repo holding .claude/review-v2/."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-04f78452"
+kind = "bug"
+summary = "agents load_flows reads every agents.toml with fs::read plus parse_toml_bytes, so the agents hook's correlation read skips the layout stamp check; only its write is refused"
+area = "tomlctl/src/agents/record.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "04f78452307ed0af"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Not a hole in the refusal, since the hook's write is refused anyway, but the read side differs from every other store. Route the read through the checked io readers or a layout::require_migrated call."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-7990c0e4"
+kind = "debt"
+summary = "tasks/mod.rs declares an empty parse_policy module; remove the declaration and delete parse_policy.rs"
+area = "tomlctl/src/tasks/mod.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "7990c0e447dff135"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Left by the schema strip, whose row did not hold tasks/mod.rs. Delete the mod line and the empty file together."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-38e685e4"
+kind = "debt"
+summary = "The cargo xtask migrate instruction is written out twice, in layout::UNMIGRATED_MESSAGE and in the tasks store-shape refusal; split it into one shared constant"
+area = "tomlctl/src/layout.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "38e685e416299ac5"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The two refusals differ on purpose (missing stamp versus old store shape), but the run-the-migration clause is duplicated and the review store's refusal writes a third copy."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-e41a4c1d"
+kind = "debt"
+summary = "plan/progress.rs module doc still names .implement-v2-runs/<slug>/progress.json after the run-dir rename"
+area = "tomlctl/src/plan/progress.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "e41a4c1d8c61a79d"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The code uses the layout constant; only the module doc keeps the old run-dir name."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-46dc9449"
+kind = "debt"
+summary = "Review module help and code still say 'a v2 flow' for a flow with plan.toml (review/mod.rs, apply.rs, add.rs, tier.rs, query.rs, fields.rs, schedule.rs --flow help) and add::v2_plan keeps its name"
+area = "tomlctl/src/review"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "46dc94492bc315a6"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Not an old layout name, so the rename sweep left it, but with v1 gone the v2 qualifier means nothing to a reader of the help text. Reword to 'a flow with a plan' or drop the qualifier."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-a8bd1928"
+kind = "annoyance"
+summary = "link-claude.sh exits 1 with 'refused 2' against a config dir whose eggshell theme links point at the separate eggshell repo, though every harness entry links"
+area = "scripts/link-claude.sh"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "a8bd19283a2df8f5"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The script leaves links that point outside this repo by design. At the harness-consolidation cutover step 4 the exit 1 reads like a failure; it is not. Either relink those two themes from the eggshell repo's own deploy or accept the two refusals."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-a3f327b7"
+kind = "debt"
+summary = "glimpse Plan surface empty text still says 'not a v2 flow: it has no plan store' (NOT_V2), with v2 wording in comments and test names"
+area = "glimpse/src/plan_state.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "a3f327b7f498897f"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "User-visible stale vocabulary; the fixture's agents also still read implement-lite and implement-deep."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-e7f4af2e"
+kind = "debt"
+summary = "tasks group help still says it imports a plan's ## Tasks section, a verb that no longer exists"
+area = "tomlctl/src/cli/types/tasks.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "e7f4af2eb149f580"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Help text names the removed v1 import verb."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-9cfa018c"
+kind = "question"
+summary = "tasks from_toml silently drops a [[checkpoints]] table or row checkpoint key on a version-8 store instead of refusing it"
+area = "tomlctl/src/tasks/schema.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "9cfa018c1d3a83d8"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The schema_version refusal covers every unmigrated store; only a hand-edited version-8 store holding the old keys reaches this, and it would read with its rows' milestone membership lost. Decide whether unknown old keys should refuse."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-e4fda64c"
+kind = "debt"
+summary = "The planning design doc docs/design/v2-planning.md still carries v2 in its file name, so prose cannot cite it by path under a no-v2 sweep"
+area = "docs/design"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "e4fda64ca9370e1e"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The plan engine now refers to it as the planning design note under docs/design/. Renaming the file would let it be cited by path again."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-cccc8098"
+kind = "bug"
+summary = "xtask migrate detects the plansDirectories setting only as the dotted text tomlctl.plansDirectories, missing the nested {tomlctl: {plansDirectories}} form tomlctl writes"
+area = "xtask/src/migrate/classify.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "cccc8098f370657d"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "A repo carrying only the nested key keeps it after migration. remove_settings_keys already removes the nested form given the dotted path, so classify only needs to detect it, for example by matching plansDirectories. Check .claude/settings.json of each repo before migrating it."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-e2092aa6"
+kind = "debt"
+summary = "clippy reports a collapsible if at the discard loop in xtask migrate classify()"
+area = "xtask/src/migrate/classify.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "e2092aa6b49ba249"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "A warning only; the workspace clippy gate passes, but it shows on every run."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-658faeff"
+kind = "debt"
+summary = "xtask/tests/fixtures/** has no eol pin, so its stores and .sha256 sidecars check out CRLF on a core.autocrlf=true clone"
+area = ".gitattributes"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "658faeffeb7bd50a"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The migrate test folds CRLF to LF when it lays a fixture, so it passes either way. An xtask/tests/fixtures/** text=auto eol=lf line keeps the checked-out fixtures byte-identical to their sidecars."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-83d21827"
+kind = "bug"
+summary = "The cargo gate runner appends --no-fail-fast to a cargo nextest run that carries --no-run, which nextest refuses, so such a check fails whatever the code"
+area = "tomlctl/src/gate/runner/cargo.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "83d2182764ee9815"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "--no-run is in RUN_CONTROL_BARE but does not suppress run_all in recognise. Workaround: write a compile check as cargo test --test <name> --no-run, which accepts both flags."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-f0c1f345"
+kind = "debt"
+summary = "io SCHEMA_SEEDED_FLOW_FILES and SCHEMA_SEEDED_LEDGER_DIRS still list the cut v1 stores (execution-record, review-ledger, optimise-findings, plan-review-findings and their dirs)"
+area = "tomlctl/src/io.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "f0c1f345c87774bf"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Those stores are cut; the list should name only the stores that remain, each with its own required version, as the tasks.toml seed now has."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-2be43b73"
+kind = "annoyance"
+summary = "io warn_if_created still prints (schema_version=1) for every seeded file, tasks.toml included, which is now seeded at the tasks store's version"
+area = "tomlctl/src/io.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "2be43b7306052adc"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The stderr note misstates the version for a new tasks.toml; print the seeded doc's own schema_version."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+
+[[backlog]]
+id = "B-52d8fc26"
+kind = "debt"
+summary = "The u3 review replay fixture's tracked.txt still lists tests/fixtures/context.toml, ledger.toml, render/* and tasks/house-plan*, which are deleted"
+area = "tomlctl/tests/fixtures/review_replay"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "52d8fc262355084d"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "An invented-tree fixture, so nothing fails, but it describes files the real tree no longer has; drop them at the next refresh of the fixture."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+related = ["B-c79888d9"]
+
+[[backlog]]
+id = "B-ad32aa9e"
+kind = "debt"
+summary = "tasks/store.rs is_v2_flow and its doc still name the v2 flow concept now that every flow is a plan flow"
+area = "tomlctl/src/tasks/store.rs"
+tags = []
+status = "open"
+created = 2026-12-14T22:50:28Z
+last_seen = 2026-12-14T22:50:28Z
+seen_count = 1
+dedup_id = "ad32aa9e3d394d1b"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The predicate tells a flow with plan.toml from one without; rename it to what it tests."
+base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"

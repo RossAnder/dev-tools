@@ -2421,7 +2421,7 @@ check = """rg -q 'pub const REVIEW_STORE_FILE: &str = "review-v2.toml";' tomlctl
 at = "base"
 
 [specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
+at = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
 neg_rc = 0
 verdict = "holds"
 
@@ -2431,7 +2431,7 @@ check = '''rg -q 'pub\(crate\) fn repo_or_cwd_root' tomlctl/src/io.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
+at = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
 neg_rc = 0
 verdict = "holds"
 
@@ -2441,7 +2441,7 @@ check = '''rg -q 'pub\(crate\) fn patterns' tomlctl/src/flow/tracking.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
+at = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
 neg_rc = 0
 verdict = "holds"
 
@@ -2453,6 +2453,7 @@ constraints = [
     "Leave Rust identifiers named checkpoint as they are; row 70 renames them.",
     "Name no old layout name.",
 ]
+premises = []
 means = []
 design = ["design/direction.md#milestone-e"]
 precedent = []
@@ -2501,16 +2502,6 @@ kind = "guard"
 positive = ""
 writes_build = true
 
-[[specs.premises]]
-claim = "the tasks store reads [[checkpoints]] and stamps up to version 7 today"
-check = '''rg -q 'pub\(crate\) const SCHEMA_VERSION: i64 = 7;' tomlctl/src/tasks/schema.rs && rg -q 'table_array\(root, "checkpoints"\)' tomlctl/src/tasks/schema.rs'''
-at = "base"
-
-[specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
-neg_rc = 0
-verdict = "holds"
-
 [[specs]]
 ref = "rename-checkpoint-to-milestone-across-tomlctl"
 outcome = "No identifier, flag, finding class, output key, capability name, help string or message in tomlctl/src says checkpoint; the in-memory store has one milestone row type."
@@ -2519,6 +2510,7 @@ constraints = [
     "Leave the meaning of every verb unchanged: a rename and a type merge, never a behaviour change.",
     "In tomlctl/README.md change only the two tasks_ready_checkpoint rows.",
 ]
+premises = []
 means = []
 design = ["design/direction.md#milestone-e"]
 precedent = []
@@ -2549,21 +2541,11 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs.accept]]
-behaviour = "the tasks, plan and review modules' own tests pass after the rename"
-check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- tasks:: plan:: review::"
+behaviour = "the tasks module's own tests pass after the rename"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- tasks::"
 kind = "guard"
 positive = ""
 writes_build = true
-
-[[specs.premises]]
-claim = "the capability is still named tasks_ready_checkpoint"
-check = """rg -q '"tasks_ready_checkpoint"' tomlctl/src/cli/types/mod.rs"""
-at = "base"
-
-[specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
-neg_rc = 0
-verdict = "holds"
 
 [[specs]]
 ref = "give-the-review-store-one-required-version-and-plain-help-strings"
@@ -2572,6 +2554,7 @@ constraints = [
     "Touch no file outside this task's files.",
     "Name no old layout name.",
 ]
+premises = []
 means = []
 design = ["design/direction.md#milestone-e"]
 precedent = []
@@ -2607,16 +2590,6 @@ check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- review::"
 kind = "guard"
 positive = ""
 writes_build = true
-
-[[specs.premises]]
-claim = "the review store stamps version 1 or 2 today"
-check = '''rg -q 'pub\(crate\) const SCHEMA_VERSION: i64 = 2;' tomlctl/src/review/store.rs'''
-at = "base"
-
-[specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
-neg_rc = 0
-verdict = "holds"
 
 [[specs]]
 ref = "expose-the-store-transform-and-open-run-probe-to-the-migration"
@@ -2687,7 +2660,7 @@ check = '''! rg -q '^\[dependencies\]' xtask/Cargo.toml && rg -q 'task == "insta
 at = "base"
 
 [specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
+at = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
 neg_rc = 0
 verdict = "holds"
 
@@ -2783,7 +2756,7 @@ verdict = "healthy"
 
 [[specs.accept]]
 behaviour = "the integration test binary compiles"
-check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-run"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --test it --no-run"
 kind = "guard"
 positive = ""
 writes_build = true
@@ -2795,6 +2768,7 @@ constraints = [
     "Touch no file outside this task's files.",
     "Move each file with mv, never git mv; the orchestrator stages the moves.",
 ]
+premises = []
 means = []
 design = ["design/direction.md#milestone-e"]
 precedent = []
@@ -2824,16 +2798,6 @@ at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
 neg_rc = 1
 verdict = "healthy"
 
-[[specs.premises]]
-claim = "the six carriers sit under their -v2 names"
-check = "for c in plan implement review optimise review-plan apply; do test -f claude/commands/$c-v2.md || exit 1; done"
-at = "base"
-
-[specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
-neg_rc = 0
-verdict = "holds"
-
 [[specs]]
 ref = "move-the-seven-v2-skill-directories-and-their-pinned-test-paths"
 outcome = "The seven skills live under their plain directory names with matching name: lines, and the dispatch tests read them there."
@@ -2842,6 +2806,7 @@ constraints = [
     "Move each directory with mv, never git mv; the orchestrator stages the moves.",
     "Inside the moved directories, change only the SKILL.md name: lines.",
 ]
+premises = []
 means = []
 design = ["design/direction.md#milestone-e"]
 precedent = []
@@ -2870,16 +2835,6 @@ writes_build = false
 at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
 neg_rc = 1
 verdict = "healthy"
-
-[[specs.premises]]
-claim = "the seven skills sit under their v2 names"
-check = "for s in plan-v2-engine implement-v2-engine review-v2-engine apply-v2-engine review-v2-method review-v2-lenses v2-dialogue; do test -f claude/skills/$s/SKILL.md || exit 1; done"
-at = "base"
-
-[specs.premises.probe]
-at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
-neg_rc = 0
-verdict = "holds"
 
 [[specs]]
 ref = "rename-the-workflows-and-the-ledger-line"
@@ -3721,6 +3676,65 @@ writes_build = false
 at = "b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d"
 neg_rc = 1
 verdict = "healthy"
+
+[[specs]]
+ref = "seed-a-new-tasks-store-at-its-required-version"
+outcome = "A tasks.toml that tomlctl creates because it is missing, through plan open or any create-on-missing write, is written at the tasks store's required schema version, so the next tasks or plan verb reads it; every other seeded file keeps the skeleton it has today."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Take the version from tasks::schema::SCHEMA_VERSION; never write the number 8 as a literal.",
+    "Leave the seed of every file other than tasks.toml unchanged, schema_version 1 included.",
+    "Update the in-module io tests that pin the tasks.toml seed at version 1, and no other test.",
+]
+premises = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a freshly opened flow runs from open to drift"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_lifecycle::a_plan_runs_from_open_to_drift$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "io's own tests pass"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- io::"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.means]]
+text = "In seed_doc_for, give a path whose basename is tasks.toml the schema_seed skeleton with schema_version set to tasks::schema::SCHEMA_VERSION"
+binding = "suggested"
+detail = "flow/init.rs bootstrap_store and every mutate_doc create path reach the seed through seed_doc_for, so one change there covers plan open and the create-on-missing writes"
+
+[[specs]]
+ref = "build-the-layout_stamp-tests-on-an-unstamped-sandbox"
+outcome = "The layout_stamp tests build their unmigrated and no-flow-data repositories without the layout stamp, so each test exercises the case its name states."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only which sandbox constructor the tests use; leave every assertion as it is.",
+]
+premises = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every layout_stamp test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^layout_stamp::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Call common::unstamped_sandbox() in unmigrated() and in a_repo_with_no_flow_data_is_stamped_at_its_first_store, importing it beside sandbox or in its place"
+binding = "suggested"
+detail = "a_stamped_repo_opens and a_stamp_of_another_version_is_refused write their own stamp over unmigrated(), so they keep working on the unstamped base"
 
 [[milestones]]
 id = "A"
@@ -6631,6 +6645,204 @@ new = "Rename every checkpoint name in tomlctl to milestone: the Checkpoint type
 actor = "orchestrator"
 reason = "takes cli/types/cmd.rs's review doc lines from row 71"
 
+[[changes]]
+at = 2026-12-14T22:11:30Z
+ref = "flip-the-layout-module-add-the-layout-stamp-and-refuse-an-unmigrated-repo"
+field = "files"
+old = '["tomlctl/src/layout.rs","tomlctl/src/io.rs","tomlctl/src/lib.rs","tomlctl/src/flow/tracking.rs","tomlctl/src/test_support.rs","tomlctl/tests/layout_stamp.rs","tomlctl/tests/it.rs"]'
+new = '["tomlctl/src/layout.rs","tomlctl/src/io.rs","tomlctl/src/lib.rs","tomlctl/src/flow/tracking.rs","tomlctl/src/test_support.rs","tomlctl/tests/layout_stamp.rs","tomlctl/tests/it.rs","tomlctl/src/repo_files.rs","tomlctl/src/sweep.rs","tomlctl/src/inputs.rs","tomlctl/src/flow/list.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q12: repo_files.rs with_root tests list the stamped sandbox's layout.toml; sweep.rs files_scanned count rises by the stamp; inputs.rs list_if_changed reads inputs.toml outside io and needs the stamp check; flow/list.rs enumerate_flows reads context.toml and the registry outside io and needs the stamp check"
+
+[[changes]]
+at = 2026-12-14T22:11:30Z
+ref = "strip-the-v1-task-store-fields-and-merge-checkpoints-into-milestones"
+field = "files"
+old = '["tomlctl/src/tasks/schema.rs","tomlctl/src/tasks/parse_policy.rs","tomlctl/src/tasks/store.rs","tomlctl/src/tasks/add.rs","tomlctl/src/tasks/update.rs","tomlctl/src/tasks/remove.rs","tomlctl/src/tasks/ready.rs","tomlctl/src/tasks/backlog_refs.rs","tomlctl/src/tasks/dispatch.rs","tomlctl/src/tasks/check.rs","tomlctl/src/tasks/snapshot.rs","tomlctl/src/tasks/show.rs","tomlctl/src/tasks/closure.rs","tomlctl/src/tasks/edges.rs","tomlctl/src/tasks/list.rs","tomlctl/src/tasks/milestones.rs","tomlctl/src/cli/types/tasks.rs","tomlctl/src/plan/stage.rs","tomlctl/src/plan/request.rs","tomlctl/src/plan/view.rs","tomlctl/src/plan/drift.rs","tomlctl/src/plan/holders.rs","tomlctl/src/plan/lane.rs","tomlctl/src/backlog/reconcile.rs","tomlctl/src/output/template.rs"]'
+new = '["tomlctl/src/tasks/schema.rs","tomlctl/src/tasks/parse_policy.rs","tomlctl/src/tasks/store.rs","tomlctl/src/tasks/add.rs","tomlctl/src/tasks/update.rs","tomlctl/src/tasks/remove.rs","tomlctl/src/tasks/ready.rs","tomlctl/src/tasks/backlog_refs.rs","tomlctl/src/tasks/dispatch.rs","tomlctl/src/tasks/check.rs","tomlctl/src/tasks/snapshot.rs","tomlctl/src/tasks/show.rs","tomlctl/src/tasks/closure.rs","tomlctl/src/tasks/edges.rs","tomlctl/src/tasks/list.rs","tomlctl/src/tasks/milestones.rs","tomlctl/src/cli/types/tasks.rs","tomlctl/src/plan/stage.rs","tomlctl/src/plan/request.rs","tomlctl/src/plan/view.rs","tomlctl/src/plan/drift.rs","tomlctl/src/plan/holders.rs","tomlctl/src/plan/lane.rs","tomlctl/src/backlog/reconcile.rs","tomlctl/src/output/template.rs","tomlctl/src/review/add.rs","tomlctl/src/review/tier.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q13: review/add.rs and review/tier.rs test fixtures seed tasks stores at schema_version 1, which the version-8 reader refuses"
+
+[[changes]]
+at = 2026-12-14T22:11:30Z
+ref = "give-the-review-store-one-required-version-and-plain-help-strings"
+field = "files"
+old = '["tomlctl/src/review/store.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/digest.rs","tomlctl/src/review/query.rs","tomlctl/src/review/catalogue.rs","tomlctl/src/review/catalogue_cmd.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/bounds.rs","tomlctl/src/review/apply.rs","tomlctl/src/cli/types/review.rs","tomlctl/src/cli/types/shared.rs"]'
+new = '["tomlctl/src/review/store.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/digest.rs","tomlctl/src/review/query.rs","tomlctl/src/review/catalogue.rs","tomlctl/src/review/catalogue_cmd.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/bounds.rs","tomlctl/src/review/apply.rs","tomlctl/src/cli/types/review.rs","tomlctl/src/cli/types/shared.rs","tomlctl/src/review/escalation.rs","tomlctl/src/review/settle.rs","tomlctl/src/plan/store.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q14: review/escalation.rs and review/settle.rs test fixtures carry review store versions 1 and 2, refused under version 3; plan/store.rs REVIEW_STORE fixture has no schema_version and is refused"
+
+[[changes]]
+at = 2026-12-14T22:11:30Z
+ref = "sweep-the-tomlctl-references-for-the-new-flags-and-names"
+field = "files"
+old = '["claude/skills/tomlctl"]'
+new = '["claude/skills/tomlctl","tomlctl/src/cli/dispatch/tests/finding_classes.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q15: finding_classes.rs a_class_shape_is_required_of_both_sides still asserted two classes removed with the old store fields"
+
+[[changes]]
+at = 2026-12-14T22:12:18Z
+ref = "rename-checkpoint-to-milestone-across-tomlctl"
+field = "spec.accept"
+old = '''[{"behaviour":"nothing in tomlctl/src says checkpoint","check":"! rg -q -i checkpoint tomlctl/src","kind":"forward","positive":"","writes_build":false,"probe":{"at":"b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the capability is renamed in FEATURES and the README","check":"rg -q '\"tasks_ready_milestone\"' tomlctl/src/cli/types/mod.rs && ! rg -q tasks_ready_checkpoint tomlctl/README.md","kind":"forward","positive":"","writes_build":false,"probe":{"at":"b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the tasks, plan and review modules' own tests pass after the rename","check":"cargo test --manifest-path tomlctl/Cargo.toml --lib -- tasks:: plan:: review::","kind":"guard","positive":"","writes_build":true}]'''
+new = '''[{"behaviour":"nothing in tomlctl/src says checkpoint","check":"! rg -q -i checkpoint tomlctl/src","kind":"forward","positive":"","writes_build":false,"probe":{"at":"b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the capability is renamed in FEATURES and the README","check":"rg -q '\"tasks_ready_milestone\"' tomlctl/src/cli/types/mod.rs && ! rg -q tasks_ready_checkpoint tomlctl/README.md","kind":"forward","positive":"","writes_build":false,"probe":{"at":"b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the tasks module's own tests pass after the rename","check":"cargo test --manifest-path tomlctl/Cargo.toml --lib -- tasks::","kind":"guard","positive":"","writes_build":true}]'''
+actor = "orchestrator"
+reason = "round 1: the guard's plan:: and review:: failures sit in fixtures of plan/store.rs, plan/gate/run_dir.rs and review/tier.rs, held by rows 96 and 71, and row 96 needs this row, so the guard could not pass before row 96 runs. Narrowed to tasks::; plan:: is guarded by row 96, review:: by row 71, and every module by the gate's nextest run. Its dispatch-tests failure was sibling rows' in-flight edits"
+
+[[changes]]
+at = 2026-12-14T22:12:18Z
+ref = "give-the-review-store-one-required-version-and-plain-help-strings"
+field = "files"
+old = '["tomlctl/src/review/store.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/digest.rs","tomlctl/src/review/query.rs","tomlctl/src/review/catalogue.rs","tomlctl/src/review/catalogue_cmd.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/bounds.rs","tomlctl/src/review/apply.rs","tomlctl/src/cli/types/review.rs","tomlctl/src/cli/types/shared.rs","tomlctl/src/review/escalation.rs","tomlctl/src/review/settle.rs","tomlctl/src/plan/store.rs"]'
+new = '["tomlctl/src/review/store.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/digest.rs","tomlctl/src/review/query.rs","tomlctl/src/review/catalogue.rs","tomlctl/src/review/catalogue_cmd.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/bounds.rs","tomlctl/src/review/apply.rs","tomlctl/src/cli/types/review.rs","tomlctl/src/cli/types/shared.rs","tomlctl/src/review/escalation.rs","tomlctl/src/review/settle.rs","tomlctl/src/plan/store.rs","tomlctl/src/review/tier.rs"]'
+actor = "orchestrator"
+reason = 'needs_files from task-71.md: "tomlctl/src/review/tier.rs: stamp_freezes_a_tier_and_skips_an_unreadable_store parses a review store with no schema_version, now refused". reproduce.rs and reconcile.rs are not widened: row 70 moved their review fixtures to version 3 (its deviation). Needs row 69, the other started holder of tier.rs'
+
+[[changes]]
+at = 2026-12-14T22:12:18Z
+ref = "give-the-review-store-one-required-version-and-plain-help-strings"
+field = "needs"
+old = "[68]"
+new = "[68,69]"
+actor = "orchestrator"
+reason = 'needs_files from task-71.md: "tomlctl/src/review/tier.rs: stamp_freezes_a_tier_and_skips_an_unreadable_store parses a review store with no schema_version, now refused". reproduce.rs and reconcile.rs are not widened: row 70 moved their review fixtures to version 3 (its deviation). Needs row 69, the other started holder of tier.rs'
+
+[[changes]]
+at = 2026-12-14T22:12:31Z
+ref = "make-cargo-xtask-migrate-apply-discard-rename-and-rewrite"
+field = "detail"
+old = "Rename: .claude/flows/<slug>/review-v2.toml to review.toml, .claude/review-v2/ to .claude/review/, .review-v2-runs/ to .review-runs/, .implement-v2-runs/ to .implement-runs/, each with its sidecar re-written by tomlctl. Rewrite: [[runs]].command review-v2, optimise-v2 and review-plan-v2 to review, optimise and review-plan; [[finding_links]].store paths; the tasks store to row 69's shape and version 8 ([[checkpoints]] merged into [[milestones]], row key milestone, the v1 fields dropped); the review store to version 3. Discard by README D25 and decision D5 (v1 flow dirs, the plan documents they name, v1 ledgers, execution records, PROGRESS-LOG.md). Rewrite the .git/info/exclude block to tomlctl's patterns, prune the registry and plansDirectory of discarded flows, write the stamp last through migrate_support, and verify every store. A blocked repo gets neither backup nor rewrite. Running it twice changes nothing the second time."
+new = """Rename: .claude/flows/<slug>/review-v2.toml to review.toml, .claude/review-v2/ to .claude/review/, .review-v2-runs/ to .review-runs/, .implement-v2-runs/ to .implement-runs/, each with its sidecar re-written by tomlctl. Rewrite: [[runs]].command review-v2, optimise-v2 and review-plan-v2 to review, optimise and review-plan; [[finding_links]].store paths; the tasks store to row 69's shape and version 8 ([[checkpoints]] merged into [[milestones]], row key milestone, every [[changes]] row whose field is "checkpoint" rewritten to "milestone", the v1 fields dropped); the review store to version 3. Discard by README D25 and decision D5 (v1 flow dirs, the plan documents they name, v1 ledgers, execution records, PROGRESS-LOG.md). Rewrite the .git/info/exclude block to tomlctl's patterns, prune the registry and plansDirectory of discarded flows, write the stamp last through migrate_support, and verify every store. A blocked repo gets neither backup nor rewrite. Running it twice changes nothing the second time."""
+actor = "orchestrator"
+reason = """escalation from task 70: tasks remove and tasks update now record field = "milestone" on [[changes]] rows, and plan emit lane-check matches on that field to attribute removed rows, so a migrated store's older trail rows with field = "checkpoint" must be rewritten too"""
+
+[[changes]]
+at = 2026-12-14T22:12:47Z
+ref = "strip-the-v1-task-store-fields-and-merge-checkpoints-into-milestones"
+field = "spec.premises"
+old = '''[{"claim":"the tasks store reads [[checkpoints]] and stamps up to version 7 today","check":"rg -q 'pub\\(crate\\) const SCHEMA_VERSION: i64 = 7;' tomlctl/src/tasks/schema.rs && rg -q 'table_array\\(root, \"checkpoints\"\\)' tomlctl/src/tasks/schema.rs","at":"base","probe":{"at":"6cdd83da4bf996d7ab719e09ab62443914dfd840","neg_rc":0,"verdict":"holds"}}]'''
+new = "[]"
+actor = "orchestrator"
+reason = "round 2: each premise described the code before this row's own round-1 edit, which is in the tree uncommitted and is what made it fail; the relaunch builds on that edit, not on the premise, so the premise is dropped"
+
+[[changes]]
+at = 2026-12-14T22:12:47Z
+ref = "rename-checkpoint-to-milestone-across-tomlctl"
+field = "spec.premises"
+old = '''[{"claim":"the capability is still named tasks_ready_checkpoint","check":"rg -q '\"tasks_ready_checkpoint\"' tomlctl/src/cli/types/mod.rs","at":"base","probe":{"at":"6cdd83da4bf996d7ab719e09ab62443914dfd840","neg_rc":0,"verdict":"holds"}}]'''
+new = "[]"
+actor = "orchestrator"
+reason = "round 2: each premise described the code before this row's own round-1 edit, which is in the tree uncommitted and is what made it fail; the relaunch builds on that edit, not on the premise, so the premise is dropped"
+
+[[changes]]
+at = 2026-12-14T22:12:47Z
+ref = "give-the-review-store-one-required-version-and-plain-help-strings"
+field = "spec.premises"
+old = '''[{"claim":"the review store stamps version 1 or 2 today","check":"rg -q 'pub\\(crate\\) const SCHEMA_VERSION: i64 = 2;' tomlctl/src/review/store.rs","at":"base","probe":{"at":"6cdd83da4bf996d7ab719e09ab62443914dfd840","neg_rc":0,"verdict":"holds"}}]'''
+new = "[]"
+actor = "orchestrator"
+reason = "round 2: each premise described the code before this row's own round-1 edit, which is in the tree uncommitted and is what made it fail; the relaunch builds on that edit, not on the premise, so the premise is dropped"
+
+[[changes]]
+at = 2026-12-14T22:12:47Z
+ref = "rename-the-commands-and-their-carrier-gate-rows"
+field = "spec.premises"
+old = '[{"claim":"the six carriers sit under their -v2 names","check":"for c in plan implement review optimise review-plan apply; do test -f claude/commands/$c-v2.md || exit 1; done","at":"base","probe":{"at":"6cdd83da4bf996d7ab719e09ab62443914dfd840","neg_rc":0,"verdict":"holds"}}]'
+new = "[]"
+actor = "orchestrator"
+reason = "round 2: each premise described the code before this row's own round-1 edit, which is in the tree uncommitted and is what made it fail; the relaunch builds on that edit, not on the premise, so the premise is dropped"
+
+[[changes]]
+at = 2026-12-14T22:12:47Z
+ref = "move-the-seven-v2-skill-directories-and-their-pinned-test-paths"
+field = "spec.premises"
+old = '[{"claim":"the seven skills sit under their v2 names","check":"for s in plan-v2-engine implement-v2-engine review-v2-engine apply-v2-engine review-v2-method review-v2-lenses v2-dialogue; do test -f claude/skills/$s/SKILL.md || exit 1; done","at":"base","probe":{"at":"6cdd83da4bf996d7ab719e09ab62443914dfd840","neg_rc":0,"verdict":"holds"}}]'
+new = "[]"
+actor = "orchestrator"
+reason = "round 2: each premise described the code before this row's own round-1 edit, which is in the tree uncommitted and is what made it fail; the relaunch builds on that edit, not on the premise, so the premise is dropped"
+
+[[changes]]
+at = 2026-12-14T22:42:57Z
+ref = "expose-the-store-transform-and-open-run-probe-to-the-migration"
+field = "files"
+old = '["tomlctl/src/lib.rs","tomlctl/src/migrate_support.rs"]'
+new = '["tomlctl/src/lib.rs","tomlctl/src/migrate_support.rs","tomlctl/src/review/mod.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q17: review::store is private, so review/mod.rs re-exports its from_toml and to_toml for migrate_support"
+
+[[changes]]
+at = 2026-12-14T22:42:57Z
+ref = "make-cargo-xtask-migrate-apply-discard-rename-and-rewrite"
+field = "files"
+old = '["xtask/src/migrate/discard.rs","xtask/src/migrate/rewrite.rs","xtask/src/migrate/apply.rs","xtask/src/migrate/mod.rs"]'
+new = '["xtask/src/migrate/discard.rs","xtask/src/migrate/rewrite.rs","xtask/src/migrate/apply.rs","xtask/src/migrate/mod.rs","tomlctl/src/migrate_support.rs","tomlctl/src/flow/tracking.rs","xtask/src/migrate/report.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q18: migrate_support.rs gains the registry, inputs, settings and exclude-block writers; flow/tracking.rs exposes exclude_path and write_block; xtask/src/migrate/report.rs header changes under --apply"
+
+[[changes]]
+at = 2026-12-14T22:42:57Z
+ref = "give-the-tomlctl-test-helpers-the-layout-stamp-and-the-new-store-shape"
+field = "spec.accept"
+old = """[{"behaviour":"the sandbox writes the layout stamp","check":"rg -q 'layout' tomlctl/tests/common/mod.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the integration test binary compiles","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml --no-run","kind":"guard","positive":"","writes_build":true}]"""
+new = """[{"behaviour":"the sandbox writes the layout stamp","check":"rg -q 'layout' tomlctl/tests/common/mod.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"b4db80d475fbd8d7b4a5e52bb82cbb3b79f5a00d","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the integration test binary compiles","check":"cargo test --manifest-path tomlctl/Cargo.toml --test it --no-run","kind":"guard","positive":"","writes_build":true}]"""
+actor = "orchestrator"
+reason = "granted amend Q16: nextest refuses --no-run beside the --no-fail-fast the cargo runner appends, so the compile check is cargo test --test it --no-run"
+
+[[changes]]
+at = 2026-12-14T22:43:25Z
+ref = "seed-a-new-tasks-store-at-its-required-version"
+field = "*"
+old = ""
+new = "Seed a new tasks store at its required version"
+actor = "orchestrator"
+reason = "round 2 escalations from tasks 97, 99, 100 and 102: io::schema_seed stamps every seeded store schema_version 1, so plan open bootstraps a tasks.toml the version-8 tasks reader refuses as unmigrated, failing 35 integration tests (review_apply, review_plan_records, plan_lifecycle, plan_records, flow_tracking_e2e); no row holds io.rs after row 68"
+
+[[changes]]
+at = 2026-12-14T22:43:31Z
+ref = "move-the-review-tests-onto-the-plain-names-and-the-new-store-shape-part-one"
+field = "needs"
+old = "[76]"
+new = "[76,108]"
+actor = "orchestrator"
+reason = "round 2: each row's remaining failures are tests calling plan open, which seeds tasks.toml at schema_version 1 through io::schema_seed, a code defect no row of these held; fix task 108 seeds it at the required version, and the rows relaunch after it so their checks rerun with no further edit"
+
+[[changes]]
+at = 2026-12-14T22:43:31Z
+ref = "move-the-plan-tests-onto-the-plain-names-and-the-new-store-shape-part-one"
+field = "needs"
+old = "[76]"
+new = "[76,108]"
+actor = "orchestrator"
+reason = "round 2: each row's remaining failures are tests calling plan open, which seeds tasks.toml at schema_version 1 through io::schema_seed, a code defect no row of these held; fix task 108 seeds it at the required version, and the rows relaunch after it so their checks rerun with no further edit"
+
+[[changes]]
+at = 2026-12-14T22:43:31Z
+ref = "move-the-plan-tests-onto-the-plain-names-and-the-new-store-shape-part-two"
+field = "needs"
+old = "[76]"
+new = "[76,108]"
+actor = "orchestrator"
+reason = "round 2: each row's remaining failures are tests calling plan open, which seeds tasks.toml at schema_version 1 through io::schema_seed, a code defect no row of these held; fix task 108 seeds it at the required version, and the rows relaunch after it so their checks rerun with no further edit"
+
+[[changes]]
+at = 2026-12-14T22:43:31Z
+ref = "move-the-flow-backlog-inputs-and-agents-tests-onto-the-plain-names-and-the-stamp"
+field = "needs"
+old = "[76]"
+new = "[76,108]"
+actor = "orchestrator"
+reason = "round 2: each row's remaining failures are tests calling plan open, which seeds tasks.toml at schema_version 1 through io::schema_seed, a code defect no row of these held; fix task 108 seeds it at the required version, and the rows relaunch after it so their checks rerun with no further edit"
+
+[[changes]]
+at = 2026-12-14T22:47:27Z
+ref = "build-the-layout_stamp-tests-on-an-unstamped-sandbox"
+field = "*"
+old = ""
+new = "Build the layout_stamp tests on an unstamped sandbox"
+actor = "orchestrator"
+reason = """gate E round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^layout_stamp::/)' fails layout_stamp::an_unmigrated_repo_is_refused_at_every_store_verb ("tasks list --slug demo was not refused") and layout_stamp::a_repo_with_no_flow_data_is_stamped_at_its_first_store; task 76 made tests/common sandbox() write the layout stamp and added unstamped_sandbox(), so both tests now start from a stamped repo"""
+
 [[items]]
 id = 1
 ref = "split-the-dispatch-skills-tests-into-blocks-contracts-and-carriers-modules"
@@ -8474,7 +8686,7 @@ id = 68
 ref = "flip-the-layout-module-add-the-layout-stamp-and-refuse-an-unmigrated-repo"
 title = "Flip the layout module, add the layout stamp and refuse an unmigrated repo"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8487,6 +8699,10 @@ files = [
     "tomlctl/src/test_support.rs",
     "tomlctl/tests/layout_stamp.rs",
     "tomlctl/tests/it.rs",
+    "tomlctl/src/repo_files.rs",
+    "tomlctl/src/sweep.rs",
+    "tomlctl/src/inputs.rs",
+    "tomlctl/src/flow/list.rs",
 ]
 needs = [55]
 coupling = []
@@ -8494,15 +8710,15 @@ deps_note = ""
 action = "Flip tomlctl::layout to the plain names, add the .claude/layout.toml stamp with its check, and refuse verb-owned store access in a repo that holds flow data and no stamp, naming cargo xtask migrate."
 detail = """Set the layout values: REVIEW_STORE_FILE "review.toml", REVIEW_SCOPE_DIR "review", REVIEW_RUNS_DIR ".review-runs", IMPLEMENT_RUNS_DIR ".implement-runs", REVIEW_COMMANDS ["review", "optimise", "review-plan"], LENS_SKILL_DIR "review-lenses", and add METHOD_SKILL_DIR "review-method" (row 71 points review/query.rs at it). Add to layout.rs the stamp's name (LAYOUT_STAMP, ".claude/layout.toml"), its content (version = 1), the one refusal message, which names `cargo xtask migrate <folder>`, a path predicate naming flow data (a path under <root>/.claude/flows/ or <root>/.claude/<REVIEW_SCOPE_DIR>/, or <root>/.claude/backlog.toml, inputs.toml or active-flow.toml), and pub fn require_migrated(root) -> Result<()>: Ok when the stamp exists and holds version 1; Ok when the repo holds no flow data; otherwise the refusal. The check sits in io.rs alone: io's store read and mutate entry points (read_toml, read_toml_with_source, read_doc, read_doc_borrowed, read_doc_owned, read_doc_either, mutate_doc, mutate_doc_conditional) call require_migrated for the repo a path lies in when the predicate names that path, caching the verdict per root for the process; and the mutate path, creating a store file the predicate names, writes the stamp first when it is missing and the repo held no flow data. The low-level atomic_write, write_toml_with_sidecar and parse_toml_bytes never check, so row 72's migration entry points write below the refusal. Each pub lib.rs wrapper that takes an explicit root reaches a store through those io functions and so refuses too. Per decision D36, config reads (.claude/gates.toml, .claude/review-lenses/, .claude/generated.toml, settings) and capabilities, sweep, gate, json, get on a named file never refuse, since the predicate never names them. Add "/.claude/layout.toml" to flow::tracking::patterns(). Make test_support's sandbox root write the stamp so in-crate tests that seed stores keep running. tests/layout_stamp.rs, with its mod line in tests/it.rs, covers: an unmigrated repo (a flow dir, no stamp) refused for tasks, plan, review, backlog and registry verbs with the message; a repo with no flow data stamped at its first store creation; a stamped repo opening; and capabilities plus a read of .claude/gates.toml succeeding in an unmigrated repo. A store module that reads its file without these io functions is a gap: post a files request rather than leaving it unchecked."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 69
 ref = "strip-the-v1-task-store-fields-and-merge-checkpoints-into-milestones"
 title = "Strip the v1 task-store fields and merge checkpoints into milestones"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8533,6 +8749,8 @@ files = [
     "tomlctl/src/plan/lane.rs",
     "tomlctl/src/backlog/reconcile.rs",
     "tomlctl/src/output/template.rs",
+    "tomlctl/src/review/add.rs",
+    "tomlctl/src/review/tier.rs",
 ]
 needs = [57]
 coupling = []
@@ -8540,15 +8758,15 @@ deps_note = ""
 action = "Strip the v1 task-store fields, store [[checkpoints]] merged into [[milestones]] with the row key milestone, and write and require schema_version 8."
 detail = "Drop plan_path, last_import_refs, minted_refs (and prune_minted_refs), import_overrides (and ImportOverride), the [policy] table (Policy, parse_policy.rs's values, the policy/* finding classes in tasks/check.rs and plan/stage.rs's class list) and the row fields phase, phase_depth, heading_depth, deps_note and acceptance from TaskRow, with the tasks add/update flags, --set and --where fields and JSON keys that carry them (tasks/add.rs, update.rs, remove.rs, ready.rs, backlog_refs.rs, dispatch.rs, snapshot.rs, show.rs, cli/types/tasks.rs, backlog/reconcile.rs, output/template.rs's test), every production read of them (plan/request.rs's text list, plan/view.rs's Dependency note and Acceptance fields) and every test constructor that sets them (plan/drift.rs, plan/holders.rs, plan/lane.rs, tasks/closure.rs, tasks/edges.rs, tasks/list.rs, tasks/milestones.rs). On disk the store holds one [[milestones]] array, each row its id, the rationale [[checkpoints]] held and the milestone fields, in milestone order; each task row's key is milestone. from_toml refuses a schema_version other than 8, or a store holding a checkpoints or checkpoint key, with the layout refusal message (tomlctl::layout, row 68) naming cargo xtask migrate; to_toml always writes 8. The in-memory Checkpoint list and the checkpoint field keep their Rust names here; row 70 renames them. Rewrite the inline TOML fixtures of these files' own tests to the new shape. Expected red: the task check's dispatch-tests run will fail finding_classes on the policy/* classes and command_lint on the removed tasks flags, because their documentation rows move in rows 83 and 107, which run later; when those are the only failures, record the task done and name them in the run note."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 70
 ref = "rename-checkpoint-to-milestone-across-tomlctl"
 title = "Rename checkpoint to milestone across tomlctl"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8609,15 +8827,15 @@ deps_note = ""
 action = "Rename every checkpoint name in tomlctl to milestone: the Checkpoint type merged into the milestone row type, store.checkpoints, every row.checkpoint field, every --checkpoint flag, the checkpoint/* finding classes, output keys, the snapshot's checkpoints list, the tasks_ready_checkpoint capability, help text and messages; and write the plain review store names in cli/types/cmd.rs's review doc lines."
 detail = """A compile-coupled rename (decision D14's exemption). Merge Checkpoint's rationale into MilestoneSpec (one milestone row type holding id, rationale and the milestone fields) and drop the separate checkpoints list, so the in-memory store matches row 69's disk shape. Flags: tasks ready --checkpoint and tasks closure --checkpoint become --milestone; review schedule --checkpoint becomes --milestone with its output key; help strings in cli/types/plan.rs that say "The checkpoint whose..." say milestone. Classes: checkpoint/invalid-cut and checkpoint/orphan-task become milestone/invalid-cut and milestone/orphan-task in tasks/check.rs, plan/check.rs, plan/stage.rs and finding_classes.rs's fixtures (their doc rows move in rows that sweep claude/skills/tomlctl and the task-store skill). snapshot.rs: the per-task key becomes milestone and the checkpoints group list becomes milestone groups under a milestone name (glimpse follows in row 82). FEATURES: tasks_ready_checkpoint becomes tasks_ready_milestone, with its two rows in tomlctl/README.md (the feature table and the capabilities sample, which tests/capabilities.rs checks against FEATURES). While in cli/types/plan.rs and plan/check.rs, write the plain run-dir and command names (/implement, .implement-runs) in help and messages. Rewrite the inline TOML fixtures of these files' own tests to row 69's shape. Expected red: the task check's dispatch-tests run will fail finding_classes on the renamed classes, command_lint on --checkpoint still named in claude/ text, and carrier_capabilities on tasks_ready_checkpoint in the carriers' --require lists, because those texts move in rows 77, 83 and 104 to 107, which need this row; when those are the only failures, record the task done and name them in the run note."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 71
 ref = "give-the-review-store-one-required-version-and-plain-help-strings"
 title = "Give the review store one required version and plain help strings"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8636,22 +8854,29 @@ files = [
     "tomlctl/src/review/apply.rs",
     "tomlctl/src/cli/types/review.rs",
     "tomlctl/src/cli/types/shared.rs",
+    "tomlctl/src/review/escalation.rs",
+    "tomlctl/src/review/settle.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/review/tier.rs",
 ]
-needs = [68]
+needs = [
+    68,
+    69,
+]
 coupling = []
 deps_note = ""
 action = "Collapse the review store's version ladder to one required version 3, and write the plain names in every help string, doc comment, path and test of the review modules."
 detail = """review/store.rs: SCHEMA_VERSION 3 always written; a store at any other version is refused with tomlctl::layout's refusal message naming cargo xtask migrate; holds_v2_rows and BASE_SCHEMA_VERSION go, with the version_two_is_stamped_only_while_needed test replaced by one for the required version. review/query.rs reads the worked examples under tomlctl::layout::METHOD_SKILL_DIR (row 68) instead of the review-v2-method literal. Help strings in cli/types/review.rs, cli/types/shared.rs ("review-v2" in the --raw-store help), review/stats.rs, review/runs.rs (the --command values come from layout::REVIEW_COMMANDS), review/digest.rs and review/catalogue_cmd.rs, and the doc comments of review/mod.rs, review/bounds.rs and review/catalogue.rs, say review.toml, .claude/review/, .review-runs, review|optimise|review-plan and review-lenses, or name the layout const. Unit-test literals in review/store.rs, review/stats.rs and review/apply.rs use the plain names or the layout consts. cli/types/cmd.rs's review doc lines are row 70's."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 72
 ref = "expose-the-store-transform-and-open-run-probe-to-the-migration"
 title = "Expose the store transform and open-run probe to the migration"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8659,6 +8884,7 @@ heading_depth = 3
 files = [
     "tomlctl/src/lib.rs",
     "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/review/mod.rs",
 ]
 needs = [
     68,
@@ -8671,15 +8897,15 @@ deps_note = ""
 action = "Add a pub migrate_support module: entry points that parse a transformed tasks or review store value with the new schema, write it canonically with its sidecar and re-read it with integrity verified; report a flow's open plan runs; abandon one with a given reason; and write the layout stamp."
 detail = "notes/structure-challenge.md section 1, 'Tie to the new schema'. They take the repo root explicitly and stay below the layout-stamp refusal row 68 adds, since the migration calls them before the stamp exists: compose them from the schema modules' from_toml and to_toml, io's atomic_write and write_toml_with_sidecar and the integrity verify, which never check, never from io's read_doc, read_toml or mutate_doc. Abandoning a run writes plan.toml the same way (plan::records' abandon is pub(super); reproduce its effect through the plan schema). The migration writes the stamp last, once every store verifies. Unit tests in the module cover a round trip of each store kind, a refused malformed value, and open-run reporting and abandoning."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 73
 ref = "add-cargo-xtask-migrate-discovery-blockers-and-the-report"
 title = "Add cargo xtask migrate: discovery, blockers and the report"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8699,15 +8925,15 @@ deps_note = ""
 action = "cargo xtask migrate <folder> finds every git work tree under the folder holding .claude/flows, sorts flows into v1 and v2, finds blockers (an open plan run, an unfinished review run, a dirty path it would touch, an integrity failure) and prints the per-repo report."
 detail = "notes/migration-inventory.md; decisions D5, D7 and D35. xtask gains tomlctl as a path dependency (and toml), refreshing the root Cargo.lock. A repo is flow-using when it is a git work tree holding .claude/flows/. A flow is v2 when its directory holds plan.toml and v1 otherwise (the rule at tomlctl/src/tasks/store.rs is_v2_flow). Discard set, reported here and applied by row 74 (README D25 and decision D5): each v1 flow directory, its registry entry and plansDirectory entry; the plan documents a v1 flow names (its context's plan_path and that file's .premerge.md and .revised.md siblings), with the rest of docs/plans/ listed but kept; the repo-level v1 ledgers; every execution-record.toml and PROGRESS-LOG.md. Blockers: an open plan run (reported with its flow and step; --apply --abandon-open-runs abandons each through migrate_support with the reason 'abandoned by cargo xtask migrate' before migrating that repo, since once the new binary is installed no verb can clear a run in an unmigrated repo), an unfinished review run, a dirty path it would touch, and an integrity failure. A repo already stamped is reported as migrated and left alone. Unit tests in discover.rs and classify.rs cover each rule over temp directories."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 74
 ref = "make-cargo-xtask-migrate-apply-discard-rename-and-rewrite"
 title = "Make cargo xtask migrate --apply discard, rename and rewrite"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8717,22 +8943,25 @@ files = [
     "xtask/src/migrate/rewrite.rs",
     "xtask/src/migrate/apply.rs",
     "xtask/src/migrate/mod.rs",
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "xtask/src/migrate/report.rs",
 ]
 needs = [73]
 coupling = []
 deps_note = ""
 action = "With --apply, per unblocked repo: first copy the repo's flow data (.claude/flows/, the registry, backlog and inputs stores and their sidecars) to a timestamped backup and name it in the report; then discard v1 flows and data by README D25 and decision D5, rename stores and run dirs, rewrite runs.command and finding_links.store, apply the README D3 strip and milestone merge, delete execution records and PROGRESS-LOG.md, rewrite the exclude block, prune the registry and plansDirectory, write the layout stamp, and verify every store."
-detail = "Rename: .claude/flows/<slug>/review-v2.toml to review.toml, .claude/review-v2/ to .claude/review/, .review-v2-runs/ to .review-runs/, .implement-v2-runs/ to .implement-runs/, each with its sidecar re-written by tomlctl. Rewrite: [[runs]].command review-v2, optimise-v2 and review-plan-v2 to review, optimise and review-plan; [[finding_links]].store paths; the tasks store to row 69's shape and version 8 ([[checkpoints]] merged into [[milestones]], row key milestone, the v1 fields dropped); the review store to version 3. Discard by README D25 and decision D5 (v1 flow dirs, the plan documents they name, v1 ledgers, execution records, PROGRESS-LOG.md). Rewrite the .git/info/exclude block to tomlctl's patterns, prune the registry and plansDirectory of discarded flows, write the stamp last through migrate_support, and verify every store. A blocked repo gets neither backup nor rewrite. Running it twice changes nothing the second time."
+detail = """Rename: .claude/flows/<slug>/review-v2.toml to review.toml, .claude/review-v2/ to .claude/review/, .review-v2-runs/ to .review-runs/, .implement-v2-runs/ to .implement-runs/, each with its sidecar re-written by tomlctl. Rewrite: [[runs]].command review-v2, optimise-v2 and review-plan-v2 to review, optimise and review-plan; [[finding_links]].store paths; the tasks store to row 69's shape and version 8 ([[checkpoints]] merged into [[milestones]], row key milestone, every [[changes]] row whose field is "checkpoint" rewritten to "milestone", the v1 fields dropped); the review store to version 3. Discard by README D25 and decision D5 (v1 flow dirs, the plan documents they name, v1 ledgers, execution records, PROGRESS-LOG.md). Rewrite the .git/info/exclude block to tomlctl's patterns, prune the registry and plansDirectory of discarded flows, write the stamp last through migrate_support, and verify every store. A blocked repo gets neither backup nor rewrite. Running it twice changes nothing the second time."""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 75
 ref = "test-cargo-xtask-migrate-over-fixture-repos"
 title = "Test cargo xtask migrate over fixture repos"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8747,15 +8976,15 @@ deps_note = ""
 action = "Fixture repos covering v1 discard, the docs/plans rule, v2 rename, the milestone merge, each blocker, idempotence, the refusal before migration, and the backup: after --apply the report names a timestamped backup holding the pre-run .claude/flows/, registry, backlog and inputs stores with their sidecars byte-identical to the fixture, and a blocked repo gets neither backup nor rewrite."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 76
 ref = "give-the-tomlctl-test-helpers-the-layout-stamp-and-the-new-store-shape"
 title = "Give the tomlctl test helpers the layout stamp and the new store shape"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8774,15 +9003,15 @@ deps_note = ""
 action = "Make every sandbox constructor in tests/common write the layout stamp, add helpers for the store and run-dir paths read from tomlctl::layout, and move the helpers' seeded tasks stores to schema_version 8 with [[milestones]] and the milestone key."
 detail = "Keep every existing helper's signature, so the family rows and their siblings compile throughout; add new helpers beside them. Leave the shipped-gitignore shared block byte-identical."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 77
 ref = "rename-the-commands-and-their-carrier-gate-rows"
 title = "Rename the commands and their carrier gate rows"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8815,15 +9044,15 @@ deps_note = ""
 action = "Move (mv) the six carriers to plan.md, implement.md, review.md, optimise.md, review-plan.md and apply.md, sweep their text and backlog.md's, and rename their rows and fixtures in the carrier gate tests; the orchestrator stages the moves."
 detail = "Sweep by survey-1 section 0's map: command, skill (plan-engine, implement-engine, review-engine, apply-engine, review-method, review-lenses, dialogue) and Workflow names (implement-milestone, implement-visual, plan-investigate, plan-prove, plan-review, review-pipeline), store and run-dir names, 'v2' prose, scripts/link-claude.sh for the link scripts, and tasks_ready_milestone for tasks_ready_checkpoint in each --require list (decision D32). carriers.rs's table and fixture text, and carrier_capabilities.rs's paths and messages, use the new names."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 78
 ref = "move-the-seven-v2-skill-directories-and-their-pinned-test-paths"
 title = "Move the seven v2 skill directories and their pinned test paths"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8857,15 +9086,15 @@ deps_note = ""
 action = "Move (mv) plan-v2-engine, implement-v2-engine, review-v2-engine, apply-v2-engine, review-v2-method, review-v2-lenses and v2-dialogue to plan-engine, implement-engine, review-engine, apply-engine, review-method, review-lenses and dialogue, set each SKILL.md's name: line, and point the dispatch tests' skill paths at the new directories; the orchestrator stages the moves."
 detail = "lint.rs's catalogue joins (two sites), catalogue.rs's catalogue path and doc comment, and finding_classes.rs's PROSE path name the new directories. Text inside the moved directories is swept by the family rows that follow; change only the name: lines here."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 79
 ref = "rename-the-workflows-and-the-ledger-line"
 title = "Rename the Workflows and the ledger line"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8890,15 +9119,15 @@ deps_note = ""
 action = "Create the renamed Workflow scripts as copies of the -v2 ones with plain meta names (plan-review per decision D1, review-pipeline, the rest drop -v2) and plain names inside (skills, stores, run dirs, the ledger line ledger: .claude/flows/<slug>/review.toml), repoint the node tests at them, and rename correlate.rs's test literals."
 detail = "Keep the six -v2 script files in place, unchanged: this milestone's own run relaunches implement-v2-milestone.js through its config-dir link, and milestone F deletes them. correlate.rs already builds the ledger pattern from tomlctl::layout; only its test literals and the ledger_line_attributes_review_v2_store test name change. harness.test.mjs and visual.test.mjs load only the new files, their header comments and test titles included. Markdown callers are swept by the command and skill rows."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 80
 ref = "rename-every-v2-name-in-the-agent-files-and-the-shared-block-manifest"
 title = "Rename every v2 name in the agent files and the shared-block manifest"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8916,15 +9145,15 @@ deps_note = ""
 action = "Rename plan-v2-note-writer and review-v2-store-writer in the manifest and every marker, and sweep every agent file for v2 skill preloads, commands, Workflows, stores, run dirs, checkpoint wording and 'v2' prose, block bodies included, keeping each block byte-identical across its carriers."
 detail = "The blocks become plan-note-writer and review-store-writer. Preloads become review-method and the other plain skill names; .review-v2-runs and .implement-v2-runs become .review-runs and .implement-runs, inside plan-worker-procedure too. Leave forbidden-working-tree-ops byte-identical: its hash is pinned in tomlctl/src/cli/dispatch/tests/blocks.rs."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 81
 ref = "replace-the-link-scripts-with-link-claudesh-and-move-the-theme"
 title = "Replace the link scripts with link-claude.sh and move the theme"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8943,15 +9172,15 @@ deps_note = ""
 action = "One scripts/link-claude.sh built from the repo tree that links every entry and prunes dangling links into this repo while leaving outside links (README D20); delete both old link scripts; move the theme (README D22)."
 detail = "scripts/link-claude.sh is POSIX sh (#!/bin/sh), like link-v2-review.sh. It walks claude/{commands,agents,skills,workflows} and themes/claude/ and links each entry into the config dir ($CLAUDE_CONFIG_DIR, else ~/.claude), skipping an entry already linked to its source, refusing a real file or a link pointing elsewhere, and pruning dangling links whose target lay in this repo while leaving links into other places (README D20); --dry-run reports and writes nothing. Delete both link-v2-review scripts. Move (mv) the theme into themes/claude/ (README D22); the orchestrator stages the moves. In .gitignore, the run-dir comment and pattern become /implement and /.implement-runs/."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 82
 ref = "move-glimpse-onto-the-plain-names"
 title = "Move glimpse onto the plain names"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -8969,20 +9198,23 @@ deps_note = ""
 action = "Read store and run-dir names from tomlctl::layout, follow tomlctl's renamed snapshot keys (milestone, the milestone groups list), rename every checkpoint identifier and the checkpoint theme key to milestone, drop the stripped deps_note and acceptance fields and their detail rows, and stamp every test repo that seeds flow data."
 detail = "survey-4 R8 lists the -v2 hits (source/doc.rs, view/doc_view.rs, view/task_spec.rs, view/plan_details.rs and tests/fixtures/snapshot.json). The theme key rename breaks a user glimpse config naming checkpoint (decision D32): the error names the unknown key, as today. Tests that seed .claude/ in a temp dir write the stamp through tomlctl::layout's names before calling the library."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 83
 ref = "sweep-the-tomlctl-references-for-the-new-flags-and-names"
 title = "Sweep the tomlctl references for the new flags and names"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
 heading_depth = 3
-files = ["claude/skills/tomlctl"]
+files = [
+    "claude/skills/tomlctl",
+    "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
+]
 needs = [
     69,
     70,
@@ -8993,15 +9225,15 @@ deps_note = ""
 action = "Sweep the tomlctl skill and its references: --checkpoint to --milestone, the milestone row key and [[milestones]] shape, the milestone/* class rows, tasks_ready_milestone, schema versions 8 and 3, the stripped fields and flags removed, and the plain store, scope-dir, run-dir, command, skill and Workflow names."
 detail = "tasks.md's class table must match the classes in tomlctl/src (finding_classes gate), and every flag a reference names must exist (command_lint). tasks-store.md and tasks-write.md lose [policy], plan_path, deps_note, acceptance and the markdown row fields."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 84
 ref = "rewrite-the-root-claudemd-for-the-plain-harness"
 title = "Rewrite the root CLAUDE.md for the plain harness"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9023,8 +9255,8 @@ deps_note = ""
 action = "Rewrite the root CLAUDE.md paragraph by paragraph per survey-5 section 3.1: one section per command family under plain names, no v1, lumina, /tdd or task-store render text, and the stale claims the survey found fixed."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 85
@@ -9315,7 +9547,7 @@ id = 96
 ref = "move-the-remaining-in-crate-tests-and-messages-onto-the-plain-names"
 title = "Move the remaining in-crate tests and messages onto the plain names"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9348,15 +9580,15 @@ deps_note = ""
 action = "Replace every -v2 literal left in these files with the plain name or the tomlctl::layout const: run-dir paths in tests (.implement-v2-runs to .implement-runs), review store paths (review-v2.toml, .claude/review-v2/), the plan stage message's /plan-v2 Review step and plan check's /implement-v2, Workflow names in test fixtures (plan-v2-investigate to plan-investigate), doc comments, and note_sources.rs's docs/ideas/v2-pipeline.md fixture path (any path without v2)."
 detail = "Mechanical: the name map is survey-1 section 0's. Production code reads names from tomlctl::layout; a test literal that stands for a store or run-dir path uses the const where the test builds a path."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 97
 ref = "move-the-review-tests-onto-the-plain-names-and-the-new-store-shape-part-one"
 title = "Move the review tests onto the plain names and the new store shape, part one"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9377,21 +9609,24 @@ files = [
     "tomlctl/tests/review_replay.rs",
     "tomlctl/tests/fixtures/review_replay",
 ]
-needs = [76]
+needs = [
+    76,
+    108,
+]
 coupling = []
 deps_note = ""
 action = "Point these tests at the plain store, scope-dir, run-dir and command names (through tests/common's helpers where a test builds a path), move their seeded tasks and review stores to schema_version 8 with [[milestones]] and the milestone key and to review version 3, stamp every temp repo that seeds flow data, and rename --checkpoint and checkpoint keys; rewrite the review_replay fixture's paths and stores the same way."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 98
 ref = "move-the-review-tests-onto-the-plain-names-and-the-new-store-shape-part-two"
 title = "Move the review tests onto the plain names and the new store shape, part two"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9416,15 +9651,15 @@ deps_note = ""
 action = "Point these tests at the plain store, scope-dir, run-dir and command names (through tests/common's helpers where a test builds a path), move their seeded tasks and review stores to schema_version 8 with [[milestones]] and the milestone key and to review version 3 (review_store_v2.rs's version-ladder cases become required-version cases), stamp every temp repo that seeds flow data, and rename --checkpoint and checkpoint keys."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 99
 ref = "move-the-plan-tests-onto-the-plain-names-and-the-new-store-shape-part-one"
 title = "Move the plan tests onto the plain names and the new store shape, part one"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9441,21 +9676,24 @@ files = [
     "tomlctl/tests/plan_next.rs",
     "tomlctl/tests/plan_open.rs",
 ]
-needs = [76]
+needs = [
+    76,
+    108,
+]
 coupling = []
 deps_note = ""
 action = "Point these tests at the plain store, run-dir, command and Workflow names (through tests/common's helpers where a test builds a path), move their seeded tasks stores to schema_version 8 with [[milestones]] and the milestone key, and review stores to version 3, rename checkpoint flags, keys and classes to milestone, and stamp every temp repo that seeds flow data."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 100
 ref = "move-the-plan-tests-onto-the-plain-names-and-the-new-store-shape-part-two"
 title = "Move the plan tests onto the plain names and the new store shape, part two"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9471,21 +9709,24 @@ files = [
     "tomlctl/tests/plan_task_check.rs",
     "tomlctl/tests/plan_view.rs",
 ]
-needs = [76]
+needs = [
+    76,
+    108,
+]
 coupling = []
 deps_note = ""
 action = "Point these tests at the plain store, run-dir, command and Workflow names (through tests/common's helpers where a test builds a path), move their seeded tasks stores to schema_version 8 with [[milestones]] and the milestone key, and review stores to version 3, rename checkpoint flags, keys and classes to milestone, and stamp every temp repo that seeds flow data."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 101
 ref = "move-the-tasks-and-gate-tests-and-fixtures-onto-the-new-store-shape"
 title = "Move the tasks and gate tests and fixtures onto the new store shape"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9512,15 +9753,15 @@ deps_note = ""
 action = "Move these tests' seeded and fixture tasks stores to schema_version 8 with [[milestones]], the milestone key and no v1 field, rename --checkpoint, checkpoint keys, classes and snapshot keys to milestone, point paths at the plain run-dir and store names, and stamp every temp repo that seeds flow data. Delete a fixture under fixtures/ that no test reads any more."
 detail = "Mechanical sweep by survey-1 section 0's map and decisions D3 and D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 102
 ref = "move-the-flow-backlog-inputs-and-agents-tests-onto-the-plain-names-and-the-stamp"
 title = "Move the flow, backlog, inputs and agents tests onto the plain names and the stamp"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9543,21 +9784,24 @@ files = [
     "tomlctl/tests/store_guard.rs",
     "tomlctl/tests/integrity_guards.rs",
 ]
-needs = [76]
+needs = [
+    76,
+    108,
+]
 coupling = []
 deps_note = ""
 action = "Stamp every temp repo these tests seed with flow data, point them at the plain store and run-dir names (flow_tracking's exclude-block patterns gain /.claude/layout.toml), move any seeded tasks store to schema_version 8 with [[milestones]] and the milestone key, and rename checkpoint keys."
 detail = "Mechanical sweep by survey-1 section 0's map and decisions D32 and D35; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 103
 ref = "move-the-output-query-and-library-tests-onto-the-plain-names-and-the-stamp"
 title = "Move the output, query and library tests onto the plain names and the stamp"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9589,15 +9833,15 @@ deps_note = ""
 action = "Stamp every temp repo these tests seed with flow data, point them at the plain names, move any seeded tasks store to schema_version 8 with [[milestones]] and the milestone key, rename --checkpoint to --milestone in output_options.rs's leaf-command cases, and tasks_ready_checkpoint to tasks_ready_milestone in capabilities.rs's FEATURES copy."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 104
 ref = "sweep-the-plan-engine-and-dialogue-skills-for-the-plain-names"
 title = "Sweep the plan engine and dialogue skills for the plain names"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9615,15 +9859,15 @@ deps_note = ""
 action = "Sweep the plan engine and dialogue skills by survey-1 section 0's map: command, skill, Workflow, store, scope-dir and run-dir names, relative links between skills, 'v2' prose, and checkpoint to milestone (--milestone, [[milestones]], the milestone key, milestone/* classes, tasks_ready_milestone) where it means the task-store milestone."
 detail = "elaborate.md and write-and-prove.md name the classes checkpoint/invalid-cut and the --where checkpoint= key; the engine text must name what the renamed binary takes."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 105
 ref = "sweep-the-implement-engine-skill-for-the-plain-names"
 title = "Sweep the implement engine skill for the plain names"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9638,15 +9882,15 @@ deps_note = ""
 action = "Sweep the implement engine skill by survey-1 section 0's map: command, skill, Workflow, store and run-dir names (.implement-runs), the self-edit rule's skill-name list, relative links, 'v2' prose, and checkpoint to milestone (--milestone, [[milestones]], the milestone key, milestone/* classes) where it means the task-store milestone."
 detail = "run-milestone.md's snapshot loop names the four engines and v2-dialogue; it names plan-engine, implement-engine, review-engine, apply-engine and dialogue after this row. The running engine reads its snapshot taken at the milestone's first launch, so these edits reach only the next session."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 106
 ref = "sweep-the-review-engine-method-and-lens-skills-for-the-plain-names"
 title = "Sweep the review engine, method and lens skills for the plain names"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9665,15 +9909,15 @@ deps_note = ""
 action = "Sweep the review engine, method and lens skills by survey-1 section 0's map: command, skill, Workflow (review-pipeline, plan-review), store, scope-dir and run-dir names, relative links, 'v2' prose (every '## v2 flow' heading in the lens checks becomes the body), and task-store checkpoint vocabulary to milestone, including store-check.md's class rows."
 detail = "Leave a checkpoint that means something else, such as a database checkpoint in a facet. store-check.md's class rows must match the classes in tomlctl/src (finding_classes gate)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
 [[items]]
 id = 107
 ref = "sweep-the-apply-engine-and-the-remaining-skills-for-the-plain-names"
 title = "Sweep the apply engine and the remaining skills for the plain names"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "E"
 phase = ""
 phase_depth = 0
@@ -9697,5 +9941,48 @@ deps_note = ""
 action = "Sweep the apply engine, the three flow-contract skills, backlog-capture, documentation-conventions and commit-conventions by survey-1 section 0's map, and the task-store skill for decisions D3 and D32: [[milestones]] and the milestone key, milestone/* class rows, no [policy], plan_path, deps_note, acceptance or markdown row fields."
 detail = "The task-store skill's class rows must match the classes in tomlctl/src (finding_classes gate). commit-conventions' examples name a checkpoint only where it means the task-store milestone."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
+
+[[items]]
+id = 108
+ref = "seed-a-new-tasks-store-at-its-required-version"
+title = "Seed a new tasks store at its required version"
+effort = "S"
+status = "done"
+checkpoint = "E"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/src/io.rs"]
+needs = [68]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
+
+[[items]]
+id = 109
+ref = "build-the-layout_stamp-tests-on-an-unstamped-sandbox"
+title = "Build the layout_stamp tests on an unstamped sandbox"
+effort = "S"
+status = "done"
+checkpoint = "E"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/tests/layout_stamp.rs"]
+needs = [
+    68,
+    76,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"

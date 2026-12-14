@@ -1,0 +1,105 @@
+warning: function `walk_json_path` is never used
+  --> tomlctl/src/convert.rs:77:15
+   |
+77 | pub(crate) fn walk_json_path<'a>(v: &'a JsonValue, path: &str) -> Option<&'a JsonValue> {
+   |               ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `str_field` is never used
+   --> tomlctl/src/convert.rs:772:15
+    |
+772 | pub(crate) fn str_field<'a>(tbl: &'a toml::Table, key: &str) -> &'a str {
+    |               ^^^^^^^^^
+
+warning: function `i64_field` is never used
+   --> tomlctl/src/convert.rs:778:15
+    |
+778 | pub(crate) fn i64_field(tbl: &toml::Table, key: &str) -> i64 {
+    |               ^^^^^^^^^
+
+warning: function `i64_field_json` is never used
+   --> tomlctl/src/convert.rs:800:15
+    |
+800 | pub(crate) fn i64_field_json(obj: &serde_json::Map<String, serde_json::Value>, key: &str) -> i64 {
+    |               ^^^^^^^^^^^^^^
+
+warning: fields `row` and `matched_id` are never read
+    --> tomlctl/src/items/mod.rs:1095:9
+     |
+1094 | pub(crate) struct SkippedRow {
+     |                   ---------- fields in this struct
+1095 |     pub row: usize,
+     |         ^^^
+1096 |     pub matched_id: String,
+     |         ^^^^^^^^^^
+     |
+     = note: `SkippedRow` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `line` is never used
+   --> tomlctl/src/sweep.rs:125:19
+    |
+122 | impl ScannedFile {
+    | ---------------- method in this implementation
+...
+125 |     pub(crate) fn line(&self, line: u64) -> Option<&[u8]> {
+    |                   ^^^^
+
+warning: `tomlctl` (lib) generated 6 warnings
+warning: `tomlctl` (lib test) generated 5 warnings (5 duplicates)
+warning: unused import: `cli`
+  --> tomlctl/tests/capabilities.rs:13:20
+   |
+13 |     QUERY_FIXTURE, cli, parse_json_error_envelope, run_list_query, run_list_query_with, seed_ledger,
+   |                    ^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tomlctl` (test "it") generated 1 warning (run `cargo fix --test "it" -p tomlctl` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+────────────
+ Nextest run ID b01392d6-2fb5-429e-8a2c-8b8cc440aafb with nextest profile: default
+    Starting 5 tests across 3 binaries (3591 tests skipped)
+        FAIL [   0.004s] (1/5) tomlctl::it layout_stamp::a_repo_with_no_flow_data_is_stamped_at_its_first_store
+  stdout ───
+
+    running 1 test
+    test layout_stamp::a_repo_with_no_flow_data_is_stamped_at_its_first_store ... FAILED
+
+    failures:
+
+    failures:
+        layout_stamp::a_repo_with_no_flow_data_is_stamped_at_its_first_store
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1915 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'layout_stamp::a_repo_with_no_flow_data_is_stamped_at_its_first_store' (4049616) panicked at tomlctl/tests/layout_stamp.rs:97:5:
+    assertion failed: !root.join(LAYOUT_STAMP).exists()
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.009s] (4/5) tomlctl::it layout_stamp::an_unmigrated_repo_is_refused_at_every_store_verb
+  stdout ───
+
+    running 1 test
+    test layout_stamp::an_unmigrated_repo_is_refused_at_every_store_verb ... FAILED
+
+    failures:
+
+    failures:
+        layout_stamp::an_unmigrated_repo_is_refused_at_every_store_verb
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1915 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'layout_stamp::an_unmigrated_repo_is_refused_at_every_store_verb' (4049617) panicked at tomlctl/tests/layout_stamp.rs:49:5:
+    tomlctl ["tasks", "list", "--slug", "demo"] was not refused
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [   0.033s] 5 tests run: 3 passed, 2 failed, 3591 skipped
+        FAIL [   0.004s] (1/5) tomlctl::it layout_stamp::a_repo_with_no_flow_data_is_stamped_at_its_first_store
+        FAIL [   0.009s] (4/5) tomlctl::it layout_stamp::an_unmigrated_repo_is_refused_at_every_store_verb
+error: test run failed
