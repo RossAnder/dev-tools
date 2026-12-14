@@ -2419,6 +2419,7 @@ ui = false
 [[milestones]]
 id = "C"
 gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run dispatch-tests",
     "bash scripts/verify-shared-blocks.sh",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
@@ -2467,6 +2468,7 @@ ui = false
 [[milestones]]
 id = "F"
 gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run dispatch-tests",
     "bash scripts/verify-shared-blocks.sh",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
@@ -2655,6 +2657,24 @@ old = '["bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-sha
 new = '["bash scripts/gate-stamp.sh run fmt-tomlctl","bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-shared-blocks.sh","bash scripts/gate-stamp.sh run workspace-clippy","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"]'
 actor = "orchestrator"
 reason = "user asked to add fmt-tomlctl after milestone B's commit was blocked by the pre-commit format check, which B's gates did not cover"
+
+[[changes]]
+at = 2026-12-14T18:06:46Z
+ref = "milestone:C"
+field = "gates"
+old = '["bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-shared-blocks.sh","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"]'
+new = '["bash scripts/gate-stamp.sh run fmt-tomlctl","bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-shared-blocks.sh","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"]'
+actor = "orchestrator"
+reason = "user asked to add fmt-tomlctl: the milestone edits tomlctl source and the pre-commit hook's crate-wide format check would otherwise be the first to catch a formatting slip"
+
+[[changes]]
+at = 2026-12-14T18:06:46Z
+ref = "milestone:F"
+field = "gates"
+old = '["bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-shared-blocks.sh","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"]'
+new = '["bash scripts/gate-stamp.sh run fmt-tomlctl","bash scripts/gate-stamp.sh run dispatch-tests","bash scripts/verify-shared-blocks.sh","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"]'
+actor = "orchestrator"
+reason = "user asked to add fmt-tomlctl: the milestone edits tomlctl source and the pre-commit hook's crate-wide format check would otherwise be the first to catch a formatting slip"
 
 [[items]]
 id = 1
