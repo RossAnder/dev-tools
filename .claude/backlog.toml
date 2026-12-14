@@ -18147,3 +18147,354 @@ Filed from the jiggly-exploring-robin review store (finding F8, parked) before h
 Adoption cost: Medium: route RecordKind::Handover through upsert_handover in record_edit/write_key (refusing done as the row path does), drop the Handover arm from tier.rs's forced-Advisory rule, and replace the apply.rs refusals; or, if handovers should stay review-read-only, change the two apply.rs messages to say so rather than 'yet'. Re-anchor the evidence line before acting."""
 base_sha = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
 evidence = ["tomlctl/src/plan/records.rs:400"]
+
+[[backlog]]
+id = "B-6e32df09"
+kind = "bug"
+summary = "plan emit gate-list --narrow reruns a failed test by its old id after a fix row renames the test, so the narrow run matches no test and nextest fails it"
+area = "tomlctl/src/plan"
+tags = []
+status = "open"
+created = 2026-12-14T19:26:16Z
+last_seen = 2026-12-14T19:26:16Z
+seen_count = 1
+dedup_id = "6e32df09aea0f3f5"
+origin = "implement-v2"
+context = "Seen in a Rust workspace with nextest: a full gate run failed one test, the fix row's spec renamed that test (its name stated a count the fix changed), and the next narrow list held 'cargo nextest run --no-fail-fast -- --exact <old name>'. nextest exits non-zero when a filter matches no test, so running it would have failed the round for no reason. The orchestrator ran the full list with --after-round instead. The narrow list could fall back to the whole command when a failed id is absent from the round's fix rows' accept checks, or the fix row could declare the rename."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-0351c3ee"
+kind = "debt"
+summary = "glimpse theme keeps tokens no view draws after the v1 surfaces were cut: Theme::severity with severity_critical/warning/suggestion, commit, deferral_badge and effort_warning, plus a deferral doc naming the execution record"
+area = "glimpse/src/theme.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "0351c3ee4df9228b"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Only the removed finding surfaces, the checkpoint commits and the execution-record badges drew them. Removing them retires user-facing theme keys, so it needs one change across theme.rs, theme/sets.rs and the README token table. Theme::severity also raises a dead_code warning."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-22cf7a37"
+kind = "debt"
+summary = "glimpse Field::with_other in form.rs is dead code after the finding surfaces were removed"
+area = "glimpse/src/form.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "22cf7a37ca67aa42"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Its only callers were the removed review and optimise forms; it raises a dead_code warning under cargo clippy --workspace. Delete it."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-c6c2911e"
+kind = "debt"
+summary = "glimpse CLAUDE.md and README still describe the review, optimise and plan-review surfaces, flow-less ledger scopes, per-scope miss streaks and Wake::NewScope"
+area = "glimpse/CLAUDE.md"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "c6c2911e765d5248"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The docs now misdescribe the watcher, the flow selector and the write model; glimpse keeps only the Tasks, Backlog, Inbox and Plan surfaces and wakes per flow."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-4f51c4f8"
+kind = "debt"
+summary = "glimpse ItemColumn::Category and ItemColumn::Effort can still be configured but are never filled"
+area = "glimpse/src/config.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "4f51c4f8c18e0530"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The item list draws them at zero width so a configured columns list naming them still parses. Drop them, or warn when a config names them."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-801b6065"
+kind = "debt"
+summary = "glimpse Snapshot.flow_status is still read and shown in the header, but the tasks snapshot no longer emits it, so the badge is always empty"
+area = "glimpse/src/model.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "801b6065e4f1e2f4"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "glimpse reads with serde(default), so it degrades quietly. Remove the field and the header badge, or source flow status from the plan store."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-179dd49b"
+kind = "annoyance"
+summary = "the ExecutionRecord store-guard message still names flow record as the owning verb, which no longer exists"
+area = "tomlctl/src/store_guard.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "179dd49b2ed5670c"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "A user refused by the guard is pointed at a verb the CLI no longer has. Reword it, or drop the guard when the execution record goes."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-ec625c0b"
+kind = "debt"
+summary = "review VERDICT_BY still lists sync, as do the verdict --by help and review.md, though no verb writes a sync verdict any more"
+area = "tomlctl/src/review/fields.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "ec625c0bd175c455"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Leftover sync-v1 vocabulary. Cutting it touches fields.rs, verdict.rs, review.md and capabilities together; stored rows with by = sync should still read."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-01659c49"
+kind = "debt"
+summary = "review.md's review stats output shape still names outcomes, though --outcomes is cut"
+area = "claude/skills/tomlctl/references/review.md"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "01659c49e0fd8be2"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The flag-table lint does not check output keys, so this drift passes every gate. Drop the outcomes key from the documented shape."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-d0b03596"
+kind = "debt"
+summary = "convert.rs walk_json_path, str_field, i64_field and i64_field_json have no caller left after the items and dedup cut"
+area = "tomlctl/src/convert.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "d0b035963970ff66"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Their callers were in the deleted items/ledger.rs and dedup.rs; clippy now warns they are dead. Delete them."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-8858b2e4"
+kind = "debt"
+summary = "sweep.rs FileLines::line has no caller left now that items sweep is cut"
+area = "tomlctl/src/sweep.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "8858b2e49b4b09a1"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "items_sweep.rs was its only user; clippy warns it is dead. Delete it."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-61cd2480"
+kind = "debt"
+summary = "items SkippedRow's row and matched_id fields are never read; output only counts MutationPlan.skipped"
+area = "tomlctl/src/items/mod.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "61cd2480dbffc4d2"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "backlog/add.rs builds them but nothing reads them, which clippy warns about. Making skipped a count needs an edit to backlog/add.rs as well."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-fe22b9c2"
+kind = "debt"
+summary = "doc comments on ReadIntegrityArgs, WriteIntegrityArgs and StampArgs still name cut items verbs and array-append, and --help shows part of that text"
+area = "tomlctl/src/cli/types/shared.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "fe22b9c2143b21d7"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "They name items next-id, items orphans, items sweep --update, array-append and the items writers, all cut; reword them for the verbs that keep these flags."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-7485fe3a"
+kind = "debt"
+summary = "the cli module doc still lists emit_dry_run_plan, which was deleted from output.rs"
+area = "tomlctl/src/cli/mod.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "7485fe3a678c5834"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The doc names a function that no longer exists; drop it from the list."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-b01743ff"
+kind = "debt"
+summary = "tasks check keeps plan/orphan-row, last_import_refs, minted_refs and import_overrides though nothing writes them any more; they can go once the task-store migration lands"
+area = "tomlctl/src/tasks/check.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "b01743ff78a72399"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "They are schema the planned task-store migration strips. After it lands, remove the orphan-row class with its docs rows in plan.md and the task-store skill, or the finding-class gate fails."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-b1ed0ffe"
+kind = "debt"
+summary = "doc-diff-gate.sh EXCLUDE_RE still excludes docs/plans and its comment describes a directory that no longer exists"
+area = "scripts/doc-diff-gate.sh"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "b1ed0ffe7e612725"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The exclusion is dead now that docs/plans is gone; drop it or repoint it. The hook runs this script, so review the change as an unsandboxed CI step."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-c79888d9"
+kind = "debt"
+summary = "tomlctl test fixtures render/*, tasks/house-plan.*, context.toml and ledger.toml are read by no test, and tomlctl/.gitattributes still pins render/* and tasks/* to LF for deleted golden tests"
+area = "tomlctl/tests/fixtures"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "c79888d947197941"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Dead fixtures and a stale attributes stanza for the cut tasks render and import golden tests. Confirm with a search for each fixture name under tomlctl/tests before deleting."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-bdf3659a"
+kind = "debt"
+summary = "fields::build's base parameter is always None now; the flags-over-json merge path has no live caller and no coverage"
+area = "tomlctl/src/fields.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "bdf3659a1305e3df"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Its one live caller, review run update's flag fields, passes no JSON base since items add and update were cut. Drop the parameter and the merge path."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-4d208e38"
+kind = "annoyance"
+summary = "the record-file refusal in payload.rs advises --defaults-json / --set and io.rs claim_stdin lists --ops, --defaults-json and --summary -, flags no kept verb carries"
+area = "tomlctl/src/payload.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "4d208e38db1f8506"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "User-facing errors point at flags the CLI no longer has; reword both messages for the verbs that remain."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-826387fe"
+kind = "debt"
+summary = "refuse_crlf_stamp's non-.toml and lone-CR branches lost their only test coverage with integrity refresh"
+area = "tomlctl/src/integrity.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "826387fe86567e7f"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "The CRLF refusal itself is still covered through flow doctor --fix, but a regression in the lone-CR or non-toml handling would fail no test. Add unit tests in integrity.rs."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-8cd6e4b0"
+kind = "question"
+summary = "tasks add --slug on a flow with no tasks.toml creates the store and flow directory without complaint, so a mistyped slug silently starts a new flow"
+area = "tomlctl/src/tasks"
+tags = []
+status = "open"
+created = 2026-12-14T20:33:45Z
+last_seen = 2026-12-14T20:33:45Z
+seen_count = 1
+dedup_id = "8cd6e4b0f205ed9d"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "Probably intended for bootstrapping, but a typo in --slug writes a stray flow store. Consider refusing when the flow directory does not exist, or requiring --create."
+base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+
+[[backlog]]
+id = "B-f1d9617b"
+kind = "debt"
+summary = "glimpse view/layers.rs imports TaskStatus but no longer uses it, an unused_imports warning left by the execution-record cut"
+area = "glimpse/src/view/layers.rs"
+tags = []
+status = "open"
+created = 2026-12-14T20:38:13Z
+last_seen = 2026-12-14T20:38:13Z
+seen_count = 1
+dedup_id = "f1d9617b4ecd268b"
+origin = "implement-v2"
+flow = "harness-consolidation"
+context = "cargo clippy --workspace warns on it; cargo clippy --fix --bin glimpse -p glimpse removes it."
+base_sha = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"

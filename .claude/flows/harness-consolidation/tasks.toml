@@ -1750,7 +1750,7 @@ check = """test -z "$(rg -l -e 'LedgerKind' -e 'LedgerRef::(Flow|Scope)' -e 'Sur
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -1760,7 +1760,7 @@ check = '''rg -q 'Self::ALL.get\(i\)' glimpse/src/surface.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -1802,7 +1802,7 @@ check = '''rg -q 'pub\(crate\) record: Vec<RecordEntry>' glimpse/src/model.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -1814,6 +1814,7 @@ constraints = [
     "Keep LedgerRef::Backlog, ledger_read, ledger_read_if_changed, ledger_restore, ledger_restore_many, set_backlog_tier, RestoreRow and with_borrowed_doc working for glimpse's Backlog surface and inputs.rs.",
     "Leave convert.rs's DATE_KEYS as it is.",
     "Delete code only the cut verbs reach; touch no file outside this task's files.",
+    "Remove IntegrityOpts.strict from integrity.rs, whose only reader was the cut flow ensure-artifact.",
 ]
 means = []
 design = ["design/direction.md#milestone-d"]
@@ -1856,13 +1857,18 @@ claim = "no harness file outside the tomlctl skill runs a cut items verb, array-
 check = "! rg -q -e 'tomlctl (items (add|add-many|update|remove|apply|next-id|find-duplicates|fingerprint|orphans|sweep|clusters|backfill-dedup-id)|array-append|integrity refresh)' claude scripts .githooks --glob '!**/skills/tomlctl/**'"
 at = "after:66"
 
+[specs.premises.probe]
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+neg_rc = 0
+verdict = "holds"
+
 [[specs.premises]]
 claim = "review/catalogue.rs uses LedgerKind only for the v1_category check row 59 removes"
 check = """test "$(rg -c 'LedgerKind' tomlctl/src/review/catalogue.rs)" -le 4"""
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -1916,7 +1922,7 @@ check = '''! rg -q -e 'tomlctl flow (envelope|find-plans|stale|ensure-artifact|r
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -1926,7 +1932,7 @@ check = """test "$(rg -l 'tasks::markdown' tomlctl/src/flow)" = tomlctl/src/flow
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -1937,6 +1943,8 @@ constraints = [
     "Do not change the tasks.toml schema; that is milestone E's.",
     "Keep tasks::markdown::FenceState and every class the remaining source raises, documented.",
     "Touch no file outside this task's files.",
+    "Remove tasks::context_plan_path, tasks::context_plan_path_in and import_plan::resolve_context_plan_path_in, whose only callers were the cut resolve and doctor paths.",
+    "Make SNAPSHOT_INPUTS and the snapshot envelope match claude/skills/tomlctl/references/tasks-store.md as row 66 left it: inputs tasks.toml, agents.toml and plan.toml, the revision hashed over those three in that order, and checkpoints carrying only id, rationale, members, maximal and valid_cut.",
 ]
 means = []
 design = ["design/direction.md#milestone-d"]
@@ -1980,7 +1988,7 @@ check = '''! rg -q -e 'tomlctl tasks (import-plan|render|batches|train)\b' -e 't
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -1990,7 +1998,7 @@ check = """test -z "$(rg -n 'tasks::markdown::' tomlctl/src/plan | grep -v 'Fenc
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -2038,12 +2046,12 @@ positive = ""
 writes_build = true
 
 [[specs.premises]]
-claim = "jiggly-exploring-robin holds the only review store with exported rows"
-check = """test "$(rg -l 'status = "exported"' .claude --glob 'review-v2.toml')" = .claude/flows/jiggly-exploring-robin/review-v2.toml"""
+claim = "No review store other than jiggly-exploring-robin's holds exported rows"
+check = """test -z "$(rg -l 'status = "exported"' .claude --glob 'review-v2.toml' | grep -v -x .claude/flows/jiggly-exploring-robin/review-v2.toml)""""
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -2053,7 +2061,7 @@ check = """! rg -q 'slug = "jiggly-exploring-robin"' .claude/active-flow.toml"""
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -2094,7 +2102,7 @@ check = "! rg -q 'v1_category' claude/skills/review-v2-lenses .claude/review-len
 at = "base"
 
 [specs.premises.probe]
-at = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
+at = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
 neg_rc = 0
 verdict = "holds"
 
@@ -2834,6 +2842,50 @@ kind = "guard"
 positive = ""
 writes_build = true
 run_by = "gate"
+
+[[specs]]
+ref = "stop-plan_approve-asserting-the-context-tables-plan-open-no-longer-writes"
+outcome = "approve_stamps_the_plan_and_activates_the_flow passes against the context.toml plan open now seeds, still checking that approval leaves plan_path unchanged"
+constraints = [
+    "Change only that test's assertions on context.toml: drop the two on the tasks and artifacts tables, which plan open no longer writes, and the assertion message that names the cut flow stale verb.",
+    "Keep every assertion on plan_path, the approval stamp and the flow registry.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the plan_approve tests pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_approve::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "point-glimpses-refetch-tests-at-a-file-the-snapshot-still-reads"
+outcome = "Both refetch tests change a file in tomlctl::SNAPSHOT_INPUTS to trigger the second fetch, and pass"
+constraints = [
+    "Change only those two tests: write plan.toml or agents.toml in place of context.toml, and keep every assertion as it is.",
+    "Leave glimpse's fingerprint and poller code as they are; the snapshot no longer reads context.toml by design.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the two refetch tests pass"
+check = "cargo test --manifest-path glimpse/Cargo.toml --bin glimpse -- --exact source::tests::an_unchanged_fingerprint_does_not_refetch source::tests::an_unchanged_revision_is_not_sent_twice"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
 
 [[milestones]]
 id = "A"
@@ -4105,6 +4157,168 @@ old = "deferred"
 new = "elaborated"
 actor = "orchestrator"
 reason = "Elaborated from the tree B and C left: docs-first order (D26), facade cut to its backlog half (D27), test fallout owned by new row 93 (D28), backlog dispositions done (D29), StatusClass rename (D30), integrity refresh cut (D24), glimpse keys renumbered (D23); 15 rows revised, 1 added; cold read ok with 4 unactionable points and 1 false premise applied; 11 premises hold, 22 probes healthy"
+
+[[changes]]
+at = 2026-12-14T19:27:31Z
+ref = "remove-glimpses-execution-record-checkpoint-verdicts-policy-display-and-v1-inputs-targets"
+field = "files"
+old = '["glimpse/src/model.rs","glimpse/src/diff.rs","glimpse/src/app.rs","glimpse/src/actions.rs","glimpse/src/flows.rs","glimpse/src/nav.rs","glimpse/src/cli.rs","glimpse/src/main.rs","glimpse/src/runtime.rs","glimpse/src/source.rs","glimpse/src/ledger.rs","glimpse/src/view/header.rs","glimpse/src/view/layers.rs","glimpse/src/view/details.rs","glimpse/src/view/ego.rs","glimpse/src/view/legend.rs","glimpse/src/view/items.rs","glimpse/src/view/mod.rs","glimpse/src/view/selector.rs","glimpse/tests/cli.rs","glimpse/tests/fixtures/review-ledger.toml"]'
+new = '["glimpse/src/model.rs","glimpse/src/diff.rs","glimpse/src/app.rs","glimpse/src/actions.rs","glimpse/src/flows.rs","glimpse/src/nav.rs","glimpse/src/cli.rs","glimpse/src/main.rs","glimpse/src/runtime.rs","glimpse/src/source.rs","glimpse/src/ledger.rs","glimpse/src/view/header.rs","glimpse/src/view/layers.rs","glimpse/src/view/details.rs","glimpse/src/view/ego.rs","glimpse/src/view/legend.rs","glimpse/src/view/items.rs","glimpse/src/view/mod.rs","glimpse/src/view/selector.rs","glimpse/tests/cli.rs","glimpse/tests/fixtures/review-ledger.toml","glimpse/tests/fixtures/snapshot.json"]'
+actor = "orchestrator"
+reason = "granted scope Q7: the round-trip test in model.rs fails on fixture keys the model no longer holds"
+
+[[changes]]
+at = 2026-12-14T19:27:31Z
+ref = "cut-the-v1-flow-verbs"
+field = "files"
+old = '["tomlctl/src/flow/envelope.rs","tomlctl/src/flow/find_plans.rs","tomlctl/src/flow/stale.rs","tomlctl/src/flow/ensure_artifact.rs","tomlctl/src/flow/render_progress_log.rs","tomlctl/src/flow/record.rs","tomlctl/src/flow/record_schema.rs","tomlctl/src/flow/record_path.rs","tomlctl/src/flow/artifacts.rs","tomlctl/src/flow/mod.rs","tomlctl/src/flow/dispatch.rs","tomlctl/src/flow/doctor.rs","tomlctl/src/flow/resolve.rs","tomlctl/src/flow/init.rs","tomlctl/src/flow/active.rs","tomlctl/src/cli/types/flow.rs","tomlctl/src/io.rs","tomlctl/src/time.rs","tomlctl/src/capabilities.rs","tomlctl/tests/flow_doctor.rs","tomlctl/tests/flow_resolve.rs"]'
+new = '["tomlctl/src/flow/envelope.rs","tomlctl/src/flow/find_plans.rs","tomlctl/src/flow/stale.rs","tomlctl/src/flow/ensure_artifact.rs","tomlctl/src/flow/render_progress_log.rs","tomlctl/src/flow/record.rs","tomlctl/src/flow/record_schema.rs","tomlctl/src/flow/record_path.rs","tomlctl/src/flow/artifacts.rs","tomlctl/src/flow/mod.rs","tomlctl/src/flow/dispatch.rs","tomlctl/src/flow/doctor.rs","tomlctl/src/flow/resolve.rs","tomlctl/src/flow/init.rs","tomlctl/src/flow/active.rs","tomlctl/src/cli/types/flow.rs","tomlctl/src/io.rs","tomlctl/src/time.rs","tomlctl/src/capabilities.rs","tomlctl/tests/flow_doctor.rs","tomlctl/tests/flow_resolve.rs","tomlctl/src/cli/dispatch/tests/lint.rs","tomlctl/tests/plan_open.rs","tomlctl/src/flow/schema.rs","tomlctl/tests/flow_path_seam.rs","tomlctl/tests/it.rs","claude/skills/tomlctl/SKILL.md","claude/skills/tomlctl/references/flow.md"]'
+actor = "orchestrator"
+reason = "granted scope Q5: lint.rs and plan_open.rs fixtures called the cut flow init; schema.rs worktree_path served only the cut --worktree; flow_path_seam.rs pinned cut resolve and doctor logic, with its it.rs mod line; the tomlctl SKILL.md and flow.md lines named cut flags"
+
+[[changes]]
+at = 2026-12-14T19:27:31Z
+ref = "cut-review-sync-v1-export-v1-the-exported-status-and-stats-outcomes"
+field = "files"
+old = '["tomlctl/src/review/sync.rs","tomlctl/src/review/export.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/schedule.rs","tomlctl/src/review/store.rs","tomlctl/src/review/resolve.rs","tomlctl/src/review/matching.rs","tomlctl/src/review/query.rs","tomlctl/src/review/digest.rs","tomlctl/src/cli/types/review.rs",".claude/flows/jiggly-exploring-robin"]'
+new = '["tomlctl/src/review/sync.rs","tomlctl/src/review/export.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/schedule.rs","tomlctl/src/review/store.rs","tomlctl/src/review/resolve.rs","tomlctl/src/review/matching.rs","tomlctl/src/review/query.rs","tomlctl/src/review/digest.rs","tomlctl/src/cli/types/review.rs",".claude/flows/jiggly-exploring-robin","tomlctl/src/review/triage.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q6: triage --reopen was the last caller of Finding::retire_link, cut with the export link"
+
+[[changes]]
+at = 2026-12-14T19:27:31Z
+ref = "make-backlog-promotion-and-reconcile-flow-only"
+field = "files"
+old = '["tomlctl/src/backlog/triage.rs","tomlctl/src/backlog/target.rs","tomlctl/src/backlog/reconcile.rs","claude/skills/tomlctl/references/backlog.md","claude/skills/tomlctl/references/backlog-reconcile.md","claude/skills/tomlctl/references/backlog-edit.md","claude/skills/tomlctl/references/backlog-recipes.md","tomlctl/src/cli/types/backlog.rs","tomlctl/tests/backlog_write.rs","tomlctl/tests/backlog_reconcile.rs"]'
+new = '["tomlctl/src/backlog/triage.rs","tomlctl/src/backlog/target.rs","tomlctl/src/backlog/reconcile.rs","claude/skills/tomlctl/references/backlog.md","claude/skills/tomlctl/references/backlog-reconcile.md","claude/skills/tomlctl/references/backlog-edit.md","claude/skills/tomlctl/references/backlog-recipes.md","tomlctl/src/cli/types/backlog.rs","tomlctl/tests/backlog_write.rs","tomlctl/tests/backlog_reconcile.rs","tomlctl/src/backlog/mod.rs","tomlctl/src/backlog/schema.rs","tomlctl/src/backlog/compact.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q4: doc comments in backlog mod.rs, schema.rs and compact.rs named the cut items verbs the accept rg rejects"
+
+[[changes]]
+at = 2026-12-14T19:27:31Z
+ref = "rename-the-skills-and-every-caller"
+field = "needs"
+old = "[77,16]"
+new = "[77,16,56]"
+actor = "orchestrator"
+reason = "granted scope Q5: task 56 now holds tomlctl/src/cli/dispatch/tests/lint.rs, which this pending later-milestone row also edits, so it runs after 56"
+
+[[changes]]
+at = 2026-12-14T19:28:33Z
+ref = "cut-the-items-ledger-verbs-the-ledger-facade-and-the-dedup-fingerprint"
+field = "spec.constraints"
+old = """["Keep every items list and items get behaviour and every parser other groups import.","Keep LedgerRef::Backlog, ledger_read, ledger_read_if_changed, ledger_restore, ledger_restore_many, set_backlog_tier, RestoreRow and with_borrowed_doc working for glimpse's Backlog surface and inputs.rs.","Leave convert.rs's DATE_KEYS as it is.","Delete code only the cut verbs reach; touch no file outside this task's files."]"""
+new = """["Keep every items list and items get behaviour and every parser other groups import.","Keep LedgerRef::Backlog, ledger_read, ledger_read_if_changed, ledger_restore, ledger_restore_many, set_backlog_tier, RestoreRow and with_borrowed_doc working for glimpse's Backlog surface and inputs.rs.","Leave convert.rs's DATE_KEYS as it is.","Delete code only the cut verbs reach; touch no file outside this task's files.","Remove IntegrityOpts.strict from integrity.rs, whose only reader was the cut flow ensure-artifact."]"""
+actor = "orchestrator"
+reason = "task 56 escalated: with flow ensure-artifact cut, IntegrityOpts.strict in integrity.rs has no reader and warns dead_code; this row holds integrity.rs"
+
+[[changes]]
+at = 2026-12-14T19:28:33Z
+ref = "cut-the-v1-tasks-verbs-and-the-snapshots-execution-record-join"
+field = "spec.constraints"
+old = """["Do not change the tasks.toml schema; that is milestone E's.","Keep tasks::markdown::FenceState and every class the remaining source raises, documented.","Touch no file outside this task's files."]"""
+new = """["Do not change the tasks.toml schema; that is milestone E's.","Keep tasks::markdown::FenceState and every class the remaining source raises, documented.","Touch no file outside this task's files.","Remove tasks::context_plan_path, tasks::context_plan_path_in and import_plan::resolve_context_plan_path_in, whose only callers were the cut resolve and doctor paths.","Make SNAPSHOT_INPUTS and the snapshot envelope match claude/skills/tomlctl/references/tasks-store.md as row 66 left it: inputs tasks.toml, agents.toml and plan.toml, the revision hashed over those three in that order, and checkpoints carrying only id, rationale, members, maximal and valid_cut."]"""
+actor = "orchestrator"
+reason = "tasks 56 and 66 escalated: tasks::context_plan_path, context_plan_path_in and import_plan::resolve_context_plan_path_in lost their callers with the resolve and doctor cuts; tasks-store.md, written by row 66, now states the snapshot envelope this row's code must match"
+
+[[changes]]
+at = 2026-12-14T19:30:24Z
+ref = "cut-review-sync-v1-export-v1-the-exported-status-and-stats-outcomes"
+field = "files"
+old = '["tomlctl/src/review/sync.rs","tomlctl/src/review/export.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/schedule.rs","tomlctl/src/review/store.rs","tomlctl/src/review/resolve.rs","tomlctl/src/review/matching.rs","tomlctl/src/review/query.rs","tomlctl/src/review/digest.rs","tomlctl/src/cli/types/review.rs",".claude/flows/jiggly-exploring-robin","tomlctl/src/review/triage.rs"]'
+new = '["tomlctl/src/review/sync.rs","tomlctl/src/review/export.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/mod.rs","tomlctl/src/review/stats.rs","tomlctl/src/review/schedule.rs","tomlctl/src/review/store.rs","tomlctl/src/review/resolve.rs","tomlctl/src/review/matching.rs","tomlctl/src/review/query.rs","tomlctl/src/review/digest.rs","tomlctl/src/cli/types/review.rs",".claude/flows/jiggly-exploring-robin","tomlctl/src/review/triage.rs","tomlctl/tests/review_triage.rs","tomlctl/tests/review_resolve.rs"]'
+actor = "orchestrator"
+reason = """needs_files from task-58.md: "tomlctl/tests/review_triage.rs: triage_refuses_a_settled_finding seeds F3 as exported (use scheduled and its message); reopen_retires_the_v1_link tests the cut retire behaviour and should be deleted"; "tomlctl/tests/review_resolve.rs: contested_row_merges_and_records_outcome seeds target F1 as exported with exported_as (use scheduled or open)". The user chose to widen 58 and order milestone E's task 76, the other holder of review_triage.rs, after it"""
+
+[[changes]]
+at = 2026-12-14T19:30:24Z
+ref = "move-the-tomlctl-tests-onto-the-plain-names-and-keys"
+field = "needs"
+old = "[68,69,70,71]"
+new = "[68,69,70,71,58]"
+actor = "orchestrator"
+reason = "task 58 of milestone D now also edits tomlctl/tests/review_triage.rs, which this pending row holds; the user chose to order this row after 58"
+
+[[changes]]
+at = 2026-12-14T19:30:45Z
+ref = "cut-review-sync-v1-export-v1-the-exported-status-and-stats-outcomes"
+field = "spec.premises"
+old = '''[{"claim":"jiggly-exploring-robin holds the only review store with exported rows","check":"test \"$(rg -l 'status = \"exported\"' .claude --glob 'review-v2.toml')\" = .claude/flows/jiggly-exploring-robin/review-v2.toml","at":"base","probe":{"at":"9b16d608d986690a2ea7c6273c03a7e18e8faa46","neg_rc":0,"verdict":"holds"}},{"claim":"jiggly-exploring-robin is not in the flow registry","check":"! rg -q 'slug = \"jiggly-exploring-robin\"' .claude/active-flow.toml","at":"base","probe":{"at":"9b16d608d986690a2ea7c6273c03a7e18e8faa46","neg_rc":0,"verdict":"holds"}}]'''
+new = '''[{"claim":"No review store other than jiggly-exploring-robin's holds exported rows","check":"test -z \"$(rg -l 'status = \"exported\"' .claude --glob 'review-v2.toml' | grep -v -x .claude/flows/jiggly-exploring-robin/review-v2.toml)\"","at":"base"},{"claim":"jiggly-exploring-robin is not in the flow registry","check":"! rg -q 'slug = \"jiggly-exploring-robin\"' .claude/active-flow.toml","at":"base","probe":{"at":"9b16d608d986690a2ea7c6273c03a7e18e8faa46","neg_rc":0,"verdict":"holds"}}]'''
+actor = "orchestrator"
+reason = "premise 0 fails at round 2 only because this row's own worker already deleted .claude/flows/jiggly-exploring-robin, the store the premise named; the check now asserts the fact the task rests on, that no other review store holds exported rows, which holds before and after that deletion"
+
+[[changes]]
+at = 2026-12-14T20:28:27Z
+ref = "cut-the-items-ledger-verbs-the-ledger-facade-and-the-dedup-fingerprint"
+field = "files"
+old = '["tomlctl/src/items/ledger.rs","tomlctl/src/items/mod.rs","tomlctl/src/clusters.rs","tomlctl/src/orphans.rs","tomlctl/src/items_sweep.rs","tomlctl/src/dedup.rs","tomlctl/src/ledgers.rs","tomlctl/src/lib.rs","tomlctl/src/integrity.rs","tomlctl/src/fields.rs","tomlctl/src/anchor.rs","tomlctl/src/capabilities.rs","tomlctl/src/cli/dispatch/items.rs","tomlctl/src/cli/types/items.rs","tomlctl/src/cli/dispatch/doc.rs","tomlctl/src/cli/dispatch/tests/store_guard_gate.rs","tomlctl/src/backlog/ids.rs","tomlctl/src/cli/types/cmd.rs","tomlctl/src/cli/types/mod.rs","tomlctl/src/cli/dispatch.rs","tomlctl/tests/library_facade.rs"]'
+new = '["tomlctl/src/items/ledger.rs","tomlctl/src/items/mod.rs","tomlctl/src/clusters.rs","tomlctl/src/orphans.rs","tomlctl/src/items_sweep.rs","tomlctl/src/dedup.rs","tomlctl/src/ledgers.rs","tomlctl/src/lib.rs","tomlctl/src/integrity.rs","tomlctl/src/fields.rs","tomlctl/src/anchor.rs","tomlctl/src/capabilities.rs","tomlctl/src/cli/dispatch/items.rs","tomlctl/src/cli/types/items.rs","tomlctl/src/cli/dispatch/doc.rs","tomlctl/src/cli/dispatch/tests/store_guard_gate.rs","tomlctl/src/backlog/ids.rs","tomlctl/src/cli/types/cmd.rs","tomlctl/src/cli/types/mod.rs","tomlctl/src/cli/dispatch.rs","tomlctl/tests/library_facade.rs","tomlctl/src/io.rs","tomlctl/src/json.rs","tomlctl/src/inputs.rs","tomlctl/src/flow/active.rs","tomlctl/src/output.rs","tomlctl/src/items/ndjson.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q9: io.rs, json.rs, inputs.rs and flow/active.rs set the removed IntegrityOpts.strict; io.rs, output.rs and items/ndjson.rs held helpers only the cut items verbs called"
+
+[[changes]]
+at = 2026-12-14T20:28:27Z
+ref = "cut-the-v1-tasks-verbs-and-the-snapshots-execution-record-join"
+field = "files"
+old = '["tomlctl/src/tasks/import_plan.rs","tomlctl/src/tasks/render.rs","tomlctl/src/tasks/parse_tasks.rs","tomlctl/src/tasks/batches.rs","tomlctl/src/tasks/train.rs","tomlctl/src/tasks/snapshot_record.rs","tomlctl/src/tasks/markdown.rs","tomlctl/src/tasks/check.rs","tomlctl/src/tasks/finding.rs","tomlctl/src/tasks/dispatch.rs","tomlctl/src/tasks/snapshot.rs","tomlctl/src/tasks/update.rs","tomlctl/src/tasks/remove.rs","tomlctl/src/tasks/mod.rs","tomlctl/src/flow/record_path.rs","tomlctl/src/flow/mod.rs","tomlctl/src/cli/types/tasks.rs","tomlctl/src/cli/dispatch/tests/finding_classes.rs","tomlctl/src/lib.rs","claude/skills/tomlctl/references/tasks.md","claude/skills/flow-contract-task-store/SKILL.md","claude/skills/review-v2-lenses/checks/store-check.md","tomlctl/tests/tasks_snapshot.rs","tomlctl/tests/tasks_graph.rs","tomlctl/tests/tasks_write.rs","tomlctl/tests/plan_lifecycle.rs","tomlctl/tests/plan_refusals.rs","tomlctl/tests/library_facade.rs"]'
+new = '["tomlctl/src/tasks/import_plan.rs","tomlctl/src/tasks/render.rs","tomlctl/src/tasks/parse_tasks.rs","tomlctl/src/tasks/batches.rs","tomlctl/src/tasks/train.rs","tomlctl/src/tasks/snapshot_record.rs","tomlctl/src/tasks/markdown.rs","tomlctl/src/tasks/check.rs","tomlctl/src/tasks/finding.rs","tomlctl/src/tasks/dispatch.rs","tomlctl/src/tasks/snapshot.rs","tomlctl/src/tasks/update.rs","tomlctl/src/tasks/remove.rs","tomlctl/src/tasks/mod.rs","tomlctl/src/flow/record_path.rs","tomlctl/src/flow/mod.rs","tomlctl/src/cli/types/tasks.rs","tomlctl/src/cli/dispatch/tests/finding_classes.rs","tomlctl/src/lib.rs","claude/skills/tomlctl/references/tasks.md","claude/skills/flow-contract-task-store/SKILL.md","claude/skills/review-v2-lenses/checks/store-check.md","tomlctl/tests/tasks_snapshot.rs","tomlctl/tests/tasks_graph.rs","tomlctl/tests/tasks_write.rs","tomlctl/tests/plan_lifecycle.rs","tomlctl/tests/plan_refusals.rs","tomlctl/tests/library_facade.rs","tomlctl/tests/tasks_audit.rs","tomlctl/tests/plan_stage.rs","tomlctl/src/tasks/parse_policy.rs","tomlctl/src/tasks/schema.rs","tomlctl/src/tasks/slug.rs","tomlctl/tests/tasks_read.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q10: tasks_audit.rs and plan_stage.rs pinned the cut v1 update and remove branches and the --unlock-import-fields flag; parse_policy.rs, schema.rs and slug.rs held code only the cut import, render and train reached; tasks_read.rs had a doc comment naming the cut flag"
+
+[[changes]]
+at = 2026-12-14T20:28:27Z
+ref = "cut-the-markdown-plan-finding-fields-and-v1_category-from-the-review-code"
+field = "files"
+old = '["tomlctl/src/review/catalogue.rs","tomlctl/src/review/store.rs","tomlctl/src/review/add.rs","tomlctl/src/review/cells/append.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/digest.rs","tomlctl/tests/review_add.rs","tomlctl/tests/review_plan_records.rs","tomlctl/tests/review_digest.rs","tomlctl/tests/review_survey.rs","tomlctl/tests/review_harness.rs","tomlctl/tests/review_finish.rs","tomlctl/tests/review_runs.rs","tomlctl/tests/review_cover.rs","tomlctl/tests/review_query.rs","tomlctl/tests/review_settle.rs","tomlctl/tests/flow_tracking_e2e.rs","tomlctl/tests/output_options.rs","tomlctl/tests/review_cells.rs"]'
+new = '["tomlctl/src/review/catalogue.rs","tomlctl/src/review/store.rs","tomlctl/src/review/add.rs","tomlctl/src/review/cells/append.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/digest.rs","tomlctl/tests/review_add.rs","tomlctl/tests/review_plan_records.rs","tomlctl/tests/review_digest.rs","tomlctl/tests/review_survey.rs","tomlctl/tests/review_harness.rs","tomlctl/tests/review_finish.rs","tomlctl/tests/review_runs.rs","tomlctl/tests/review_cover.rs","tomlctl/tests/review_query.rs","tomlctl/tests/review_settle.rs","tomlctl/tests/flow_tracking_e2e.rs","tomlctl/tests/output_options.rs","tomlctl/tests/review_cells.rs","tomlctl/src/review/triage.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q8: triage.rs held the one other call of add::text_refusals, whose family parameter this row dropped"
+
+[[changes]]
+at = 2026-12-14T20:28:27Z
+ref = "flip-the-layout-module-add-the-layout-stamp-and-refuse-an-unmigrated-repo"
+field = "needs"
+old = "[]"
+new = "[55]"
+actor = "orchestrator"
+reason = "granted scope Q9: task 55 of milestone D now also holds tomlctl/src/io.rs, which this pending later-milestone row edits, so it runs after 55"
+
+[[changes]]
+at = 2026-12-14T20:28:27Z
+ref = "strip-the-v1-task-store-fields-and-merge-checkpoints-into-milestones"
+field = "needs"
+old = "[68]"
+new = "[68,57]"
+actor = "orchestrator"
+reason = "granted scope Q10: task 57 of milestone D now also holds tomlctl/src/tasks/parse_policy.rs and schema.rs, which this pending later-milestone row edits, so it runs after 57"
+
+[[changes]]
+at = 2026-12-14T20:28:39Z
+ref = "stop-plan_approve-asserting-the-context-tables-plan-open-no-longer-writes"
+field = "*"
+old = ""
+new = "Stop plan_approve asserting the context tables plan open no longer writes"
+actor = "orchestrator"
+reason = """task 57 reported breakage in a file no row holds: plan_approve::approve_stamps_the_plan_and_activates_the_flow panics with 'index not found' at its assert on context["tasks"], because task 56 stopped plan open's context.toml seed writing the [tasks] and [artifacts] tables"""
+
+[[changes]]
+at = 2026-12-14T20:28:43Z
+ref = "move-the-tomlctl-tests-onto-the-plain-names-and-keys"
+field = "needs"
+old = "[68,69,70,71,58]"
+new = "[68,69,70,71,58,94]"
+actor = "orchestrator"
+reason = "milestone D's fix task 94 now holds tomlctl/tests/plan_approve.rs, which this pending later-milestone row also edits, so it runs after 94"
+
+[[changes]]
+at = 2026-12-14T20:31:55Z
+ref = "point-glimpses-refetch-tests-at-a-file-the-snapshot-still-reads"
+field = "*"
+old = ""
+new = "Point glimpse's refetch tests at a file the snapshot still reads"
+actor = "orchestrator"
+reason = "gate D round 1: cargo test --manifest-path glimpse/Cargo.toml --no-fail-fast fails source::tests::an_unchanged_fingerprint_does_not_refetch and source::tests::an_unchanged_revision_is_not_sent_twice (left 1, right 2 on the fetch count); both pass at the base. Task 57 cut context.toml from tomlctl::SNAPSHOT_INPUTS, which glimpse's fingerprint stats, so the tests' write to context.toml no longer changes the fingerprint"
 
 [[items]]
 id = 1
@@ -5380,7 +5594,7 @@ id = 53
 ref = "remove-glimpses-v1-ledger-surfaces"
 title = "Remove glimpse's v1 ledger surfaces"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5415,15 +5629,15 @@ deps_note = ""
 action = "Remove the Review, Optimise and Plan-review surfaces and everything only they use: the finding row model, the ledger-scope selector rows, scope streaks, watch targets, the classify and transition writes and their actions, STATUS_COMPANIONS, and every use of LedgerKind and of LedgerRef's Flow and Scope variants. Renumber the surface keys to Tasks 1, Backlog 2, Inbox 3, Plan 4 (D23); carry each kept surface's saved arrangement with it and drop those of removed surfaces (D11); rename StatusClass::Parked to Promoted, labelled promoted, so parked names only the v2 task status (D30)."
 detail = "Sites: survey-4 R1, R7 and its 'tomlctl coupling' table; re-anchor by content. The Backlog surface keeps reading and writing through LedgerRef::Backlog, ledger_read_if_changed, ledger_restore_many, RestoreRow and the backlog_* calls (D27). ledger.rs keeps what the backlog and inbox use (StatusClass, the input rows). --once --ledger, LedgerRef::File and the review-ledger fixture are row 54's."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 54
 ref = "remove-glimpses-execution-record-checkpoint-verdicts-policy-display-and-v1-inputs-targets"
 title = "Remove glimpse's execution record, checkpoint verdicts, policy display and v1 inputs targets"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5450,6 +5664,7 @@ files = [
     "glimpse/src/view/selector.rs",
     "glimpse/tests/cli.rs",
     "glimpse/tests/fixtures/review-ledger.toml",
+    "glimpse/tests/fixtures/snapshot.json",
 ]
 needs = [53]
 coupling = []
@@ -5457,15 +5672,15 @@ deps_note = ""
 action = "Drop the execution-record model and header row, checkpoint verdict and commit display, the [policy] chip, plan_path display, request and note targets naming the review, optimise or plan-review ledgers, agent chips keyed by v1 ledger item ids, and --once --ledger with LedgerRef::File, its CLI tests and its fixture."
 detail = "Sites: survey-4 R2, R4 and R5, README D1 and D23 (--once --ledger); re-anchor by content. source.rs's Feed::Ledger(LedgerRef::File(_)) arms go, and ledger.rs's test helpers fixture() and by_path() stop reading through LedgerRef::File: load the backlog fixtures through LedgerRef::Backlog from a temporary repo root holding .claude/backlog.toml. Delete tests/fixtures/review-ledger.toml. The checkpoint row keeps the gate standing it reads from the plan model; it becomes a milestone row in Plan B. Flow status stays: plan close still writes it. The snapshot keeps emitting record, policy and plan_path until row 57, so glimpse simply stops reading them."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 55
 ref = "cut-the-items-ledger-verbs-the-ledger-facade-and-the-dedup-fingerprint"
 title = "Cut the items ledger verbs, the ledger facade and the dedup fingerprint"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5492,6 +5707,12 @@ files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/src/cli/dispatch.rs",
     "tomlctl/tests/library_facade.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/json.rs",
+    "tomlctl/src/inputs.rs",
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/src/output.rs",
+    "tomlctl/src/items/ndjson.rs",
 ]
 needs = [
     53,
@@ -5507,15 +5728,15 @@ deps_note = ""
 action = "Delete items add, add-many, update, remove, apply, next-id, find-duplicates, fingerprint, orphans, sweep, clusters and backfill-dedup-id, array-append and integrity refresh, with their modules, arguments and dispatch arms; cut the ledger facade to its backlog half (D27); move fingerprint_hex into backlog/ids.rs and delete dedup.rs (README D6); drop the facade's v1 cases from tests/library_facade.rs."
 detail = "survey-3 sections 1 and 2 (top level, items, items.rs, ledgers.rs, dedup.rs, anchor.rs). Deleting dedup.rs also removes DupTier's row from capabilities.rs's ENUM_VALUES and the use in its enum_values_match_value_enum_variants test, or the lib test target stops compiling. items list and items get stay, with the ndjson parsers, row_err, compute_apply_mutation_with and every helper another group imports. The field flags stay where backlog add uses them. FEATURES, SUBCOMMANDS, tests/capabilities.rs, tests/output_options.rs and the README are row 63's; every other integration test is row 93's."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 56
 ref = "cut-the-v1-flow-verbs"
 title = "Cut the v1 flow verbs"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5542,6 +5763,13 @@ files = [
     "tomlctl/src/capabilities.rs",
     "tomlctl/tests/flow_doctor.rs",
     "tomlctl/tests/flow_resolve.rs",
+    "tomlctl/src/cli/dispatch/tests/lint.rs",
+    "tomlctl/tests/plan_open.rs",
+    "tomlctl/src/flow/schema.rs",
+    "tomlctl/tests/flow_path_seam.rs",
+    "tomlctl/tests/it.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/flow.md",
 ]
 needs = [65]
 coupling = []
@@ -5549,15 +5777,15 @@ deps_note = ""
 action = "Delete flow envelope, find-plans, stale, ensure-artifact, render-progress-log, record and init as CLI verbs, with the modules only they use; trim doctor to the slug, context, registry and v2 store checks, resolve to --flow, --branch and --path with no plan_path, markdown or staleness logic, and init to plan open's internal with no execution-record seeding."
 detail = "survey-3 sections 1 and 2 (flow rows, io.rs, time.rs). Keep flow/record_path.rs and its re-export in flow/mod.rs: tasks/import_plan.rs and tasks/snapshot.rs still call it, and row 57 deletes it with them. resolve stops calling tasks::markdown::sections; row 57 then removes it. FEATURES, SUBCOMMANDS and their tests are row 63's; the integration test files of the cut verbs are row 93's."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 57
 ref = "cut-the-v1-tasks-verbs-and-the-snapshots-execution-record-join"
 title = "Cut the v1 tasks verbs and the snapshot's execution-record join"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5591,6 +5819,12 @@ files = [
     "tomlctl/tests/plan_lifecycle.rs",
     "tomlctl/tests/plan_refusals.rs",
     "tomlctl/tests/library_facade.rs",
+    "tomlctl/tests/tasks_audit.rs",
+    "tomlctl/tests/plan_stage.rs",
+    "tomlctl/src/tasks/parse_policy.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/slug.rs",
+    "tomlctl/tests/tasks_read.rs",
 ]
 needs = [
     54,
@@ -5605,15 +5839,15 @@ deps_note = ""
 action = "Delete tasks import-plan, render, batches, train and check --plan with their modules, flow/record_path.rs and its re-export, the snapshot's record, policy and plan_path outputs and its execution-record and context reads, the is_v2_flow branches in update and remove and refuse_v2_flow with the plan_refusals cases that test it; in the same change remove each finding class the deleted code raised from tasks.md, the task-store skill and store-check.md."
 detail = "survey-3 sections 1 and 2 (tasks rows, markdown.rs, snapshot.rs, lib.rs SNAPSHOT_INPUTS). markdown.rs keeps FenceState for plan check, view and target and loses sections, replace_section and insert_section_*. parse_policy.rs and the [policy] and [[checkpoints]] schema stay until milestone E's migration. The finding-class gate compares those three docs with the source both ways, which is why their class rows land here and not in row 66 (D26)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 58
 ref = "cut-review-sync-v1-export-v1-the-exported-status-and-stats-outcomes"
 title = "Cut review sync-v1, export-v1, the exported status and stats outcomes"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5632,6 +5866,9 @@ files = [
     "tomlctl/src/review/digest.rs",
     "tomlctl/src/cli/types/review.rs",
     ".claude/flows/jiggly-exploring-robin",
+    "tomlctl/src/review/triage.rs",
+    "tomlctl/tests/review_triage.rs",
+    "tomlctl/tests/review_resolve.rs",
 ]
 needs = [
     65,
@@ -5642,15 +5879,15 @@ deps_note = ""
 action = "Delete review sync-v1 and export-v1 with their modules, the exported status with exported_as, export_ledger and v2_ref, and stats --outcomes; delete the jiggly-exploring-robin flow dir, the only store holding exported rows."
 detail = "notes/v2-uses-of-cuts.md (Exported is a read error); README D15 and D16; survey-3 section 2 (review/fields.rs, store.rs, resolve.rs, matching.rs, query.rs, digest.rs, stats.rs, schedule.rs). Its F8 and F30 are already backlogged and the flow is already out of the registry (D29). Delete the directory with rm -r; the milestone commit stages it."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 59
 ref = "cut-the-markdown-plan-finding-fields-and-v1_category-from-the-review-code"
 title = "Cut the markdown plan finding fields and v1_category from the review code"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5675,6 +5912,7 @@ files = [
     "tomlctl/tests/flow_tracking_e2e.rs",
     "tomlctl/tests/output_options.rs",
     "tomlctl/tests/review_cells.rs",
+    "tomlctl/src/review/triage.rs",
 ]
 needs = [
     58,
@@ -5685,15 +5923,15 @@ deps_note = ""
 action = "Remove plan_section, anchor_old and anchor_new with markdown-mode plan rows, and v1_category from LENS_KEYS, the entry binding, its validation against LedgerKind and the BadV1Category error."
 detail = "survey-3 section 3.2; notes/v2-uses-of-cuts.md (LENS_KEYS after the lens files, which milestone B stripped). This row removes catalogue.rs's last use of LedgerKind, which row 55 then deletes."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 60
 ref = "drop-the-review-optimise-and-plan-review-inputs-ledgers"
 title = "Drop the review, optimise and plan-review inputs ledgers"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5712,15 +5950,15 @@ deps_note = ""
 action = "Remove the review, optimise and plan-review kinds from the inputs ledger vocabulary, refusing a new record that names one, and from the user-inputs skill and reference; the skill's request handling maps only onto backlog triage and the plan ledger's questions."
 detail = "README D7. inputs.rs keeps borrowing ledgers::with_borrowed_doc, which row 55 keeps."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 61
 ref = "make-backlog-promotion-and-reconcile-flow-only"
 title = "Make backlog promotion and reconcile flow-only"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5736,6 +5974,9 @@ files = [
     "tomlctl/src/cli/types/backlog.rs",
     "tomlctl/tests/backlog_write.rs",
     "tomlctl/tests/backlog_reconcile.rs",
+    "tomlctl/src/backlog/mod.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/compact.rs",
 ]
 needs = [89]
 coupling = []
@@ -5743,15 +5984,15 @@ deps_note = ""
 action = "Drop backlog triage --to <plan path> and reconcile's render_needed duty, the lumina examples in the backlog references (README decision D8), and the backlog references' prose naming items add, update or apply and flow stale."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 62
 ref = "drop-the-v1-ledgers-from-transcript-attribution"
 title = "Drop the v1 ledgers from transcript attribution"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5767,15 +6008,15 @@ deps_note = ""
 action = "Remove the v1 ledger names and the items: suffix from the ledger-line regex and its reference section, and the agents.md store-shape prose naming the items writers."
 detail = ""
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 63
 ref = "update-the-capability-output-case-and-test-registries-for-the-d-cuts"
 title = "Update the capability, output-case and test registries for the D cuts"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5801,15 +6042,15 @@ deps_note = ""
 action = "Remove every cut verb's capability from FEATURES and its subcommand from SUBCOMMANDS, with their rows in the README's feature table and capabilities sample, their --help snapshots in tests/capabilities.rs, and every cut leaf's case in tests/output_options.rs."
 detail = "notes/gate-pins.md item 5; survey-3 section 4, plus integrity_refresh (D24). Also weigh fingerprint, next_id_bare, id_prefix, items_apply_expect, orphans_instances, flow_init, flow_record_row_task, update_ref, agent_context and reconcile_counts: cut a feature only when its verb or flag is gone from the CLI. Drop the README's render_needed mention with reconcile's render duty. No carrier's --require list names a cut feature (notes/v2-uses-of-cuts.md)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 64
 ref = "delete-docsplans-with-its-corpus-gate-and-move-the-two-design-keepers"
 title = "Delete docs/plans with its corpus gate and move the two design keepers"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5837,15 +6078,15 @@ deps_note = ""
 action = "Move docs/plans/v2-planning.md and review-system-v2.md to docs/design/ (README D19), delete docs/plans/, and in the same change remove the plan-corpus hook trigger, gate-stamp step, gates.toml entry, tasks_corpus.rs and its [[test]] target, and CLAUDE.md's plan-corpus lines."
 detail = "notes/gate-pins.md item 3. D's gates name no plan-corpus step. Update the one live citation of docs/plans/v2-planning.md, in plan-v2-engine's open-and-challenge.md, to the moved path; docs/ideas and flow notes are milestone F's. Drop the sentence in tests/it.rs's header naming tasks_corpus."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 65
 ref = "rewrite-the-tomlctl-skill-and-its-flow-write-query-and-output-references-for-the-d-cuts"
 title = "Rewrite the tomlctl skill and its flow, write, query and output references for the D cuts"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5865,15 +6106,15 @@ deps_note = ""
 action = "Remove every row, section, recipe, canon line and example naming a verb milestone D cuts: the items writers and ledger verbs, array-append, integrity refresh and the cut flow verbs; describe the surface as it stands once D lands."
 detail = "survey-1 section 2. Remove every verb milestone D cuts wherever these files name it: items add, add-many, update, remove, apply, next-id, find-duplicates, fingerprint, orphans, sweep, clusters and backfill-dedup-id; array-append; integrity refresh; flow envelope, find-plans, stale, ensure-artifact, render-progress-log, record and init; tasks import-plan, render, batches, train and check --plan; review sync-v1, export-v1 and stats --outcomes; and backlog reconcile's render_needed duty. Field flags stay documented where backlog add takes them. This row runs before the code cuts because the dispatch tests refuse a documented verb the CLI lacks but not a live verb left undocumented (D26)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 66
 ref = "rewrite-the-tasks-references-and-the-task-store-skill-for-a-store-only-plan"
 title = "Rewrite the tasks references and the task-store skill for a store-only plan"
 effort = "M"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5890,15 +6131,15 @@ deps_note = ""
 action = "Remove import-plan, render, train, batches and check --plan, the import-only fields, the ensure-artifact and flow init lines and the integrity refresh recovery recipe, recovering a damaged store from git instead (R11), per survey-1 section 2; document the task store as canonical and verb-written with no plan document."
 detail = "Leave every finding-class row and class name in place: the finding-class gate compares them with the source both ways, so row 57 removes them with the code (D26). This row runs before the code cuts."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 67
 ref = "rewrite-the-review-and-plan-references-for-the-d-cuts"
 title = "Rewrite the review and plan references for the D cuts"
 effort = "S"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -5914,8 +6155,8 @@ deps_note = ""
 action = "Remove sync-v1, export-v1, the exported status and links, markdown-mode plan fields, --outcomes and v1_category, and plan open's execution-record and v1-flow lines; add a plan close section with its flags and output."
 detail = "plan close landed in milestone A with no reference section (backlog B-19a4001d); document it from tomlctl/src/plan/close.rs and tests/plan_close.rs. This row runs before the code cuts (D26)."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
 [[items]]
 id = 68
@@ -5933,7 +6174,7 @@ files = [
     "tomlctl/src/lib.rs",
     "tomlctl/src/review/store.rs",
 ]
-needs = []
+needs = [55]
 coupling = []
 deps_note = ""
 action = "Set the layout names to review.toml, review, .review-runs, .implement-runs, the plain commands and review-lenses; add the .claude/layout.toml stamp, written by the migration and by the first store creation in a repo with no flow data; refuse every store access in a repo without the stamp, naming cargo xtask migrate."
@@ -5962,7 +6203,10 @@ files = [
     "tomlctl/src/tasks/check.rs",
     "tomlctl/src/tasks/snapshot.rs",
 ]
-needs = [68]
+needs = [
+    68,
+    57,
+]
 coupling = []
 deps_note = ""
 action = "Drop plan_path, last_import_refs, minted_refs, import_overrides, [policy] and the markdown row fields; merge [[checkpoints]] into [[milestones]]; rename the row key checkpoint to milestone; write and require one store version (README decision D3 and this plan's vocabulary decision D3)."
@@ -6149,6 +6393,8 @@ needs = [
     69,
     70,
     71,
+    58,
+    94,
 ]
 coupling = []
 deps_note = ""
@@ -6225,6 +6471,7 @@ files = [
 needs = [
     77,
     16,
+    56,
 ]
 coupling = []
 deps_note = ""
@@ -6564,7 +6811,7 @@ id = 93
 ref = "delete-the-integration-tests-of-the-cut-verbs-and-reseed-those-that-set-up-through-them"
 title = "Delete the integration tests of the cut verbs and reseed those that set up through them"
 effort = "L"
-status = "pending"
+status = "done"
 checkpoint = "D"
 phase = ""
 phase_depth = 0
@@ -6616,5 +6863,48 @@ deps_note = ""
 action = "Delete each tomlctl integration test file whose subject is a cut verb, with its mod line in tests/it.rs; in each remaining test that only sets up or probes through a cut verb, seed the fixture by writing the file directly or through a kept verb, and drop the cases whose only subject is a cut verb."
 detail = "Expected deletions: clusters.rs, flow_ensure_artifact.rs, flow_envelope.rs, flow_find_plans.rs, flow_init.rs, flow_record.rs, flow_stale.rs, render_progress_log.rs, review_export.rs, review_sync.rs, tasks_import.rs, tasks_render.rs, tasks_train.rs, items_dedupe.rs, id_minting.rs and items_id_prefix.rs. Expected edits: agent_contract.rs, doc_writes.rs, field_flags.rs, in_process.rs, integration.rs, integrity_guards.rs, items_dry_run.rs, last_updated_stamp.rs, payload_toml.rs, store_guard.rs, sweep.rs (the top-level sweep verb stays), updated_stamp.rs, output_trim.rs, flow_list.rs, review_runs.rs, review_stats.rs and common/mod.rs. A file listed for edit whose every case drives a cut verb is deleted instead. The cut verbs: items add, add-many, update, remove, apply, next-id, find-duplicates, fingerprint, orphans, sweep, clusters and backfill-dedup-id; array-append; integrity refresh; flow envelope, find-plans, stale, ensure-artifact, render-progress-log, record and init; tasks import-plan, render, batches, train and check --plan; review sync-v1, export-v1 and stats --outcomes. tests/capabilities.rs and tests/output_options.rs are row 63's, tasks_corpus.rs is row 64's, and the test files a code-cut row lists are that row's."
 acceptance = ""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
+
+[[items]]
+id = 94
+ref = "stop-plan_approve-asserting-the-context-tables-plan-open-no-longer-writes"
+title = "Stop plan_approve asserting the context tables plan open no longer writes"
+effort = "S"
+status = "done"
+checkpoint = "D"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["tomlctl/tests/plan_approve.rs"]
+needs = [56]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
+
+[[items]]
+id = 95
+ref = "point-glimpses-refetch-tests-at-a-file-the-snapshot-still-reads"
+title = "Point glimpse's refetch tests at a file the snapshot still reads"
+effort = "S"
+status = "done"
+checkpoint = "D"
+phase = ""
+phase_depth = 0
+heading_depth = 3
+files = ["glimpse/src/source.rs"]
+needs = [
+    54,
+    57,
+]
+coupling = []
+deps_note = ""
+action = ""
+detail = ""
+acceptance = ""
+agent = "plan-worker-lite"
+commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
