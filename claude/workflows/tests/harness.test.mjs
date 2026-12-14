@@ -416,7 +416,7 @@ test('plan-v2-review: an id the reverify batch omits counts as unverified', asyn
   assert.ok(out.errors.some((e) => e.startsWith('reverify batch: no verdict returned for F4')))
 })
 
-const milestoneArgs = (tasks, extra) => ({ slug: 'demo', milestone: 'D', root: '/repo', max_parallel: 4, tasks, ...extra })
+const milestoneArgs = (tasks, extra) => ({ slug: 'demo', milestone: 'D', root: '/repo', tasks, ...extra })
 const task = (id, files, fields) => ({ id, executor: 'lite', needs: [], files, ...fields })
 const workerReturn = (id, status = 'done', extra) => ({
   task: id,
@@ -619,20 +619,20 @@ test('implement-v2-milestone: max_compile_parallel holds back crate tasks but no
   assert.deepEqual(out.errors, [])
 })
 
-test('implement-v2-milestone: without max_compile_parallel, max_parallel alone caps crate tasks', async () => {
+test('implement-v2-milestone: without max_compile_parallel, every ready file-disjoint task starts at once', async () => {
+  const ids = Array.from({ length: 12 }, (_, i) => i + 1)
   const rt = runtime(null, { deferred: true })
   const done = rt.run('implement-v2-milestone', milestoneArgs([
-    task(1, ['a.rs']), task(2, ['b.rs']), task(3, ['c.rs']), task(4, ['d.md']),
-  ], { max_parallel: 3 }))
+    ...ids.map((id) => task(id, [`src/m${id}.rs`])),
+    task(13, ['src/m1.rs']),
+  ]))
   await tick()
-  assert.deepEqual(started(rt), [1, 2, 3])
+  assert.deepEqual(started(rt), ids)
   await finish(rt, 1)
-  assert.deepEqual(inFlight(rt).sort(), [2, 3, 4])
-  await finish(rt, 2)
-  await finish(rt, 3)
-  await finish(rt, 4)
+  assert.deepEqual(started(rt), [...ids, 13])
+  for (const id of [...ids.slice(1), 13]) await finish(rt, id)
   const out = await done
-  assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done', 'done'])
+  assert.ok(out.tasks.every((t) => t.status === 'done'))
 })
 
 test('implement-v2-milestone: two builds tasks run together beside other tasks, and a third waits for the default cap', async () => {
@@ -643,7 +643,7 @@ test('implement-v2-milestone: two builds tasks run together beside other tasks, 
     task(3, ['c.md'], { builds: true }),
     task(4, ['d.md'], { builds: true }),
     task(5, ['e.md']),
-  ], { max_parallel: 8 }))
+  ]))
   await tick()
   assert.deepEqual(started(rt), [1, 2, 3, 5])
   await finish(rt, 1)
@@ -677,7 +677,7 @@ test('implement-v2-milestone: max_build_parallel caps builds tasks and leaves th
 })
 
 test('implement-v2-milestone: a malformed max_build_parallel refuses the launch', async () => {
-  for (const bad of [0, 9, 1.5, '2', null]) {
+  for (const bad of [0, -1, 1.5, '2', null]) {
     const rt = runtime(() => { throw new Error('no agent should start') })
     const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])], { max_build_parallel: bad }))
     assert.deepEqual(rt.calls, [], `max_build_parallel ${JSON.stringify(bad)}`)
@@ -691,13 +691,13 @@ test('implement-v2-milestone: a drain return stops new starts, lets the tasks in
   const done = rt.run('implement-v2-milestone', milestoneArgs([
     task(1, ['a.md']),
     task(2, ['b.md']),
-    task(3, ['c.md']),
+    task(3, ['a.md']),
     task(4, ['d.md'], { needs: [1] }),
-  ], { max_parallel: 2 }))
+  ]))
   await tick()
   assert.deepEqual(started(rt), [1, 2])
   await finish(rt, 1, 'done', { drain: true })
-  // A slot is free and tasks 3 and 4 are ready, but nothing new starts.
+  // Tasks 3 and 4 could start now, but nothing new does.
   assert.deepEqual(started(rt), [1, 2])
   assert.deepEqual(inFlight(rt), [2])
   await finish(rt, 2)
@@ -766,15 +766,15 @@ test('implement-v2-milestone: a thrown agent type not found stops new starts and
   const done = rt.run('implement-v2-milestone', milestoneArgs([
     task(1, ['a.rs']),
     task(2, ['b.rs'], { executor: 'deep' }),
-    task(3, ['c.rs']),
+    task(3, ['a.rs']),
     task(4, ['d.rs'], { needs: [3] }),
-  ], { max_parallel: 2 }))
+  ]))
   await tick()
   assert.deepEqual(started(rt), [1, 2])
   const missing = (id) => new Error(`agent type '${id === 1 ? 'plan-worker-lite' : 'plan-worker-deep'}' not found. Available agents: general-purpose`)
   rt.calls[0].reject(missing(1))
   await tick()
-  // Task 3 is ready and a slot is free, but nothing new starts.
+  // Task 3 could start once task 1 freed its file, but nothing new does.
   assert.deepEqual(started(rt), [1, 2])
   rt.calls[1].reject(missing(2))
   await tick()
@@ -792,13 +792,13 @@ test('implement-v2-milestone: another thrown error does not stop the pool', asyn
     if (id === 1) throw new Error('boom')
     return workerReturn(id)
   })
-  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])], { max_parallel: 1 }))
+  const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])]))
   assert.deepEqual(out.tasks.map((t) => [t.id, t.status]), [[1, 'error'], [2, 'done']])
   assert.equal(out.errors.length, 1)
 })
 
 test('implement-v2-milestone: a malformed max_compile_parallel refuses the launch', async () => {
-  for (const bad of [0, 9, 1.5, '2', null]) {
+  for (const bad of [0, -1, 1.5, '2', null]) {
     const rt = runtime(() => { throw new Error('no agent should start') })
     const out = await rt.run('implement-v2-milestone', milestoneArgs([task(1, ['a.rs'])], { max_compile_parallel: bad }))
     assert.deepEqual(rt.calls, [], `max_compile_parallel ${JSON.stringify(bad)}`)

@@ -154,7 +154,7 @@ prints one JSON object and runs no stored command. None writes anything, save `g
 writes the [run directory](#run-directories) `tomlctl gate run-list` executes.
 
 ```bash
-tomlctl plan emit launch-args --slug <slug> --milestone <id> [--max-parallel <n>] [--max-compile-parallel <n>]
+tomlctl plan emit launch-args --slug <slug> --milestone <id> [--max-compile-parallel <n>]
 tomlctl plan emit gate-list --slug <slug> --milestone <id> [--after-round <n>]
 tomlctl plan emit gate-list --slug <slug> --milestone <id> --narrow <n>
 tomlctl plan emit gate-list --slug <slug> --milestone <id> [--after-round <n>] --run-dir <dir> [--timeout-s <n>] [--hold <command>] [--held]
@@ -214,14 +214,13 @@ The `implement-v2-milestone` Workflow's input for one milestone, with the rows i
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--milestone` | id | The milestone to launch. | required |
-| `--max-parallel` | 1 to 8 | The workers running at once. | `4` |
-| `--max-compile-parallel` | 1 to 8 | Of those, the running tasks whose `files` hold a `.rs` path or a `Cargo.toml`. | absent: `--max-parallel` alone caps them |
+| `--max-compile-parallel` | 1 or more | The running tasks whose `files` hold a `.rs` path or a `Cargo.toml`. | absent: not capped |
 
 Prints `{args, args_sha256, store_digest, digest_at, after_checks, dropped}`.
 
 | Key | Holds |
 |---|---|
-| `args` | The Workflow's input: `slug`, `milestone`, `root`, `max_parallel`, `max_compile_parallel` when given, and `tasks[]` of `id`, `executor`, `needs`, `after`, `files`, plus `builds = true` on a task holding an accept entry with `run_by = "worker"` and `writes_build = true`. The key is absent on every other task. |
+| `args` | The Workflow's input: `slug`, `milestone`, `root`, `max_compile_parallel` when given, and `tasks[]` of `id`, `executor`, `needs`, `after`, `files`, plus `builds = true` on a task holding an accept entry with `run_by = "worker"` and `writes_build = true`. The key is absent on every other task. |
 | `args_sha256` | The SHA-256 of `args` as compact JSON, `max_compile_parallel` included, for `plan run start --args-hash`. |
 | `store_digest` | The task store's digest for the tasks in `args`, as one token, `<section>:<hex>` per section joined by commas, for `plan run start --store-digest`. |
 | `digest_at` | When the digest was taken, an RFC 3339 timestamp to the second, for `plan run start --digest-at`. It is the second after the newest `[[changes]]` row when that row carries the current second, so a replan written just before the emit stays outside the window. |

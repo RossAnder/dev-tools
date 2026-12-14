@@ -184,7 +184,7 @@ fn launch_args_apply_the_dispatch_rules() {
         "a failing anchor premise withholds only a row no worker has started: {out}"
     );
     assert_eq!(out["after_checks"], json!([]));
-    assert_eq!(out["args"]["max_parallel"], 4);
+    assert!(out["args"].get("max_parallel").is_none(), "{out}");
     assert_eq!(out["args"]["milestone"], MILESTONE);
     assert_eq!(out["args"]["slug"], TASKS_SLUG);
 }
@@ -217,7 +217,7 @@ fn launch_args_keep_an_after_task_whose_target_is_dispatched() {
     ];
     seed_tasks(&root, &store(items, specs, json!({})));
 
-    let out = stdout_json(&launch_args(&root, &["--max-parallel", "2"]).success());
+    let out = stdout_json(&launch_args(&root, &[]).success());
 
     let tasks = out["args"]["tasks"].as_array().unwrap();
     let ids: Vec<u64> = tasks.iter().map(|t| t["id"].as_u64().unwrap()).collect();
@@ -237,7 +237,6 @@ fn launch_args_keep_an_after_task_whose_target_is_dispatched() {
         ],
         "an after: task whose task is neither done nor dispatched is withheld: {out}"
     );
-    assert_eq!(out["args"]["max_parallel"], 2);
 }
 
 #[test]
@@ -295,7 +294,7 @@ fn launch_args_hash_matches_the_args() {
         .keys()
         .map(String::as_str)
         .collect();
-    assert_eq!(keys, ["slug", "milestone", "root", "max_parallel", "tasks"]);
+    assert_eq!(keys, ["slug", "milestone", "root", "tasks"]);
     let compact = serde_json::to_string(args).unwrap();
     assert_eq!(
         out["args_sha256"],
@@ -324,32 +323,26 @@ fn launch_args_carry_a_compile_cap_inside_the_hash() {
         .collect();
     assert_eq!(
         keys,
-        [
-            "slug",
-            "milestone",
-            "root",
-            "max_parallel",
-            "max_compile_parallel",
-            "tasks"
-        ]
+        ["slug", "milestone", "root", "max_compile_parallel", "tasks"]
     );
     assert_eq!(args["max_compile_parallel"], 2);
     let compact = serde_json::to_string(args).unwrap();
     assert_eq!(out["args_sha256"], hex_digest(compact.as_bytes()));
 
-    for bad in ["0", "9"] {
-        let assert = launch_args(&root, &["--max-compile-parallel", bad]).failure();
-        let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
-        let error = parse_json_error_envelope(&stderr);
-        assert_eq!(error["kind"], "validation", "{stderr}");
-        assert!(
-            error["message"]
-                .as_str()
-                .unwrap()
-                .contains("--max-compile-parallel"),
-            "{stderr}"
-        );
-    }
+    let assert = launch_args(&root, &["--max-compile-parallel", "0"]).failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    let error = parse_json_error_envelope(&stderr);
+    assert_eq!(error["kind"], "validation", "{stderr}");
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .contains("--max-compile-parallel"),
+        "{stderr}"
+    );
+
+    let out = stdout_json(&launch_args(&root, &["--max-compile-parallel", "12"]).success());
+    assert_eq!(out["args"]["max_compile_parallel"], 12);
 }
 
 fn lane_check(root: &Path) -> assert_cmd::assert::Assert {

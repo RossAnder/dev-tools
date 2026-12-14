@@ -1109,17 +1109,10 @@ pub(crate) struct PlanEmitLaunchArgs {
     )]
     pub(crate) milestone: String,
     #[arg(
-        long = "max-parallel",
-        value_name = "N",
-        default_value_t = 4,
-        help = "Workers running at once, from 1 to 8"
-    )]
-    pub(crate) max_parallel: u32,
-    #[arg(
         long = "max-compile-parallel",
         value_name = "N",
-        help = "Running tasks whose files hold a `.rs` path or a Cargo.toml, from 1 to 8; \
-                absent, --max-parallel alone caps them"
+        help = "Running tasks whose files hold a `.rs` path or a Cargo.toml, at least 1; \
+                absent, they are not capped"
     )]
     pub(crate) max_compile_parallel: Option<u32>,
     #[command(flatten)]

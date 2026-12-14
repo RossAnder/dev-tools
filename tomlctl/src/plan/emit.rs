@@ -44,7 +44,6 @@ const PREMISE_AT_BASE: &str = "base";
 const VERDICT_HOLDS: &str = "holds";
 const VERDICT_FAILS: &str = "fails";
 const VERDICT_UNCHECKED: &str = "unchecked";
-const MAX_PARALLEL: u32 = 8;
 
 fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
@@ -94,21 +93,13 @@ fn launch_args(args: PlanEmitLaunchArgs) -> Result<()> {
     let PlanEmitLaunchArgs {
         target,
         milestone,
-        max_parallel,
         max_compile_parallel,
         integrity,
     } = args;
-    if !(1..=MAX_PARALLEL).contains(&max_parallel) {
-        return Err(refuse(format!(
-            "`--max-parallel {max_parallel}` must be from 1 to {MAX_PARALLEL}"
-        )));
-    }
-    if let Some(cap) = max_compile_parallel
-        && !(1..=MAX_PARALLEL).contains(&cap)
-    {
-        return Err(refuse(format!(
-            "`--max-compile-parallel {cap}` must be from 1 to {MAX_PARALLEL}"
-        )));
+    if max_compile_parallel == Some(0) {
+        return Err(refuse(
+            "`--max-compile-parallel 0` must be at least 1".to_string(),
+        ));
     }
     // Stamped before the read, so a trail row written after the read never
     // escapes both the lane check's window and its digest.
@@ -146,7 +137,6 @@ fn launch_args(args: PlanEmitLaunchArgs) -> Result<()> {
         "slug": target.slug,
         "milestone": milestone,
         "root": root,
-        "max_parallel": max_parallel,
     });
     if let Some(cap) = max_compile_parallel {
         args["max_compile_parallel"] = json!(cap);

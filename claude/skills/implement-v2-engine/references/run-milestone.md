@@ -184,10 +184,10 @@ One `fails` verdict reads differently: an anchor premise, whose `check` opens `t
 The args come from one call, made after step 3 has recorded the premises:
 
 ```bash
-tomlctl plan emit launch-args --slug <slug> --milestone <id> --max-parallel <n> [--max-compile-parallel <c>] > <scratch>/implement-<id>-<round>-launch.json
+tomlctl plan emit launch-args --slug <slug> --milestone <id> [--max-compile-parallel <c>] > <scratch>/implement-<id>-<round>-launch.json
 ```
 
-`<round>` counts the launches of this milestone in the session, starting at 1, so a relaunch never overwrites the launch output or args a drain still needs. `--max-parallel` is an integer from 1 to 8 and defaults to 4, which suits a typical milestone; keep it. A worker checks its task with one call, `tomlctl plan task-check`, which formats, lints and runs the task's own checks and records what passed; a worker never runs by hand a check that call runs. When the milestone's tasks are mostly `deep` or share one crate, where those calls contend on the build lock, bound those with `--max-compile-parallel` instead, an integer from 1 to 8: it caps only the running tasks whose `files` hold a `.rs` path or a `Cargo.toml`, within `--max-parallel` overall, so a row that compiles nothing still starts beside them. Without it, `--max-parallel` alone caps them.
+`<round>` counts the launches of this milestone in the session, starting at 1, so a relaunch never overwrites the launch output or args a drain still needs. The pool has no size cap: the dependency graph and file ownership decide how many workers run at once. A worker checks its task with one call, `tomlctl plan task-check`, which formats, lints and runs the task's own checks and records what passed; a worker never runs by hand a check that call runs. When the milestone's tasks are mostly `deep` or share one crate, where those calls contend on the build lock, bound those with `--max-compile-parallel`, a positive integer: it caps only the running tasks whose `files` hold a `.rs` path or a `Cargo.toml`, so a row that compiles nothing still starts beside them. Without it, they are not capped.
 
 It prints `{args, args_sha256, store_digest, digest_at, after_checks, dropped}` and writes nothing. `args` is the object the Workflow takes, built from the milestone's membership rather than the frontier: every `pending` member that survives the drops below, with `executor` from its spec, `needs` narrowed to ids inside the set, `after` naming the tasks its released `after:` premises wait on, and `files` from its row. `args_sha256` is the SHA-256 of `args` as compact JSON, `max_compile_parallel` included, the digest `plan run start` records. `store_digest` is the task store's digest for the tasks in `args`, taken before the launch, and `digest_at` when it was taken; both go to `plan run start` unchanged. Never edit `args` by hand: anything wrong in `args` is fixed in the store, or in the flags, and emitted again.
 
@@ -225,7 +225,6 @@ Write the emitted `args` object, unchanged, with the Write tool to `<scratch>/im
   "slug": "<slug>",
   "milestone": "<id>",
   "root": "<repository root>",
-  "max_parallel": 4,
   "max_compile_parallel": 2,
   "tasks": [
     {"id": 3, "executor": "lite", "needs": [], "after": [], "files": ["src/a.rs", "tests/a.rs"]},
@@ -236,11 +235,11 @@ Write the emitted `args` object, unchanged, with the Write tool to `<scratch>/im
 
 - `root` is the repository root, one line; each worker checks it is working there and returns `error` when it is not.
 - `max_compile_parallel` is present only when `--max-compile-parallel` was given.
-- A task entry carries `"builds": true` when `plan emit launch-args` finds a worker-run building check on its row, such as a fix row's reproducer. At most `max_build_parallel` (default 2, an integer from 1 to 8 when present in the args) of those run at once, counted beside `max_parallel` and `max_compile_parallel`; there is no exclusive build slot.
+- A task entry carries `"builds": true` when `plan emit launch-args` finds a worker-run building check on its row, such as a fix row's reproducer. At most `max_build_parallel` (default 2, a positive integer when present in the args) of those run at once, counted beside `max_compile_parallel`; there is no exclusive build slot.
 - `tasks` holds only the dispatch set; `needs` and `after` name only ids inside it, and `files` is never empty.
 - A task with a non-empty `after` is dispatched once every task it names has returned `done`, and its prompt tells the worker to check its `after:` premises before editing.
 
-The Workflow refuses the whole launch, starting no agent, when `slug`, `milestone` or `root` is malformed, `max_parallel` or a present `max_compile_parallel` is out of range, `tasks` is empty, an id is not a positive integer or repeats, an `executor` is neither `lite` nor `deep`, `needs` or `after` names an id outside `tasks`, `files` is empty or holds a multi-line path, or the `needs` and `after` together form a cycle. The emit builds none of these, so a refusal means the args were not the emitted ones.
+The Workflow refuses the whole launch, starting no agent, when `slug`, `milestone` or `root` is malformed, a present `max_compile_parallel` or `max_build_parallel` is not a positive integer, `tasks` is empty, an id is not a positive integer or repeats, an `executor` is neither `lite` nor `deep`, `needs` or `after` names an id outside `tasks`, `files` is empty or holds a multi-line path, or the `needs` and `after` together form a cycle. The emit builds none of these, so a refusal means the args were not the emitted ones.
 
 ### Snapshot a self-edited engine
 
@@ -284,7 +283,7 @@ While the run is live, its workers own the rows they hold: write no `tasks` fiel
 
 ### What comes back
 
-The Workflow runs a rolling pool, not waves: up to `max_parallel` workers at once, of which at most `max_compile_parallel`, when given, hold a crate source file, and whenever one returns, each free slot is filled, in args order, with a task whose `needs` and `after` ids have all returned `done`, whose files no running task holds, which a full compile cap does not hold back, and which, when it is marked `builds`, a full `max_build_parallel` cap does not hold back. A long task holds back only the tasks that wait on it or share its files.
+The Workflow runs a rolling pool, not waves, with no size cap: at most `max_compile_parallel`, when given, of its running workers hold a crate source file, and whenever one returns, every task that can start does, in args order, being one whose `needs` and `after` ids have all returned `done`, whose files no running task holds, which a full compile cap does not hold back, and which, when it is marked `builds`, a full `max_build_parallel` cap does not hold back. A long task holds back only the tasks that wait on it or share its files.
 
 **A question mid-run.** Before the notification, a worker may send a message whose first line is `QUESTION <input id> task <n>`: it met a choice its spec does not settle and is waiting on the user's answer. It arrives as a new turn while the run is live; handle it by [questions.md](questions.md), then end the turn and keep waiting for the notification.
 
