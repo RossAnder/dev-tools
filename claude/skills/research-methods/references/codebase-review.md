@@ -35,7 +35,7 @@ When the installed `tomlctl` is 0.9.0 or newer, the preferred enumerator is `tom
 tomlctl sweep -e <regex> [-e <regex>]... [--exclude <glob>] [--max-file-bytes <bytes>] [--max-hits <n>]
 ```
 
-Its `hits` map one-to-one onto the `Instances` line — each as `file:line`, re-anchored to `file:symbol` where a symbol exists — and the `-e` patterns go verbatim onto `sweep`, so the orchestrator re-runs exactly what you ran. The shipped binary compiles `(?i)`, `\d`, `\w`, `\s` and `\b`, but `\p{..}` is refused and Unicode `\w{n}` can exceed the compile-size limit, so prefer the fast ASCII forms `(?-u:\b)` / `(?-u:\w)` / `(?-u:\d)`, and a pattern is capped at 512 bytes. `.claude/**` and `docs/plans/**` are excluded by default, so a pattern never matches its own ledger or plan record. Without the verb, the Grep sweep above is the fallback.
+Its `hits` map one-to-one onto the `Instances` line — each as `file:line`, re-anchored to `file:symbol` where a symbol exists — and the `-e` patterns go verbatim onto `sweep`, so the orchestrator re-runs exactly what you ran. The shipped binary compiles `(?i)`, `\d`, `\w`, `\s` and `\b`, but `\p{..}` is refused and Unicode `\w{n}` can exceed the compile-size limit, so prefer the fast ASCII forms `(?-u:\b)` / `(?-u:\w)` / `(?-u:\d)`, and a pattern is capped at 512 bytes. `.claude/**` and `docs/plans/**` are excluded by default, so a pattern never matches its own review store or plan record. Without the verb, the Grep sweep above is the fallback.
 
 The output also decides the state: `coverage_complete: false` or `truncated: true` means the enumeration is `incomplete`. The first says a skipped file (binary, oversize or unreadable, counted under `skipped`) or a git warning at exit 0 may hide a site; the second says the `--max-hits` cap cut the scan short. In either case state the floor as `incomplete (≥N)`, exactly as for a form the search cannot reach.
 
@@ -43,10 +43,10 @@ The output also decides the state: `coverage_complete: false` or `truncated: tru
 
 Whether a pattern is the project's converged idiom or one module's drift is decided by `git log --oneline -S'<pattern>' -- <path>` and `git blame`, not by which file you read first. A finding that canonises the outlier is a finding the user reverses. When the history shows a deliberate move away from a pattern, that is a deliberate-choice drop under the skill's bar.
 
-## Deduplicate against tooling and against the ledger
+## Deduplicate against tooling and against the review store
 
 - When the prompt carries a `LINT BASELINE` fence, that is the linter's verdict for the scope: drop any candidate it already reports, and do not re-run the command, since sibling lenses share the build lock. Without a fence, run the narrow linter for the language once: `cargo clippy -p <crate>`, `bun run type-check`, `tsc --noEmit -p <config>`, `<linter> <path>`. Baseline it first; a command already red poisons every claim downstream.
-- When the prompt names a ledger, list its open, deferred and wontfix items before writing (`tomlctl items list <ledger> --where status=open`, and again for the other two). A candidate that matches one becomes a `related` reference, not a new item.
+- When the prompt names a review store or the backlog, list its open, deferred and wontfix items before writing (`tomlctl review list --slug <slug> --where status=open`, `tomlctl backlog list`, and again for the other statuses). A candidate that matches one becomes a `related` reference, not a new item.
 
 ## Lens notes
 

@@ -5,7 +5,7 @@ description: "Writes unit and integration tests on demand — when asked to writ
 
 # test-author
 
-> A model-discoverable skill that produces test files for a target source file. The skill activates automatically when the user's request matches one of its trigger phrases — there is no slash command. Composable by `/tdd`'s RED phase; equally usable standalone.
+> A model-discoverable skill that produces test files for a target source file. The skill activates automatically when the user's request matches one of its trigger phrases — there is no slash command. Usable standalone.
 
 ## When to use
 
@@ -17,21 +17,20 @@ The skill triggers on any of these (verbatim or near-verbatim) phrasings in the 
 - "generate test cases for `<symbol>`"
 - "scaffold tests" for a brand-new module that has no existing test file
 
-The skill does NOT activate for: running an existing test suite (that is the user's job, or `/implement`'s verification phase); standing up a brand-new test framework in a project without one (that is `/test-bootstrap`'s job); refactoring already-written tests (regular `Edit` is sufficient). If a user asks to "write tests" but the project has no detectable test framework, the skill halts with a bootstrap prompt — see [Bootstrap-missing fallback](#bootstrap-missing-fallback).
+The skill does NOT activate for: running an existing test suite (that is the user's job, or the milestone gate's); standing up a brand-new test framework in a project without one (that is `/test-bootstrap`'s job); refactoring already-written tests (regular `Edit` is sufficient). If a user asks to "write tests" but the project has no detectable test framework, the skill halts with a bootstrap prompt — see [Bootstrap-missing fallback](#bootstrap-missing-fallback).
 
 The skill is model-discoverable, not slash-invoked. Do not introduce a `/test-author` command. The activation contract is the trigger-phrase list above; the model reads the user's request, matches a trigger, and dispatches the skill autonomously.
 
 ## Framework detection precedence
 
-When the skill activates, resolve the target project's test framework by walking this 5-step precedence list in order, top to bottom. The first step that yields a framework wins; later steps are not consulted.
+When the skill activates, resolve the target project's test framework by walking this 4-step precedence list in order, top to bottom. The first step that yields a framework wins; later steps are not consulted.
 
 1. **Target project's CLAUDE.md `<!-- TEST-BOOTSTRAP:STACK START -->` … `<!-- TEST-BOOTSTRAP:STACK END -->` marker block.** If present, the recorded `**Framework**:` line is authoritative — a prior `/test-bootstrap` run committed to this stack and the skill MUST honour it. Do not second-guess by also walking manifests; the marker block exists precisely to short-circuit that walk.
-2. **Parent flow's plan-file `## Verification Commands` block.** If the skill is invoked from inside a `/plan-new` flow, read `context.toml.plan_path`, re-parse the plan markdown's fenced `## Verification Commands` block, extract the `test:` line, and infer the framework from the command (e.g. `pytest -q` → pytest; `cargo test --manifest-path …` → cargo test; `vitest run` or `npm test` with vitest in `package.json` → vitest; `go test ./...` → go testing).
-3. **Manifest walk** at the repo root (or git top-level), highest priority first: `Cargo.toml` → cargo test; `pyproject.toml` or `requirements.txt` → pytest (default; honour any `[tool.pytest]` section if present, otherwise emit canonical pytest); `package.json` → check `devDependencies` / `dependencies` for `vitest` (preferred for new projects, per current best practice) or `jest` (legacy fallback); `go.mod` → go testing.
-4. **Monorepo tiebreaker.** If multiple manifests exist, choose the one closest to the target file's directory (smallest path-distance from the target file up to the nearest manifest). On exact ties, prefer the manifest whose language matches the target file's extension (`.rs` → Cargo.toml, `.py` → pyproject.toml, `.ts` / `.tsx` → package.json, `.go` → go.mod).
-5. **Halt.** If no marker block, no plan-file Verification Commands, and no manifest are found, do NOT guess. Emit the [bootstrap-missing fallback](#bootstrap-missing-fallback) message and stop.
+2. **Manifest walk** at the repo root (or git top-level), highest priority first: `Cargo.toml` → cargo test; `pyproject.toml` or `requirements.txt` → pytest (default; honour any `[tool.pytest]` section if present, otherwise emit canonical pytest); `package.json` → check `devDependencies` / `dependencies` for `vitest` (preferred for new projects, per current best practice) or `jest` (legacy fallback); `go.mod` → go testing.
+3. **Monorepo tiebreaker.** If multiple manifests exist, choose the one closest to the target file's directory (smallest path-distance from the target file up to the nearest manifest). On exact ties, prefer the manifest whose language matches the target file's extension (`.rs` → Cargo.toml, `.py` → pyproject.toml, `.ts` / `.tsx` → package.json, `.go` → go.mod).
+4. **Halt.** If no marker block and no manifest are found, do NOT guess. Emit the [bootstrap-missing fallback](#bootstrap-missing-fallback) message and stop.
 
-User-explicit override: if the user's prompt names a framework directly ("write pytest tests for foo.py"), honour that. The override skips steps 1-5 entirely.
+User-explicit override: if the user's prompt names a framework directly ("write pytest tests for foo.py"), honour that. The override skips steps 1-4 entirely.
 
 ## 5-phase procedure
 
@@ -67,7 +66,7 @@ Each phase has a fixed input set, a fixed output set, and a strict ordering — 
 - **Action**: emit one or more test files at the framework's conventional location (see per-language sections below). Each test corresponds to exactly one case from Phase 2's list. Use the framework's parameterised-test idiom when several cases share a body and differ only in inputs/expected outputs. Use the fixtures from Phase 3 with the lifecycle from Phase 3. Use the mocks from Phase 4 at the boundaries Phase 4 declared.
 - **Outputs**: written test file(s) at conventional locations (Rust: `tests/<module>.rs` for integration, `#[cfg(test)] mod tests` inline for unit; Python: `tests/test_<module>.py`; TypeScript: `<module>.test.ts` or `__tests__/<module>.test.ts`; Go: `<module>_test.go` in the same package).
 
-The skill writes test files. The skill does NOT run them — running falls to the user or to `/implement`'s verification phase. See [Permissions / allowlist note](#permissions--allowlist-note) for why.
+The skill writes test files. The skill does NOT run them — running falls to the user or to the milestone gate. See [Permissions / allowlist note](#permissions--allowlist-note) for why.
 
 ## Strict isolation requirement
 
@@ -367,7 +366,7 @@ For property-based testing use `testing/quick` (stdlib) or `gopter`; for HTTP mo
 
 ## Bootstrap-missing fallback
 
-When [framework detection](#framework-detection-precedence) reaches step 5 with no marker / no Verification Commands / no manifest, the skill MUST emit exactly this message and halt:
+When [framework detection](#framework-detection-precedence) reaches step 4 with no marker / no manifest, the skill MUST emit exactly this message and halt:
 
 ```
 No test framework detectable. Run /test-bootstrap first.
@@ -379,7 +378,7 @@ If the user insists on test files without bootstrapping ("just write the test, I
 
 ## Permissions / allowlist note
 
-The skill writes test files. The skill does not run them. Running a written test suite invokes a test-runner binary, which in most projects is NOT pre-approved in `.claude/settings.json`'s `permissions.allow` list — the user (or a downstream automation like `/implement`'s verification phase) will be prompted before the runner executes.
+The skill writes test files. The skill does not run them. Running a written test suite invokes a test-runner binary, which in most projects is NOT pre-approved in `.claude/settings.json`'s `permissions.allow` list — the user (or a downstream automation like the milestone gate) will be prompted before the runner executes.
 
 In dev-tools today the only test-runner allowlist entry is implicit via `Bash(cargo *)` patterns granted on demand; only `Bash(tomlctl *)` is unconditionally allowlisted. Concretely:
 

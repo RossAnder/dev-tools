@@ -15,13 +15,13 @@ Drop these before writing them, because each is a class the vet pass drops or th
 - Anything the project's linter or type-checker already reports. Run the narrow check; if it is there, the project can already see it.
 - A documented deliberate choice: an inline comment at the site, an `allow` with a reason, an ADR, a plan section, a CLAUDE.md rule, or a test that asserts the behaviour. Convert to a `question` only when the stated reason no longer holds, and cite the document.
 - An abstraction with no second consumer yet. Two call sites are a coincidence; three are a pattern.
-- An item already in the ledger as open, deferred or wontfix. Cite its id under `related` instead, and re-raise a deferred one only when its trigger has fired.
+- An item already in the review store or backlog as open, deferred or wontfix. Cite its id under `related` instead, and re-raise a deferred one only when its trigger has fired.
 - A fix the project's own constraints forbid, such as editing an applied migration.
 - A finding written to reach a count. A padded finding is triaged, persisted and re-raised every round; a missed one is not.
 
 ## Procedure
 
-1. **Fix the target.** Read every in-scope file in full. Pin versions from the lockfile, never the manifest range. Read the project CLAUDE.md constraints and any plan, ADR or ledger the prompt names. Read the tests for the scope: they state intended behaviour more reliably than the code.
+1. **Fix the target.** Read every in-scope file in full. Pin versions from the lockfile, never the manifest range. Read the project CLAUDE.md constraints and any plan, ADR or review store the prompt names. Read the tests for the scope: they state intended behaviour more reliably than the code.
 2. **Generate candidates** against the lens. The dispatch prompt owns the lens checklist; this skill owns how a candidate becomes a finding. Give each a provisional anchor as you go.
 3. **Verify each candidate.** If a command decides it, run it read-only and quote the decisive line. If a source decides it, fetch the source (hierarchy below). Re-read the anchor immediately before writing: line numbers drift, and a stale anchor is a dropped finding.
 4. **Sweep for every instance.** If the fix is the same edit shape at more than one site, the finding is a pattern finding and the site you found is a sample, not the finding. Derive the sweep from the defect rather than from the text in front of you, run it across the whole tree including tests, prose and generated code, and report every site with the searches used and whether the enumeration is complete. The sweep is the one sanctioned reason to look outside the dispatch scope; sites outside it belong inside this finding, not in the backlog. `references/codebase-review.md` has the method.

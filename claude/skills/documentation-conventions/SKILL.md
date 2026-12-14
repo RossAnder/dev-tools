@@ -1,6 +1,6 @@
 ---
 name: documentation-conventions
-description: Documentation work — writing a new doc file or README, opening or amending an ADR, cleaning up or auditing comments and docs, or setting a repo's documentation policy. Resolves the project's policy by precedence, routes each fact to the one file that owns it, gates ADR admission, and scopes cleanups to added lines. Not for commit messages (use `commit-conventions`) or plan documents (use `flow-contract-plan-output-format`).
+description: Documentation work — writing a new doc file or README, opening or amending an ADR, cleaning up or auditing comments and docs, or setting a repo's documentation policy. Resolves the project's policy by precedence, routes each fact to the one file that owns it, gates ADR admission, and scopes cleanups to added lines. Not for commit messages (use `commit-conventions`) or plans (use `/plan-v2`).
 ---
 
 # Documentation Conventions

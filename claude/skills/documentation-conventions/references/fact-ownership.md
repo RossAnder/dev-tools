@@ -20,7 +20,7 @@ and neither is subordinate.
 | Schema / DDL | The migration | Prose, by path | A prose schema table |
 | A contract shared by N carriers | One block, transcluded + parity-checked | The N carriers, by reference | Duplicated prose in each |
 | A reversed decision's rationale | The **superseding** record | The old record's status header | A third "lessons" or "notes" file |
-| Task / run state | The ledger or execution record | Progress views | Any narrative status doc |
+| Task / run state | The flow's task store and plan store | Progress views | Any narrative status doc |
 
 **State the home in the home.** The owning file says it owns the fact — "this is stated in
 exactly one place, and this is that place" — so a later reader knows a copy elsewhere is a bug.

@@ -59,4 +59,4 @@ safety_comments = "required"   # clippy::missing_safety_doc is warn-by-default; 
 require_param = "off"          # recommended-typescript leaves this ON and manufactures echo
 
 [opt_out]
-paths = ["docs/plans/**", "**/generated/**"]
+paths = ["docs/flows/**", "**/generated/**"]

@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Run an ordered list of build/test/lint commands, each under a time budget, and report per command an outcome (pass|fail|timeout|flaky) with exit code, duration, log path, the runner's count line and the failed test ids. Sequential; runs every command when the prompt sets `keep_going`, and otherwise stops at the first fail or timeout. Retries only on a supplied transient-failure pattern or a supplied narrow rerun of the failed tests; no interpretation. Used by /implement checkpoint gates and Phase 3, /optimise-apply Step 5, /review-apply Step 5.
+description: Run an ordered list of build/test/lint commands, each under a time budget, and report per command an outcome (pass|fail|timeout|flaky) with exit code, duration, log path, the runner's count line and the failed test ids. Sequential; runs every command when the prompt sets `keep_going`, and otherwise stops at the first fail or timeout. Retries only on a supplied transient-failure pattern or a supplied narrow rerun of the failed tests; no interpretation. Used for review baselines, the plan review's baseline step, implement's visual capture and ad hoc budgeted command runs.
 tools: Bash, Read, Grep
 model: haiku
 color: yellow
@@ -42,7 +42,7 @@ transient:
 
 Pick the rerun form by how the runner selects tests. nextest and libtest take exact names, `{ids}`. `bun test -t` matches one regex against each test's name prefixed by its `describe` labels, so it takes `{ids_regex}`. The extractor records a vitest failure as its test file's path, which `vitest run` takes as a filter and `-t` would not match, so vitest takes `{ids}` with no `-t`. `dotnet test` under Microsoft.Testing.Platform takes one `--filter-method` per test, so it reruns as `dotnet test <same args> {ids_each:--filter-method}`. A `dotnet test` under VSTest reruns with one `--filter` of `FullyQualifiedName` terms, `dotnet test <same args> --filter {ids_filter:FullyQualifiedName}`.
 
-A v2 gate is run by `tomlctl gate run-list` and no longer dispatches this agent; the v1 carriers do.
+A milestone gate runs through `tomlctl gate run-list` and does not dispatch this agent.
 
 You have no wall-clock limit of your own; the budgets are the only limits. **Every Bash call passes `timeout: 600000`** — the tool's default of 120 s kills a build mid-run. No call may wait longer than 170 s: the tool moves a call still running at 180 s to the background, whatever its `timeout`. Never use `run_in_background`.
 
@@ -189,8 +189,7 @@ NOT_RUN_EOF
 - Under `keep_going: true`, skip no command. Otherwise, do NOT skip commands except via Step 5's stop.
 - Your report is a return value only when you were dispatched one-shot, which is how every flow carrier dispatches you. If your assignment instead arrived as a `<teammate-message>` you are a named teammate — the spawn call has already returned and no return channel exists, so the blocks you emit reach no one. Send the same per-command lines and blocks with `SendMessage({to: "<lead>"})` before you stop, and treat that call rather than the text you emit as the act of reporting. The harness provides `SendMessage` to teammates even when it is absent from the frontmatter tool list; if it is not callable, emit them as text.
 - ALWAYS report every command you actually ran, in list order: one pass line for each `pass`, including passes that preceded a failure, and one block for each other outcome. Eliding a successful command's line from the output is a contract violation. The orchestrator depends on the per-command record to know which commands ran clean vs short-circuited.
-- Do NOT mutate the working tree — no stashing, resetting, cleaning, discarding uncommitted work, deleting refs or branches, or rewriting history — even when a failure "would obviously be fixed by stashing." Your contract is run-and-report; whether a failure needs working-tree intervention is the orchestrator's call, not yours. Surface it via the normal `outcome: fail` + `tail:` block and stop. (The same rule binds the implement agents — see the `forbidden-working-tree-ops` block in `claude/agents/implement-{deep,lite}.md`.)
-
+- Do NOT mutate the working tree — no stashing, resetting, cleaning, discarding uncommitted work, deleting refs or branches, or rewriting history — even when a failure "would obviously be fixed by stashing." Your contract is run-and-report; whether a failure needs working-tree intervention is the orchestrator's call, not yours. Surface it via the normal `outcome: fail` + `tail:` block and stop.
   If a command supplied in `commands:` is itself such a mutation, refuse it as that command's outcome rather than running it, appending its block to `blocks.txt` with the command written as supplied, copied flush-left, then go on as Step 5 says for a `fail`:
 
   ```bash

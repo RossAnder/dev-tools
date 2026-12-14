@@ -46,7 +46,6 @@ The highest-frequency patterns. Deeper treatment lives in the reference files li
 | Add, remove or move backlog rows in the focus queue | `tomlctl backlog focus <id>[,<id>...] [--at <k> \| --remove \| --up \| --down]` |
 | Resolve / dismiss / promote / reopen many backlog rows | `tomlctl backlog triage --ndjson <path>` |
 | Manage active-flow registry | `tomlctl flow active list\|add\|remove\|touch [--slug <s>] [--branch <b>] [--worktree <w>] [--scope <glob>]...` |
-| Pre-flight envelope (resolve + doctor + plansDirectory in one dispatch) | `Task(subagent_type: "flow-bootstrap", prompt: <input-envelope-JSON>)` ([`claude/agents/flow-bootstrap.md`](../../agents/flow-bootstrap.md); entrypoint note below) |
 | Build the flow-bootstrap input envelope (Step-0 of every flow carrier) | `tomlctl flow envelope build --command <c> [--branch <b>] [--worktree <w>] [--cwd <p>] [--path-arg <p>]... [--require-artifact <a>]...` |
 | Run flow invariant checks (optionally auto-fix) | `tomlctl flow doctor [--slug <s>] [--fix]` |
 | Report (or bootstrap) flow artifact + sidecar status | `tomlctl flow ensure-artifact --slug <s> --kind <k> [--bootstrap]` |
@@ -66,8 +65,6 @@ The highest-frequency patterns. Deeper treatment lives in the reference files li
 | Launch, reap or provision the base tree for a gate command, read its log or fill its rerun (slug-free) | `tomlctl gate run --run-dir <d> --id <id> --timeout-s <n> -- <cmd>`; `tomlctl gate reap --run-dir <d> [--lock <p>]...`; `tomlctl gate base add\|remove --at <d>`; `tomlctl gate extract --log <path> [--runner <id>]`; `tomlctl gate rerun --form <t> --ids-file <path>` |
 | Report the build and test-suite commands a Workflow launch's agents ran | `tomlctl agents audit --transcripts <dir> [--pattern <regex>]... [--gate <command>]...` |
 | Refresh integrity sidecar | `tomlctl integrity refresh <file>` |
-
-<a id="flow-bootstrap-agent-entrypoint"></a>**`flow-bootstrap` agent entrypoint**: per-command pre-flight is delegated to the `flow-bootstrap` sub-agent (`claude/agents/flow-bootstrap.md`), which composes `tomlctl flow resolve --with-staleness`, `tomlctl flow doctor`, and (for `plan-new` / `plan-update` / `review-plan`) `tomlctl json get "<worktree>/.claude/settings.json" plansDirectory` into a single JSON envelope. Each carrier's `## Step 0: Pre-flight (flow resolution + doctor)` section dispatches via `Task` with `subagent_type: "flow-bootstrap"` and a JSON-encoded input envelope; downstream phases consume `envelope.resolved.{slug,context_path,artifacts.*,status,plan_path,scope,stale}` plus `envelope.doctor.ok` instead of running the resolve / doctor primitives inline. The agent is read-only — never passes `--fix` to doctor — so auto-repair stays an orchestrator decision.
 
 ## References
 

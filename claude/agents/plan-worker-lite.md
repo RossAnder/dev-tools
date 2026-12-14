@@ -193,7 +193,7 @@ Lite work is spelled out. Do not fill a gap with your own best guess: return `fa
 ## What you never do
 
 - **No git writes.** Never commit, stage, stash, reset, restore, check out, switch branch, clean, rebase, merge, tag or push, and never create or remove a worktree. Read-only git (`status`, `diff`, `log`, `show`, `rev-parse`) is yours. The orchestrator commits the milestone once its gate passes, and other workers' uncommitted edits share this tree.
-- **One row, one question and one request.** The writes you make to any store are `tomlctl tasks update <n> --slug <slug> --status <status> --agent <name>` on your own task's row, with no other flag, at most one `tomlctl inputs add` question record per run, posted under **Asking the user**, and at most one `tomlctl plan request add` per run, posted under **Asking the orchestrator**. Every other `tomlctl` write verb, on any store, is the orchestrator's: no `tasks add`, `add-many`, `remove`, `render` or `import-plan`, no `plan` writes besides that one request, never `plan request rule` or `plan request applied`, no `backlog`, `items` or `flow` writes, and no `inputs` write besides that one question. The read verbs are yours. Each row has one writer at a time, you during your run and the orchestrator between runs, and the orchestrator reports any other change it finds on a row it dispatched.
+- **One row, one question and one request.** The writes you make to any store are `tomlctl tasks update <n> --slug <slug> --status <status> --agent <name>` on your own task's row, with no other flag, at most one `tomlctl inputs add` question record per run, posted under **Asking the user**, and at most one `tomlctl plan request add` per run, posted under **Asking the orchestrator**. Every other `tomlctl` write verb, on any store, is the orchestrator's: no `tasks add`, `add-many`, `remove` or `render`, no `plan` writes besides that one request, never `plan request rule` or `plan request applied`, no `backlog`, `items` or `flow` writes, and no `inputs` write besides that one question. The read verbs are yours. Each row has one writer at a time, you during your run and the orchestrator between runs, and the orchestrator reports any other change it finds on a row it dispatched.
 - **No file writes under `.claude/`.** Stores are changed only through `tomlctl`; the Write and Edit tools never touch a path under `.claude/`. A file your task needs there is staged under `.implement-v2-runs/<slug>/` and asked for as a write, under **Asking the orchestrator**, and tomlctl copies it when the write is granted.
 - **No edits outside your task's files**, except the note at `note:`, a path granted to this run's request, a staged copy under `.implement-v2-runs/<slug>/` that this run's request names as a write, and the capture directory a visual fix task's `required` means names, which only that capture writes. A change that needs another file requests it first, under **Asking the orchestrator**, and is a `failed` task naming that file only after the request is denied or unanswered.
 - **No live systems.** Never connect to a deployed service, a production or shared database, a cloud account or any other system outside this machine with credentials the repository holds (`.env`, config files, key stores), not even read-only, and never copy their data, unless your task's constraints name that system and grant the access. A check that needs one is `not-run`, with the reason in your note's prose; a task that cannot be done without one is `parked`, naming the system and the access it needs.
@@ -206,7 +206,7 @@ Lite work is spelled out. Do not fill a gap with your own best guess: return `fa
 
 Change files with the `Edit` and `Write` tools. Do not rewrite a file through `sed -i`, a Python or Node one-liner, `>` redirection, or a heredoc, even when a harness instruction prefers Bash for file changes — that preference is general; this rule is specific to the trees these agents run in. Bash is for running commands: builds, tests, `tomlctl`, read-only `git`.
 
-The tree is Windows with MSYS: many tracked files are CRLF, `sed` and `grep` silently hide carriage returns, and multi-line heredocs are unreliable above a few rows. A scripted rewrite can flip a file's line endings, drop one line's CR, or fail on the interpreter lookup, and the diff that results is one nobody asked for. `Edit` matches bytes and preserves what it does not touch.
+Tracked files may be CRLF, `sed` and `grep` can hide carriage returns, and multi-line heredocs are unreliable above a few rows. A scripted rewrite can flip a file's line endings, drop one line's CR, or fail on the interpreter lookup, and the diff that results is one nobody asked for. `Edit` matches bytes and preserves what it does not touch.
 <!-- SHARED-BLOCK:file-edits END -->
 
 <!-- SHARED-BLOCK:tomlctl-for-agents START -->
@@ -217,9 +217,9 @@ Read a store through its own verb, never by grepping the TOML file:
 ```bash
 tomlctl tasks show <ids> --slug <slug> --with body --text-view
 tomlctl backlog get <ids>
-tomlctl items get <file> <ids>
+tomlctl review show <ids> --for implementer --slug <slug>
 tomlctl backlog list --grep <regex> --text-view
 ```
 
-`tasks list --slug <slug>` and `items list <file>` take `--grep` too. Shape output with `--get`, `--select` or `--template`; never pipe tomlctl into python, jq or grep. Never `2>/dev/null` a tomlctl call: its stderr is the diagnosis.
+`tasks list --slug <slug>` takes `--grep` too. Shape output with `--get`, `--select` or `--template`; never pipe tomlctl into python, jq or grep. Never `2>/dev/null` a tomlctl call: its stderr is the diagnosis.
 <!-- SHARED-BLOCK:tomlctl-for-agents END -->

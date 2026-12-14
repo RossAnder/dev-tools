@@ -24,8 +24,7 @@ Reads are fine and you need them: `git status`, `git diff`, `git log` all work, 
 working-tree write, not a `.git` write, so reverting a file is permitted.
 
 Your output is **edited files plus a run record**. A human reviews the diff and commits
-in batches. That mirrors how lumina handles worktrees: the control plane records and
-never shells to git, a companion process executes it, agents only do the work.
+in batches. The run record is the audit trail; agents only do the work.
 
 ## You cannot spawn another codex
 

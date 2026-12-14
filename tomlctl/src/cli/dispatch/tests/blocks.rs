@@ -541,6 +541,6 @@ fn blocks_verify_reproduces_shell_hashes() {
     expect_hash(
         &report,
         "forbidden-working-tree-ops",
-        "d801124c64a4cb13658bc4c122dac75d969c7857b356c52738663fc6c5e884f5",
+        "0fd7581308d8b62928508abf17527d24080ec8318b47a441f926c243311548ac",
     );
 }

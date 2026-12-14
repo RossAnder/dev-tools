@@ -1,25 +1,6 @@
 # Shared-block parity manifest.
 # Each block must be byte-identical across all listed files.
 # Consumed by scripts/verify-shared-blocks.sh.
-#
-# Migration policy (progressive-disclosure overhaul, started 2026-05-19):
-#   Carriers progressively externalised their shared blocks into
-#   claude/skills/flow-contract-*/SKILL.md (and the apply-* skills). As each
-#   carrier migrated, its entry was removed from the affected block's `files`
-#   list; when a block's `files` list became empty, the entire `[[block]]`
-#   entry was deleted — the verifier becomes vacuous for that contract.
-#
-#   Wave 2 (2026-05-20) migrated the final command carriers
-#   (optimise, optimise-apply, review-apply, plan-update, test-bootstrap),
-#   which emptied and removed every remaining command-block:
-#   flow-context, ledger-schema, execution-record-schema,
-#   apply-dependency-sort, apply-rollback-protocol, apply-constraints,
-#   ledger-disposition-sweep, apply-vet-implement-lite,
-#   vet-research, and plansdirectory-prompt.
-#
-#   No command carrier survived that wave. Every `[[block]]` below spans
-#   files of another kind — agents, Rust sources, or the hook verifiers
-#   themselves — which is why they were untouched by the migration.
 
 [[block]]
 name = "forbidden-working-tree-ops"
@@ -72,10 +53,10 @@ files = [
   "claude/agents/plan-worker-lite.md",
 ]
 
-# The v2 worker pair's procedure, return object and limits. They carry these
+# The plan worker pair's procedure, return object and limits. They carry these
 # in place of the implementers' working-tree, verification, report-line and
 # backlog blocks, whose wording sends check and TANGENTIAL lines to a return
-# payload; a v2 worker writes those into its run note instead.
+# payload; a plan worker writes those into its run note instead.
 [[block]]
 name = "plan-worker-procedure"
 files = [
