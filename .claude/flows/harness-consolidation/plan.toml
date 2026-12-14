@@ -692,8 +692,9 @@ action = "Close dev-tools' four finished v2 flows with the closer milestone A ad
 when = "After milestone A's commits and its tomlctl install, before milestone B starts."
 done_when = "The ready check exits 0: none of the four flows is still in-progress."
 source_task = 9
-done = false
+done = true
 ready_check = """! grep -qs 'status = "in-progress"' .claude/flows/v2-run-loop/context.toml .claude/flows/v2-verify-early/context.toml .claude/flows/v2-soak-fixes/context.toml .claude/flows/tomlctl-audit-fixes/context.toml"""
+note = "Performed by the orchestrator at the user's request after milestone A's commit and install: plan close ran on v2-run-loop, v2-verify-early, v2-soak-fixes and tomlctl-audit-fixes, each reporting complete, deregistered and no warnings; committed in e4b87e0e. The ready check exited 0."
 
 [[attempt]]
 task = 1
