@@ -1,8 +1,8 @@
 slug = "v2-usage-audit-gaps"
 plan_path = "docs/flows/v2-usage-audit-gaps/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-14
 scope = []
 branch = "main"
 

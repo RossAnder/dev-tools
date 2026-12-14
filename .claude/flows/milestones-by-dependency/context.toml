@@ -1,8 +1,8 @@
 slug = "milestones-by-dependency"
 plan_path = "docs/flows/milestones-by-dependency/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-12-14
 scope = [
     "claude/skills/implement-v2-engine/**",
     "claude/skills/plan-v2-engine/**",

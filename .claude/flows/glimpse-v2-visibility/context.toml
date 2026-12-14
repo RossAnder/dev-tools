@@ -1,8 +1,8 @@
 slug = "glimpse-v2-visibility"
 plan_path = "docs/flows/glimpse-v2-visibility/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-12-14
 scope = []
 branch = "main"
 

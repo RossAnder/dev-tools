@@ -1,8 +1,8 @@
 slug = "tomlctl-test-and-gate-cost"
 plan_path = "docs/flows/tomlctl-test-and-gate-cost/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-14
 scope = []
 branch = "tomlctl-build-gate-cost"
 

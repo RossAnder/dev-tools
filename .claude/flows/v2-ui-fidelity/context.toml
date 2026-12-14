@@ -1,8 +1,8 @@
 slug = "v2-ui-fidelity"
 plan_path = "docs/flows/v2-ui-fidelity/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-17
-updated = 2026-11-17
+updated = 2026-12-14
 scope = []
 branch = "main"
 

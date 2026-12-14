@@ -1,8 +1,8 @@
 slug = "human-only-handovers"
 plan_path = "docs/flows/human-only-handovers/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-09
-updated = 2026-11-09
+updated = 2026-12-14
 scope = []
 branch = "main"
 

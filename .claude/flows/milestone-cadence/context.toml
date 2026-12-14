@@ -1,8 +1,8 @@
 slug = "milestone-cadence"
 plan_path = "docs/flows/milestone-cadence/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-11
-updated = 2026-11-11
+updated = 2026-12-14
 scope = []
 branch = "main"
 

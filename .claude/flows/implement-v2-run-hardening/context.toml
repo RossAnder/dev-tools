@@ -1,8 +1,8 @@
 slug = "implement-v2-run-hardening"
 plan_path = "docs/flows/implement-v2-run-hardening/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-14
 scope = []
 branch = "main"
 
