@@ -3175,7 +3175,7 @@ check = """test "$(tomlctl items --help | grep -cE '^  (list|get) ')" = 2 && ! t
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -3185,7 +3185,7 @@ check = "test ! -e tomlctl/tests/fixtures/render && test ! -e tomlctl/tests/fixt
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -3255,7 +3255,7 @@ check = "test -f docs/ideas/claude-doctor-findings-2026-10-21.md && test -f docs
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -3363,7 +3363,7 @@ check = "test -f claude/workflows/implement-milestone.js && test -f claude/workf
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4025,7 +4025,7 @@ check = "rg -q 'Inbox' glimpse/src/surface.rs && ! rg -q 'Optimise|PlanReview' g
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4035,7 +4035,7 @@ check = """rg -q '"milestone"' glimpse/src/theme.rs && ! rg -q '"checkpoint"' gl
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4076,7 +4076,7 @@ check = "! tomlctl flow --help | grep -qE '^  record '"
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4086,7 +4086,7 @@ check = """grep -q '"review-ledger.toml"' tomlctl/src/io.rs && grep -q 'Executio
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4152,7 +4152,7 @@ check = "test ! -e tomlctl/tests/review_store.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4162,7 +4162,7 @@ check = "grep -q 'stays v1' tomlctl/src/plan/store.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4215,7 +4215,7 @@ check = '''grep -q '"docs/plans/\*\*"' tomlctl/src/sweep.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4281,7 +4281,7 @@ check = '''test "$(rg -l 'SkippedRow' tomlctl/src | sort | tr '\n' ' ')" = 'toml
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4334,7 +4334,7 @@ check = "grep -q 'not a v2 flow' glimpse/src/plan_state.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4344,7 +4344,7 @@ check = '''! rg -q '\.severity\(' glimpse/src --glob '!theme.rs''''
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4397,7 +4397,7 @@ check = """test -z "$(git ls-files '*.db' '*.premerge.md')""""
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4444,7 +4444,7 @@ check = 'test -d "$HOME/Dev/lumina-archive/archive/plans" && test -z "$(git -C "
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
 
@@ -4454,9 +4454,51 @@ check = 'test "$(git ls-files docs | grep -ci lumina)" -eq 9'
 at = "base"
 
 [specs.premises.probe]
-at = "41d12aaf6ea952066ca8e204660c2fd5292c8f79"
+at = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 neg_rc = 0
 verdict = "holds"
+
+[[specs]]
+ref = "rename-the-last-v1-and-v2-identifiers-in-tomlctl"
+outcome = "No identifier or fixture key in tomlctl's source or tests tells a v1 flow from a v2 one: the helper that asks whether a flow has a plan store says so in its name, and the tests and fixtures carry no v1 or v2 name."
+constraints = [
+    "Change names and the unread fixture key only: no behaviour, message or assertion changes",
+    "Leave tomlctl/tests/fixtures/review_replay/ and xtask/src/migrate/ alone, since the first is a recorded tree and the second is the migration's name map",
+    'Leave v1 and v2 where they are sample values, such as x = "v1"',
+]
+premises = []
+design = ["design/direction.md#milestone-f"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No v1 or v2 identifier is left in the eight files"
+check = "! rg -q 'is_v2_flow|_v[12]_|v1_category' tomlctl/src tomlctl/tests -g '!tomlctl/tests/fixtures/review_replay/**'"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "The tests of the edited files pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(flow_doctor|review_schedule|output_options|review_query)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.means]]
+text = "Rename is_v2_flow to has_plan_store in tasks/store.rs, its re-export in tasks/mod.rs and its callers in tasks/update.rs and review/schedule.rs"
+binding = "required"
+detail = "Its doc comment already says it asks whether the flow directory holds a plan.toml"
+
+[[specs.means]]
+text = "In tests/flow_doctor.rs rename a_context_with_v1_tables_reports_no_v1_check to a_context_with_stale_tables_is_healthy; in tests/review_schedule.rs rename a_v1_flow_with_no_plan_store_is_refused to a_flow_with_no_plan_store_is_refused"
+binding = "required"
+detail = "Both names then state what the test asserts"
+
+[[specs.means]]
+text = "Delete the two v1_category lines in tests/output_options.rs and the v1_category key in the bound table of cell_row in tests/review_query.rs"
+binding = "required"
+detail = "Nothing in tomlctl/src reads the key"
 
 [[milestones]]
 id = "A"
@@ -8082,6 +8124,15 @@ new = "elaborated"
 actor = "orchestrator"
 reason = "Elaborated on the tree E left: D39 to D46 recorded, rows 85 to 88 revised and 110 to 117 added so F covers the whole sweep the brief names; the cold read raised 5 points and 3 false claims, all applied; 17 premises hold and 31 probes are healthy"
 
+[[changes]]
+at = 2026-12-15T05:06:29Z
+ref = "rename-the-last-v1-and-v2-identifiers-in-tomlctl"
+field = "*"
+old = ""
+new = "Rename the last v1 and v2 identifiers in tomlctl"
+actor = "orchestrator"
+reason = "task 115 escalated that the sweep pattern does not match _v2_ inside an identifier; a wider search finds is_v2_flow, two test names and a v1_category fixture key left in tomlctl"
+
 [[items]]
 id = 1
 ref = "split-the-dispatch-skills-tests-into-blocks-contracts-and-carriers-modules"
@@ -10092,7 +10143,7 @@ id = 85
 ref = "rewrite-the-tomlctl-readme-for-the-plain-harness"
 title = "Rewrite the tomlctl README for the plain harness"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "tomlctl/README.md",
@@ -10102,15 +10153,15 @@ needs = []
 coupling = []
 action = "Make tomlctl/README.md describe only what the installed verbs do, and delete tomlctl/.gitattributes."
 detail = "Check every verb, flag and contract the README names against `tomlctl <group> --help` and the source, and delete what is gone. Known stale: the opening paragraph's v1 ledger names; in the Quick tour every `items` line but `list` and `get`, both `array-append` lines, `flow ensure-artifact|find-plans|init|stale|record`, `tasks train`, `review sync-v1`, `review export-v1`, the `--checkpoint` and `--settle-checkpoint` flags (now `--milestone` forms: read the verb's help) and `--command review-v2`; the plansDirectory examples under 'Editing settings.json safely' (use a live key such as `tomlctl.flowStoresTracked`); the Dedup fingerprint contract's `items` patches, kept only as far as the backlog still fingerprints; and the feature table's v1 and v2 wording. `sweep` skips `.claude/**` and `docs/flows/**` by default once this milestone lands. tomlctl/.gitattributes pins only fixtures/render and fixtures/tasks, which no longer exist."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 86
 ref = "prune-and-rename-the-idea-and-design-docs"
 title = "Prune and rename the idea and design docs"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "docs/ideas/claude-doctor-findings-2026-10-21.md",
@@ -10131,15 +10182,15 @@ needs = []
 coupling = []
 action = "Delete the three finished idea docs, move the four kept docs to names without v2, and bring docs/ideas/pipeline.md up to date."
 detail = "Move with plain `mv`; the orchestrator stages. Then: (1) docs/ideas/pipeline.md is the direction doc, paused with topics open. Rewrite its Status line, 'Where things stand' and the topic table's State column to today: one harness under the plain names (/plan, /implement, /review, /optimise, /review-plan, /apply), v1 gone, and its open topics still open. Use the plain command, Workflow and store names throughout, drop the lines that only say what happens to v1, and point at docs/design/planning.md. Keep every recorded decision and measurement, and the citations of docs/flows/glimpse-v2-visibility/, a historical slug the check allows. (2) docs/design/planning.md and docs/design/review-system.md are historical plans: add one line under the title saying the design has landed and that the commands and paths in the text are those of its time, correct the 'Plan path' line, and change nothing else. (3) docs/ideas/usage-audit-2026-12.md is a dated record: move it unchanged. (4) In 'dev-tools- Amp port plan.md' replace the old command names and cut skills with the current ones; keep its file name. (5) In open-and-challenge.md, section 5's Budget paragraph says 'the planning design note under docs/design/': cite `docs/design/planning.md` there."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 87
 ref = "mark-the-consolidation-input-landed-and-prove-the-sweep"
 title = "Mark the consolidation input landed and prove the sweep"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "F"
 files = ["docs/ideas/consolidation/README.md"]
 needs = [
@@ -10159,15 +10210,15 @@ needs = [
 coupling = []
 action = "Add a status line at the top of the consolidation README naming the flow that landed it, then run the final sweep."
 detail = "The line goes under the title: landed by the harness-consolidation flow (docs/flows/harness-consolidation/), with glimpse's modernisation (W8) left to its own plan. The rest of the README and the surveys are a record and stay as written. Then run this task's sweep checks. A hit is in a file another task owns: do not edit it. Return failed, naming each file:line, so the orchestrator can schedule the fix."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 88
 ref = "delete-the-old-named-workflow-scripts-milestone-e-kept-for-its-own-run"
 title = "Delete the old-named Workflow scripts milestone E kept for its own run"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "claude/workflows/implement-v2-milestone.js",
@@ -10181,8 +10232,8 @@ needs = []
 coupling = []
 action = "Delete the six -v2 Workflow script files milestone E left beside their renamed copies, then run the link script once per Claude config dir so it prunes the links the deletion leaves dangling."
 detail = """The live run uses the plain-named scripts, so nothing running needs these. The script handles one config dir a run, and both hold the six links: run `bash scripts/link-claude.sh` and then `CLAUDE_CONFIG_DIR="$HOME/.claude" bash scripts/link-claude.sh`, each first with --dry-run to see that it would prune only links to the six files. A run that prints `refused` for themes/eggshell.json and themes/eggshell-light.json, which link to another repository on purpose, exits 1; that is expected, and the prune has still happened. The script writes outside this repository, in the config dirs; that is this task's purpose and is allowed here."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 89
@@ -10715,7 +10766,7 @@ id = 110
 ref = "rewrite-the-glimpse-docs-for-the-plain-harness"
 title = "Rewrite the glimpse docs for the plain harness"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "glimpse/README.md",
@@ -10727,15 +10778,15 @@ needs = []
 coupling = []
 action = "Make glimpse's README, CLAUDE.md and crate description match the glimpse that exists, and drop lumina from statusline's CLAUDE.md."
 detail = "Check each claim against glimpse/src. Known stale: the README's ledger surfaces over review-ledger.toml, optimise-findings.toml and plan-review-findings.toml and their flow-less directories (glimpse has Tasks, Backlog, Inbox and Plan, on keys 1 to 4); 'checkpoint' for what is now a milestone, the theme key included (`milestone`, see glimpse/src/theme.rs); every 'v2 flow', 'v2 task' and 'v2 review finding'. The Plan surface's empty line becomes `this flow has no plan store`. In glimpse/CLAUDE.md the same terms in the opening and Structure paragraphs. glimpse/Cargo.toml: the description's 'checkpoints' becomes 'milestones'. statusline/CLAUDE.md line 3: 'sibling of `tomlctl`/`lumina`' becomes 'sibling of `tomlctl`'."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 111
 ref = "drop-the-v1-stores-from-tomlctls-seeding-list-and-store-guard"
 title = "Drop the v1 stores from tomlctl's seeding list and store guard"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "tomlctl/src/io.rs",
@@ -10749,15 +10800,15 @@ needs = []
 coupling = []
 action = "Remove the execution record and the v1 ledgers from what tomlctl seeds, guards and documents, with the tests that pin them."
 detail = "io.rs: drop execution-record.toml, review-ledger.toml, optimise-findings.toml and plan-review-findings.toml from SCHEMA_SEEDED_FLOW_FILES, and delete SCHEMA_SEEDED_LEDGER_DIRS with its branch in is_schema_seeded. store_guard.rs: delete OwnedStore::ExecutionRecord, whose message names the cut verb `flow record`. shared.rs: the --no-create help lists the seeded files; list what is left. Tests that check seeding or the guard through a v1 name keep their subject and move to a store that is still seeded (agents.toml) or owned; delete a test only when its subject was the v1 store itself, and plan_open.rs's 'no execution record is seeded' assertion is one. Comments that name a v1 store, or 'the v1 entry', are reworded to what the code does now."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 112
 ref = "call-a-flow-a-flow-in-tomlctls-messages-help-and-comments"
 title = "Call a flow a flow in tomlctl's messages, help and comments"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "tomlctl/src/plan/close.rs",
@@ -10792,15 +10843,15 @@ needs = []
 coupling = []
 action = "Remove the v1 and v2 qualifiers from tomlctl's messages, help text, doc comments and tests, and rename the review_store_v2 test module."
 detail = "Apply the first rule of the design section at every site the accept check's pattern finds in these files; run that rg with -n to list them. Messages: plan/store.rs require_open says `plan open` is the only verb that gives a flow its plan store, with no v1 clause; plan/close.rs, review/apply.rs, review/add.rs and review/schedule.rs refuse `a flow with no plan store` or name the flow plainly. Old names in comments take the current ones: lib.rs and tasks/schema.rs's review-v2 paths, flow/tracking.rs's run dir (.implement-runs). tests/plan_records.rs asserts the old message; assert the new one. plan_refusals.rs's slug `v2-flow` becomes `open-flow`. output_options.rs's LEDGER fixture takes a name that is not a v1 store, such as .claude/rows.toml. Move tests/review_store_v2.rs to tests/review_store.rs and its `mod` line in tests/it.rs. Also fix the clippy warnings at tasks/schema.rs:2634 and tests/capabilities.rs:13. tasks/check.rs: closure_findings' comment cites an idea doc that another task deletes; keep the measurement and drop the path."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 113
 ref = "skip-docsflows-instead-of-docsplans-in-tomlctl-sweep"
 title = "Skip docs/flows instead of docs/plans in tomlctl sweep"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "tomlctl/src/sweep.rs",
@@ -10814,15 +10865,15 @@ needs = []
 coupling = []
 action = "Change the sweep verb's default excludes to `.claude/**` and `docs/flows/**`, with its help, references and tests."
 detail = "sweep.rs: SweepOptions::default and its comment; the unit test that writes docs/plans/plan.md writes docs/flows/x/notes/a.md instead. Delete ScannedFile::line, which only its own unit-test assertions call, with those assertions. cmd.rs: the Sweep doc comment, which is the verb's --help. tests/sweep.rs: its `.claude/review-ledger.toml` fixture becomes `.claude/backlog.toml`, and any docs/plans default case moves to docs/flows. query.md: the 'Default exclusions' bullet, the --exclude row, and the three examples that read review-ledger.toml, which read `.claude/backlog.toml` and a `B-` id instead. sweep.md and codebase-review.md: the sentence naming the default excludes."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 114
 ref = "delete-tomlctl-code-the-v1-cut-left-dead"
 title = "Delete tomlctl code the v1 cut left dead"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "tomlctl/src/convert.rs",
@@ -10838,15 +10889,15 @@ needs = []
 coupling = []
 action = "Delete the unused helpers clippy reports and the v1 names left in comments and test data of these files."
 detail = "convert.rs: delete walk_json_path, str_field, i64_field and i64_field_json, which nothing calls (other modules have their own str_field), fix the doc comments that referred to them, and reword DATE_KEYS' comment, which cites a cut skill. items/mod.rs: SkippedRow's `row` and `matched_id` are written by backlog/add.rs and never read; delete the type and make MutationPlan's `skipped` a `Vec<String>` of the matched ids, pushed by backlog/add.rs; output.rs prints its length in the dry-run envelope and needs no change. plan/probes.rs:227: collapse the nested if. query.rs: the group-by comment cites render-from-log, which is gone; keep the ordering invariant. Test data: `review-apply` in inputs.rs and items/mod.rs becomes a live command; items/mod.rs's context fixture loses its v1 artifact keys; navigate_finds_nested_value reads one, so point it at a live nested key such as artifacts.tasks. cli/types/backlog.rs: the --area-prefix help example uses `tomlctl/src` and `tomlctl/src/plan/x.rs` in place of lumina paths. carriers.rs: the skill-mention parser's cases use live skill names (for example commit-conventions and flow-contract-task-store) in place of plan-update and the cut flow-contract skills."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 115
 ref = "call-a-flow-a-flow-in-glimpse-and-delete-its-unused-code"
 title = "Call a flow a flow in glimpse and delete its unused code"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "glimpse/src/plan_state.rs",
@@ -10868,15 +10919,15 @@ needs = []
 coupling = []
 action = "Remove the v1 and v2 names from glimpse's source, tests and fixture, and fix its clippy warnings."
 detail = "plan_state.rs: NOT_V2 becomes NO_PLAN with the text `this flow has no plan store`; its uses in view/plan.rs and the test's name follow. The doc comments in plan_state.rs, view/plan.rs, model/plan.rs and surface.rs drop the qualifier. theme.rs: deferral_badge is set and never drawn; delete the field. Test data: `plan-update` as an actor in snapshot.json, view/plan_details.rs and view/task_spec.rs becomes `orchestrator`, and the cut skill path in view/items.rs a live one; snapshot.json's 'the execution record was reconciled' is reworded with any assertion on it; tests/cli.rs's comment and sandbox name drop v2. Clippy on all targets: form.rs `with_other` (test-only callers), theme.rs `severity` (test-only callers), view/layers.rs's TaskStatus import, which only its test module uses and which moves there, model.rs:789 and rollup.rs:310."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 116
 ref = "clear-the-stale-repo-config-lines-and-xtask-lints"
 title = "Clear the stale repo config lines and xtask lints"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     ".gitignore",
@@ -10890,15 +10941,15 @@ needs = []
 coupling = []
 action = "Remove the ignore rules, comments and exemption that served v1 and lumina, and fix xtask's two clippy warnings."
 detail = ".gitignore: delete the 'Local SQLite dev databases' block (four patterns, only lumina had them) and the '*.premerge.md' rule with its comment. .gitattributes: in the last stanza's comment, the stores outside the flow directory are .claude/review/ and the files directly under .claude/, not .claude/plans/ and .claude/reviews/; change no pattern. doc-diff-gate.sh: EXCLUDE_RE exempts docs/flows/ in place of docs/plans/, and the comment above it says the same. test-bootstrap.md line 12: drop 'or execution-record'. xtask/src/migrate/classify.rs:157: collapse the nested if. xtask/tests/migrate.rs:334: fix the warning clippy gives there under --all-targets."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
 
 [[items]]
 id = 117
 ref = "archive-the-last-lumina-documents-and-delete-them-here"
 title = "Archive the last lumina documents and delete them here"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "F"
 files = [
     "docs/design/lumina-epic-focus-concepts.md",
@@ -10909,5 +10960,29 @@ needs = []
 coupling = []
 action = "Copy the three lumina documents into ~/Dev/lumina-archive under archive/docs/, commit them there, then delete them from this working tree."
 detail = "Decision D39, confirmed by the user. Copy docs/design/lumina-epic-focus-concepts.md to archive/docs/design/, docs/design_handoff_lumina_control/ to archive/docs/design_handoff_lumina_control/ and docs/ideas/lumina-sprint-manager-worktree-merge-queue.md to archive/docs/ideas/ in ~/Dev/lumina-archive. Add those paths by name and make one commit there, in the style of its latest commit. Compare the copies with the originals (diff -r) before deleting the originals with rm; the orchestrator stages the deletions here."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"
+
+[[items]]
+id = 118
+ref = "rename-the-last-v1-and-v2-identifiers-in-tomlctl"
+title = "Rename the last v1 and v2 identifiers in tomlctl"
+effort = "S"
+status = "done"
+milestone = "F"
+files = [
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/tasks/store.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/tests/flow_doctor.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/review_query.rs",
+]
+needs = [112]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "c541cd1806adabae3840ac4a0216518775ae60b8"

@@ -18101,7 +18101,7 @@ kind = "debt"
 summary = "`plan close` verb has no row in the tomlctl skill's plan reference (claude/skills/tomlctl/references/plan.md)"
 area = "claude/skills/tomlctl/references"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-14T17:09:47Z
 last_seen = 2026-12-14T17:09:47Z
 seen_count = 1
@@ -18112,6 +18112,8 @@ context = "harness-consolidation milestone A added `tomlctl plan close` with its
 base_sha = "5b92c46978149e74cbeff26fa0dfd0e3391ca87c"
 promoted = 2026-12-14
 promoted_to = "harness-consolidation"
+resolved = 2026-12-15
+resolution = "c689ce21: plan close has its own section in the plan reference"
 
 [[backlog]]
 id = "B-7e567e49"
@@ -18185,7 +18187,7 @@ kind = "debt"
 summary = "glimpse Field::with_other in form.rs is dead code after the finding surfaces were removed"
 area = "glimpse/src/form.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18194,6 +18196,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Its only callers were the removed review and optimise forms; it raises a dead_code warning under cargo clippy --workspace. Delete it."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: with_other deleted from glimpse's form.rs"
 
 [[backlog]]
 id = "B-c6c2911e"
@@ -18249,7 +18253,7 @@ kind = "annoyance"
 summary = "the ExecutionRecord store-guard message still names flow record as the owning verb, which no longer exists"
 area = "tomlctl/src/store_guard.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18258,6 +18262,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "A user refused by the guard is pointed at a verb the CLI no longer has. Reword it, or drop the guard when the execution record goes."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: the execution record left the store guard, message included"
 
 [[backlog]]
 id = "B-ec625c0b"
@@ -18297,7 +18303,7 @@ kind = "debt"
 summary = "convert.rs walk_json_path, str_field, i64_field and i64_field_json have no caller left after the items and dedup cut"
 area = "tomlctl/src/convert.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18306,6 +18312,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Their callers were in the deleted items/ledger.rs and dedup.rs; clippy now warns they are dead. Delete them."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: the four uncalled convert.rs helpers deleted"
 
 [[backlog]]
 id = "B-8858b2e4"
@@ -18313,7 +18321,7 @@ kind = "debt"
 summary = "sweep.rs FileLines::line has no caller left now that items sweep is cut"
 area = "tomlctl/src/sweep.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18322,6 +18330,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "items_sweep.rs was its only user; clippy warns it is dead. Delete it."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: FileLines::line deleted from sweep.rs"
 
 [[backlog]]
 id = "B-61cd2480"
@@ -18393,7 +18403,7 @@ kind = "debt"
 summary = "doc-diff-gate.sh EXCLUDE_RE still excludes docs/plans and its comment describes a directory that no longer exists"
 area = "scripts/doc-diff-gate.sh"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18402,6 +18412,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The exclusion is dead now that docs/plans is gone; drop it or repoint it. The hook runs this script, so review the change as an unsandboxed CI step."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: doc-diff-gate.sh excludes docs/flows and no longer names docs/plans"
 
 [[backlog]]
 id = "B-c79888d9"
@@ -18409,7 +18421,7 @@ kind = "debt"
 summary = "tomlctl test fixtures render/*, tasks/house-plan.*, context.toml and ledger.toml are read by no test, and tomlctl/.gitattributes still pins render/* and tasks/* to LF for deleted golden tests"
 area = "tomlctl/tests/fixtures"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18418,6 +18430,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Dead fixtures and a stale attributes stanza for the cut tasks render and import golden tests. Confirm with a search for each fixture name under tomlctl/tests before deleting."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: tomlctl/.gitattributes deleted; the unread fixtures were already gone"
 
 [[backlog]]
 id = "B-bdf3659a"
@@ -18489,7 +18503,7 @@ kind = "debt"
 summary = "glimpse view/layers.rs imports TaskStatus but no longer uses it, an unused_imports warning left by the execution-record cut"
 area = "glimpse/src/view/layers.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:38:13Z
 last_seen = 2026-12-14T20:38:13Z
 seen_count = 1
@@ -18498,6 +18512,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "cargo clippy --workspace warns on it; cargo clippy --fix --bin glimpse -p glimpse removes it."
 base_sha = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
+resolved = 2026-12-15
+resolution = "c541cd18: the unused import is gone and clippy is clean on every target"
 
 [[backlog]]
 id = "B-754057e8"
@@ -18569,7 +18585,7 @@ kind = "debt"
 summary = "plan/progress.rs module doc still names .implement-v2-runs/<slug>/progress.json after the run-dir rename"
 area = "tomlctl/src/plan/progress.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18578,6 +18594,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The code uses the layout constant; only the module doc keeps the old run-dir name."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "ab1160f4: the module doc no longer names the old run directory"
 
 [[backlog]]
 id = "B-46dc9449"
@@ -18585,7 +18603,7 @@ kind = "debt"
 summary = "Review module help and code still say 'a v2 flow' for a flow with plan.toml (review/mod.rs, apply.rs, add.rs, tier.rs, query.rs, fields.rs, schedule.rs --flow help) and add::v2_plan keeps its name"
 area = "tomlctl/src/review"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18594,6 +18612,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Not an old layout name, so the rename sweep left it, but with v1 gone the v2 qualifier means nothing to a reader of the help text. Reword to 'a flow with a plan' or drop the qualifier."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "c541cd18: the review module's help and code call a flow a flow, and v2_plan is now flow_plan"
 
 [[backlog]]
 id = "B-a8bd1928"
@@ -18617,7 +18637,7 @@ kind = "debt"
 summary = "glimpse Plan surface empty text still says 'not a v2 flow: it has no plan store' (NOT_V2), with v2 wording in comments and test names"
 area = "glimpse/src/plan_state.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18626,6 +18646,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "User-visible stale vocabulary; the fixture's agents also still read implement-lite and implement-deep."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "c541cd18: glimpse's Plan surface, comments and tests call a flow a flow"
 
 [[backlog]]
 id = "B-e7f4af2e"
@@ -18665,7 +18687,7 @@ kind = "debt"
 summary = "The planning design doc docs/design/v2-planning.md still carries v2 in its file name, so prose cannot cite it by path under a no-v2 sweep"
 area = "docs/design"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18676,6 +18698,11 @@ context = "The plan engine now refers to it as the planning design note under do
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
 promoted = 2026-12-15
 promoted_to = "harness-consolidation"
+resolved = 2026-12-15
+resolution = "resolved by flow `harness-consolidation` (tasks prune-and-rename-the-idea-and-design-docs)"
+resolved_flow = "harness-consolidation"
+resolved_tasks = ["prune-and-rename-the-idea-and-design-docs"]
+resolved_commits = ["c541cd1806adabae3840ac4a0216518775ae60b8"]
 
 [[backlog]]
 id = "B-cccc8098"
@@ -18747,7 +18774,7 @@ kind = "debt"
 summary = "io SCHEMA_SEEDED_FLOW_FILES and SCHEMA_SEEDED_LEDGER_DIRS still list the cut v1 stores (execution-record, review-ledger, optimise-findings, plan-review-findings and their dirs)"
 area = "tomlctl/src/io.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18756,6 +18783,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Those stores are cut; the list should name only the stores that remain, each with its own required version, as the tasks.toml seed now has."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "c541cd18: the seeding list names only the stores that remain"
 
 [[backlog]]
 id = "B-2be43b73"
@@ -18796,7 +18825,7 @@ kind = "debt"
 summary = "tasks/store.rs is_v2_flow and its doc still name the v2 flow concept now that every flow is a plan flow"
 area = "tomlctl/src/tasks/store.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18805,3 +18834,101 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The predicate tells a flow with plan.toml from one without; rename it to what it tests."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "c541cd18: is_v2_flow renamed to has_plan_store"
+
+[[backlog]]
+id = "B-73908a08"
+kind = "debt"
+summary = "The tomlctl query reference says every read subcommand errors on a missing file, but backlog list, inputs list and agents list return an empty result unless --strict-read is given"
+area = "claude/skills/tomlctl/references/query.md"
+tags = []
+status = "open"
+created = 2026-12-15T05:08:52Z
+last_seen = 2026-12-15T05:08:52Z
+seen_count = 1
+dedup_id = "73908a081d45136a"
+origin = "implement"
+flow = "harness-consolidation"
+context = "The Strict reads section opens with the wrong claim, which leaves its own flag looking pointless. Say which verbs read a missing file as empty, and that --strict-read makes them error."
+base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+
+[[backlog]]
+id = "B-9087e519"
+kind = "bug"
+summary = "The glimpse legend shows a running-agent chip for items that item rows no longer draw"
+area = "glimpse/src/view/legend.rs"
+tags = []
+status = "open"
+created = 2026-12-15T05:08:52Z
+last_seen = 2026-12-15T05:08:52Z
+seen_count = 1
+dedup_id = "9087e519b9d22c53"
+origin = "implement"
+flow = "harness-consolidation"
+context = "The Items section lists a chip for a running agent whose dispatch names the item, but row_marks in view/items.rs draws only the saving and pending-input marks. Drop the legend entry, or draw the chip again if a findings view brings it back."
+base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+
+[[backlog]]
+id = "B-9f575686"
+kind = "debt"
+summary = "backlog add-many still zips line numbers into preview_plan, which no longer reads them"
+area = "tomlctl/src/backlog/add_many.rs"
+tags = []
+status = "open"
+created = 2026-12-15T05:08:52Z
+last_seen = 2026-12-15T05:08:52Z
+seen_count = 1
+dedup_id = "9f575686fe6d0d9d"
+origin = "implement"
+flow = "harness-consolidation"
+context = "Only the deleted SkippedRow type read the index. Drop it from preview_plan's signature in backlog/add.rs and from both callers in one edit; clippy does not report it."
+base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+
+[[backlog]]
+id = "B-778a42d1"
+kind = "debt"
+summary = "tomlctl's --newer-than filter and DATE_KEYS still key on first_flagged, a field of the cut v1 ledgers"
+area = "tomlctl/src/query.rs"
+tags = []
+status = "open"
+created = 2026-12-15T05:08:52Z
+last_seen = 2026-12-15T05:08:52Z
+seen_count = 1
+dedup_id = "778a42d1464acaee"
+origin = "implement"
+flow = "harness-consolidation"
+context = "--newer-than expands to first_flagged > date, a field no current store writes, so use --where-gt <field>=@date:<d> meanwhile. Removing it changes a documented flag in the README and query reference, and date coercion in convert.rs, so decide whether to cut the flag or point it at created."
+base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+
+[[backlog]]
+id = "B-46d92449"
+kind = "debt"
+summary = "No glimpse form can offer the free-text other choice: Select's free field is only ever None outside tests"
+area = "glimpse/src/form.rs"
+tags = []
+status = "open"
+created = 2026-12-15T05:08:52Z
+last_seen = 2026-12-15T05:08:52Z
+seen_count = 1
+dedup_id = "46d92449b46f5b64"
+origin = "implement"
+flow = "harness-consolidation"
+context = "The free field, Field::on_other and the drawing in glimpse/src/view/form.rs are unreachable now that the builder is gone, and rustc cannot report it. Delete them with the two tests that build the choice through a helper, unless a planned form needs it."
+base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+
+[[backlog]]
+id = "B-a3f18b4e"
+kind = "debt"
+summary = "The review system design doc still describes the v1_category binding key, which no code reads or writes"
+area = "docs/design/review-system.md"
+tags = []
+status = "open"
+created = 2026-12-15T05:08:52Z
+last_seen = 2026-12-15T05:08:52Z
+seen_count = 1
+dedup_id = "a3f18b4e6eeaace3"
+origin = "implement"
+flow = "harness-consolidation"
+context = "The sample cell row, the category rule, the lens table column and the bind_cell task detail all still name it. Drop the key from each when the doc is next edited."
+base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
