@@ -1,5 +1,5 @@
 schema_version = 9
-last_updated = 2026-12-14
+last_updated = 2026-12-15
 
 [binding]
 branch = "main"
@@ -1492,7 +1492,7 @@ action = "Cut dev-tools over, in a plain shell with no /implement run open. 1. c
 when = "After milestone E's commits, before milestone F starts."
 done_when = "The ready check exits 0 and a fresh session lists /plan, /implement, /review, /optimise, /review-plan and /apply."
 source_task = 83
-done = false
+done = true
 blocks = [
     85,
     86,
@@ -1500,6 +1500,7 @@ blocks = [
     88,
 ]
 ready_check = "test -f .claude/layout.toml"
+note = "Cutover confirmed 2026-12-15: tomlctl and glimpse installed after milestone E's commit, config dirs relinked, all 11 repos under ~/Dev migrated, dev-tools stores committed in 7c691018. A later session lists /plan, /implement, /review, /optimise, /review-plan and /apply, and the ready check exits 0. Marked done at the user's request."
 
 [[handover]]
 id = "H3"
