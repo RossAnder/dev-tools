@@ -8,7 +8,7 @@ scope = []
 [id_high_water]
 C = 2
 D = 20
-Q = 3
+Q = 4
 
 [[decision]]
 id = "D1"
@@ -569,6 +569,87 @@ milestones = "00b15a937e677c9e"
 rest = "59b25759bf1c7d0c"
 rows = "b3603f2a1e71e6d5"
 specs = "0a96c91c16688301"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "9edd628fb76a82023fcf319c21d81e94794c1becd899970d68d99bd4bed69655"
+run_id = "wf_456fdafe-aef"
+session = "acdd700e-e00c-4a56-8883-1b24d2030792"
+started = 2026-12-15T15:06:55Z
+finished = 2026-12-15T15:25:03Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+]
+digest_at = 2026-12-15T15:06:18Z
+
+[run.store_digest]
+changes = "fd4e6b5f60911ce5"
+milestones = "00b15a937e677c9e"
+rest = "59b25759bf1c7d0c"
+rows = "cfde71918a1bd4ad"
+specs = "ce25594c8816983f"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "2eff56d46b1d50e886434fc48be37f7e55fe1460040ff8e1d9f65f1263c52a8a"
+run_id = "wf_ad6e5851-25e"
+session = "acdd700e-e00c-4a56-8883-1b24d2030792"
+started = 2026-12-15T15:25:53Z
+finished = 2026-12-15T15:26:11Z
+skip_reason = ""
+outcome = "ok"
+tasks = [33]
+digest_at = 2026-12-15T15:25:42Z
+
+[run.store_digest]
+changes = "9382cbf15f1f2307"
+milestones = "00b15a937e677c9e"
+rest = "59b25759bf1c7d0c"
+rows = "e613e892b3b0cf06"
+specs = "ef26cf205925bd3c"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "f97faa7ed85ddfa86f48d41ddcb52e0608dae087b5817037842b85f3e57679e5"
+run_id = "wf_5b80d2ba-c87"
+session = "acdd700e-e00c-4a56-8883-1b24d2030792"
+started = 2026-12-15T15:27:56Z
+finished = 2026-12-15T15:28:24Z
+skip_reason = ""
+outcome = "ok"
+tasks = [34]
+digest_at = 2026-12-15T15:27:50Z
+
+[run.store_digest]
+changes = "d96b5b96148f6aac"
+milestones = "00b15a937e677c9e"
+rest = "59b25759bf1c7d0c"
+rows = "71619c8ba87cff3d"
+specs = "d6962a0788658be0"
+
+[[run]]
+step = "checkpoint:B"
+run_id = ""
+session = "acdd700e-e00c-4a56-8883-1b24d2030792"
+started = 2026-12-15T15:35:43Z
+finished = ""
+skip_reason = ""
 
 [[attempt]]
 task = 1
@@ -2272,6 +2353,678 @@ result = "pass"
 
 [[attempt.checks]]
 command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^output_trim::template_optional_path_is_quiet/)'"
+result = "pass"
+
+[[attempt]]
+task = 18
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "the in-a-flow procedure is written and the capture skill teaches the new fields, verdicts and `backlog seen`"
+block = "present"
+files_touched = [
+    "claude/skills/backlog-capture/SKILL.md",
+    "claude/skills/backlog-capture/references/in-a-flow.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "a direction a run raised is put with the four raised-item options, and any of the three accepting picks also runs --take; take, park or reject is used for directions posed outside a run"
+why = "the task's detail gives both option sets for a direction and does not say which wins; a picker holds at most four options. The alternative, asking take/park/reject and then where, makes two picks of one item"
+means = ""
+
+[[attempt.deviations]]
+what = "an item picked for a later milestone whose tasks are not written yet is recorded by adding the work to that milestone's goal and promoting the item"
+why = "such a milestone has no row that could close the item, so the pick would otherwise be held nowhere in the plan. Leaving the item only open would lose the pick"
+means = ""
+
+[[attempt.deviations]]
+what = "an identical wording on a resolved row tells the reader to find out whether the fix did not hold, and to put reopening to the user"
+why = "check answers duplicate for both open and resolved rows, and nothing in the spec says who may reopen"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/backlog-capture/references/in-a-flow.md; grep -q -- '--touching' $f && grep -q 'cleanup' $f && grep -q -- '--take' $f && grep -q -- '--park' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/backlog-capture/SKILL.md; grep -q 'backlog seen' $f && grep -q 'read-first' $f && ! grep -q 'likely-duplicate' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'references/in-a-flow.md' claude/skills/backlog-capture/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -nE -- '--context|--kind (bug|flaky-test|annoyance|other)|"kind":"(bug|flaky-test|annoyance|other)"|`annoyance`' claude/skills/backlog-capture/SKILL.md"""
+result = "pass"
+
+[[attempt]]
+task = 19
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "the tomlctl backlog reference pages describe the installed binary's row, conversion, fingerprints, need, take, park, seen and ground filters."
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/backlog.md",
+    "claude/skills/tomlctl/references/backlog-edit.md",
+    "claude/skills/tomlctl/references/backlog-queue.md",
+    "claude/skills/tomlctl/references/backlog-recipes.md",
+    "claude/skills/tomlctl/references/inputs.md",
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/output-options.md",
+    "claude/skills/tomlctl/references/query.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cd claude/skills/tomlctl/references && grep -q 'backlog seen' backlog.md && grep -q -- '--touching' backlog.md && grep -q -- '--park' backlog.md && grep -q 'fingerprints' backlog.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cd claude/skills/tomlctl && ! grep -nE -- '--context|--kind (bug|flaky-test|annoyance|other)' references/backlog*.md references/output-options.md SKILL.md"
+result = "pass"
+
+[[attempt]]
+task = 20
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "reference pages now describe serves/support, milestone drop and the dropped state, plan checkpoint, review run --unreviewed and the backlog-row fields"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/review-runs.md",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cd claude/skills/tomlctl/references && grep -q -- '--serves' plan-milestone.md && grep -q 'milestone drop' plan-milestone.md && grep -q 'plan checkpoint' plan-engine.md && grep -q -- '--unreviewed' review-runs.md"
+result = "pass"
+
+[[attempt]]
+task = 21
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "`/backlog` settles, sorts and poses by pick, and unattended clearing goes by what an item needs next"
+block = "present"
+files_touched = [
+    "claude/commands/backlog.md",
+    "claude/commands/backlog-clear.md",
+    "claude/skills/backlog-clear/SKILL.md",
+    "claude/skills/flow-contract-user-inputs/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "a direction is posed with a fourth option, leaving it open, beside take, park and reject"
+why = "the dialogue skill, which wins on how to ask, requires a safe leave-it option, and a park is a ruling of its own. The alternative, three options only, would make dismissing the question the one way to leave an item alone"
+means = ""
+
+[[attempt.deviations]]
+what = "a user's request may also park or take an item, not only dismiss, resolve or reopen it"
+why = "the two new transitions are status transitions like the others, which the trust boundary already allows on the targeted ids. Leaving them out would have made a plain request to park an item declined"
+means = ""
+
+[[attempt.deviations]]
+what = "the reason recorded for an interactive park, dismiss or resolve follows the dialogue skill, replacing the command's ban on drafting a reason; an answer record without wording is still declined"
+why = "the dialogue skill says its rule on reasons supersedes engine text asking for the user's own words"
+means = ""
+
+[[attempt.deviations]]
+what = "tier, queueing, promotion and relation are no longer offered for every item; they are taken when the user names them, or offered once for a group of ready items that makes a real case"
+why = "the spec bounds the picks to directions and decisions, and the dialogue skill rules out a standing menu"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/commands/backlog.md; grep -q -- '--unsorted' $f && grep -q -- '--take' $f && grep -q -- '--park' $f && grep -q 'in-a-flow.md' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/backlog-clear/SKILL.md; grep -q -- '--need ready' $f && ! grep -q 'kind = annoyance' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE 'annoyance|`bug`' claude/commands/backlog-clear.md claude/skills/backlog-clear/SKILL.md"
+result = "pass"
+
+[[attempt]]
+task = 22
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "agents use the new kinds; workers and implementers can give a proposal"
+block = "present"
+files_touched = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/implement-lite.md",
+    "claude/agents/implement-deep.md",
+    "claude/agents/verification.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE 'flaky-test|annoyance|`bug`' claude/agents/*.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt]]
+task = 23
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "planning now numbers its criteria, looks up the backlog, ties each milestone to what it serves and puts deferred milestones to the user"
+block = "present"
+files_touched = [
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/prove.md",
+]
+
+[[attempt.deviations]]
+what = "approve.md's commit steps now count the backlog store as a shared file when planning wrote to it, and let a store holding only this planning's own writes pass"
+why = "the old text counted the store only when a task has `closes`, and stopped on any modified store; closing an item at Open or moving a milestone to the backlog would have hit that stop or been left uncommitted"
+means = ""
+
+[[attempt.deviations]]
+what = "elaborate.md reads the flow's status to tell a closed flow at stage `done`, rather than relying on a refusal"
+why = "the design says a closed flow is refused, but `require_open` in tomlctl/src/plan/store.rs tests only that plan.toml exists, so no verb refuses the writes"
+means = ""
+
+[[attempt.deviations]]
+what = "a milestone is sent back only while every row is `pending` or `deferred`"
+why = "`plan milestone update --defer` checks neither row statuses nor the schedule, so the text has to hold the line; the alternative, allowing parked rows, could defer work a worker has started"
+means = ""
+
+[[attempt.deviations]]
+what = "on an approved plan whose brief numbers no criterion, a follow-up milestone uses --support to say in words which criterion it works towards, and a widened goal is added unnumbered"
+why = "numbering one bullet there would switch on the new findings for every stored milestone, which the plan's decision on running flows rules out"
+means = ""
+
+[[attempt.deviations]]
+what = "work the user moves to the backlog while planning keeps `need` at `decision` and is not taken"
+why = "the pick says only that the work is not this flow's; the alternative, taking it as in-a-flow.md does for a direction a run raised and put to a later flow, would record an acceptance the user did not give"
+means = ""
+
+[[attempt.deviations]]
+what = "deferred milestones are asked about on a first approval only, not under --amend"
+why = "an earlier approval already settled them, and each amend would ask the same question again"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/commands/plan.md"
+summary = "the --add-milestone row says the plan must be approved or running, while the engine now also accepts one with every task done"
+why = "a reader of the argument table would think a finished but unclosed flow cannot take a milestone"
+
+[[attempt.tangential]]
+kind = "question"
+area = "tomlctl/src/plan/store.rs"
+summary = "`require_open` checks only that plan.toml exists, so plan verbs still write to a closed flow"
+why = "its name and the planning design both suggest a closed flow is refused; only prose stops a write there"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/plan-engine/references/write-and-prove.md; grep -q -- '--serves' $f && grep -q -- '--support' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'in-a-flow.md' claude/skills/plan-engine/references/open-and-challenge.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'milestone update.*--defer' claude/skills/plan-engine/references/elaborate.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qi 'to the backlog' claude/skills/plan-engine/references/approve.md && grep -qi 'wider goal' claude/skills/plan-engine/references/elaborate.md"
+result = "pass"
+
+[[attempt]]
+task = 24
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "apply-engine has a checkpoint path and marks its milestones with --support settle and --support apply"
+block = "present"
+files_touched = ["claude/skills/apply-engine/SKILL.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/apply-engine/SKILL.md; grep -qi 'from a checkpoint' $f && grep -q -- '--before' $f && grep -q -- '--support settle' $f && grep -q -- '--support apply' $f"
+result = "pass"
+
+[[attempt]]
+task = 25
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "review engine bounds to unreviewed work and its close handles checkpoint calls"
+block = "present"
+files_touched = [
+    "claude/skills/review-engine/SKILL.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q -- '--unreviewed' claude/skills/review-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qi 'checkpoint' claude/skills/review-engine/references/triage-and-close.md"
+result = "pass"
+
+[[attempt]]
+task = 26
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "every milestone close now looks up the ground it touched, and sorts what the run raised by the shared procedure"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/visual.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+
+[[attempt.deviations]]
+what = "a base failure the user backlogs or waives is found again by the tag base-<slug>-<id>, not by a fixed opening of its summary"
+why = "when the failure is an item the store already holds, the new wording is only recorded on it as a repeat, and backlog list --grep does not search recorded wordings, so a later round would ask about it again. Keeping the summary prefix was the alternative; it works only for newly minted items"
+means = ""
+
+[[attempt.deviations]]
+what = "an accepted gate failure and an accepted visual defect are minted as kind defect, not debt"
+why = "the capture skill keeps a known fault a defect even when someone must decide what to do about it"
+means = ""
+
+[[attempt.deviations]]
+what = "work the user picks to address now goes into a milestone of its own, placed before the next unfinished one, never into the closing milestone"
+why = "the shared procedure leaves this to the calling engine, and the closing milestone's gate has already run. Adding rows to it would reopen that gate and hold up its commit"
+means = ""
+
+[[attempt.deviations]]
+what = "the lookup waits when the milestone ends without going on to its commit, such as after a pause or a parked row"
+why = "nothing is settled by work that is neither gated nor committed, and the milestone comes back through the step later. Sorting what the run raised is not held back"
+means = ""
+
+[[attempt.deviations]]
+what = "the side findings are read for every run of the milestone, not only the latest"
+why = "a relaunch after a replan never passes through step 8, so the entries of the run before it were left unsorted"
+means = ""
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/implement-engine/references/finish.md"
+summary = "The step 8 trigger in finish.md reads only the latest run's attempts, so a relaunched milestone can skip what its earlier runs raised"
+why = "Its command filters attempts by run_id, and a relaunch after a replan does not pass through step 8. When the last run raised nothing, the trigger does not fire and the earlier runs' side findings and sources are never sorted or promoted."
+proposal = "Filter that command, and the sources command in finish-reentry.md, by milestone=<id> instead of run_id=<run_id>."
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/implement-engine/references/finish-reentry.md; grep -q 'in-a-flow.md' $f && grep -q 'backlog seen' $f && ! grep -q 'likely-duplicate' $f && ! grep -q 'reads none of it' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE -- '--context|--kind (bug|flaky-test|annoyance)' claude/skills/implement-engine/references/*.md"
+result = "pass"
+
+[[attempt]]
+task = 27
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "the engine offers a checkpoint when the facts give a reason, runs an accepted one as a resumable pass, and runs a last cleanup round before the close offer"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+]
+
+[[attempt.deviations]]
+what = "an ordinary milestone the user names with --milestone while a checkpoint is open lands without a close offer or a cleanup round; the open checkpoint makes both at its end"
+why = "the design says such a run ends as --milestone does today, which on the last milestone would offer to close a flow whose checkpoint is unfinished. The pre-flight order in the same design puts an open checkpoint ahead of the close. Offering the close anyway was the alternative"
+means = ""
+
+[[attempt.deviations]]
+what = "an unanswered offer is not asked before the first pick while a milestone is already started, and a resumed pass lets a started milestone that is not its own land first"
+why = "the schedule lets no other milestone run beside a started one, so the pass could apply nothing, and its review would read half-finished edits. The started milestone's own finish judges the offer"
+means = ""
+
+[[attempt.deviations]]
+what = "when the user gave --milestone for the flow's last milestone and cleanup is owed, the round is not run and the close is not offered; the debrief names /implement to do both"
+why = "with --milestone the engine runs that milestone only, and the round is another milestone"
+means = ""
+
+[[attempt.deviations]]
+what = "in a later session, a pick recorded under an older review run and still open is confirmed with the user before it is applied"
+why = "the apply engine reads only the newest run's picks, since a newer triage may have passed the older one over, yet the triage can record one round's picks under several runs. Applying them silently or dropping them silently were the alternatives"
+means = ""
+
+[[attempt.deviations]]
+what = "whether a cleanup round was committed since the newest ordinary milestone is read from commit ancestry, not store order"
+why = "a round placed before a deferred milestone can sit earlier in the store than the milestone it followed"
+means = ""
+
+[[attempt.deviations]]
+what = "finish.md step 8 now reads the attempts of every run of the milestone, and the close adds the registry file to the flow commit's path file"
+why = "the first is the gap the neighbouring lookup work reported in this file; the second because the flow list never holds the registry, though the text said it did, and the checkpoint's commit relies on the same list"
+means = ""
+
+[[attempt.tangential]]
+kind = "defect"
+area = "tomlctl/src/plan/commit_paths.rs"
+summary = "plan emit commit-paths --for flow never lists .claude/active-flow.toml, so a close's registry write is left out of the flow-store commit"
+why = "plan close rewrites the registry, and the flow list covers only the flow's directories, the backlog, the inputs and linked review stores. The engine text now adds the two paths by hand, which is easy to miss."
+proposal = "List the registry and its sidecar in the flow paths when the flow is complete and they changed, then drop the manual step from finish.md."
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/implement-engine/references/finish-reentry.md"
+summary = "The Sources command in finish-reentry.md reads only the latest run's attempts, so sources recorded before a relaunch are not promoted"
+why = "It filters attempts by run_id, while the step that leads to it now reads every run of the milestone."
+proposal = "Filter that command by milestone=<id> instead of run_id=<run_id>."
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cd claude/skills/implement-engine && test -f references/checkpoint.md && test -f references/cleanup.md && grep -q 'plan checkpoint' references/checkpoint.md && grep -q 'milestone drop' references/checkpoint.md && grep -q 'checkpoint.md' references/finish.md && grep -q 'cleanup.md' references/finish.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'checkpoint' claude/skills/implement-engine/references/reentry.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qE 'empty`?,? or `dropped`' claude/skills/implement-engine/references/run-milestone.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cd claude/skills/implement-engine/references && grep -q 'next_builds_on' checkpoint.md && grep -q 'plan run skip' checkpoint.md && grep -q 'milestone update.*--defer' checkpoint.md && grep -q -- '--need ready' cleanup.md && grep -q 'cleanup-<n>' cleanup.md && grep -q -- '--support cleanup' cleanup.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cd claude/skills/implement-engine/references && grep -qiE 'look(s|ed)?[ -]?up' finish.md && grep -q 'in-a-flow.md' checkpoint.md"
+result = "pass"
+
+[[attempt]]
+task = 28
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "carriers require the eight new capabilities; CLAUDE.md describes them"
+block = "present"
+files_touched = [
+    "claude/commands/implement.md",
+    "claude/commands/apply.md",
+    "claude/commands/plan.md",
+    "CLAUDE.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'plan_checkpoint' claude/commands/implement.md && grep -q 'milestone_serves' claude/commands/plan.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qi 'checkpoint' CLAUDE.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carrier_capabilities"
+result = "pass"
+
+[[attempt]]
+task = 29
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+status = "done"
+summary = "old backlog flags, keys and kind mapping removed, version 0.33.0"
+block = "present"
+files_touched = [
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/src/backlog/dispatch.rs",
+    "tomlctl/src/backlog/convert.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/tests/backlog_write.rs",
+    "tomlctl/tests/backlog_edit.rs",
+    "tomlctl/tests/backlog_read.rs",
+    "tomlctl/tests/backlog_check_batch.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/flow_tracking_e2e.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/list_grep.rs",
+    "tomlctl/README.md",
+    "tomlctl/Cargo.toml",
+    "Cargo.lock",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/add.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/add_many.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/convert.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/edit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/query.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/backlog.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_check_batch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_edit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_read.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_write.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_tracking_e2e.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/payload_toml.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -qE 'context(_file)?: Option|"context(-file)?"' tomlctl/src/cli/types/backlog.rs && grep -q '^version = "0.33.0"' tomlctl/Cargo.toml"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::a_context_key_is_refused_naming_problem/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::old_names_are_no_longer_mapped/)'"
+result = "pass"
+
+[[attempt]]
+task = 33
+run_id = "wf_ad6e5851-25e"
+milestone = "B"
+status = "done"
+summary = "Sources command filters by milestone; plan table row names a plan with every task done"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/commands/plan.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/implement-engine/references/finish-reentry.md; grep -q -- '--where milestone=<id> --select task,sources' $f && ! grep -q -- '--where run_id=<run_id> --select task,sources' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = '''grep -E '^\| `--add-milestone`' claude/commands/plan.md | grep -qi 'every task done''''
+result = "pass"
+
+[[attempt]]
+task = 34
+run_id = "wf_5b80d2ba-c87"
+milestone = "B"
+status = "done"
+summary = "both tests moved to current spellings"
+block = "present"
+files_touched = [
+    "tomlctl/src/backlog/add_many.rs",
+    "tomlctl/tests/backlog_edit.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/add_many.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_edit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=backlog::add_many::tests::a_colliding_line_bumps_the_row_an_earlier_line_minted) | test(=backlog_edit::a_toml_record_file_is_read)'"
 result = "pass"
 
 [[gate_round]]
@@ -4638,6 +5391,1163 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "B"
+round = 0
+seq = 1
+at = 2026-12-15T15:26:47Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/implement-engine/references/finish-reentry.md; grep -q 'in-a-flow.md' $f && grep -q 'backlog seen' $f && ! grep -q 'likely-duplicate' $f && ! grep -q 'reads none of it' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -nE -- '--context|--kind (bug|flaky-test|annoyance)' claude/skills/implement-engine/references/*.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'plan_checkpoint' claude/commands/implement.md && grep -q 'milestone_serves' claude/commands/plan.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -qi 'checkpoint' CLAUDE.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/add.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/add_many.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/convert.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/edit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/fields.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/query.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/backlog.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_check_batch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_edit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_read.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_write.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_tracking_e2e.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/list_grep.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/payload_toml.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 3
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """! grep -qE 'context(_file)?: Option|"context(-file)?"' tomlctl/src/cli/types/backlog.rs && grep -q '^version = "0.33.0"' tomlctl/Cargo.toml"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::a_context_key_is_refused_naming_problem/)'"
+outcome = "pass"
+exit = 0
+duration_s = 5
+summary = "Summary [   0.016s] 1 test run: 1 passed, 3688 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::old_names_are_no_longer_mapped/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.023s] 1 test run: 1 passed, 3688 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "fail"
+exit = 100
+duration_s = 10
+summary = "Summary [   9.969s] 3689 tests run: 3687 passed, 2 failed, 0 skipped"
+failed_ids = [
+    "backlog::add_many::tests::a_colliding_line_bumps_the_row_an_earlier_line_minted",
+    "backlog_edit::a_toml_record_file_is_read",
+]
+log = ".claude/flows/flow-steering/gates/B-r0-s1-c33.log"
+base_checked = true
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carrier_capabilities"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "libtest x1: 1 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::a_context_key_is_refused_naming_problem/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^backlog_write::a_context_key_is_refused_naming_problem/)"
+failed_ids = []
+log = ""
+source = "accept:29:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::old_names_are_no_longer_mapped/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^backlog_write::old_names_are_no_longer_mapped/)"
+failed_ids = []
+log = ""
+source = "accept:29:2"
+
+[[gate_round.tree]]
+path = "CLAUDE.md"
+raw = "de2619cdfc2cd6d828c1254010b1b4c0c3488a82ec84c110d8a0255ed326ab8e"
+stripped = "b10954567c76ac1760bec14235b03906cc0a88a8c3a90747739555099f3735a5"
+
+[[gate_round.tree]]
+path = "Cargo.lock"
+raw = "0373626c0a8d871a06182aad98026134afd3ba29bebc901199652683869584ac"
+stripped = "823aceaee4025f30b890f37c15722506eded2ca023e8ee030bc40da8c0f42f19"
+
+[[gate_round.tree]]
+path = "claude/agents/implement-deep.md"
+raw = "55211ae16d48f3bc919fd3a1b956b7516e8b9dc985e2982ac4e83664e06e3ddc"
+stripped = "19bc65fb9155596fe60ee49f985bc45eb1eeb5f208ebab000e89b8156f83d705"
+
+[[gate_round.tree]]
+path = "claude/agents/implement-lite.md"
+raw = "e5dea7851bd9eb8e58d2dea36f1c3be5e0dcc40c2f6e065834b52c0c44d06528"
+stripped = "ad917f8ceed412ec40eb3e0f3ae2748b4041118caaab00d5dbe097310f40ae93"
+
+[[gate_round.tree]]
+path = "claude/agents/plan-worker-deep.md"
+raw = "def5e855f7fb6efa8ab3a8abf6abd1f4a535702ba0d7a01022a84d8571fdd700"
+stripped = "f996fd9ed46f4573a1cbda434ad289af79124b8bb54b816e995fe65b81869f4d"
+
+[[gate_round.tree]]
+path = "claude/agents/plan-worker-lite.md"
+raw = "ccf0eb741cc995cfb73c2fcf666cbbf17485d7e50020225586c362494e3eff02"
+stripped = "3a6f6051dd0c35adfb845f34d0d29971686c878e83a22dea86dde46d949092ec"
+
+[[gate_round.tree]]
+path = "claude/agents/verification.md"
+raw = "4e77f635d9443e6d45db359163cebec2f355c11e91779cdf66859607a664bbc5"
+stripped = "150db2a551b90bd45751814ac7e3b5ae2f56ebcd641d7c4b7080f599b9200606"
+
+[[gate_round.tree]]
+path = "claude/commands/apply.md"
+raw = "016de4d0bc6f13cb139e840ec25d09ea1963b17a140393b40c225d38dff30751"
+stripped = "fc8c26ca1ca844e4b9aa22fa5078c72b5f39da6dd551a5ad2565724ffb6e76df"
+
+[[gate_round.tree]]
+path = "claude/commands/backlog-clear.md"
+raw = "94025cbe4c8f49b8a902c4e5b83ba821adc4f947f10e10529e4ef4bb80a43fae"
+stripped = "500ccfe9089557417be9d9ae94e14ebe194e6aed2490714909f9c2917709a548"
+
+[[gate_round.tree]]
+path = "claude/commands/backlog.md"
+raw = "3790e82fda757db20f72f0577fa5b80e2fec95443d649bcbbc6c1e418dde1293"
+stripped = "3f7fc1cdd78747b58857053998752a582e2f1ebf5985469f1eaccff5458786c6"
+
+[[gate_round.tree]]
+path = "claude/commands/implement.md"
+raw = "964279d5b878777cc870ba8cf818d38c9830e88675adbb324d61c183655fdc5a"
+stripped = "0e37a9c8360a662e02dfb431b33fe6f3c59ce90c986a8c81a16e3d024bd60e68"
+
+[[gate_round.tree]]
+path = "claude/commands/plan.md"
+raw = "607db8f16439fe232be41e5ea812cf8d638c469f442e15607e87248bf19d57a7"
+stripped = "bfdb80e6a618db0f7cef2d3722c60ea9d63aaed1c2c4f827689821b2a50d1a9d"
+
+[[gate_round.tree]]
+path = "claude/skills/apply-engine/SKILL.md"
+raw = "acea94ff70daea881b94c06a309d53c7fd85f2c7fec46b6d65e6e78fb8e73d68"
+stripped = "7c6946c5d1f03d1ea65a30176ac7ef992a5515cf2a0f17a8634c5c46fe2a6f92"
+
+[[gate_round.tree]]
+path = "claude/skills/backlog-capture/SKILL.md"
+raw = "01dc056e818e8c2987948f2e38568861d8c43e7d1a9c58bb9a6fc26ff4ef0605"
+stripped = "e168759633f93875dbbe196f88e730f7acfe93c4449dd122e95965872650db7d"
+
+[[gate_round.tree]]
+path = "claude/skills/backlog-capture/references/in-a-flow.md"
+raw = "22a6430f952ea7ba108d3834ba6713618f2df2df58faa685926079df04cfe8f9"
+stripped = "fc9958c616e3e6b0ab03b5bb7189281c752301d0d291b86b4fe143d5ed0086a3"
+
+[[gate_round.tree]]
+path = "claude/skills/backlog-clear/SKILL.md"
+raw = "28c627f77cbe9454117cbf7f794f8258977a181af1a1e9c530163918bd58e3ee"
+stripped = "50cdff3dcf253c13774f0fd266be6c1028d6101eb937a32f7b67247c83fb3c41"
+
+[[gate_round.tree]]
+path = "claude/skills/flow-contract-task-store/SKILL.md"
+raw = "813f4a400ade03ab9c007a6a8b7ce3df6a11fbe68c29db0ce0d11ba6117846e6"
+stripped = "5a116561fb0e48e8917f6bc1d00bfd3b05f75bc955ae5aa374929922e773dc9e"
+
+[[gate_round.tree]]
+path = "claude/skills/flow-contract-user-inputs/SKILL.md"
+raw = "0c44e5f86ff0042a129101e65c458946af7b3ef2c3fc493959ac149a30238c2d"
+stripped = "6e52516a2119eb39245421fb7b03a9aca3c8e39350717f1d4dc31509b1df509a"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/SKILL.md"
+raw = "3c954394a21a9991b95e4c791d09312cc9f92cccd8564172d807b37d6d4a8da1"
+stripped = "86e09450abb3bf674c21762e9db4bd8b0878ce3e41094f06ea16dcc6f3256109"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/checkpoint.md"
+raw = "bde741494e484b8d60d540214ab534d2789f28074f14dabe343a12f6023cdfa1"
+stripped = "d3c73014f424e42e39747eb994024fae219c77a52dbc76c812ea647c2bd4828e"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/cleanup.md"
+raw = "a07bd166dd98ea52b61233b7522f2ac600ba71a14c4f8940430b43009a98b5a0"
+stripped = "6bd5d18cb6a8ea77c700add53c6569ce15f82904727318bd2a7011e0281a6f7f"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/drain.md"
+raw = "8536da51e9a0f5507e4733b61e4cdb43b7f2718876524a646a4d39c36475496f"
+stripped = "1268162226e4111b6d1a62397fac79d0c9ab90900deb8eea153f02499eb33078"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/finish-reentry.md"
+raw = "a5189e66204d8657678ccef5fe9647d509b91274621229aee98ad7ad0bfaf5a5"
+stripped = "ad06b8980674f7b33a2d2b5ba1ebee9bc212b7e0ffc5f3e1c3b1743af68c6ac0"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/finish.md"
+raw = "32a08e5a68005f7593fe553a1427cb0944a34029fec0dbe6c59f0f4d7bcde123"
+stripped = "7245b9910709bdda81f4bc1ba1ce8671fc6b1bfd10a0fb90168ab12e99d5cb76"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/gate-fix.md"
+raw = "6f4af851ab0bff74327b92ae824118d1d9e0b4bcbe6bdfe28d158446f352fb4e"
+stripped = "ead337dc61e2ffaf5e5b06d86a1554c93009b3bf8ecc1a8b6013e25acad08c09"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/gate.md"
+raw = "016f0f7c63520bd21470ff41577ba7bf228b37bab4debb936cd1b5df3e7b61a6"
+stripped = "65a0b58176cb19d83a5b8a055bb24d785b969995ff5dc46a52a3347bddffdbdc"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/reentry.md"
+raw = "7031f644ab2dcaafb978c4b64482d7b946d19db2578c285ed7e0312ec422d02b"
+stripped = "879e21d51419341f49d504b26bf26979344126a6205c83c824e3e6469219f253"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/report.md"
+raw = "01935dccd67bebce527f6156d493956d435e66b0526820a16b2eca797b09cd89"
+stripped = "13154c3137017db347e9671bb36a0b824fbd5d58e5ceaa89219c4812daa7a331"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/run-milestone.md"
+raw = "c4f98ae70c232e0114a7386865ab2f06511c12a50087e552df0fdfc3ab866584"
+stripped = "497f69a4ffa1a7cfbcb697e6b50284387fe9daedbe9730122f106786a9c94176"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/visual.md"
+raw = "759f2407221820615b932ac4a88f472ae938df1cf17b805172f6167f709bbce3"
+stripped = "a35b8c64c636f1d6e1211e478609f8b9ef23cf4710ca187f6dff05e462b170bc"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/SKILL.md"
+raw = "09ded9a73973d4caab4b9cb238d27949c8108535c116466bb66125b263a6e93c"
+stripped = "4f8e70e40df17d17135e984c889e7dbb1530bea1a4236fa0ea62ed4f93a7c751"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/approve.md"
+raw = "dd6d21a09a234183064a26d655cecdc291fd35d4a55ff4ac5f0d94e5d10fa075"
+stripped = "da3d5e8ec6dff2e498338365d19c21ba22c826495c3085df8945c3dad48b5bcb"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/elaborate.md"
+raw = "e5b10c65611504a311732f29a6db521c0f9936af7ba3a86f2c8427ab5e3df296"
+stripped = "c3bad0dd560367021854189c46dba1d2131dfc81b1ab58d82f16221048986345"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/open-and-challenge.md"
+raw = "0da4f9f11a5c5b5bb72642e0121729654195f916bee891511fba35223ccd5aab"
+stripped = "29dde12e3310eee06e18638175681b1c9c97ee4bf0fd36bed8b9e2f42a5da396"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/prove.md"
+raw = "a1e6d6c876d91eb3b01140418941298afcc61e6ec60fe2a7cc0ab62bdd0392f3"
+stripped = "b1f08f8e851bb12ede4992451491e68afa6a2bac691c6e204f3b7bf16266dec1"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/write-and-prove.md"
+raw = "7835f239e551cacaa5d1fb22a0446fa45e1ea38326d741cefb11461cb8905da9"
+stripped = "941ae1a2f0fad5faf4b0a9f06b07d51d769022ed95937a4948c7daedfe8b53f3"
+
+[[gate_round.tree]]
+path = "claude/skills/review-engine/SKILL.md"
+raw = "f98519d40a70ac334f9a95deb256faf55a8d5d265f3b29811851295218fadfe4"
+stripped = "9259bf9ed7d73caae6bbbe2364dbd99df159b82c4b0e8cddf077dff2c26537bd"
+
+[[gate_round.tree]]
+path = "claude/skills/review-engine/references/triage-and-close.md"
+raw = "8518b814ee642336e09403230627469a2e36516a645f73372ad9ebab03cbd0ef"
+stripped = "c4927a58b27c8d0abbab646e7d0ed97f53896c1df91ddd023c617c981e63ec71"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/SKILL.md"
+raw = "8fb909558729f17a1789dd9296a5b27d9043ab0851aadffcde154406496adc09"
+stripped = "2833c9f6a007ecad383c1b547df43def29858a80996097bc8f68228526b1d9d5"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/backlog-edit.md"
+raw = "b85727e2e46b63113b9aa931b0f6f336a67034de4ab79d538c46100e2e2e3657"
+stripped = "6acaa58052e413960caceabb3ab2997b8c8b1a53acf2c8ceddd0b467cb8349e0"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/backlog-queue.md"
+raw = "29eb078231820156731959b67c12e21f6e55b645ddde6a43473f84a93d6008cc"
+stripped = "841356f5803078f74877dff65612e32bc2545e416b16f9f264308c1ed980abeb"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/backlog-recipes.md"
+raw = "bc9dd64e230a936f8ba1720eb91576f813a7f2e794615edd1b751fe958ceffd2"
+stripped = "3dd859ffb11ca6984e47eeb98971fe7c4e6288c1ef8426fb11e3eb2ded038b7b"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/backlog-reconcile.md"
+raw = "805ad310347c8ecb6df2817e88547958a2ea4907807731f96e25b5cedb777041"
+stripped = "41004c5d65f328bcf606c1bcb8dfe9b3a3275c0a4e8106f3a6d18dfc6b26d2f3"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/backlog.md"
+raw = "1f0b8ad54025887e1a8d4bdcbbd65a179e28e3119be13a822c1aee728ad4a8fb"
+stripped = "3fea39684949144f957dac43a859a184d7a6e6b5e200067c5c9d3ca6d104a80b"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/inputs.md"
+raw = "891786c366568df30459a9ffcef9297c3d819cfba4e222fdee18bed213f0547d"
+stripped = "d1d13f7186faa99924c91f1a98464f2658f173350aab61046a349a7dc0617c45"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/output-options.md"
+raw = "9bcacbff6d2067bb8e82bdaa259b925a87595434ce4785f34b5475064c21eccc"
+stripped = "0cbb8239bc744a49d23044c9fe8f67d88bd1605b91cc4c843f0537458b290147"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-engine.md"
+raw = "65117de1cd4f425a82ddf5c02f25c2957f009c9e08cff7d42c393b5911bb26af"
+stripped = "30d425517f26110b6cfa7d9d0bfa3e2df574a61da2996952df3517d804cb9aae"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-milestone.md"
+raw = "bbc4b85d25d0fb4ba511d3031ca2d07839c54336cab5be2c13e232861bb9a39c"
+stripped = "d722486508aa7d561f11027b6cc328453c138cca0434717767c7a441377c4b7c"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-run.md"
+raw = "616d2a03b375644d0c725c98a887da7eac691ac76b728baef58c312e66a2786e"
+stripped = "1ba41438e4a689e78c9ae4b57d303d32cb05475c1b891b08033564e69f3f9635"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-store.md"
+raw = "fdf2516bc7e0a9b1ca2e953cd2e497a879b45ae717a561c511f6063b9a393010"
+stripped = "222a5b7a4333e9ded12035c7eb8f1f3f875436ad521237e0962263c98178068b"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan.md"
+raw = "775565f4cb74b48cd62933c71977b6d0b5d971c1b19c40f38210ab4493c4847d"
+stripped = "6d0e91fd2427d8fd511bee3793f2cecc496d50178b50775f7f0b565d2f4ebc23"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/query.md"
+raw = "5080d16cf6ea8e68a9c3643b53444547a7d71ad360d925c93666d040cb4d7ba8"
+stripped = "981f516b1f6f45b97300294a9b195014c3f0adee7e0a651fb14278041f638ac9"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/review-runs.md"
+raw = "a264e401345f6c14f57c81b7d9a9246aa4cfddcb49c8ba4daac6d3d53d61721f"
+stripped = "60ecf158f0957551d20db88ffbc3e02b9c95bd82766a7957c032c55384da849e"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/review.md"
+raw = "a26f5b4801d73014177efbbb9a477f426e8e343f0a3d37dd2a6fc888e0209aef"
+stripped = "896cdb5844228fdcfe31296383648021fabe7b9428ef2ddc66cbc50cd1660a2e"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/tasks-store.md"
+raw = "25b4756f20cbc92a2e0fa0f57b896ae5d851c37f029c4e00d70d769d56d57a34"
+stripped = "24e5079067eaa8979d2d1faab2687761d8726ebb99a08cc70de5714fd32a101a"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/write.md"
+raw = "624e9a47094c111b8079cde2ad77af1241cec669bdbdf16ec527dd2a875362f9"
+stripped = "35c96ebc433eaabd68e2cd1737cf12c9d41a9aab4a9af0b99c7fb2195d5e01b5"
+
+[[gate_round.tree]]
+path = "tomlctl/Cargo.toml"
+raw = "9da445055f6390d3848f7fed89a9e2a4d27307c836e61fb391f596bcab749f36"
+stripped = "849ab15ac82d406eef23da588297f40d9dbf0691f107e0d40744fe9e27ed0b8b"
+
+[[gate_round.tree]]
+path = "tomlctl/README.md"
+raw = "b948a2c501cd7b341925ab4b984181061c238c7f3be23efa2b330fd1794e1da7"
+stripped = "ff7e836e0708a2edb2fc5146e85c03bfc04aaa3b21a7d95ab64533b8f42a3528"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/add.rs"
+raw = "24103e92db5936d5ef1f26f40477e0b8ce1c88a66bc6cd6fe8cd9c259cd0b394"
+stripped = "3f2aeb1be74a62d44046b0137813e2f9c40faeef6922567744f19201f8346c6f"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/add_many.rs"
+raw = "b60efcaa2da07fce3b670daff6224b55422c3bd30eb88dff0d7573ddaa3dc580"
+stripped = "9be0d69653f30c435f9a9625be14929636e92ad5b645794d78babc113164aec1"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/check.rs"
+raw = "3177fe024f77fefb8967aca18f9052dcaa24ed23590006db801e2a4303e50634"
+stripped = "d758300fed90dff4c7cd558edd362d7102912f6863ea7d084857cc43839bad7f"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/convert.rs"
+raw = "675352e77661cfcd4008675843b36c8e7d4947351e33bf9e77b658111b3a4a14"
+stripped = "9500dc0168cf86fb393c746f1f3278930b5a6206cb8579c77debe36e72ce87a1"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/dispatch.rs"
+raw = "5a2d85ae6beec25868c0424c784aa5a36b6bc5d61179edb121785b3a2b34d662"
+stripped = "fe5c66bda2f8699db4c30e7f3928943c644fb92bad3c9c16f8300acfeaf2bef6"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/edit.rs"
+raw = "f7389abc1910b8ed2cdd1754695825b6c34db783b74c6bf592d7b778d94e8cdf"
+stripped = "95c5dd7ca1bda73b9d30f5b54431e4003cb241c0937684076751a224ea2c72c5"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/fields.rs"
+raw = "ed09582d1af9c42859a37874d7ea08abd52287ada547851c7a7cef4400a2bbde"
+stripped = "c7b01be00641d5ae8325deddfdb6be9952e11978dd8f33ad015fed91ca3c7a25"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/query.rs"
+raw = "df4a803ef1956fabf7d36976ba0496ce59ea9ec46fdf637d4f3ed45a1bdc5e2a"
+stripped = "9a85aead3b81be22bff14e422d1582352297325c0d161a0b36b6c8adf0cb8c54"
+
+[[gate_round.tree]]
+path = "tomlctl/src/backlog/schema.rs"
+raw = "19640719c2dc9d04789c6393a79c61b0fccc86e2bb4ef486bf2cd14a6b150982"
+stripped = "5b49173331932ac38a3e5b51c90ebb05e6d181da0e22192e7145575efd8de8b9"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/backlog.rs"
+raw = "8d6860f171e48ad8f9ab1541cf75c349a72cf4de57da3b3ecbb57b86f731843b"
+stripped = "4976c0390eda95da140a5b07cb3b2c09a6e7eb040c4e9a5f7af4d707ab6f83b3"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/backlog_check_batch.rs"
+raw = "0dfddd4347ff66d134951d9797901abd2a2c0d87fbe7e1dfa8d85bc5523a3fc5"
+stripped = "ef9038d811690ce6e8a77c97596b52487949aa7e8ae8ec25dc2dd334bd0e1d0a"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/backlog_edit.rs"
+raw = "b73c58a95a976dc5f35f1c4e4ebdceea0eb9cf2d24c0540663142856bb3b8e02"
+stripped = "952263299cb564943ec1adf42f0b00c38c2d75fddcf27fbd656af5bfe0d30916"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/backlog_read.rs"
+raw = "03ec3614e57d1ebdebe564872e431a29ef529e6ab80e47806b7f111dfe1cc1f1"
+stripped = "cee804cef90efb55bfeb8f0a515c4f728f54ed1ffa218fa676745662a9be6d5a"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/backlog_write.rs"
+raw = "de07ea34e6089497390b62ab179e45bb106ddde922290705d2e30daec5de99b3"
+stripped = "f741085f1768424b27613538c8a130f307779d05bc0c8b0ba066d45a524701c3"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/capabilities.rs"
+raw = "9dfa0371a66bc1b82f6e4308161e626714be1225dcd1913feb84eb39559f0917"
+stripped = "7db1c323b42291ff9a738858a7ac1c0069bdb09881bd05d6dceac56186159dcf"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/flow_tracking_e2e.rs"
+raw = "103740a2a6e500e3be5be8d6ee43801c4e7528bea369be0df36fad1fa7ece683"
+stripped = "672aaebe32a6eb1f85b0a08862e25b024a75acecaae96a5477f2526a20355868"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/list_grep.rs"
+raw = "b3ee539527679c422023f52914a82e45a8629d166854cf56ab86b3a86b754221"
+stripped = "bde949334264bda926c682ef39b391b6b1a68cfb203445e082a257cc08600a28"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/output_options.rs"
+raw = "1aa3e54793d0b41d70abcba5568b525fd532c83372f2f65e5b50bb92252dd723"
+stripped = "1309cd25eab2686261ef7ad474b25091333f216b2a9d997b4bae859b2c9a498e"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/payload_toml.rs"
+raw = "4d60b003901306a726b9840300525bcba2944703f51d1977a376c63713214228"
+stripped = "12a4bb21fb8707f35c376d5c1fdbe69f2680b069307c77aee8da8504b3e2147a"
+
+[[gate_round]]
+milestone = "B"
+round = 1
+seq = 1
+at = 2026-12-15T15:28:31Z
+scope = "narrow"
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -- --exact 'backlog::add_many::tests::a_colliding_line_bumps_the_row_an_earlier_line_minted' 'backlog_edit::a_toml_record_file_is_read'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.013s] 2 tests run: 2 passed, 3687 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round]]
+milestone = "B"
+round = 1
+seq = 2
+at = 2026-12-15T15:34:20Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/implement-engine/references/finish-reentry.md; grep -q 'in-a-flow.md' $f && grep -q 'backlog seen' $f && ! grep -q 'likely-duplicate' $f && ! grep -q 'reads none of it' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -nE -- '--context|--kind (bug|flaky-test|annoyance)' claude/skills/implement-engine/references/*.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'plan_checkpoint' claude/commands/implement.md && grep -q 'milestone_serves' claude/commands/plan.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -qi 'checkpoint' CLAUDE.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/add.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/add_many.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/convert.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/edit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/fields.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/query.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/backlog.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_check_batch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_edit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_read.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/backlog_write.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_tracking_e2e.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/list_grep.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/payload_toml.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """! grep -qE 'context(_file)?: Option|"context(-file)?"' tomlctl/src/cli/types/backlog.rs && grep -q '^version = "0.33.0"' tomlctl/Cargo.toml"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::a_context_key_is_refused_naming_problem/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.015s] 1 test run: 1 passed, 3688 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::old_names_are_no_longer_mapped/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.025s] 1 test run: 1 passed, 3688 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "Summary [   9.978s] 3689 tests run: 3689 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carrier_capabilities"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "libtest x1: 1 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::a_context_key_is_refused_naming_problem/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^backlog_write::a_context_key_is_refused_naming_problem/)"
+failed_ids = []
+log = ""
+source = "accept:29:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::old_names_are_no_longer_mapped/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^backlog_write::old_names_are_no_longer_mapped/)"
+failed_ids = []
+log = ""
+source = "accept:29:2"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 312
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "bash scripts/link-claude.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-15T14:52:41Z
 milestone = "A"
@@ -6243,6 +8153,121 @@ ref = "agent-af75c7da16bde4f5a:618cac3c"
 path = ""
 needs_person = false
 
+[[report]]
+at = 2026-12-15T15:35:53Z
+milestone = "B"
+why = "Milestone B committed, the flow's last; the user accepted a checkpoint, to run in a new session"
+
+[[report.entries]]
+kind = "request"
+task = 29
+text = "task 29 Q4 p1 granted: fields.rs maps the context name to problem, and the outcome needs a context key refused"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 29
+text = "task 29 Q4 p2 granted: list_grep.rs pins the search mapping the task removes"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 26
+text = "task 26 escalated: finish.md step 8 read only the latest run's attempts; settled by task 27 in finish.md and task 33 in finish-reentry.md"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''
+agent-a2ee62c5460b99676: cd /home/ross/Dev/dev-tools/claude/agents && for f in implement-lite.md implement-deep.md; do
+python3 - "$f" <<'E'
+import sys
+p=sys.argv[1]; s=open(p,newline='').read()
+s=s.replace("a flaky test, a bug in a neighbouring module","a flaky test, a defect in a neighbouring module")
+s=s.replace("TANGENTIAL: <kind> | <area> | <summary> | <why it matters>\n","TANGENTIAL: <kind> | <area> | <summary> | <why it matters> | <what would fix it>\n")
+s=s.replace("`<kind>` is one of `bug`, `flaky-test`, `debt`, `direction`, `annoyance`, `question`, `other`; `<area>` is a repo-relative path or module.","`<kind>` is one of `defect` (a flaky test is one), `debt`, `direction`, `question`; `<area>` is a repo-relative path or module. The last field says what would fix it; leave it out unless the fix is clear from what you already read.")
+s=s.replace("TANGENTIAL: flaky-test | tomlctl/tests | the evidence-audit case leaves its temp dir behind | the next run in the same tree fails on the leftover","TANGENTIAL: defect | tomlctl/tests | the evidence-audit case leaves its temp dir behind | the next run in the same tree fails on the leftover | remove the temp dir in the test's teardown")
+open(p,'w',newline='').write(s)
+E
+done
+python3 - <<'E'
+p='verification.md'; s=open(p,newline='').read()
+s=s.replace("TANGENTIAL: flaky-test |","TANGENTIAL: defect |")
+open(p,'w',newline='').write(s)
+E
+cd ../.. && ! grep -nE 'flaky-test|annoyance|`bug`' claude/agents/*.md; bash scripts/verify-shared-blocks.sh | tail -3; git diff --stat -- claude/agents — allowed'''
+ref = "agent-a2ee62c5460b99676:1c33a52c"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''
+agent-a861502503d7c1f38: cd /home/ross/Dev/dev-tools; grep -n '^#' claude/skills/apply-engine/SKILL.md; sed -n 166,210p claude/skills/apply-engine/SKILL.md | cut -c1-900; sed -n 247,256p claude/skills/apply-engine/SKILL.md; rg -n 'proposal' tomlctl/src/plan -g '*.rs' | head; rg -n '"backlog"|backlog' tomlctl/src/plan/run*/ tomlctl/src/plan/run* -g '*.rs' | rg -i 'accept|unknown|exist' | head
+S=$(mktemp -d -p /tmp/claude-1000/s/157847141188/scratchpad); cd $S; git init -q; git -c user.name=x -c user.email=x@example.invalid commit -q --allow-empty -m i
+tomlctl backlog add --summary 'the widget test fails' --kind defect --area src/w --need ready --template '{action} {id}'
+printf 'base failure in foo milestone A: cargo test w' > s.txt
+ID=$(tomlctl backlog list --get id); tomlctl backlog seen $ID --summary-file s.txt --area src/w
+tomlctl backlog list --grep 'base failure in foo milestone A' --select id,summary --lines; tomlctl backlog get $ID --text-view
+tomlctl backlog list --flow foo --tag cleanup --need ready --open --count
+printf '{"summary":"x y z","kind":"defect","area":"src/w","tags":["flaky-test"],"proposal":"p"}\n' > p.ndjson; tomlctl backlog check --ndjson p.ndjson — allowed'''
+ref = "agent-a861502503d7c1f38:20b106e8"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''
+agent-a861502503d7c1f38: cd $(mktemp -d -p /tmp/claude-1000/s/157847141188/scratchpad); git init -q; git -c user.name=x -c user.email=x@example.invalid commit -q --allow-empty -m i
+tomlctl backlog add --summary 'the widget test fails' --kind defect --area src/w --set need=ready --template '{action} {id}'
+printf 'base failure in foo milestone A: cargo test w' > s.txt
+ID=$(tomlctl backlog list --get id); echo "id $ID"; tomlctl backlog seen $ID --summary-file s.txt --area src/w
+echo GREP; tomlctl backlog list --grep 'base failure in foo milestone A' --select id,summary --lines; tomlctl backlog get $ID --text-view
+printf '{"summary":"x y z","kind":"defect","need":"ready","area":"src/w","tags":["flaky-test"],"problem":"p","proposal":"p","origin":"implement","flow":"foo"}\n' > p.ndjson; tomlctl backlog add-many --ndjson p.ndjson --auto-base-sha --template '{line} {action} {id} {advisories}'
+tomlctl backlog list --flow foo --open --select id,need,tags --lines
+printf '{"id":"%s","summary":"w3","area":"src/w","evidence":["a:1"],"tags":["t"]}\n' $ID > q.ndjson; tomlctl backlog seen --ndjson q.ndjson
+cd /home/ross/Dev/dev-tools; sed -n 129,143p claude/skills/apply-engine/SKILL.md; tomlctl backlog list --help | grep -A3 grep-field — allowed'''
+ref = "agent-a861502503d7c1f38:ffc32c11"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """
+agent-a861502503d7c1f38: cd /home/ross/Dev/dev-tools; cat > /tmp/claude-1000/s/157847141188/scratchpad/t.sh <<'E'
+cd $(mktemp -d -p /tmp/claude-1000/s/157847141188/scratchpad); git init -q; git -c user.name=x -c user.email=x@example.invalid commit -q --allow-empty -m i
+tomlctl backlog add --summary 'w' --kind defect --area src/w --tag base-foo-A.1 --template '{action} {id}'
+tomlctl backlog seen $(tomlctl backlog list --get id) --tag base-foo-B; tomlctl backlog list --tag base-foo-B --select id,tags --lines
+tomlctl backlog list --touching src/w/a.rs --touching b --where-in status=open,parked --template '{id}'
+E
+bash /tmp/claude-1000/s/157847141188/scratchpad/t.sh; cat claude/skills/implement-engine/references/gate.md | sed -n 39p; file claude/skills/implement-engine/references/*.md | grep -c CRLF — allowed"""
+ref = "agent-a861502503d7c1f38:10b5b0db"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-ac3747a1291745ab3: cd /home/ross/Dev/dev-tools; od -c claude/skills/backlog-capture/SKILL.md | grep -c '\\r'; cd /tmp/claude-1000/s/157847141188/scratchpad/bl; printf '%s\n' '{"summary":"lock file left behind by a crash","kind":"defect","need":"ready","area":"src/gate","tags":["windows"],"problem":"An antivirus scan holds it; rerun once.","proposal":"retry","value":"v","evidence":["src/gate/run.rs:120"],"origin":"implement","flow":"alpha"}' > row.json; git commit -q --allow-empty -m x; tomlctl backlog add --json '@row.json' --auto-base-sha --template '{action} {id} {advisories}'; printf '%s\n' '{"id":"B-92238236","summary":"gate a c b","area":"x","evidence":["src/a.rs:1"]}' > seen.nd; tomlctl backlog seen --ndjson seen.nd --template '{id} {seen_count}'; tomlctl backlog list --unsorted --open --count; tomlctl backlog list --status resolved --count; tomlctl backlog compact --help | head -3; tomlctl backlog edit B-92238236 --set summary="gate log rename fails with os error 5 on Windows" --set area=src/gate; cd /home/ross/Dev/dev-tools; rg -n "parked" tomlctl/src/backlog/compact.rs | head -5; rg -n "fn current_kind" -A25 tomlctl/src/backlog/schema.rs — allowed'''
+ref = "agent-ac3747a1291745ab3:ef90bc23"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-aecc2e57a2c081f5b: cd /home/ross/Dev/dev-tools; tomlctl plan task-check --slug flow-steering --task 23; echo "rc=$?"; bash scripts/verify-shared-blocks.sh | tail -3; test -f .implement-runs/flow-steering/drain.json; echo "drain=$?"; ls docs/flows/flow-steering/notes/run/task-23.md; sed -n 1,30p docs/flows/flow-steering/notes/run/task-18.md — allowed'
+ref = "agent-aecc2e57a2c081f5b:45b264a3"
+path = ""
+needs_person = false
+
 [[request]]
 id = "Q1"
 run_id = "wf_d2a121ec-67f"
@@ -6307,3 +8332,27 @@ why = "The spec has seen share the fingerprint append and its refusal with edit 
 ruling = "granted"
 by = "orchestrator"
 reason = "know_by_wording is private and reads the row wording itself, so sharing the fingerprint append and its refusal needs the wording as an argument and the live-row lookup exposed; behaviour of edit stays as it is. Tasks 2 and 3 hold the file and are done, task 29 is in the later milestone"
+
+[[request]]
+id = "Q4"
+run_id = "wf_456fdafe-aef"
+milestone = "B"
+task = 29
+at = 2026-12-15T15:23:05Z
+status = "ruled"
+ruled_at = 2026-12-15T15:23:19Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/backlog/fields.rs"
+why = "Content::give maps the context name to problem and refusal_for lets it through; both must refuse it naming problem, and the respelled flag and its unit tests go"
+ruling = "granted"
+by = "orchestrator"
+reason = "fields.rs maps the context name to problem, and the outcome needs a context key refused; no running row holds the file"
+
+[[request.paths]]
+path = "tomlctl/tests/list_grep.rs"
+why = "backlog_grep_field_reads_context_as_problem pins the removed context grep-field mapping and must change to the new behaviour"
+ruling = "granted"
+by = "orchestrator"
+reason = "list_grep.rs backlog_grep_field_reads_context_as_problem pins the search mapping the second accept test says is gone; no running row holds the file"

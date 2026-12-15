@@ -1463,6 +1463,64 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "match-two-lines-to-the-steps-that-now-lead-to-them"
+outcome = "The Sources part of finish-reentry.md reads the attempts of every run of the milestone, as finish.md step 8 does, and the --add-milestone row of /plan's argument table says it also takes a plan whose every task is done while its flow is not closed."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only the Sources command and any words beside it that say it reads one run, and the one table row; leave every other line as it is.",
+    "Name no flow, finding or milestone of this plan in the text.",
+]
+premises = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the sources command filters by milestone, not by run"
+check = "f=claude/skills/implement-engine/references/finish-reentry.md; grep -q -- '--where milestone=<id> --select task,sources' $f && ! grep -q -- '--where run_id=<run_id> --select task,sources' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the argument table names a plan with every task done"
+check = '''grep -E '^\| `--add-milestone`' claude/commands/plan.md | grep -qi 'every task done''''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.means]]
+text = "Replace --where run_id=<run_id> with --where milestone=<id> in the Sources command, and reword the row after the --add-milestone bullet in the plan engine's SKILL.md"
+binding = "suggested"
+detail = "Both are one-line edits"
+
+[[specs]]
+ref = "move-two-tests-off-the-removed-spellings"
+outcome = "Both tests pass with the same assertions, written in the current spellings: the add_many test rows use a current kind, so no unknown-kind tag is added, and the record-file edit sets problem."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only test code; the refusal of a context key and the unsorted tag for an unknown kind are the intended behaviour.",
+    "Keep every assertion as it is; change only the input rows.",
+]
+premises = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the two tests the gate failed pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=backlog::add_many::tests::a_colliding_line_bumps_the_row_an_earlier_line_minted) | test(=backlog_edit::a_toml_record_file_is_read)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "In add_many.rs tests, use kind defect in FIRST, SECOND and the repeat row; in backlog_edit.rs, write problem = in the record file"
+binding = "suggested"
+detail = "The old kind bug is stored as unsorted and tagged bug, which puts bug ahead of windows in tags"
+
 [[milestones]]
 id = "A"
 rationale = "The tools: the new backlog format with its conversion, matching and directions, criterion links and drops for milestones, reviews bounded to unreviewed work, the checkpoint facts, and glimpse showing and settling directions, all installed"
@@ -1573,6 +1631,33 @@ old = """["Touch no file outside this task's files.","Write no code path that re
 new = """["Touch no file outside this task's files.","Write no code path that reads the old format outside convert.rs.","Move the version and message in capabilities::capabilities_version_matches_cargo_toml (tomlctl/tests/capabilities.rs) to 0.33.0 with the bump; that test pins the crate version and the full suite gates it.","In tomlctl/README.md, also correct the text that says a backlog row carries dedup_id over kind, area and summary and that backlog edit changes none of them: rows hold fingerprints over area and summary, and edit changes every content field."]"""
 actor = "orchestrator"
 reason = "carried from milestone A run note of task 3: the README still describes the old row beside the flags this task removes"
+
+[[changes]]
+at = 2026-12-15T15:25:36Z
+ref = "remove-the-old-backlog-spellings"
+field = "files"
+old = '["tomlctl/src/backlog/add.rs","tomlctl/src/backlog/add_many.rs","tomlctl/src/backlog/edit.rs","tomlctl/src/backlog/dispatch.rs","tomlctl/src/backlog/convert.rs","tomlctl/src/backlog/schema.rs","tomlctl/src/cli/types/backlog.rs","tomlctl/tests/backlog_write.rs","tomlctl/tests/backlog_edit.rs","tomlctl/tests/capabilities.rs","tomlctl/README.md","tomlctl/Cargo.toml","Cargo.lock","tomlctl/tests/flow_tracking_e2e.rs","tomlctl/tests/output_options.rs","tomlctl/tests/backlog_read.rs","tomlctl/tests/backlog_check_batch.rs","tomlctl/tests/payload_toml.rs","tomlctl/src/backlog/query.rs","tomlctl/src/backlog/check.rs"]'
+new = '["tomlctl/src/backlog/add.rs","tomlctl/src/backlog/add_many.rs","tomlctl/src/backlog/edit.rs","tomlctl/src/backlog/dispatch.rs","tomlctl/src/backlog/convert.rs","tomlctl/src/backlog/schema.rs","tomlctl/src/cli/types/backlog.rs","tomlctl/tests/backlog_write.rs","tomlctl/tests/backlog_edit.rs","tomlctl/tests/capabilities.rs","tomlctl/README.md","tomlctl/Cargo.toml","Cargo.lock","tomlctl/tests/flow_tracking_e2e.rs","tomlctl/tests/output_options.rs","tomlctl/tests/backlog_read.rs","tomlctl/tests/backlog_check_batch.rs","tomlctl/tests/payload_toml.rs","tomlctl/src/backlog/query.rs","tomlctl/src/backlog/check.rs","tomlctl/src/backlog/fields.rs","tomlctl/tests/list_grep.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q4: fields.rs maps the context name to problem and refusal_for lets it through, both must refuse it; list_grep.rs backlog_grep_field_reads_context_as_problem pins the removed mapping and must change"
+
+[[changes]]
+at = 2026-12-15T15:25:36Z
+ref = "match-two-lines-to-the-steps-that-now-lead-to-them"
+field = "*"
+old = ""
+new = "Match two lines to the steps that now lead to them"
+actor = "orchestrator"
+reason = "tangential entries of task-23.md and task-27.md: two lines left out of step with this milestone's own edits"
+
+[[changes]]
+at = 2026-12-15T15:27:46Z
+ref = "move-two-tests-off-the-removed-spellings"
+field = "*"
+old = ""
+new = "Move two tests off the removed spellings"
+actor = "orchestrator"
+reason = "gate B round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails backlog::add_many::tests::a_colliding_line_bumps_the_row_an_earlier_line_minted (tags[0] reads bug, expected windows) and backlog_edit::a_toml_record_file_is_read (`context` is no longer a field; use `problem`)"
 
 [[items]]
 id = 1
@@ -2021,7 +2106,7 @@ id = 18
 ref = "write-the-procedure-for-working-the-backlog-inside-a-flow"
 title = "Write the procedure for working the backlog inside a flow"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/backlog-capture/SKILL.md",
@@ -2031,15 +2116,15 @@ needs = []
 coupling = []
 action = ""
 detail = "in-a-flow.md has four parts. Lookup: backlog list --touching over the paths in hand, live and parked. Closing on proof: an agent may resolve an item it can prove fixed, citing the commit or line, and dismiss one whose subject is gone, citing what removed it; both are named in the debrief; worth and fit are the user's. Sorting what a run raised: the cleanup tag and its four conditions, otherwise raise it with its options (address now, later milestone, later flow as an open item, reject), one pick per item, and what is held for the debrief when the run can go on. Posing a direction: read the decided directions on the same ground first, and re-raise a rejected one only with evidence the rejection did not have, saying so. In SKILL.md: the new vocabularies, the verdict table, seen, writing the four prose fields, and the fingerprint note without kind. Cut what the new tool makes untrue."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 19
 ref = "update-the-backlog-reference-pages"
 title = "Update the backlog reference pages"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/tomlctl/references/backlog.md",
@@ -2057,15 +2142,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Write from the installed binary's --help and output, not from the design file, and report any difference between the two in the run note. Use the new flags and kinds in every example. write.md's list of date keys gains parked and taken."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 20
 ref = "update-the-plan-and-review-reference-pages"
 title = "Update the plan and review reference pages"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/tomlctl/references/plan.md",
@@ -2082,15 +2167,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Write from the installed binary's --help and output. Where a page still names a backlog row's `context`, name the fields that replaced it: the `backlog` role row in review.md and the `plan open --from` row in plan.md."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 21
 ref = "rework-the-backlog-triage-and-clearing-commands"
 title = "Rework the backlog triage and clearing commands"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/commands/backlog.md",
@@ -2102,15 +2187,15 @@ needs = [18]
 coupling = []
 action = ""
 detail = "The pre-flight requires backlog_rows, backlog_seen, backlog_directions and backlog_touching through capabilities --require in place of the version floor. Open by reporting what a conversion did, if this session's first write made one. Then: settle on proof, by the in-a-flow procedure; sort, the agent reading each unsorted live item and setting kind, need and the prose fields by moving the author's own sentences, never inventing, and leaving unsorted what it cannot tell; group what belongs together, and pose the rest. Pose directions first, as take, park or reject with a recommendation, then items needing a decision; carry a decision the item's text already records rather than asking again. Past about twenty picks, say what is left and offer to go on. The rule that worth is the user's call stays, and the rule against any unasked disposition narrows to it. backlog-clear takes items that are ready, defect or debt, and lite or untiered, never a direction, and says to triage first when a repository has nothing sorted. Its kind filter takes the new kinds. A user's request to correct a kind, an area or an item's text is applied through backlog edit when it gives the exact new value, staged as a file, and otherwise put to the user; change the rule in both files that say no verb edits those. For a direction the empty-answer question also offers take and park, and a park picked without wording is declined as a dismiss is. Clearing reads its candidates with backlog list --need ready."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 22
 ref = "teach-the-agents-the-new-kinds"
 title = "Teach the agents the new kinds"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/agents/plan-worker-lite.md",
@@ -2123,15 +2208,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Replace the kind lists and examples. A flaky test is a defect. The plan workers' note block gains the optional proposal key, filled only when the fix is clear from what the worker already read. Keep every shared block byte-identical across its files."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 23
 ref = "keep-planned-milestones-to-the-goal"
 title = "Keep planned milestones to the goal"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/plan-engine/SKILL.md",
@@ -2145,30 +2230,30 @@ needs = [18]
 coupling = []
 action = ""
 detail = "Open: the interview draws out what the flow should say no to, criteria are numbered, and once the scope is known the items touching it are looked up by the in-a-flow procedure and put forward for treatment in this plan, closed on proof, or left. Design, beside How many: the test for what belongs, with its three answers, and --serves or --support on every milestone add. Approve: deferred milestones are a pick, keep or move to the backlog, batched, and what each serves is shown. Follow-up milestone: what it serves, and a criterion added for it said as a wider goal. elaborate.md's statement that no flag returns a milestone to deferred is wrong; correct it and say when a reshaped milestone comes back this way. Focus is the aim: say plainly that a deferred milestone serving the goal stays. prove.md's store check says how to settle the three new findings. Show the command that sends one back, plan milestone update with --defer."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 24
 ref = "let-apply-run-from-a-checkpoint"
 title = "Let apply run from a checkpoint"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/apply-engine/SKILL.md"]
 needs = []
 coupling = []
 action = ""
 detail = "Every settle and fix milestone apply adds, called from a checkpoint or not, carries --support settle or --support apply, exactly those words, since plan check and the checkpoint pass read them: put it on each milestone add command in step 5. Add a short section for being called from a checkpoint and point steps 2, 5, 9 and 10 at it: the order is already decided, so the unfinished-work question is skipped; settle and fix milestones are added with --before the next unfinished milestone; each is run through the implement engine with --milestone; the close is left to the checkpoint. Outside a checkpoint the question stays, with its recommended answer unchanged."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 25
 ref = "let-a-review-cover-only-unreviewed-milestones"
 title = "Let a review cover only unreviewed milestones"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/review-engine/SKILL.md",
@@ -2178,15 +2263,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Bounds and scope: a flow-bound run passes --unreviewed beside --flow-bounds when an earlier review of the family finished, says so in its opening line, and takes the whole flow when the user asks. Called from a checkpoint, the close returns to it instead of naming /apply as the user's next step. Triage's backlog route uses the capture skill's verdicts and fields. The review engine's own capability list gains review_unreviewed and the backlog features its triage uses."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 26
 ref = "sort-what-a-run-raised-at-each-milestone"
 title = "Sort what a run raised at each milestone"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/finish-reentry.md",
@@ -2199,15 +2284,15 @@ needs = [18]
 coupling = []
 action = ""
 detail = "Rewrite the tangential discoveries section around the in-a-flow procedure: check, seen for a repeat, add with the new fields, the cleanup tag, and what is raised. The lookup over the milestone's files runs at every close, whether or not anything was raised: write it as its own part of section 8 and correct the file's opening paragraph, which says a quiet milestone reads none of it. Leave the trigger in finish.md and the step row in SKILL.md alone; offer-and-run-checkpoints-between-milestones moves the lookup out from behind them. Raised items follow the dialogue skill's When to ask: held for the debrief while the run can go on. The places that mint from a gate, a base failure or a visual acceptance use the new flags and kinds. In gate-fix.md, the milestone added for a moved gate command takes --serves or --support as the milestone the command came from has it."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 27
 ref = "offer-and-run-checkpoints-between-milestones"
 title = "Offer and run checkpoints between milestones"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/SKILL.md",
@@ -2226,15 +2311,15 @@ needs = [
 coupling = []
 action = ""
 detail = "checkpoint.md holds the offer and the pass; cleanup.md turns the queue into one gated support milestone. Read plan checkpoint once, after the stamp and the reconciles and before the flow-store commit, and judge it; record the answer as the checkpoint:<id> run. finish.md gains the step before Next and before the close offer, moves the backlog lookup out from behind its trigger, and runs the final cleanup round first. SKILL.md gains the step rows, the reference entries, and checkpoint commits among rule 8's exceptions. reentry.md resumes an open checkpoint from the stores, and ignores it when the engine was started with --milestone from inside one. run-milestone.md and the close test read dropped as finished. report.md says an offer not answered belongs in the debrief, with its reason. Reconsidering the rest is the user's decision on each milestone with a recommendation and why, at most four per question round; propose an addition only when something built or learned in this flow argues for it. A small smooth milestone gets no offer. The order of the offer, the cleanup round, the close offer and the two commits on the last milestone, and how a milestone run inside a checkpoint ends, are settled in the design sections; change finish.md's close offer and Next rule and the step table to match. cleanup.md links apply-engine's rules for a milestone's id, gates and approval rather than restating them. Where run-milestone.md lists the finished states, write them as `done`, `empty` or `dropped`."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 28
 ref = "require-the-new-capabilities-and-describe-the-new-behaviour"
 title = "Require the new capabilities and describe the new behaviour"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/commands/implement.md",
@@ -2246,15 +2331,15 @@ needs = [27]
 coupling = []
 action = ""
 detail = "Add each feature to the implement, apply and plan carriers whose engine uses it (the review engine's list is in its own skill and already done); apply's list must hold everything implement's does. /backlog's own version line is its task's. In CLAUDE.md edit the Planning, Implement, Apply and Backlog capture sections only, a sentence or two each."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 29
 ref = "remove-the-old-backlog-spellings"
 title = "Remove the old backlog spellings"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/backlog/add.rs",
@@ -2277,6 +2362,8 @@ files = [
     "tomlctl/tests/payload_toml.rs",
     "tomlctl/src/backlog/query.rs",
     "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/tests/list_grep.rs",
 ]
 needs = [
     17,
@@ -2290,8 +2377,8 @@ needs = [
 coupling = []
 action = ""
 detail = "Drop --context, --context-file, the context payload key and the old-kind mapping on capture, on list --kind and on list --grep-field. The conversion keeps its own mapping. A refused context names problem. Bump to 0.33.0. Move every test still using --context or a context key to the new fields. The inputs store keeps taking old names in capture_kind. Remove the stderr note on verdicts that milestone A added to check."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 
 [[items]]
 id = 30
@@ -2359,3 +2446,42 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
+
+[[items]]
+id = 33
+ref = "match-two-lines-to-the-steps-that-now-lead-to-them"
+title = "Match two lines to the steps that now lead to them"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/commands/plan.md",
+]
+needs = [
+    26,
+    28,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
+
+[[items]]
+id = 34
+ref = "move-two-tests-off-the-removed-spellings"
+title = "Move two tests off the removed spellings"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "tomlctl/src/backlog/add_many.rs",
+    "tomlctl/tests/backlog_edit.rs",
+]
+needs = [29]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "5c3ce0169757901810bfccaa0a437f4ee171d29a"

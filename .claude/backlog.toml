@@ -16122,7 +16122,7 @@ kind = "direction"
 summary = "apply-v2 and implement-v2 each hand-keep a ~55-name capabilities --require list that must stay a superset pair, with no test or single home tying them"
 area = "claude/commands"
 tags = ["doc-consolidation"]
-status = "open"
+status = "resolved"
 created = 2026-12-04T10:59:08Z
 last_seen = 2026-12-04T10:59:08Z
 seen_count = 1
@@ -16135,6 +16135,8 @@ Alternative: One home for the implement engine's required set: a dispatch test e
 Adoption cost: Small: a cli::dispatch test that parses both carriers' --require lists and asserts apply-v2 is a superset of implement-v2; or larger, a named requirement set in tomlctl (e.g. a profile the engine owns) that both carriers require by one name."""
 base_sha = "b6a8ed251fc139f0ff81986829dd021bd98433db"
 evidence = ["claude/commands/apply-v2.md:33"]
+resolved = 2026-12-15
+resolution = "b1548bad: the dispatch test carrier_capability_lists_agree_and_are_reported fails when /apply's required list lacks a name /implement requires, or either names one tomlctl does not report. CLAUDE.md no longer holds a copy of the list."
 
 [[backlog]]
 id = "B-44dc96b7"
@@ -19161,7 +19163,7 @@ tags = [
     "flow-steering",
     "checkpoint",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19178,6 +19180,11 @@ evidence = [
 ]
 promoted = 2026-12-15
 promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks offer-and-run-checkpoints-between-milestones)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["offer-and-run-checkpoints-between-milestones"]
+resolved_commits = ["5c3ce0169757901810bfccaa0a437f4ee171d29a"]
 
 [[backlog]]
 id = "B-53e11e88"
@@ -19215,7 +19222,7 @@ tags = [
     "checkpoint",
     "annoyance",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19227,6 +19234,11 @@ evidence = ["claude/skills/apply-engine/SKILL.md:125"]
 related = ["B-3f45d7d9"]
 promoted = 2026-12-15
 promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks let-apply-run-from-a-checkpoint)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["let-apply-run-from-a-checkpoint"]
+resolved_commits = ["5c3ce0169757901810bfccaa0a437f4ee171d29a"]
 
 [[backlog]]
 id = "B-cf1dc930"
@@ -19237,7 +19249,7 @@ tags = [
     "flow-steering",
     "scope",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19251,6 +19263,11 @@ evidence = [
 ]
 promoted = 2026-12-15
 promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks keep-planned-milestones-to-the-goal)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["keep-planned-milestones-to-the-goal"]
+resolved_commits = ["5c3ce0169757901810bfccaa0a437f4ee171d29a"]
 
 [[backlog]]
 id = "B-cf21b41d"
@@ -19258,7 +19275,7 @@ kind = "direction"
 summary = "backlog rows cannot be corrected, carry no structured detail or value signal, and hold optional directions no differently from defects"
 area = "tomlctl/src/backlog"
 tags = ["backlog-modernise"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19275,6 +19292,17 @@ evidence = [
 ]
 promoted = 2026-12-15
 promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks let-backlog-edit-correct-any-content-field, rework-the-backlog-triage-and-clearing-commands)"
+resolved_flow = "flow-steering"
+resolved_tasks = [
+    "let-backlog-edit-correct-any-content-field",
+    "rework-the-backlog-triage-and-clearing-commands",
+]
+resolved_commits = [
+    "d7423a136c727ffa17f3eec6f8758d43946ecafe",
+    "5c3ce0169757901810bfccaa0a437f4ee171d29a",
+]
 
 [[backlog]]
 id = "B-f2991115"
@@ -19308,7 +19336,7 @@ tags = [
     "backlog-modernise",
     "flow-steering",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19325,6 +19353,11 @@ evidence = [
 ]
 promoted = 2026-12-15
 promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks write-the-procedure-for-working-the-backlog-inside-a-flow)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["write-the-procedure-for-working-the-backlog-inside-a-flow"]
+resolved_commits = ["5c3ce0169757901810bfccaa0a437f4ee171d29a"]
 
 [[backlog]]
 id = "B-84299e53"
@@ -19545,3 +19578,64 @@ fingerprints = ["d267e4fb2acfab0f"]
 origin = "implement"
 problem = "Seen over three visual rounds of one UI milestone in a Rust and Svelte repo: inspectors opened the project's capture script to check its fixtures, where a comment named the planted state, and round 2 and 3 inspectors read the earlier rounds' notes, whose coverage lines name it too. Every control was still failed on what the picture showed, but a control only proves an inspector that is blind to it. Options: forbid reading the capture script and earlier notes in the agent file, and forbid an inspector's note from saying which state is planted."
 related = ["B-1d8b0259"]
+
+[[backlog]]
+id = "B-b0e72e1e"
+kind = "defect"
+summary = "plan emit commit-paths --for flow never lists .claude/active-flow.toml, so a close's registry write is left out of the flow-store commit"
+area = "tomlctl/src/plan/commit_paths.rs"
+tags = []
+status = "open"
+created = 2026-12-15T15:35:15Z
+last_seen = 2026-12-15T15:35:15Z
+seen_count = 1
+fingerprints = ["b0e72e1eed9cd771"]
+origin = "implement"
+flow = "flow-steering"
+problem = "plan close rewrites the registry, and the flow list covers only the flow's directories, the backlog, the inputs and linked review stores. The engine's finish text adds the registry and its sidecar to the path file by hand, which is easy to miss and leaves the tree dirty."
+base_sha = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
+evidence = ["tomlctl/src/plan/commit_paths.rs"]
+need = "ready"
+proposal = "List the registry and its sidecar in the flow paths when the flow's status is complete and they changed, then drop the manual step from the implement engine's finish.md."
+
+[[backlog]]
+id = "B-8077c07c"
+kind = "question"
+summary = "plan verbs still write to a closed flow, because require_open checks only that plan.toml exists"
+area = "tomlctl/src/plan/store.rs"
+tags = []
+status = "open"
+created = 2026-12-15T15:35:15Z
+last_seen = 2026-12-15T15:35:15Z
+seen_count = 1
+fingerprints = ["8077c07c0f07dd0b"]
+origin = "implement"
+flow = "flow-steering"
+problem = "The function's name and the planning design both suggest a closed flow is refused, but a flow whose status is complete still takes plan writes. Only the engines' prose stops one."
+base_sha = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
+evidence = ["tomlctl/src/plan/store.rs"]
+need = "decision"
+proposal = "Either refuse plan writes when context.toml reads complete, with a way to reopen a flow, or keep the behaviour and rename the function so it claims no more than it checks."
+settled_by = "Whether anyone needs to write to a closed flow, such as to correct a record after the close."
+
+[[backlog]]
+id = "B-19f4a0ad"
+kind = "defect"
+summary = "plan task-check leaves out files a request granted to the task, so a worker can return with them unformatted"
+area = "tomlctl/src/plan"
+tags = []
+status = "open"
+created = 2026-12-15T15:35:15Z
+last_seen = 2026-12-15T15:35:15Z
+seen_count = 1
+fingerprints = ["19f4a0ad32f20062"]
+origin = "implement"
+flow = "flow-steering"
+problem = "task-check builds its list from the row's files alone, and a granted path reaches the row only at the drain. In this flow a worker was granted two Rust files mid-run, its check passed, and the milestone gate then had to reformat both. A lint or files form that cannot fix itself would cost a gate round instead."
+base_sha = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
+evidence = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+]
+need = "ready"
+proposal = "Have task_check take the row's granted, unapplied request paths beside its files, as the lane check already does."
