@@ -164,7 +164,7 @@ pub(in crate::plan) fn write(
     write_headed(dir, None, entries, config, transient, timeout_s)
 }
 
-/// [`write`], with `header` naming the milestone gate run the list belongs
+/// [`write()`], with `header` naming the milestone gate run the list belongs
 /// to at the top of `list.toml`.
 pub(in crate::plan) fn write_headed(
     dir: &Path,
