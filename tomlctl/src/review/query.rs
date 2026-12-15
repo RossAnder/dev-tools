@@ -454,9 +454,9 @@ fn assignment(
     // A plan-family agent reviews these documents, which need not be the flow's plan.
     if run.family == Family::Plan {
         row.insert("plan_documents".into(), json!(run.scope));
-        // Present only in flow mode, so an agent can tell a v2 flow from a markdown plan.
+        // Present only in flow mode, so an agent can tell a flow from a markdown plan.
         if let Some(slug) = super::add::store_slug(target)
-            && matches!(super::add::v2_plan(&slug), Ok(Some(_)))
+            && matches!(super::add::flow_plan(&slug), Ok(Some(_)))
         {
             row.insert("flow".into(), json!(slug));
         }

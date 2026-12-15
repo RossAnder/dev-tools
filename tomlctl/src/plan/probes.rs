@@ -224,12 +224,12 @@ fn task_skip_reason(row: &TaskRow, scope: Scope) -> Option<&'static str> {
 }
 
 fn refuse_out_of_store(store: &Store, scope: Scope) -> Result<()> {
-    if let Some(id) = scope.milestone {
-        if !store.milestones.iter().any(|m| m.id == id) {
-            return Err(refuse(format!(
-                "`--milestone {id}` names no milestone in the store"
-            )));
-        }
+    if let Some(id) = scope.milestone
+        && !store.milestones.iter().any(|m| m.id == id)
+    {
+        return Err(refuse(format!(
+            "`--milestone {id}` names no milestone in the store"
+        )));
     }
     if let Some(id) = scope
         .tasks

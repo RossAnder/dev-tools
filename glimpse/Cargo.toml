@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.98"
 authors = ["Ross Anderson"]
-description = "Live terminal view of a flow's task graph, checkpoints and running agents, built on tomlctl's snapshot code"
+description = "Live terminal view of a flow's task graph, milestones and running agents, built on tomlctl's snapshot code"
 license = "MIT OR Apache-2.0"
 
 [[bin]]

@@ -355,7 +355,7 @@
       "field": "detail",
       "old": "",
       "new": "Read the key names from the config.",
-      "actor": "plan-update",
+      "actor": "orchestrator",
       "reason": "the config task settled the names"
     },
     {
@@ -623,7 +623,7 @@
           {
             "kind": "reconcile",
             "task": 0,
-            "text": "the execution record was reconciled",
+            "text": "the task store was reconciled",
             "path": "",
             "needs_person": false
           }

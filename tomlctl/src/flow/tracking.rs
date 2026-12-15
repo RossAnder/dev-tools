@@ -127,7 +127,7 @@ pub(crate) fn mode_with_source(root: &Path) -> (Mode, Source) {
     }
 }
 
-/// `<root>/.implement-v2-runs`, created with its `.gitignore` when missing.
+/// `<root>/.implement-runs`, created with its `.gitignore` when missing.
 pub(crate) fn runs_root(root: &Path) -> Result<PathBuf> {
     let dir = root.join(RUNS_DIR);
     ensure_self_ignoring(&dir)?;

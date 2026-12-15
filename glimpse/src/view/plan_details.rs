@@ -1021,7 +1021,7 @@ mod tests {
         assert_eq!(lines[0], "change to detail");
         assert!(lines.contains(&"at 2026-09-28T09:15:00Z".to_string()));
         assert!(lines.contains(&"ref bind-the-keys".to_string()));
-        assert!(lines.contains(&"actor plan-update".to_string()));
+        assert!(lines.contains(&"actor orchestrator".to_string()));
         assert_eq!(after(&lines, "Old"), ["  (empty)"]);
         assert_eq!(
             after(&lines, "New"),

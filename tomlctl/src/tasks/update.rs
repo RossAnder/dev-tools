@@ -227,7 +227,7 @@ fn run(
         return Ok(outcomes);
     }
     let outcomes = store::mutate(path, integrity, f)?;
-    if store::is_v2_flow(path)
+    if store::has_plan_store(path)
         && outcomes
             .iter()
             .any(|outcome| outcome.changed.contains(&"status"))
@@ -2367,8 +2367,8 @@ mod tests {
         });
     }
 
-    /// `tasks remove` on a v1 flow leaves a row's notes and links behind, so a
-    /// rename onto the freed `ref` must not adopt them beside its own.
+    /// A rename onto the `ref` a removed row freed must not adopt that row's
+    /// notes and links beside its own.
     #[test]
     fn a_rename_onto_a_removed_rows_ref_drops_that_rows_leftovers() {
         use crate::tasks::remove::remove;

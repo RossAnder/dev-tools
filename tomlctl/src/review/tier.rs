@@ -1,4 +1,4 @@
-//! The evidence tier of a plan finding on a v2 flow, which decides what
+//! The evidence tier of a plan finding on a flow, which decides what
 //! `review apply` may write without asking. Tiers are tried in order:
 //!
 //! 1. `question` or `user`: the target is a decision, a spec `outcome`, or one
@@ -76,7 +76,7 @@ const CLASS_FIELDS: &[(&str, &[&str])] = &[
 /// task or plan store that cannot be read.
 pub(super) fn compute(row: &Row, slug: &str, verdicts: &[&Verdict]) -> Result<Option<Tier>> {
     let family = text(row, "family").and_then(Family::parse);
-    if family != Some(Family::Plan) || super::add::v2_plan(slug)?.is_none() {
+    if family != Some(Family::Plan) || super::add::flow_plan(slug)?.is_none() {
         return Ok(None);
     }
     let target = match text(row, "target").filter(|raw| !raw.is_empty()) {

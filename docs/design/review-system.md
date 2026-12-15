@@ -1,6 +1,8 @@
 # Plan: Review System v2 — composed coverage, kind-routed findings, Haiku-first execution
 
-**Plan path**: `docs/plans/review-system-v2.md`
+This design has landed; the commands and paths in the text are those of its time.
+
+**Plan path**: `docs/design/review-system.md`
 **Created**: 2026-10-09
 
 ## Summary

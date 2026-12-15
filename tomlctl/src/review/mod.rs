@@ -134,14 +134,14 @@ pub(crate) enum ReviewOp {
         op: escalation::ReviewEscalationOp,
     },
 
-    /// Write the record edits open plan findings on a v2 flow carry, by tier,
+    /// Write the record edits open plan findings on a flow carry, by tier,
     /// each compare-and-set against its `expect`.
     Apply(apply::ReviewApplyArgs),
 
     /// Yield, refute, audit and outcome rates per lens, probe or run. Writes nothing.
     Stats(stats::ReviewStatsArgs),
 
-    /// Mint fix tasks in a v2 flow's task store from open defect and cleanup
+    /// Mint fix tasks in a flow's task store from open defect and cleanup
     /// findings, and mark each finding `scheduled` with its task.
     Schedule(schedule::ReviewScheduleArgs),
 

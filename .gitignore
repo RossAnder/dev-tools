@@ -11,16 +11,6 @@
 *.lock
 !Cargo.lock
 
-# Local SQLite dev databases (disposable; schema lives in migrations/)
-*.db
-*.db-shm
-*.db-wal
-*.db.*
-
-
-# Plan-merge rollback siblings (one generation, deleted by /plan-update complete)
-*.premerge.md
-
 # Backlog evidence: this repo is public and has no LFS, so everything under the
 # evidence tree stays untracked at every depth — including a file dropped at the root
 # rather than into an item directory. The two negations re-admit exactly the item

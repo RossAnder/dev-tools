@@ -1,4 +1,4 @@
-//! Library reads of a v2 review store, for consumers that link tomlctl rather
+//! Library reads of a review store, for consumers that link tomlctl rather
 //! than spawn it. Each read goes through the projections the verbs print.
 
 use std::path::{Component, Path, PathBuf};

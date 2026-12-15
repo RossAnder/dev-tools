@@ -331,7 +331,7 @@ fn the_report_names_a_timestamped_backup_of_the_pre_run_stores() {
         .find_map(|line| line.trim().strip_prefix("backup: "))
         .unwrap_or_else(|| panic!("no backup line:\n{report}"));
     let backup = PathBuf::from(named);
-    assert_eq!(backups(&root), [backup.clone()]);
+    assert_eq!(backups(&root), std::slice::from_ref(&backup));
     let stamp = backup.file_name().unwrap().to_string_lossy().into_owned();
     let shape: Vec<bool> = stamp.chars().map(|c| c.is_ascii_digit()).collect();
     assert_eq!(stamp.len(), 16, "{stamp}");

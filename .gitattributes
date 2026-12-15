@@ -44,8 +44,8 @@ claude/commands/*.md text eol=lf
 # sidecar over a change nobody made, and refreshing it there stamps CRLF bytes
 # that then fail on every LF checkout. `text=auto` on the flow directory keeps a
 # binary later added to a flow from being converted; the two typed patterns
-# reach the stores outside it, such as those under .claude/plans/ and
-# .claude/reviews/. Everything else under .claude stays unpinned because none of
+# reach the stores outside it, such as those under .claude/review/ and
+# directly under .claude/. Everything else under .claude stays unpinned because none of
 # it carries a sidecar today; add a pin only when such a store becomes tracked.
 # docs/flows holds the same flows' authored files, pinned alike so that one flow's
 # files do not differ in line endings by directory.

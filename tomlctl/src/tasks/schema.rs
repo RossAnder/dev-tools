@@ -85,7 +85,7 @@ pub(crate) struct Store {
     /// Set by approval: from then on a plan field changes only with a reason,
     /// and each change leaves a row in `changes`.
     pub(crate) audit: bool,
-    /// The highest id a removal retired from a v2 store, `0` while none has.
+    /// The highest id a removal retired from the store, `0` while none has.
     /// Plan records and premises name tasks by id, so a retired id must never
     /// be minted for another task.
     pub(crate) id_high_water: u32,
@@ -1970,7 +1970,7 @@ mod tests {
             }],
             finding_links: vec![FindingLink {
                 r#ref: "wire-the-renderer".to_string(),
-                store: ".claude/review-v2/auth.toml".to_string(),
+                store: ".claude/review/auth.toml".to_string(),
                 fixes: vec!["F3".to_string(), "F7".to_string()],
                 settles: Vec::new(),
             }],
@@ -2625,19 +2625,13 @@ commit = ""
     /// An older or unstamped store marks a store the migration has not reached.
     #[test]
     fn an_unmigrated_store_is_refused_naming_the_migration() {
-        let older = |doc: &mut TomlValue| {
-            root_mut(doc).insert("schema_version".to_string(), TomlValue::Integer(7));
-        };
-        let unstamped = |doc: &mut TomlValue| {
-            root_mut(doc).remove("schema_version");
-        };
-        let cases: [(&str, &dyn Fn(&mut TomlValue)); 2] = [
-            ("schema_version 7", &older),
-            ("schema_version no", &unstamped),
-        ];
-        for (found, damage) in cases {
+        for (found, version) in [("schema_version 7", Some(7)), ("schema_version no", None)] {
             let mut raw = to_toml(&fixture());
-            damage(&mut raw);
+            let root = root_mut(&mut raw);
+            root.remove("schema_version");
+            if let Some(version) = version {
+                root.insert("schema_version".to_string(), TomlValue::Integer(version));
+            }
             let message = from_toml(&raw).expect_err("refused").to_string();
             assert!(message.contains(found), "{message}");
             assert!(message.contains("cargo xtask migrate"), "{message}");

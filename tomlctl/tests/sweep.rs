@@ -75,8 +75,8 @@ fn sweep_never_reports_a_site_under_the_claude_dir() {
     seed_sources(&root);
     write(
         &root,
-        ".claude/review-ledger.toml",
-        "schema_version = 1\n\n[[items]]\nid = \"R1\"\nsymbol = \"needle\"\n",
+        ".claude/backlog.toml",
+        "schema_version = 1\n\n[[items]]\nid = \"B-1\"\nsymbol = \"needle\"\n",
     );
 
     let out = run_json(&root, &["sweep", "-e", PATTERN]);

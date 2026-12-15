@@ -615,7 +615,7 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Finding, "file", Ty::Str, IDENT)
         .path(PathForm::Path)
         .required(),
-    // `review add` requires `line` on a defect or cleanup outside a v2 flow,
+    // `review add` requires `line` on a defect or cleanup outside flow mode,
     // whose findings name a record in `target` instead.
     field(Finding, "line", Ty::Int, IDENT).range(1, i64::MAX),
     field(Finding, "symbol", Ty::Str, IDENT),

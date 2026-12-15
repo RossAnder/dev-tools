@@ -1,4 +1,4 @@
-//! The Plan surface's list: a v2 flow's records in fixed sections.
+//! The Plan surface's list: a flow's records in fixed sections.
 //!
 //! Each section is drawn as `▾ decisions (2)` and then its rows, or `none` when it has
 //! none. A row reads `▸ D1 two-way agent-assumed Read the key names…`: the cursor mark,
@@ -253,7 +253,7 @@ mod tests {
     use crate::app::Action;
     use crate::config::Config;
     use crate::model::fixture;
-    use crate::plan_state::NOT_V2;
+    use crate::plan_state::NO_PLAN;
     use crate::surface::Surface;
 
     fn plan_app(snapshot: crate::model::Snapshot) -> App {
@@ -360,12 +360,12 @@ mod tests {
     }
 
     #[test]
-    fn plan_view_without_a_plan_store_says_it_is_not_v2() {
+    fn plan_view_without_a_plan_store_says_so() {
         let mut snapshot = fixture();
         snapshot.plan = None;
         let app = plan_app(snapshot);
         let (rows, drawn) = draw(&app, 80, 5);
-        assert_eq!(rows[0].trim_end(), NOT_V2);
+        assert_eq!(rows[0].trim_end(), NO_PLAN);
         assert!(drawn.targets.is_empty());
     }
 }

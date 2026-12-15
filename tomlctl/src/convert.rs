@@ -9,7 +9,7 @@
 //! - `navigate` / `set_at_path`
 //! - `navigate_json` / `navigate_json_all` / `project` / `validate_paths` —
 //!   the JSON dotted-path reads shared by `json`, `query` and `output`
-//! - `str_field` / `i64_field`
+//! - `str_field_json`
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::ValueEnum;
@@ -31,13 +31,11 @@ pub(crate) enum ScalarType {
 /// Keys whose JSON-string values are automatically coerced to a TOML
 /// `Datetime` when they parse as an ISO-8601 date/date-time.
 ///
-/// This encodes ledger/flow and backlog schema knowledge — between them the
-/// `## Ledger Schema` block in the `flow-contract-ledger-schema` skill and
-/// the field vocabulary in `backlog::schema` name every date-bearing field
-/// these CLIs know about. A compacted row's `terminal_date` / `compacted_on`
-/// stay out: `backlog compact` builds them as native datetimes, so no JSON
-/// string for either reaches this funnel. When a schema grows, extend this
-/// list and the tomlctl skill's `write` reference in lockstep.
+/// The set spans every store the JSON write path reaches. A compacted row's
+/// `terminal_date` / `compacted_on` stay out: `backlog compact` builds them
+/// as native datetimes, so no JSON string for either reaches this funnel.
+/// When a schema gains a date field written as JSON, extend this list and
+/// the tomlctl skill's `write` reference in lockstep.
 ///
 /// `date_keys_roundtrip_as_toml_datetime`, `backlog_date_keys_coerce` and
 /// `items_add_promotes_iso_date_strings_to_datetime` pin the behaviour, so
@@ -53,39 +51,6 @@ pub(crate) const DATE_KEYS: &[&str] = &[
     "dismissed",
     "last_seen",
 ];
-
-/// JSON-side dotted-path walker used by `items add --dedupe-by`.
-///
-/// Mirrors the `navigate` contract on the TOML side: split `path` on `.`
-/// and descend one segment at a time, returning `None` when any segment
-/// is missing or the current node isn't an object (nested-field dedup
-/// bottoms out on the first non-object parent).
-///
-/// **Deliberate omissions** versus the TOML `navigate`:
-///   - No array-index segments. Dedup is evaluated on ledger items, each
-///     of which is already a JSON object; plucking `meta.source_run` from
-///     an item needs object-keying only. Supporting `field.0` would invite
-///     accidents where two items with divergent array shapes compare
-///     "missing-field equal" by walking off the end.
-///   - Null-on-missing is treated as `None` here, not `Some(Null)`. The
-///     caller (`find_dedupe_match`) normalises both sides to the same
-///     `Option<&JsonValue>` shape so missing-on-both is equal and
-///     missing-on-one-only is unequal.
-///
-/// `--where` keys do not use this walker: they resolve through `navigate`
-/// (dotted keys and numeric array indices) on the TOML side.
-pub(crate) fn walk_json_path<'a>(v: &'a JsonValue, path: &str) -> Option<&'a JsonValue> {
-    let mut cur = v;
-    for seg in path.split('.') {
-        match cur {
-            JsonValue::Object(m) => {
-                cur = m.get(seg)?;
-            }
-            _ => return None,
-        }
-    }
-    Some(cur)
-}
 
 /// Read-side dotted-path traversal. Each segment either:
 ///   - indexes the current table by its key, OR
@@ -767,38 +732,14 @@ pub(crate) fn maybe_date_coerce(key: &str, v: &JsonValue) -> Result<TomlValue> {
     json_to_toml(v)
 }
 
-/// Read a string field out of a TOML table, defaulting to `""` when the key is
-/// missing or the value is not a string.
-pub(crate) fn str_field<'a>(tbl: &'a toml::Table, key: &str) -> &'a str {
-    tbl.get(key).and_then(|v| v.as_str()).unwrap_or("")
-}
-
-/// Read an integer field out of a TOML table, defaulting to `0` when missing
-/// or non-integer. Companion to `str_field`.
-pub(crate) fn i64_field(tbl: &toml::Table, key: &str) -> i64 {
-    tbl.get(key).and_then(|v| v.as_integer()).unwrap_or(0)
-}
-
-/// JSON-side sibling of `str_field`. Returns `""` when the key is missing or
-/// the value is not a JSON string. Used by the borrowed-DeTable fast-path's
-/// dedup tiers in `dedup.rs`, mirroring the TOML-side "empty string on
-/// missing / non-string" semantics so the two paths produce byte-identical
-/// fingerprints and grouping keys for the same underlying data.
+/// Read a string field out of a JSON object, defaulting to `""` when the key
+/// is missing or the value is not a string. `backlog::ids` hashes the result,
+/// so a different default would change stored fingerprints.
 pub(crate) fn str_field_json<'a>(
     obj: &'a serde_json::Map<String, serde_json::Value>,
     key: &str,
 ) -> &'a str {
     obj.get(key).and_then(|v| v.as_str()).unwrap_or("")
-}
-
-/// JSON-side sibling of `i64_field`. Returns `0` when the key is
-/// missing or the value is not a JSON integer. Used by `find_duplicates_tier_c_json`
-/// to read the `line` field; the TOML side reads `i64_field(tbl, "line")`
-/// and the JSON side must match its "non-integer / missing → 0" semantics
-/// byte-for-byte so `--tier C` produces the same line-window grouping
-/// regardless of which read path delivered the doc.
-pub(crate) fn i64_field_json(obj: &serde_json::Map<String, serde_json::Value>, key: &str) -> i64 {
-    obj.get(key).and_then(|v| v.as_i64()).unwrap_or(0)
 }
 
 /// Return the JSON type-name discriminant for a `serde_json::Value`

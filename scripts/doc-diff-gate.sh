@@ -164,9 +164,9 @@ IS_COMMENT_FN='
 # Paths exempt from every check. A reviewed constant: adding a line here is a
 # deliberate act, not a convenience.
 #   - generated trees: nothing here is hand-written, so no rule applies
-#   - docs/plans + .claude/flows: harness flow output, governed by its own
+#   - docs/flows + .claude/flows: harness flow output, governed by its own
 #     retention rules rather than by comment discipline
-EXCLUDE_RE='(^|/)(node_modules|target|dist|build)/|[.]d[.]ts$|(^|/)docs/plans/|(^|/)[.]claude/flows/'
+EXCLUDE_RE='(^|/)(node_modules|target|dist|build)/|[.]d[.]ts$|(^|/)docs/flows/|(^|/)[.]claude/flows/'
 
 # Review-store id prefixes: `F<n>` is a finding and `U<n>` a unit. Both are local
 # to one store and resolve to nothing once it is reaped. Task ids are bare

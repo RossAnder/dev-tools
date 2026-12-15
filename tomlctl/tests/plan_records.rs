@@ -100,7 +100,7 @@ fn set_handover(root: &Path, rows: &str) -> assert_cmd::assert::Assert {
 const GOOD: &str = r#"{"decision":"Use the helper.","provenance":"agent-assumed","door":"two-way","rejected":[{"option":"new","because":"dup"}]}"#;
 
 /// `plan open` refuses a flow recording a foreign plan, so a record verb that
-/// seeded `plan.toml` there would convert a v1 flow behind its back.
+/// seeded `plan.toml` there would open that flow behind its back.
 #[test]
 fn every_record_verb_refuses_a_flow_with_no_plan_toml() {
     let (_dir, root) = sandbox();
@@ -108,7 +108,7 @@ fn every_record_verb_refuses_a_flow_with_no_plan_toml() {
     fs::create_dir_all(&flow).expect("flow dir");
     fs::write(
         flow.join("context.toml"),
-        "plan_path = \"docs/plans/v1.md\"\n",
+        "plan_path = \"docs/plans/other.md\"\n",
     )
     .expect("context");
     let rows = root.join("rows.ndjson");
@@ -177,7 +177,10 @@ fn every_read_verb_on_an_unopened_flow_names_the_flow_and_plan_open() {
             "{verb:?}: {error}"
         );
         assert!(message.contains("mistyped"), "{verb:?}: {error}");
-        assert!(message.contains("v1 flow"), "{verb:?}: {error}");
+        assert!(
+            message.contains("only verb that gives a flow its plan store"),
+            "{verb:?}: {error}"
+        );
         assert!(
             !root.join(".claude").join("flows").join(SLUG).exists(),
             "{verb:?} created the flow"

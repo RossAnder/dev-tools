@@ -84,10 +84,9 @@ pub(crate) struct WriteIntegrityArgs {
 
     /// Refuse to auto-create a missing target file; restore the strict
     /// `kind=not_found` error. Default: a missing file is created (seeded
-    /// with a schema-aware skeleton for recognised flow files — the ledgers
-    /// `execution-record.toml` / `review-ledger.toml` / `optimise-findings.toml`
-    /// / `plan-review-findings.toml`, and the stores `backlog.toml` /
-    /// `tasks.toml` / `agents.toml` — and an empty table otherwise).
+    /// with a schema-aware skeleton for recognised flow files — `backlog.toml`,
+    /// `tasks.toml`, `plan.toml` and `agents.toml` — and an empty table
+    /// otherwise).
     /// `items sweep --update` is the exception: it never creates a ledger,
     /// and a missing file is reported as `kind=not_found` either way.
     #[arg(long = "no-create")]
@@ -115,7 +114,7 @@ pub(crate) struct StampArgs {
 pub(crate) struct RawStoreArg {
     #[arg(
         long = "raw-store",
-        help = "Write a verb-owned store (backlog, tasks, plan, execution record, inputs, review) with this generic writer, bypassing its validator"
+        help = "Write a verb-owned store (backlog, tasks, plan, inputs, review) with this generic writer, bypassing its validator"
     )]
     pub(crate) raw_store: bool,
 }

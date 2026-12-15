@@ -126,10 +126,6 @@ fn a_fresh_open_writes_the_brief_and_the_stores() {
         assert!(flow_file(&root, name).exists(), "{name} on disk");
     }
     assert!(
-        !flow_file(&root, "execution-record.toml").exists(),
-        "no execution record is seeded"
-    );
-    assert!(
         created.contains(&brief_rel.as_str()),
         "{brief_rel} in {created:?}"
     );
@@ -292,7 +288,10 @@ fn a_flow_recording_another_plan_is_refused_untouched() {
     assert_eq!(error_kind(&refused), "validation");
     assert!(!flow_file(&root, "plan.toml").exists());
     assert!(!authored_file(&root, "brief.md").exists());
-    assert!(registered(&root), "a refused open must leave the v1 entry");
+    assert!(
+        registered(&root),
+        "a refused open must leave the registry entry"
+    );
 }
 
 #[test]

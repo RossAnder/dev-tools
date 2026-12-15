@@ -205,8 +205,8 @@ fn orphan_task_findings(store: &Store) -> Vec<Finding> {
 }
 
 /// Info severity, never warning: as a gate this flagged 80 of 117 path tokens
-/// over 28 tasks (`docs/ideas/plan-flow-mechanical-verification.md`) — the
-/// plan format requires a read-only reference to stay off the `Files` line.
+/// over 28 tasks — the plan format requires a read-only reference to stay off
+/// the `Files` line.
 /// Four roots and no gating leave a list a reader judges.
 fn closure_findings(store: &Store) -> Vec<Finding> {
     store

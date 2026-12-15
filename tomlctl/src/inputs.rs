@@ -1113,14 +1113,7 @@ text = "because"
                 again["skipped"],
                 json!([{"id": id, "kind": "request", "status": "acknowledged"}])
             );
-            handle(
-                root,
-                &ids(&[&id]),
-                "review-apply",
-                "split into R3, R9",
-                OPTS,
-            )
-            .unwrap();
+            handle(root, &ids(&[&id]), "apply", "split into R3, R9", OPTS).unwrap();
             let done = row(root, &id);
             assert_eq!(done["status"], "handled");
             assert_eq!(done["acknowledged_by"], "review");

@@ -228,7 +228,7 @@ pub(crate) fn capture_row_id(v: &serde_json::Value) -> String {
 }
 
 /// Maximum JSON payload accepted from stdin via the `-` sentinel. 32 MiB is
-/// well above any realistic review-ledger / flow-context apply-ops payload
+/// well above any realistic `items apply --ops` payload
 /// (typical is < 64 KiB) while being small enough to fail fast if a caller
 /// accidentally pipes a log or a binary into `--json -`. Exceeding it is a
 /// hard error, never a silent truncation.
@@ -813,10 +813,6 @@ pub(crate) enum OnMissing {
 /// basename seeds an empty table. Defined once here so a future flow file
 /// joining the recognised set is a one-line edit.
 const SCHEMA_SEEDED_FLOW_FILES: &[&str] = &[
-    "execution-record.toml",
-    "review-ledger.toml",
-    "optimise-findings.toml",
-    "plan-review-findings.toml",
     "backlog.toml",
     // Matching is on basename with no directory scoping, so a task store
     // reached through `--file` from outside `.claude/flows/<slug>/` is seeded
@@ -826,30 +822,12 @@ const SCHEMA_SEEDED_FLOW_FILES: &[&str] = &[
     "agents.toml",
 ];
 
-/// Directories directly under `.claude/` that hold flow-less ledgers
-/// (`.claude/reviews/<scope>.toml` and siblings). Any `.toml` in one of them
-/// is seeded like a recognised flow file, whatever its basename.
-const SCHEMA_SEEDED_LEDGER_DIRS: &[&str] =
-    &["reviews", "optimise-findings", "plan-review-findings"];
-
 /// Whether a missing `path` is seeded with the `schema_version` /
-/// `last_updated` skeleton: a recognised flow-file basename, or a file inside
-/// one of the `SCHEMA_SEEDED_LEDGER_DIRS` under `.claude/`.
+/// `last_updated` skeleton.
 fn is_schema_seeded(path: &Path) -> bool {
-    let basename = path.file_name().and_then(|n| n.to_str());
-    if basename.is_some_and(|b| SCHEMA_SEEDED_FLOW_FILES.contains(&b)) {
-        return true;
-    }
-    let parent = path.parent();
-    let in_ledger_dir = parent
-        .and_then(Path::file_name)
+    path.file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(|d| SCHEMA_SEEDED_LEDGER_DIRS.contains(&d));
-    let under_claude = parent
-        .and_then(Path::parent)
-        .and_then(Path::file_name)
-        .is_some_and(|n| n == ".claude");
-    in_ledger_dir && under_claude
+        .is_some_and(|b| SCHEMA_SEEDED_FLOW_FILES.contains(&b))
 }
 
 /// The `{schema_version = 1, last_updated = <today>}` skeleton every
@@ -1011,7 +989,7 @@ pub(crate) fn dry_run_read_opts(verify_on_read: bool) -> IntegrityOpts {
 /// it; the write envelope on stdout carries the same fact as `created`. A
 /// schema-seeded file (`is_schema_seeded`) appends a
 /// `(schema_version=1)` suffix so a human watching the terminal can tell a
-/// schema-seeded ledger from an arbitrary `.toml` (seeded as an empty table,
+/// schema-seeded store from an arbitrary `.toml` (seeded as an empty table,
 /// which gets the bare message).
 pub(crate) fn warn_if_created(file: &Path, created: bool) {
     if !created {
@@ -2896,7 +2874,7 @@ arr = [1, 2]
         with_root(|root| {
             let claude = root.join(".claude");
             fs::create_dir_all(&claude).unwrap();
-            let target = claude.join("execution-record.toml");
+            let target = claude.join("agents.toml");
             assert!(!target.exists(), "precondition: target must not exist");
 
             // Seed mirrors the recognised-flow-file skeleton; the closure then
@@ -3318,25 +3296,25 @@ arr = [1, 2]
 
     // ----- seed_doc_for -----
 
-    /// The schema-aware seed for a recognised flow file
-    /// (`execution-record.toml`) serialises to the historical two-key shape:
-    /// a bare integer `schema_version` first, then an unquoted date, then a
-    /// trailing newline. Rendered the SAME way the pipeline writer
-    /// (`write_toml_with_sidecar` → `toml::to_string_pretty`) serialises every
-    /// write, so a quoting or key-order drift in the serialiser lands here.
+    /// The schema-aware seed for a recognised flow file (`agents.toml`)
+    /// serialises to the two-key skeleton: a bare integer `schema_version`
+    /// first, then an unquoted date, then a trailing newline. Rendered the
+    /// SAME way the pipeline writer (`write_toml_with_sidecar` →
+    /// `toml::to_string_pretty`) serialises every write, so a quoting or
+    /// key-order drift in the serialiser lands here.
     ///
     /// The expected date is read back out of the seed's own embedded value, so
     /// the assertion is clock-independent and the test touches no disk.
     #[test]
     fn seed_doc_for_matches_bootstrap_bytes() {
-        let path = std::path::Path::new(".claude/flows/x/execution-record.toml");
+        let path = std::path::Path::new(".claude/flows/x/agents.toml");
 
         // Render the same seed used by the bootstrap writer and read its own
         // embedded date back out so the test stays clock-independent.
         let bootstrap_skeleton = seed_doc_for(path).unwrap();
         let rendered = toml::to_string_pretty(&bootstrap_skeleton).unwrap();
 
-        // The historical execution-record skeleton: `schema_version = 1` (bare
+        // The two-key skeleton: `schema_version = 1` (bare
         // integer, first) then `last_updated = <bare date>` then a trailing
         // newline. Reconstruct the date from the skeleton's OWN datetime so a
         // future `seed_doc_for` drift (key order, quoting, integer→string
@@ -3352,7 +3330,7 @@ arr = [1, 2]
         assert_eq!(
             rendered, expected,
             "the real bootstrap skeleton must serialise byte-identically to the \
-             historical execution-record shape"
+             two-key skeleton"
         );
         // Pin the structural shape too: integer `1`, bare date (no quotes),
         // exactly two lines + trailing newline, schema_version first.

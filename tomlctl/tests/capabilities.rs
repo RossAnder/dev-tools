@@ -10,7 +10,7 @@ use std::fs;
 
 use crate::common;
 use common::{
-    QUERY_FIXTURE, cli, parse_json_error_envelope, run_list_query, run_list_query_with, seed_ledger,
+    QUERY_FIXTURE, parse_json_error_envelope, run_list_query, run_list_query_with, seed_ledger,
 };
 
 /// Read-only subcommands (the `read_subs` list below) must NOT expose the
@@ -1609,7 +1609,7 @@ fn capabilities_features_contains_every_plan_feature() {
         "backlog_check_batch",
         // Vocabulary recovery.
         "suggestions",
-        // The v2 review store: the `review` subcommand cluster.
+        // The review store: the `review` subcommand cluster.
         "review_store",
         "review_survey",
         "review_cells",
@@ -1643,21 +1643,21 @@ fn capabilities_features_contains_every_plan_feature() {
         "backlog_tier",
         "backlog_datetime_stamps",
         "owned_store_guard",
-        // The v2 plan store: the `plan` subcommand cluster.
+        // The plan store: the `plan` subcommand cluster.
         "plan_store",
-        // The v2 execution engine's task and plan surface.
+        // The execution engine's task and plan surface.
         "task_status_parked",
         "tasks_ready_milestone",
         "premise_probes_scoped",
         "premise_probe_record",
         "plan_drift_uncommitted",
         "plan_view_writes_build",
-        // Review v2 run bounds, run read-back, rule-outs and duplicate links.
+        // Review run bounds, run read-back, rule-outs and duplicate links.
         "review_run_head",
         "review_run_show",
         "review_ruled_out",
         "review_same_as_link",
-        // Native apply of review findings through a v2 flow's task store.
+        // Native apply of review findings through a flow's task store.
         "tasks_finding_links",
         "review_schedule",
         "review_reconcile",

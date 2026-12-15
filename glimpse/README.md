@@ -1,24 +1,23 @@
 # glimpse
 
-A live terminal view of a flow's task graph, checkpoints and running agents, of
-its review, optimise, plan-review and backlog items, and of an Inbox of your input
-records and agents' questions, meant to sit in a herdr pane beside the Claude Code
-session running `/implement`. Everything it draws comes from the flow's files, the
-repo's ledgers and `.claude/inputs.toml`, read through tomlctl's own code compiled
-into glimpse, plus the transcript tail of the agent you are looking at.
+A live terminal view of a flow's task graph, milestones and running agents, of its
+plan records, of the repo's backlog, and of an Inbox of your input records and
+agents' questions, meant to sit in a herdr pane beside the Claude Code session
+running `/implement`. Everything it draws comes from the flow's files,
+`.claude/backlog.toml` and `.claude/inputs.toml`, read through tomlctl's own code
+compiled into glimpse, plus the transcript tail of the agent you are looking at and
+the files and commits its records link to.
 
 glimpse writes two things and nothing else (see [Writing](#writing)):
 
-- **Control fields**, through forms: status dispositions with their companion
-  text, review/optimise severity, effort and category, and backlog `tier` and
-  focus-queue `focus`. Each write is
+- **Control fields** of backlog items, through forms: status dispositions with their
+  companion text, the pickup `tier` and the focus-queue `focus`. Each write is
   compare-and-set guarded on the values glimpse showed, so one that changed
   underneath is skipped and reported, never overwritten.
-- **Input records** in the git-ignored `.claude/inputs.toml`: new-item captures,
-  requests, notes and answers to agent questions, which agents act on.
+- **Input records** in `.claude/inputs.toml`: new-item captures, requests, notes and
+  answers to agent questions, which agents act on.
 
-It never writes item content and never bumps a review, optimise or plan-review
-ledger's `last_updated`.
+It never writes item content.
 
 ## Install
 
@@ -32,7 +31,7 @@ glimpse setup
 ```
 
 glimpse never runs the `tomlctl` binary: it builds snapshots, lists flows, reads
-and writes ledgers and input records, and records hook events with a copy of
+and writes the backlog and input records, and records hook events with a copy of
 tomlctl's code linked in at build time. That
 copy changes only when glimpse is rebuilt, so rerun `cargo xtask install glimpse`
 whenever tomlctl changes, not just `cargo xtask install tomlctl`.
@@ -76,7 +75,7 @@ start.
 ```
 glimpse [--slug S] [--view V] [--orientation O] [--surface U] [--theme T]
                                                   open the live view
-glimpse --once [--size WxH] [--snapshot FILE] [--select ID] [--ledger FILE]
+glimpse --once [--size WxH] [--snapshot FILE] [--select ID]
                [--group F] [--sort F] [--closed]  render one frame as plain text
 glimpse hook [--harness H]                        handle one hook payload on stdin
 glimpse ensure-pane [--slug S] [--focus]          open or reuse this tab's glimpse pane
@@ -87,120 +86,95 @@ glimpse setup [--dry-run]                         install the hooks and keybindi
 whose `tasks.toml` changed most recently and keeps following whichever flow
 changes next. Exit status is 0 on success, 1 on a runtime failure and 2 on a usage
 error; `hook` always exits 0, logging even a usage error. `--harness` is
-`claude-code` (the default) or `codex`. `--surface` is `tasks`, `review`,
-`optimise`, `plan-review`, `backlog`, `inbox` or `plan`, the surface to open on; without
-it glimpse opens on the one it was left on. `--theme` is `kanso-zen`,
+`claude-code` (the default) or `codex`. `--surface` is `tasks`, `backlog`, `inbox`
+or `plan`, the surface to open on; without it glimpse opens on the one it was left
+on. `--theme` is `kanso-zen`,
 `kanso-pearl`, `eggshell`, `ansi` or `mono`, the colour set to start in (see [Theme](#theme)).
 
 `--once` renders through ratatui's test backend with no terminal and no escape
 sequences, at 120x40 unless `--size` says otherwise. With `--snapshot` it draws a
-saved `tasks snapshot` document instead of reading the flow's files. With
-`--ledger` it shows that review, optimise, plan-review or backlog ledger file on
-its surface; without `--snapshot` or `--slug` the task graph is left empty.
+saved `tasks snapshot` document instead of reading the flow's files.
 `--group`, `--sort` and `--closed` set the item surface's grouping, sort and
 closed rows as the `g`, `S` and `c` keys would; a value the surface does not offer
 is a runtime error.
 
 ## Surfaces
 
-Seven surfaces, switched with `1`–`7`: **Tasks** (the task graph, in the views
-below), **Review**, **Optimise**, **Plan-review**, **Backlog**, **Inbox** and
-**Plan**. The four item surfaces list the viewed flow's `review-ledger.toml`,
-`optimise-findings.toml` and `plan-review-findings.toml`, and the repo's
-`.claude/backlog.toml`, and follow them live. Inbox lists `.claude/inputs.toml`
-(see [Inbox](#inbox)). Plan lists a v2 flow's records (see [Plan](#plan)).
+Four surfaces, switched with `1`–`4`: **Tasks** (the task graph, in the views
+below), **Backlog**, **Inbox** and **Plan**. Backlog, the item surface, lists the
+repo's `.claude/backlog.toml` and follows it live. Inbox lists
+`.claude/inputs.toml` (see [Inbox](#inbox)). Plan lists the viewed flow's plan
+records (see [Plan](#plan)).
 
 The header's second row holds the surface tabs, the current one flooded in the
-accent colour: ` Tasks   Review 12 +3   Optimise 4   Plan-review   Backlog 6   Inbox 2?`.
-Click a tab to switch to it. Each count is the surface's open items; a surface with
-no ledger file shows no count and its tab is faded. Inbox counts the
-questions waiting on an answer, marked `?` when there are any. `+N` counts the items
+accent colour: ` Tasks   Backlog 6 +3   Inbox 2?   Plan 4`.
+Click a tab to switch to it. Backlog counts its open items, Inbox the questions
+waiting on an answer and the needs-you rows, marked `?` when there are any, and Plan
+its health rows and open handovers. With no backlog file, or no plan store, the tab
+shows no count and is faded. `+N`, on Backlog and Inbox, counts the rows
 that appeared or changed status since you last had that surface on screen, and
 clears when you switch to it; glimpse never switches surface by itself. A compact
-header folds the tabs into its one row by initial, as `R12+3 O4 P B6 I2?`. Below
-the tabs a row shows a source error or config warning when there is one, else, in a
-pane at least 30 rows tall, the flow's latest status event; a compact header adds
-only the error or warning.
+header folds the tabs, less Tasks, into its one row by two-letter label, as
+`Bl6+3 In2? Pl4`. Either header adds a row for a source error or config warning when
+there is one.
 
-An item surface opens with a facet row, `group severity · sort id · closed hidden`,
+The item surface opens with a facet row, `group kind · sort id · closed hidden`,
 then a header row naming the columns, the sorted one marked `▲` or `▼`, then one
 row per item:
 
 ```
-▸● ○ R12 warning correctness small Lock held across await…  ↻ ✉ ID src/a.rs:12
+▸● ○ B-1a2b3c4d bug Lock held across await…  ↻ ✉ src/a.rs lite #1
 ```
 
-cursor, mark, status glyph, id, severity (the kind, on Backlog), category, effort
-and summary, then the saving mark, the pending-input mark, the chip of a running
-agent whose dispatch names the item, and the item's `file:line` (its heading or
-area where it has no file) in a column of its own, aligned down the list. A long
-path keeps its end, as `…apply-pipeline/SKILL.md`; the column narrows, then drops,
+cursor, mark, status glyph, id, kind and summary, then the saving mark and the
+pending-input mark, then the item's area in a column of its own, aligned down the
+list, its pickup tier and its place in the focus queue. A long
+path keeps its end, as `…apply-engine/SKILL.md`; the column narrows, then drops,
 before the summary falls under 20 cells. `item_columns` picks which columns show
 and their order, and `C` changes them and the choice is saved: previously chosen columns
 keep their order and newly ticked ones go on the end. `✉` means an
 input record not yet handled names the item, in the `input_new` colour while the
 newest such record is `new` and `input_acknowledged` once an agent has read it;
 the item's details list those records under **Inputs**. The status glyph is `○` open, `⏸`
-deferred or promoted, `✓` fixed, applied, merged, resolved or verified-clean, and
-`✗` wontfix, wontapply, discarded or dismissed. An item that appears or changes
+promoted, `✓` resolved and `✗` dismissed. An item that appears or changes
 status flashes, and the cursor stays where it was.
 
 `j`/`k` move the cursor and `Enter` opens the item's details. `Space` marks the
 cursor row and moves on, `V` marks every visible row, and `Esc` clears the marks
 before it closes anything. `g` cycles the grouping, each group under a
-`▾ <label> (n)` header: none, severity, category, effort, file and status on
-Review and Optimise; none, severity, category and status on Plan-review; none,
-kind, area, tags, origin, flow, tier and status on Backlog. `S` cycles the sort: id, severity, effort,
-newest, status, category, summary and area on Review and Optimise; the same less
-effort on Plan-review; id, newest, last-seen, seen-count, closed, kind, status, tier,
-focus, summary and area on Backlog. On Backlog, queued open and promoted rows are
+`▾ <label> (n)` header: none, kind, area, status, tags, origin, flow and tier. `S`
+cycles the sort: id, newest, kind, status, summary, area, last-seen, seen-count,
+closed, tier and focus. Queued open and promoted rows are
 pinned in queue order under a `focus` header above every group and sort. `D`
 flips the direction. A click on a column header sorts by that column ascending,
 a second click descending, a third returns to id ascending; the status glyph's
 column has a blank title but sorts by status all the same. `c` shows or
-hides the closed (done and declined) items. `/`
+hides the closed (resolved and dismissed) items. `/`
 opens a search prompt in the facet row that narrows the list as you type. The query
 splits on whitespace and every word must appear, without regard to case, in the id,
-summary, file, section or area, description or context, a tag, the kind, origin or
-flow. A query that reads as an id (`B-…`, a finding id such as `R12`, or four or more
+summary, area, context, a tag, the kind, origin or flow. A query that reads as an id
+(`B-…`, a letter followed by digits, or four or more
 hex digits) also finds closed rows whose id holds it, while `c` hides them. `Enter`
 on a query that starts exactly one row's id, or the part after its `-`, closed rows
 included, puts the earlier filter back and opens that row, which `Backspace` returns
 from; otherwise `Enter` keeps the filter, saying how many ids it starts when more
-than one. `Esc` restores the filter from before. The surface, each surface's grouping, sort and
+than one. `Esc` restores the filter from before. The surface, its grouping, sort and
 direction, and the columns are saved on exit with the other layout choices (see
 [Views and keys](#views-and-keys)).
 
-The flow selector (`s`) also lists flows that hold a ledger but no `tasks.toml`,
-marked `no tasks`; picking one shows its ledgers on the item surfaces. After a
-separator come the flow-less ledgers, `.claude/reviews/<scope>.toml`,
-`.claude/optimise-findings/<scope>.toml` and
-`.claude/plan-review-findings/<scope>.toml`, as `review: <scope>`,
-`optimise: <scope>` and `plan-review: <scope>`. Picking one shows it on its
-surface in place of the flow's ledger of that kind and turns auto-flow off.
+The flow selector (`s`) lists the flows that have a `tasks.toml`.
 
 ## Writing
 
-Actions on an item surface take the marked rows, or the cursor row when none is
+Actions on the Backlog take the marked rows, or the cursor row when none is
 marked:
 
 - `m` opens the action menu: the status moves glimpse offers, limited to those
-  every target shares, then a form for the move's companion text. Declining a
-  `critical` item (wontfix, wontapply, discarded or dismissed) asks first.
-
-  | Ledger | Moves |
-  |---|---|
-  | Review | open → deferred, wontfix or verified-clean; deferred → open |
-  | Optimise | open → deferred or wontapply; deferred → open |
-  | Plan-review | open → discarded |
-  | Backlog | open → dismissed or resolved; dismissed or resolved → open |
-
-  `fixed`, `applied` and `merged` stay with the apply flows and the plan merge.
-- `e` (Review and Optimise only) opens the classify form: severity, effort and
-  category, prefilled with the value every target shares, else `(unchanged)`.
-  Category also takes a value of your own through `other…`. On Backlog it sets
-  the tier: `lite`, `deep`, `human` or `none`.
-- `P`, `<`, `>` (Backlog) edit the focus queue: `P` adds the targets at the
+  every target shares, then a form for the move's companion text. An open item can
+  be dismissed or resolved, and a dismissed or resolved one reopened.
+- `e` sets the pickup tier, `lite`, `deep`, `human` or `none`, prefilled with the
+  value every target shares, else `(unchanged)`.
+- `P`, `<`, `>` edit the focus queue: `P` adds the targets at the
   bottom, or removes them when all are queued; `<` / `>` move the cursor row.
 - `r` files a request or note on the targets as an input record.
 - `n` files a capture, a new backlog item in your words with an optional kind
@@ -215,7 +189,7 @@ opens or confirms a dropdown, otherwise submits once the required fields are
 filled. `Esc` closes an open dropdown, otherwise cancels. `j`/`k` or the arrows
 move inside a dropdown or checklist, and `Space` ticks a checklist option.
 
-A submitted write marks its rows `↻` and the rows change only when the ledger's
+A submitted write marks its rows `↻` and the rows change only when the store's
 next read shows the change; nothing is updated ahead of the file. A value that
 changed since glimpse showed it is skipped, never overwritten, and the footer
 names the skipped ids, as it does any error. A write is refused with
@@ -225,7 +199,7 @@ its triage status, `tier` and `focus` are left to agents.
 
 ## Inbox
 
-The Inbox opens with what waits on you, under `▾ needs you (n)`: the viewed v2
+The Inbox opens with what waits on you, under `▾ needs you (n)`: the viewed
 flow's parked tasks, its open handovers, and the entries of its latest report that
 need a person. `Enter` on one opens the record it names; these rows are read-only
 and take no write. The Inbox then lists `.claude/inputs.toml`, under a facet row such as
@@ -246,7 +220,7 @@ skill's.
 
 ## Plan
 
-The Plan surface lists a v2 flow's records, read-only, in eleven sections, each
+The Plan surface lists the viewed flow's plan records, read-only, in eleven sections, each
 drawn as `▾ decisions (2)` and then its rows, or `none`:
 
 - **brief**: the plan's brief.
@@ -269,8 +243,8 @@ drawn as `▾ decisions (2)` and then its rows, or `none`:
 
 `Tab` and `Shift+Tab` move the cursor between sections here, not between views.
 `Enter` opens a row's details, which show the whole record. A flow with no plan store
-shows one line saying so. A v2 task's details on the Tasks surface also show its
-spec, change trail and attempts.
+shows one line, `this flow has no plan store`. A task's details on the Tasks surface
+also show its spec, change trail and attempts.
 
 ### Following links and reading documents
 
@@ -286,8 +260,8 @@ recorded, or from the working tree when none was recorded, and the panel says wh
 
 Three views, cycled with `Tab` and `Shift+Tab`:
 
-- **layers** (the default): tasks grouped by their Kahn layer, with a checkpoint
-  row after the layer that completes each checkpoint. With a selection, each row is
+- **layers** (the default): tasks grouped by their Kahn layer, with a milestone
+  row after the layer that completes each milestone. With a selection, each row is
   marked by its relation to it (`↑` needs, `↓` dependent, `⇡`/`⇣` coupling, `≈`
   shares a file) and unrelated rows are faded, all but their status mark.
 - **ego**, the traversal view: the selected task in a centre card, what it waits on
@@ -340,8 +314,7 @@ The layers view leads with what comes next: with follow on, the selection sits a
 third of the way in, so twice as much of the list after it shows as before it; a
 manual move scrolls only once the selection comes within a couple of rows of the
 top or a third of the view from the bottom. A task's effort mark (`S`/`M`/`L`)
-turns `warning` when its record holds a deviation, deferral, retry, escalation or
-timed-out check, and `danger` when it failed.
+turns `danger` when the task failed.
 
 A pending task's status glyph says where it stands against the frontier wherever
 the task is drawn: the layers view, the ego view's labels, chips and card, the
@@ -412,22 +385,22 @@ The legend's `Keys` section lists the same keys.
 | `v` | release the mouse to select text, or take it back |
 | `T` | theme picker: `j`/`k` preview, `Enter` keeps, `Esc` reverts |
 | `?` | legend: every mark, colour and key, in the current theme |
-| `1`–`7` | switch surface: Tasks, Review, Optimise, Plan-review, Backlog, Inbox, Plan |
+| `1`–`4` | switch surface: Tasks, Backlog, Inbox, Plan |
 | `Tab` / `Shift+Tab` | Plan: next / previous section |
 | `b` | open or close the links list of the record shown in details |
 | `Backspace` | back to where the last followed link left |
-| `Space` | item surfaces: mark the cursor row and move to the next |
-| `V` | item surfaces: mark every visible row |
-| `g` | item surfaces: cycle the grouping |
-| `S` | item surfaces: cycle the sort |
-| `D` | item surfaces and Inbox: flip the sort direction |
-| `C` | item surfaces: choose the columns |
-| `c` | item surfaces and Inbox: show or hide closed items |
-| `/` | item surfaces: search as you type; `Enter` opens the one id the query starts, else keeps it; `Esc` restores the one before |
-| `m` | item surfaces: action menu, the status moves every target shares |
-| `e` | Review and Optimise: classify severity, effort and category; Backlog: set the pickup tier |
+| `Space` | Backlog: mark the cursor row and move to the next |
+| `V` | Backlog: mark every visible row |
+| `g` | Backlog: cycle the grouping |
+| `S` | Backlog: cycle the sort |
+| `D` | Backlog and Inbox: flip the sort direction |
+| `C` | Backlog: choose the columns |
+| `c` | Backlog and Inbox: show or hide closed items |
+| `/` | Backlog: search as you type; `Enter` opens the one id the query starts, else keeps it; `Esc` restores the one before |
+| `m` | Backlog: action menu, the status moves every target shares |
+| `e` | Backlog: set the pickup tier |
 | `P`, `<` / `>` | Backlog: add or remove targets in the focus queue; move the cursor row in it |
-| `r` | item surfaces: file a request or note on the marked or cursor items |
+| `r` | Backlog: file a request or note on the marked or cursor items |
 | `n` | capture a new item into the input store |
 | `u` | undo glimpse's own last write |
 | `Enter` | Inbox: answer the question under the cursor |
@@ -439,7 +412,7 @@ While a form is open it takes every key; see [Writing](#writing).
 
 **Footer.** The bottom row lists the keys most useful in the current state, as many
 whole hints as fit the width, most useful first, with a `…` where any were dropped.
-It ends with `/ search` on item surfaces, `y/Y copy`, `v select text` while capture
+It ends with `/ search` on the Backlog, `y/Y copy`, `v select text` while capture
 is on, and `? keys`, which are dropped only once every other hint is. Over the legend, the flow selector, the theme picker, a
 form or the filter prompt it lists that overlay's keys instead, without `? keys`. `H`
 cycles the hints between short (one row), full (wrapped to at most three rows) and
@@ -553,7 +526,7 @@ optional:
 | `panel_percent` | `40` | the docked panel's share of the body, 20 to 70 |
 | `column_max` | `40` | widest a horizontal layers column grows to fit its titles, 18 to 120 |
 | `mouse` | `true` | capture the mouse for wheel scrolling, click-to-select and dragging the divider |
-| `item_columns` | `["status", "id", "kind", "category", "effort", "summary", "area", "tier", "rank"]` | the columns of an item surface's rows, in order: any of those names, each at most once. `kind` is a finding's severity or a backlog item's kind; `summary` takes the width the others leave; `tier` and `rank` are Backlog's pickup tier and queue place, and a saved list from before they existed hides them until `C` adds them |
+| `item_columns` | `["status", "id", "kind", "category", "effort", "summary", "area", "tier", "rank"]` | the columns of an item surface's rows, in order: any of those names, each at most once. `category` and `effort` are accepted, but no backlog item fills them, so they never show; `summary` takes the width the others leave; `tier` and `rank` are the pickup tier and queue place, and a saved list from before they existed hides them until `C` adds them |
 | `hints` | `"short"` | `short`, `full` or `hidden`: how much of the footer's key hints shows at start, until `H` picks another |
 | `[theme]` | | colour tokens and `base`, below |
 
@@ -591,7 +564,7 @@ repaint a single feature or the whole palette:
 ```toml
 [theme]
 accent = "#E6A06B"      # everything that uses the accent
-checkpoint = "info"     # just the checkpoint rows, borrowing another token
+milestone = "info"      # just the milestone rows, borrowing another token
 key = "#7FB4CA"         # the footer's key names
 
 [theme.kanso-pearl]
@@ -610,10 +583,10 @@ A token's value comes from the current set's `[theme.<set>]` table, then the pla
 | Edges | `edge` `edge_faded` `edge_needs` `edge_out` `edge_coupling` `edge_overlap` |
 | Chrome | `border` `border_title` `layer_rule` `layer_label` `section` `secondary` `slug`, `strong` for emphasis (markdown bold, badges, the diagram's `+n hidden`), and `backdrop` for the frame dimmed behind an overlay |
 | Tables | `table_header` for column titles, `sort_mark` for the `▲`/`▼` on the sorted one |
-| Chips and rows | `checkpoint` `commit` `agent_bg` `agent_fg` `effort` `effort_warning` `effort_danger` `code` `warning_text` |
+| Chips and rows | `milestone` `commit` `agent_bg` `agent_fg` `effort` `effort_warning` `effort_danger` `code` `warning_text` |
 | Footer | `key` `key_label` `key_separator` `notice` |
 | Items | `severity_critical` `severity_warning` `severity_suggestion`, `item_live` `item_parked` `item_done` `item_declined` for the status glyphs, `item_mark` `item_saving` `facet` `group_header`, and `item_id` `item_kind` for the dimmed id and backlog kind |
-| Surface tabs | `surface_tab` `surface_tab_active`, `surface_tab_active_bg` for the current tab's fill, `tab_empty` for a tab with no ledger, and `badge` for the `+N` arrival count |
+| Surface tabs | `surface_tab` `surface_tab_active`, `surface_tab_active_bg` for the current tab's fill, `tab_empty` for a tab with no store behind it, and `badge` for the `+N` arrival count |
 | Inbox and forms | `input_new` `input_acknowledged` `input_handled` `question` `form_label` `form_focus` `form_error` |
 
 The token defaults are the Kanso Zen palette. `?` shows the legend in the live
@@ -626,12 +599,12 @@ Claude Code / Codex hook ─► glimpse hook (records in-process) ─► .claude
                         │
                         └─ on a recorded start inside herdr ─► glimpse pane::ensure
 
-.claude/flows/**, .claude/{backlog,inputs}.toml, flow-less ledger dirs
-    change ─► watcher ─► poller ─► in-process snapshot, ledger and input reads ─► glimpse
+.claude/flows/**, docs/flows/**, .claude/{backlog,inputs}.toml
+    change ─► watcher ─► poller ─► in-process snapshot, backlog and input reads ─► glimpse
                            ▲
         10 s safety tick ──┘  (every poll_ms instead, if the watch fails)
 
-glimpse form ─► writer thread ─► tomlctl ledger facade (CAS-guarded) ─► ledger or inputs.toml
+glimpse form ─► writer thread ─► tomlctl ledger facade (CAS-guarded) ─► backlog.toml or inputs.toml
 ```
 
 - **Hook.** `glimpse hook` records the payload in-process with the same code as
@@ -646,17 +619,17 @@ glimpse form ─► writer thread ─► tomlctl ledger facade (CAS-guarded) ─
   shell. `ensure-pane` (the keybinding) does the same from the active pane, and
   with `--focus` moves focus to an existing pane when it sits next to the origin;
   herdr has no focus-by-id, so a pane elsewhere in the tab is reused unfocused.
-- **Live view.** One filesystem watcher covers `.claude/flows` recursively, and
-  `.claude` and each existing flow-less ledger dir (`.claude/reviews`,
-  `.claude/optimise-findings`, `.claude/plan-review-findings`) non-recursively; a
-  ledger dir created later is added when it appears. The watch only wakes a
+- **Live view.** One filesystem watcher covers `.claude/flows` and `docs/flows`
+  recursively and `.claude` non-recursively; a `docs/flows` created later is added
+  when it appears. The watch only wakes a
   poller thread; a burst of writes is gathered into one pass. The poller then
-  compares the `(mtime, length)` of the viewed flow's four files and builds a
+  compares the `(mtime, length)` of the viewed flow's `tasks.toml`, `agents.toml` and
+  `plan.toml` and builds a
   snapshot in-process only when one moved, so in-place edits are seen as well as
-  tomlctl's renames. The shown ledgers, the backlog and the input store are feeds
+  tomlctl's renames. The backlog and the input store are feeds
   fingerprinted the same way, each re-read only when its own file moved. The viewed
-  flow's authored files under `docs/flows/<slug>/` are a feed too, watched
-  recursively and re-statted on every scan, since an in-place save moves no
+  flow's authored files under `docs/flows/<slug>/` are a feed too,
+  re-statted on every scan, since an in-place save moves no
   directory mtime. A safety
   pass runs every 10 s regardless. If the watch cannot be set up, glimpse polls
   every `poll_ms` and keeps trying to watch, backing off from `poll_ms` to once a
@@ -667,20 +640,18 @@ glimpse form ─► writer thread ─► tomlctl ledger facade (CAS-guarded) ─
   the cached diagram layout. The activity panel's transcript is re-read once a
   second on the poller thread while the panel is open. With nothing animating the
   event loop blocks, so glimpse's own threads do no periodic work beyond the
-  safety pass. On Windows the watch library's backend thread still wakes about ten
-  times a second, and it drops a failed watch without reporting it, so there the
-  safety pass is the only thing that notices a dead watch.
-- **Document lane.** A followed note, cited source, commit or v2 review finding is read
+  safety pass.
+- **Document lane.** A followed note, cited source, commit or review finding is read
   on demand by the poller thread, one request at a time, newest wins. It reads files and
   runs `git show` from the repo root, and only for a hex sha and a repo-relative path;
   a file over 2 MiB is refused with a reason. Nothing is written.
 - **Writer.** Every write runs on one serial writer thread, in the order you made
   them, because a call into tomlctl's ledger facade can wait up to 30 s for the
-  ledger lock. The facade writes through tomlctl's locked mutation path, which
+  store's lock. The facade writes through tomlctl's locked mutation path, which
   keeps the integrity sidecars current, and checks each target against the values
-  glimpse showed before writing it. glimpse never edits a ledger, `backlog.toml`
+  glimpse showed before writing it. glimpse never edits `backlog.toml`
   or `inputs.toml` any other way, so beside the orchestrator it is the one other
   writer of those files.
 
-`agents.toml` is local telemetry and gitignored, as is `inputs.toml`; the
-execution record remains the durable history.
+Whether git tracks `agents.toml`, `inputs.toml` and the other flow stores is each
+clone's own choice, made with `tomlctl flow tracking`.

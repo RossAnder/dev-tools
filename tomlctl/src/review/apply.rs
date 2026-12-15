@@ -1,4 +1,4 @@
-//! `review apply` — writes the record edits that open plan findings on a v2
+//! `review apply` — writes the record edits that open plan findings on a
 //! flow carry, each through its target store's own write path with `expect`
 //! re-checked inside that store's lock.
 //!
@@ -184,7 +184,7 @@ pub(crate) fn run(target: &Target, args: ReviewApplyArgs) -> Result<()> {
 fn execute(target: &Target, args: &ReviewApplyArgs) -> Result<JsonValue> {
     let Some(slug) = args.store.slug.as_deref() else {
         return Err(invalid(format!(
-            "{VERB}: findings edit a v2 flow's records, so name the flow with --slug; --scope names a flow-less store"
+            "{VERB}: findings edit a flow's records, so name the flow with --slug; --scope names a flow-less store"
         )));
     };
     let mut ids: Vec<String> = Vec::new();
@@ -196,7 +196,7 @@ fn execute(target: &Target, args: &ReviewApplyArgs) -> Result<JsonValue> {
     if ids.is_empty() {
         return Err(invalid(format!("{VERB}: no finding ids given")));
     }
-    let Some(plan_path) = super::add::v2_plan(slug)? else {
+    let Some(plan_path) = super::add::flow_plan(slug)? else {
         return Err(invalid(format!(
             "{VERB}: flow `{slug}` has no plan.toml, so its findings carry no record edits"
         )));

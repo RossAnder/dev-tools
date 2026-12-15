@@ -118,8 +118,8 @@ fn print_envelope(slug: &str, brief: &str, created: Vec<String>) -> Result<()> {
     }))
 }
 
-/// Seeding `plan.toml` would stop a v1 flow importing or rendering its plan, so
-/// a flow whose recorded plan is anything but its own brief is left alone.
+/// A flow whose recorded plan is anything but its own brief was not opened here,
+/// and seeding `plan.toml` would give it a second plan, so it is left alone.
 fn refuse_foreign_plan(context: &Path, brief_rel: &str) -> Result<()> {
     if !context.exists() {
         return Ok(());

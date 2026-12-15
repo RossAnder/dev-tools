@@ -1,5 +1,5 @@
 //! `review schedule` — open defect and cleanup findings into fix tasks in a
-//! v2 flow's `tasks.toml`, each finding then marked `scheduled` with its task.
+//! flow's `tasks.toml`, each finding then marked `scheduled` with its task.
 //!
 //! Selection runs over both the code and perf families. Findings
 //! whose edited paths overlap share one task, up to `--max-findings` a task;
@@ -56,7 +56,7 @@ pub(crate) struct ReviewScheduleArgs {
         long = "flow",
         value_name = "SLUG",
         required_unless_present = "dry_run",
-        help = "The v2 flow whose tasks.toml receives the fix tasks"
+        help = "The flow whose tasks.toml receives the fix tasks"
     )]
     pub(crate) flow: Option<String>,
     #[arg(
@@ -236,11 +236,11 @@ pub(crate) fn run(
     };
     if tasks_path
         .as_deref()
-        .is_some_and(|path| !crate::tasks::is_v2_flow(path))
+        .is_some_and(|path| !crate::tasks::has_plan_store(path))
     {
         return Err(invalid(format!(
             "{VERB}: flow {} has no plan store (.claude/flows/{}/plan.toml); fix tasks are \
-             scheduled only into a v2 flow",
+             scheduled only into a flow that has one",
             request.flow, request.flow
         )));
     }

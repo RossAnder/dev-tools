@@ -160,7 +160,7 @@ fn trailing_invoke_it(after_noun: &str) -> bool {
 /// Progressive-disclosure invocation guard. A skeletonised carrier must
 /// still INVOKE each `flow-contract-*` skill it delegates to — `command_lint`
 /// only catches CLI-flag drift, so without this test a carrier could silently
-/// drop an "Invoke the `flow-contract-X` skill" line and no check would fail. For
+/// drop an "Invoke the `<name>` skill" line and no check would fail. For
 /// each migrated carrier we assert the file text carries an invocation phrase
 /// (see `invokes_skill`) for every expected skill. Same repo-root resolution +
 /// graceful-skip-on-absent-files pattern as `command_lint`.
@@ -278,14 +278,14 @@ fn carrier_invokes_required_skills() {
 #[test]
 fn invokes_skill_requires_an_invocation_phrase() {
     let accepted = [
-        "Invoke the `flow-contract-vet-research` skill to load the vet pass.",
-        "5. **Vet pass** — invoke the `flow-contract-vet-research` skill for the run.",
+        "Invoke the `flow-contract-task-store` skill to load the row fields.",
+        "5. **Task rows** — invoke the `flow-contract-task-store` skill for the run.",
         "run the `backlog-capture` skill's check-then-add gate before minting",
-        "honour the contract — **invoke the `flow-contract-plan-restructure` skill** to load it",
+        "honour the contract — **invoke the `flow-contract-user-inputs` skill** to load it",
         "The pipeline belongs to the engine. **Invoke the `review-engine` skill** and run it.",
         "Invoke the\n`flow-contract-showcase-bundle` skill.",
         "load the `research-methods` skill first",
-        "call the `plan-update` skill with literal arg `status`",
+        "call the `commit-conventions` skill with literal arg `status`",
         "run the candidate survey from the `flow-contract-showcase-bundle` skill (invoke it now)",
     ];
     for text in accepted {
@@ -297,11 +297,11 @@ fn invokes_skill_requires_an_invocation_phrase() {
 
     // The second of two coordinated objects inherits the verb.
     for text in [
-        "Invoke the `tomlctl` skill and the `flow-contract-flow-context` skill as stage 0 says.",
-        "invoke the `tomlctl` skill, and the `flow-contract-flow-context` skill",
+        "Invoke the `tomlctl` skill and the `flow-contract-user-inputs` skill as stage 0 says.",
+        "invoke the `tomlctl` skill, and the `flow-contract-user-inputs` skill",
     ] {
         assert!(
-            invokes_skill(text, "flow-contract-flow-context"),
+            invokes_skill(text, "flow-contract-user-inputs"),
             "a coordinated object should count: {text}"
         );
     }
@@ -313,20 +313,26 @@ fn invokes_skill_requires_an_invocation_phrase() {
         "the verb should carry down a chain of coordinated objects"
     );
     assert!(invokes_skill(
-        "call `Skill(\"plan-update\", \"status\")` now",
-        "plan-update"
+        "call `Skill(\"commit-conventions\", \"status\")` now",
+        "commit-conventions"
     ));
-    assert!(invokes_skill("call Skill(plan-update) now", "plan-update"));
+    assert!(invokes_skill(
+        "call Skill(commit-conventions) now",
+        "commit-conventions"
+    ));
     assert!(invokes_skill(
         "First, `Skill({skill: \"research-methods\"})`.",
         "research-methods"
     ));
     assert!(!invokes_skill(
-        "Never call `Skill(\"plan-update\")` here.",
-        "plan-update"
+        "Never call `Skill(\"commit-conventions\")` here.",
+        "commit-conventions"
     ));
     assert!(
-        !invokes_skill("`Skill(\"plan-update-extra\")`", "plan-update"),
+        !invokes_skill(
+            "`Skill(\"commit-conventions-extra\")`",
+            "commit-conventions"
+        ),
         "a longer skill name must not satisfy the call form"
     );
 
@@ -348,31 +354,31 @@ This command is a thin carrier over the `implement-engine` skill.
     let negative_only = "\
 # /demo
 
-Do NOT invoke the `flow-contract-vet-research` skill here; this carrier is
+Do NOT invoke the `flow-contract-task-store` skill here; this carrier is
 single-step and dispatches no research agent.
 ";
     assert!(
-        !invokes_skill(negative_only, "flow-contract-vet-research"),
+        !invokes_skill(negative_only, "flow-contract-task-store"),
         "a negative sentence must not satisfy the invocation guard"
     );
 
     let rejected = [
         // Bare name, no noun — a cross-reference, not a delegation.
         (
-            "per the `flow-contract-ledger-schema` contract",
-            "flow-contract-ledger-schema",
+            "per the `flow-contract-task-store` contract",
+            "flow-contract-task-store",
         ),
         // Unquoted prose mention.
         (
-            "the flow-contract-vet-research skill is documented elsewhere",
-            "flow-contract-vet-research",
+            "the flow-contract-task-store skill is documented elsewhere",
+            "flow-contract-task-store",
         ),
         // A frontmatter/path occurrence with no phrase at all.
         ("claude/skills/backlog-capture/SKILL.md", "backlog-capture"),
         // Word-boundary: the noun must be "skill".
         (
-            "the `flow-contract-flow-context` skillset overview",
-            "flow-contract-flow-context",
+            "the `flow-contract-user-inputs` skillset overview",
+            "flow-contract-user-inputs",
         ),
         // Quoted and followed by the noun, but no invocation verb governs it.
         (
@@ -404,12 +410,15 @@ single-step and dispatches no research agent.
             "backlog-capture",
         ),
         // The unquoted call form, suffixed or negated.
-        ("Skill(plan-update-extra)", "plan-update"),
-        ("Never call Skill(plan-update) here.", "plan-update"),
+        ("Skill(commit-conventions-extra)", "commit-conventions"),
+        (
+            "Never call Skill(commit-conventions) here.",
+            "commit-conventions",
+        ),
         // Negation reaches a coordinated mention and the trailing form.
         (
-            "Do not invoke the `tomlctl` skill and the `flow-contract-flow-context` skill",
-            "flow-contract-flow-context",
+            "Do not invoke the `tomlctl` skill and the `flow-contract-user-inputs` skill",
+            "flow-contract-user-inputs",
         ),
         (
             "Never use the `backlog-capture` skill (invoke it later)",

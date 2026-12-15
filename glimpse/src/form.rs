@@ -102,14 +102,6 @@ impl Field {
         self
     }
 
-    /// Adds the "other…" choice to a Select; no effect on other fields.
-    pub(crate) fn with_other(mut self) -> Self {
-        if let Field::Select { free, .. } = &mut self {
-            *free = Some(Input::default());
-        }
-        self
-    }
-
     pub(crate) fn opened(mut self) -> Self {
         if let Field::Select { open, .. } = &mut self {
             *open = true;
@@ -395,6 +387,18 @@ mod tests {
         names.iter().map(|s| (*s).to_owned()).collect()
     }
 
+    fn select_with_free_text(label: &str, names: &[&str]) -> Field {
+        Field::Select {
+            label: label.to_owned(),
+            options: options(names),
+            cursor: 0,
+            open: false,
+            confirmed: false,
+            free: Some(Input::default()),
+            required: false,
+        }
+    }
+
     #[test]
     fn tab_moves_focus_and_enter_submits() {
         let mut form = Form::new("t", vec![Field::text("a"), Field::text("b")]);
@@ -426,9 +430,7 @@ mod tests {
 
     #[test]
     fn j_typed_into_other_is_text() {
-        let field = Field::select("category", options(&["a"]))
-            .with_other()
-            .with_value(&["zz"]);
+        let field = select_with_free_text("category", &["a"]).with_value(&["zz"]);
         let mut form = Form::new("t", vec![field]);
         type_str(&mut form, "j");
         assert_eq!(form.fields[0].value(), FieldValue::One("zzj".into()));
@@ -555,9 +557,7 @@ mod tests {
 
     #[test]
     fn other_needs_text_when_required() {
-        let field = Field::select("category", options(&["a"]))
-            .with_other()
-            .required();
+        let field = select_with_free_text("category", &["a"]).required();
         let mut form = Form::new("t", vec![field, Field::text("x")]);
         form.handle_key(press(KeyCode::Down));
         assert!(form.fields[0].on_other());

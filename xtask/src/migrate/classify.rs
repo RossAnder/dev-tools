@@ -154,10 +154,10 @@ pub(crate) fn classify(root: &Path) -> RepoPlan {
     integrity(root, &mut plan);
 
     for discard in &plan.discard {
-        if let Discard::Path { path, .. } = discard {
-            if !path.starts_with(".claude/flows/") {
-                touched.push(path.trim_end_matches('/').to_string());
-            }
+        if let Discard::Path { path, .. } = discard
+            && !path.starts_with(".claude/flows/")
+        {
+            touched.push(path.trim_end_matches('/').to_string());
         }
     }
     match dirty_paths(root, &touched) {

@@ -1,6 +1,8 @@
 # Plan: v2 planning structure, and the store that carries it
 
-**Plan path**: `docs/plans/v2-planning.md`
+This design has landed; the commands and paths in the text are those of its time.
+
+**Plan path**: `docs/design/planning.md`
 **Created**: 2026-11-05
 
 ## Summary

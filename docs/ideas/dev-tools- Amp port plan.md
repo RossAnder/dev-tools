@@ -53,7 +53,7 @@ About 85–90% of the content stays as one copy.
 ### Shared as-is
 
 - tomlctl and all stores (`.claude/flows/…`, `.claude/backlog.toml`); paths unchanged.
-- Contract and method skills: `flow-contract-*`, `research-methods`, `review-v2-method`, `review-v2-lenses`, `tomlctl` references, `backlog-capture`, `commit-conventions`.
+- Contract and method skills: `flow-contract-task-store`, `flow-contract-user-inputs`, `flow-contract-showcase-bundle`, `research-methods`, `review-method`, `review-lenses`, `tomlctl` references, `backlog-capture`, `commit-conventions`.
 - Agent bodies in `claude/agents/*.md`. Claude reads the frontmatter; the Amp plugin strips it and uses the body as `instructions`.
 - Workflow logic (argument validation, cycle check, disjoint-file scheduler, `RETURN_SCHEMA`) moved to `claude/workflows/lib/`, imported (or inlined by a build step) by both harnesses.
 
@@ -66,7 +66,7 @@ About 85–90% of the content stays as one copy.
 
 ### Engine skills
 
-`implement-v2-engine`, `review-v2-engine`, `plan-v2-engine`, `apply-v2-engine` mix procedure with dispatch. Split each:
+`implement-engine`, `review-engine`, `plan-engine`, `apply-engine` mix procedure with dispatch. Split each:
 
 - Shared `SKILL.md`: steps, verbs, gates, re-entry.
 - `references/dispatch-claude.md` and `references/dispatch-amp.md`: how to dispatch in each harness. The build ships only the matching one.
@@ -94,9 +94,9 @@ amp/plugin/              thin Amp wrapper: agent table, tools calling lib/, comm
 One directory plugin (working name `flow`):
 
 - **Agents:** `amp.createAgent(...)` per agent, model and effort from the tier table.
-- **Workflows → tools:** for example `implement_v2_milestone`, running `plan-worker-*` subagents with `agent.run(prompt, { parentThreadID })` through a promise pool built on `lib/`. `run()` returns text, so parse and validate against `RETURN_SCHEMA`.
+- **Workflows → tools:** for example `implement_milestone`, running `plan-worker-*` subagents with `agent.run(prompt, { parentThreadID })` through a promise pool built on `lib/`. `run()` returns text, so parse and validate against `RETURN_SCHEMA`.
 - **Skills:** bundled under `skills/`, registered with `amp.registerSkill` (Amp does not scan the folder; generate the list at build time). Listed as `flow:<skill>`.
-- **Commands:** `/implement-v2`, `/review-v2`, `/plan-v2`, `/apply-v2` as plugin commands or bundled skills.
+- **Commands:** `/implement`, `/review`, `/plan`, `/apply` as plugin commands or bundled skills.
 
 Not ported: glimpse TUI, statusline, herdr, Windows build tuning (local tooling).
 
@@ -178,8 +178,8 @@ services:
 
 1. **tomlctl release workflow** and first tagged release; setup snippet in one consumer repo.
 2. **Spike:** one plugin tool running 3–4 `plan-worker` subagents in parallel in an orb. Confirm parallel `run()`, per-agent model and effort, and that workers can run tomlctl and write their own task rows.
-3. **Shared/per-harness split** for the `implement-v2` path: engine skill, two plan-worker agents, milestone Workflow.
+3. **Shared/per-harness split** for the `/implement` path: engine skill, two plan-worker agents, milestone Workflow.
 4. **Build and deploy scripts;** publish to personal plugins.
-5. **Remaining paths:** review-v2, plan-v2, apply-v2, then contract skills cleanup.
+5. **Remaining paths:** `/review`, `/plan`, `/apply`, then contract skills cleanup.
 6. **Team rollout:** workspace publish and per-repo templates.
 7. **Oversight panel:** glimpse web mode, added to the release, plus `.amp/services.yaml` in the project template.

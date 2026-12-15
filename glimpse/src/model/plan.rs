@@ -1,4 +1,4 @@
-//! The v2 records a snapshot carries — a task's spec and links, the milestones, the
+//! The flow records a snapshot carries — a task's spec and links, the milestones, the
 //! change trail, the plan store and an agent's token usage — and the [`PlanIndex`]
 //! the views look them up through.
 //!
@@ -413,7 +413,7 @@ pub(crate) struct Health {
     pub(crate) verdict: String,
 }
 
-/// Lookups over a snapshot's v2 records, holding positions as [`super::Index`]
+/// Lookups over a snapshot's flow records, holding positions as [`super::Index`]
 /// does; methods returning records take the snapshot it was built from.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PlanIndex {

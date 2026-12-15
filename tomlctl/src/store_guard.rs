@@ -21,7 +21,6 @@ enum OwnedStore {
     Inputs,
     Tasks,
     Plan,
-    ExecutionRecord,
     Review,
 }
 
@@ -46,7 +45,6 @@ impl OwnedStore {
                 "the `plan` verbs own it: use `plan decide`, `plan contract`, `plan handover`, \
                  `plan run`, `plan open` and `plan approve`"
             }
-            Self::ExecutionRecord => "`flow record` owns it: append entries with `flow record`",
             Self::Review => {
                 "the `review` verbs own it: write it with `review add`, `review verdict`, \
                  `review resolve` and the other `review` verbs"
@@ -158,9 +156,6 @@ fn classify(resolved: &Path) -> Option<OwnedStore> {
         if same(file, "plan.toml") {
             return Some(OwnedStore::Plan);
         }
-        if same(file, "execution-record.toml") {
-            return Some(OwnedStore::ExecutionRecord);
-        }
         if same(file, crate::layout::REVIEW_STORE_FILE) {
             return Some(OwnedStore::Review);
         }
@@ -203,7 +198,6 @@ mod tests {
             ".claude/inputs.toml",
             ".claude/flows/x/tasks.toml",
             ".claude/flows/x/plan.toml",
-            ".claude/flows/x/execution-record.toml",
             ".claude/flows/x/review.toml",
             ".claude/review/scope.toml",
         ] {
@@ -224,10 +218,10 @@ mod tests {
         let flow = dir.path().join(".claude").join("flows").join("x");
         std::fs::create_dir_all(&flow).unwrap();
         assert!(refuse_owned_store(&flow.join("tasks.toml"), false).is_err());
-        let existing = flow.join("execution-record.toml");
+        let existing = flow.join("plan.toml");
         std::fs::write(&existing, "").unwrap();
         assert!(refuse_owned_store(&existing, false).is_err());
-        let detour = flow.join("..").join("x").join("execution-record.toml");
+        let detour = flow.join("..").join("x").join("plan.toml");
         assert!(refuse_owned_store(&detour, false).is_err());
     }
 
@@ -261,8 +255,8 @@ mod tests {
     fn store_guard_allows_unowned_paths() {
         for path in [
             ".claude/flows/x/context.toml",
-            ".claude/flows/x/review-ledger.toml",
-            ".claude/execution-record.toml",
+            ".claude/flows/x/agents.toml",
+            ".claude/plan.toml",
             ".claude/tasks.toml",
             ".claude/flows/tasks.toml",
             ".claude/review/scope.json",

@@ -209,15 +209,15 @@ fn once_renders_the_plan_tab_label_when_narrow() {
     assert!(text.contains("Pl"), "the tab's short label:\n{text}");
 }
 
-/// `--once` has no flag that opens the details panel, so the v2 task's sections are
+/// `--once` has no flag that opens the details panel, so the task's sections are
 /// asserted where the headless path can reach them: the fixture carries the spec the panel
 /// draws `Outcome` and `Premises` from, and the selected task still renders.
 #[test]
-fn once_selects_the_v2_task_the_details_draw_from() {
+fn once_selects_the_task_the_details_draw_from() {
     let fixture = std::fs::read_to_string(FIXTURE).expect("the fixture is readable");
     assert!(fixture.contains("\"outcome\""), "the spec outcome");
     assert!(fixture.contains("\"premises\""), "the spec premises");
-    let sb = Sandbox::new("select-v2");
+    let sb = Sandbox::new("select-task");
     let out = sb.run(
         &[
             "--once",

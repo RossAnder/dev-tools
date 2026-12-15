@@ -182,8 +182,8 @@ pub(crate) enum BacklogOp {
             help = "Only live rows: open or promoted"
         )]
         live: bool,
-        /// Matches on repo-path component boundaries, so `lumina/server`
-        /// selects `lumina/server/pty/x.rs` but not `lumina/server-extras/y.rs`.
+        /// Matches on repo-path component boundaries, so `tomlctl/src`
+        /// selects `tomlctl/src/plan/x.rs` but not `tomlctl/src-extras/y.rs`.
         /// Repeatable, OR across repeats.
         #[arg(long = "area-prefix", value_name = "PATH")]
         area_prefix: Vec<String>,

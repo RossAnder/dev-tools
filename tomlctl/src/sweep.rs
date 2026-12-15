@@ -51,9 +51,9 @@ impl Default for SweepOptions {
         Self {
             max_file_bytes: DEFAULT_MAX_FILE_BYTES,
             max_hits: DEFAULT_MAX_HITS,
-            // Ledgers, the backlog and plan documents quote sweep strings
+            // Stores, the backlog and flow documents quote sweep strings
             // verbatim, so every pattern would match its own record there.
-            exclude: vec![".claude/**".to_string(), "docs/plans/**".to_string()],
+            exclude: vec![".claude/**".to_string(), "docs/flows/**".to_string()],
         }
     }
 }
@@ -117,24 +117,6 @@ pub(crate) struct ScannedFile {
     pub(crate) bytes: Vec<u8>,
     /// Offset of every `\n`, for `line_of`.
     pub(crate) newlines: Vec<usize>,
-}
-
-impl ScannedFile {
-    /// Bytes of a one-based line without its `\n`; `None` past the last
-    /// line, so a trailing newline does not open an empty extra line.
-    pub(crate) fn line(&self, line: u64) -> Option<&[u8]> {
-        let index = usize::try_from(line).ok()?.checked_sub(1)?;
-        let start = match index.checked_sub(1) {
-            None => 0,
-            Some(prev) => self.newlines.get(prev)? + 1,
-        };
-        let end = self
-            .newlines
-            .get(index)
-            .copied()
-            .unwrap_or(self.bytes.len());
-        (start < self.bytes.len()).then(|| &self.bytes[start..end])
-    }
 }
 
 /// Read one file under the predicates every listed file passes before it is
@@ -389,25 +371,6 @@ mod tests {
     }
 
     #[test]
-    fn a_line_is_addressed_one_based_without_its_newline() {
-        let bytes = b"a\n\nbc\n".to_vec();
-        let newlines = memchr::memchr_iter(b'\n', &bytes).collect();
-        let file = ScannedFile { bytes, newlines };
-        assert_eq!(file.line(0), None);
-        assert_eq!(file.line(1), Some(&b"a"[..]));
-        assert_eq!(file.line(2), Some(&b""[..]));
-        assert_eq!(file.line(3), Some(&b"bc"[..]));
-        assert_eq!(file.line(4), None);
-
-        let unterminated = ScannedFile {
-            bytes: b"a\nb".to_vec(),
-            newlines: vec![1],
-        };
-        assert_eq!(unterminated.line(2), Some(&b"b"[..]));
-        assert_eq!(unterminated.line(3), None);
-    }
-
-    #[test]
     fn the_hit_cap_truncates_over_distinct_sites() {
         if !git_available() {
             return;
@@ -473,12 +436,16 @@ mod tests {
             return;
         }
         with_root(|root| {
-            write(root, "docs/plans/plan.md", b"foo\n");
+            write(root, "docs/flows/x/notes/a.md", b"foo\n");
             write(root, ".claude/ledger.toml", b"foo\n");
+            write(root, "docs/plans/plan.md", b"foo\n");
             write(root, "src/a.rs", b"foo\n");
             let report = sweep(root, &["foo"], &SweepOptions::default());
-            assert_eq!(report.hits, [hit("src/a.rs", 1, 0)]);
-            assert_eq!(report.files_scanned(), 1);
+            assert_eq!(
+                report.hits,
+                [hit("docs/plans/plan.md", 1, 0), hit("src/a.rs", 1, 0)]
+            );
+            assert_eq!(report.files_scanned(), 2);
 
             let opts = SweepOptions {
                 exclude: Vec::new(),
@@ -486,7 +453,7 @@ mod tests {
             };
             let report = run(root, &patterns(&["foo"]), &opts).unwrap();
             // The sandbox's layout stamp is scanned too.
-            assert_eq!(report.files_scanned(), 4);
+            assert_eq!(report.files_scanned(), 5);
         });
     }
 

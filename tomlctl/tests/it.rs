@@ -90,7 +90,7 @@ mod review_runs;
 mod review_schedule;
 mod review_settle;
 mod review_stats;
-mod review_store_v2;
+mod review_store;
 mod review_survey;
 mod review_triage;
 mod review_verdict;

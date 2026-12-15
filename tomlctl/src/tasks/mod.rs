@@ -49,7 +49,7 @@ pub(crate) use schema::Effort;
 pub(crate) use schema::{BacklogLink, Status, Store};
 pub(crate) use snapshot::snapshot;
 pub(crate) use store::{
-    is_v2_flow, load as load_store, mutate as mutate_store, resolve_store_path,
+    has_plan_store, load as load_store, mutate as mutate_store, resolve_store_path,
 };
 
 // `review apply` writes a finding's edit to a task row or spec through the

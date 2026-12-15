@@ -221,7 +221,7 @@ fn cell_row(builtin: &Path) -> String {
          concerns = [\"correctness\"]\nquestion = \"does the limit hold?\"\nagent = \"review-finder\"\n\
          reason = \"proposed\"\n\
          bound = [{{ concern = \"correctness\", hash = \"9c1e\", path = \"{}/lenses/correctness.md\", \
-         methods = [\"trace\"], v1_category = \"quality\" }}]\n\
+         methods = [\"trace\"] }}]\n\
          facets = [\"rust\"]\nstatus = \"assigned\"\n\n",
         slash(builtin)
     )

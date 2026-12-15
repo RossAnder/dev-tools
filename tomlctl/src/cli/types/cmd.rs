@@ -228,8 +228,8 @@ pub(crate) enum Cmd {
 
     /// Regex hits over the repo's tracked files, as sorted `file:line`
     /// sites. Files come from `git ls-files` at the repo root (a tagged
-    /// error outside a git tree); `.claude/**` and `docs/plans/**` are
-    /// excluded by default because ledgers and plans quote patterns
+    /// error outside a git tree); `.claude/**` and `docs/flows/**` are
+    /// excluded by default because stores and flow documents quote patterns
     /// verbatim. `(?i)`, `\d`, `\w`, `\s` and `\b` compile, but `\p{..}`
     /// classes do not and a Unicode `\w` repeat above about 20 exceeds the
     /// compile-size limit; `(?-u:\b)` is the fast form. Output carries `hits`, `files_scanned`,

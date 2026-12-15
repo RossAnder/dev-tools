@@ -20,7 +20,7 @@ pub(crate) enum Surface {
     Tasks,
     Backlog,
     Inbox,
-    /// A v2 flow's plan records and run history; read-only.
+    /// A flow's plan records and run history; read-only.
     Plan,
 }
 

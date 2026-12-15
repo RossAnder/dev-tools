@@ -439,16 +439,16 @@ pub(super) fn store_slug(target: &Target) -> Option<String> {
 
 /// The `plan.toml` of flow `slug` when it exists, which puts the flow's
 /// plan-family review rows in flow mode. Errs on an invalid slug.
-pub(super) fn v2_plan(slug: &str) -> Result<Option<PathBuf>> {
+pub(super) fn flow_plan(slug: &str) -> Result<Option<PathBuf>> {
     let path = crate::plan::store::resolve(slug)?;
     Ok(path.is_file().then_some(path))
 }
 
 /// `slug` when a `family` row on its store is in flow mode: a plan finding on
-/// a flow that holds a v2 `plan.toml`.
+/// a flow that holds a `plan.toml`.
 pub(super) fn flow_slug(slug: Option<&str>, family: Family) -> Option<&str> {
     let slug = slug.filter(|_| family == Family::Plan)?;
-    v2_plan(slug).ok().flatten().map(|_| slug)
+    flow_plan(slug).ok().flatten().map(|_| slug)
 }
 
 fn blank(row: &Map<String, JsonValue>, key: &str) -> bool {
@@ -459,7 +459,7 @@ fn blank(row: &Map<String, JsonValue>, key: &str) -> bool {
     }
 }
 
-/// The record-target rules. On a v2 flow a defect or cleanup names its record
+/// The record-target rules. In flow mode a defect or cleanup names its record
 /// in `target`, and any `target` must parse and resolve, match the row's
 /// `file` and `symbol`, carry an `expect` equal to the record's current value,
 /// and hold its `proof`. Elsewhere a defect or cleanup needs `line`.
@@ -479,7 +479,7 @@ pub(super) fn record_refusals(
     };
     let Some(raw) = str_of(row, "target") else {
         if edits {
-            reasons.push("`target` is required on a v2 flow".to_string());
+            reasons.push("`target` is required on a flow with a plan store".to_string());
         }
         return reasons;
     };
@@ -787,7 +787,7 @@ pub(super) fn section_spans(text: &str, section: &str) -> Vec<(usize, String)> {
 
 /// Completes a prepared row against the store under the lock: its anchor,
 /// candidates, `same_as`, status and the computed bookkeeping fields. An
-/// advisory minted `open` on a v2 flow (`flow`) passes no verdict, so its
+/// advisory minted `open` in flow mode (`flow`) passes no verdict, so its
 /// tier is stamped here.
 fn finish_row(
     prepared: &Prepared,
@@ -920,11 +920,11 @@ mod tests {
         title = \"Parse it\"\neffort = \"S\"\nstatus = \"pending\"\nfiles = [\"src/a.rs\"]\n\
         action = \"parse\"\n";
 
-    fn seed(root: &Path, v2: bool) {
+    fn seed(root: &Path, with_plan: bool) {
         let flow = root.join(".claude").join("flows").join(SLUG);
         std::fs::create_dir_all(&flow).unwrap();
         std::fs::write(flow.join("tasks.toml"), TASKS).unwrap();
-        if v2 {
+        if with_plan {
             std::fs::write(flow.join("plan.toml"), "schema_version = 1\n").unwrap();
         }
     }
@@ -946,7 +946,7 @@ mod tests {
     }
 
     #[test]
-    fn rows_outside_a_v2_flow_need_line() {
+    fn rows_outside_flow_mode_need_line() {
         crate::test_support::with_root(|root| {
             seed(root, false);
             let bare = plan_row(json!({}));
@@ -958,7 +958,7 @@ mod tests {
     }
 
     #[test]
-    fn a_v2_flow_row_names_a_record_with_a_current_expect() {
+    fn a_flow_mode_row_names_a_record_with_a_current_expect() {
         crate::test_support::with_root(|root| {
             seed(root, true);
             let good = plan_row(json!({

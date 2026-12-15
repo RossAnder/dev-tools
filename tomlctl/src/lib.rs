@@ -145,8 +145,8 @@ pub fn authored_read(root: &Path, slug: &str, path: &str) -> anyhow::Result<serd
     plan::authored::read(root, slug, path)
 }
 
-/// Finding `id` of the v2 review store at the repo-relative `store`, such as
-/// `.claude/flows/<slug>/review-v2.toml`, as `review show --for report` prints
+/// Finding `id` of the review store at the repo-relative `store`, such as
+/// `.claude/flows/<slug>/review.toml`, as `review show --for report` prints
 /// it, read without integrity checks. A store path that is absolute, holds
 /// `..` or resolves outside `<root>/.claude` is refused.
 pub fn review_finding(root: &Path, store: &str, id: &str) -> anyhow::Result<serde_json::Value> {

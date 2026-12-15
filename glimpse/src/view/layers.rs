@@ -20,7 +20,7 @@ use super::{Place, initials, place, text_width, truncate};
 use crate::app::{App, Dir, ListScroll, Navigator};
 use crate::config::{COLUMN_RANGE, Orientation};
 use crate::hook::parse_utc;
-use crate::model::{AgentStatus, Index, MilestoneGroup, Snapshot, Task, TaskStatus};
+use crate::model::{AgentStatus, Index, MilestoneGroup, Snapshot, Task};
 
 /// A task row's on-screen rect, for mouse hits.
 pub(crate) type Target = (Rect, u32);
@@ -607,7 +607,7 @@ fn format_elapsed(age: Duration) -> String {
 mod tests {
     use super::*;
     use crate::config::Config;
-    use crate::model::{FrontierState, fixture};
+    use crate::model::{FrontierState, TaskStatus, fixture};
     use crate::view::status_mark;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;

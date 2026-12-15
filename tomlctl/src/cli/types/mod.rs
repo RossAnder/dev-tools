@@ -109,7 +109,7 @@ pub(crate) const FEATURES: &[&str] = &[
     "backlog_check_batch",
     // Vocabulary recovery: clap suggestions and hidden aliases.
     "suggestions",
-    // The v2 review store: the `review` subcommand cluster.
+    // The review store: the `review` subcommand cluster.
     "review_store",
     "review_survey",
     "review_cells",
@@ -143,21 +143,21 @@ pub(crate) const FEATURES: &[&str] = &[
     "backlog_tier",
     "backlog_datetime_stamps",
     "owned_store_guard",
-    // The v2 plan store: the `plan` subcommand cluster.
+    // The plan store: the `plan` subcommand cluster.
     "plan_store",
-    // The v2 execution engine's task and plan surface.
+    // The execution engine's task and plan surface.
     "task_status_parked",
     "tasks_ready_milestone",
     "premise_probes_scoped",
     "premise_probe_record",
     "plan_drift_uncommitted",
     "plan_view_writes_build",
-    // Review v2 run bounds, run read-back, rule-outs and duplicate links.
+    // Review run bounds, run read-back, rule-outs and duplicate links.
     "review_run_head",
     "review_run_show",
     "review_ruled_out",
     "review_same_as_link",
-    // Native apply of review findings through a v2 flow's task store.
+    // Native apply of review findings through a flow's task store.
     "tasks_finding_links",
     "review_schedule",
     "review_reconcile",

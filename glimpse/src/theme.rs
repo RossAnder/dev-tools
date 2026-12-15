@@ -217,8 +217,6 @@ pub(crate) struct Theme {
     pub(crate) selection_text: Style,
     /// A surface tab whose ledger is absent.
     pub(crate) tab_empty: Style,
-    /// A row's execution record holds a deferral.
-    pub(crate) deferral_badge: Style,
     /// Inline code in a markdown task body.
     pub(crate) inline_code: Style,
     pub(crate) warning: Style,
@@ -365,7 +363,6 @@ impl Theme {
             backdrop: faint("backdrop"),
             selection_text: fg("selection_text"),
             tab_empty: faint("tab_empty"),
-            deferral_badge: fg("status_deferred").add_modifier(bold),
             inline_code: fg("code"),
             warning: fg("warning_text"),
             border: fg("border"),
@@ -408,15 +405,6 @@ impl Theme {
             form_label: fg("form_label"),
             form_focus: fg("form_focus").add_modifier(bold),
             form_error: fg("form_error"),
-        }
-    }
-
-    /// Keyed by a finding's severity; an unknown severity takes the suggestion style.
-    pub(crate) fn severity(&self, severity: &str) -> Style {
-        match severity {
-            "critical" => self.severity_critical,
-            "warning" => self.severity_warning,
-            _ => self.severity_suggestion,
         }
     }
 
@@ -506,9 +494,8 @@ mod tests {
     #[test]
     fn item_tokens_default_to_palette_colours() {
         let t = Theme::default();
-        assert_eq!(t.severity("critical").fg, Some(rgb("#FF8080")));
-        assert_eq!(t.severity("warning").fg, Some(rgb("#E6C384")));
-        assert_eq!(t.severity("other"), t.severity_suggestion);
+        assert_eq!(t.severity_critical.fg, Some(rgb("#FF8080")));
+        assert_eq!(t.severity_warning.fg, Some(rgb("#E6C384")));
         assert_eq!(t.item_status("done").fg, Some(rgb("#69DB7C")));
         assert_eq!(t.item_status("parked").fg, Some(rgb("#C5C9C7")));
         assert_eq!(t.item_status("declined").fg, Some(rgb("#8A8F98")));

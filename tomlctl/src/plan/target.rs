@@ -1,4 +1,4 @@
-//! Record targets: the grammar a plan-family finding on a v2 flow names the
+//! Record targets: the grammar a plan-family finding on a flow names the
 //! record it edits in, and the current value of that record, read through the
 //! owning store's review reader so it is the value a review edit compares.
 //!

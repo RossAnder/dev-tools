@@ -30,7 +30,7 @@ use crate::io::advise;
 use crate::io::{
     self, OnMissing, items_array, items_array_mut, on_missing_for, read_json_arg, warn_if_created,
 };
-use crate::items::{MutationPlan, SkippedRow};
+use crate::items::MutationPlan;
 use crate::output::{build_dry_run_plan_envelope, print_json_compact};
 
 const FIELD_SCHEMA_VERSION: &str = "schema_version";
@@ -739,7 +739,7 @@ pub(super) fn preview_plan<'a>(
         removed: Vec::new(),
         skipped: Vec::new(),
     };
-    for (row, outcome) in outcomes {
+    for (_, outcome) in outcomes {
         let id = outcome.id().to_string();
         match outcome {
             AddOutcome::Added { .. } => plan.added.push(id),
@@ -748,10 +748,7 @@ pub(super) fn preview_plan<'a>(
                     plan.updated.push(id);
                 }
             }
-            AddOutcome::Skipped { .. } => plan.skipped.push(SkippedRow {
-                row,
-                matched_id: id,
-            }),
+            AddOutcome::Skipped { .. } => plan.skipped.push(id),
         }
     }
     plan

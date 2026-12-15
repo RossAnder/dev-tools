@@ -786,7 +786,6 @@ mod tests {
                 task_ids: vec![3],
                 started_at: "2026-09-28T09:00:00Z".to_string(),
                 ended_at: "2026-09-28T09:50:00Z".to_string(),
-                ..Segment::default()
             },
         );
         let ids: Vec<&str> = snap

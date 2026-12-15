@@ -41,7 +41,7 @@ pub(super) fn run(args: PlanCloseArgs) -> Result<()> {
     let plan_path = store::resolve(slug)?;
     if !plan_path.is_file() {
         return Err(refuse(format!(
-            "flow `{slug}` has no plan.toml; `plan close` closes only a v2 flow"
+            "flow `{slug}` has no plan.toml; `plan close` refuses a flow with no plan store"
         )));
     }
     let plan = store::load(&plan_path, &read_args)?;

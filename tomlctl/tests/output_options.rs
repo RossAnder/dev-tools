@@ -24,7 +24,7 @@ use common::{
     write_tasks_store,
 };
 
-const LEDGER: &str = ".claude/review-ledger.toml";
+const LEDGER: &str = ".claude/rows.toml";
 const JSON_DOC: &str = ".claude/data.json";
 const BLOCK_FILE: &str = "doc.md";
 const PLANS_DIR: &str = "docs/plans";
@@ -209,7 +209,6 @@ note = "read every line"
 concern = "correctness"
 hash = "9c1e0123456789abcdef"
 path = "lenses/correctness.md"
-v1_category = "quality"
 
 [[cells.escalations]]
 n = 1
@@ -231,7 +230,6 @@ status = "assigned"
 concern = "correctness"
 hash = "9c1e0123456789abcdef"
 path = "lenses/correctness.md"
-v1_category = "quality"
 
 [[findings]]
 id = "F1"
@@ -1533,7 +1531,7 @@ fn open_plan(root: &Path, slug: &str) {
     .unwrap();
 }
 
-/// A v2 flow whose review store holds `F1`: an open, cited-tier edit of task
+/// A flow whose review store holds `F1`: an open, cited-tier edit of task
 /// `add-guard`'s effort, which is what `review apply` has to write. The flow
 /// is added to the `review` group's fixture alone, as `plan_flows` does for
 /// `plan`.
@@ -1744,7 +1742,7 @@ fn plan_flows(root: &Path) {
 fn fixture() -> Fixture {
     let (dir, root) = sandbox();
     let projects = tempfile::tempdir().unwrap();
-    seed_ledger_in(&root, "review-ledger.toml", LEDGER_FIXTURE);
+    seed_ledger_in(&root, "rows.toml", LEDGER_FIXTURE);
     put(&root, "src/a.rs", "fn alpha() {}\n");
     put(&root, "src/b.rs", "fn gamma() {}\n");
     put(&root, BLOCK_FILE, BLOCK_DOC);

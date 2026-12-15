@@ -929,15 +929,15 @@ fn refuse_supplied_id(obj: &serde_json::Map<String, JsonValue>) -> Result<()> {
 /// `--dry-run`'s `would_change` output — the CLI layer serialises these
 /// vectors verbatim.
 ///
-/// `skipped` lists the rows a deduplicating add left out; the op pipeline
-/// leaves it empty.
+/// `skipped` holds the id of the stored row each capture a deduplicating add
+/// left out had matched; the op pipeline leaves it empty.
 #[derive(Debug, Clone)]
 pub(crate) struct MutationPlan {
     pub(crate) new_doc: TomlValue,
     pub(crate) added: Vec<String>,
     pub(crate) updated: Vec<String>,
     pub(crate) removed: Vec<String>,
-    pub(crate) skipped: Vec<SkippedRow>,
+    pub(crate) skipped: Vec<String>,
 }
 
 impl MutationPlan {
@@ -1088,14 +1088,6 @@ pub(crate) struct AddManyOutcome {
     pub ids: Vec<String>,
 }
 
-/// One row a batch add skipped: `row` is its 1-indexed position in the
-/// batch and `matched_id` the stored row it matched.
-#[derive(Debug, Clone)]
-pub(crate) struct SkippedRow {
-    pub row: usize,
-    pub matched_id: String,
-}
-
 /// Append `rows` with ids minted under `id_prefix`, in input order; each
 /// mint observes the rows appended before it. A row carrying an `id` is
 /// refused.
@@ -1181,8 +1173,7 @@ completed = 0
 in_progress = 0
 
 [artifacts]
-review_ledger = ".claude/flows/x/review-ledger.toml"
-optimise_findings = ".claude/flows/x/optimise-findings.toml"
+tasks = ".claude/flows/x/tasks.toml"
 "#;
 
     fn ctx() -> TomlValue {
@@ -1214,8 +1205,8 @@ optimise_findings = ".claude/flows/x/optimise-findings.toml"
             Some(3)
         );
         assert_eq!(
-            navigate(&doc, "artifacts.review_ledger").and_then(|v| v.as_str()),
-            Some(".claude/flows/x/review-ledger.toml")
+            navigate(&doc, "artifacts.tasks").and_then(|v| v.as_str()),
+            Some(".claude/flows/x/tasks.toml")
         );
         assert!(navigate(&doc, "missing.path").is_none());
     }
@@ -1676,7 +1667,7 @@ id = "R1"
 summary = "existing"
 "#;
         let mut doc: TomlValue = toml::from_str(src).unwrap();
-        let ops = r#"[{"op":"add","json":{"timestamp":"2026-04-18T00:00:00Z","command":"review-apply","cause":"test","items":["R1"],"stash_ref":"stash@{0}"}}]"#;
+        let ops = r#"[{"op":"add","json":{"timestamp":"2026-04-18T00:00:00Z","command":"apply","cause":"test","items":["R1"],"stash_ref":"stash@{0}"}}]"#;
         items_apply_to(&mut doc, ops, "rollback_events").unwrap();
 
         // `rollback_events` now has one entry.
@@ -1686,7 +1677,7 @@ summary = "existing"
             .expect("rollback_events array");
         assert_eq!(events.len(), 1);
         let evt = events[0].as_table().unwrap();
-        assert_eq!(evt.get("command").unwrap().as_str(), Some("review-apply"));
+        assert_eq!(evt.get("command").unwrap().as_str(), Some("apply"));
         assert_eq!(evt.get("cause").unwrap().as_str(), Some("test"));
 
         // [[items]] is untouched — still exactly the single pre-existing entry.

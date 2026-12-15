@@ -167,7 +167,7 @@ fn clean_flow_returns_ok_true_with_all_checks_passing() {
 /// `[artifacts]`, `plan_path` or `[tasks]` counters, so a context carrying
 /// stale values in all three is still healthy.
 #[test]
-fn a_context_with_v1_tables_reports_no_v1_check() {
+fn a_context_with_stale_tables_is_healthy() {
     let (_g, root) = fresh_root();
     let slug = "legacy";
     let body = format!(

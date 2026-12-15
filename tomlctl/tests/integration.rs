@@ -739,7 +739,7 @@ first_flagged = 2026-04-18
 
 // ------- sidecar coverage: the document writers -------
 
-const ROLLBACK_EVENTS: &str = r#"[{"timestamp":"2026-04-18T10:00:00Z","command":"review-apply","cause":"first","items":["R1"],"stash_ref":"stash@{0}"}]"#;
+const ROLLBACK_EVENTS: &str = r#"[{"timestamp":"2026-04-18T10:00:00Z","command":"apply","cause":"first","items":["R1"],"stash_ref":"stash@{0}"}]"#;
 
 fn set_rollback_events(dir: &tempfile::TempDir, ledger: &Path) {
     Command::cargo_bin("tomlctl")
@@ -862,11 +862,11 @@ fn settings_json_contains_tomlctl_allow_with_outside_deny() {
 /// `guard_write_path` auto-creates missing intermediate directories when
 /// the target lands under `.claude/`, matching the Write tool's `mkdir -p`
 /// semantics — so a write against a not-yet-bootstrapped flow directory
-/// (e.g. `.claude/flows/<new-slug>/execution-record.toml`) never raises the
+/// (e.g. `.claude/flows/<new-slug>/agents.toml`) never raises the
 /// "parent directory ... not found (os error 2/3)" error class.
 ///
 /// The whole call SUCCEEDS: the auto-`mkdir -p` runs, auto-create seeds the
-/// missing target with the schema-aware skeleton (`execution-record.toml` is
+/// missing target with the schema-aware skeleton (`agents.toml` is
 /// a recognised flow file, so it gets `schema_version = 1`), then the `set`
 /// lands on the seeded doc. Pinned here: the success exit, a `"created":true`
 /// envelope, the flow dir on disk, the seeded file carrying
@@ -877,7 +877,7 @@ fn write_under_claude_auto_creates_missing_parent_dirs() {
     let claude_dir = dir.path().join(".claude");
     fs::create_dir_all(&claude_dir).unwrap();
     let flow_dir = claude_dir.join("flows").join("hashed-kindling-engelbart");
-    let target = flow_dir.join("execution-record.toml");
+    let target = flow_dir.join("agents.toml");
     assert!(
         !flow_dir.exists(),
         "precondition: flow dir must not exist yet"
@@ -888,7 +888,6 @@ fn write_under_claude_auto_creates_missing_parent_dirs() {
         .env("TOMLCTL_ROOT", dir.path())
         .env("TOMLCTL_LOCK_TIMEOUT", "5")
         .arg("set")
-        .arg("--raw-store")
         .arg(&target)
         .arg("schema_version")
         .arg("1")
@@ -897,7 +896,7 @@ fn write_under_claude_auto_creates_missing_parent_dirs() {
         .success();
     let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    assert_write_envelope(&stdout, true, "execution-record.toml");
+    assert_write_envelope(&stdout, true, "agents.toml");
     assert!(
         !stderr.contains("parent directory") && !stderr.contains("canonicalising write target"),
         "pre-fix error must not re-appear; got stderr: {stderr}"
@@ -911,7 +910,7 @@ fn write_under_claude_auto_creates_missing_parent_dirs() {
     let on_disk = fs::read_to_string(&target).expect("seeded file must exist on disk");
     assert!(
         on_disk.contains("schema_version = 1"),
-        "seeded execution-record must carry schema_version = 1; got: {on_disk}"
+        "seeded agents.toml must carry schema_version = 1; got: {on_disk}"
     );
 }
 
@@ -983,20 +982,16 @@ fn set_to_missing_ledger_reports_created_true() {
     let dir = tempfile::tempdir().unwrap();
     let claude = dir.path().join(".claude");
     fs::create_dir_all(&claude).unwrap();
-    let ledger = claude.join("review-ledger.toml");
+    let ledger = claude.join("agents.toml");
     assert!(!ledger.exists(), "precondition: ledger must not exist yet");
 
     let out = set(&dir, &ledger, "summary", "first");
-    assert_write_envelope(
-        &String::from_utf8_lossy(&out.stdout),
-        true,
-        "review-ledger.toml",
-    );
+    assert_write_envelope(&String::from_utf8_lossy(&out.stdout), true, "agents.toml");
 
     let on_disk = fs::read_to_string(&ledger).expect("seeded ledger must exist on disk");
     assert!(
         on_disk.contains("schema_version = 1"),
-        "seeded review-ledger must carry schema_version = 1; got: {on_disk}"
+        "seeded agents.toml must carry schema_version = 1; got: {on_disk}"
     );
     assert!(
         on_disk.contains(r#"summary = "first""#),
@@ -1011,19 +1006,15 @@ fn set_to_existing_ledger_reports_created_false() {
     let dir = tempfile::tempdir().unwrap();
     let claude = dir.path().join(".claude");
     fs::create_dir_all(&claude).unwrap();
-    let ledger = claude.join("review-ledger.toml");
+    let ledger = claude.join("agents.toml");
 
     let first = set(&dir, &ledger, "summary", "first");
-    assert_write_envelope(
-        &String::from_utf8_lossy(&first.stdout),
-        true,
-        "review-ledger.toml",
-    );
+    assert_write_envelope(&String::from_utf8_lossy(&first.stdout), true, "agents.toml");
     let second = set(&dir, &ledger, "summary", "second");
     assert_write_envelope(
         &String::from_utf8_lossy(&second.stdout),
         false,
-        "review-ledger.toml",
+        "agents.toml",
     );
 }
 
@@ -1068,7 +1059,7 @@ fn created_rides_the_envelope_and_fires_only_on_creation() {
     fs::create_dir_all(&claude).unwrap();
 
     // (i) Recognised flow file.
-    let ledger = claude.join("review-ledger.toml");
+    let ledger = claude.join("agents.toml");
     assert_eq!(created_of(&set(&dir, &ledger, "a", "1")), Some(true));
 
     // (ii) Second write to the existing ledger.
@@ -1097,7 +1088,7 @@ fn set_no_create_against_missing_ledger_errors_and_writes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let claude = dir.path().join(".claude");
     fs::create_dir_all(&claude).unwrap();
-    let ledger = claude.join("review-ledger.toml");
+    let ledger = claude.join("agents.toml");
     assert!(!ledger.exists(), "precondition: ledger must not exist yet");
 
     let out = Command::cargo_bin("tomlctl")
@@ -1126,7 +1117,7 @@ fn set_no_create_against_missing_ledger_errors_and_writes_nothing() {
         .as_str()
         .expect("not_found envelope must carry the missing path in `file`");
     assert!(
-        file.ends_with("review-ledger.toml"),
+        file.ends_with("agents.toml"),
         "error `file` must name the missing ledger; got {file:?} in: {stderr}"
     );
     assert!(

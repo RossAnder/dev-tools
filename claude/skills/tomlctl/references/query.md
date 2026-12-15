@@ -58,7 +58,7 @@ Pass `--strict-read` when an agent needs to distinguish "no matches in an existi
 
 ```bash
 # Errors with kind=not_found if the ledger hasn't been bootstrapped yet.
-tomlctl items list .claude/flows/foo/review-ledger.toml --status open --strict-read
+tomlctl items list .claude/backlog.toml --status open --strict-read
 ```
 
 `--strict-read` fires **before** `--verify-integrity`: a missing file under both flags yields `kind=not_found`, not `kind=integrity`. Zero-byte files are treated as a minimal valid doc in both modes; malformed TOML errors `kind=parse` in both modes.
@@ -220,8 +220,8 @@ several print an array in the order given, duplicates collapsed. An unknown id f
 whole call.
 
 ```bash
-tomlctl items get .claude/flows/auth-overhaul/review-ledger.toml R22
-tomlctl items get .claude/flows/auth-overhaul/review-ledger.toml R22,R25 R31
+tomlctl items get .claude/backlog.toml B-1a2b3c4d
+tomlctl items get .claude/backlog.toml B-1a2b3c4d,B-2b3c4d5e B-3c4d5e6f
 ```
 
 #### `items get`
@@ -274,8 +274,8 @@ exit 0; that warning is surfaced as one unenumerated entry and clears `coverage_
 
 What the `git ls-files` basis does and does not cover:
 
-- **Default exclusions**: `.claude/**` and `docs/plans/**` are dropped before scanning,
-  because ledgers, the backlog and plan documents quote `sweep` strings and `instances`
+- **Default exclusions**: `.claude/**` and `docs/flows/**` are dropped before scanning,
+  because stores, the backlog and flow documents quote `sweep` strings and `instances`
   verbatim and every pattern would match its own record. `--exclude <GLOB>` adds to that
   list; it cannot remove from it.
 - **Index entries, not disk files**: a staged-but-deleted file and a submodule gitlink both
@@ -305,7 +305,7 @@ match before a `\r`), and a pattern longer than 512 bytes is refused — the sam
 | `--pattern` / `-e` | regex, repeatable | Pattern to search for. Required at least once. | — |
 | `--max-file-bytes` | bytes | Files larger than this are skipped and counted under `skipped.oversize`. | `4194304` |
 | `--max-hits` | count | Stop after this many distinct `file:line` sites and set `truncated: true`. | `5000` |
-| `--exclude` | glob, repeatable | Extra exclusion on top of `.claude/**` and `docs/plans/**`. | none |
+| `--exclude` | glob, repeatable | Extra exclusion on top of `.claude/**` and `docs/flows/**`. | none |
 
 The verb takes no ledger and no integrity flag; `--error-format text|json` and the
 [output options](../SKILL.md#output-options) apply as everywhere, with `hits` as the rows —

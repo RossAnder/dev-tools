@@ -1,6 +1,6 @@
 //! The Plan surface's state: its rows, sections and how rows are built.
 //!
-//! [`rows`] turns a v2 flow's records into one list in eleven fixed sections and
+//! [`rows`] turns a flow's records into one list in eleven fixed sections and
 //! reads nothing but its arguments. A row's id is `<section>:<key>`, built from the
 //! record's own id, path or store position, so a rebuild keeps the cursor. The
 //! state is read-only: it holds no marks, offers no menu and has no write target.
@@ -20,7 +20,7 @@ use crate::surface::{CursorList, Tracked, Tracking, VisibleRow, item_ids, reposi
 use crate::view::fmt::{duration, row_tokens};
 
 /// What the surface says in place of its sections when the flow has no plan store.
-pub(crate) const NOT_V2: &str = "not a v2 flow: it has no plan store";
+pub(crate) const NO_PLAN: &str = "this flow has no plan store";
 
 /// The surface's sections, in the order they are drawn.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -189,7 +189,7 @@ impl PlanState {
 
     /// The line drawn in place of the sections, when there is one.
     pub(crate) fn empty_text(&self) -> Option<&'static str> {
-        (!self.has_plan).then_some(NOT_V2)
+        (!self.has_plan).then_some(NO_PLAN)
     }
 
     /// The tab's count: the Health rows plus the open handovers.
@@ -1036,11 +1036,11 @@ mod tests {
         let state = state(&snap, &listing());
         assert!(state.rows.is_empty());
         assert!(state.visible().is_empty());
-        assert_eq!(state.empty_text(), Some(NOT_V2));
+        assert_eq!(state.empty_text(), Some(NO_PLAN));
         assert_eq!(state.count(), 0);
 
-        let v2 = self::state(&fixture(), &[]);
-        assert_eq!(v2.empty_text(), None);
+        let planned = self::state(&fixture(), &[]);
+        assert_eq!(planned.empty_text(), None);
     }
 
     #[test]

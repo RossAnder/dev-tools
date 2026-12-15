@@ -36,7 +36,7 @@ pub(crate) struct ReviewReconcileArgs {
     #[arg(
         long = "flow",
         value_name = "SLUG",
-        help = "The v2 flow whose tasks.toml holds the scheduled findings' tasks"
+        help = "The flow whose tasks.toml holds the scheduled findings' tasks"
     )]
     pub(crate) flow: String,
     #[command(flatten)]

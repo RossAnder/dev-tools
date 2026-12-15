@@ -227,7 +227,7 @@ Before Design elaborates anything, find the assumptions the user should see. A c
 
 An agent-assumed one-way door always goes to the user, whatever the tests say, since `plan approve` refuses one that was never surfaced.
 
-**Budget.** The first round asks at most eight questions a planning session, in `AskUserQuestion` batches of up to four. When more pass, ask about the eight whose `if_false` changes the most for the user and record the rest as below. A question an answer opens is asked in a further round, outside the budget, and the rounds go on until no answer opens a new one; such a question is never answered by assumption. The budget is a starting point for dogfooding to revise, as the surfacing risk in the planning design note under `docs/design/` says. When nothing survives, record that, so a new session can see Surface ran:
+**Budget.** The first round asks at most eight questions a planning session, in `AskUserQuestion` batches of up to four. When more pass, ask about the eight whose `if_false` changes the most for the user and record the rest as below. A question an answer opens is asked in a further round, outside the budget, and the rounds go on until no answer opens a new one; such a question is never answered by assumption. The budget is a starting point for dogfooding to revise, as the surfacing risk in `docs/design/planning.md` says. When nothing survives, record that, so a new session can see Surface ran:
 
 ```bash
 tomlctl plan run skip --slug <slug> --step surface --reason '<why nothing survived>'

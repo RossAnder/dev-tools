@@ -9,7 +9,7 @@ argument-hint: '[language] [--with-mutation] [--no-showcase]'
 
 Stands up a modern, opinionated test framework in the current project as a **one-shot setup**: Project Profile detection, 4 parallel research agents surfacing current best-practice tooling, synthesis into 2-3 cohesive stack candidates, then scaffolding of the chosen stack (config, smoke test, showcase tests, CI workflow) with idempotent marker blocks in `CLAUDE.md` and `.gitignore`.
 
-This command is intentionally **not flow-aware**: it does not read `.claude/active-flow.toml`, and carries no flow-context or execution-record contract. Re-runs are gated by the `CLAUDE.md` marker block, not a flow ledger.
+This command is intentionally **not flow-aware**: it does not read `.claude/active-flow.toml`, and carries no flow-context contract. Re-runs are gated by the `CLAUDE.md` marker block, not a flow ledger.
 
 > **Effort**: Requires `max` — Phase 2 dispatches 4 concurrent research agents. Lower effort may collapse the dispatch and degrade recommendation quality.
 

@@ -6,9 +6,8 @@
 //! apply unchanged. Every mutation restamps `last_updated`; nothing else writes
 //! it.
 //!
-//! A flow is v2 because `plan.toml` exists, so `mutate` never creates the file:
-//! seeding it would silently turn a v1 flow into a v2 one. Only `plan open`
-//! bootstraps it.
+//! `mutate` never creates `plan.toml`: seeding it would silently open a flow
+//! that `plan open` never did. Only `plan open` bootstraps it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -447,9 +446,8 @@ fn parse_store(path: &Path, doc: &TomlValue) -> Result<PlanStore> {
 }
 
 /// Refuses a flow with no `plan.toml`, for readers and writers alike. Nothing here
-/// can tell a mistyped slug from a v1 flow or a flow not yet opened, so the message
-/// covers all three. Runs ahead of the write pipeline, so a mistyped slug leaves no
-/// directory behind.
+/// can tell a mistyped slug from a flow not yet opened, so the message covers both.
+/// Runs ahead of the write pipeline, so a mistyped slug leaves no directory behind.
 pub(crate) fn require_open(path: &Path) -> Result<()> {
     if path.is_file() {
         return Ok(());
@@ -464,8 +462,7 @@ pub(crate) fn require_open(path: &Path) -> Result<()> {
         Some(path.to_path_buf()),
         format!(
             "flow `{slug}` has no plan.toml; run `tomlctl plan open --slug {slug}` first, the \
-             only verb that makes a flow v2. If the slug is mistyped, correct it; a v1 flow \
-             stays v1, because `plan open` refuses one"
+             only verb that gives a flow its plan store. If the slug is mistyped, correct it"
         ),
     ))
 }

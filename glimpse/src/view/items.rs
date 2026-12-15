@@ -766,8 +766,8 @@ mod tests {
             capture(
                 "B-ada06976",
                 "debt",
-                "The apply-pipeline skill body sits exactly at the cap",
-                "claude/skills/flow-contract-apply-pipeline/SKILL.md",
+                "The task-store skill body sits exactly at the cap",
+                "claude/skills/flow-contract-task-store/SKILL.md",
             ),
         ]);
         let (rows, _) = draw(&app, 90, 5);
@@ -778,7 +778,7 @@ mod tests {
         };
         let writer = start("glimpse/src/writer.rs");
         assert_eq!(start("tomlctl/src/io.rs"), writer, "{rows:#?}");
-        assert_eq!(start("…act-apply-pipeline/SKILL.md"), writer);
+        assert_eq!(start("…ontract-task-store/SKILL.md"), writer);
         let (_, line) = row_of(&rows, "B-778163da");
         assert!(
             line.starts_with("▸  ○ B-778163da annoyance Borrowed-parse")

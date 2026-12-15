@@ -699,7 +699,7 @@ fn emitted_checks_parse() {
 }
 
 #[test]
-fn a_v1_flow_with_no_plan_store_is_refused() {
+fn a_flow_with_no_plan_store_is_refused() {
     let repo = Repo::with(&[bug("F1", "src/a.rs", "alpha")], false, false);
     let tasks_before = fs::read(&repo.tasks).unwrap();
     let out = repo.command(&["F1"]).failure();

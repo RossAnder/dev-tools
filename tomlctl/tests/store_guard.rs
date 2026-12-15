@@ -163,7 +163,7 @@ fn raw_store_lets_generic_writers_through() {
 #[test]
 fn generic_writers_allow_an_unowned_store() {
     let (_dir, root) = common::sandbox();
-    let path = seed(&root, ".claude/flows/s/review-ledger.toml");
+    let path = seed(&root, ".claude/flows/s/agents.toml");
     for case in cases(&path) {
         fs::write(&path, SEED).unwrap();
         cli(&root)

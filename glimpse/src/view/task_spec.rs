@@ -439,7 +439,7 @@ mod tests {
     }
 
     #[test]
-    fn a_v2_task_shows_every_spec_section_in_order() {
+    fn a_task_shows_every_spec_section_in_order() {
         let lines = plain(&content(&app_on(6), SystemTime::now()));
         let order = [
             "Action",
@@ -495,7 +495,7 @@ mod tests {
         );
         assert_eq!(
             changes[1],
-            "    plan-update: the config task settled the names"
+            "    orchestrator: the config task settled the names"
         );
         let links = after(&lines, "Links");
         assert_eq!(

@@ -307,7 +307,6 @@ mod tests {
             task_ids: ids.to_vec(),
             started_at: start.to_string(),
             ended_at: end.to_string(),
-            ..Segment::default()
         }
     }
 

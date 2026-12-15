@@ -1,6 +1,6 @@
 # statusline
 
-`statusline/` is a standalone Cargo crate (sibling of `tomlctl`/`lumina`): a native renderer for **both** Claude Code status-line hooks, cutting per-refresh cost from ~1s of pwsh cold-start to single-digit milliseconds (the pwsh chain also amplified an MSYS shared-init poisoning that pinned "Git for Windows" CPU — see the repo memory on the `add_item` failure). One binary, two payloads, selected by argv:
+`statusline/` is a standalone Cargo crate (sibling of `tomlctl`): a native renderer for **both** Claude Code status-line hooks, cutting per-refresh cost from ~1s of pwsh cold-start to single-digit milliseconds (the pwsh chain also amplified an MSYS shared-init poisoning that pinned "Git for Windows" CPU — see the repo memory on the `add_item` failure). One binary, two payloads, selected by argv:
 
 - `statusline [--style full|min] [--icon <glyph>]` — the `statusLine` payload. `full` (default) is the original two-line colour-coded port of `statusline.ps1` from the Claude config dir (`CLAUDE_CONFIG_DIR`, default `~/.claude`); `min` is one line of bare text (`✻ dev-tools · hour 26% · week 7% · chat 31k · Opus 5 xhigh`). `--icon` belongs to `min` alone — passed to `full` or to `subagent` it exits 2 with `--icon applies to --style min only` rather than being silently ignored.
 - `statusline subagent [--style tiers|rich]` — the `subagentStatusLine` payload; emits NDJSON `{"id","content"}` row overrides for the agent panel.

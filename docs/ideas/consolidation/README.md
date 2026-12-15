@@ -1,5 +1,7 @@
 # Consolidation: cut v1, drop the v2 naming
 
+Status: landed by the harness-consolidation flow (docs/flows/harness-consolidation/), with glimpse's modernisation (W8) left to its own plan.
+
 Survey of 2026-12-14 cataloguing everything the cut and the rename touch. The five appendices in
 this directory hold the file-by-file verdicts with line anchors; this page is the index, the
 workstreams, the ordering constraints and the decisions still open. It is the input to a `/plan-v2`
