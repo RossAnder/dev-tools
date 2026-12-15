@@ -1,0 +1,499 @@
+schema_version = 4
+last_updated = 2026-12-15
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+C = 2
+D = 20
+
+[[decision]]
+id = "D1"
+decision = "Build the new backlog and every new tomlctl and glimpse piece first, install them, then switch the engines' text over to them."
+why = "The engine text names the new verbs and item fields, so writing it after the install means writing it once."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/backlog/ids.rs",
+    "2",
+    "27",
+]
+evidence = "notes/structure-challenge.md, notes/checkpoint-fit.md, notes/store-change.md; the implement engine's self-edits rule"
+if_false = "The milestones are cut the other way round, or the stored format stays as it is."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Checkpoints first on today's backlog, the backlog rebuild second"
+because = "the sorting and cleanup text is written against the old format and rewritten later"
+
+[[decision.rejected]]
+option = "Keep the stored format and add optional fields beside it"
+because = "items still cannot be corrected in place and kind still mixes two things"
+
+[[decision]]
+id = "D2"
+decision = "Convert a repository's old backlog to the new format automatically the first time a flow command needs it, with a backup, and leave sorting and filling in detail to a triage."
+why = "The conversion can be lossless and mechanical; only the sorting needs judgement, and a flow already running should not stop for it."
+provenance = "user-confirmed"
+door = "one-way"
+class = "ux"
+binds = [
+    "tomlctl/src/layout.rs",
+    "1",
+    "2",
+    "21",
+]
+rejected = []
+evidence = "notes/store-change.md: a layout bump blocks all eight repositories' flow stores; notes/classification.md: 45% of open items sort cleanly, the rest need reading"
+if_false = "Every backlog access in an unconverted repository stops and names the migration."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D3"
+decision = "Give what an item needs next a fourth value, waiting, which names what it waits on."
+why = "About one open item in eight can only wait on an event, another item or a person outside the repository."
+provenance = "user-confirmed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "tomlctl/src/backlog/schema.rs",
+    "1",
+    "6",
+]
+rejected = []
+evidence = "notes/classification.md: 13 of 97 sampled open items fit none of ready, needs a decision, needs investigation"
+if_false = "Such items are closed with a reason or moved to a handover or a doc when they are triaged."
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D4"
+decision = "Adopt the challenger's structure: an item is known by a list of fingerprints kept apart from its id, its fields come from one table, and plan, review, apply and implement keep their structure."
+why = "Editing in place, recording a repeat under other words and finding a rejected direction again all need several fingerprints on one item, and eight new fields would otherwise each be written in about six places."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/src/backlog/ids.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "1",
+    "2",
+    "3",
+]
+evidence = "notes/structure-challenge.md claims 1 to 4; read ids.rs derive_id, add.rs add_item and build_row, edit.rs Edit and refusal_for"
+if_false = "The backlog group is edited field by field and an edited item breaks re-capture."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Lift the edit refusal and keep one fingerprint"
+because = "re-capturing the old wording then fails with a duplicate id, shown by a probe"
+
+[[decision.rejected]]
+option = "Random ids"
+because = "two worktrees capturing the same thing would stop agreeing on its id"
+
+[[decision]]
+id = "D5"
+decision = "Gate the new backlog format on the backlog file's own version and leave the layout stamp at 1."
+why = "A new layout version would lock every plan, task and review store in all eight repositories, running flows included."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/layout.rs",
+    "2",
+]
+evidence = "read layout.rs stamp_current and check_store_path; notes/store-change.md"
+if_false = "Every repository needs cargo xtask migrate before any flow work continues."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Bump the layout version"
+because = "stops flows that never touch the backlog"
+
+[[decision]]
+id = "D6"
+decision = "Keep the conversion in one module of tomlctl as a pure function run when the store is read, and persist it on the first write after copying the original bytes under the git common directory."
+why = "A read never writes, every reader sees one format, and the copy survives a clean without entering a commit."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/ledgers.rs",
+    "1",
+    "2",
+]
+evidence = "xtask/src/migrate/apply.rs keeps its backup under the git directory; three of seven backlogs are kept out of git"
+if_false = "The conversion becomes a separate command someone has to run."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Extend cargo xtask migrate"
+because = "it runs only from a dev-tools checkout and returns early at the current layout"
+
+[[decision]]
+id = "D7"
+decision = "Convert annoyance, other and unknown kinds to unsorted with the old kind as a tag, and never guess what any item needs next."
+why = "Reading a sample showed those kinds say nothing about what the item is, and the next step comes from the text, not the kind."
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "1",
+    "2",
+    "21",
+    "30",
+]
+rejected = []
+evidence = "notes/classification.md"
+if_false = "Converted items carry guessed sorting that a triage would have to distrust. With no guess, unattended clearing finds nothing in a converted repository until a triage has run."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D8"
+decision = "Let only an identical wording count as the same item, rank other candidates by the existing trigram score from 0.15 up, and show shared area and evidence as facts."
+why = "No threshold separated repeats from similar but different problems, while trigram ranking put 26 of 28 repeats in the top five."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/backlog/check.rs",
+    "4",
+    "18",
+]
+evidence = "notes/repeat-matching.md tables"
+if_false = "The tool folds different problems together or hides repeats behind area matches."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Lower the likely-duplicate threshold"
+because = "9 of 13 pairs at 0.50 were different problems"
+
+[[decision.rejected]]
+option = "A new similarity measure"
+because = "the rare-word score ranked no better than trigrams"
+
+[[decision]]
+id = "D9"
+decision = "Keep the old backlog flags, the context key and the old kind names working through milestone A, and remove them in the last code task of milestone B."
+why = "The engine text and sessions in other repositories use them until milestone B changes the text, and the command lint refuses text naming a flag the binary lacks."
+provenance = "agent-assumed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "2",
+    "29",
+    "30",
+]
+rejected = []
+evidence = "cli/dispatch/tests/lint.rs parses every documented tomlctl command; the plan engine's self-edits rule"
+if_false = "Captures fail in every running session between the two installs."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D10"
+decision = "Report a milestone that serves no criterion as a warning the user settles, exempt support milestones, and give none of the new findings on an already approved plan with an unnumbered brief."
+why = "All 8 of 75 past milestones without a criterion were work the user wanted, and running flows must not start failing a check."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "11",
+    "23",
+]
+rejected = []
+evidence = "notes/scope-test.md"
+if_false = "Wanted work is refused, or running flows stop at their next pick."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D11"
+decision = "Add plan milestone drop, which removes pending rows and marks the milestone dropped, instead of emptying it by hand and marking it elaborated."
+why = "Emptying by hand takes a call per row and leaves a record that says the milestone was elaborated when it was dropped."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = ["12"]
+rejected = []
+evidence = "notes/checkpoint-fit.md probe; the challenger held that no verb is needed, which is true of the mechanics and not of the record"
+if_false = "Dropping stays a manual sequence described in the checkpoint text."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D12"
+decision = "Have tomlctl report the facts a checkpoint rests on and leave the decision to offer one to the orchestrator."
+why = "Whether a run was rough enough or a milestone matters enough is judgement; what was reviewed, what builds on what and what was raised are not."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "14",
+    "27",
+]
+rejected = []
+evidence = "direction.md overarching rule; the offer conditions the user gave"
+if_false = "The offer fires on fixed thresholds, after nearly every milestone or almost never."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D13"
+decision = "Run an accepted checkpoint in the same session, calling the review and apply engines as they are."
+why = "The user accepted it there, every step leaves its state in a store so it can resume elsewhere, and no new engine is needed."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "24",
+    "25",
+    "27",
+]
+rejected = []
+evidence = "notes/checkpoint-fit.md; the review engine keeps its reads to digests"
+if_false = "The checkpoint ends the run and names /review for the user to start. Revisit if the review crowds out the run's context."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D14"
+decision = "UI to capture: neither milestone adds or reshapes a UI surface. glimpse's existing item list, details panel and action menu show new fields and two new moves, checked by its own render tests."
+why = "The panels, forms and layout stay as they are."
+provenance = "agent-assumed"
+door = "two-way"
+class = "look"
+binds = [
+    "15",
+    "16",
+]
+rejected = []
+evidence = "read details.rs item_content, actions.rs offered and transition_form; .claude/ui-capture.toml covers only the ui-capture fixtures"
+if_false = "glimpse's item panel goes through the layout step with drafted options."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D15"
+decision = "Offer a checkpoint, never run one unasked, particularly where the finished work is a base for later work, the implementation has not gone smoothly, or it raised significant tangentials or open questions."
+why = "the user's answer in the planning session"
+provenance = "user-stated"
+door = "two-way"
+class = "ux"
+binds = [
+    "14",
+    "27",
+]
+rejected = []
+evidence = "user, 2026-12-15"
+if_false = "the behaviour differs from what the user asked for"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D16"
+decision = "Send clear, small fixes in code the flow touched to the automatic cleanup round without asking, and raise every other new item with options to address it now, defer it to a later milestone or flow, or reject it."
+why = "the user's answer in the planning session"
+provenance = "user-stated"
+door = "two-way"
+class = "ux"
+binds = [
+    "18",
+    "26",
+    "27",
+]
+rejected = []
+evidence = "user, 2026-12-15: pick 'Clear, small fixes only' and the message before it"
+if_false = "the behaviour differs from what the user asked for"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D17"
+decision = "Run the cleanup round at an accepted checkpoint and before the flow closes, not after every milestone."
+why = "the user's answer in the planning session"
+provenance = "user-stated"
+door = "two-way"
+class = "ux"
+binds = ["27"]
+rejected = []
+evidence = "user, 2026-12-15: pick 'At checkpoints and flow end'"
+if_false = "the behaviour differs from what the user asked for"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D18"
+decision = "Show the new detail and sorting in glimpse and let the user take, park or reject there; item text stays uneditable in glimpse."
+why = "the user's answer in the planning session"
+provenance = "user-stated"
+door = "two-way"
+class = "ux"
+binds = [
+    "15",
+    "16",
+]
+rejected = []
+evidence = "user, 2026-12-15: pick 'Show it, plus decisions'"
+if_false = "the behaviour differs from what the user asked for"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D19"
+decision = "On the flow's last milestone the checkpoint offer comes first, then the cleanup round, then the close offer, and the close's writes go in whichever commit ends the last of them."
+why = "Each step can still add a milestone, so closing first would shut a flow that has work left."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = ["27"]
+rejected = []
+evidence = "finish.md places the close offer before the flow-store commit; notes/cold-read-B.md points 1 and 2"
+if_false = "The flow is offered for closing while a cleanup round is still owed."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D20"
+decision = "Only an open or parked item can be taken, and only an open one parked; a claimed or closed item is reopened first."
+why = "Reopening drops a flow's claim on an item, so a take on a promoted row would unlink it silently."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "6",
+    "16",
+]
+rejected = []
+evidence = "tomlctl/src/backlog/schema.rs clear_for_transition; notes/cold-read-A.md point 10"
+if_false = "Taking a claimed item cuts it loose from the flow working on it."
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "The engines' text calls only capabilities the installed binary advertises."
+check = """for l in $(grep -rhoE 'capabilities --require [a-z0-9_,]+' claude --include='*.md' | awk '{print $3}' | sort -u); do tomlctl capabilities --require "$l" || exit 1; done; tomlctl capabilities --require backlog_rows,backlog_seen,backlog_directions,backlog_touching,milestone_serves,milestone_drop,review_unreviewed,plan_checkpoint"""
+tasks = [
+    17,
+    28,
+]
+provides = "the eight features of task 17"
+consumes = "the engine text of milestone B"
+
+[[contract]]
+id = "C2"
+kind = "interface"
+claim = "The procedure for settling, sorting and raising backlog items lives in one file the engines link to."
+check = """for f in claude/skills/backlog-capture/SKILL.md claude/commands/backlog.md claude/skills/plan-engine/references/open-and-challenge.md claude/skills/implement-engine/references/finish-reentry.md claude/skills/implement-engine/references/checkpoint.md; do grep -q 'in-a-flow.md' "$f" || { echo "$f"; exit 1; }; done"""
+tasks = [
+    18,
+    21,
+    23,
+    26,
+    27,
+]
+provides = "claude/skills/backlog-capture/references/in-a-flow.md"
+consumes = "the plan and implement engines and the triage command"
+
+[[run]]
+step = "investigate"
+workflow = "plan-investigate"
+args_hash = "b538002fe8659dd89eadd67319ada0e10ec02cc5d4a596a9d00ba14f20239724"
+run_id = "wf_447d4041-946"
+session = "1d07c579-a9fb-43d0-9741-afbd4de223f6"
+started = 2026-12-15T12:12:10Z
+finished = 2026-12-15T12:19:04Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "1d07c579-a9fb-43d0-9741-afbd4de223f6"
+started = 2026-12-15T12:19:12Z
+finished = 2026-12-15T12:24:41Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "1d07c579-a9fb-43d0-9741-afbd4de223f6"
+started = 2026-12-15T12:26:35Z
+finished = 2026-12-15T12:26:35Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-prove"
+args_hash = "a77ed348adacc14ce6231e31218f094f4f048730aa41ea41e905082687fda724"
+run_id = "wf_97a40996-1b6"
+session = "1d07c579-a9fb-43d0-9741-afbd4de223f6"
+started = 2026-12-15T12:34:59Z
+finished = 2026-12-15T12:38:22Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-review"
+run_id = "wf_aed59f53-437"
+session = "1d07c579-a9fb-43d0-9741-afbd4de223f6"
+started = 2026-12-15T12:40:33Z
+finished = 2026-12-15T13:10:34Z
+skip_reason = ""
+outcome = "ok"

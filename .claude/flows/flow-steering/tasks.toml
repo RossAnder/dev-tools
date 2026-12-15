@@ -1,0 +1,2204 @@
+schema_version = 8
+last_updated = 2026-12-15
+
+[[file_notes]]
+ref = "add-the-backlog-field-table-and-the-conversion-function"
+file = "tomlctl/src/backlog/fields.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-backlog-field-table-and-the-conversion-function"
+file = "tomlctl/src/backlog/convert.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "switch-the-backlog-store-to-the-new-rows"
+file = "tomlctl/tests/backlog_convert.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-backlog-seen-for-a-repeat-under-other-words"
+file = "tomlctl/src/backlog/seen.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "report-milestones-that-serve-no-criterion"
+file = "tomlctl/src/plan/check/serves.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-plan-milestone-drop"
+file = "tomlctl/src/plan/drop.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-plan-checkpoint"
+file = "tomlctl/src/plan/checkpoint.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-plan-checkpoint"
+file = "tomlctl/tests/plan_checkpoint.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "write-the-procedure-for-working-the-backlog-inside-a-flow"
+file = "claude/skills/backlog-capture/references/in-a-flow.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "offer-and-run-checkpoints-between-milestones"
+file = "claude/skills/implement-engine/references/checkpoint.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "offer-and-run-checkpoints-between-milestones"
+file = "claude/skills/implement-engine/references/cleanup.md"
+note = "(new)"
+
+[[backlog_links]]
+ref = "let-backlog-edit-correct-any-content-field"
+closes = ["B-cf21b41d"]
+refs = []
+
+[[backlog_links]]
+ref = "add-backlog-seen-for-a-repeat-under-other-words"
+closes = ["B-f2991115"]
+refs = []
+
+[[backlog_links]]
+ref = "bound-a-review-to-the-milestones-not-yet-reviewed"
+closes = ["B-53e11e88"]
+refs = []
+
+[[backlog_links]]
+ref = "write-the-procedure-for-working-the-backlog-inside-a-flow"
+closes = ["B-962b4dc8"]
+refs = []
+
+[[backlog_links]]
+ref = "rework-the-backlog-triage-and-clearing-commands"
+closes = ["B-cf21b41d"]
+refs = []
+
+[[backlog_links]]
+ref = "keep-planned-milestones-to-the-goal"
+closes = ["B-cf1dc930"]
+refs = []
+
+[[backlog_links]]
+ref = "let-apply-run-from-a-checkpoint"
+closes = ["B-1e7c550b"]
+refs = []
+
+[[backlog_links]]
+ref = "offer-and-run-checkpoints-between-milestones"
+closes = ["B-9072be93"]
+refs = []
+
+[[specs]]
+ref = "add-the-backlog-field-table-and-the-conversion-function"
+outcome = "tomlctl holds one table describing every new-format backlog field, and one pure function that turns an old-format backlog document into a new-format one, neither used by a verb yet."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#the-row",
+    "design/backlog.md#conversion",
+]
+precedent = ["tomlctl/src/backlog/schema.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "converting a document keeps every id, link and text, maps the kinds by the table and leaves every need absent"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/backlog::convert::tests::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "every field of a new-format row is described once, with its shape and writer"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/backlog::fields::tests::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the fingerprint covers kind, area and summary"
+check = "grep -q 'BACKLOG_FINGERPRINT_FIELDS' tomlctl/src/backlog/ids.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "switch-the-backlog-store-to-the-new-rows"
+outcome = "Every backlog verb, the library facade glimpse reads through, plan open and the inputs store work on new-format rows. An old store is converted in memory when read and persisted, after a backup, by the first verb that writes."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Write no code path that reads the old format outside convert.rs.",
+    "No layout stamp change.",
+    "A read prints nothing about the conversion.",
+]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#conversion",
+    "design/backlog.md#identity",
+    "design/backlog.md#the-window-between-the-milestones",
+    "design/backlog.md#setting-fields",
+]
+precedent = ["xtask/src/migrate/apply.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the first write to an old store converts it, backs up the original bytes outside the tracked tree and reports what it did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_convert::a_write_converts_and_backs_up/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "reading an old store shows new-format rows and changes no file"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_convert::a_read_converts_in_memory/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a write that cannot make its backup is refused and leaves the store as it was"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_convert::a_failed_backup_refuses_the_write/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the old flags and kind names are still taken and say what they became"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::old_spellings_are_taken_with_an_advisory/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a tier, focus or triage write through the library facade on an old store converts it and backs up the original bytes, as a command's write does"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^library_facade::a_facade_write_converts_and_backs_up/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "every backlog reader but the ledger facade goes through one read seam"
+check = "grep -q 'pub(crate) fn read_store' tomlctl/src/backlog/schema.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the conversion function exists"
+check = "test -f tomlctl/src/backlog/convert.rs"
+at = "after:1"
+
+[[specs]]
+ref = "let-backlog-edit-correct-any-content-field"
+outcome = "summary, area, kind, need, waits_on, problem, proposal, value and settled_by are corrected in place with the id and every link unchanged, and the corrected wording is found by the next capture."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#identity",
+    "design/backlog.md#the-row",
+    "design/backlog.md#setting-fields",
+    "design/backlog.md#the-window-between-the-milestones",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "correcting a summary keeps the id, its relations and its evidence directory, and both wordings find the item"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_edit::a_corrected_summary_keeps_the_id_and_both_wordings/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a correction that lands on another item's wording is refused and names that item"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_edit::a_wording_another_item_holds_is_refused/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "kind and area can be corrected with the id unchanged and the new area's fingerprint added, and need, waits_on and the four prose fields can be set and cleared, singly and in a batch"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_edit::sorting_and_detail_fields_are_set_and_cleared/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "edit refuses the three fields today"
+check = "grep -q 'feeds the item' tomlctl/src/backlog/edit.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "rank-backlog-check-candidates-by-text-and-show-decided-reasons"
+outcome = "backlog check calls an item known only on identical wording, otherwise lists the five closest rows to read, and always shows why a parked, rejected or resolved one was decided."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Add no new similarity measure.",
+]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#looking-for-a-known-item",
+    "design/backlog.md#ground",
+    "design/backlog.md#the-window-between-the-milestones",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an identical summary under another area or kind is reported as the same item"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_check_batch::identical_wording_matches_across_area_and_kind/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a rejected direction proposed again comes back as rejected with its reason, before and after its row is compacted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_check_batch::a_rejected_direction_returns_its_reason/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a shared area alone never produces a match, and the closest wording is listed first"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_check_batch::area_alone_is_novel_and_text_orders_candidates/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a direction proposed in unrelated words still lists the open, parked and rejected directions on the same ground, the decided ones with their reasons"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_check_batch::a_direction_probe_lists_directions_on_its_ground/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "area alone decides a verdict today"
+check = "grep -q 'SHARED_STRUCTURE_MIN' tomlctl/src/backlog/check.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "add-backlog-seen-for-a-repeat-under-other-words"
+outcome = "A caller that has read an item and judged it the same problem records the repeat on it in one call."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#looking-for-a-known-item",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a repeat raises the count on the named item and the new wording then finds it exactly"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::seen_records_a_repeat_under_other_words/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "recording a repeat leaves the status of a rejected or resolved item as it was"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::seen_changes_no_status/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "let-a-direction-be-taken-or-parked"
+outcome = "An item can be taken, parked with a reason or rejected with a reason in one call, singly or in a batch, and through the library facade."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#directions",
+    "design/backlog.md#ground",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "taking a parked direction opens it, marks it ready and records when it was accepted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::take_opens_and_readies_an_item/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a parked item keeps its reason, leaves the queue and is never compacted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_queue::a_parked_item_leaves_the_queue_and_stays/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a waiting item is not offered for pickup, and --fill adds ready and unsorted items but none that needs a decision or investigation"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_queue::waiting_items_are_not_offered/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a facade consumer can take and park, and put both back"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^library_facade::take_and_park_can_be_undone/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "taking a claimed or closed item, or parking one that is not open, is refused naming --reopen and changes nothing"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::take_and_park_refuse_a_claimed_or_closed_item/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "find-backlog-items-by-the-ground-they-touch"
+outcome = "A caller holding a set of paths gets every item on that ground in one read, and can list items by what they need next or that nobody has sorted."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#ground",
+]
+precedent = ["tomlctl/src/backlog/query.rs"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "an item filed on a directory is found from a file inside it, and one filed on a file from its directory or its evidence, while a sibling sharing a name prefix and an item with no area are not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_read::touching_matches_both_directions_and_evidence/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "items can be listed by need, and unsorted ones alone"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_read::need_and_unsorted_filters/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "hand-review-findings-to-the-backlog-in-the-new-fields"
+outcome = "The backlog projection of a review finding fills the new prose fields, so a captured advisory reads as a direction with its own proposal and value."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#the-row",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "an advisory finding projects to a direction with its problem, proposal and cost in their own fields"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_query::the_backlog_projection_fills_the_new_fields/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the projection joins three labels into context"
+check = "grep -q 'Adoption cost' tomlctl/src/review/query.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "let-a-workers-side-finding-carry-its-proposed-fix"
+outcome = "A run note's side finding may say what would fix it, so the orchestrator can tell a clear small fix from one that needs a decision."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a side finding with a proposed fix is recorded with it, and one without is still accepted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::a_tangential_entry_may_carry_a_proposal/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "a tangential entry takes exactly four keys today"
+check = """grep -q '"kind", "area", "summary", "why"' tomlctl/src/plan/run_note.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "record-what-a-milestone-serves"
+outcome = "A milestone stores the criterion ids it serves, or a line saying it is support work, and every view that shows a milestone shows it."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/planning.md#criteria-and-milestones",
+]
+precedent = ["tomlctl/src/plan/milestone.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "serves and support are stored, shown and cleared, and a store without them is unchanged by a write"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::serves_and_support_round_trip/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "a milestone has no such field"
+check = "! grep -q 'serves' tomlctl/src/tasks/schema.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "report-milestones-that-serve-no-criterion"
+outcome = "plan check says which milestones serve no criterion or name one the brief lacks, and the approval gate's output carries what each milestone serves and why a deferred one waits."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/planning.md#criteria-and-milestones",
+]
+precedent = ["tomlctl/src/plan/check/case_collision.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a milestone serving nothing is a warning, an unknown criterion an error, support work passes, and an unapproved brief that numbers no criterion is a warning"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::milestones_are_held_to_the_criteria/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "an approved plan whose brief numbers no criteria gets none of the findings"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::an_approved_unnumbered_plan_is_left_alone/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the approval gate prints what every milestone serves"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_approve::the_gate_shows_what_milestones_serve/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "add-plan-milestone-drop"
+outcome = "A milestone the user no longer wants is dropped in one audited call, and the schedule, the gate and the flow's close treat it as finished."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/checkpoint.md#dropping-a-milestone",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "dropping a deferred milestone frees what waited on it and lets the flow close"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::drop_frees_what_waited_on_it/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a milestone with started or finished work, or work others need, is refused by name"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::drop_refuses_started_or_needed_work/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "dropping a milestone whose rows a decision, contract or handover names leaves plan check with no error"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::a_dropped_row_still_settles_its_bindings/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "no drop verb exists"
+check = "! grep -q 'Drop(' tomlctl/src/cli/types/plan.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "bound-a-review-to-the-milestones-not-yet-reviewed"
+outcome = "A second review of a running flow covers only the milestones committed since the last finished one."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/checkpoint.md#what-a-review-has-covered",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "after a finished review, an unreviewed run measures only the later milestones"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::unreviewed_bounds_skip_covered_stamps/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a run that holds no stamps covers the stamps behind its head but none behind its base, and one without a head is named and not counted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::older_runs_count_by_head/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "with nothing left to review the call is refused and says so"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::nothing_unreviewed_is_refused/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a finished run of another family covers nothing, so a code run still measures milestones only a perf run has seen"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::another_family_covers_nothing/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "stamps are printed and not stored"
+check = '''grep -q 'out\["stamps"\]' tomlctl/src/review/runs.rs'''
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "add-plan-checkpoint"
+outcome = "One read tells the orchestrator what is unreviewed, what builds on it, how the run went, what it raised and what is left, and an open checkpoint resumes without blocking the milestones run inside it."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Read only: the verb writes no store.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/checkpoint.md#what-tomlctl-computes",
+]
+precedent = ["tomlctl/src/plan/schedule.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the facts name the unreviewed milestones, what builds on them and how their run went"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::facts_cover_unreviewed_work/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "items the flow raised since the last checkpoint are listed with their sorting"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::raised_items_start_at_the_last_checkpoint/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a declined checkpoint is reported as answered for that milestone"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::a_skip_counts_as_answered/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "an open checkpoint is named by plan next and blocks no milestone"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::an_open_checkpoint_blocks_nothing/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "unanswered questions are listed from the plan's surfaced decisions and from pending inputs naming this flow, and no answered or other flow's question is"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::unanswered_questions_come_from_both_stores/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a flow with no review store and no backlog gets every committed milestone as unreviewed and empty values, not an error"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::missing_stores_read_as_empty/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "an answer still reads as given after an apply, settle or cleanup milestone is committed behind it, and a later ordinary milestone has none"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::an_answer_outlives_later_fix_milestones/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "show-the-new-backlog-fields-in-glimpse"
+outcome = "glimpse shows what an item is and what it needs next, and reads its problem, proposal, value and what would settle it as separate labelled sections."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no panel, split or key.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#the-row",
+]
+precedent = ["glimpse/src/view/details.rs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a direction shows its four detail sections and what it needs next"
+check = "cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(/details::tests::a_direction_reads_as_labelled_sections/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "items group and sort by what they need next, unsorted ones together"
+check = "cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(/surface::tests::items_group_by_need/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "take-and-park-directions-in-glimpse"
+outcome = "From the existing action menu the user takes, parks or rejects a direction, and can undo each."
+constraints = [
+    "Touch no file outside this task's files.",
+    "glimpse writes no item text.",
+]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#directions",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an open direction offers take, park, dismiss and resolve, and a defect does not offer take or park"
+check = "cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(/actions::tests::directions_offer_take_and_park/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "undoing a take or a park puts the item back as it was shown"
+check = "cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(/actions::tests::take_and_park_undo_to_the_displayed_row/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "glimpse holds its own copy of the kinds"
+check = "grep -q 'const BACKLOG_KINDS' glimpse/src/actions.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "advertise-the-new-features-and-bump-tomlctl"
+outcome = "A carrier can require each new capability by name, and the binary reports version 0.32.0."
+constraints = ["Touch no file outside this task's files."]
+means = []
+design = ["design/direction.md#milestone-a"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the binary is at 0.32.0 and the reference table lists the eight features"
+check = """grep -q '^version = "0.32.0"' tomlctl/Cargo.toml && test $(grep -oE '`(backlog_rows|backlog_seen|backlog_directions|backlog_touching|milestone_serves|milestone_drop|review_unreviewed|plan_checkpoint)`' claude/skills/tomlctl/references/capabilities.md | sort -u | wc -l) -eq 8"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the eight features are advertised"
+check = """test $(grep -cE '"(backlog_rows|backlog_seen|backlog_directions|backlog_touching|milestone_serves|milestone_drop|review_unreviewed|plan_checkpoint)"' tomlctl/src/cli/types/mod.rs) -eq 8"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the version is 0.31.0"
+check = """grep -q '^version = "0.31.0"' tomlctl/Cargo.toml"""
+at = "base"
+
+[specs.premises.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "write-the-procedure-for-working-the-backlog-inside-a-flow"
+outcome = "One reference says how a flow looks up, settles, sorts and raises backlog items, and the capture skill teaches the new fields, the new verdicts and recording a repeat."
+constraints = [
+    "Touch no file outside this task's files.",
+    "State a rule another file owns by linking to it, never by restating it.",
+    "Name no flow, finding or milestone of this plan in the text.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/backlog.md#the-row",
+    "design/backlog.md#identity",
+    "design/backlog.md#setting-fields",
+    "design/backlog.md#looking-for-a-known-item",
+    "design/backlog.md#directions",
+    "design/backlog.md#ground",
+    "design/checkpoint.md#the-cleanup-round",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the procedure covers lookup, proof, sorting and directions"
+check = "f=claude/skills/backlog-capture/references/in-a-flow.md; grep -q -- '--touching' $f && grep -q 'cleanup' $f && grep -q -- '--take' $f && grep -q -- '--park' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the capture skill teaches recording a repeat and the new verdicts"
+check = "f=claude/skills/backlog-capture/SKILL.md; grep -q 'backlog seen' $f && grep -q 'read-first' $f && ! grep -q 'likely-duplicate' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the capture skill points at the procedure"
+check = "grep -q 'references/in-a-flow.md' claude/skills/backlog-capture/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the capture skill teaches no removed flag or kind"
+check = """! grep -nE -- '--context|--kind (bug|flaky-test|annoyance|other)|"kind":"(bug|flaky-test|annoyance|other)"|`annoyance`' claude/skills/backlog-capture/SKILL.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "update-the-backlog-reference-pages"
+outcome = "The tomlctl reference pages describe the backlog group as installed: the row, conversion, identity, verdicts, seen, take, park and the ground filters."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/backlog.md#the-row",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the reference names every new verb and filter"
+check = "cd claude/skills/tomlctl/references && grep -q 'backlog seen' backlog.md && grep -q -- '--touching' backlog.md && grep -q -- '--park' backlog.md && grep -q 'fingerprints' backlog.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "no example uses a removed spelling"
+check = "cd claude/skills/tomlctl && ! grep -nE -- '--context|--kind (bug|flaky-test|annoyance|other)' references/backlog*.md references/output-options.md SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "update-the-plan-and-review-reference-pages"
+outcome = "The reference pages describe serves and support, milestone drop and the dropped state, plan checkpoint, unreviewed review bounds and a side finding's proposal."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/checkpoint.md#what-tomlctl-computes",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "each new flag and verb has its reference entry"
+check = "cd claude/skills/tomlctl/references && grep -q -- '--serves' plan-milestone.md && grep -q 'milestone drop' plan-milestone.md && grep -q 'plan checkpoint' plan-engine.md && grep -q -- '--unreviewed' review-runs.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "rework-the-backlog-triage-and-clearing-commands"
+outcome = "Asking for a triage sorts a repository's unsorted items, closes what the code has already settled, and brings directions and questions to the user as clear picks, at a size a person can answer."
+constraints = [
+    "Touch no file outside this task's files.",
+    "State a rule another file owns by linking to it, never by restating it.",
+    "Name no flow, finding or milestone of this plan in the text.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/backlog.md#directions",
+    "design/backlog.md#conversion",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the triage sorts unsorted items and poses directions"
+check = "f=claude/commands/backlog.md; grep -q -- '--unsorted' $f && grep -q -- '--take' $f && grep -q -- '--park' $f && grep -q 'in-a-flow.md' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "unattended clearing goes by what an item needs next"
+check = "f=claude/skills/backlog-clear/SKILL.md; grep -q -- '--need ready' $f && ! grep -q 'kind = annoyance' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "unattended clearing names no retired kind"
+check = "! grep -nE 'annoyance|`bug`' claude/commands/backlog-clear.md claude/skills/backlog-clear/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "teach-the-agents-the-new-kinds"
+outcome = "Every agent that reports a side finding uses the new kinds and says what would fix it when it knows."
+constraints = ["Touch no file outside this task's files."]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/backlog.md#the-row",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no agent names a retired kind"
+check = "! grep -nE 'flaky-test|annoyance|`bug`' claude/agents/*.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the shared blocks still agree"
+check = "bash scripts/verify-shared-blocks.sh"
+kind = "guard"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 0
+verdict = "healthy"
+
+[[specs]]
+ref = "keep-planned-milestones-to-the-goal"
+outcome = "Planning sharpens the goal, weighs the open backlog on its ground, ties each milestone to what it serves, and asks the user about work and deferred milestones that do not clearly belong."
+constraints = [
+    "Touch no file outside this task's files.",
+    "State a rule another file owns by linking to it, never by restating it.",
+    "Name no flow, finding or milestone of this plan in the text.",
+    "An open `checkpoint:<id>` run belongs to /implement: SKILL.md's open-run rule names it beside the implement:, reproduce: and visual: runs, never abandoned or relaunched, and elaborating a milestone leaves it open.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/planning.md#deciding-what-belongs",
+    "design/planning.md#criteria-and-milestones",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every milestone add names what it serves"
+check = "f=claude/skills/plan-engine/references/write-and-prove.md; grep -q -- '--serves' $f && grep -q -- '--support' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "planning looks up the backlog on its ground"
+check = "grep -q 'in-a-flow.md' claude/skills/plan-engine/references/open-and-challenge.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "elaboration covers a milestone sent back for reshaping"
+check = "grep -q 'milestone update.*--defer' claude/skills/plan-engine/references/elaborate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "approval offers each deferred milestone as a pick, and a criterion added later is said as a wider goal"
+check = "grep -qi 'to the backlog' claude/skills/plan-engine/references/approve.md && grep -qi 'wider goal' claude/skills/plan-engine/references/elaborate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "let-apply-run-from-a-checkpoint"
+outcome = "Called from a checkpoint, apply places its milestones before the next unfinished one, runs only those and returns, without asking about the plan's unfinished work."
+constraints = [
+    "Touch no file outside this task's files.",
+    "State a rule another file owns by linking to it, never by restating it.",
+    "Name no flow, finding or milestone of this plan in the text.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/checkpoint.md#the-pass",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "apply has its checkpoint path and marks its milestones with the exact support words settle and apply"
+check = "f=claude/skills/apply-engine/SKILL.md; grep -qi 'from a checkpoint' $f && grep -q -- '--before' $f && grep -q -- '--support settle' $f && grep -q -- '--support apply' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "let-a-review-cover-only-unreviewed-milestones"
+outcome = "A review of a running flow covers the milestones not yet reviewed unless the user asks for all of it, and its backlog captures use the new fields."
+constraints = [
+    "Touch no file outside this task's files.",
+    "State a rule another file owns by linking to it, never by restating it.",
+    "Name no flow, finding or milestone of this plan in the text.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/checkpoint.md#what-a-review-has-covered",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the review engine bounds itself to unreviewed work"
+check = "grep -q -- '--unreviewed' claude/skills/review-engine/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the close knows it can be called from a checkpoint"
+check = "grep -qi 'checkpoint' claude/skills/review-engine/references/triage-and-close.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "sort-what-a-run-raised-at-each-milestone"
+outcome = "At every milestone close the run's side findings are matched, sorted for cleanup or raised, and the open items on the ground it touched are settled when the work settled them."
+constraints = [
+    "Touch no file outside this task's files.",
+    "State a rule another file owns by linking to it, never by restating it.",
+    "Name no flow, finding or milestone of this plan in the text.",
+    "A recorded side finding is {kind, area, summary, why} with an optional proposal: its proposal fills the item's proposal field and helps decide the cleanup tag, and its why fills problem.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/checkpoint.md#the-cleanup-round",
+    "design/backlog.md#ground",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the milestone close follows the shared procedure, names no retired verdict and no longer lets a quiet milestone skip the lookup"
+check = "f=claude/skills/implement-engine/references/finish-reentry.md; grep -q 'in-a-flow.md' $f && grep -q 'backlog seen' $f && ! grep -q 'likely-duplicate' $f && ! grep -q 'reads none of it' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "no engine text uses a removed spelling"
+check = "! grep -nE -- '--context|--kind (bug|flaky-test|annoyance)' claude/skills/implement-engine/references/*.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "offer-and-run-checkpoints-between-milestones"
+outcome = "Between milestones the engine offers a checkpoint when there is a reason to, runs an accepted one through review, cleanup, fixes and a reconsidered plan, and runs a last cleanup round before offering to close the flow."
+constraints = [
+    "Touch no file outside this task's files.",
+    "State a rule another file owns by linking to it, never by restating it.",
+    "Name no flow, finding or milestone of this plan in the text.",
+    "The run never starts a checkpoint without the user's yes.",
+]
+premises = []
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/checkpoint.md#the-offer",
+    "design/checkpoint.md#the-pass",
+    "design/checkpoint.md#the-cleanup-round",
+]
+precedent = ["claude/skills/implement-engine/references/visual.md"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the offer, the pass and the cleanup round each have their place"
+check = "cd claude/skills/implement-engine && test -f references/checkpoint.md && test -f references/cleanup.md && grep -q 'plan checkpoint' references/checkpoint.md && grep -q 'milestone drop' references/checkpoint.md && grep -q 'checkpoint.md' references/finish.md && grep -q 'cleanup.md' references/finish.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "an interrupted checkpoint can resume"
+check = "grep -q 'checkpoint' claude/skills/implement-engine/references/reentry.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a dropped milestone counts as finished"
+check = "grep -qE 'empty`?,? or `dropped`' claude/skills/implement-engine/references/run-milestone.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the checkpoint text states when the run pauses, how a declined offer is recorded and how a milestone is sent back for reshaping, and the cleanup round reads its queue from the ready items tagged for it and marks its milestone with the support word cleanup"
+check = "cd claude/skills/implement-engine/references && grep -q 'next_builds_on' checkpoint.md && grep -q 'plan run skip' checkpoint.md && grep -q 'milestone update.*--defer' checkpoint.md && grep -q -- '--need ready' cleanup.md && grep -q 'cleanup-<n>' cleanup.md && grep -q -- '--support cleanup' cleanup.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "every milestone close looks up the open items on its ground, whatever the run raised, and the checkpoint pass links the shared procedure"
+check = "cd claude/skills/implement-engine/references && grep -qiE 'look(s|ed)?[ -]?up' finish.md && grep -q 'in-a-flow.md' checkpoint.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "require-the-new-capabilities-and-describe-the-new-behaviour"
+outcome = "Each carrier refuses a binary that lacks what its engine now uses, and the project guide describes backlog sorting, criterion links and checkpoints."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Do not change how the gates or the hook are described.",
+]
+premises = []
+means = []
+design = ["design/direction.md#milestone-b"]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the carriers' capability lists agree and name real features"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carrier_capabilities"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "implement requires the checkpoint facts and plan the criterion links"
+check = "grep -q 'plan_checkpoint' claude/commands/implement.md && grep -q 'milestone_serves' claude/commands/plan.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the project guide describes checkpoints"
+check = "grep -qi 'checkpoint' CLAUDE.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "remove-the-old-backlog-spellings"
+outcome = "The backlog group takes only the new flags, keys and kinds; a context key or an old kind is refused or recorded as unsorted like any other unknown one."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Write no code path that reads the old format outside convert.rs.",
+]
+means = []
+design = [
+    "design/direction.md#milestone-b",
+    "design/backlog.md#the-window-between-the-milestones",
+]
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a context key is refused and names the field that replaced it"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::a_context_key_is_refused_naming_problem/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "neither context flag is left and the version is 0.33.0"
+check = """! grep -qE 'context(_file)?: Option|"context(-file)?"' tomlctl/src/cli/types/backlog.rs && grep -q '^version = "0.33.0"' tomlctl/Cargo.toml"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "an old kind name is stored as unsorted and selects no converted item, a search on the context field no longer reads problem, and check prints no note about its verdicts"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_write::old_names_are_no_longer_mapped/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "no documented command still uses the flag"
+check = "! grep -rnE 'tomlctl backlog (add|edit).*--context' claude --include=*.md"
+at = "after:27"
+
+[[specs]]
+ref = "move-the-backlog-readers-to-the-new-rows"
+outcome = "Everything that reads a backlog item, the check, search, evidence audit, plan open and the inputs store's kind hint, works from the new fields."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Write no code path that reads the old format outside convert.rs, except the old names the window section keeps.",
+]
+means = []
+design = [
+    "design/direction.md#milestone-a",
+    "design/backlog.md#the-row",
+    "design/backlog.md#identity",
+    "design/backlog.md#setting-fields",
+    "design/backlog.md#the-window-between-the-milestones",
+]
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "searching the backlog finds text in any of the four prose fields"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^list_grep::backlog_grep_reads_every_prose_field/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a plan opened from an item carries its problem, proposal, value and what would settle it into the brief"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_open::a_brief_is_seeded_from_the_prose_fields/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a capture record with an old kind is still accepted, and listing by an old kind finds the converted items"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_read::old_kind_names_still_select/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the store holds new-format rows"
+check = "grep -q 'fingerprints' tomlctl/src/backlog/schema.rs"
+at = "after:2"
+
+[[milestones]]
+id = "A"
+rationale = "The tools: the new backlog format with its conversion, matching and directions, criterion links and drops for milestones, reviews bounded to unreviewed work, the checkpoint facts, and glimpse showing and settling directions, all installed"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-glimpse",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+ui = false
+
+[[milestones]]
+id = "B"
+rationale = "The behaviour: the backlog skills, the plan, review, apply and implement engines and the agents work the backlog, keep milestones to the goal and offer checkpoints through the installed tools, and the old backlog spellings are gone"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["A"]
+external_gates = [
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+ui = false
+
+[[items]]
+id = 1
+ref = "add-the-backlog-field-table-and-the-conversion-function"
+title = "Add the backlog field table and the conversion function"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/src/backlog/convert.rs",
+    "tomlctl/src/backlog/mod.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/ids.rs",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Add the vocabularies (kinds, needs, the parked status and its two fields), the field table and the fingerprint over area and normalised summary, beside what is there. The old constants stay until the next task switches over. Code nothing uses yet carries a narrow expect(dead_code) that the next task removes. The conversion takes and returns a document and touches no file; it refuses a schema_version above 2 and returns a version 2 document with no old-shape row unchanged. Its tests cover a version 2 document holding one old-shape row."
+agent = ""
+commit = ""
+
+[[items]]
+id = 2
+ref = "switch-the-backlog-store-to-the-new-rows"
+title = "Switch the backlog store to the new rows"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/ids.rs",
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/src/backlog/convert.rs",
+    "tomlctl/src/backlog/mod.rs",
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/add_many.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/src/backlog/compact.rs",
+    "tomlctl/src/backlog/focus.rs",
+    "tomlctl/src/backlog/next.rs",
+    "tomlctl/src/backlog/triage.rs",
+    "tomlctl/src/backlog/relate.rs",
+    "tomlctl/src/backlog/reconcile.rs",
+    "tomlctl/src/ledgers.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/tests/backlog_convert.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/backlog_write.rs",
+    "tomlctl/tests/backlog_edit.rs",
+    "tomlctl/tests/backlog_queue.rs",
+    "tomlctl/tests/backlog_reconcile.rs",
+    "tomlctl/tests/payload_toml.rs",
+    "tomlctl/tests/library_facade.rs",
+    "tomlctl/tests/layout_stamp.rs",
+    "tomlctl/tests/flow_doctor.rs",
+]
+needs = [1]
+coupling = []
+action = ""
+detail = "Give the backlog one write wrapper around the io mutate helpers that converts, backs up and reports `converted`, and send every backlog writer through it, the facade's write_guarded and the focus and triage facades and compaction included. Give ledgers::read the converted rows too, and the dry-run previews, which read the file past read_store: preview_doc in add.rs, shared by add-many, edit, focus and triage, and the dry run in compact.rs. Follow the Identity section for minting, folding and id widening. `--context`, `--context-file`, a payload `context` and the old kind names stay accepted on capture and edit, by the last section of the design file. Validation covers the new fields: waits_on exactly with waiting, parked's pair, taken only on open, promoted or resolved rows. io.rs seeds a new backlog store at version 2. The modules that only read rows (check, query, cluster, the evidence audit, plan open, the inputs store) are the next task's: keep the old constants they name so the crate compiles, and leave their behaviour alone."
+agent = ""
+commit = ""
+
+[[items]]
+id = 3
+ref = "let-backlog-edit-correct-any-content-field"
+title = "Let backlog edit correct any content field"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/src/backlog/dispatch.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/tests/backlog_edit.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/tests/backlog_write.rs",
+]
+needs = [2]
+coupling = []
+action = ""
+detail = "Drive edit from the field table: an edit is an id, values to set, fields to clear, and additions to or removals from list fields. Add --set <field>=<value>, --set-file <field>=<path> and --clear <field> beside the flags that exist, and the same fields as --ndjson keys, null clearing one. On a list field --set takes a comma-separated list that replaces the stored one, as --tags does. A field given twice in one call, by --set, --set-file, --clear or its own flag, is refused, naming the field. Setting need to anything but waiting clears waits_on. Fields owned by triage, focus, relate or the mint are still refused, naming the owning verb. The store guard's message names what edit covers now. Give backlog add the same --set and --set-file, through the same code; add no flag per new field."
+agent = ""
+commit = ""
+
+[[items]]
+id = 4
+ref = "rank-backlog-check-candidates-by-text-and-show-decided-reasons"
+title = "Rank backlog check candidates by text and show decided reasons"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/backlog/normalise.rs",
+    "tomlctl/tests/backlog_check_batch.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "claude/skills/tomlctl/references/backlog.md",
+    "tomlctl/src/backlog/dispatch.rs",
+    "tomlctl/tests/backlog_read.rs",
+]
+needs = [
+    3,
+    30,
+]
+coupling = []
+action = ""
+detail = "Replace the likely-duplicate and related rungs by the verdict table. Retire --similarity-strong and --similarity-related; the dispatch tests refuse a reference row naming an absent flag, so drop those rows from references/backlog.md and replace its verdict and rung tables here, leaving the rest of that page to milestone B. The single and batch forms give the same verdicts. A probe names its evidence with a repeatable --evidence, or an `evidence` list in a batch line, compared with a row's by file path without the line number; `shares` lists which of `area`, `evidence` and `tags` the candidate has in common with the probe. A candidate's `reason` stays the rule that matched it; why the row was decided is printed under its stored field name, park_reason, dismiss_reason, resolution or, on a compacted row, terminal_reason. A direction probe also returns `directions`, each row with its id, summary, status, problem and that same decision field. The check tests in backlog_read.rs assert the old rungs; change them to the new verdicts. Through milestone A, check also says on stderr what each verdict the old engine text does not know asks of the caller."
+agent = ""
+commit = ""
+
+[[items]]
+id = 5
+ref = "add-backlog-seen-for-a-repeat-under-other-words"
+title = "Add backlog seen for a repeat under other words"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/seen.rs",
+    "tomlctl/src/backlog/mod.rs",
+    "tomlctl/src/backlog/dispatch.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/tests/backlog_write.rs",
+    "tomlctl/tests/output_options.rs",
+]
+needs = [4]
+coupling = []
+action = ""
+detail = "backlog seen <id> with --summary or --summary-file, --area, --evidence, --tag and --ndjson for several. --area defaults to the item's own. It shares the bump and the fingerprint append with add and edit rather than copying them. A wording another item already holds is refused, naming that item. It prints the id and the new seen_count."
+agent = ""
+commit = ""
+
+[[items]]
+id = 6
+ref = "let-a-direction-be-taken-or-parked"
+title = "Let a direction be taken or parked"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/triage.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/compact.rs",
+    "tomlctl/src/backlog/next.rs",
+    "tomlctl/src/backlog/focus.rs",
+    "tomlctl/src/backlog/dispatch.rs",
+    "tomlctl/src/ledgers.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/tests/backlog_queue.rs",
+    "tomlctl/tests/backlog_write.rs",
+    "tomlctl/tests/library_facade.rs",
+    "tomlctl/src/convert.rs",
+    "claude/skills/tomlctl/references/write.md",
+]
+needs = [5]
+coupling = []
+action = ""
+detail = """Add --take and --park to triage and its --ndjson rows (`take = true`, `park = "<reason>"`), and Take and Park to the facade's BacklogTriage. Extend what the facade may restore so each new move can be undone, the need, waits_on, taken and focus it changed included. Parked rows leave the queue, are never compacted and are no longer live. next skips waiting rows, and --fill adds only ready or unsorted ones. Export the backlog kind list from lib.rs beside BACKLOG_TIERS, for glimpse's capture form. In tomlctl/src/convert.rs add `parked` and `taken` to DATE_KEYS and is_date_key, with their test, so an undo restores them as dates, and add both names to the `DATE_KEYS` list in claude/skills/tomlctl/references/write.md, which a dispatch test holds equal to the constant."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 7
+ref = "find-backlog-items-by-the-ground-they-touch"
+title = "Find backlog items by the ground they touch"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/backlog/dispatch.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/tests/backlog_read.rs",
+]
+needs = [6]
+coupling = []
+action = ""
+detail = "Add --touching (repeatable), --need and --unsorted to backlog list, combining with the filters that exist. Compare whole path components, so src/gate does not match src/gateway."
+agent = ""
+commit = ""
+
+[[items]]
+id = 8
+ref = "hand-review-findings-to-the-backlog-in-the-new-fields"
+title = "Hand review findings to the backlog in the new fields"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/review/query.rs",
+    "tomlctl/tests/review_query.rs",
+]
+needs = [2]
+coupling = []
+action = ""
+detail = "In backlog_row: the rationale and what it challenges go to problem, the alternative to proposal, and the adoption cost to value as a line saying it is the cost. The kind stays question for an advisory whose angle is risk or probe, and is direction for any other advisory, defect for a defect and debt for a cleanup. Emit no context key."
+agent = ""
+commit = ""
+
+[[items]]
+id = 9
+ref = "let-a-workers-side-finding-carry-its-proposed-fix"
+title = "Let a worker's side finding carry its proposed fix"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/tests/plan_run_records.rs",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Accept an optional proposal string on a tangential entry, store it on the attempt and print it wherever tangential entries are printed. An entry without one stays valid, as does every attempt already stored."
+agent = ""
+commit = ""
+
+[[items]]
+id = 10
+ref = "record-what-a-milestone-serves"
+title = "Record what a milestone serves"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/tasks/snapshot.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_milestone.rs",
+    "tomlctl/tests/tasks_snapshot.rs",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Add serves and support to the milestone row, optional, so existing stores read and write unchanged. milestone add and update take --serves (comma-separated S ids) and --support; giving one on update leaves the other, and an empty value clears. Refuse an id that is not S and a number. Show both in the snapshot, the human and digest views and the deferred list."
+agent = ""
+commit = ""
+
+[[items]]
+id = 11
+ref = "report-milestones-that-serve-no-criterion"
+title = "Report milestones that serve no criterion"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/check/serves.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/approve.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_approve.rs",
+]
+needs = [
+    10,
+    30,
+]
+coupling = []
+action = ""
+detail = "Parse criterion ids from the Success criteria bullets. Add the three classes as string literals with their rows in references/plan.md. Apply the already-approved exemption. Add the milestones, with goal, serves, support, state and defer reason, to what plan gate prints."
+agent = ""
+commit = ""
+
+[[items]]
+id = 12
+ref = "add-plan-milestone-drop"
+title = "Add plan milestone drop"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/drop.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/tasks/milestones.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/close.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/tests/plan_milestone.rs",
+    "tomlctl/tests/plan_close.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_check.rs",
+]
+needs = [
+    5,
+    10,
+    11,
+]
+coupling = []
+action = ""
+detail = """Follow the section's refusals and printed keys. Keep the dropped milestone's row, so its id is never reused and its goal and reason stay readable. A milestone named in another's after list may be dropped, and stops holding it. Store the state as elaboration = "dropped" and the reason as drop_reason. glimpse holds elaboration as plain text and needs no change."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 13
+ref = "bound-a-review-to-the-milestones-not-yet-reviewed"
+title = "Bound a review to the milestones not yet reviewed"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/src/review/mod.rs",
+    "tomlctl/tests/review_runs.rs",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Store stamps on every flow-bound run and add --unreviewed, by the section. Keep the covered-stamps computation as a function of the review store and the flow's stamps that plan checkpoint can call. Plain --flow-bounds still measures every stamp."
+agent = ""
+commit = ""
+
+[[items]]
+id = 14
+ref = "add-plan-checkpoint"
+title = "Add plan checkpoint"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/review/mod.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/output_options.rs",
+]
+needs = [
+    7,
+    12,
+    13,
+]
+coupling = []
+action = ""
+detail = "Compute every key of the table from the stores and git, with no threshold and no recommendation. Reuse the schedule, the covered-stamps function and the gate and attempt records rather than re-deriving them. `answered` is the state of the newest such run, `skipped`, `open` or `finished`, since a skipped run stores no outcome; it is null when there is no run or the newest was abandoned. Treat checkpoint:<id> as milestone-scoped in stage, and have plan next print it under its own `checkpoint` key. A flow with no review store or no backlog gets empty values, not an error. Read the unanswered questions from both places the table names. In cli/types/plan.rs, also change the help of `plan open --from`, which says an item's context seeds the brief, to name its problem, proposal, value and what would settle it."
+agent = ""
+commit = ""
+
+[[items]]
+id = 15
+ref = "show-the-new-backlog-fields-in-glimpse"
+title = "Show the new backlog fields in glimpse"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "glimpse/src/ledger.rs",
+    "glimpse/src/surface.rs",
+    "glimpse/src/config.rs",
+    "glimpse/src/view/items.rs",
+    "glimpse/src/view/details.rs",
+    "glimpse/tests/fixtures/backlog.toml",
+    "glimpse/src/nav.rs",
+    "glimpse/src/view/legend.rs",
+    "glimpse/src/cli.rs",
+    "glimpse/README.md",
+]
+needs = [6]
+coupling = []
+action = ""
+detail = "Details: a Problem, Proposal, Value and Would settle it section, each only when filled, in that order where Description was; need beside kind, with what it waits on; the parked reason with the other companions. List: a need column after kind, shown by default like the others, reading `unsorted` for an item nobody has sorted; need is also a grouping and a sort, neither the default. Parked rows have their own status class, drawn with the glyph ◌ in the declined style, listed in the legend as parked, hidden with the closed rows and revealed with them by a jump (nav.rs lists the closed classes by name). Promoted rows keep their glyph, class key and colour. The filter searches the four prose fields."
+agent = ""
+commit = ""
+
+[[items]]
+id = 16
+ref = "take-and-park-directions-in-glimpse"
+title = "Take and park directions in glimpse"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "glimpse/src/actions.rs",
+    "glimpse/src/writer.rs",
+    "glimpse/src/runtime.rs",
+    "glimpse/src/app.rs",
+    "glimpse/CLAUDE.md",
+    "glimpse/README.md",
+]
+needs = [15]
+coupling = []
+action = ""
+detail = "Offer take and park on an open direction and take and reopen on a parked item, beside dismiss and resolve; other kinds keep their present moves. A mixed selection offers what its rows share. Park asks for its reason in the form dismiss uses; take asks nothing. The capture form reads the kind list from tomlctl, leaving out unsorted. CLAUDE.md's write-model and control-field lines say what glimpse may now write, and that item text is still not among it. The menu goes on listing states: the new entries read `taken` and `parked` beside `dismissed` and `resolved`."
+agent = ""
+commit = ""
+
+[[items]]
+id = 17
+ref = "advertise-the-new-features-and-bump-tomlctl"
+title = "Advertise the new features and bump tomlctl"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/Cargo.toml",
+    "Cargo.lock",
+]
+needs = [
+    7,
+    8,
+    9,
+    11,
+    14,
+    16,
+]
+coupling = []
+action = ""
+detail = "Add the features backlog_rows, backlog_seen, backlog_directions, backlog_touching, milestone_serves, milestone_drop, review_unreviewed and plan_checkpoint, with their README and reference rows. Update the README's backlog synopsis and fingerprint paragraphs. Where capabilities.rs still holds its own copy of the kinds, use the schema's list."
+agent = ""
+commit = ""
+
+[[items]]
+id = 18
+ref = "write-the-procedure-for-working-the-backlog-inside-a-flow"
+title = "Write the procedure for working the backlog inside a flow"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/backlog-capture/SKILL.md",
+    "claude/skills/backlog-capture/references/in-a-flow.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = "in-a-flow.md has four parts. Lookup: backlog list --touching over the paths in hand, live and parked. Closing on proof: an agent may resolve an item it can prove fixed, citing the commit or line, and dismiss one whose subject is gone, citing what removed it; both are named in the debrief; worth and fit are the user's. Sorting what a run raised: the cleanup tag and its four conditions, otherwise raise it with its options (address now, later milestone, later flow as an open item, reject), one pick per item, and what is held for the debrief when the run can go on. Posing a direction: read the decided directions on the same ground first, and re-raise a rejected one only with evidence the rejection did not have, saying so. In SKILL.md: the new vocabularies, the verdict table, seen, writing the four prose fields, and the fingerprint note without kind. Cut what the new tool makes untrue."
+agent = ""
+commit = ""
+
+[[items]]
+id = 19
+ref = "update-the-backlog-reference-pages"
+title = "Update the backlog reference pages"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/tomlctl/references/backlog.md",
+    "claude/skills/tomlctl/references/backlog-edit.md",
+    "claude/skills/tomlctl/references/backlog-queue.md",
+    "claude/skills/tomlctl/references/backlog-recipes.md",
+    "claude/skills/tomlctl/references/backlog-reconcile.md",
+    "claude/skills/tomlctl/references/inputs.md",
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/output-options.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/query.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Write from the installed binary's --help and output, not from the design file, and report any difference between the two in the run note. Use the new flags and kinds in every example. write.md's list of date keys gains parked and taken."
+agent = ""
+commit = ""
+
+[[items]]
+id = 20
+ref = "update-the-plan-and-review-reference-pages"
+title = "Update the plan and review reference pages"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/review-runs.md",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Write from the installed binary's --help and output. Where a page still names a backlog row's `context`, name the fields that replaced it: the `backlog` role row in review.md and the `plan open --from` row in plan.md."
+agent = ""
+commit = ""
+
+[[items]]
+id = 21
+ref = "rework-the-backlog-triage-and-clearing-commands"
+title = "Rework the backlog triage and clearing commands"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/commands/backlog.md",
+    "claude/commands/backlog-clear.md",
+    "claude/skills/backlog-clear/SKILL.md",
+    "claude/skills/flow-contract-user-inputs/SKILL.md",
+]
+needs = [18]
+coupling = []
+action = ""
+detail = "The pre-flight requires backlog_rows, backlog_seen, backlog_directions and backlog_touching through capabilities --require in place of the version floor. Open by reporting what a conversion did, if this session's first write made one. Then: settle on proof, by the in-a-flow procedure; sort, the agent reading each unsorted live item and setting kind, need and the prose fields by moving the author's own sentences, never inventing, and leaving unsorted what it cannot tell; group what belongs together, and pose the rest. Pose directions first, as take, park or reject with a recommendation, then items needing a decision; carry a decision the item's text already records rather than asking again. Past about twenty picks, say what is left and offer to go on. The rule that worth is the user's call stays, and the rule against any unasked disposition narrows to it. backlog-clear takes items that are ready, defect or debt, and lite or untiered, never a direction, and says to triage first when a repository has nothing sorted. Its kind filter takes the new kinds. A user's request to correct a kind, an area or an item's text is applied through backlog edit when it gives the exact new value, staged as a file, and otherwise put to the user; change the rule in both files that say no verb edits those. For a direction the empty-answer question also offers take and park, and a park picked without wording is declined as a dismiss is. Clearing reads its candidates with backlog list --need ready."
+agent = ""
+commit = ""
+
+[[items]]
+id = 22
+ref = "teach-the-agents-the-new-kinds"
+title = "Teach the agents the new kinds"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/implement-lite.md",
+    "claude/agents/implement-deep.md",
+    "claude/agents/verification.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Replace the kind lists and examples. A flaky test is a defect. The plan workers' note block gains the optional proposal key, filled only when the fix is clear from what the worker already read. Keep every shared block byte-identical across its files."
+agent = ""
+commit = ""
+
+[[items]]
+id = 23
+ref = "keep-planned-milestones-to-the-goal"
+title = "Keep planned milestones to the goal"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/prove.md",
+]
+needs = [18]
+coupling = []
+action = ""
+detail = "Open: the interview draws out what the flow should say no to, criteria are numbered, and once the scope is known the items touching it are looked up by the in-a-flow procedure and put forward for treatment in this plan, closed on proof, or left. Design, beside How many: the test for what belongs, with its three answers, and --serves or --support on every milestone add. Approve: deferred milestones are a pick, keep or move to the backlog, batched, and what each serves is shown. Follow-up milestone: what it serves, and a criterion added for it said as a wider goal. elaborate.md's statement that no flag returns a milestone to deferred is wrong; correct it and say when a reshaped milestone comes back this way. Focus is the aim: say plainly that a deferred milestone serving the goal stays. prove.md's store check says how to settle the three new findings. Show the command that sends one back, plan milestone update with --defer."
+agent = ""
+commit = ""
+
+[[items]]
+id = 24
+ref = "let-apply-run-from-a-checkpoint"
+title = "Let apply run from a checkpoint"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = ["claude/skills/apply-engine/SKILL.md"]
+needs = []
+coupling = []
+action = ""
+detail = "Every settle and fix milestone apply adds, called from a checkpoint or not, carries --support settle or --support apply, exactly those words, since plan check and the checkpoint pass read them: put it on each milestone add command in step 5. Add a short section for being called from a checkpoint and point steps 2, 5, 9 and 10 at it: the order is already decided, so the unfinished-work question is skipped; settle and fix milestones are added with --before the next unfinished milestone; each is run through the implement engine with --milestone; the close is left to the checkpoint. Outside a checkpoint the question stays, with its recommended answer unchanged."
+agent = ""
+commit = ""
+
+[[items]]
+id = 25
+ref = "let-a-review-cover-only-unreviewed-milestones"
+title = "Let a review cover only unreviewed milestones"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/review-engine/SKILL.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = "Bounds and scope: a flow-bound run passes --unreviewed beside --flow-bounds when an earlier review of the family finished, says so in its opening line, and takes the whole flow when the user asks. Called from a checkpoint, the close returns to it instead of naming /apply as the user's next step. Triage's backlog route uses the capture skill's verdicts and fields. The review engine's own capability list gains review_unreviewed and the backlog features its triage uses."
+agent = ""
+commit = ""
+
+[[items]]
+id = 26
+ref = "sort-what-a-run-raised-at-each-milestone"
+title = "Sort what a run raised at each milestone"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/visual.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+needs = [18]
+coupling = []
+action = ""
+detail = "Rewrite the tangential discoveries section around the in-a-flow procedure: check, seen for a repeat, add with the new fields, the cleanup tag, and what is raised. The lookup over the milestone's files runs at every close, whether or not anything was raised: write it as its own part of section 8 and correct the file's opening paragraph, which says a quiet milestone reads none of it. Leave the trigger in finish.md and the step row in SKILL.md alone; offer-and-run-checkpoints-between-milestones moves the lookup out from behind them. Raised items follow the dialogue skill's When to ask: held for the debrief while the run can go on. The places that mint from a gate, a base failure or a visual acceptance use the new flags and kinds. In gate-fix.md, the milestone added for a moved gate command takes --serves or --support as the milestone the command came from has it."
+agent = ""
+commit = ""
+
+[[items]]
+id = 27
+ref = "offer-and-run-checkpoints-between-milestones"
+title = "Offer and run checkpoints between milestones"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+]
+needs = [
+    24,
+    25,
+    26,
+]
+coupling = []
+action = ""
+detail = "checkpoint.md holds the offer and the pass; cleanup.md turns the queue into one gated support milestone. Read plan checkpoint once, after the stamp and the reconciles and before the flow-store commit, and judge it; record the answer as the checkpoint:<id> run. finish.md gains the step before Next and before the close offer, moves the backlog lookup out from behind its trigger, and runs the final cleanup round first. SKILL.md gains the step rows, the reference entries, and checkpoint commits among rule 8's exceptions. reentry.md resumes an open checkpoint from the stores, and ignores it when the engine was started with --milestone from inside one. run-milestone.md and the close test read dropped as finished. report.md says an offer not answered belongs in the debrief, with its reason. Reconsidering the rest is the user's decision on each milestone with a recommendation and why, at most four per question round; propose an addition only when something built or learned in this flow argues for it. A small smooth milestone gets no offer. The order of the offer, the cleanup round, the close offer and the two commits on the last milestone, and how a milestone run inside a checkpoint ends, are settled in the design sections; change finish.md's close offer and Next rule and the step table to match. cleanup.md links apply-engine's rules for a milestone's id, gates and approval rather than restating them. Where run-milestone.md lists the finished states, write them as `done`, `empty` or `dropped`."
+agent = ""
+commit = ""
+
+[[items]]
+id = 28
+ref = "require-the-new-capabilities-and-describe-the-new-behaviour"
+title = "Require the new capabilities and describe the new behaviour"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/commands/implement.md",
+    "claude/commands/apply.md",
+    "claude/commands/plan.md",
+    "CLAUDE.md",
+]
+needs = [27]
+coupling = []
+action = ""
+detail = "Add each feature to the implement, apply and plan carriers whose engine uses it (the review engine's list is in its own skill and already done); apply's list must hold everything implement's does. /backlog's own version line is its task's. In CLAUDE.md edit the Planning, Implement, Apply and Backlog capture sections only, a sentence or two each."
+agent = ""
+commit = ""
+
+[[items]]
+id = 29
+ref = "remove-the-old-backlog-spellings"
+title = "Remove the old backlog spellings"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/add_many.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/src/backlog/dispatch.rs",
+    "tomlctl/src/backlog/convert.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/tests/backlog_write.rs",
+    "tomlctl/tests/backlog_edit.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "tomlctl/Cargo.toml",
+    "Cargo.lock",
+    "tomlctl/tests/flow_tracking_e2e.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/backlog_read.rs",
+    "tomlctl/tests/backlog_check_batch.rs",
+    "tomlctl/tests/payload_toml.rs",
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/backlog/check.rs",
+]
+needs = [
+    17,
+    19,
+    21,
+    22,
+    23,
+    27,
+    28,
+]
+coupling = []
+action = ""
+detail = "Drop --context, --context-file, the context payload key and the old-kind mapping on capture, on list --kind and on list --grep-field. The conversion keeps its own mapping. A refused context names problem. Bump to 0.33.0. Move every test still using --context or a context key to the new fields. The inputs store keeps taking old names in capture_kind. Remove the stderr note on verdicts that milestone A added to check."
+agent = ""
+commit = ""
+
+[[items]]
+id = 30
+ref = "move-the-backlog-readers-to-the-new-rows"
+title = "Move the backlog readers to the new rows"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/backlog/cluster.rs",
+    "tomlctl/src/backlog/evidence.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/backlog/normalise.rs",
+    "tomlctl/src/inputs.rs",
+    "tomlctl/src/plan/open.rs",
+    "tomlctl/src/output/template.rs",
+    "tomlctl/src/capabilities.rs",
+    "tomlctl/tests/backlog_read.rs",
+    "tomlctl/tests/backlog_check_batch.rs",
+    "tomlctl/tests/plan_open.rs",
+    "tomlctl/tests/plan_lifecycle.rs",
+    "tomlctl/tests/plan_approve.rs",
+    "tomlctl/tests/list_grep.rs",
+    "tomlctl/tests/list_limited.rs",
+    "tomlctl/tests/inputs.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/ids.rs",
+]
+needs = [2]
+coupling = []
+action = ""
+detail = "The modules that read rows move to the field table: check matches on any fingerprint, the default grep, the evidence audit and cluster read the four prose fields, and plan open's Background labels each one it copies. backlog list --kind reads an old name as its new one and --grep-field reads context as problem, by the window section. The inputs store's capture_kind takes the old and the new names, stored as written, so no existing record or fixture is refused. In output/template.rs, OPTIONAL_FIELDS takes the new prose and sorting fields in place of `context`, with its unit test. capabilities.rs lists the new kinds. Then delete the old constants from schema.rs that the previous task kept for these modules."
+agent = ""
+commit = ""
