@@ -6,7 +6,7 @@ Every invocation is a re-entry: the engine reads where the flow stands from the 
 tomlctl plan next --slug <slug>
 ```
 
-It prints `{stage, next, settle, milestone, step, round}` (the keys and step rules are in the `tomlctl` skill's [plan-engine.md](../../tomlctl/references/plan-engine.md), section "`plan next`"). Settle each `settle` entry in the order printed, by the index below and the subsections after it; the scoped `plan check --milestone <id>` then runs after the pick, before the premises. With nothing left to settle, `milestone` is the milestone to work and `step` the step inside it, `round` naming the failed gate round for `gate-fix`: go to the reference the index names for that step, and run `plan next` again after any settle write that could change the answer. A `null` `step` with a `milestone` means it is past every rule: pick the next by [run-milestone.md](run-milestone.md), section 2. The verb prints no reference path; this index is the one map from its names to the procedure.
+It prints `{stage, next, settle, checkpoint, milestone, step, round}` (the keys and step rules are in the `tomlctl` skill's [plan-engine.md](../../tomlctl/references/plan-engine.md), section "`plan next`"). Settle each `settle` entry in the order printed, by the index below and the subsections after it; the scoped `plan check --milestone <id>` then runs after the pick, before the premises. With nothing left to settle, an open `checkpoint` comes next, by its paragraph below, before any milestone. Otherwise `milestone` is the milestone to work and `step` the step inside it, `round` naming the failed gate round for `gate-fix`: go to the reference the index names for that step, and run `plan next` again after any settle write that could change the answer. A `null` `step` with a `milestone` means it is past every rule: pick the next by [run-milestone.md](run-milestone.md), section 2. The verb prints no reference path; this index is the one map from its names to the procedure.
 
 | `settle` kind | Settle it by |
 |---|---|
@@ -31,7 +31,7 @@ It prints `{stage, next, settle, milestone, step, round}` (the keys and step rul
 
 The subsections below say how each kind is settled. Stale `in-progress` rows are no `settle` kind: the pre-flight resets them, as the subsection of that name says.
 
-**The open-run rule.** `plan stage` lists each run still open in `open_runs`; an `implement:<id>` entry is a launch whose drain never ran `plan run finish`, a `reproduce:<id>` entry is a reproduce check whose store was never read, and a `visual:<id>` entry is a visual pass whose index was never read. All three are settled the same way. An open `elaborate:<id>` or `cold-read:<id>` run belongs to a plan elaboration: leave it alone, neither abandon nor wait on it. Read the open rows with their `session` and `run_id`:
+**The open-run rule.** `plan stage` lists each run still open in `open_runs`; an `implement:<id>` entry is a launch whose drain never ran `plan run finish`, a `reproduce:<id>` entry is a reproduce check whose store was never read, and a `visual:<id>` entry is a visual pass whose index was never read. All three are settled the same way. An open `elaborate:<id>` or `cold-read:<id>` run belongs to a plan elaboration: leave it alone, neither abandon nor wait on it. An open `checkpoint:<id>` run is no launch either: never abandon it here, and resume it as "An open checkpoint", below, says. Read the open rows with their `session` and `run_id`:
 
 ```bash
 tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
@@ -52,6 +52,8 @@ An open `reproduce:<id>` run closes the same way, with `--step reproduce:<id>`. 
 An open `visual:<id>` run closes the same way, with `--step visual:<id>`; then the visual pass runs again from its step 1 under the same round, by [visual.md](visual.md), section "Re-entry".
 
 An abandoned `implement:<id>` run has no index, so its rows stand in for one. Its workers wrote `done`, `failed` or `parked` on their own rows, and a row still `in-progress` is a `no-return`. Run the drain's lane check from [drain.md](drain.md), steps 3 and 5, before the reset below: it reads the run row the other session recorded, so it answers for an abandoned run as for a finished one.
+
+**An open checkpoint.** `checkpoint` names a checkpoint the user accepted and an earlier session did not finish, as `{milestone, step, session}`. It is no `settle` kind and blocks nothing. Once every `settle` entry is settled, resume it by [checkpoint.md](checkpoint.md), section 5, which finds its place from the stores, a half-run milestone of the pass included. An engine started with `--milestone` ignores it: the pass starts its own milestones that way, and so may the user. [finish.md](finish.md), "What follows the reconciles", reads from the milestone's `support` whether its finish returns to the pass.
 
 **A drain request.** A milestone the user paused, by [drain.md](drain.md), "The user asks to pause", leaves its request in `.implement-runs/<slug>/drain.json`, and every worker of the next launch would read it and return `drain: true`. Once every run is settled, and before the next launch of any milestone, read it and clear it:
 

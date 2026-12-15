@@ -1,24 +1,65 @@
 # Finish leftovers: tangential discoveries, handovers, stamping on re-entry, the parked re-ask
 
-The conditional parts of [finish.md](finish.md). Each section is read only when the stub that keeps its heading in finish.md says its trigger fired; a milestone with no backlog candidate, no handover proposal, nothing unstamped and no parked row reads none of it. `<slug>`, `<id>`, `<scratch>`, `<round>` and `<run_id>` mean what they mean in [drain.md](drain.md).
+The longer parts of [finish.md](finish.md). Section 8's "Look up the ground the milestone touched" runs at every milestone close, whether or not the run raised anything. Every other part is read only when the stub that keeps its heading in finish.md says its trigger fired. `<slug>`, `<id>`, `<scratch>`, `<round>` and `<run_id>` mean what they mean in [drain.md](drain.md).
 
 ## 8. Tangential discoveries
 
-The candidates are the `tangential` entries of the attempts [drain.md](drain.md), step 3, recorded for this run, each `{kind, area, summary, why}`, and one `flaky-test` candidate for each command whose outcome is `flaky` in the list runner's compact result of each gate run this milestone recorded ([gate.md](gate.md), step 7), or in that run directory's `result.json` when the result is no longer in this conversation, which is not a note and so is never recorded as an attempt: its `area` is the path the failed test lives in when its id names one, else the command's crate or package, its `summary` names the command and its `failed_ids`, and its `why` says the test failed and then passed on a narrow rerun or a retry. A tangential entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input ([replan.md](replan.md)) and not a candidate. Each other one is a backlog candidate, and the `backlog-capture` skill owns what earns a row. Never mint blind: stage one JSON object per candidate (`summary`, `kind`, `area`) in `<scratch>/implement-<id>-<round>-tangential.ndjson` with the Write tool, then check them against the store in one read:
+The procedure for both parts below is the `backlog-capture` skill's [in-a-flow.md](../../backlog-capture/references/in-a-flow.md): read it first. This section gives only what it needs from this engine. Every backlog write made here goes into the flow-store commit, not the milestone commit.
+
+### Look up the ground the milestone touched
+
+Do this before minting anything, so that it finds only what was known already. It waits for a milestone that is going on to its commit: one that ends here without it has settled nothing yet, and comes back through this step when it does. The paths are the ones the milestone changed:
 
 ```bash
-tomlctl backlog check --ndjson <scratch>/implement-<id>-<round>-tangential.ndjson --template '{line} {verdict} {summary}'
+tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths
 ```
 
-Mint only what the verdict allows: nothing on `duplicate` or `duplicate-id`, nothing on `likely-duplicate` until you have read the named row and found yours a different problem, and on `related` mint with `--related <the candidate id>`:
+Run in-a-flow.md, section 1, over them, giving a directory once in place of several files that sit in it. The work is finished, so its places read:
+
+- **Settled by the work**: close it by section 2. The milestone is not committed yet, so the proof is the `file:line` that now does what the item asked for or, when its subject is gone, the path and name this milestone removed, seen in `git diff HEAD`.
+- **Claimed by this flow**: leave it, whichever row closes it. The reconcile of [finish.md](finish.md), step 10, resolves it.
+- **Settled in part, or made more pressing by the work**: raise it, by "Sort what the run raised" below.
+
+### Sort what the run raised
+
+**The candidates** are:
+
+- the `tangential` entries of the attempts [drain.md](drain.md), step 3, recorded, each `{kind, area, summary, why}` with an optional `proposal`. Read them for every run of the milestone, since a relaunch leaves an earlier run's entries unsorted, with `tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --select task,run_id,tangential --lines`, and skip an entry this step already minted or recorded when an earlier run ended here;
+- each command whose outcome is `flaky` in the compact result of each gate run this milestone recorded ([gate.md](gate.md), step 7), or in that run directory's `result.json` when the result is no longer in this conversation. It is a `defect` tagged `flaky-test`: its `area` is the path the failed test lives in when its id names one, else the command's crate or package, its `summary` names the command and its `failed_ids`, and its `problem` says the test failed and then passed on a narrow rerun or a retry;
+- whatever another step sent here.
+
+An entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input ([replan.md](replan.md)) and not a candidate.
+
+**Check them** in one read. Stage one object per candidate with the Write tool, holding only `summary`, `kind`, `area`, `evidence` and `tags`, the keys a probe takes:
 
 ```bash
-tomlctl backlog add --summary "<summary>" --kind <kind> --area <area> --context "<why it matters>" --origin implement --flow <slug> --auto-base-sha
+tomlctl backlog check --ndjson <scratch>/implement-<id>-<round>-probes.ndjson --template '{line} {verdict} {summary}'
 ```
 
-The summary and context are an agent's words, so quote them into the command only when they hold no quote or `$`; otherwise stage the row as a JSON object and pass it with `--json '@<path>'`. A write to `.claude/backlog.toml` goes into the flow-store commit, not the milestone commit.
+Act on each verdict by the skill's [`check` gate](../../backlog-capture/SKILL.md#the-backlog-check-gate). Record the repeats in one call, one `{"id", "summary", "area", "evidence", "tags"}` object per line:
 
-**Sources outlive the flow.** A worker records each outside value it verified in its note's `[[sources]]`, which [drain.md](drain.md), step 3, stores on its attempt; read them with `tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --select task,sources --lines`. Promote each into `docs/references/<topic>.md` with the Write or Edit tool, `<topic>` being the outside service or library the claim is about, lowercased and hyphenated (`cloudflare-workers`, `strapi`, `docker-hub`), one file per topic, opened with a `# <topic>` title when new. Each value is one `##` heading, the claim, followed by its `url` or `query`, its `how_verified`, its `fetched_at` date, its `version` when set, and `from: <slug> task <n>`. Skip a source whose url (or query) and claim that file already holds. You are the only writer of `docs/references/`, which workers, investigators and elaboration read before they search; each file you wrote goes in the flow-store commit ([finish.md](finish.md), step 10).
+```bash
+tomlctl backlog seen --ndjson <scratch>/implement-<id>-<round>-seen.ndjson
+```
+
+**Mint the new ones** in one call, each row with the `summary` and `area` its probe had, `origin` as `implement` and `flow` as `<slug>`. An entry's `why` fills `problem` and its `proposal` fills `proposal`. Set `need`, and the `cleanup` tag where it is earned, by in-a-flow.md, section 3; a clear `proposal` helps to show that a fix is small, and never shows it alone. A direction is written by its section 4:
+
+```bash
+tomlctl backlog add-many --ndjson <scratch>/implement-<id>-<round>-mint.ndjson --auto-base-sha --template '{line} {action} {id} {advisories}'
+```
+
+**Raise the rest** with section 3's options: each new item without the `cleanup` tag, and each one the lookup sent here. Leave out an item that records a pick the user has already made, such as a base failure they chose to backlog or a defect they accepted. Ask now or hold by the same section: a held item goes in the debrief ([report.md](report.md)) with your recommendation.
+
+When the user picks one of the first two options, the work goes in by these rules, never into this milestone, whose gate has already run:
+
+- **Address it now**: a milestone of its own, placed with `--before` the next unfinished one, or last when none is left, and carrying `--serves` or `--support`. Its gates are resolved as the `apply-engine` skill resolves them for a fix milestone ([step 3](../../apply-engine/SKILL.md#3-resolve-the-gates)). Its rows take the shape of [replan.md](replan.md), "New tasks", with the new milestone's id.
+- **A later milestone**: a row of that shape in it, or, when it is deferred, its goal, extended with `tomlctl plan milestone update`.
+
+Each of these writes carries a `--reason`, or a `reason` on the row, naming the item and the pick.
+
+### Sources
+
+**Sources outlive the flow.** A worker records each outside value it verified in its note's `[[sources]]`, which [drain.md](drain.md), step 3, stores on its attempt; read them for every run of the milestone, since a relaunch leaves an earlier run's sources unpromoted, with `tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --select task,sources --lines`. Promote each into `docs/references/<topic>.md` with the Write or Edit tool, `<topic>` being the outside service or library the claim is about, lowercased and hyphenated (`cloudflare-workers`, `strapi`, `docker-hub`), one file per topic, opened with a `# <topic>` title when new. Each value is one `##` heading, the claim, followed by its `url` or `query`, its `how_verified`, its `fetched_at` date, its `version` when set, and `from: <slug> task <n>`. Skip a source whose url (or query) and claim that file already holds. You are the only writer of `docs/references/`, which workers, investigators and elaboration read before they search; each file you wrote goes in the flow-store commit ([finish.md](finish.md), step 10).
 
 ## 9. Handovers
 

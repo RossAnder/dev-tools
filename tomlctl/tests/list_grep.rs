@@ -196,12 +196,13 @@ fn backlog_grep_reads_every_prose_field() {
 }
 
 #[test]
-fn backlog_grep_field_reads_context_as_problem() {
+fn backlog_grep_field_context_reads_nothing() {
     let (_dir, root) = backlog_root();
     assert_eq!(
-        backlog_ids(&root, &["--grep", "zeppelin", "--grep-field", "context"]),
+        backlog_ids(&root, &["--grep", "zeppelin", "--grep-field", "problem"]),
         ["B-00000001", "B-00000003"]
     );
+    assert!(backlog_ids(&root, &["--grep", "zeppelin", "--grep-field", "context"]).is_empty());
 }
 
 #[test]

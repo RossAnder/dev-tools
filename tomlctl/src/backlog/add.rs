@@ -15,14 +15,14 @@ use anyhow::{Context, Result, anyhow};
 use serde_json::{Map as JsonMap, Value as JsonValue};
 use toml::Value as TomlValue;
 
-use super::convert::current_kind;
 use super::fields::{self, Content, Field, Given, Shape, Writer};
 use super::ids;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, BacklogError, FIELD_AREA, FIELD_BASE_SHA, FIELD_CONTEXT,
     FIELD_CREATED, FIELD_DEDUP_ID, FIELD_EVIDENCE, FIELD_FINGERPRINTS, FIELD_FLOW, FIELD_FOCUS,
     FIELD_ID, FIELD_KIND, FIELD_LAST_SEEN, FIELD_LAST_UPDATED, FIELD_ORIGIN, FIELD_PROBLEM,
-    FIELD_RELATED, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, KINDS, STATUS_OPEN,
+    FIELD_RELATED, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, KIND_UNSORTED,
+    ROW_KINDS, STATUS_OPEN,
 };
 use crate::cli::{OnDuplicate, WriteIntegrityArgs};
 use crate::convert::{json_to_toml, json_type_name, toml_to_json};
@@ -47,9 +47,8 @@ const CONSUMED_FIELDS: [&str; 10] = [
     FIELD_RELATED,
 ];
 
-/// Retired keys a payload may still carry: `context` is read as `problem`,
-/// and a replayed `dedup_id` is dropped as any minted field is.
-const RETIRED_KEYS: [&str; 2] = [FIELD_CONTEXT, FIELD_DEDUP_ID];
+/// A replayed `dedup_id` is dropped as any minted field is.
+const RETIRED_KEYS: [&str; 1] = [FIELD_DEDUP_ID];
 
 /// The first payload key that names no live-row field, if any. Refused rather
 /// than stored, so a typo'd key cannot land as a stray field.
@@ -59,22 +58,21 @@ fn unknown_payload_key(map: &JsonMap<String, JsonValue>) -> Option<&str> {
         .find(|key| !RETIRED_KEYS.contains(key) && !fields::field(key).is_some_and(Field::is_live))
 }
 
-/// Said when a caller still writes a `problem` under its old name.
-pub(super) const CONTEXT_ADVISORY: &str = "`context` is now `problem`, and was stored there";
-
-/// A caller's `kind` as the row stores it: the current name, the tag that
-/// keeps what that name no longer says, and the advisory to raise when the two
-/// differ. No kind at all is unsorted without a word.
+/// A caller's `kind` as the row stores it, the tag that keeps a name outside
+/// the vocabulary, and the advisory to raise for one. No kind at all is
+/// unsorted without a word.
 pub(super) fn settle_kind(raw: &str) -> (String, Option<String>, Option<String>) {
-    let (kind, tag) = current_kind(raw);
-    let advisory = (kind != raw && !raw.is_empty()).then(|| {
-        let tagged = tag.map_or(String::new(), |tag| format!(", tagged `{tag}`"));
-        match KINDS.contains(&raw) {
-            true => format!("backlog kind `{raw}` is now `{kind}`{tagged}"),
-            false => format!("unknown backlog kind `{raw}` — recorded as `{kind}`{tagged}"),
-        }
-    });
-    (kind.to_string(), tag.map(str::to_string), advisory)
+    if raw.is_empty() || ROW_KINDS.contains(&raw) {
+        let kind = if raw.is_empty() { KIND_UNSORTED } else { raw };
+        return (kind.to_string(), None, None);
+    }
+    (
+        KIND_UNSORTED.to_string(),
+        Some(raw.to_string()),
+        Some(format!(
+            "unknown backlog kind `{raw}` — recorded as `{KIND_UNSORTED}`, tagged `{raw}`"
+        )),
+    )
 }
 
 /// Resolve the commit a capture is made against: an explicit `--base-sha` wins,
@@ -172,7 +170,6 @@ pub(crate) fn dispatch(
     tag: Vec<String>,
     evidence: Vec<String>,
     related: Vec<String>,
-    context: Option<String>,
     origin: Option<String>,
     flow: Option<String>,
     base_sha: Option<String>,
@@ -193,7 +190,6 @@ pub(crate) fn dispatch(
         tag,
         evidence,
         related,
-        context,
         origin,
         flow,
         base_sha,
@@ -528,7 +524,6 @@ fn build_request(
     tag: Vec<String>,
     evidence: Vec<String>,
     related: Vec<String>,
-    context: Option<String>,
     origin: Option<String>,
     flow: Option<String>,
     base_sha: Option<String>,
@@ -552,7 +547,6 @@ fn build_request(
                 ("--tag", !tag.is_empty()),
                 ("--evidence", !evidence.is_empty()),
                 ("--related", !related.is_empty()),
-                ("--context", context.is_some()),
                 ("--origin", origin.is_some()),
                 ("--flow", flow.is_some()),
                 // --auto-base-sha is deliberately absent: it supplies no content,
@@ -595,7 +589,6 @@ fn build_request(
                     (FIELD_AREA, area.map(Given::Text)),
                     (FIELD_TAGS, list(tag)),
                     (FIELD_EVIDENCE, list(evidence)),
-                    (FIELD_CONTEXT, context.map(Given::Text)),
                     (FIELD_ORIGIN, origin.map(Given::Text)),
                     (FIELD_FLOW, flow.map(Given::Text)),
                     (FIELD_BASE_SHA, base_sha.map(Given::Text)),
@@ -608,10 +601,7 @@ fn build_request(
             let (kind, kind_tag, advisory) = settle_kind(&raw_kind);
             AddRequest {
                 kind,
-                respelled: advisory
-                    .into_iter()
-                    .chain(content.respelled.then(|| CONTEXT_ADVISORY.to_string()))
-                    .collect(),
+                respelled: advisory.into_iter().collect(),
                 summary: content.take_text(FIELD_SUMMARY).unwrap_or_default(),
                 area: content.take_text(FIELD_AREA).unwrap_or_default(),
                 tags: with_tag(content.take_list(FIELD_TAGS), kind_tag),
@@ -692,18 +682,18 @@ fn request_from_payload(
         }
         .into_tagged(Some(file.to_path_buf())));
     };
+    if map.contains_key(FIELD_CONTEXT) {
+        return Err(tagged_err(
+            ErrorKind::Validation,
+            Some(file.to_path_buf()),
+            format!("`{FIELD_CONTEXT}` is no longer a key; carry `{FIELD_PROBLEM}`"),
+        ));
+    }
     if let Some(key) = unknown_payload_key(&map) {
         return Err(tagged_err(
             ErrorKind::Validation,
             Some(file.to_path_buf()),
             format!("unknown key `{key}`; a payload carries only fields a backlog row stores"),
-        ));
-    }
-    if map.contains_key(FIELD_CONTEXT) && map.contains_key(FIELD_PROBLEM) {
-        return Err(tagged_err(
-            ErrorKind::Validation,
-            Some(file.to_path_buf()),
-            format!("`{FIELD_CONTEXT}` is the old name of `{FIELD_PROBLEM}`; carry one of them"),
         ));
     }
     let mut extra = toml::Table::new();
@@ -722,16 +712,12 @@ fn request_from_payload(
         }
     }
     let (kind, kind_tag, advisory) = settle_kind(string_of(&map, FIELD_KIND).unwrap_or_default());
-    let context = string_of(&map, FIELD_CONTEXT);
     Ok(AddRequest {
         // A --json payload's own base_sha rides in `extra`, written verbatim by
         // build_row -- so replaying a `show` preserves the original vintage.
         base_sha: None,
         kind,
-        respelled: advisory
-            .into_iter()
-            .chain(context.map(|_| CONTEXT_ADVISORY.to_string()))
-            .collect(),
+        respelled: advisory.into_iter().collect(),
         summary: string_of(&map, FIELD_SUMMARY)
             .unwrap_or_default()
             .to_string(),
@@ -742,8 +728,7 @@ fn request_from_payload(
             .to_string(),
         origin: string_of(&map, FIELD_ORIGIN).map(str::to_string),
         flow: string_of(&map, FIELD_FLOW).map(str::to_string),
-        problem: context
-            .or_else(|| string_of(&map, FIELD_PROBLEM))
+        problem: string_of(&map, FIELD_PROBLEM)
             .filter(|text| !text.is_empty())
             .map(str::to_string),
         evidence: strings_of(&map, FIELD_EVIDENCE),
@@ -874,7 +859,6 @@ mod tests {
         tags: &'a [&'a str],
         evidence: &'a [&'a str],
         related: &'a [&'a str],
-        context: Option<&'a str>,
         on_duplicate: OnDuplicate,
         json: Option<&'a str>,
         dry_run: bool,
@@ -889,7 +873,6 @@ mod tests {
                 tags: &[],
                 evidence: &[],
                 related: &[],
-                context: None,
                 on_duplicate: OnDuplicate::Bump,
                 json: None,
                 dry_run: false,
@@ -906,7 +889,6 @@ mod tests {
             owned(c.tags),
             owned(c.evidence),
             owned(c.related),
-            c.context.map(str::to_string),
             None,
             None,
             None,
@@ -1323,8 +1305,8 @@ mod tests {
             run(Capture {
                 json: Some(
                     r#"{"id":"B-deadbeef","dedup_id":"0000000000000000","seen_count":97,
-                        "kind":"bug","summary":"json payload mints","area":"tomlctl/src",
-                        "tags":["cli"],"context":"pass --json - to stream it",
+                        "kind":"defect","summary":"json payload mints","area":"tomlctl/src",
+                        "tags":["cli"],"problem":"pass --json - to stream it",
                         "duplicate_of":"B-7f0e2d91"}"#,
                 ),
                 ..Capture::default()
@@ -1345,7 +1327,6 @@ mod tests {
                 row[FIELD_PROBLEM].as_str(),
                 Some("pass --json - to stream it")
             );
-            assert!(row.get(FIELD_CONTEXT).is_none());
             assert_eq!(row["duplicate_of"].as_str(), Some("B-7f0e2d91"));
             assert_eq!(schema::validate(&toml_to_json(&rows[0])), Ok(()));
         });
@@ -1438,25 +1419,14 @@ mod tests {
     }
 
     #[test]
-    fn a_kind_is_settled_with_an_advisory_only_when_respelled() {
+    fn a_kind_is_settled_with_an_advisory_only_when_unknown() {
         assert_eq!(settle_kind("defect"), ("defect".into(), None, None));
         assert_eq!(settle_kind(""), ("unsorted".into(), None, None));
-        assert_eq!(
-            settle_kind("bug"),
-            (
-                "defect".into(),
-                None,
-                Some("backlog kind `bug` is now `defect`".into())
-            )
-        );
-        assert_eq!(
-            settle_kind("flaky-test"),
-            (
-                "defect".into(),
-                Some("flaky-test".into()),
-                Some("backlog kind `flaky-test` is now `defect`, tagged `flaky-test`".into())
-            )
-        );
+        for old in ["bug", "flaky-test", "annoyance", "other"] {
+            let (kind, tag, advisory) = settle_kind(old);
+            assert_eq!((kind.as_str(), tag.as_deref()), ("unsorted", Some(old)));
+            assert!(advisory.unwrap().contains("unknown backlog kind"), "{old}");
+        }
     }
 
     /// `kind` is in no fingerprint, so the same wording under another kind is
@@ -1520,7 +1490,7 @@ mod tests {
                 (r#"{"summary":"x","proposal":5}"#, "`proposal`"),
                 (r#"{"summary":"x","need":"waiting"}"#, "`waits_on`"),
                 (r#"{"summary":"x","need":"soon"}"#, "unknown need"),
-                (r#"{"summary":"x","context":"a","problem":"b"}"#, "old name"),
+                (r#"{"summary":"x","context":"a"}"#, "`problem`"),
                 (r#"{"summary":"x","terminal_reason":"a"}"#, "unknown key"),
             ] {
                 let err = run(Capture {

@@ -48,13 +48,13 @@ The ids in `base_failed_ids`, and a whole command whose `base_failure` is true, 
 
 ```bash
 tomlctl items list .claude/flows/<slug>/plan.toml --array gate_accept --where milestone=<id> --where kind=base --select round,commands --lines
-tomlctl backlog list --grep 'base failure in <slug> milestone <id>' --select id,summary --lines
+tomlctl backlog list --tag base-<slug>-<id> --select id,summary,problem --lines
 ```
 
 A base failure either names is already routed: it is never asked about again, in this round or a later one. Put every other one to the user through `AskUserQuestion`, one question per command and at most four per call, naming the command, its base-failing ids and the base rerun's summary, with these three options, the one you recommend first. "Backlog it" is the leave-it option: it changes no code and keeps the failure on record.
 
 - **Fix it here.** Mint its fix rows as below, outside the round count: their `reason` opens `base <id>: ` instead of `gate <id> round <n+1>: `.
-- **Backlog it.** Capture one backlog item for it by [finish.md](finish.md), step 8's check and add, its summary opening `base failure in <slug> milestone <id>: ` and naming the command and ids, with `--flow <slug>`.
+- **Backlog it.** Capture one backlog item for it, checked and minted as [finish-reentry.md](finish-reentry.md), "Sort what the run raised", says, but not raised, since the user has just ruled on it. Its kind is `defect`, its `summary` names the failing command and ids, its `problem` says that they fail at the milestone's base too and what the base rerun printed, and it carries the tag `base-<slug>-<id>`, by which a later round finds it. When the check finds an open item for the same failure, record the repeat on it with `backlog seen`, with that tag and the command and ids as its wording, and take its id.
 - **Waive it.** Its description reads "Waived: it fails at the milestone's base, so it predates this work." Capture the backlog item as above, then record a gate acceptance of kind `base`, naming only the base-failing ids, staged with the Write tool as `<scratch>/implement-<id>-<n>-base-accept.json`, `why` being that description, or the user's note when they wrote one:
 
   ```json
@@ -133,7 +133,7 @@ A failed run of round `<r>` opens fix round `<r+1>`, unless its only failures ar
 
 **Past the last round.** Settle a `timeout` first by the rerun of [gate.md](gate.md), step 7, since an acceptance is refused while the round's latest run holds one. When that latest run is narrow, it can be accepted as it stands, on the user's say-so, when it covered the full run before it as "A passing narrow run" above says, less the outcome and the last-milestone conditions: it is the round after that full run's, that full run left nothing `not_run` and every command it failed has an entry in the narrow run, no gate or accept check was added since, and every row added since is one of that round's fix rows. Ask about the narrow run's failures then. Otherwise the record refuses an `accept` of it, naming the `--after-round` list to run: run that full list of "Gate again" first, recorded in the same round, then its rerun at base, and ask about that full run's failures; when it passes, the gate has passed. An "Accept and commit" the record refuses on a narrow run writes nothing: run that full list then, and ask again about its failures. Then ask through `AskUserQuestion`, naming each failing command, its `failed_ids` and the rounds spent, with these three options, the one you recommend first; "Leave it uncommitted" is the leave-it option. The two that record stage a payload with the Write tool as `<scratch>/implement-<id>-<n>-accept.json`, `{"kind", "why", "backlog", "commands": [{"command", "failed_ids"}]}` in the base waiver's shape, `why` being the picked option's description, or the user's note when they wrote one, and record it with `tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --accept --json @<scratch>/implement-<id>-<n>-accept.json`, `<n>` the round of the latest gate run:
 
-- **Accept and commit.** Its description reads "Accepted past the last fix round; the failures are followed up in the backlog." Capture one backlog item of kind `debt` for the failures first, by [finish.md](finish.md), step 8's check and add, taking the id of an open item `backlog check` finds for the same failures; then record kind `accept`, naming every failing command of the round's latest run with its `failed_ids` and that item as `backlog`, and go to the commit ([finish.md](finish.md), step 10). The report prints the acceptance by [report.md](report.md).
+- **Accept and commit.** Its description reads "Accepted past the last fix round; the failures are followed up in the backlog." Capture one backlog item of kind `defect` for the failures first, checked and minted as [finish-reentry.md](finish-reentry.md), "Sort what the run raised", says, but not raised, since the user has just ruled on it; when the check finds an open item for the same failures, record the repeat on it with `backlog seen` and take its id. Then record kind `accept`, naming every failing command of the round's latest run with its `failed_ids` and that item as `backlog`, and go to the commit ([finish.md](finish.md), step 10). The report prints the acceptance by [report.md](report.md).
 - **One more fix round.** Its description reads "One more fix round granted past the cap." Record kind `extra-round` with `backlog` empty, naming the failing commands, then mint the round's fix rows as above: the record raises the cap by one, and the round count reads it.
 - **Leave it uncommitted.** Go on from [finish.md](finish.md), step 8, without the commit, and report the milestone in `needs_human` with each failing command, its `failed_ids` and the round count. Its fix rows stay `done` and its edits stay in place for the user.
 
@@ -147,10 +147,11 @@ A gate command or a gate-owned accept check fails because what it proves cannot 
    tomlctl plan decide --slug <slug> --ndjson <scratch>/implement-<id>-<n>-rescope.toml --new
    ```
 
-2. **Give the moved proof a milestone.** Add one holding each moved command as a gate, with `--defer` to append it for elaboration once the work it waits on is planned, or `--before <later>` to place it ahead of a stored milestone `<later>`, which then runs after it; carry each moved gate's `--gate-rerun`, `--gate-lock` and `--gate-probe` with it:
+2. **Give the moved proof a milestone.** Add one holding each moved command as a gate, with `--defer` to append it for elaboration once the work it waits on is planned, or `--before <later>` to place it ahead of a stored milestone `<later>`, which then runs after it; carry each moved gate's `--gate-rerun`, `--gate-lock` and `--gate-probe` with it. The proof still serves what its old milestone served, so read that milestone's `serves` and `support` first and give the new one the same: `--serves` with its ids, as below, or `--support '<text>'` in its place when it holds that instead:
 
    ```bash
-   tomlctl plan milestone add --slug <slug> --id <new> --goal '<what the moved proof shows>' --gate '<moved command>' --defer --reason '<the decision id and why>'
+   tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --where id=<id> --select serves,support --lines
+   tomlctl plan milestone add --slug <slug> --id <new> --goal '<what the moved proof shows>' --gate '<moved command>' --serves <criteria> --defer --reason '<the decision id and why>'
    ```
 
    A milestone added this way holds no rows. Name it in the closing report with `/plan <slug> --elaborate <new>`, which gives it the rows and gates its proof needs before it runs.

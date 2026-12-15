@@ -109,8 +109,8 @@ fn mint_bump_relate_triage_and_compact_walk() {
             "ci",
             "--tag",
             "windows",
-            "--context",
-            FLAKE_CONTEXT,
+            "--set",
+            &format!("problem={FLAKE_CONTEXT}"),
         ],
     );
     assert_eq!(added["ok"], json!(true));
@@ -436,100 +436,90 @@ fn an_unknown_kind_is_coerced_and_the_envelope_says_so() {
     );
 }
 
-/// Sessions still running the old engine text write the old flag, payload key
-/// and kind names; each lands under its new spelling and says so.
+/// A `context` key, flag or `--set` name is refused, naming the field that
+/// replaced it, and nothing is written.
 #[test]
-fn old_spellings_are_taken_with_an_advisory() {
+fn a_context_key_is_refused_naming_problem() {
     let (_tmp, root) = sandbox();
-    let says = |advisories: &serde_json::Value, wanted: &[&str]| {
-        let lines: Vec<&str> = advisories
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|line| line.as_str().unwrap())
-            .collect();
-        assert_eq!(lines.len(), wanted.len(), "{lines:?}");
-        for (line, want) in lines.iter().zip(wanted) {
-            assert!(line.contains(want), "{line:?} must say {want:?}");
-        }
-    };
-    let tags = |row: &toml::Value| -> Vec<String> {
-        let tags = row["tags"].as_array().unwrap();
-        tags.iter()
-            .map(|t| t.as_str().unwrap().to_owned())
-            .collect()
-    };
+    let batch = root.join("old.ndjson");
+    fs::write(
+        &batch,
+        ndjson(&[json!({"summary": DRIFT_SUMMARY, "context": "drifts"})]),
+    )
+    .unwrap();
+    let payload = json!({"summary": DRIFT_SUMMARY, "context": "drifts"}).to_string();
 
-    let flags = backlog(
-        &root,
-        &[
-            "add",
-            "--summary",
-            FLAKE_SUMMARY,
-            "--kind",
-            "flaky-test",
-            "--tag",
-            "ci",
-            "--context",
-            FLAKE_CONTEXT,
-        ],
-    );
-    says(
-        &flags["advisories"],
-        &[
-            "`flaky-test` is now `defect`, tagged `flaky-test`",
-            "`context` is now `problem`",
-        ],
-    );
+    for args in [
+        vec!["add", "--summary", DRIFT_SUMMARY, "--set", "context=drifts"],
+        vec!["add", "--json", payload.as_str()],
+        vec!["add-many", "--ndjson", batch.to_str().unwrap()],
+    ] {
+        let out = cli(&root)
+            .arg("backlog")
+            .args(&args)
+            .write_stdin("")
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        assert!(stderr.contains("`problem`"), "{args:?}: {stderr}");
+    }
+    assert!(!store_path(&root).exists());
+}
 
+/// The old kind names are ordinary unknown kinds now: stored as `unsorted`
+/// with the name as a tag, and selecting nothing in a list.
+#[test]
+fn old_names_are_no_longer_mapped() {
+    let (_tmp, root) = sandbox();
     let batch = root.join("old.ndjson");
     fs::write(
         &batch,
         ndjson(&[
-            json!({"summary": DRIFT_SUMMARY, "kind": "bug", "context": "drifts"}),
+            json!({"summary": DRIFT_SUMMARY, "kind": "bug"}),
             json!({"summary": CACHE_SUMMARY, "kind": "annoyance"}),
         ]),
     )
     .unwrap();
     let many = backlog(&root, &["add-many", "--ndjson", batch.to_str().unwrap()]);
-    says(
-        &many["rows"][0]["advisories"],
-        &["`bug` is now `defect`", "`context` is now `problem`"],
-    );
-    says(
-        &many["rows"][1]["advisories"],
-        &["`annoyance` is now `unsorted`, tagged `annoyance`"],
-    );
-
-    let [flake, drift, cache] = [&flags["id"], &many["added"][0], &many["added"][1]]
-        .map(|id| id.as_str().unwrap().to_string());
     let doc = read_store(&root);
-    let stored = row(&doc, "backlog", &flake);
-    assert_eq!(field(stored, "kind"), Some("defect"));
-    assert_eq!(field(stored, "problem"), Some(FLAKE_CONTEXT));
-    assert_eq!(tags(stored), ["ci", "flaky-test"]);
-    let stored = row(&doc, "backlog", &drift);
-    assert_eq!(field(stored, "kind"), Some("defect"));
-    assert_eq!(field(stored, "problem"), Some("drifts"));
-    assert!(tags(stored).is_empty());
-    let stored = row(&doc, "backlog", &cache);
-    assert_eq!(field(stored, "kind"), Some("unsorted"));
-    assert_eq!(tags(stored), ["annoyance"]);
-
-    let by_flag = backlog(&root, &["edit", &drift, "--context", "drifts again"]);
-    says(&by_flag["advisories"], &["`context` is now `problem`"]);
-    fs::write(&batch, ndjson(&[json!({"id": cache, "context": "slow"})])).unwrap();
-    let by_row = backlog(&root, &["edit", "--ndjson", batch.to_str().unwrap()]);
-    says(&by_row["advisories"], &["`context` is now `problem`"]);
-
-    let doc = read_store(&root);
-    for (id, want) in [(&drift, "drifts again"), (&cache, "slow")] {
-        assert_eq!(field(row(&doc, "backlog", id), "problem"), Some(want));
+    for (index, old) in [(0, "bug"), (1, "annoyance")] {
+        let id = many["added"][index].as_str().unwrap();
+        let stored = row(&doc, "backlog", id);
+        assert_eq!(field(stored, "kind"), Some("unsorted"));
+        let tags: Vec<&str> = stored["tags"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t.as_str().unwrap())
+            .collect();
+        assert_eq!(tags, [old]);
+        assert!(
+            many["rows"][index]["advisories"][0]
+                .as_str()
+                .unwrap()
+                .contains("unknown backlog kind")
+        );
     }
-    for stored in rows(&doc, "backlog") {
-        assert!(stored.get("context").is_none(), "{stored}");
-        assert!(stored.get("dedup_id").is_none(), "{stored}");
+
+    for old in ["bug", "flaky-test"] {
+        let listed = backlog(&root, &["list", "--kind", old]);
+        assert_eq!(listed.as_array().map_or(0, Vec::len), 0, "{old}: {listed}");
     }
+    let converted = backlog(&root, &["list", "--kind", "defect"]);
+    assert_eq!(converted.as_array().map_or(0, Vec::len), 0, "{converted}");
+
+    let by_context = backlog(
+        &root,
+        &["list", "--grep", "drifts", "--grep-field", "context"],
+    );
+    assert_eq!(by_context.as_array().map_or(0, Vec::len), 0, "{by_context}");
+
+    let out = cli(&root)
+        .args(["backlog", "check", "--summary", DRIFT_SUMMARY])
+        .write_stdin("")
+        .assert()
+        .success();
+    assert_eq!(String::from_utf8_lossy(&out.get_output().stderr), "");
 }
 
 /// Each backlog read verb threads `--verify-integrity` through its own call

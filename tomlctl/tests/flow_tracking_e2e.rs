@@ -337,8 +337,8 @@ impl Repo {
             "debt",
             "--area",
             "src",
-            "--context",
-            "Seen while running the flow.",
+            "--set",
+            "problem=Seen while running the flow.",
         ]);
         let head = self.git(&["rev-parse", "HEAD"]);
         let base = format!("--base={}", head.trim());

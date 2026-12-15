@@ -239,14 +239,13 @@ mod tests {
             .map_or("other", |tagged| tagged.kind.as_str())
     }
 
-    const FIRST: &str = r#"{"summary":"sidecar rename loses to the indexer","kind":"bug","area":"tomlctl/src/io.rs"}"#;
-    const SECOND: &str =
-        r#"{"summary":"ledger lock times out under load","kind":"bug","area":"tomlctl/src/io.rs"}"#;
+    const FIRST: &str = r#"{"summary":"sidecar rename loses to the indexer","kind":"defect","area":"tomlctl/src/io.rs"}"#;
+    const SECOND: &str = r#"{"summary":"ledger lock times out under load","kind":"defect","area":"tomlctl/src/io.rs"}"#;
 
     #[test]
     fn a_colliding_line_bumps_the_row_an_earlier_line_minted() {
         with_root(|root| {
-            let repeat = r#"{"summary":"Sidecar rename LOSES to the indexer!","kind":"bug","area":"tomlctl/src/io.rs","tags":["windows"]}"#;
+            let repeat = r#"{"summary":"Sidecar rename LOSES to the indexer!","kind":"defect","area":"tomlctl/src/io.rs","tags":["windows"]}"#;
             run(root, &format!("{FIRST}\n{SECOND}\n{repeat}\n")).unwrap();
             let rows = rows(root);
             assert_eq!(rows.len(), 2, "{rows:?}");

@@ -294,7 +294,7 @@ Ask whether to accept the look as it is or leave milestone `<id>` uncommitted, a
 
 The acceptance records the user's decision and nothing else: it changes no verdict, no inspector note, no round count and no run outcome, and the inspector stays the only judge of the look. The round's run stays `failed`; its `[[visual_accept]]` row is what lets `plan next` pass the milestone to the commit. On acceptance, in this order:
 
-1. **Capture one backlog item** for the waived defects, by the `backlog-capture` skill: `backlog check` first, then `backlog add` with kind `debt`, `<slug>` as `flow`, and the states and their look criteria in the context. When `backlog check` finds an open item for the same defects, take its id instead of adding one.
+1. **Capture one backlog item** for the waived defects, checked and minted as [finish-reentry.md](finish-reentry.md), "Sort what the run raised", says, but not raised, since the user has just ruled on it. Its kind is `defect`; `problem` names the states, what is wrong in each and the look criterion it fails, and `value` says the user accepted the look as it is for this milestone. When the check finds an open item for the same defects, record the repeat on it with `backlog seen` and take its id.
 2. **Record the acceptance.** Stage the payload with the Write tool at `<scratch>/visual-<id>-<r>-accept.json`, then run:
 
    ```bash

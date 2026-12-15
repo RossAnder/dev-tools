@@ -19,13 +19,13 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use super::add::{CONTEXT_ADVISORY, field_advisory, preview_doc, settle_kind};
+use super::add::{field_advisory, preview_doc, settle_kind};
 use super::fields::{self, Content, Given, content_fields};
 use super::ids;
 use super::schema::{
-    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_BASE_SHA, FIELD_CONTEXT,
-    FIELD_EVIDENCE, FIELD_FINGERPRINTS, FIELD_FLOW, FIELD_ID, FIELD_KIND, FIELD_LAST_UPDATED,
-    FIELD_NEED, FIELD_ORIGIN, FIELD_SUMMARY, FIELD_TAGS, FIELD_TIER, FIELD_WAITS_ON, NEED_WAITING,
+    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_BASE_SHA, FIELD_EVIDENCE,
+    FIELD_FINGERPRINTS, FIELD_FLOW, FIELD_ID, FIELD_KIND, FIELD_LAST_UPDATED, FIELD_NEED,
+    FIELD_ORIGIN, FIELD_SUMMARY, FIELD_TAGS, FIELD_TIER, FIELD_WAITS_ON, NEED_WAITING,
 };
 use crate::cli::WriteIntegrityArgs;
 use crate::convert::toml_to_json;
@@ -101,9 +101,6 @@ impl Edit {
                 amend.entry(FIELD_TAGS).or_default().add.push(tag);
             }
             content.put(FIELD_KIND, Given::Text(kind));
-        }
-        if content.respelled {
-            respelled.push(CONTEXT_ADVISORY.to_string());
         }
         Self {
             id,
@@ -445,7 +442,6 @@ fn run_edits(edits: &[Edit], dry_run: bool, integrity: &WriteIntegrityArgs) -> R
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn dispatch(
     id: Option<String>,
-    context: Option<String>,
     tags: Option<Vec<String>>,
     add_tags: Vec<String>,
     remove_tags: Vec<String>,
@@ -465,7 +461,6 @@ pub(crate) fn dispatch(
         .ok_or_else(|| tagged_arg_err(ErrorKind::Validation, "id", "`backlog edit` needs an id"))?;
     let content = Content::from_flags(
         [
-            (FIELD_CONTEXT, context.map(Given::Text)),
             (FIELD_TAGS, tags.map(Given::List)),
             (FIELD_EVIDENCE, evidence.map(Given::List)),
             (FIELD_ORIGIN, origin.map(Given::Text)),
@@ -597,17 +592,9 @@ status = "resolved"
     }
 
     #[test]
-    fn a_batch_row_takes_context_as_problem_but_not_both() {
-        let one = edit(json!({"id": "B-00000001", "context": "why"}));
-        assert_eq!(
-            one.content.get(FIELD_PROBLEM),
-            Some(&Given::Text("why".into()))
-        );
-        assert!(edit_advisories(&[one])[0].contains("`problem`"));
-
-        let err = parse_edit_rows("{\"id\":\"B-00000001\",\"context\":\"a\",\"problem\":\"b\"}\n")
-            .unwrap_err();
-        assert!(err.to_string().contains("old name"), "{err}");
+    fn a_batch_row_carrying_context_is_refused_naming_problem() {
+        let err = parse_edit_rows("{\"id\":\"B-00000001\",\"context\":\"a\"}\n").unwrap_err();
+        assert!(err.to_string().contains("`problem`"), "{err}");
     }
 
     #[test]
@@ -694,11 +681,11 @@ status = "resolved"
         let mut d = doc();
         let old = edit(json!({"id": "B-00000001", "kind": "flaky-test"}));
         assert!(
-            edit_advisories(std::slice::from_ref(&old))[0].contains("now `defect`"),
+            edit_advisories(std::slice::from_ref(&old))[0].contains("unknown backlog kind"),
             "{old:?}"
         );
         apply_edits(&mut d, &[old]).unwrap();
-        assert_eq!(text(&d, "B-00000001", FIELD_KIND), Some("defect"));
+        assert_eq!(text(&d, "B-00000001", FIELD_KIND), Some("unsorted"));
         assert_eq!(strs(&d, "B-00000001", FIELD_TAGS), ["a", "b", "flaky-test"]);
 
         apply(&mut d, json!({"id": "B-00000001", "kind": null}));

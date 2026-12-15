@@ -30,8 +30,8 @@ fn seed_flake(root: &Path) -> Value {
             "flaky-test",
             "--area",
             FLAKE_AREA,
-            "--context",
-            FLAKE_CONTEXT,
+            "--set",
+            &format!("problem={FLAKE_CONTEXT}"),
         ],
     )
 }
@@ -296,11 +296,10 @@ fn evidence_is_compared_by_file_and_shown_as_shared() {
     assert_eq!(v["candidates"][0]["shares"], json!(["evidence", "tags"]));
 }
 
-/// The note is for a caller whose instructions name neither verdict, so it is
-/// written to a captured stderr too, once per verdict, and never beside the
-/// JSON error envelope.
+/// A verdict is read from the report alone; check writes nothing to stderr
+/// about it, in either error format.
 #[test]
-fn stderr_says_what_an_unfamiliar_verdict_asks() {
+fn stderr_says_nothing_about_a_verdict() {
     let (_tmp, root) = sandbox();
     seed_flake(&root);
     let rejected = add(&root, "drop mouse support", "direction", "glimpse");
@@ -327,11 +326,7 @@ fn stderr_says_what_an_unfamiliar_verdict_asks() {
         String::from_utf8_lossy(&out.get_output().stderr).to_string()
     };
 
-    let text = stderr("text");
-    let lines: Vec<&str> = text.lines().collect();
-    assert_eq!(lines.len(), 2, "{text}");
-    assert!(lines[0].starts_with("tomlctl: `rejected`: do not add"));
-    assert!(lines[1].starts_with("tomlctl: `read-first`: read the candidates"));
+    assert_eq!(stderr("text"), "");
     assert_eq!(stderr("json"), "");
 }
 

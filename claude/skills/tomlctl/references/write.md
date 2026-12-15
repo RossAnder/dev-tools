@@ -132,9 +132,9 @@ A path ending `.toml` (any case) given to `--ndjson <path>`, `--json '@<path>'` 
 ```toml
 [[record]]
 summary = "Retry loop swallows the final error"
-kind = "bug"
+kind = "defect"
 area = "src/retry.rs"
-context = '''
+problem = '''
 The loop in `retry()` drops the last `Err` and returns `Ok(())`,
 so a caller sees "$HOME/cache" as written, backslashes (C:\tmp) included.
 '''

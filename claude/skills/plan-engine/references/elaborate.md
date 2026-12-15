@@ -2,15 +2,36 @@
 
 Elaboration writes the checks, premises and precedent of a milestone that was deferred at plan time, once the milestones it stands on have built what it needs. It runs in an attended session as `/plan <slug> --elaborate <id>`, on a flow whose plan is approved or already running, and it may run while `/implement` runs another milestone of the same flow in a second session. `<slug>` is the flow, `<id>` the milestone, and `<scratch>` the session scratchpad, as in [write-and-prove.md](write-and-prove.md). Payloads are staged with the Write tool as `.toml` record files, one `[[record]]` per row.
 
-The steps, in order: preconditions, surface and decide, revise the rows, prove while the milestone is still deferred, flip it to elaborated, then finish the run and commit. The order is the point of the procedure. `/implement` picks a milestone once it is no longer deferred, so the milestone stays deferred through the store check, the premises, the `cold-read:<id>` cold read and the probes, and the flip is the last write to `tasks.toml`. No verb and no Workflow filters on deferral (only `plan/accept-no-check` is relaxed for a deferred milestone's rows), so everything can be proved before the flip, and the flip cannot be undone: no flag moves a milestone back to `deferred`.
+The steps, in order: preconditions, surface and decide, revise the rows, prove while the milestone is still deferred, flip it to elaborated, then finish the run and commit. The order is the point of the procedure. `/implement` picks a milestone once it is no longer deferred, so the milestone stays deferred through the store check, the premises, the `cold-read:<id>` cold read and the probes, and the flip is the last write to `tasks.toml`. No verb and no Workflow filters on deferral (only `plan/accept-no-check` is relaxed for a deferred milestone's rows), so everything can be proved before the flip. From the flip on `/implement` may start the milestone at any moment, so never count on taking it back: sending one back is for a milestone to be reshaped, by [A milestone sent back](#a-milestone-sent-back), and only while no worker has touched it.
 
-The run rows are milestone-scoped: `elaborate:<id>` for the whole procedure and `cold-read:<id>` for its cold read. `/implement` leaves both alone, `plan stage` lists them in `open_runs` without a blocker after approval, and `plan emit schedule` reports a deferred milestone with an open `elaborate:<id>` run as `elaborating`, so another session does not start the same work.
+The run rows are milestone-scoped: `elaborate:<id>` for the whole procedure and `cold-read:<id>` for its cold read. `/implement` leaves both alone, `plan stage` lists them in `open_runs` without a blocker after approval, and `plan emit schedule` reports a deferred milestone with an open `elaborate:<id>` run as `elaborating`, so another session does not start the same work. An open `checkpoint:<id>` run is `/implement`'s: leave it open through the whole procedure, since the checkpoint may be what asked for this milestone.
+
+## A milestone sent back
+
+A milestone that is already upfront or elaborated comes back here when the user wants it reshaped: its goal still belongs in the flow, but what earlier milestones built or taught makes its tasks the wrong way to reach it. That is usually the "reshape" answer at a checkpoint between milestones, and otherwise the user's own ask. One whose goal no longer belongs is dropped or moved to the backlog instead, and one that only needs a task corrected is a replan, not this.
+
+Send it back only on the user's say-so, and only while every one of its rows is `pending` or `deferred` and the schedule reads it neither `started`, `unstamped` nor `done`: a milestone with work in it is finished or replanned by `/implement`.
+
+```bash
+tomlctl tasks list --slug <slug> --where milestone=<id> --select id,status --lines
+tomlctl plan milestone update --slug <slug> --id <id> --defer --reason '<what changed and what to reshape>'
+```
+
+It keeps its rows, gates and `serves`, the schedule stops picking it, and the reason is what the elaboration starts from. Then elaborate it by sections 1 to 7 like any deferred milestone. In section 3, revise the rows that still fit, and remove one the new shape does not want with `tomlctl tasks remove <row> --slug <slug> --reason '<why>'`. Where the reshaping changes what the milestone delivers or serves, update `--goal` and `--serves` or `--support` on the same verb, testing it by "What belongs" in [write-and-prove.md, section 1](write-and-prove.md#1-design).
 
 ## Follow-up milestone
 
-`/plan <slug> --add-milestone` adds a milestone to a plan that is already approved or running: work the user wants that no stored milestone holds, such as an optimisation pass found mid-run, a feature they ask for next, or a milestone that must run before one not yet run. It adds the milestone deferred and then elaborates it by sections 1 to 7, so nothing in it is runnable until it is proved. A gate command moved out of a failing gate into a milestone of its own is the implement engine's re-scope at the gate ([gate-fix.md](../../implement-engine/references/gate-fix.md)), not this path.
+`/plan <slug> --add-milestone` adds a milestone to a plan that is already approved, running or with every task done, as long as its flow is not closed: work the user wants that no stored milestone holds, such as an optimisation pass found mid-run, a feature they ask for next, or a milestone that must run before one not yet run. It adds the milestone deferred and then elaborates it by sections 1 to 7, so nothing in it is runnable until it is proved. A gate command moved out of a failing gate into a milestone of its own is the implement engine's re-scope at the gate ([gate-fix.md](../../implement-engine/references/gate-fix.md)), not this path.
 
-**The goal.** `--add-milestone` takes no value. Run section 1's three precondition commands first, and stop by its rules on a stage other than `approved` or `running`. Then ask in plain chat what the milestone should deliver, and end the turn. Read the answer against the schedule: when the new work must land before a milestone not yet run, one the schedule reads `deferred`, `elaborating`, `waiting`, `held`, `runnable` or `parked`, ask through `AskUserQuestion` where it goes, appending it after the last milestone as one option and running it before each such milestone, at most three, as the others, with the order's cost in the question. A milestone the schedule reads `started` or `unstamped` is already being run by `/implement` and is never a `--before` target: the running session has picked it, and its `after` list would gain a milestone it never waits on.
+**The goal.** `--add-milestone` takes no value. Run section 1's three precondition commands first, and stop by its rules on a stage other than `approved`, `running` or, with the flow not closed, `done`. Then ask in plain chat what the milestone should deliver, and end the turn. Read the answer against the schedule: when the new work must land before a milestone not yet run, one the schedule reads `deferred`, `elaborating`, `waiting`, `held`, `runnable` or `parked`, ask through `AskUserQuestion` where it goes, appending it after the last milestone as one option and running it before each such milestone, at most three, as the others, with the order's cost in the question. A milestone the schedule reads `started` or `unstamped` is already being run by `/implement` and is never a `--before` target: the running session has picked it, and its `after` list would gain a milestone it never waits on.
+
+**What it serves.** Before recording anything, test the goal by "What belongs" in [write-and-prove.md, section 1](write-and-prove.md#1-design), with its three answers, and settle what the milestone will carry: `--serves` or `--support`. The plan is approved now, so a criterion added for this milestone changes what the user agreed to. Say it as that, a wider goal, in words such as "this widens the goal of the flow to include X", and never report the milestone as passing the test because a criterion was written for it. Where the answers lead:
+
+- **Widen the goal**: add the criterion to the brief with the Edit tool, once the decision below records the user's yes and names the criterion. Section 6's amend stamps it.
+- **Keep as support work**: go on, with `--support`.
+- **Move to the backlog**: record the direction and end here, with no milestone added. Say in the close that the backlog store's change is uncommitted.
+
+A plan approved before criteria were numbered has none to name. Judge the goal against its criteria as written, leave the brief's bullets unnumbered, and say in `--support` which of them the milestone works towards.
 
 **The decision.** Record the user's ask before any store write, as a new decision. A new row carries no `id`, since `--new` refuses a batch whose row names one, and each `rejected` entry is an `{option, because}` table, never a bare string:
 
@@ -40,9 +61,11 @@ tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --select i
 Add it deferred, always: `plan emit schedule` reads a milestone with no rows and no `--defer` as `empty`, which section 1 refuses to elaborate. `--before <later>` stores it just ahead of `<later>` and adds its id to `<later>`'s `after`, so the schedule runs it first; without `--before` it is appended and runs last. The store is audited, so `--reason` is required either way, and it doubles as the defer reason:
 
 ```bash
-tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --defer --reason '<why-added>' --before <later>
-tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --defer --reason '<why-added>'
+tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --serves S2 --defer --reason '<why-added>' --before <later>
+tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --support '<what-it-is>' --defer --reason '<why-added>'
 ```
+
+Either form takes `--serves` or `--support`, whichever the test above settled.
 
 Pass the milestone's gates on the same call with `--gate` and `--external-gate`, taken from the gates the listed milestones run over the same code, or set them in section 2 through `plan milestone update`.
 
@@ -65,7 +88,7 @@ check = "cargo nextest run -E 'test(manifest_parsed_once)'"
 kind = "forward"
 ```
 
-The rest runs as written: the cold read, the probes, the flip, and the commit, which also stages nothing beyond section 6's list, since `milestone add` wrote only `tasks.toml` and its sidecar. The close names `/implement <slug>`, which runs the new milestone where the schedule places it.
+The rest runs as written: the cold read, the probes, the flip, the commit of section 6's list, and its amend when the goal was widened. The close names `/implement <slug>`, which runs the new milestone where the schedule places it.
 
 ## 1. Preconditions
 
@@ -75,7 +98,13 @@ tomlctl plan stage --slug <slug>
 tomlctl plan emit schedule --slug <slug>
 ```
 
-`stage` must read `approved` or `running`. An earlier stage means the plan is still being authored: stop, and name `/plan <slug>` without `--elaborate`. `done` means there is nothing left to elaborate. A `blockers` entry other than an open run, such as a brief changed since approval, stops the procedure with that entry quoted; a changed brief is settled with `plan approve --amend` by [approve.md](approve.md) before elaborating. The one exception is this session's own brief correction on a resume, by section 7.
+`stage` must read `approved`, `running` or `done`. An earlier stage means the plan is still being authored: stop, and name `/plan <slug>` without `--elaborate`. `done` means only that every stored row is done, which a deferred milestone with no rows does not change, so read whether the flow is closed:
+
+```bash
+tomlctl flow list --where slug=<slug> --get status
+```
+
+`complete` is a closed flow: stop, since no verb refuses the writes that would follow, and new work there is a new plan. Any other status goes on. A `blockers` entry other than an open run, such as a brief changed since approval, stops the procedure with that entry quoted; a changed brief is settled with `plan approve --amend` by [approve.md](approve.md) before elaborating. The one exception is this procedure's own brief edit, a criterion added for a follow-up milestone or a correction met on a resume, by section 7.
 
 Find `<id>` in the schedule's `milestones` and act on its `state`:
 
@@ -83,7 +112,7 @@ Find `<id>` in the schedule's `milestones` and act on its `state`:
 |---|---|
 | `deferred` | Continue |
 | `elaborating` | An `elaborate:<id>` run is open. Read its row (below). This session's own row is a resume, by section 7. Another session's row means that session holds the milestone: ask the user through `AskUserQuestion` whether that session is dead before anything else, and abandon its run only on a yes |
-| anything else | Refuse. The milestone is upfront or already elaborated, and its rows are run, not elaborated |
+| anything else | Refuse. The milestone is upfront, already elaborated or dropped. Where the user wants an untouched one reshaped, [send it back](#a-milestone-sent-back) first |
 
 ```bash
 tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
@@ -204,7 +233,7 @@ The milestone is still `deferred` through every part of this section, so nothing
 tomlctl plan check --slug <slug> --milestone <id>
 ```
 
-`--milestone` reports the findings on this milestone's rows and its upstream milestones' rows, and the graph, cut and handover classes whatever they name, so another milestone's half-finished state does not refuse this one. Fix every error and re-run until none is left, except `plan/brief-changed` after a brief line section 2 corrected: section 6's amend settles that one. `plan/accept-no-check` is still relaxed here because the milestone is deferred, so read each row's `accept` list yourself now: an entry with a blank `check` is an error section 5's check will report after the flip.
+`--milestone` reports the findings on this milestone's rows and its upstream milestones' rows, and the graph, cut and handover classes whatever they name, so another milestone's half-finished state does not refuse this one. Fix every error and re-run until none is left, except `plan/brief-changed` after a brief line this elaboration corrected or a criterion it added: section 6's amend settles that one. `plan/accept-no-check` is still relaxed here because the milestone is deferred, so read each row's `accept` list yourself now: an entry with a blank `check` is an error section 5's check will report after the flip.
 
 ### 4b. Premises
 
@@ -303,7 +332,7 @@ tomlctl plan milestone update --slug <slug> --id <id> --elaborated --reason '<wh
 tomlctl plan check --slug <slug> --milestone <id>
 ```
 
-`--reason` names what landed: the decisions, the rows added and revised, and the cold read's outcome. The check runs once more because `plan/accept-no-check` now applies to these rows. An error here, `plan/brief-changed` from section 2's brief edit aside, is fixed with `tasks update --ndjson`, and the entries that fix touches are probed again by 4d before the commit; the milestone is already runnable, so do this before ending the turn. A `plan/baseline-gate-unproved` warning naming this milestone is acted on the same way, though it does not fail the check: one of its baseline gates went unproved in 4d, so prove it there before the commit.
+`--reason` names what landed: the decisions, the rows added and revised, and the cold read's outcome. The check runs once more because `plan/accept-no-check` now applies to these rows. An error here, `plan/brief-changed` from this elaboration's brief edit aside, is fixed with `tasks update --ndjson`, and the entries that fix touches are probed again by 4d before the commit; the milestone is already runnable, so do this before ending the turn. A `plan/baseline-gate-unproved` warning naming this milestone is acted on the same way, though it does not fail the check: one of its baseline gates went unproved in 4d, so prove it there before the commit.
 
 **Before the flip**, since no approval follows an elaboration, list the decisions that are agent-assumed, one-way and never surfaced:
 
@@ -319,7 +348,7 @@ Surface each through `AskUserQuestion`, recorded by `plan decide`, before the fl
 tomlctl plan run finish --slug <slug> --step elaborate:<id> --outcome ok
 ```
 
-Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when section 2 corrected it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`.
+Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`.
 
 ```bash
 git add -- <each-path>
@@ -328,7 +357,7 @@ git commit -m "<message>" -- <each-path>
 
 `tasks.toml` is one file, so the commit also carries whatever the other session's running rows read at that moment; its own flow-store commit records them later. A store write from the other session landing between the two `git add` reads leaves a store and sidecar that differ, and the pre-commit hook refuses the commit: stage both again and commit. Never `--no-verify`.
 
-**The amend.** When section 2 amended a stale decision or corrected the brief, stamp the change of intent the user agreed to now, after this commit, by [approve.md](approve.md)'s "Amend" with the `--review` value and `--reason` it names, then commit what the stamp wrote by its section 6:
+**The amend.** When section 2 amended a stale decision or corrected the brief, or a follow-up milestone widened the goal, stamp the change of intent the user agreed to now, after this commit, by [approve.md](approve.md)'s "Amend" with the `--review` value and `--reason` it names, then commit what the stamp wrote by its section 6:
 
 ```bash
 tomlctl plan approve --slug <slug> --amend --review <outcome>
@@ -338,7 +367,7 @@ The amend moves `plan drift`'s baseline to this commit, so the next elaboration 
 
 **A concurrent flow-store commit.** While this procedure runs, a `/implement` in another session may make its flow-store commit, which stages all of `.claude/flows/<slug>/` and so sweeps in this session's half-revised rows. That is safe: the milestone stays deferred until section 5, so no committed row of it is runnable, and this procedure's own commit records the finished state.
 
-**The close.** Report the milestone elaborated, the rows added and revised, the cold read's outcome and the probe verdicts, and list every `agent-assumed` decision this elaboration recorded: no approval gate will show them, so the close is where the user sees them. No re-approval is needed beyond the amend above, which already carries any brief or decision section 2 changed. The last line names `/implement <slug>`, which picks the milestone once the schedule reads it `runnable`.
+**The close.** Report the milestone elaborated, the rows added and revised, the cold read's outcome and the probe verdicts, and list every `agent-assumed` decision this elaboration recorded: no approval gate will show them, so the close is where the user sees them. No re-approval is needed beyond the amend above, which already carries any brief or decision this elaboration changed. A criterion added here is named as a wider goal the user agreed to. The last line names `/implement <slug>`, which picks the milestone once the schedule reads it `runnable`.
 
 ## 7. Re-entry and open runs
 
@@ -348,7 +377,7 @@ The amend moves `plan drift`'s baseline to this commit, so the next elaboration 
 tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 ```
 
-- **This session's own run** resumes where the store stands: decisions recorded, rows written, a `cold-read:<id>` row open or closed, probe verdicts recorded, the milestone's `elaboration`. Each section above re-runs safely from its start; skip what the store shows done. A `plan stage` blocker `plan/brief-changed` on a resume is this run's own brief correction when the user's yes to it is on a decision this run recorded: it is settled by section 6's amend, not by section 1's stop.
+- **This session's own run** resumes where the store stands: decisions recorded, rows written, a `cold-read:<id>` row open or closed, probe verdicts recorded, the milestone's `elaboration`. Each section above re-runs safely from its start; skip what the store shows done. A `plan stage` blocker `plan/brief-changed` on a resume is this run's own brief edit when the user's yes to it is on a decision this run recorded: it is settled by section 6's amend, not by section 1's stop.
 - **An open `cold-read:<id>` run** follows cold-read.md's "Relaunch" rule, with `<scratch>/elaborate-prove-args.json` as the args file. Because this launch's snapshot took the excludes, its fan-out check lets HEAD move through another session's milestone and flow-store commits. Otherwise abandon it with `tomlctl plan run abandon --slug <slug> --step cold-read:<id> --reason '<why>'`, delete the note unless it opens `Verdict:` and no row changed since, and launch afresh.
 - **Another session's run** is never abandoned silently. Ask the user through `AskUserQuestion` whether that session is still working, with leaving it as the default. Only on the user's answer that it is dead, abandon both of its rows and start afresh from section 1:
 

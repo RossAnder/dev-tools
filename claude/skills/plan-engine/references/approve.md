@@ -97,12 +97,28 @@ These must be on the screen, what needs thought first:
 - each secret-scan hit, as `file:line` with the matched text, for the user to call a secret, a home path worth removing, or harmless;
 - the assumed decisions from `assumptions`, which are ranked by how much they bind: what was assumed, why, and what follows if it is wrong. Give the ones the user could reasonably call differently in full; group the rest by kind of call (structure, look, UX, cost, vocabulary, architecture, compromise), one line each, so every assumption is still visible;
 - each edit the review made without asking, from `review_edits`: one that changed a decision or what the user asked for in full, the cited and mechanical ones together in a line;
-- the milestones and what each delivers, each deferred one with its reason and what it is expected to add, since approving accepts those too;
+- the milestones, what each delivers and what it serves: the criterion in its own words, or the kind of support work it is. Each deferred one also with why it waits and what it is expected to add, since each is a pick below;
 - each undone handover from `handovers` that blocks a task, with when and how the user will know it is done. One that only follows the work is named in a line and comes back when it is due.
 
 Draw on the rest only where it says something: the task count and mix from `task_mix`, and the gate commands from `stops` with the size of each list from `gate_lists`. Where the user would take silence for an omission, say plainly that there is none: no one-way doors, no open findings, a clean secret scan. One sentence can carry all three.
 
-Ask with `AskUserQuestion`, by the `dialogue` skill's question rules, ending the question with "or pick Other and tell me what to change". The options depend on the gate:
+**Deferred milestones first.** On a first approval with a deferred milestone, put each one to the user before the approval question, through `AskUserQuestion`, one question per milestone and up to four a call, with two options: **Keep it in this flow** and **Move it to the backlog**. A deferred milestone that serves the goal stays, so recommend keeping it; waiting for earlier work is no reason to move it. Recommend the backlog only where what it serves has become doubtful, and say why. Under `--amend` ask nothing here, since an earlier approval settled them.
+
+Keeping one changes nothing. On a move, in this order:
+
+1. Record the work as a direction, by the "Move to the backlog" answer of [write-and-prove.md, section 1](write-and-prove.md#1-design), "What belongs", carrying over what the milestone's goal, rows and defer reason say. An open item its rows were to close that already holds the work is that direction.
+2. Drop the milestone, which removes its rows:
+
+   ```bash
+   tomlctl plan milestone drop --slug <slug> --id <id> --reason '<the pick, and the backlog id>'
+   ```
+
+   It is refused while a row of another milestone needs one of its rows, naming them. Tell the user which work stands on it and ask whether that moves too, or the milestone stays after all.
+3. Correct each record under `plan_refs` that no longer reads true without the milestone.
+
+Once every move is made, start this step again from step 1, without asking again about a milestone the user kept.
+
+**The approval question.** Ask with `AskUserQuestion`, by the `dialogue` skill's question rules, ending the question with "or pick Other and tell me what to change". The options depend on the gate:
 
 | The gate | Options, in order |
 |---|---|
@@ -128,7 +144,7 @@ tomlctl flow tracking --get mode
 
 When it prints `local`, this clone keeps its flow and tomlctl stores as ignored files, by the user's choice at Open: commit nothing in this step and go to step 5. `plan approve` does not count an ignored plan file there, and its stamp names the code base the plan was approved against. A plan file `git status` still lists as modified or untracked is a path the local exclude block does not cover; show it to the user and stop rather than commit it. Ask no tracking question here: it belongs to plan Open, which sets the mode.
 
-Otherwise, `tracked` or `unset`, commit the plan. Before staging, check the shared files the second commit will carry. `.claude/active-flow.toml` is always one. `.claude/backlog.toml` is one only when some task has `closes`; this prints nothing when none does:
+Otherwise, `tracked` or `unset`, commit the plan. Before staging, check the shared files the second commit will carry. `.claude/active-flow.toml` is always one. `.claude/backlog.toml` is one when planning wrote to it, such as an item closed on proof at Open or work moved to the backlog, or when some task has `closes`; this prints nothing when none does:
 
 ```bash
 tomlctl tasks list --slug <slug> --where-has closes --select id --lines
@@ -140,7 +156,7 @@ Then check each file that applies:
 git status --short -- .claude/active-flow.toml [.claude/backlog.toml]
 ```
 
-A checked file already modified holds edits this plan did not make, and the second commit would sweep them in. Name them to the user and offer two options before committing anything: the user commits or stashes those edits themselves and this step runs again, or stop. Never stage edits this engine did not make into either commit, and never offer to include them.
+A modified backlog store may hold only this planning's own writes: read `git diff -- .claude/backlog.toml`, and when every changed item is one this planning minted, settled or took, go on. Any other modification is an edit this plan did not make, and the second commit would sweep it in. Name those edits to the user and offer two options before committing anything: the user commits or stashes those edits themselves and this step runs again, or stop. Never stage edits this engine did not make into either commit, and never offer to include them.
 
 List what the first commit holds:
 
@@ -205,14 +221,14 @@ On success it prints `{"ok":true,"commit":"<sha>","transition":{"from":"draft","
 
 When step 4 read the mode `local`, skip this step: the stamp's writes are to ignored stores and stay in this clone uncommitted.
 
-Otherwise, the stamp's writes land after the commit it names, so they need a second commit: the approval row in `plan.toml`, `audit = true` in `tasks.toml`, `context.toml`'s new status, binding and `updated`, the registry entry, and any promoted backlog items. Stage, by name:
+Otherwise, the stamp's writes land after the commit it names, so they need a second commit: the approval row in `plan.toml`, `audit = true` in `tasks.toml`, `context.toml`'s new status, binding and `updated`, the registry entry, and any promoted backlog items, beside what planning itself wrote to the backlog. Stage, by name:
 
 - every path `git status --porcelain --untracked-files=all -- .claude/flows/<slug>/` lists;
 - `.claude/active-flow.toml` and `.claude/active-flow.toml.sha256`;
-- `.claude/backlog.toml` and `.claude/backlog.toml.sha256`, when step 4 found a task with `closes`.
+- `.claude/backlog.toml` and `.claude/backlog.toml.sha256`, when step 4 counted the backlog among the shared files.
 
 State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the commit message, and invoke it for the message and commit.
 
 ### 7. Report
 
-End with a short close by the `dialogue` skill's Reports section: the plan is approved, what runs first and that `/implement <slug>` starts it, and anything the user must do before then, such as committing an ignore-file edit Open named. Give the approved commit as a trailing reference; in a `local` clone, say that the plan's records stayed local and no flow file was committed. Name a promoted backlog item only where the user would not expect it, and always one that went stale before the plan closed it, since the plan was counting on it.
+End with a short close by the `dialogue` skill's Reports section: the plan is approved, what runs first and that `/implement <slug>` starts it, and anything the user must do before then, such as committing an ignore-file edit Open named. Give the approved commit as a trailing reference; in a `local` clone, say that the plan's records stayed local and no flow file was committed. Name a promoted backlog item only where the user would not expect it, and always one that went stale before the plan closed it, since the plan was counting on it. Name each item Open closed on proof, with its proof in a few words, and each milestone that went to the backlog.

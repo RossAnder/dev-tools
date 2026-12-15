@@ -20,13 +20,12 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use super::convert::current_kind;
 use super::evidence;
 use super::fields::FIELDS;
 use super::schema::{
-    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_CONTEXT, FIELD_EVIDENCE, FIELD_FLOW,
-    FIELD_ID, FIELD_KIND, FIELD_NEED, FIELD_PROBLEM, FIELD_RELATED, FIELD_STATUS, FIELD_SUMMARY,
-    FIELD_TAGS, RELATION_FIELDS, STATUS_OPEN,
+    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_EVIDENCE, FIELD_FLOW, FIELD_ID,
+    FIELD_KIND, FIELD_NEED, FIELD_RELATED, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS,
+    RELATION_FIELDS, STATUS_OPEN,
 };
 use crate::cli::{LegacyShortcuts, QueryArgs, ReadIntegrityArgs};
 use crate::convert::toml_to_json;
@@ -53,7 +52,7 @@ static GREP_FIELDS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
 pub(crate) fn dispatch_list(
     status: Option<String>,
     kind: Option<String>,
-    mut tag: Vec<String>,
+    tag: Vec<String>,
     open: bool,
     live: bool,
     area_prefix: Vec<String>,
@@ -67,12 +66,6 @@ pub(crate) fn dispatch_list(
     integrity: ReadIntegrityArgs,
 ) -> Result<()> {
     let doc = schema::read_store(&integrity)?;
-    // An old name is stored as a kind, and a tag where the kind alone says less.
-    let kind = kind.map(|named| {
-        let (kind, old_name) = current_kind(&named);
-        tag.extend(old_name.map(str::to_string));
-        kind.to_string()
-    });
 
     let filters = Filters {
         flow: flow.as_deref(),
@@ -270,11 +263,6 @@ fn build_query(
     };
     let mut input = query.to_query_input(&legacy, out);
     input.default_grep_fields = &GREP_FIELDS;
-    for field in &mut input.grep_fields {
-        if field == FIELD_CONTEXT {
-            *field = FIELD_PROBLEM.to_string();
-        }
-    }
     if open {
         input
             .filters

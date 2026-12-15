@@ -1824,8 +1824,8 @@ fn capabilities_version_matches_cargo_toml() {
         .and_then(|s| s.as_str())
         .expect("`version` must be a string");
     assert_eq!(
-        version, "0.32.0",
-        "expected version `0.32.0` (the minor bump for the new backlog rows, milestone serves and drop, unreviewed review bounds and the plan checkpoint); got `{version}`"
+        version, "0.33.0",
+        "expected version `0.33.0` (the minor bump that removes the old backlog flags, keys and kind names); got `{version}`"
     );
 }
 

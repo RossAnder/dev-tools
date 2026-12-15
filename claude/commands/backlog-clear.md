@@ -1,6 +1,6 @@
 ---
 description: Clear open backlog items unattended in a prepared worktree — triage, fix the mechanical ones, and leave the diff for batched review
-argument-hint: [optional kind filter, e.g. debt — defaults to debt,annoyance]
+argument-hint: [optional kind filter, defect or debt — defaults to both]
 ---
 
 # /backlog-clear — work the repo-scoped capture log down
@@ -10,7 +10,9 @@ argument-hint: [optional kind filter, e.g. debt — defaults to debt,annoyance]
 > (`claude/skills/backlog-clear/SKILL.md`).
 
 The complement to `/backlog`, which triages *with* a human. This one picks off the
-items that need no human and fixes them, leaving a reviewable diff.
+items that need no human and fixes them, leaving a reviewable diff. It goes by what a
+triage recorded as ready to start on, so a repository where nothing has been sorted needs
+`/backlog` first.
 
 Invoke the `backlog-clear` skill (`claude/skills/backlog-clear/SKILL.md`) and follow it
 end to end. It is self-contained and names every contract it depends on by path, so it

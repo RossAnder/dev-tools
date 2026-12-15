@@ -43,10 +43,6 @@ pub(crate) enum BacklogOp {
             help = "Existing backlog id this item relates to (repeatable)"
         )]
         related: Vec<String>,
-        /// How to work around the issue. This is what makes a later `check`
-        /// hit actionable rather than merely informative.
-        #[arg(long)]
-        context: Option<String>,
         #[arg(long, help = "Command or agent that minted this item")]
         origin: Option<String>,
         #[arg(long, help = "Flow slug in force at mint time")]
@@ -392,20 +388,6 @@ pub(crate) enum BacklogOp {
             conflicts_with = "ndjson"
         )]
         id: Option<String>,
-        #[arg(
-            long,
-            value_name = "TEXT",
-            conflicts_with_all = ["context_file", "ndjson"],
-            help = "Replace the item's `problem`, under its old name"
-        )]
-        context: Option<String>,
-        #[arg(
-            long = "context-file",
-            value_name = "PATH",
-            conflicts_with_all = ["context", "ndjson"],
-            help = "Replace the item's `problem`, under its old name, with a file's text"
-        )]
-        context_file: Option<PathBuf>,
         #[arg(
             long,
             value_name = "TAG,...",

@@ -145,7 +145,7 @@ A cell row takes `slice`, `concerns` (1–3), `agent` and `reason`, plus `questi
 | `implementer` | The fix, what done means, and the latest citation. |
 | `orchestrator` | Status, `blocked_on` with its detail, the latest verdict, and the advisory fields until triaged; `failure_scenario` only when contested; never `evidence`. |
 | `audit` | The verifier view plus every verdict and `excerpts`: ±5 lines around the finding's `file:line` and each `path:line` citation. |
-| `backlog` | A `backlog add` object (`summary`, `kind`, `area`, `tags`, `evidence`, `context`, `origin`), carrying the finding id as `id`. |
+| `backlog` | A `backlog add` object (`summary`, `kind`, `area`, `tags`, `evidence`, `problem`, `proposal`, `value`, `origin`; `problem` carries the rationale and challenges, `proposal` the alternative, and `value` the adoption cost, where the finding gives them), carrying the finding id as `id`. |
 | `report` | What the markdown report renders. |
 
 `verifier` and `audit` rows also carry `ruled_out`, `[{cell, reason}]`: each rule-out another cell of the finding's run recorded at the finding's place (matched as for the digest's `ruled_out_hits`), whatever its wave; the key is absent when there is none.

@@ -39,7 +39,7 @@ tomlctl tasks show 3 --slug auth-overhaul --with deps --rows deps --where status
 tomlctl tasks show 3 --slug auth-overhaul --with body --omit detail --max-chars 80 --lines
 tomlctl tasks show 3 --slug auth-overhaul --with body --text-view
 tomlctl tasks list --slug auth-overhaul --where-contains files=output.rs --template '{id} {title:30}'
-tomlctl backlog check --summary '<summary>' --kind bug --area <area> --header --get verdict  # novel
+tomlctl backlog check --summary '<summary>' --kind defect --area <area> --header --get verdict  # novel
 tomlctl set .claude/flows/auth-overhaul/context.toml status review -q  # nothing; exit 0
 ```
 
@@ -71,10 +71,10 @@ Under `--lines`, a report wrapped in an object emits its other fields as one hea
 | `tasks check` | finding | `ok` |
 | `plan check` | finding | `ok` |
 | `tasks snapshot` | task row | every other snapshot field |
-| `backlog check` | candidate | `verdict`, `dedup_id`, `thresholds` |
-| `backlog check --ndjson` | probe (`line`, `summary`, `verdict`, `dedup_id`, `candidates`) | `thresholds` |
+| `backlog check` | candidate | `verdict`, `fingerprint`, `thresholds` (and `directions` on a `direction` probe) |
+| `backlog check --ndjson` | probe (`line`, `summary`, `verdict`, `fingerprint`, `candidates`) | `thresholds` |
 | `tasks update <id>,<id>` | updated row (`id`, `ref`, `changed`) | `ok` |
-| `backlog add-many` | input line's outcome (`line`, `action`, `id`) | `ok`, `path`, `created`, `added`, `bumped`, `skipped`, `advisories` |
+| `backlog add-many` | input line's outcome (`line`, `action`, `id`, `fingerprint`) | `ok`, `path`, `created`, `added`, `bumped`, `skipped`, `advisories` (and `converted` on a converting write) |
 | `backlog evidence audit` | finding | `root`, `counts` |
 | `flow list` | flow | `ok`, `skipped` |
 | `agents list` | agent record | — |

@@ -70,7 +70,7 @@ prints `{"id": "I<n>"}`.
 
 ```bash
 tomlctl inputs add --json '{"kind":"note","ledger":"plan","flow":"<slug>","items":["3"],"text":"Task 3 is intentional; see the ADR"}'
-tomlctl inputs add --json '{"kind":"capture","capture_kind":"bug","area":"glimpse/src/watch.rs","text":"A rename storm drops the flows watch"}'
+tomlctl inputs add --json '{"kind":"capture","capture_kind":"defect","area":"glimpse/src/watch.rs","text":"A rename storm drops the flows watch"}'
 printf '%s' '{"kind":"question","author":"implement","ledger":"plan","flow":"<slug>","prompt":"Re-run the gate?","choice":"single","options":["yes","no"]}' | tomlctl inputs add --json -
 ```
 
@@ -88,7 +88,7 @@ printf '%s' '{"kind":"question","author":"implement","ledger":"plan","flow":"<sl
 - **Required by kind:** `text` on a capture, request or note; `prompt` and `choice` on a
   question, plus non-empty distinct `options` unless `choice` is `text`, which refuses
   `options`. A question's `author` must not be `user`; it names the command that posted the
-  question, but is self-declared and not authenticated. `capture_kind` must be a backlog kind.
+  question, but is self-declared and not authenticated. `capture_kind` must be a backlog kind (`defect`, `debt`, `direction`, `question` or `unsorted`); the old names a stored record may carry are still read.
   `flow` and `scope` must match `^[a-z0-9][a-z0-9-]{0,63}$`; `items` must be a non-empty array
   of non-empty strings.
 - **Handled records:** a `handled` record needs `handled`, `handled_by` and a non-empty

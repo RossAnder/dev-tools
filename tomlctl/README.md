@@ -41,13 +41,13 @@ tomlctl flow tracking [--set tracked|local] [--untrack]             # whether th
 tomlctl blocks verify  <file>... [--block <marker-name>]...  # cross-file shared-block parity
 tomlctl backlog check  --summary <s> [--area PATH] [--kind K] [--tag T]...  # is it already known? read-only graded verdict
 tomlctl backlog check  --ndjson <src>                  # one {summary,kind?,area?,tags?} probe per line; one verdict row per probe
-tomlctl backlog add    --summary <s> [--kind K] [--area PATH] [--evidence path:line]... [--context <how-to-work-around>]
+tomlctl backlog add    --summary <s> [--kind K] [--area PATH] [--evidence path:line]... [--set problem=<what-is-wrong>]...
 tomlctl backlog add-many --ndjson <src> [--auto-base-sha] [--on-duplicate bump|skip|fail]   # one `add --json` payload per line; one lock, one write, all-or-nothing
 tomlctl backlog list   [--open|--live] [--kind K] [--tag T]... [--area-prefix PATH]... [--touching PATH]... [--need N|--unsorted] [--has-evidence] [--count]   # --live is open or promoted; --touching matches whole path components; plus the full --where-* query surface
 tomlctl backlog show   <id>[,<id>...]                  # one item + its one-hop relations + its evidence listing; several ids print an array
 tomlctl backlog get    <id>[,<id>...]                  # the stored row only, with no relations or evidence listing; several ids print an array
-tomlctl backlog edit   <id> [--context <t>|--context-file <p>] [--tags T,...|--add-tag T|--remove-tag T] [--evidence R|--add-evidence R] [--origin O] [--flow S] [--base-sha SHA] [--tier T|--clear-tier] [--dry-run]   # free-form fields and tier only
-tomlctl backlog edit   --ndjson <src> [--dry-run]      # one {id, context?, tags?, evidence?, origin?, flow?, base_sha?, tier?} edit per line; all rows apply in one write, or none
+tomlctl backlog edit   <id> [--set FIELD=VALUE]... [--set-file FIELD=PATH]... [--clear FIELD]... [--tags T,...|--add-tag T|--remove-tag T] [--evidence R|--add-evidence R] [--origin O] [--flow S] [--base-sha SHA] [--tier T|--clear-tier] [--dry-run]   # every content field, and tier
+tomlctl backlog edit   --ndjson <src> [--dry-run]      # one {id, summary?, area?, kind?, need?, problem?, tags?, evidence?, origin?, flow?, base_sha?, tier?, ...} edit per line; all rows apply in one write, or none
 tomlctl backlog next   [--tier lite|deep|human] [--fill]   # ranked open rows in queue order; --fill appends unranked open rows oldest-first
 tomlctl backlog focus  <id>... [--at K|--remove|--up|--down] [--dry-run]   # add rows to the focus queue (bottom by default), drop them, or move one row a step
 tomlctl backlog seen   <id> [--summary <s>] [--evidence R]...   # a known item met again: bump seen_count, refresh last_seen
@@ -165,7 +165,7 @@ further wording a row was met under.
   it was written with.
 - A capture whose digest is already stored follows `--on-duplicate`: `bump` (the
   default), `skip` or `fail`.
-- `backlog edit` changes neither field, so a row's digest never goes stale.
+- `backlog edit` changes any content field, `area` and `summary` among them. The row keeps its id and its earlier fingerprints, so it is still found by each earlier wording, and a wording another row holds is refused.
 
 ### File state contract
 
@@ -212,7 +212,7 @@ downstream flow-command templates can feature-gate at boot without parsing
 
 ```json
 {
-  "version": "0.32.0",
+  "version": "0.33.0",
   "features": ["count_distinct", "raw", "lines", "capabilities",
                "error_format_json", "strict_read", "dry_run", "agent_context",
                "flow_resolve", "flow_active", "flow_doctor", "flow_list",
@@ -416,7 +416,7 @@ Feature meanings:
 | `backlog_tier` | `tier = lite\|deep\|human` on backlog rows, set by `backlog add` payloads and `backlog edit --tier` / `--clear-tier`, and used by `backlog next --tier` |
 | `backlog_datetime_stamps` | new `backlog add` / `add-many` captures stamp `created` and `last_seen` as UTC `Z` datetimes; date-only rows still read, and a bare-date filter matches a datetime field by its date |
 | `owned_store_guard` | the generic writers `set` and `set-json` refuse a verb-owned store (backlog, inputs, tasks, plan, review) unless `--raw-store` is given |
-| `backlog_check_batch` | `backlog check --ndjson <SRC>` — one `{summary,kind?,area?,tags?}` probe per line, read against one load of the store; one `results` row per probe with its `verdict`, `dedup_id` and up to five `candidates` |
+| `backlog_check_batch` | `backlog check --ndjson <SRC>` — one `{summary,kind?,area?,tags?}` probe per line, read against one load of the store; one `results` row per probe with its `verdict`, `fingerprint` and up to five `candidates` |
 | `suggestions` | a mistyped subcommand or flag gets clap's `did you mean` hint; hidden aliases accept `read` for `parse`, `--as related` for `relates-to`, and `--id` / `--ids` beside the positional ids of `tasks show`, `tasks update`, `backlog show` and `backlog triage` |
 | `review_store` | the `review` group over the review store, `.claude/flows/<SLUG>/review.toml` (`--slug`) or `.claude/review/<SCOPE>.toml` (`--scope`), exactly one per verb except `catalogue` and `schema`; `review run start` / `update` / `finish` mint, patch and close a run |
 | `review_survey` | `review survey --run <U>` — evaluate the vocabulary's stack, diff and health detectors and record each true signal with the directories it matched |

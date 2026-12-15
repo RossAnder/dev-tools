@@ -103,7 +103,7 @@ tomlctl plan open --slug <slug> [--from <id>[,<id>...]] [--branch <branch>] [--s
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--from` | ids, comma-separated or repeated | Backlog rows, compacted ones included, seeding the brief. Each row's summary goes under Intent, its context under Background, and its evidence pointers into `notes/backlog-<id>.md`. An unknown id is `kind=not_found` before anything is written. | none |
+| `--from` | ids, comma-separated or repeated | Backlog rows, compacted ones included, seeding the brief. Each row's summary goes under Intent, its problem, proposal, value and what would settle it under Background, and its evidence pointers into `notes/backlog-<id>.md`. An unknown id is `kind=not_found` before anything is written. | none |
 | `--branch` | branch | Replaces the held branch. | keeps the held value |
 | `--scope` | glob, repeatable | Replaces the held scope list. | keeps the held value |
 

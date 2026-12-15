@@ -1,18 +1,20 @@
 # Finish a milestone: tangential discoveries to the parked re-ask
 
-The drain's steps 8 to 11 and the parked re-ask: tangential discoveries, handovers, the two commits with stamping and the next milestone, the closing report, and the parked rows at the next invocation. Steps 8 and 9, stamping on re-entry and the parked re-ask are in [finish-reentry.md](finish-reentry.md), each read only when the trigger its stub below names fires. It follows [gate.md](gate.md), or [drain.md](drain.md), step 6, and [replan.md](replan.md), "Relaunch or stop", when the milestone cannot gate.
+The drain's steps 8 to 11 and the parked re-ask: the backlog lookup and what the run raised, handovers, the two commits with stamping, the checkpoint offer, the cleanup round and the close offer between them, the next milestone, the closing report, and the parked rows at the next invocation. The procedures of steps 8 and 9, stamping on re-entry and the parked re-ask are in [finish-reentry.md](finish-reentry.md): the lookup of step 8 runs at every close, and each other part is read only when the trigger its stub below names fires. It follows [gate.md](gate.md), or [drain.md](drain.md), step 6, and [replan.md](replan.md), "Relaunch or stop", when the milestone cannot gate.
 
 `<slug>`, `<id>`, `<scratch>` and `<round>` mean what they mean in [run-milestone.md](run-milestone.md): the flow, the milestone, the session scratchpad, and the launch count of this milestone in the session; `<run_id>` is the run the drain's lane check printed. Payloads for `tomlctl` are `.toml` record files staged in `<scratch>` with the Write tool, a `[[record]]` table per row; no heredocs, no pipes out of `tomlctl`.
 
 ## 8. Tangential discoveries
 
-Read the run's attempts for what they carry beyond the work:
+**Look up the ground first, every time.** At every milestone going on to its commit, whether or not the run raised anything, look up the open backlog items on the paths it changed and settle them, by [finish-reentry.md](finish-reentry.md), section 8, "Look up the ground the milestone touched".
+
+Then read the attempts of every run of the milestone for what they carry beyond the work:
 
 ```bash
-tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --select task,tangential,sources --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --select task,run_id,tangential,sources --lines
 ```
 
-**Trigger:** read [finish-reentry.md](finish-reentry.md), section "8. Tangential discoveries", when an attempt it prints holds a tangential entry or a source, when a gate run of this milestone recorded a command `flaky`, or when another step named a backlog candidate for here: an escalation, a visual note, a base failure, or a handover proposal that is follow-on work. That section checks each candidate against the backlog before minting, and promotes each source into `docs/references/`. A tangential entry reporting breakage this milestone's own work caused in a file no row holds is a replan input ([replan.md](replan.md)), not a candidate. With none of these, there is nothing to capture.
+**Trigger:** read the rest of [finish-reentry.md](finish-reentry.md), section "8. Tangential discoveries", when an attempt it prints holds a tangential entry or a source, when a gate run of this milestone recorded a command `flaky`, or when another step named a backlog candidate for here: an escalation, a visual note, a base failure, or a handover proposal that is follow-on work. That section checks each candidate against the backlog before minting, and promotes each source into `docs/references/`. A tangential entry reporting breakage this milestone's own work caused in a file no row holds is a replan input ([replan.md](replan.md)), not a candidate. With none of these, there is nothing to capture beyond the lookup.
 
 ## 9. Handovers
 
@@ -70,7 +72,22 @@ tomlctl backlog reconcile --flow <slug> --apply
 
 When the milestone holds an apply row, reconcile its findings here too, by [apply-rows.md](apply-rows.md), section "Reconcile".
 
-**Offer to close the flow.** When this milestone was the flow's last, the schedule reporting every milestone `done` or `empty` now that the stamp has landed (the same test that removes the base tree, below), ask the user whether to close the flow. Never close it unasked: a review round may or may not follow the run. A deferred, parked or unfinished milestone keeps the flow open, and asks nothing. Read the warnings a close would print first, after the reconciles above:
+**What follows the reconciles.** Up to three things come before the flow-store commit, always in this order: the checkpoint offer, the final cleanup round, the close offer. Read first whether a checkpoint is open, which prints nothing when none is, and what this milestone's `support` is:
+
+```bash
+tomlctl plan next --slug <slug> --get checkpoint
+tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --where id=<id> --select support --lines
+```
+
+**A checkpoint is open**: skip all three, since the checkpoint offers what is left at its own end. Make the flow-store commit. A milestone whose `support` is `settle`, `apply` or `cleanup` belongs to the checkpoint, so return to its pass, [checkpoint.md](checkpoint.md), section 3, with no report of its own. Any other milestone, one the user named with `--milestone`, ends the invocation with the report.
+
+**None is open**:
+
+1. **The checkpoint offer**, unless this milestone's `support` is one of those three words: judge it by [checkpoint.md](checkpoint.md), sections 1 and 2. On a yes, skip 2 and 3, make the flow-store commit, and run the pass. On an offer put and left unanswered, skip 2 and 3, make the flow-store commit, and end the invocation with the offer in the debrief.
+2. **The final cleanup round**, when the schedule now reports every milestone `done`, `empty` or `dropped`: see whether one is owed, by [cleanup.md](cleanup.md), section 1. When it is, skip 3, make the flow-store commit, then make and run the round, whose own finish offers the close. When the user gave `--milestone`, the engine runs no other milestone: make no round, and say in the debrief that `/implement <slug>` runs it and then offers the close.
+3. **The close offer**, next.
+
+**Offer to close the flow.** When the schedule reports every milestone `done`, `empty` or `dropped` now that the stamp has landed (the same test that removes the base tree, below), and nothing above skipped this, ask the user whether to close the flow. Never close it unasked: the user may still want more from it. Name the open backlog items tagged `cleanup` that the flow leaves behind, when there are any. A deferred, parked or unfinished milestone keeps the flow open, and asks nothing. Read the warnings a close would print first, after the reconciles above:
 
 ```bash
 tomlctl plan emit schedule --slug <slug> --rows milestones --select id,state
@@ -84,9 +101,9 @@ The warnings are the flow's review findings `unverified`, `open` or `scheduled` 
 tomlctl plan close --slug <slug>
 ```
 
-It writes `context.toml` and the registry `.claude/active-flow.toml`, each with its sidecar, all of which the flow list below holds, so the close lands in the flow-store commit. Keep its `warnings`, each `{kind, status, ids}` for findings or `{kind, bucket, ids}` for backlog claims, and `deregistered` for the report ([report.md](report.md), "What comes next"). A refusal, such as a milestone the schedule no longer reports finished, closes nothing: quote it in the report and leave the flow open. The invocation ends at this milestone either way, by the Next rule below.
+It writes `context.toml` and the registry `.claude/active-flow.toml`, each with its sidecar, so the close lands in the flow-store commit, or in the checkpoint's own commit when the offer came at the end of a checkpoint. The flow list below holds `context.toml` but not the registry: add `.claude/active-flow.toml` and `.claude/active-flow.toml.sha256` to the path file, each one `git status --porcelain` shows changed. Keep its `warnings`, each `{kind, status, ids}` for findings or `{kind, bucket, ids}` for backlog claims, and `deregistered` for the report ([report.md](report.md), "What comes next"). A refusal, such as a milestone the schedule no longer reports finished, closes nothing: quote it in the report and leave the flow open. The invocation ends at this milestone either way, by the Next rule below.
 
-**The flow-store commit.** The stores, the run's notes, the gate logs, the backlog, the close's writes and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it. When the Next rule below ends the invocation at this milestone, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then read the flow list once, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
+**The flow-store commit.** The stores, the run's notes, the gate logs, the backlog, the close's writes and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it. When the Next rule below ends the invocation at this milestone, with no checkpoint pass to run first, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then read the flow list once, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
 
 ```bash
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow
@@ -108,7 +125,7 @@ The verb never prints `docs/references/`, so add each reference file step 8 prom
 
 ### Remove the base tree
 
-Once the flow-store commit of the flow's last milestone has landed, or its milestone commit in local mode, `plan emit schedule` reporting every milestone `done` or `empty`, remove the repository's one base tree that the base reruns of [gate-fix.md](gate-fix.md) kept between milestones:
+Once the flow-store commit of the flow's last milestone has landed, or its milestone commit in local mode, `plan emit schedule` reporting every milestone `done`, `empty` or `dropped`, and no checkpoint pass or cleanup round follows, remove the repository's one base tree that the base reruns of [gate-fix.md](gate-fix.md) kept between milestones:
 
 ```bash
 tomlctl gate base remove
@@ -118,7 +135,17 @@ With no `--at` it removes the default tree, unlinking every link inside it befor
 
 ### Next
 
-Go to run-milestone step 2 when this milestone was committed, `--milestone` was not given and it was not the flow's last, the last being the one after which the schedule reports every milestone `done` or `empty`, where the close offer above ran and the invocation ends with the report; step 2's schedule decides whether anything runs, so a parked row no longer stops the engine by itself, and a question it raises is held for the debrief while another milestone can run ([run-milestone.md](run-milestone.md), "Parked milestones"). Otherwise end the invocation with the report below: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
+Once this milestone is committed, take the first that applies:
+
+1. **It belongs to an open checkpoint**: return to the pass, [checkpoint.md](checkpoint.md), section 3.
+2. **The user accepted a checkpoint above**: run the pass. It comes back here when it finishes, for the cases below.
+3. **An offer above was put and not answered**: end the invocation.
+4. **`--milestone` was given**: end the invocation.
+5. **A final cleanup round is owed**: make it by [cleanup.md](cleanup.md), section 2, then go to run-milestone step 2, which picks it.
+6. **The schedule reports every milestone `done`, `empty` or `dropped`**: the flow's last has landed and the close offer ran, so end the invocation.
+7. **Otherwise** go to run-milestone step 2. Its schedule decides whether anything runs, so a parked row does not stop the engine by itself, and a question it raises is held for the debrief while another milestone can run ([run-milestone.md](run-milestone.md), "Parked milestones").
+
+Every end is with the report below. A milestone that was not committed ends the invocation the same way: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
 
 ## 11. The `needs_human` report
 

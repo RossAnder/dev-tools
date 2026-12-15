@@ -36,7 +36,6 @@ pub(crate) fn dispatch(op: BacklogOp) -> Result<()> {
             tag,
             evidence,
             related,
-            context,
             origin,
             flow,
             base_sha,
@@ -54,7 +53,6 @@ pub(crate) fn dispatch(op: BacklogOp) -> Result<()> {
             tag,
             evidence,
             related,
-            context,
             origin,
             flow,
             base_sha,
@@ -127,8 +125,6 @@ pub(crate) fn dispatch(op: BacklogOp) -> Result<()> {
         }
         BacklogOp::Edit {
             id: _,
-            context: _,
-            context_file: _,
             tags: _,
             add_tag: _,
             remove_tag: _,
@@ -148,8 +144,6 @@ pub(crate) fn dispatch(op: BacklogOp) -> Result<()> {
         } => crate::backlog::edit::dispatch_batch(&src, dry_run, integrity),
         BacklogOp::Edit {
             id,
-            context,
-            context_file,
             tags,
             add_tag,
             remove_tag,
@@ -168,7 +162,6 @@ pub(crate) fn dispatch(op: BacklogOp) -> Result<()> {
             integrity,
         } => crate::backlog::edit::dispatch(
             id,
-            literal_or_file(context, context_file, "context")?,
             tags,
             add_tag,
             remove_tag,

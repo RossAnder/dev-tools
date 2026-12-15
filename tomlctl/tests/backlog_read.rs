@@ -169,8 +169,8 @@ fn check_reports_duplicate_on_the_fingerprint_add_minted() {
             "flaky-test",
             "--area",
             FLAKE_AREA,
-            "--context",
-            FLAKE_CONTEXT,
+            "--set",
+            &format!("problem={FLAKE_CONTEXT}"),
         ],
     );
 
@@ -214,8 +214,8 @@ fn check_reads_the_summary_from_stdin_under_the_dash_sentinel() {
             "flaky-test",
             "--area",
             FLAKE_AREA,
-            "--context",
-            FLAKE_CONTEXT,
+            "--set",
+            &format!("problem={FLAKE_CONTEXT}"),
         ],
     );
 
@@ -329,8 +329,8 @@ fn check_reports_previously_resolved_against_a_compacted_row() {
             "flaky-test",
             "--area",
             FLAKE_AREA,
-            "--context",
-            FLAKE_CONTEXT,
+            "--set",
+            &format!("problem={FLAKE_CONTEXT}"),
         ],
     );
     let id = added["id"].as_str().unwrap().to_string();
@@ -416,10 +416,10 @@ fn list_kind_selects_on_the_kind_field() {
     );
 }
 
-/// An old name that became a kind and a tag selects on both, so it still
-/// finds the items filed under it and not every item of the new kind.
+/// A converted item is selected by its new kind; the name it had before the
+/// conversion selects nothing.
 #[test]
-fn old_kind_names_still_select() {
+fn old_kind_names_select_nothing() {
     let (_tmp, root) = sandbox();
     let nagging = FIXTURE
         .replace("B-0000000", "B-0000001")
@@ -429,11 +429,12 @@ fn old_kind_names_still_select() {
     seed(&root, &format!("{FIXTURE}\n[[backlog]]{nagging}"));
 
     for (named, expected) in [
-        ("bug", &["B-00000001", "B-00000002"][..]),
-        ("flaky-test", &["B-00000001"]),
+        ("bug", &[] as &[&str]),
+        ("flaky-test", &[]),
+        ("annoyance", &[]),
+        ("other", &[]),
+        ("defect", &["B-00000001", "B-00000002"]),
         ("debt", &["B-00000003", "B-00000013"]),
-        ("annoyance", &["B-00000011"]),
-        ("other", &["B-00000012"]),
         ("unsorted", &["B-00000011", "B-00000012"]),
     ] {
         assert_eq!(

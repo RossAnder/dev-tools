@@ -11,8 +11,9 @@ row. Don't pipe them into `python -c` or `jq` to print fields either; `--get` an
 do it in one call. Output shapes, so no fallback chain is needed: `list` and `get` print a bare row or array of
 rows (never `{"items":…}`); `show` prints `{item, evidence, neighbours}` for one id and an array
 of those for several, so its fields are `item.<field>`; `check` and `add-many` are row reports
-whose rows are `candidates` / `results` / `rows`. Fields are named `summary` and `context` —
-there is no `title`, `description`, `detail` or `severity`.
+whose rows are `candidates` / `results` / `rows`. Fields are named `summary` and `problem`
+(with `proposal`, `value` and `settled_by` beside it) — there is no `title`, `description`,
+`detail`, `context` or `severity`.
 
 ## Read
 
@@ -23,11 +24,14 @@ tomlctl backlog get B-a1b2c3d4 --get summary
 # Prose fields read as blocks rather than escaped JSON strings.
 tomlctl backlog get B-a1b2c3d4 --text-view
 # A template splits lines on `\n` (`\t` and `\\` work too) inside plain single quotes.
-tomlctl backlog get B-a1b2c3d4,B-1a2b3c4d --template '{id} [{status}] {summary}\n  ctx: {context}'
+tomlctl backlog get B-a1b2c3d4,B-1a2b3c4d --template '{id} [{status}] {summary}\n  problem: {problem}'
 # With neighbours and evidence; the row sits under `item`.
 tomlctl backlog show B-a1b2c3d4 --get neighbours
 # Survey the live rows as one line each.
-tomlctl backlog list --live --template '{id} [{kind}/{status}] {area} :: {summary:120}'
+tomlctl backlog list --live --template '{id} [{kind}/{need}/{status}] {area} :: {summary:120}'
+# What a change touches, then what still needs sorting.
+tomlctl backlog list --live --touching server/src/pty --template '{id} {kind} {summary:100}'
+tomlctl backlog list --live --unsorted --select id,kind,area,summary --ndjson
 # Bucket counts.
 tomlctl backlog list --count-by status
 # Terminal rows resolved this month:
@@ -38,14 +42,15 @@ tomlctl backlog list --status resolved --where-gte resolved=@date:2026-10-01 --t
 
 ## Search
 
-`--grep` is one case-insensitive regex over the default fields `summary`, `context`, `area`,
-`tags`, `resolution`, `dismiss_reason` and `reopen_rationale`. `--grep-field` overrides the
+`--grep` is one case-insensitive regex over the default fields `summary`, `area`, `tags`, and
+every prose field: `problem`, `proposal`, `value`, `settled_by`, `waits_on`, `park_reason`,
+`dismiss_reason`, `resolution` and `reopen_rationale`. `--grep-field` overrides the
 field set and repeats, one field per occurrence (a comma is not split), and the match ANDs with
 every `--where*` predicate.
 
 ```bash
 tomlctl backlog list --grep 'pacing|catcher' --template '{id} {summary}'
-tomlctl backlog list --live --grep 'pacing' --grep-field summary --grep-field context --template '{id} {summary}'
+tomlctl backlog list --live --grep 'pacing' --grep-field summary --grep-field problem --template '{id} {summary}'
 tomlctl backlog list --grep 'spawn' --where area=server --text-view
 ```
 
@@ -72,10 +77,18 @@ promote = "alpha"
 [[record]]
 id = "B-9c0d1e2f"
 reopen = "the failure recurs on the nightly run"
+
+[[record]]
+id = "B-3a4b5c6d"
+park = "not before the next release"
+
+[[record]]
+id = "B-7e8f9a0b"
+take = true
 ```
 
-Each record carries `id`, exactly one of `resolve`, `dismiss`, `promote` or `reopen` whose value
-is the companion text, and an optional `expect_status` that leaves a row someone else already
+Each record carries `id`, exactly one of `resolve`, `dismiss`, `promote`, `reopen`, `park` or
+`take` whose value is the companion text (`true` for `take`), and an optional `expect_status` that leaves a row someone else already
 moved untouched and reports it under `skipped_stale`.
 
 ```bash
@@ -88,16 +101,18 @@ Ids that share one text go in a single flag-form call instead:
 
 ## Edit a stored row
 
-`backlog edit` rewrites `context`, `tags`, `evidence`, `origin`, `flow`, `base_sha` and `tier` by id,
-keeping `dedup_id` and running the backlog validator. Stage agent-written `context` with the
-Write tool and pass it by file:
+`backlog edit` rewrites `summary`, `area`, `kind`, `need`, `waits_on`, `problem`, `proposal`,
+`value`, `settled_by`, `tags`, `evidence`, `origin`, `flow`, `base_sha` and `tier` by id,
+keeping the id and the earlier fingerprints and running the backlog validator. Stage
+agent-written prose with the Write tool and pass it by file:
 
 ```bash
-tomlctl backlog edit B-a1b2c3d4 --context-file <staged-file> --add-tag pty
+tomlctl backlog edit B-a1b2c3d4 --set-file problem=<staged-file> --add-tag pty
+tomlctl backlog edit B-a1b2c3d4 --set kind=debt --set need=decision
 ```
 
-`status` and the triage fields belong to `triage`; `summary`, `kind` and `area` are not
-editable, because the id and fingerprint describe the old text and `check` would stop answering
-`duplicate` for it. A rewording is a new row plus `relate <new> --to <old> --as supersedes`.
-Never address a row by array index (`set .claude/backlog.toml backlog.63.context …`) — an index
+`status` and the triage fields belong to `triage`. A reworded `summary` keeps the item found by
+its old wording; a wording another item holds is refused. When a new sighting is the same
+problem, `backlog seen <id> --summary-file <path>` records it instead of a second row.
+Never address a row by array index (`set .claude/backlog.toml backlog.63.problem …`) — an index
 shifts with every capture and compaction.

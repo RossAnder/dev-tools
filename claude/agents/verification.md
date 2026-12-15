@@ -167,7 +167,7 @@ It ends whatever the run left going, with everything it started, and removes eac
 **Step 4 — record** the command's entry: `bash '<D>/entry.sh' N <outcome>`, adding the flags Step 0 lists for what Steps 1–3 did (`--exit none --duration <B>` after no `EXIT=` line, `--log '<D>/cNt.log' --retried` after a transient retry, `--rerun` after a narrow rerun). For a `flaky` outcome, also note one line per flaked id, at most five, for the reply only, never `blocks.txt`:
 
 ```
-TANGENTIAL: flaky-test | <id> | failed under <the command>, passed on <narrow rerun | runner retry> | intermittent failure in a verification gate
+TANGENTIAL: defect | <id> | failed under <the command>, passed on <narrow rerun | runner retry> | intermittent failure in a verification gate
 ```
 
 **Step 5 — continue or stop; `keep_going` first.** Under `keep_going: true` every outcome goes on to the next command, and there is no `not_run:` line. Otherwise, `pass` or `flaky` → the next command; `fail` or `timeout` → stop, and append a `not_run:` line listing the remaining commands in list order, each as supplied, separated by `; `, copied flush-left:
@@ -255,7 +255,7 @@ error[E0308]: mismatched types
   --> src/foo.rs:42:13
 ... (last 20 lines max)
 not_run: cargo audit --file app/Cargo.lock
-TANGENTIAL: flaky-test | store::tests::lock_contention | failed under cargo nextest run --manifest-path app/Cargo.toml --no-fail-fast, passed on narrow rerun | intermittent failure in a verification gate
+TANGENTIAL: defect | store::tests::lock_contention | failed under cargo nextest run --manifest-path app/Cargo.toml --no-fail-fast, passed on narrow rerun | intermittent failure in a verification gate
 ```
 
 **Every command MUST appear** — the pass line and the flaky block above the fail block. Eliding one is a contract violation.

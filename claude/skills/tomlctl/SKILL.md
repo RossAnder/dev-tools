@@ -31,9 +31,12 @@ The highest-frequency patterns. Deeper treatment lives in the reference files li
 | Read value via json subcommand | `tomlctl json get <file> <path>` |
 | Write value via json subcommand | `tomlctl json set <file> <path> --json <value>` |
 | Delete a key at path | `tomlctl json unset <file> <path>` |
-| Capture / triage the repo backlog (`.claude/backlog.toml`) | `tomlctl backlog add\|add-many\|check\|list\|show\|relate\|triage\|reconcile\|cluster\|compact\|evidence {dir\|audit}` |
+| Capture / triage the repo backlog (`.claude/backlog.toml`) | `tomlctl backlog add\|add-many\|check\|list\|show\|relate\|triage\|seen\|reconcile\|cluster\|compact\|evidence {dir\|audit}` |
 | Read stored backlog rows, no `item` wrapper | `tomlctl backlog get <id>[,<id>...]` |
-| Edit a backlog row's context, tags, evidence, origin, flow, base_sha or tier | `tomlctl backlog edit <id> --context-file <path> --add-tag <t>` or `tomlctl backlog edit --ndjson <path>` |
+| Correct a backlog row's summary, kind, need, problem, proposal, tags, evidence or tier | `tomlctl backlog edit <id> --set-file problem=<path> --add-tag <t>` or `tomlctl backlog edit --ndjson <path>` |
+| Record a known backlog item met again | `tomlctl backlog seen <id> --summary-file <path> --evidence <ref>` |
+| Take or park a backlog item for the user | `tomlctl backlog triage <id> --take` or `tomlctl backlog triage <id> --park --reason-file <path>` |
+| List backlog items by ground or need | `tomlctl backlog list --live --touching <path> [--need <n> \| --unsorted]` |
 | Read the rows an agent should pick up next | `tomlctl backlog next [--tier lite\|deep\|human] [--fill]` |
 | Add, remove or move backlog rows in the focus queue | `tomlctl backlog focus <id>[,<id>...] [--at <k> \| --remove \| --up \| --down]` |
 | Resolve / dismiss / promote / reopen many backlog rows | `tomlctl backlog triage --ndjson <path>` |
@@ -60,8 +63,8 @@ The per-verb flag tables, recipes, and contract prose live in the sibling files 
 - [references/write.md](references/write.md) — the mutating verbs: `set` and `set-json`, plus auto-create, `--dry-run` and stdin payload handling.
 - [references/flow.md](references/flow.md) — the cross-cutting surface: the `--verify-integrity` support matrix, what the `.sha256` sidecar does and does not promise, the `--error-format json` envelope, and the infrastructure-only `blocks` verbs.
 - [references/backlog.md](references/backlog.md) — the `backlog` group's flag tables, the `.claude/backlog.toml` store shape, id derivation, the `check` verdict ladder, and the evidence drop-box. When to mint a row is the `backlog-capture` skill's call, not this one's.
-- [references/backlog-edit.md](references/backlog-edit.md) — `backlog get`, `backlog edit` and `backlog triage --ndjson`: flag tables, the editable fields, the batch row shapes.
-- [references/backlog-queue.md](references/backlog-queue.md) — the `tier` field, the focus queue, `backlog next` and `backlog focus`: flag tables, queue semantics, output shapes.
+- [references/backlog-edit.md](references/backlog-edit.md) — `backlog get`, `backlog edit`, `backlog seen` and `backlog triage --ndjson`: flag tables, the editable fields, the batch row shapes.
+- [references/backlog-queue.md](references/backlog-queue.md) — the `tier` field, the focus queue, `backlog next`, `backlog focus`, `backlog cluster` and `backlog compact`: flag tables, queue semantics, output shapes.
 - [references/backlog-recipes.md](references/backlog-recipes.md) — reading, searching, batch-resolving and editing stored backlog rows without grepping the store or piping to `jq`, plus the output shapes and field names to template against.
 - [references/backlog-reconcile.md](references/backlog-reconcile.md) — `backlog reconcile`: its flags, the buckets it sorts promoted rows into, what `--apply` writes, and the output shape.
 - [references/tasks.md](references/tasks.md) — the `tasks` group's read verbs (`show` through `check`, and `snapshot`) with their flag tables, the `--slug` / `--file` target group, and the `check` finding classes. What the fields mean and which verb a carrier reaches for is the `flow-contract-task-store` skill's call, not this one's.

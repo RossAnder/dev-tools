@@ -180,12 +180,14 @@ pub(crate) fn content_fields() -> impl Iterator<Item = &'static Field> {
 }
 
 /// Why a caller may not set `name`, naming the verb that owns it, or `None`
-/// for a content field and for `context`, the old name of `problem`. A name
+/// for a content field. A name
 /// the store does not know is answered with the content fields and `also`,
 /// the caller's other keys.
 pub(crate) fn refusal_for(name: &str, also: &[&str]) -> Option<String> {
     if name == FIELD_CONTEXT {
-        return None;
+        return Some(format!(
+            "`{FIELD_CONTEXT}` is no longer a field; use `{FIELD_PROBLEM}`"
+        ));
     }
     let writer = match name {
         FIELD_DEDUP_ID => Some(Writer::Minted),
@@ -289,8 +291,6 @@ impl Given {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Content {
     given: BTreeMap<&'static str, Given>,
-    /// Whether `problem` came under its old name `context`.
-    pub(crate) respelled: bool,
 }
 
 impl Content {
@@ -346,18 +346,11 @@ impl Content {
         if let Some(refusal) = refusal_for(name, &[]) {
             return Err(refusal);
         }
-        let respelled = name == FIELD_CONTEXT;
-        let name = if respelled { FIELD_PROBLEM } else { name };
         let field = field(name).expect("a name that is not refused is in the table");
         if self.given.contains_key(field.name) {
-            let old = match respelled || (name == FIELD_PROBLEM && self.respelled) {
-                true => format!("; `{FIELD_CONTEXT}` is its old name"),
-                false => String::new(),
-            };
-            return Err(format!("field `{name}` is given more than once{old}"));
+            return Err(format!("field `{name}` is given more than once"));
         }
         self.given.insert(field.name, read(field)?.settled());
-        self.respelled |= respelled;
         Ok(())
     }
 
@@ -503,7 +496,7 @@ mod tests {
     fn flags(set: &[&str], clear: &[&str]) -> Result<Content> {
         let owned = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let own = [
-            (FIELD_CONTEXT, Some(Given::Text("own".into()))),
+            (FIELD_PROBLEM, Some(Given::Text("own".into()))),
             (FIELD_ORIGIN, None),
         ];
         Content::from_flags(own, owned(set), Vec::new(), &owned(clear))
@@ -512,7 +505,6 @@ mod tests {
     #[test]
     fn flags_set_text_split_lists_and_clear() {
         let mut content = flags(&["value=a, b=c", "tags=x,,y", "evidence="], &["need"]).unwrap();
-        assert!(content.respelled);
         assert_eq!(content.take_text("problem").as_deref(), Some("own"));
         assert_eq!(content.take_text("value").as_deref(), Some("a, b=c"));
         assert_eq!(content.take_list("tags"), ["x", "y"]);
@@ -525,7 +517,6 @@ mod tests {
     fn a_field_given_twice_is_refused_whichever_flags_gave_it() {
         for (set, clear, named) in [
             (&["problem=x"][..], &[][..], "`problem`"),
-            (&["context=x"], &[], "`problem`"),
             (&[], &["problem"], "`problem`"),
             (&["value=x", "value=y"], &[], "`value`"),
             (&["value=x"], &["value"], "`value`"),
@@ -540,6 +531,11 @@ mod tests {
         for set in ["status=open", "colour=red", "problem.x=1"] {
             assert!(flags(&[set], &[]).is_err(), "{set}");
         }
+        let msg = flags(&["context=x"], &[]).unwrap_err().to_string();
+        assert!(
+            msg.contains("`problem`") && msg.contains("no longer"),
+            "{msg}"
+        );
     }
 
     #[test]

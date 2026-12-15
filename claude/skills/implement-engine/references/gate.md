@@ -36,7 +36,7 @@ It runs each command's script in list order through the `gate run` launcher. Eve
 |---|---|
 | `pass` | Passed |
 | `fixed` | Failed, then passed after its `fix` form ran. **A pass**; `paths` names the files the fix changed, which belong to the milestone's work |
-| `flaky` | Failed, then passed on a narrow rerun or a runner retry. **A pass**, and never rerun at base. It goes to [finish.md](finish.md), step 8, as a flaky-test candidate |
+| `flaky` | Failed, then passed on a narrow rerun or a runner retry. **A pass**, and never rerun at base. It goes to [finish.md](finish.md), step 8, as a `defect` candidate tagged `flaky-test` |
 | `fail` | Failed; the commands after it in its tier still ran |
 | `timeout` | Ran past its budget; says nothing about the code. The runner has already reaped what it started |
 | `not_run` | Not run: `reason` `tier` after an earlier tier failed, `skip` for a base list's placeholder, or `stopped` when the runner was stopped |

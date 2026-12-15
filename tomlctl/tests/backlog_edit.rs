@@ -64,7 +64,12 @@ fn problem_is_replaced_from_a_file_with_backticks_and_quotes() {
 
     let out = backlog(
         &root,
-        &["edit", &id, "--context-file", file.to_str().unwrap()],
+        &[
+            "edit",
+            &id,
+            "--set-file",
+            &format!("problem={}", file.to_str().unwrap()),
+        ],
     );
     assert_eq!(out["ok"], json!(true));
     assert_eq!(out["rows"], json!([{"id": id, "changed": true}]));
@@ -133,7 +138,7 @@ fn a_toml_record_file_is_read() {
     let record = root.join("edits.toml");
     fs::write(
         &record,
-        format!("[[record]]\nid = \"{id}\"\ncontext = '''\nuse `a` and \"b\"\n'''\n"),
+        format!("[[record]]\nid = \"{id}\"\nproblem = '''\nuse `a` and \"b\"\n'''\n"),
     )
     .unwrap();
 
@@ -308,7 +313,7 @@ fn a_flag_edit_refuses_a_field_given_twice_or_owned_elsewhere() {
             "`value` is given more than once",
         ),
         (
-            ["--context", "a", "--set", "problem=b"],
+            ["--set", "problem=a", "--set", "problem=b"],
             "`problem` is given more than once",
         ),
         (
@@ -355,8 +360,8 @@ fn an_unknown_id_fails_the_whole_batch() {
         &ndjson,
         format!(
             "{}\n{}\n",
-            json!({"id": id, "context": "changed"}),
-            json!({"id": "B-deadbeef", "context": "changed"}),
+            json!({"id": id, "problem": "changed"}),
+            json!({"id": "B-deadbeef", "problem": "changed"}),
         ),
     )
     .unwrap();
@@ -374,7 +379,10 @@ fn dry_run_writes_nothing() {
     let sidecar = root.join(".claude").join("backlog.toml.sha256");
     let before = (fs::read(&store).unwrap(), fs::read(&sidecar).unwrap());
 
-    let out = backlog(&root, &["edit", &id, "--context", "preview", "--dry-run"]);
+    let out = backlog(
+        &root,
+        &["edit", &id, "--set", "problem=preview", "--dry-run"],
+    );
     assert_eq!(out["dry_run"], json!(true));
     assert_eq!(out["rows"][0]["changed"], json!(true));
     assert_eq!(
@@ -422,7 +430,7 @@ fn an_ndjson_row_carrying_only_an_id_is_refused_by_line() {
         &ndjson,
         format!(
             "{}\n{}\n",
-            json!({"id": id, "context": "fine"}),
+            json!({"id": id, "problem": "fine"}),
             json!({"id": id.clone() + "x"}),
         ),
     )
@@ -444,7 +452,7 @@ fn an_ndjson_id_named_twice_is_refused_naming_both_lines() {
         &ndjson,
         format!(
             "{}\n{}\n",
-            json!({"id": id, "context": "one"}),
+            json!({"id": id, "problem": "one"}),
             json!({"id": id, "origin": "two"}),
         ),
     )
@@ -472,15 +480,10 @@ fn a_machine_local_path_raises_an_advisory_but_still_writes() {
 
     // stderr is not a terminal under the test harness, so the advisory is
     // read from the envelope, which is the copy a piped caller sees.
-    let envelope = backlog(&root, &["edit", &id, "--context", local]);
+    let envelope = backlog(&root, &["edit", &id, "--set", &format!("problem={local}")]);
     let lines = envelope["advisories"].as_array().unwrap();
-    assert_eq!(lines.len(), 2, "{envelope}");
-    let respelled = lines[0].as_str().unwrap();
-    assert!(
-        respelled.contains("`context` is now `problem`"),
-        "{respelled}"
-    );
-    let line = lines[1].as_str().unwrap();
+    assert_eq!(lines.len(), 1, "{envelope}");
+    let line = lines[0].as_str().unwrap();
     assert!(
         line.starts_with(&id) && line.contains("`problem`"),
         "{line}"
@@ -514,7 +517,7 @@ fn a_changing_edit_stamps_last_updated_today() {
     .unwrap();
 
     let before = today_iso();
-    backlog(&root, &["edit", "B-00000001", "--context", "fresh"]);
+    backlog(&root, &["edit", "B-00000001", "--set", "problem=fresh"]);
     let after = today_iso();
     let stamp = read_store(&root)["last_updated"].to_string();
     assert!(
@@ -548,7 +551,7 @@ fn a_compacted_id_is_named_as_compacted() {
     )
     .unwrap();
 
-    let stderr = failure_stderr(&root, &["edit", "B-0000dead", "--context", "x"]);
+    let stderr = failure_stderr(&root, &["edit", "B-0000dead", "--set", "problem=x"]);
     assert!(stderr.contains("compacted"), "{stderr}");
 }
 
@@ -563,7 +566,7 @@ fn an_edit_that_leaves_a_row_invalid_is_refused_and_writes_nothing() {
     .unwrap();
     let before = fs::read(&store).unwrap();
 
-    let stderr = failure_stderr(&root, &["edit", "B-00000001", "--context", "x"]);
+    let stderr = failure_stderr(&root, &["edit", "B-00000001", "--set", "problem=x"]);
     assert!(stderr.contains("bogus"), "{stderr}");
     assert_eq!(fs::read(&store).unwrap(), before);
 }

@@ -70,8 +70,8 @@ pub(crate) const FIELD_FOCUS: &str = "focus";
 /// "not in this checkout yet".
 pub(crate) const FIELD_BASE_SHA: &str = "base_sha";
 pub(crate) const FIELD_FLOW: &str = "flow";
-/// The old spelling of [`FIELD_PROBLEM`] a caller may still use. No row holds
-/// it.
+/// A key no caller may use, refused with a pointer to [`FIELD_PROBLEM`]. No row
+/// holds it.
 pub(crate) const FIELD_CONTEXT: &str = "context";
 /// Every wording a row is known by, as `ids::fingerprint` digests, the birth
 /// wording first.
@@ -122,18 +122,6 @@ pub(crate) const KIND_DIRECTION: &str = "direction";
 pub(crate) const KIND_QUESTION: &str = "question";
 /// A kind nobody has settled, and the target for one outside [`ROW_KINDS`].
 pub(crate) const KIND_UNSORTED: &str = "unsorted";
-
-/// The old kind names a capture may still use, which tells one from an unknown
-/// name. No row holds those outside [`ROW_KINDS`].
-pub(crate) const KINDS: &[&str] = &[
-    "bug",
-    "flaky-test",
-    KIND_DEBT,
-    KIND_DIRECTION,
-    "annoyance",
-    KIND_QUESTION,
-    "other",
-];
 
 /// What a row may be.
 pub const ROW_KINDS: &[&str] = &[
@@ -1359,18 +1347,6 @@ status = "resolved"
 
     #[test]
     fn vocabularies_are_pinned() {
-        assert_eq!(
-            KINDS,
-            &[
-                "bug",
-                "flaky-test",
-                "debt",
-                "direction",
-                "annoyance",
-                "question",
-                "other"
-            ]
-        );
         assert_eq!(TIERS, &["lite", "deep", "human"]);
         assert_eq!(
             ROW_KINDS,

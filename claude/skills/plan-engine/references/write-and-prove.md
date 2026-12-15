@@ -56,8 +56,21 @@ tomlctl plan contract --slug <slug> --ndjson <scratch>/contract.toml --new
 **Milestones.** Every task belongs to a milestone, and Write cannot name one that does not exist yet, so add them here. A gate is a command that must pass at the milestone's drain, such as the touched crate's test suite.
 
 ```bash
-tomlctl plan milestone add --slug <slug> --id A --goal '<what the milestone delivers>' --gate '<command>'
+tomlctl plan milestone add --slug <slug> --id A --goal '<what the milestone delivers>' --serves S1,S3 --gate '<command>'
+tomlctl plan milestone add --slug <slug> --id B --goal '<what the milestone delivers>' --support '<what kind of work it is>' --gate '<command>'
 ```
+
+Every `milestone add` carries one of the two: `--serves` with the brief's criteria the milestone works towards, or `--support` with one line saying what kind of work it is when it serves none directly.
+
+**What belongs.** Before adding a milestone, deferred ones included, test its work against the brief's Intent first, then its Success criteria. Work that serves one belongs, however many milestones that makes and however late it runs; name the criteria in `--serves`. Work that is worthwhile but serves neither goes to the user through `AskUserQuestion`, one question per piece of work and up to four a call, outside Surface's budget. Say what the work is and why it serves nothing in the brief, then offer three answers, the one you would give first:
+
+| Answer | What you do on the pick |
+|---|---|
+| Widen the goal | Add the criterion it serves to the brief under the next unused number, with the Intent where that changes too, and name it in `--serves` |
+| Keep as support work | Add the milestone with `--support` |
+| Move to the backlog | Add no milestone. Record the work as a direction by [in-a-flow.md, section 4](../../backlog-capture/references/in-a-flow.md#4-pose-a-direction), which reads what was decided on that ground first and reuses an item that already holds it. Leave it open with `need` at `decision`: the pick says only that the work is not this flow's |
+
+Never drop such work without asking, and never keep it without saying so. Record the answers as one decision of class `structure`, `surfaced = true`. The same test and answers hold for a part of a milestone that serves something its milestone does not.
 
 **How many.** `/implement` launches one milestone at a time and stops at each boundary for a drain, a gate and two commits, so a row waits for its milestone even when everything it needs is done. Default to one milestone. Cut another only where the plan wants a gate that must pass before later work starts, a point to replan from what earlier rows produce, or a deferred milestone. Do not cut by theme: rows about different subjects that need nothing from each other belong in one milestone, where the pool runs them together. A row goes in the earliest milestone its `needs` allow. With `--milestones few` the plan has one milestone, and a second only where one must be deferred; say at the gate when a wanted gate or replan point was given up for it.
 
@@ -98,7 +111,7 @@ kind = "forward"
 
 `plan check` reports `plan/baseline-gate-unproved` on a baseline gate with no standing proof.
 
-Upfront elaboration is the norm. Defer a later milestone only when its detail depends on what earlier ones will produce, and say why with `--defer --reason '<why>'`; its tasks then carry outcome, behaviour, constraints and estimated files, and gain `check`, premises and precedent when it is elaborated.
+Upfront elaboration is the norm. Defer a later milestone only when its detail depends on what earlier ones will produce, never because its place in the flow is in doubt, which "What belongs" settles now, and say why with `--defer --reason '<why>'`; its tasks then carry outcome, behaviour, constraints and estimated files, and gain `check`, premises and precedent when it is elaborated.
 
 **UI milestones.** Once the milestones are cut, and before any row is written, a milestone that adds a UI surface or reshapes the layout of one goes through [ui-layout.md](ui-layout.md): you judge which milestones are UI and list the call for every milestone so the user can correct it, the user picks among concrete layouts, and the pick is recorded as a `look` decision and a `design/ui-<milestone>.md` file. Record the UI or not-UI call of every milestone, not only the UI ones, as a decision, and set it on the milestone with `--ui yes` or `--ui no` on `plan milestone add` or `update` beside that decision, so a skipped call shows in the store; `plan check` reports `plan/ui-capture-missing` on a `--ui yes` milestone that declares no `--ui-state`. A UI milestone's capture states and controls are declared with `--ui-state` and `--ui-control`, on `plan milestone add` when the step runs before the milestone is added, otherwise on `plan milestone update`. A deferred UI milestone runs the step when it is elaborated.
 

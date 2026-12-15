@@ -94,7 +94,7 @@ pub(crate) fn convert(mut doc: TomlValue) -> Result<(TomlValue, Option<Tally>)> 
 
 /// The current kind an old or unknown one becomes, with the tag that keeps
 /// what the new name no longer says. A current kind is itself, untagged.
-pub(crate) fn current_kind(kind: &str) -> (&'static str, Option<&str>) {
+fn current_kind(kind: &str) -> (&'static str, Option<&str>) {
     if let Some(current) = ROW_KINDS.iter().copied().find(|known| *known == kind) {
         return (current, None);
     }

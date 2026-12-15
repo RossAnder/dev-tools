@@ -46,16 +46,29 @@ and `git`, which behave the same either way.
 ## Step 0: Pre-flight and the run record
 
 ```bash
-tomlctl --version                    # backlog next landed in 0.17
-tomlctl backlog next --tier lite --fill
+tomlctl capabilities --require backlog_rows
+tomlctl backlog list --open --need ready --where-in kind=defect,debt --where-not tier=deep --where-not tier=human --sort-by created:asc
 git rev-parse HEAD                   # this run's base commit
 ```
 
-`backlog next` prints the ranked queue first, then (with `--fill`) the unranked open rows
-oldest-first. `--tier lite` drops rows tiered `deep` or `human` and keeps untiered ones.
-Below 0.17 the verb is unknown: stop and say the installed tomlctl is too old.
+When the first command fails, stop and say the installed tomlctl is too old.
 
-A missing store reads as zero rather than erroring. On an empty set, say so and stop.
+The list is this run's candidates, oldest first. Work the rows carrying `focus` before the
+others, lowest first: that is the order the user queued them in. A missing store reads as empty rather than erroring. When the list is
+empty, find out why before you stop:
+
+```bash
+tomlctl backlog list --open --count
+tomlctl backlog list --open --where-has need --count
+```
+
+- **No open rows**: say there is nothing to clear.
+- **Open rows, none of them with a `need`**: nothing here has been sorted. Say that `/backlog`
+  has to triage the repository first, in the primary checkout, and that this worktree sees
+  the result once the store is committed and the worktree resynced.
+- **Otherwise**: say that nothing sorted so far is ready for unattended work.
+
+Never sort an item yourself to make it eligible.
 
 `BACKLOG-RUN.md` at the worktree root is your run record **and your skip list**. Read it
 first if it exists; create it if not. Record the base commit in its header, so a later
@@ -79,12 +92,18 @@ run resumes instead of repeating.
 
 ## Step 1: Eligibility
 
-Take every row with `tier = lite`, whatever its `kind`. Rows tiered `deep` or `human` are
-already filtered out by `next --tier lite`; skip any that still appear.
+A row is eligible when all three hold, and Step 0's list keeps exactly those:
 
-For untiered rows, take only `kind = debt` or `kind = annoyance` unless the invocation
-names others. Skip `bug` — it needs root-cause judgement — and `question`, which needs a
-human answer.
+- its `need` is `ready`, so someone judged that work can start from what it says;
+- its `kind` is `defect` or `debt`;
+- its `tier` is `lite`, or it has none.
+
+An invocation naming `defect` or `debt` narrows the list to that kind. It never widens it:
+a `direction` is the user's to take and a `question` is theirs to answer, so refuse either as
+a filter and name `/backlog`.
+
+Eligible is not the same as easy. A `defect` whose cause is not clear from the row and the
+code it names is `needs-human` in Step 3, not a root-cause hunt.
 
 ## Step 2: Is this item even judgeable here?
 

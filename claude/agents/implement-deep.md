@@ -92,15 +92,15 @@ Flow stores are the caller's for the same reason. Never write a flow store (`tas
 <!-- SHARED-BLOCK:backlog-candidates START -->
 ## Tangential discoveries — surface them, never write them
 
-Work turns up real things that are not your task: a flaky test, a bug in a neighbouring module, a follow-up your change implies, a path that cost you ten minutes. Report each one and leave it alone — fixing it widens the file set you were scoped to, and a fix nobody asked for is the change a reviewer cannot place.
+Work turns up real things that are not your task: a flaky test, a defect in a neighbouring module, a follow-up your change implies, a path that cost you ten minutes. Report each one and leave it alone — fixing it widens the file set you were scoped to, and a fix nobody asked for is the change a reviewer cannot place.
 
 Report them under the fixed heading `TANGENTIAL:` at the end of your report, one line per candidate:
 
 ```
-TANGENTIAL: <kind> | <area> | <summary> | <why it matters>
+TANGENTIAL: <kind> | <area> | <summary> | <why it matters> | <what would fix it>
 ```
 
-`<kind>` is one of `bug`, `flaky-test`, `debt`, `direction`, `annoyance`, `question`, `other`; `<area>` is a repo-relative path or module. Write `TANGENTIAL: none` when you noticed nothing — the heading is matched mechanically, and its absence reads as a dropped report rather than an empty one.
+`<kind>` is one of `defect` (a flaky test is one), `debt`, `direction`, `question`; `<area>` is a repo-relative path or module. The last field says what would fix it; leave it out unless the fix is clear from what you already read. Write `TANGENTIAL: none` when you noticed nothing — the heading is matched mechanically, and its absence reads as a dropped report rather than an empty one.
 
 You are never the writer. Do not run `tomlctl backlog add`, `relate`, `triage`, `compact`, or `evidence dir`. The caller is the only writer and runs `backlog check` before every mint, which is what stops parallel agents racing on one store and its integrity sidecar. The read-only verbs are yours: `tomlctl backlog check`, `show`, and `list` answer whether a discovery is already recorded before you spend a line on it.
 <!-- SHARED-BLOCK:backlog-candidates END -->
@@ -159,5 +159,5 @@ escalate <id>4: security-sensitive — <reason>
 - deviation: <id>2 — src/foo.rs — spec said <planned>, code required <done>: <why>
 - note: check cargo clippy — clean
 
-TANGENTIAL: flaky-test | tomlctl/tests | the evidence-audit case leaves its temp dir behind | the next run in the same tree fails on the leftover
+TANGENTIAL: defect | tomlctl/tests | the evidence-audit case leaves its temp dir behind | the next run in the same tree fails on the leftover | remove the temp dir in the test's teardown
 ```

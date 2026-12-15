@@ -116,7 +116,7 @@ git status --porcelain -- <every edited path>
 
   Any path it prints holds edits a fix worker would build on and the milestone commit would sweep in. Stop and name each; the user commits, moves or discards them, never this skill. A review of uncommitted work always stops here until that work is committed: say that the reviewed changes must be committed first and that the same command can then be rerun.
 
-- **Unfinished plan work.** On the reviewed flow, list the rows the plan has not finished:
+- **Unfinished plan work.** Called [from a checkpoint](#called-from-a-checkpoint), skip this question: the order is decided. Otherwise, on the reviewed flow, list the rows the plan has not finished:
 
 ```bash
 tomlctl tasks list --slug <slug> --where-not status=done --select id,status,milestone --lines
@@ -175,16 +175,16 @@ tomlctl items list .claude/flows/<flow>/tasks.toml --array milestones --select i
 Add it with one `--gate` per command from step 3, in the order step 3 resolved them. A `--goal` that states how many findings it fixes takes that number from the count of step 2's passing ids, the same one the brief uses. On a new flow, whose plan is a draft:
 
 ```bash
-tomlctl plan milestone add --slug <flow> --id <id> --goal 'Fix <finding ids> from <store>' --gate '<command>'
+tomlctl plan milestone add --slug <flow> --id <id> --goal 'Fix <finding ids> from <store>' --support apply --gate '<command>'
 ```
 
-On the reviewed flow, whose plan is approved, add `--reason 'apply <store>: <finding ids>'`.
+On the reviewed flow, whose plan is approved, add `--reason 'apply <store>: <finding ids>'`. Every fix milestone carries `--support apply`, and every settle milestone `--support settle`, exactly those words, whether or not a checkpoint called this skill. Called from a checkpoint, also place each milestone as [that section](#called-from-a-checkpoint) says.
 
 **The settle milestone.** When step 2 noted a finding blocked on evidence, add a settle milestone first, so it runs before the fix milestone and the fix milestone is the milestone right after it. Its id is `settle-<n>`, with the same `n` as the fix milestone's `apply-<n>`, and it has no `--gate`: its rows write proposal notes, which no build or test proves.
 
 ```bash
-tomlctl plan milestone add --slug <flow> --id settle-<n> --goal 'Settle <finding ids> from <store>'
-tomlctl plan milestone add --slug <flow> --id apply-<n> --goal 'Fix <finding ids> from <store>' --gate '<command>' --after settle-<n>
+tomlctl plan milestone add --slug <flow> --id settle-<n> --goal 'Settle <finding ids> from <store>' --support settle
+tomlctl plan milestone add --slug <flow> --id apply-<n> --goal 'Fix <finding ids> from <store>' --support apply --gate '<command>' --after settle-<n>
 ```
 
 The fix milestone runs after its settle milestone by that `--after settle-<n>` edge, not by store adjacency: settle rows have no needs, so without the edge the engine could run a non-empty `apply-<n>` first and the settle drain would add rows to a committed milestone. The execution engine's settle drain judges each proposal when the settle milestone's rows are `done`, asks the user once about those only the user can accept, and names the fix milestone by its id pair, `apply-<n>` for `settle-<n>`, to schedule the accepted findings into it. When every selected finding is blocked on evidence, `apply-<n>` starts with no rows and takes its tasks from that drain. Step 3 still resolves its gates, from the edited paths of the findings it fixes now, or when there are none, from the paths of the blocked findings' `file`, where their fixes are expected to land.
@@ -224,13 +224,13 @@ Covered by step 7's pointer: the plan check, the stamp and the second commit. Sk
 
 ### 9. Run
 
-Invoke the `implement-engine` skill and follow it from its Arguments section with `<flow>` as the slug, and no `--milestone`. The engine runs milestones in its schedule's order and continues while nothing is parked. A milestone of the plan still unfinished runs before the fix milestone only when step 2's answer added `--after` for it; otherwise the fix milestone runs as soon as its own edges allow.
+Called [from a checkpoint](#called-from-a-checkpoint), run only this call's milestones, as that section says. Otherwise invoke the `implement-engine` skill and follow it from its Arguments section with `<flow>` as the slug, and no `--milestone`. The engine runs milestones in its schedule's order and continues while nothing is parked. A milestone of the plan still unfinished runs before the fix milestone only when step 2's answer added `--after` for it; otherwise the fix milestone runs as soon as its own edges allow.
 
 The engine's report is the run's outcome; this skill adds nothing to it but the close.
 
 ### 10. Close
 
-After the execution engine's report, read where each selected finding stands:
+Called [from a checkpoint](#called-from-a-checkpoint), print no close and offer none of the flow's: the checkpoint reports and closes. Otherwise, after the execution engine's report, read where each selected finding stands:
 
 ```bash
 tomlctl review show <selected-ids> --slug <slug> --for orchestrator --template '{id} {status}: {summary}'
@@ -243,6 +243,15 @@ tomlctl review show <selected-ids> --slug <slug> --for orchestrator --template '
 - for a no-ids invocation, that the selection was the last triage's picks, with `/apply <store> <ids>` as how to apply another;
 - the fix milestone's gates, only when step 3 had to choose them in a way the user might question;
 - the new flow's name, when step 4 opened one.
+
+## Called from a checkpoint
+
+A checkpoint pass hands its picks to this skill on the reviewed flow, which is a home with an approved plan. The order is already decided, so:
+
+- **Step 2** skips the unfinished-work question and adds no `--after` for the plan's unfinished milestones.
+- **Step 5** adds each settle and fix milestone with `--before <id>`, the next unfinished milestone of the flow, so they run ahead of it; with none left they go last, with no `--before`. The `--support` words are the same as outside a checkpoint.
+- **Step 9** runs each of those milestones through the `implement-engine` skill with `--milestone <id>`, settle first, and runs no other milestone.
+- **Step 10** is left to the checkpoint: return to it once those milestones are finished.
 
 ## Re-entry
 

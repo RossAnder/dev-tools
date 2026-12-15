@@ -623,11 +623,11 @@ fn cases() -> Vec<Case> {
         read(&["backlog", "show", "{B1},{B2}"], Top, "item"),
         read(&["backlog", "get", "{B1}"], One, "id"),
         read(&["backlog", "get", "{B1},{B2}"], Top, "id"),
-        write(&["backlog", "edit", "{B1}", "--context", "why it matters"], "id").rows("rows"),
+        write(&["backlog", "edit", "{B1}", "--set", "problem=why it matters"], "id").rows("rows"),
         write(&["backlog", "edit", "--ndjson", "-"], "id")
             .rows("rows")
             .stdin(concat!(
-                r#"{"id":"{B1}","context":"first note"}"#,
+                r#"{"id":"{B1}","problem":"first note"}"#,
                 "\n",
                 r#"{"id":"{B2}","tags":["slow"]}"#
             )),

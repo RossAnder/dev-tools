@@ -1,8 +1,9 @@
 # tomlctl — plan milestone reference
 
-The two `plan milestone` verbs that write a flow's milestones into its task store: `plan milestone
-add` (a new `[[milestones]]` row) and `plan milestone update` (a change to one), with the gates,
-gate metadata, base-tree declarations, ordering, UI states and deferral each milestone carries. Each
+The three `plan milestone` verbs that write a flow's milestones into its task store: `plan milestone
+add` (a new `[[milestones]]` row), `plan milestone update` (a change to one) and `plan milestone drop`
+(one no longer wanted), with the gates,
+gate metadata, base-tree declarations, ordering, UI states, deferral and the success criteria each milestone serves. Each
 takes the required `--slug` and the write bundle described in [plan.md](plan.md), which also holds
 every other `plan` verb and the check classes that read these keys. Where the keys sit in
 `tasks.toml` is [tasks-store.md](tasks-store.md).
@@ -11,6 +12,7 @@ every other `plan` verb and the check classes that read these keys. Where the ke
 
 - [`plan milestone add`](#plan-milestone-add)
 - [`plan milestone update`](#plan-milestone-update)
+- [`plan milestone drop`](#plan-milestone-drop)
 
 ## `plan milestone add`
 
@@ -19,7 +21,7 @@ Writes one `[[milestones]]` row, with the goal as its `rationale`, which is the 
 `[[changes]]` row with `field = "*"` carrying that reason.
 
 ```bash
-tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--before <id>] [--ui-state <name>]... [--ui-control <name>]... [--defer --reason '<text>']
+tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--before <id>] [--ui-state <name>]... [--ui-control <name>]... [--serves <ids>] [--support '<text>'] [--defer --reason '<text>']
 ```
 
 | Flag | Value | Meaning | Default |
@@ -41,6 +43,8 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 | `--before` | id | A stored milestone this one must run before. The new `[[milestones]]` row is stored directly ahead of it, so each `--after` must name a milestone stored before it, and the new id is appended to its `after` list, which [`plan emit schedule`](plan-engine.md#plan-emit-schedule) then honours. Refused with `kind=validation` when the id names no stored milestone, names the milestone being added, or names a milestone with rows that are all `done` with a `commit` stamp. On an audited store the `after` edit gets its own `[[changes]]` row, `ref = "milestone:<id>"` and `field = "after"`, carrying the call's `--reason`. | none |
 | `--ui-state` | name, repeatable | A capture state the milestone's visual pass judges, stored in `ui_states`. A name is lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters; a malformed or repeated name is refused. | none |
 | `--ui-control` | name, repeatable | A planted-defect state the inspector must fail, stored in `ui_controls`, under the same name rule. A name that is also a `--ui-state` is refused. | none |
+| `--serves` | ids, comma-separated | The brief's success criteria the milestone works towards, such as `S1,S3`, stored as `serves`. `plan check` reports `plan/serves-unknown` for an id no Success criteria bullet opens with. | none |
+| `--support` | text | What kind of support work the milestone is, in one line, when it serves no criterion directly; stored as `support`. A milestone with neither `serves` nor `support` is reported as `plan/milestone-unserved`, a warning the user settles. | none |
 | `--defer` | — | Sets `elaboration = "deferred"`, so the milestone's tasks are elaborated just before it runs. Needs `--reason`. | `upfront` |
 | `--reason` | text | Why it is deferred, and why it was added on an audited store, which requires it. | `""` |
 
@@ -55,7 +59,7 @@ after, UI states or controls, deferral or elaboration is refused. On an audited 
 list field's `old` and `new` are compact JSON, such as `["a","b"]`.
 
 ```bash
-tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--clear-ui] [--defer] [--elaborated] [--reason '<text>']
+tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--clear-ui] [--serves <ids>] [--support '<text>'] [--defer] [--elaborated] [--reason '<text>']
 ```
 
 | Flag | Value | Meaning | Default |
@@ -80,8 +84,25 @@ tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate 
 | `--ui-state` | name, repeatable | Replaces the whole `ui_states` list, under the name rule of `plan milestone add`. | keeps it |
 | `--ui-control` | name, repeatable | Replaces the whole `ui_controls` list. A name that is also a state the call leaves is refused. | keeps it |
 | `--clear-ui` | — | Empties both lists. Refused alongside `--ui-state` or `--ui-control`. | keeps them |
+| `--serves` | ids, comma-separated | Replaces the whole `serves` list; an empty value clears it. | keeps it |
+| `--support` | text | Replaces `support`; an empty value clears it. | keeps it |
 | `--defer` | — | Sets `elaboration = "deferred"` and `defer_reason`. Needs `--reason`. No flag moves a milestone back to `upfront`. | keeps it |
 | `--elaborated` | — | Sets `elaboration = "elaborated"` on a milestone currently `deferred`, keeping `defer_reason`. Needs `--reason`. Refused on an `upfront` or already `elaborated` milestone, and alongside `--defer`. | keeps it |
 | `--reason` | text | Why it is deferred or elaborated, and why it changed on an audited store. | `""` |
 
 Prints `{"ok":true,"id":"A"}`.
+
+## `plan milestone drop`
+
+Takes a milestone the user no longer wants out of the flow in one write. Its rows are removed, none of which a worker may have held, and its `[[milestones]]` row stays with `elaboration = "dropped"`, so the id is never reused and the goal and the reason stay readable. The row keeps the removed task ids as `dropped_rows` and their files as `dropped_files`, which is how `plan check` tells a record that named them from one naming work that never existed. Refused with `kind=validation` when `--reason` is blank or the milestone is already dropped, and `kind=not_found` for an unknown id. On an audited store each changed field gets a `[[changes]]` row carrying the reason.
+
+```bash
+tomlctl plan milestone drop --slug <slug> --id <id> --reason '<text>'
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--id` | id | The milestone to drop. | required |
+| `--reason` | text | Why it is no longer wanted, kept on the milestone as `drop_reason`. | required |
+
+Prints `{ok, id, dropped_rows, dropped_files, backlog, plan_refs}`: `backlog` lists what dropping the rows closed, and `plan_refs` each plan record (`task`, `kind`, `id`, `field`) that still names a removed row, for the orchestrator to correct.

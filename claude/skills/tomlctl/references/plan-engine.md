@@ -14,6 +14,7 @@ for them is owned by the [`plan-engine`](../../plan-engine/SKILL.md) and
 
 - [`plan stage`](#plan-stage)
 - [`plan next`](#plan-next)
+- [`plan checkpoint`](#plan-checkpoint)
 - [`plan drift`](#plan-drift)
 - [`plan emit`](#plan-emit)
 - [`plan emit schedule`](#plan-emit-schedule)
@@ -101,7 +102,7 @@ and the step inside it. Read-only; it takes `--slug` and the read bundle.
 tomlctl plan next --slug <slug>
 ```
 
-Prints `{stage, next, settle, milestone, step, round}`:
+Prints `{stage, next, settle, checkpoint, milestone, step, round}`:
 
 ```json
 {"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "milestone": "B", "step": "gate-fix", "round": 1}
@@ -111,6 +112,7 @@ Prints `{stage, next, settle, milestone, step, round}`:
 |---|---|
 | `stage`, `next` | [`plan stage`](#plan-stage)'s `stage` and `next`, on every plan. |
 | `settle` | What to settle before the pick, in this order, each `{kind, ids}`: one `open-run` per open run, `ids` its `run_id`, with its `step` and `session` (a run of step `elaborate:<id>` or `cold-read:<id>` belongs to an elaboration and is not listed); one `unstamped` per milestone whose rows are all `done` and some lack a `commit`, other than `milestone`, with its `milestone` and the unstamped row ids; `parked` rows; `request`, the ids of requests not yet `applied`; `failed` rows. A kind with nothing to list is left out. |
+| `checkpoint` | The oldest open run of step `checkpoint:<id>`, as `{milestone, step, session}`, or `null`. It is named apart from `settle` and blocks nothing: a checkpoint is scoped to its milestone as an elaboration is. |
 | `milestone` | The milestone to work: a committed milestone whose `reconcile` rule still holds, the first in store order; else the pick of [`plan emit schedule`](#plan-emit-schedule); else, when it picks none because a milestone is `unstamped`, the first such in store order; else `null`. |
 | `step` | The step inside `milestone`, by the rules below, or `null` with no milestone or once it is past every rule. |
 | `round` | For `gate-fix`, the round of the gate run that failed; otherwise `null`. |
@@ -145,6 +147,19 @@ narrow run the closing-run rule lets stand, so no closing full run is owed. A ro
 entry is its `[[changes]]` entry with field `*` and an empty `old`. The `reproduce`, `settle` and
 `reconcile` rules read only review stores that exist, so with none they never hold; a finding that
 cannot be read counts as reconciled.
+
+## `plan checkpoint`
+
+The facts a checkpoint between milestones rests on, for the orchestrator to judge. Read-only, with `--slug` and the read bundle: `tomlctl plan checkpoint --slug <slug>`. Prints one object:
+
+| Key | Holds |
+|---|---|
+| `milestone`, `answered` | The newest committed milestone whose `support` is not `settle`, `apply` or `cleanup`, and the state of its `checkpoint:<id>` run: `open`, `finished` or `skipped`, `null` when none or abandoned. |
+| `unreviewed`, `base_for` | Done, committed milestones no finished code review of the flow covers, in store order, and per such milestone the unfinished milestones downstream of it. |
+| `next`, `next_builds_on` | The schedule's pick (else the first deferred milestone with nothing to wait for), and the unreviewed milestones upstream of it. |
+| `raised`, `remaining`, `rough` | `items`, the live backlog items this flow minted since the last finished checkpoint (`id`, `summary`, `kind`, `need`, `tags`), and `questions` still unanswered. `remaining` lists each unfinished milestone: state, goal, `serves`, `support`. `rough` gives per unreviewed milestone `failed_gate_rounds`, `visual_fix_rounds` and the `failed`, `parked` and `respecified` rows. |
+
+A checkpoint is recorded as run step `checkpoint:<id>` ([`plan run`](plan-store.md)): skipped with the reason, started, finished. An open one blocks nothing, and [`plan next`](#plan-next) names it under `checkpoint`.
 
 ## `plan emit`
 

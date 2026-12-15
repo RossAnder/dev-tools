@@ -10,27 +10,25 @@ row and when not to is the `backlog-capture` skill's job
 ## Contents
 
 - [Reading, searching and editing rows](backlog-recipes.md): output shapes, and printing fields with `--template` instead of a Python pipe
-- [`backlog get`, `backlog edit` and `triage --ndjson` rows](backlog-edit.md)
+- [`backlog get`, `backlog edit`, `backlog seen` and `triage --ndjson` rows](backlog-edit.md)
 - [`backlog add`](#backlog-add)
 - [`backlog add-many`](#backlog-add-many)
 - [`backlog check`](#backlog-check)
 - [`backlog list`](#backlog-list)
 - [`backlog show`](#backlog-show)
 - [`backlog relate`](#backlog-relate)
-- [`backlog triage`](#backlog-triage)
+- [`backlog triage`](#backlog-triage) — including `--take` and `--park`
 - [`backlog reconcile`](backlog-reconcile.md) — joins `promoted` rows to the tasks that close them
-- [`backlog cluster`](#backlog-cluster)
-- [`backlog compact`](#backlog-compact)
+- [`backlog next` and `backlog focus`](backlog-queue.md), then [`backlog cluster` and `backlog compact`](backlog-queue.md#backlog-cluster) with the duration grammar
 - [`backlog evidence dir`](#backlog-evidence-dir)
 - [`backlog evidence audit`](#backlog-evidence-audit)
 - [Store shape](#store-shape)
 - [Id derivation](#id-derivation)
 - [The `check` verdict ladder](#the-check-verdict-ladder)
 - [Evidence directories](#evidence-directories)
-- [Duration grammar](#duration-grammar)
 - [Frozen contracts](#frozen-contracts)
 
-Every mutating op (`add`, `add-many`, `relate`, `triage`, `reconcile`, `compact`) carries the shared write
+Every mutating op (`add`, `add-many`, `edit`, `seen`, `relate`, `triage`, `reconcile`, `compact`) carries the shared write
 bundle — `--allow-outside`, `--no-create`, `--no-write-integrity`, `--strict-integrity`,
 `--verify-integrity` — `reconcile` included, although it writes only under `--adopt` or
 `--apply`. Every read op (`check`, `list`, `show`, `cluster`, `evidence audit`,
@@ -48,23 +46,24 @@ rows (`backlog show <id> --rows neighbours`).
 ## `backlog add`
 
 ```bash
-tomlctl backlog add --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind flaky-test --area server/src/pty --tag pty --context "Empty PATH entry in HKLM; set APP_CHILD_BIN to an absolute path to work around it." --evidence "server/src/pty/spawn.rs:214" --related B-1a2b3c4d --origin implement --flow pty-hardening
+tomlctl backlog add --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind defect --area server/src/pty --tag pty --set problem="Empty PATH entry in HKLM; set APP_CHILD_BIN to an absolute path to work around it." --set need=ready --evidence "server/src/pty/spawn.rs:214" --related B-1a2b3c4d --origin implement --flow pty-hardening
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--summary` | text | Hashed, after normalisation, into the item's id. Required unless `--json` is given. | — |
-| `--kind` | text | `bug`, `flaky-test`, `debt`, `direction`, `annoyance`, `question`, `other`. Free-form at the parser: an unrecognised value is coerced to `other` rather than rejected, with an advisory in the envelope's `advisories` (echoed to stderr on a terminal). | `other` |
+| `--summary` | text | Hashed, after normalisation, with `area` into the item's first fingerprint. Required unless `--json` is given. | — |
+| `--kind` | text | `defect`, `debt`, `direction`, `question` or `unsorted`. Free-form at the parser: an unrecognised value, or an old name such as `bug`, is stored as the current kind or as `unsorted`, with an advisory in the envelope's `advisories` (echoed to stderr on a terminal). | `unsorted` |
 | `--area` | repo-relative path | File or directory prefix the discovery sits under. Hashed verbatim. | empty |
 | `--tag` | text, repeatable | Free-form tag. | none |
 | `--evidence` | ref, repeatable | A `path:line` pointer into tracked source, or a bare filename inside the item's own evidence directory. Nothing else. | none |
 | `--related` | id, repeatable | Existing backlog id this item relates to. | none |
-| `--context` | text | How to work around the issue. The field that makes a later `check` hit actionable. | none |
+| `--set` | `FIELD=VALUE`, repeatable | Any content field: `problem`, `proposal`, `value`, `settled_by`, `need`, `waits_on`, and those with a flag of their own. A list field takes a comma-separated list. Each field once. | none |
+| `--set-file` | `FIELD=PATH`, repeatable | As `--set`, the value read from a file (`-` is stdin). Pass agent-written prose this way. | none |
 | `--origin` | text | Command or agent that minted the row — a bare command or agent name, no leading slash. | none |
 | `--flow` | slug | Flow in force at mint time. | none |
 | `--base-sha` | sha | Commit the capture was made against. Conflicts with `--json`, which should carry the value in its payload. | none |
 | `--auto-base-sha` | flag | Resolve `base_sha` from `git rev-parse HEAD`. Composes with `--json` — it supplies no content — and a payload's own `base_sha` wins. Silently records nothing outside a repo, on an unborn HEAD, or with no git on PATH: a capture is worth more than its provenance. | off |
-| `--on-duplicate` | `bump` \| `skip` \| `fail` | Behaviour when the computed `dedup_id` is already stored. | `bump` |
+| `--on-duplicate` | `bump` \| `skip` \| `fail` | Behaviour when an item already carries the computed fingerprint. | `bump` |
 | `--json` | payload or `-` | Whole-item JSON instead of the field flags; `-` reads stdin. Mutually exclusive with every field flag above — passing both errors with `kind=validation`. A key no stored row carries is refused with `kind=validation` naming it. | — |
 | `--dry-run` | — | Emit the mutation plan plus the would-be envelope keys; touch neither file nor sidecar. | off |
 
@@ -73,15 +72,23 @@ tomlctl backlog add --summary "conpty spawn intermittently fails with CreateProc
 and writes nothing — including no sidecar rewrite. `fail` errors with `kind=validation`, naming
 the incumbent. No value appends a second row: one id maps to one row.
 
-`id`, `dedup_id`, `created`, `last_seen` and `seen_count` are minted from content or from the
+`id`, `fingerprints`, `created`, `last_seen` and `seen_count` are minted from content or from the
 clock, so a `--json` payload replayed out of a `show` has those five overwritten rather than
 honoured.
 
-Envelope — one of three actions. `--dry-run` adds the would-be `action`, `id`, `dedup_id` or
+A store written by an older tomlctl is converted when the next write lands: `dedup_id` becomes
+`fingerprints`, `context` becomes `problem`, and an old kind becomes a current one (`bug` and
+`flaky-test` become `defect`, the latter keeping a `flaky-test` tag; any other becomes
+`unsorted`, keeping its old name as a tag). The original bytes are copied first to
+`backlog-backup/` under the git directory. A converting write adds
+`"converted":{"rows":N,"unsorted":N,"backup":"<path>"}` to its envelope; reads convert in memory
+and leave the file as it is.
+
+Envelope — one of three actions. `--dry-run` adds the would-be `action`, `id`, `fingerprint` or
 `seen_count`, and `advisories` beside `"dry_run":true` and `would_change`:
 
 ```json
-{"ok":true,"action":"added","id":"B-a1b2c3d4","dedup_id":"<16 hex>","created":false,"path":".claude/backlog.toml"}
+{"ok":true,"action":"added","id":"B-a1b2c3d4","fingerprint":"<16 hex>","created":false,"path":".claude/backlog.toml","advisories":[]}
 {"ok":true,"action":"bumped","id":"B-a1b2c3d4","seen_count":3}
 {"ok":true,"action":"skipped","id":"B-a1b2c3d4"}
 ```
@@ -92,14 +99,14 @@ The batch form of `add`: one `add --json` payload per NDJSON line, captured unde
 read and one write. Reach for it whenever more than one row is being minted.
 
 ```bash
-printf '%s\n' '{"summary":"…","kind":"bug","area":"src/a"}' '{"summary":"…","kind":"debt","area":"src/b"}' | tomlctl backlog add-many --ndjson - --auto-base-sha --template '{line} {action} {id}'
+printf '%s\n' '{"summary":"…","kind":"defect","area":"src/a","need":"ready"}' '{"summary":"…","kind":"debt","area":"src/b","problem":"…"}' | tomlctl backlog add-many --ndjson - --auto-base-sha --template '{line} {action} {id}'
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--ndjson` | path, `@<path>` or `-` | One JSON object per line; `-` reads stdin. Blank lines are skipped but still counted. | — |
 | `--auto-base-sha` | flag | As on `add`, for every row whose payload carries no `base_sha`. | off |
-| `--on-duplicate` | `bump` \| `skip` \| `fail` | As on `add`, per row. A line colliding with a row an earlier line minted bumps it, as two `add` calls in sequence would. | `bump` |
+| `--on-duplicate` | `bump` \| `skip` \| `fail` | As on `add`, per row, on a row's fingerprint. A line colliding with a row an earlier line minted bumps it, as two `add` calls in sequence would. | `bump` |
 | `--dry-run` | — | Emit the mutation plan plus `rows`; touch neither file nor sidecar. | off |
 
 Each row runs exactly as `add --json` would — same id derivation, same advisories, same
@@ -110,21 +117,22 @@ batch writes nothing.
 
 ```json
 {"ok":true,"path":".claude/backlog.toml","created":false,"added":["B-a1b2c3d4"],"bumped":["B-1a2b3c4d"],"skipped":[],
- "rows":[{"line":1,"action":"added","id":"B-a1b2c3d4","dedup_id":"<16 hex>","advisories":[]},
+ "rows":[{"line":1,"action":"added","id":"B-a1b2c3d4","fingerprint":"<16 hex>","advisories":[]},
          {"line":2,"action":"bumped","id":"B-1a2b3c4d","seen_count":3,"advisories":[]}]}
 ```
 
-Each `rows` entry carries `add`'s keys for that row. A top-level `advisories`, each entry
-prefixed `line N:`, appears only when some row raised one.
+Each `rows` entry carries `add`'s keys for that row, `fingerprint` among them. A top-level
+`advisories`, each entry prefixed `line N:`, appears only when some row raised one, and a
+converting write adds `converted` as `add` does.
 
 ## `backlog check`
 
 Read-only. A missing store answers `novel`, so the first capture in a repo needs no setup.
 
 ```bash
-tomlctl backlog check --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind flaky-test --area server/src/pty --tag pty --header --get verdict
+tomlctl backlog check --summary "conpty spawn intermittently fails with CreateProcessW error 5" --kind defect --area server/src/pty --tag pty --header --get verdict
 # A summary somebody else wrote, staged to a file with the Write tool:
-tomlctl backlog check --summary - --kind flaky-test --area server/src/pty --tag pty < <staged-file>
+tomlctl backlog check --summary - --kind defect --area server/src/pty --tag pty < <staged-file>
 # Several probes against one store read — one JSON object per line, staged the same way:
 tomlctl backlog check --ndjson <staged-file> --template '{line} {verdict} {summary:60}'
 ```
@@ -134,7 +142,7 @@ tomlctl backlog check --ndjson <staged-file> --template '{line} {verdict} {summa
 | `--summary` | text or `-` | The discovery being weighed. Required unless `--ndjson` is given. `-` reads the whole of stdin as the summary, less one trailing newline — the path text somebody else wrote takes to the gate without being tokenised by a shell. Empty stdin is a `kind=validation` error, as is an `@<path>` naming an existing file (stage it and pass `-`); an `@mention` naming no file is probed as text. | — |
 | `--ndjson` | path, `@<path>` or `-` | A batch of probes, one `{summary, kind, area, evidence, tags}` object per line, `evidence` and `tags` as arrays; only `summary` is required. Conflicts with every flag above and below but `--limit`. | — |
 | `--kind` | text | Decides no verdict. `direction` adds `directions`, below. | none |
-| `--area` | repo-relative path | Pass the one the following `add` will use: it is hashed into the fingerprint. Also the probe's ground for `shares` and `directions`. | empty |
+| `--area` | repo-relative path | Pass the one the following `add` will use: it is hashed into the fingerprint, and `kind` is not. Also the probe's ground for `shares` and `directions`. | empty |
 | `--evidence` | `path` or `path:line`, repeatable | Compared with each row's evidence by file, without the line number, for `shares` and `directions`. | none |
 | `--tag` | text, repeatable | Compared for `shares` only. | none |
 | `--limit` | integer | The global flag: return at most N candidates. Under `--ndjson` it cuts result rows instead, and each row keeps at most 5 candidates. `verdict` sits in the header, so read it with `--header --get verdict`. | `5` |
@@ -181,6 +189,9 @@ tomlctl backlog list --open --area-prefix server --has-evidence --sort-by seen_c
 tomlctl backlog list --open --select id,kind,area,tags,summary --ndjson
 # Everything still asking for work, promotion claims included:
 tomlctl backlog list --live --area-prefix server --select id,status,promoted_to,summary --ndjson
+# The ground a change touches, and what still needs sorting:
+tomlctl backlog list --live --touching server/src/pty --need ready --template '{id} {kind} {summary:100}'
+tomlctl backlog list --live --unsorted --select id,kind,area,summary --ndjson
 ```
 
 | Flag | Value | Meaning | Default |
@@ -189,6 +200,9 @@ tomlctl backlog list --live --area-prefix server --select id,status,promoted_to,
 | `--open` | — | Shorthand for `--status open`. | off |
 | `--live` | — | Keep only live rows, `open` or `promoted`. An OR over statuses, which `--where` cannot express because its predicates AND. Conflicts with `--open` and `--status`. | off |
 | `--kind` | text | Exact match on `kind`. | none |
+| `--need` | `ready` \| `decision` \| `investigation` \| `waiting` | Exact match on `need`. | none |
+| `--unsorted` | — | Keep only items with no `need` set. | off |
+| `--touching` | repo path | Keep items whose `area` or an evidence file is, contains or lies under the path. | none |
 | `--tag` | text, repeatable | Item carries TAG; repeats are ANDed. | none |
 | `--area-prefix` | repo path | Matches on path-component boundaries, so `server` selects `server/pty/x.rs` but not `server-extras/y.rs`. Repeatable; a row matching any prefix is kept, once. | none |
 | `--has-evidence` | — | Keep only items whose evidence directory holds files. Reads the filesystem. | off |
@@ -249,6 +263,8 @@ case the item that loses is the redundant one. `--as related` is accepted as `re
 tomlctl backlog triage B-a1b2c3d4 --promote --to <flow-slug>
 tomlctl backlog triage B-a1b2c3d4 B-1a2b3c4d --promote --to GH-412 --external
 tomlctl backlog triage B-a1b2c3d4 --reopen --rationale "flow <flow-slug> closed without it"
+tomlctl backlog triage B-1a2b3c4d --take
+tomlctl backlog triage B-1a2b3c4d --park --reason-file <staged-file>
 ```
 
 | Flag | Value | Meaning | Default |
@@ -258,26 +274,30 @@ tomlctl backlog triage B-a1b2c3d4 --reopen --rationale "flow <flow-slug> closed 
 | `--dismiss` | — | Status → `dismissed`; takes `--reason` or `--reason-file`. | — |
 | `--resolve` | — | Status → `resolved`; takes `--resolution` or `--resolution-file`. | — |
 | `--reopen` | — | Status → `open`; **requires** `--rationale` or `--rationale-file`. | — |
+| `--take` | — | The user accepted the item: status → `open`, `need` → `ready`, dated in `taken`. Starts from an `open` or `parked` item only. | — |
+| `--park` | — | The user set the item aside: status → `parked`, dated in `parked`; takes `--reason` or `--reason-file`. Starts from an `open` item only. | — |
 | `--to` | slug or `external:<REF>` | The promotion target. Must name an existing flow unless external — see below. | none |
 | `--external` | — | Store `--to` as `external:<REF>` without resolving it. Requires `--promote`. | off |
-| `--allow-closed` | — | Accept a `--to` flow at `review` or `complete`. Requires `--promote`. | off |
-| `--reason` / `--reason-file` | text / path | Companion to `--dismiss`. Mutually exclusive. Each `-file` form drops a leading BOM and one trailing newline, as `--set-file` does; pass agent-written or user-supplied wording that way, staged with the Write tool, since a backtick or `$(…)` inside a quoted shell argument executes. A fixed literal can stay inline. | none |
+| `--allow-closed` | — | Accept a `--to` flow at `complete`. Requires `--promote`. | off |
+| `--reason` / `--reason-file` | text / path | Companion to `--dismiss` and `--park`. Mutually exclusive. Each `-file` form drops a leading BOM and one trailing newline, as `--set-file` does; pass agent-written or user-supplied wording that way, staged with the Write tool, since a backtick or `$(…)` inside a quoted shell argument executes. A fixed literal can stay inline. | none |
 | `--resolution` / `--resolution-file` | text / path | Companion to `--resolve`. Mutually exclusive. | none |
 | `--rationale` / `--rationale-file` | text / path | Companion to `--reopen`. Mutually exclusive. | none |
 | `--expect-status` | status | Move only ids still at this status; stale ids are left untouched and reported under `skipped_stale`. With `--ndjson`, each row's default. | none |
 | `--ndjson` | path, `@<path>` or `-` | One transition per row, applied in one write; row shape in [backlog-edit.md](backlog-edit.md#backlog-triage---ndjson). Conflicts with the ids, the mode flags, `--to` and the companions. | — |
 | `--dry-run` | — | Preview the `--ndjson` batch; accepted only with `--ndjson`. | off |
 
-The four mode flags are a required, mutually-exclusive group: exactly one per invocation, unless `--ndjson` carries the modes.
+The six mode flags are a required, mutually-exclusive group: exactly one per invocation, unless `--ndjson` carries the modes.
 `--rationale` (or its file form) is enforced at the parser rather than the validator because `reopen_rationale`
 is the only companion an `open` item may carry, so a bare `--reopen` would write a row the
-validator then rejects. Without `--expect-status` triage ignores a row's current status, so
-any mode applies to any row, and re-promoting a `promoted` row moves its claim.
+validator then rejects. `--take` and `--park` check the row's status: an item at any other
+status is refused, naming `--reopen`, so a take never cuts a promoted row loose from the flow
+holding it. The other modes ignore a row's current status unless `--expect-status` guards
+them, and re-promoting a `promoted` row moves its claim.
 
 Each transition clears every managed field its target status does not own — see
 [Store shape](#store-shape). `--resolve` and `--dismiss` keep the promotion claim
 (`promoted` + `promoted_to`) as the history of where the item was sent; `--reopen` drops it,
-so name the flow in the rationale. Every triage transition drops the `resolved_flow` /
+so name the flow in the rationale. `--dismiss`, `--park` and `--reopen` clear `taken`. Every triage transition drops the `resolved_flow` /
 `resolved_tasks` / `resolved_commits` link, which only `reconcile --apply` writes.
 
 `--to` resolves, in order, to:
@@ -290,7 +310,7 @@ so name the flow in the rationale. Every triage transition drops the `resolved_f
 A flow whose `context.toml` does not parse is skipped with a stderr note, so its slug falls
 through to the last case. That case is refused with `kind=not_found` unless `--external` is
 given; the remedy is to bootstrap a draft seed flow (`/backlog` offers it, and the
-`backlog-capture` skill defines it) or to promote as external. A flow at `review` or `complete` is refused with `kind=validation`
+`backlog-capture` skill defines it) or to promote as external. A flow at `complete` is refused with `kind=validation`
 unless `--allow-closed` is given. `--external` stores every `--to` as `external:<REF>`, even
 one that would have resolved. Both refusals come before the write, so they leave the store and
 its sidecar untouched.
@@ -308,76 +328,6 @@ under `--external`.
 
 With `--expect-status` the envelope adds `applied` and `skipped_stale`, each stale entry naming
 its mismatched `status` (or a missing `id`); when no id passes the guard nothing is written.
-
-## `backlog cluster`
-
-Read-only. Groups items into candidate work scopes across three independent views, never
-blended into one score.
-
-```bash
-tomlctl backlog cluster --by area --min-size 2 --min-shared-tags 2
-```
-
-| Flag | Value | Meaning | Default |
-|---|---|---|---|
-| `--by` | `area` \| `tags` \| `relations` \| `all` | Which views to emit. | `all` |
-| `--min-size` | integer | Smallest group the area view will emit; a smaller group collapses upward to a shorter path prefix. | `2` |
-| `--min-shared-tags` | integer | Tags two items must share before the tags view groups them; groups then merge transitively. | `2` |
-| `--per-tag` | — | Emit one tags-view group per individual tag instead of merging shared-tag groups transitively; an item carrying two tags appears in both. Ignores `--min-shared-tags`. | off |
-| `--all-statuses` | — | Cluster every item rather than only `open` ones. | off |
-
-The `relations` view is connected components over the typed edge set and consults neither
-threshold. Output carries one key per requested view; a view not requested is absent, not
-empty:
-
-```json
-{"area":[{"key":"server/src/pty","reason":"shared path prefix server/src/pty","size":3,
-          "item_ids":["B-a1b2c3d4","B-1a2b3c4d","B-9f8e7d6c"],
-          "kinds":["bug","flaky-test"],"areas":["server/src/pty"]}],
- "tags":[],"relations":[]}
-```
-
-`reason` is prose for a reader, not an enum: `shared path prefix <key>` or `no area recorded`
-(area view), `share tags <key>` (tags view), `share tag <key>` (`--per-tag`), and
-`linked by relates-to/duplicates/supersedes edges` (relations view). Branch on the view key
-and `key`, never on `reason`.
-
-The default tags view merges transitively, so it cannot answer "which items carry `ci`";
-`backlog cluster --by tags --per-tag` does — one group per tag, still dropping groups of fewer
-than two. Both forms emit under `tags`, but the default `key` is a `+`-joined tag *set*
-(`"ci+windows"`) and the `--per-tag` one a single tag (`"ci"`). `--rows tags` reads either as rows.
-
-## `backlog compact`
-
-Folds terminal rows — `resolved` and `dismissed` — out of `[[backlog]]` into `[[compacted]]`.
-Live rows, `open` and `promoted`, are never folded regardless of age: a `promoted` row is a
-claim on a flow that is still owed, and folding it would make `check` answer
-`previously-resolved` for undelivered work. A dead item should therefore be dismissed, and a
-dead claim reopened or dismissed, rather than left to rot.
-
-```bash
-tomlctl backlog compact --older-than 90d --dry-run
-```
-
-| Flag | Value | Meaning | Default |
-|---|---|---|---|
-| `--older-than` | duration | Whole days between a row's terminal date and today. See [Duration grammar](#duration-grammar). | `90d` |
-| `--dry-run` | — | Emit the plan; touch neither file nor sidecar. | off |
-
-The comparison is **strict**: a row dated exactly `today - threshold` stays. A terminal row
-whose date is missing or unreadable is left in place with a stderr note — the sweep runs
-unattended, where one bad row must neither vanish nor stop the run. A sweep that folds nothing
-skips the write entirely, leaving the store and its sidecar byte-identical, and a sweep that
-finds no store leaves none behind.
-
-A folded row keeps `promoted_to` and `resolved_flow` when it carried them — see the compacted
-shape under [Store shape](#store-shape). Nothing here touches an evidence directory: a folded
-row keeps its id and id resolution reads both arrays, so the drop-box stays reachable.
-
-```json
-{"ok":true,"compacted":4,"remaining":37,"path":".claude/backlog.toml"}
-{"ok":true,"dry_run":true,"would_change":{"kind":"compact","compacted":4,"remaining":37,"ids":["B-a1b2c3d4"]}}
-```
 
 ## `backlog evidence dir`
 
@@ -422,7 +372,7 @@ Eleven finding classes, seven of them strict:
 | `no-marker` | A drop-box holding files but no `.evidence` file, so it will not survive a fresh clone. | yes |
 | `oversize` | A file past `--max-bytes`. | yes |
 | `disallowed-extension` | An extension outside `png`, `jpg`, `jpeg`, `gif`, `webp`, `svg`, `txt`, `log`, `json`, `har`, `csv`, `md`, `patch`, `diff`, compared lowercased. An extensionless file lands here too. | yes |
-| `referenced-missing` | A filename named in the item's `context` prose or `evidence` list is not in the populated directory. | yes |
+| `referenced-missing` | A filename named in the item's `problem` prose or `evidence` list is not in the populated directory. | yes |
 | `stray` | A file sitting at the evidence root rather than in an item's drop-box, where no per-item ignore rule covers it. | yes |
 | `sensitive-published` | A published file whose format routinely carries an `Authorization` header, a cookie or a token — `har`, `json`, `log`, `patch`, `diff`. | yes |
 | `tracked` | A published file — committed or staged rather than ignored. A sensitive extension promotes it to `sensitive-published`, which is emitted instead of this class rather than alongside it. | no |
@@ -450,34 +400,41 @@ so a consumer can index the map without a presence check.
 
 ## Store shape
 
-`.claude/backlog.toml` carries `schema_version` (an integer, seeded to `1`), `last_updated` (a
+`.claude/backlog.toml` carries `schema_version` (an integer, `2`), `last_updated` (a
 TOML date, refreshed on every write) and two arrays of tables.
 
 `[[backlog]]` — the live captures:
 
 | Field | Set by |
 |---|---|
-| `id` | minted — `B-` plus the leading hex of `dedup_id` |
-| `dedup_id` | minted — the content fingerprint |
-| `summary`, `kind`, `area` | the caller, at mint |
+| `id` | minted — `B-` plus the leading hex of the first fingerprint; never changes |
+| `fingerprints` | minted — 16-hex digests of `area` and the normalised `summary`: the birth wording first, then each later correction or sighting (`edit`, `seen`) |
+| `summary`, `area` | the caller, at mint; `edit` corrects them |
+| `kind` | `defect`, `debt`, `direction`, `question` or `unsorted`; the caller, at mint; `edit` rewrites it |
+| `need` | `ready`, `decision`, `investigation` or `waiting`; absent until someone has sorted the item. `edit`, and `triage --take` sets `ready` |
+| `waits_on` | what a `waiting` item waits for, in words; present exactly when `need` is `waiting` |
+| `problem`, `proposal`, `value`, `settled_by` | what is wrong, what to do about it, why it is worth doing, what would settle it; each optional, left out when empty; `add --set` and `edit` |
 | `status` | `open` at mint, then `triage`, `reconcile --apply`, and the dismissal half of `relate` |
-| `created`, `last_seen`, `seen_count` | minted from the clock; a `bump` refreshes the last two |
-| `tags`, `context`, `origin`, `flow` | the caller, at mint; `edit` rewrites them |
+| `created`, `last_seen`, `seen_count` | minted from the clock; a `bump` or `seen` refreshes the last two |
+| `tags`, `origin`, `flow` | the caller, at mint; `edit` rewrites them |
 | `base_sha` | the caller, at mint, via `--base-sha` or `--auto-base-sha`, and `edit`; absent on rows minted before it existed |
 | `evidence` | the caller, at mint and via `edit` — `path:line` pointers and bare filenames, never a directory listing |
 | `related`, `duplicate_of`, `supersedes` | `add --related` and `relate` |
 | `promoted`, `promoted_to` | `triage --promote` — the promotion claim |
+| `taken` | `triage --take` — the date the user accepted the item; cleared by dismiss, park and reopen |
+| `parked`, `park_reason` | `triage --park` |
 | `dismissed`, `dismiss_reason` | `triage --dismiss`, and `relate --as duplicates` / `supersedes` |
 | `resolved`, `resolution`, `reopen_rationale` | `triage --resolve` and `reconcile --apply`; `triage --reopen` for `reopen_rationale` |
 | `tier`, `focus` | optional pickup tier and queue rank — see [backlog-queue.md](backlog-queue.md) |
 | `resolved_flow`, `resolved_tasks`, `resolved_commits` | `reconcile --apply` only — the flow slug, the task refs, and the commit SHAs (an array, possibly empty) that delivered the item |
 
-The statuses split into **live** — `open` and `promoted`, rows still asking for work — and
-**terminal** — `resolved` and `dismissed`. `backlog list --live` selects the first pair, and
-`compact` folds only the second.
+The statuses split into **live** — `open` and `promoted`, rows still asking for work —
+**parked** — set aside by the user, neither live nor folded — and **terminal** — `resolved` and
+`dismissed`. `backlog list --live` selects the live pair, and `compact` folds only the terminal
+pair.
 
 Each non-`open` status requires its own date/companion pair: `promoted` needs `promoted` +
-`promoted_to`, `dismissed` needs `dismissed` + `dismiss_reason`, `resolved` needs `resolved` +
+`promoted_to`, `parked` needs `parked` + `park_reason`, `dismissed` needs `dismissed` + `dismiss_reason`, `resolved` needs `resolved` +
 `resolution`. `open` requires nothing and may carry `reopen_rationale`. No row may carry
 another status's pair, with one exception: `resolved` and `dismissed` may keep the promotion
 claim, `promoted` + `promoted_to`, as the history of where the item was sent — both halves or
@@ -485,42 +442,43 @@ neither. `open` carries no claim. The resolution link, `resolved_flow` / `resolv
 `resolved_commits`, is allowed on `resolved` alone. Every half of that invariant is checked on
 write.
 
-`[[compacted]]` — the aged-out rows, a narrower shape: `id`, `dedup_id`, `summary`, `kind`,
-`area`, `status`, `terminal_date`, `terminal_reason`, `context`, `compacted_on`, plus
+`[[compacted]]` — the aged-out rows, a narrower shape: `id`, `fingerprints`, `summary`, `kind`,
+`area`, `status`, `terminal_date`, `terminal_reason`, `compacted_on`, plus `problem`,
 `promoted_to` and `resolved_flow` when the live row carried them non-empty. The terminal
 date/companion pair collapses into the single `terminal_date` / `terminal_reason` pair.
-`dedup_id` and `context` are load-bearing
-rather than archival — `check`'s `previously-resolved` verdict keys on the first and reports
-the second, so folding a row away never loses the "we already decided this" answer.
+`fingerprints` and `problem` are load-bearing rather than archival — `check`'s
+`previously-resolved` verdict keys on the first and reports the second, so folding a row away
+never loses the "we already decided this" answer.
 
 Ids are unique across the **union** of the two arrays.
 
 `evidence` holds pointers only; evidence-directory files are not listed in the store. The live
 array is named `backlog`, not `items`, and only the `backlog` verbs write it, so nothing
-overwrites the content-derived `dedup_id`.
+overwrites the content-derived `fingerprints`.
 
 ## Id derivation
 
-An item's id is `B-` plus the leading hex of
-`dedup_id = sha256(kind | area | normalise(summary))` — `kind` and `area` hashed verbatim,
-`summary` through the normaliser. Widths widen 8 → 10 → 12 hex on collision, and which row
-widens is decided by a **total order on `dedup_id`**: of the fingerprints sharing a prefix the
-lexicographically smallest keeps the shorter id and the rest widen. Ordering by `dedup_id`
-rather than by insertion order is what makes two worktrees resolve the same collision the same
-way; an insertion-order tie-break hands them mirror-image assignments for the same pair.
-Compacted rows count as incumbents — their ids are still taken.
+An item's id is `B-` plus the leading hex of its first fingerprint, and never changes. A
+fingerprint is `sha256(area | normalise(summary))`, 16 hex — `area` hashed verbatim, `summary`
+through the normaliser; `kind` is not part of it. Widths widen 8 → 10 → 12 hex on collision,
+and which row widens is decided by a **total order on the birth fingerprints**: of those
+sharing a prefix the lexicographically smallest keeps the shorter id and the rest widen.
+Ordering by fingerprint rather than by insertion order is what makes two worktrees resolve the
+same collision the same way. Compacted rows count as incumbents — their ids are still taken.
 
 Two consequences worth stating outright:
 
-- **`check` and `add` must be given identical `--kind` and `--area`.** Change either between
-  the two calls and the gate probed a different fingerprint than the mint writes: `check`
-  answers `novel` and `add` lands a second row for a known issue. This is the single most
-  common way to defeat the gate.
+- **`check` and `add` must be given the same `--area`.** Change it between the two calls and
+  the gate probed a different fingerprint than the mint writes: `check` answers `novel` and
+  `add` lands a second row for a known issue.
 - Because the derivation is content-only, the same discovery minted from another worktree,
   branch or machine lands on the same id. Ids are stable, not allocated.
 
-A rephrased summary is a different fingerprint unless the rephrasing folds away under
-normalisation. Reuse the wording the store already has rather than improving it.
+A row is found by every wording it has held. `edit --set summary=…` and `seen --summary …`
+append the new wording's fingerprint, so the item is still found by its earlier wordings; one
+another item holds is refused, naming that item. A rephrased summary otherwise is a different
+fingerprint unless the rephrasing folds away under normalisation. Reuse the wording the store
+already has rather than improving it.
 
 ## The `check` verdict ladder
 
@@ -572,22 +530,17 @@ this clone" (`files: []`).
 
 Name a file for what it shows — a manual `cp` carries no caption, so the filename is the only
 one it will ever have. Where a filename clarifies a sentence, reference it by that bare name in
-the item's `context` prose: `audit` follows those references and reports `referenced-missing`
+the item's `problem` prose: `audit` follows those references and reports `referenced-missing`
 when the file is gone. A token is read as a filename only when it has a 2-to-8-character
 extension containing a letter and no path separator, so `spawn.rs:214` reads as a source
 pointer and `e.g` as prose rather than as missing files.
-
-## Duration grammar
-
-`--older-than` takes `<n>{s|m|h|d|w}`: seconds, minutes, hours, days or weeks. A bare
-number and an unknown suffix are both rejected with `kind=validation`.
 
 ## Frozen contracts
 
 **The normaliser is frozen.** It folds a summary by lowercasing ASCII bytes, replacing every
 non-alphanumeric byte with a space, and dropping a fixed stopword list; negations, modals
 and verbs are deliberately kept, so "flakes" and "does not flake" cannot fold together. Every
-`dedup_id` on disk is keyed on exactly that pipeline. Changing the byte folding or editing the
+fingerprint on disk is keyed on exactly that pipeline. Changing the byte folding or editing the
 stopword list re-partitions the whole store: rows that used to collide stop colliding, ids
 shift under the widening order, and `check` stops finding what it used to find. Treat any such
 change as a `schema_version` bump requiring a rehash pass over both arrays — and note that no

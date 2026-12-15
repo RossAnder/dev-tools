@@ -20,7 +20,14 @@ tomlctl plan stage --slug <slug>
 tomlctl items list .claude/flows/<slug>/plan.toml --array handover --where done=false --select id,reason,action,done_when,ready_check --lines
 ```
 
-Offer each one to the user through `AskUserQuestion`, quoting its `action` and `done_when`: performed, or not yet. Each one the user reports performed is settled by the skill's rule 7, in this turn: its `ready_check` run, the mark, the `note`, and the commit of `plan.toml` and its sidecar staged by path. One left undone, or whose `ready_check` exits non-zero, stays in the report. Then, unless `tomlctl get .claude/flows/<slug>/context.toml status` already reads `"complete"`, offer to close the flow exactly as [finish.md](finish.md), step 10, "Offer to close the flow", does: the same schedule test, warnings, question and `tomlctl plan close --slug <slug>`. A flow left open, or whose schedule still reports a milestone not `done` or `empty`, such as an `unstamped` one, is not closed here. On a close, commit it as its own commit through the `commit-conventions` skill, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it and never in the message, staged and committed by these paths only:
+Offer each one to the user through `AskUserQuestion`, quoting its `action` and `done_when`: performed, or not yet. Each one the user reports performed is settled by the skill's rule 7, in this turn: its `ready_check` run, the mark, the `note`, and the commit of `plan.toml` and its sidecar staged by path. One left undone, or whose `ready_check` exits non-zero, stays in the report. Then, unless `tomlctl get .claude/flows/<slug>/context.toml status` already reads `"complete"`, take these in order, each before the next:
+
+1. **An open checkpoint**, which `tomlctl plan next --slug <slug> --get checkpoint` names: resume it by [checkpoint.md](checkpoint.md), section 5, which offers the close at its own end.
+2. **A checkpoint offer with no answer**: judge it by [checkpoint.md](checkpoint.md), sections 1 and 2. Nothing can run, so it is asked now. A yes starts the pass. A dismissed question ends the invocation with the offer in the debrief.
+3. **An owed cleanup round**, when every milestone is `done`, `empty` or `dropped`: make and run it by [cleanup.md](cleanup.md), whose milestone's finish offers the close.
+4. **The close offer**, exactly as [finish.md](finish.md), step 10, "Offer to close the flow", makes it: the same schedule test, warnings, question and `tomlctl plan close --slug <slug>`.
+
+A flow left open, or whose schedule still reports a milestone not `done`, `empty` or `dropped`, such as an `unstamped` one, is not closed here. On a close, commit it as its own commit through the `commit-conventions` skill, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it and never in the message, staged and committed by these paths only:
 
 ```bash
 git --literal-pathspecs add -- .claude/flows/<slug>/context.toml .claude/flows/<slug>/context.toml.sha256 .claude/active-flow.toml .claude/active-flow.toml.sha256
@@ -77,7 +84,12 @@ The first prints the pick, empty when nothing can run. The second prints each mi
 | `deferred` | Its tasks carry no checks or premises yet; it is never picked |
 | `elaborating` | Deferred, with an open `elaborate:<id>` run: another session is writing its tasks |
 | `unstamped` | Every row is `done` and at least one carries no `commit` |
-| `done`, `empty` | Nothing to run |
+| `done`, `empty` or `dropped` | Finished: nothing to run. A dropped milestone was taken out of the flow and keeps only its record |
+
+**A checkpoint first.** Before the first pick of an invocation, read whether a checkpoint between milestones is open, with `tomlctl plan next --slug <slug> --get checkpoint`:
+
+- **One is open**: without `--milestone`, resume it by [checkpoint.md](checkpoint.md), section 5, before picking anything. With `--milestone`, leave it open and go on: either the checkpoint's own pass started this run, or the user named the milestone, and [finish.md](finish.md), "What follows the reconciles", tells the two apart when it lands.
+- **None is open**: judge the newest milestone's offer by [checkpoint.md](checkpoint.md), sections 1 and 2, and ask it before anything runs when its "Ask now" rule holds. Skip this while the schedule reports a milestone `started`: no other milestone can run until that one lands, the pass's own included, and its finish judges the offer. An offer already answered, or one you judge not worth making, stops nothing.
 
 **Parked milestones.** At the first pick of an invocation the user is here, so before taking it re-ask the parked rows of each milestone the schedule reports `parked`, as if it were about to run, by [finish-reentry.md](finish-reentry.md), section "Parked rows at the next invocation", read only when a milestone holds a parked row. At a later pick of the same invocation, hold them while the schedule names a pick: run it, and put each held question in the debrief with what waits on it. Ask at a later pick only when the pick is empty and a parked row is why, and only the rows not already asked in this invocation; a row the user left parked is not asked again in it. After any answer, read the schedule again: a row the user unparked may make that milestone, or one downstream of it, the pick.
 

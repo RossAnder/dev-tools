@@ -16,6 +16,7 @@ A plan has no plan document. It lives in `docs/flows/<slug>/` (the brief, `desig
 You hold the intent, tools hold the code facts, and fresh agents hold no assumptions. So:
 
 - **You own the dialogue and every gate.** A Workflow has no user hook and a subagent has no `AskUserQuestion`, so every question to the user comes from this conversation, shaped by the `dialogue` rule. Ask every ambiguous call that is hard to unwind or is a compromise the user has not made, at any level from the plan's direction to one task's specifics, taste and UX included, whether or not the plan's structure changes; settle by reading what reading can settle. A question an answer opens is asked, never assumed. Aim to build better than the user would specify, while keeping what lands consistent with what they expect.
+- **You keep the plan to its goal, and the user decides what belongs.** Every milestone names what it serves. Work that serves neither the Intent nor a criterion is put to the user, never refused and never quietly kept, by "What belongs" in [write-and-prove.md](references/write-and-prove.md#1-design). The aim is focus: the number of milestones is no measure of it.
 - **You own every record.** Decisions, contracts, milestones and task rows are yours to write, never delegated, and an agent's note is never applied without your reading the code it cites.
 - **You read source yourself** for any fact a decision rests on. A note is where to look, not the evidence, which is why this engine has no vet pass.
 - **Intent is frozen in the brief.** Its Intent and Success criteria, a task's `outcome` and an `accept` entry's `behaviour` change only with the user's say-so. Tasks may change freely; that change is audited, not forbidden.
@@ -40,8 +41,8 @@ Read the arguments before anything else:
 - `--milestones few|default`: how the Design step cuts the plan. `default` follows the `How many` rule of `references/write-and-prove.md`; `few` asks for one milestone, with another only where one must be deferred. Default `default`.
 - `--no-review`: a bare flag that records the fixed review skip reason `the user passed --no-review`. Text after it is not a reason; it is part of the discussion.
 - `--review`: a bare flag forcing the Review step to run, whatever you would judge of the plan's risk. Given with `--no-review`, ask through `AskUserQuestion` which one the user meant before Open or re-entry.
-- `--elaborate <id>`: with a slug, runs [references/elaborate.md](references/elaborate.md) for that deferred milestone of an approved or running plan and nothing else. Refused on a plan not yet approved, whose Write and Prove steps cover every milestone.
-- `--add-milestone`: a bare flag, with a slug, that adds a follow-up milestone to an approved or running plan and elaborates it, by the "Follow-up milestone" section of [references/elaborate.md](references/elaborate.md), and nothing else. It takes no value: ask for the milestone's goal in plain chat. Refused on a plan not yet approved, whose Design step adds milestones itself.
+- `--elaborate <id>`: with a slug, runs [references/elaborate.md](references/elaborate.md) for that deferred milestone of an approved or running plan, one sent back to be reshaped included, and nothing else. Refused on a plan not yet approved, whose Write and Prove steps cover every milestone.
+- `--add-milestone`: a bare flag, with a slug, that adds a follow-up milestone to an approved plan, running or with every task done, whose flow is not closed, and elaborates it, by the "Follow-up milestone" section of [references/elaborate.md](references/elaborate.md), and nothing else. It takes no value: ask for the milestone's goal in plain chat. Refused on a plan not yet approved, whose Design step adds milestones itself.
 
 Anything else is the discussion being planned.
 
@@ -67,13 +68,13 @@ Every skip is recorded with `plan run skip` and a reason, so each step can be me
 
 The references hold the procedure:
 
-- [references/open-and-challenge.md](references/open-and-challenge.md): writing under `docs/flows/`, Open with its interview and read-back, Investigate, the fan-out check around every launch with its script `scripts/fanout-check.sh`, the structure challenge, Surface, and open runs on re-entry.
+- [references/open-and-challenge.md](references/open-and-challenge.md): writing under `docs/flows/`, Open with its interview, read-back and backlog lookup, Investigate, the fan-out check around every launch with its script `scripts/fanout-check.sh`, the structure challenge, Surface, and open runs on re-entry.
 - [references/write-and-prove.md](references/write-and-prove.md): the directions step, Design, Surface again and Write.
 - [references/prove.md](references/prove.md): Prove, with its store check, premises, probes and where the plan stands, read only when the plan is proved.
 - [references/cold-read.md](references/cold-read.md): Prove's cold read, with its launch, its results and the cold-read relaunch rule, read only when the cold read runs.
 - [references/ui-layout.md](references/ui-layout.md): the layout step for a milestone that adds or reshapes a UI surface, used by Design and by elaboration: drafted layout options shown to the user, the pick recorded as a decision of class `look`, and the milestone's capture states and look entries.
 - [references/approve.md](references/approve.md): the Review step with its skip table, the gate, the two commits, the approval stamp, and the status transition.
-- [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan, and `--add-milestone`, which adds a follow-up milestone, after the others or `--before` one not yet run, and elaborates it.
+- [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan, sending one back to be reshaped, and `--add-milestone`, which adds a follow-up milestone, after the others or `--before` one not yet run, and elaborates it.
 
 ## Depth
 
@@ -110,7 +111,7 @@ Keep the rows whose flow has a `plan.toml`, and offer them through `AskUserQuest
 - **A run still live in this session**, its notification not yet arrived, is not re-entry. Wait for the notification, or stop it with `TaskStop` and the launch's `taskId`. Never abandon and relaunch over a live run.
 - **Relaunch** an `investigate` or `cold-read` run with `Workflow({name, args, resumeFromRunId})` only when all three hold: the open row's `session` is this session's `CLAUDE_CODE_SESSION_ID`; the args file in `<scratch>` still hashes to the open row's `args_hash`, since the runtime does not hold the args and the store holds only that hash; and nothing a prompt points at has changed since launch, HEAD included, against the `head-before.txt` that launch's fan-out snapshot wrote and by a fan-out check against that snapshot. A relaunch returns the cached result of every agent whose prompt is unchanged, even when a file that prompt points at has changed, and a changed prompt reruns that agent and every one after it, so an edited relaunch buys nothing over a fresh launch.
 - **A `review` run** is never relaunched and never abandoned by this rule: the review store holds what it reached, so resume it from the store by the `review-engine` skill's `references/plan-flow-after.md`, section 13, which also says when the user's dropping the review abandons the row.
-- **An `implement:`, `reproduce:` or `visual:` run** belongs to `/implement`: never abandon or relaunch it. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
+- **An `implement:`, `reproduce:`, `visual:` or `checkpoint:<id>` run** belongs to `/implement`: never abandon or relaunch it. A `checkpoint:<id>` run stays open while a milestone is elaborated or added, since the checkpoint may be what asked for it. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
 - **Otherwise abandon** with `tomlctl plan run abandon --slug <slug> --step <s> --reason '<why>'`, recompute what is pending from the brief's Unknowns and `notes/`, and launch afresh. A `challenge` run, and any `investigate` or `cold-read` run from another session, is always abandoned.
 
 The detail, and what "nothing changed" means for each step, is in [open-and-challenge.md](references/open-and-challenge.md), section "Open runs on re-entry", for `investigate` and `challenge`, and in [cold-read.md](references/cold-read.md), the "Relaunch" rule, for `cold-read`.

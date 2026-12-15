@@ -73,20 +73,6 @@ impl Verdict {
             Self::Novel => "novel",
         }
     }
-
-    /// What the verdict asks of a caller whose instructions do not name it.
-    fn asks(self) -> Option<&'static str> {
-        match self {
-            Self::ReadFirst => Some(
-                "read the candidates before adding, and add only when none is the same problem",
-            ),
-            Self::Parked => Some("do not add; the user set this item aside, see its `park_reason`"),
-            Self::Rejected => Some(
-                "do not add; this item was dismissed, see its `dismiss_reason` or `terminal_reason`",
-            ),
-            _ => None,
-        }
-    }
 }
 
 /// The rule that matched a candidate.
@@ -528,20 +514,6 @@ fn answer(
     Ok(out)
 }
 
-/// Say on stderr what each verdict in hand asks, once per verdict. Written
-/// whether or not stderr is a terminal, since its reader is an agent; silent
-/// under `--error-format json`, where stderr carries the error envelope alone.
-fn say_what_verdicts_ask(verdicts: impl Iterator<Item = Verdict>) {
-    if crate::output::opts().json_errors {
-        return;
-    }
-    for verdict in verdicts.collect::<BTreeSet<_>>() {
-        if let Some(asks) = verdict.asks() {
-            crate::invocation::stderr_line(format_args!("tomlctl: `{}`: {asks}", verdict.as_str()));
-        }
-    }
-}
-
 /// The summary a caller passed, or the whole of stdin under the `-` sentinel.
 ///
 /// A summary is text somebody else wrote — the caller is relaying a discovery,
@@ -613,7 +585,6 @@ pub(crate) fn dispatch(
     let mut report = answer(&probe, &findings, crate::output::opts().limit)?;
     report.insert("thresholds".to_owned(), thresholds());
     print_report(JsonValue::Object(report), Rows::Field("candidates"))?;
-    say_what_verdicts_ask(std::iter::once(findings.verdict()));
     Ok(())
 }
 
@@ -737,7 +708,6 @@ fn dispatch_batch(src: &str, integrity: &ReadIntegrityArgs) -> Result<()> {
         .map(|batch| store.evaluate(&batch.probe))
         .collect();
     print_report(batch_report(&probes, &findings)?, Rows::Field("results"))?;
-    say_what_verdicts_ask(findings.iter().map(Findings::verdict));
     Ok(())
 }
 
