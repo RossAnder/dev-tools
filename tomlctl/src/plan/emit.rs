@@ -69,7 +69,7 @@ pub(super) fn load_milestone_store(
 ) -> Result<Store> {
     let path = resolve_store_path(Some(slug), None)?;
     if !path.exists() {
-        store::require_open(&store::resolve(slug)?)?;
+        store::require_plan_store(&store::resolve(slug)?)?;
     }
     let tasks = load_store(
         &path,

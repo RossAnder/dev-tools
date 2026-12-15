@@ -270,7 +270,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     let plan_path = store::resolve(&slug)?;
     let tasks_path = resolve_store_path(Some(&slug), None)?;
     if !tasks_path.exists() {
-        store::require_open(&plan_path)?;
+        store::require_plan_store(&plan_path)?;
     }
     let tasks = load_store(
         &tasks_path,

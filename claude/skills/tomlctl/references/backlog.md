@@ -64,7 +64,7 @@ tomlctl backlog add --summary "conpty spawn intermittently fails with CreateProc
 | `--base-sha` | sha | Commit the capture was made against. Conflicts with `--json`, which should carry the value in its payload. | none |
 | `--auto-base-sha` | flag | Resolve `base_sha` from `git rev-parse HEAD`. Composes with `--json` — it supplies no content — and a payload's own `base_sha` wins. Silently records nothing outside a repo, on an unborn HEAD, or with no git on PATH: a capture is worth more than its provenance. | off |
 | `--on-duplicate` | `bump` \| `skip` \| `fail` | Behaviour when an item already carries the computed fingerprint. | `bump` |
-| `--json` | payload or `-` | Whole-item JSON instead of the field flags; `-` reads stdin. Mutually exclusive with every field flag above — passing both errors with `kind=validation`. A key no stored row carries is refused with `kind=validation` naming it. | — |
+| `--json` | payload or `-` | Whole-item JSON instead of the field flags; `-` reads stdin. Mutually exclusive with every field flag above — passing both errors with `kind=validation`. A key no stored row carries is refused with `kind=validation` naming it. A field of the wrong type is refused with `kind=validation`, and a `related`, `duplicate_of` or `supersedes` id no item holds with `kind=not_found`. | — |
 | `--dry-run` | — | Emit the mutation plan plus the would-be envelope keys; touch neither file nor sidecar. | off |
 
 `--on-duplicate bump` increments `seen_count`, refreshes `last_seen`, and unions `tags`,

@@ -278,7 +278,7 @@ pub(super) fn approve(args: PlanApproveArgs) -> Result<()> {
         strict_read: false,
     };
     let plan_path = store::resolve(&slug)?;
-    store::require_open(&plan_path)?;
+    store::require_plan_store(&plan_path)?;
     let flow_dir = store::flow_dir(&plan_path);
     let tasks_path = resolve_store_path(Some(&slug), None)?;
     let context_path = flow_dir.join(CONTEXT_FILE);

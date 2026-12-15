@@ -38,7 +38,7 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
             "`--reason` must say why the milestone is dropped".to_string(),
         ));
     }
-    store::require_open(&store::resolve(&target.slug)?)?;
+    store::require_plan_store(&store::resolve(&target.slug)?)?;
     let path = resolve_store_path(Some(&target.slug), None)?;
     let retired = mutate_store(&path, &integrity, |store: &mut Store| {
         let Some(index) = store.milestones.iter().position(|spec| spec.id == id) else {

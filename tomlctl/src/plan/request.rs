@@ -871,7 +871,7 @@ fn summary(request: &Request) -> JsonValue {
 fn load_tasks(slug: &str, verify_integrity: bool) -> Result<Store> {
     let path = resolve_store_path(Some(slug), None)?;
     if !path.exists() {
-        store::require_open(&store::resolve(slug)?)?;
+        store::require_plan_store(&store::resolve(slug)?)?;
     }
     load_store(
         &path,

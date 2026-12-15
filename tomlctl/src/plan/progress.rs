@@ -36,7 +36,7 @@ pub(super) fn progress(args: PlanProgressArgs) -> Result<()> {
 
 pub(super) fn drain(args: PlanDrainArgs) -> Result<()> {
     let slug = args.target.slug.as_str();
-    store::require_open(&store::resolve(slug)?)?;
+    store::require_plan_store(&store::resolve(slug)?)?;
     if args.by.is_some() && !args.request {
         return Err(tagged_err(
             ErrorKind::Validation,

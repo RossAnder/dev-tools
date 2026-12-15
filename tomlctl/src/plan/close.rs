@@ -2,7 +2,6 @@
 //! drops it from the active-flow registry, and warns about review findings and
 //! backlog claims still open on it. Warnings never block the close.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -20,7 +19,6 @@ use crate::tasks::{load_store, resolve_store_path};
 
 const CONTEXT_FILE: &str = "context.toml";
 const STATUS_COMPLETE: &str = "complete";
-const ELABORATE_PREFIX: &str = "elaborate:";
 const OPEN_FINDING_STATUSES: [&str; 3] = ["unverified", "open", "scheduled"];
 /// The `backlog reconcile` buckets of a claim whose work the flow has not delivered.
 const OPEN_CLAIM_BUCKETS: [&str; 3] = ["unlinked", "stalled", "in-progress"];
@@ -76,11 +74,7 @@ fn refuse_unfinished(
     plan: &super::schema::PlanStore,
     read_args: &ReadIntegrityArgs,
 ) -> Result<()> {
-    let elaborating: BTreeSet<String> = store::open_runs(plan)
-        .into_iter()
-        .filter_map(|run| run.step.strip_prefix(ELABORATE_PREFIX))
-        .map(str::to_string)
-        .collect();
+    let elaborating = super::stage::elaborating(plan);
     let tasks = load_store(&resolve_store_path(Some(slug), None)?, read_args)?;
     let schedule = crate::tasks::milestones::schedule(&tasks, &elaborating)?;
     match schedule.milestones.iter().find(|m| !m.is_finished()) {

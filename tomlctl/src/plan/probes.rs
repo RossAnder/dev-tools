@@ -94,7 +94,7 @@ pub(super) fn run(mut args: PlanProbesArgs) -> Result<()> {
         // A flow with tasks and no `plan.toml` can still be probed, so only a
         // missing task store asks whether the flow was ever opened.
         if !path.exists() {
-            store::require_open(&store::resolve(&args.target.slug)?)?;
+            store::require_plan_store(&store::resolve(&args.target.slug)?)?;
         }
         let store = load_store(
             &path,

@@ -584,7 +584,7 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             "`--before {id}` names the milestone being added"
         )));
     }
-    store::require_open(&store::resolve(&args.target.slug)?)?;
+    store::require_plan_store(&store::resolve(&args.target.slug)?)?;
     let path = resolve_store_path(Some(&args.target.slug), None)?;
     mutate_store(&path, &args.integrity, |store: &mut Store| {
         if store.audit && reason.is_empty() {
@@ -754,7 +754,7 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
     if args.elaborated && reason.is_empty() {
         return Err(refuse("`--elaborated` needs `--reason <text>`".to_string()));
     }
-    store::require_open(&store::resolve(&args.target.slug)?)?;
+    store::require_plan_store(&store::resolve(&args.target.slug)?)?;
     let path = resolve_store_path(Some(&args.target.slug), None)?;
     let patch = MilestonePatch {
         goal: args.goal.clone(),
@@ -1201,7 +1201,7 @@ pub(crate) fn apply_review_edit(
     integrity: &WriteIntegrityArgs,
     edit: &MilestoneEdit<'_>,
 ) -> Result<ReviewEditOutcome> {
-    store::require_open(&store::resolve(slug)?)?;
+    store::require_plan_store(&store::resolve(slug)?)?;
     let path = resolve_store_path(Some(slug), None)?;
     let integrity = WriteIntegrityArgs {
         no_create: true,
@@ -1219,7 +1219,7 @@ pub(crate) fn validate_review_edit(
     integrity: &WriteIntegrityArgs,
     edit: &MilestoneEdit<'_>,
 ) -> Result<ReviewEditOutcome> {
-    store::require_open(&store::resolve(slug)?)?;
+    store::require_plan_store(&store::resolve(slug)?)?;
     let path = resolve_store_path(Some(slug), None)?;
     let mut store = load_store(
         &path,

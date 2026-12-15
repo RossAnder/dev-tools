@@ -500,7 +500,6 @@ pub(crate) fn dispatch_batch(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backlog::schema::FIELD_PROBLEM;
 
     fn doc() -> TomlValue {
         let mut doc: TomlValue = toml::from_str(

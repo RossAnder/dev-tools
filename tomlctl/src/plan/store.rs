@@ -426,7 +426,7 @@ pub(super) fn relaunch_or_abandon(step: &str) -> String {
 /// runs first, under a shared lock, so a write mid-swap cannot be read as a
 /// mismatch.
 pub(crate) fn load(path: &Path, integrity: &ReadIntegrityArgs) -> Result<PlanStore> {
-    require_open(path)?;
+    require_plan_store(path)?;
     strict_read_check(path, integrity.strict_read)?;
     read_doc(path, read_integrity_opts(integrity), |doc| {
         parse_store(path, doc)
@@ -448,7 +448,7 @@ fn parse_store(path: &Path, doc: &TomlValue) -> Result<PlanStore> {
 /// Refuses a flow with no `plan.toml`, for readers and writers alike. Nothing here
 /// can tell a mistyped slug from a flow not yet opened, so the message covers both.
 /// Runs ahead of the write pipeline, so a mistyped slug leaves no directory behind.
-pub(crate) fn require_open(path: &Path) -> Result<()> {
+pub(crate) fn require_plan_store(path: &Path) -> Result<()> {
     if path.is_file() {
         return Ok(());
     }
@@ -469,13 +469,13 @@ pub(crate) fn require_open(path: &Path) -> Result<()> {
 
 /// Run `f` over the parsed store inside the write pipeline's exclusive lock
 /// and write the result back with `last_updated` restamped. `f` returning
-/// `Err` persists nothing, and a missing store is refused (`require_open`).
+/// `Err` persists nothing, and a missing store is refused (`require_plan_store`).
 pub(crate) fn mutate<T>(
     path: &Path,
     integrity: &WriteIntegrityArgs,
     f: impl FnOnce(&mut PlanStore) -> Result<T>,
 ) -> Result<T> {
-    require_open(path)?;
+    require_plan_store(path)?;
     let today = crate::time::today_toml_date()?;
     let mut outcome = None;
     mutate_doc(
