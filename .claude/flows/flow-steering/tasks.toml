@@ -137,6 +137,29 @@ ref = "approval-reads-a-backlog-converted-during-planning-as-someone-elses-edits
 closes = ["B-605c7fc0"]
 refs = []
 
+[[backlog_links]]
+ref = "leave-the-milestone-wide-reproduce-check-out-of-a-fix-tasks-own-check"
+closes = ["B-5e183449"]
+refs = []
+
+[[backlog_links]]
+ref = "rerun-the-whole-command-when-a-failed-tests-name-is-gone-from-the-tree"
+closes = ["B-6e32df09"]
+refs = []
+
+[[backlog_links]]
+ref = "read-heredocs-the-same-way-in-agents-audit-and-the-run-report-and-know-a-shell-behind-a-keyword"
+closes = [
+    "B-5c3b7cf5",
+    "B-ea0aa782",
+]
+refs = []
+
+[[backlog_links]]
+ref = "refuse-a-duplicate-or-supersedes-link-whose-chain-ends-at-the-item-it-dismisses"
+closes = ["B-02eab616"]
+refs = []
+
 [[finding_links]]
 ref = "undoing-a-take-writes-back-the-old-focus-rank-which-a-take-never-changes-so-a-queue-edit-made-since-is-silently-reverted-and-9-more"
 store = ".claude/flows/flow-steering/review.toml"
@@ -3835,6 +3858,111 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "leave-the-milestone-wide-reproduce-check-out-of-a-fix-tasks-own-check"
+outcome = "`plan task-check` neither lists nor runs a gate-owned accept check that is a `tomlctl review reproduce-status` call, so a fix task whose other checks pass exits 0, while the gate still runs that check"
+constraints = [
+    "Touch no file outside this task's files.",
+    'Only a gate-owned check is left out; one a spec marks `run_by = "worker"` still runs.',
+    "The gate list, the proofs and what the gate credits from a task's result do not change.",
+    "Say in plan-task-check.md, under the list's gate-owned accept checks, that this check is left out and why.",
+    "A fenced `tomlctl` command in a skill file takes single-token placeholders.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a fix row holding the milestone-wide reproduce check passes its task check, and --list does not show that check"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_task_check::the_reproduce_check_is_left_to_the_gate/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "rerun-the-whole-command-when-a-failed-tests-name-is-gone-from-the-tree"
+outcome = "`plan emit gate-list --narrow` gives a failed command whole, not as its filled rerun, when the test name of one of its failed ids appears in no file of the working tree"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Run the whole command when in doubt; never drop a failed id from a rerun, which would leave a failure unproved.",
+    "Judge an id by its last name segment without any parameter list, and only when that segment is a plain identifier; keep the filled rerun for any other id, such as a sentence-style test title.",
+    "Look in tracked and untracked files that are not ignored, with one search for all ids of a run rather than one per id.",
+    "When the search itself cannot run, such as outside a git work tree, keep the filled rerun.",
+    "Mapping a recorded narrow command back to the full command it stands for must not depend on the tree: a filled rerun recorded earlier still maps back after the test is renamed, and a command recorded whole maps to itself. `stands_for` and the narrow list share `narrow_unfiltered` today.",
+    "Where an existing test's ids name no text in its fixture, give the fixture a file holding those names; do not weaken the assertion.",
+    "plan-engine.md is at the 600-line ceiling for a skill reference: state the rule under Narrow lists without growing the file.",
+    "A fenced `tomlctl` command in a skill file takes single-token placeholders.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a failed test renamed since the run makes the narrow list hold the whole command, an unrenamed one keeps its filled rerun, and a filled rerun recorded before the rename still maps back"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::narrow_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "read-heredocs-the-same-way-in-agents-audit-and-the-run-report-and-know-a-shell-behind-a-keyword"
+outcome = "A heredoc read by a shell is recognised behind shell keywords, grouping characters, command substitution, `exec` and `sudo` with its options, and `agents audit` with its default patterns leaves file-content heredoc bodies out of what it matches, by the same reader the run report uses"
+constraints = [
+    "Touch no file outside this task's files.",
+    "When it is unclear whether a shell reads the body, keep the body: a false lead is better than a build nobody hears of.",
+    "`agents audit` with a given `--pattern` still matches the whole command, heredoc bodies included.",
+    "Keep one heredoc reader, in agents/audit.rs, which run_report.rs already depends on; agents never depends on plan.",
+    "An entry's audit ref is still taken over the whole command.",
+    "agents.md says what is left out and that `--pattern` turns it off, and plan-run.md no longer says `agents audit` prints a command that names a build only in a file it writes.",
+    "A fenced `tomlctl` command in a skill file takes single-token placeholders.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "agents audit leaves out a command whose file heredoc only mentions a build, reports one a shell reads, and a given pattern still matches the body"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^agents_audit::a_file_heredoc_body_is_left_out_unless_a_pattern_is_given/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a build in a heredoc fed to a shell behind a keyword, a bracket, exec or sudo is reported as a breach"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::a_heredoc_fed_to_a_shell_behind_a_keyword_is_judged/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "refuse-a-duplicate-or-supersedes-link-whose-chain-ends-at-the-item-it-dismisses"
+outcome = "`backlog relate` refuses a `duplicates` or `supersedes` link when following the surviving item through the items that stand for it reaches the item being dismissed, at any length and through either kind of link, naming the items on the way"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Follow a link only from a dismissed item; a live item on the way ends the walk, and the link is allowed.",
+    "The walk ends on a circle already stored or on an id the store no longer holds, without error.",
+    "The refusal is `kind=validation`, happens before anything is written, and keeps the two existing messages for the two-item case.",
+    "State the rule in the `backlog relate` section of backlog.md.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a link that would close a circle of three, by duplicates alone or mixed with supersedes, is refused and writes nothing, and one whose chain holds a live item is accepted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_edit::a_link_that_closes_a_circle_of_dismissed_items_is_refused/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
 [[milestones]]
 id = "A"
 rationale = "The tools: the new backlog format with its conversion, matching and directions, criterion links and drops for milestones, reviews bounded to unreviewed work, the checkpoint facts, and glimpse showing and settling directions, all installed"
@@ -3877,6 +4005,28 @@ ui = false
 [[milestones]]
 id = "apply-1"
 rationale = "Fix the 107 findings the triage of U3 picked from .claude/flows/flow-steering/review.toml, and the six tomlctl faults of this flow the user chose to fix beside them (B-f55471d6, B-e8225e84, B-19f4a0ad, B-40c1301c, B-b0e72e1e, B-afe4277e)"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-glimpse",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = [
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+support = "apply"
+
+[[milestones]]
+id = "apply-2"
+rationale = "Fix the five small faults the user picked at the first checkpoint (B-5e183449, B-6e32df09, B-5c3b7cf5, B-ea0aa782, B-02eab616)"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -4372,6 +4522,69 @@ old = ""
 new = "End the dropped-milestone gate test at the refusal of a new task"
 actor = "orchestrator"
 reason = "gate apply-1 round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails plan_approve::the_gate_leaves_out_a_dropped_milestone_until_a_row_joins_it"
+
+[[changes]]
+at = 2026-12-15T19:05:05Z
+ref = "milestone:apply-2"
+field = "*"
+old = ""
+new = "Fix the five small faults the user picked at the first checkpoint (B-5e183449, B-6e32df09, B-5c3b7cf5, B-ea0aa782, B-02eab616)"
+actor = "orchestrator"
+reason = "user: Fix all five now (B-5e183449, B-6e32df09, B-5c3b7cf5, B-ea0aa782, B-02eab616)"
+
+[[changes]]
+at = 2026-12-15T19:05:39Z
+ref = "leave-the-milestone-wide-reproduce-check-out-of-a-fix-tasks-own-check"
+field = "*"
+old = ""
+new = "Leave the milestone-wide reproduce check out of a fix task's own check"
+actor = "orchestrator"
+reason = "user: Fix all five now (B-5e183449)"
+
+[[changes]]
+at = 2026-12-15T19:05:39Z
+ref = "rerun-the-whole-command-when-a-failed-tests-name-is-gone-from-the-tree"
+field = "*"
+old = ""
+new = "Rerun the whole command when a failed test's name is gone from the tree"
+actor = "orchestrator"
+reason = "user: Fix all five now (B-6e32df09)"
+
+[[changes]]
+at = 2026-12-15T19:05:39Z
+ref = "read-heredocs-the-same-way-in-agents-audit-and-the-run-report-and-know-a-shell-behind-a-keyword"
+field = "*"
+old = ""
+new = "Read heredocs the same way in agents audit and the run report, and know a shell behind a keyword"
+actor = "orchestrator"
+reason = "user: Fix all five now (B-5c3b7cf5, B-ea0aa782)"
+
+[[changes]]
+at = 2026-12-15T19:05:39Z
+ref = "refuse-a-duplicate-or-supersedes-link-whose-chain-ends-at-the-item-it-dismisses"
+field = "*"
+old = ""
+new = "Refuse a duplicate or supersedes link whose chain ends at the item it dismisses"
+actor = "orchestrator"
+reason = "user: Fix all five now (B-02eab616)"
+
+[[changes]]
+at = 2026-12-15T19:11:04Z
+ref = "rerun-the-whole-command-when-a-failed-tests-name-is-gone-from-the-tree"
+field = "files"
+old = '["tomlctl/src/plan/gate/list.rs","tomlctl/tests/plan_emit.rs","claude/skills/tomlctl/references/plan-engine.md"]'
+new = '["tomlctl/src/plan/gate/list.rs","tomlctl/tests/plan_emit.rs","claude/skills/tomlctl/references/plan-engine.md","tomlctl/tests/plan_run_records.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q8: one fixture line in narrow_flow_shaped, a file holding `fn b() {}`, since its failed id `a::b` named no text in the sandbox"
+
+[[changes]]
+at = 2026-12-15T19:11:04Z
+ref = "rerun-the-whole-command-when-a-failed-tests-name-is-gone-from-the-tree"
+field = "needs"
+old = "[67,69]"
+new = "[67,69,74]"
+actor = "orchestrator"
+reason = "granted scope Q8: one fixture line in narrow_flow_shaped, a file holding `fn b() {}`, since its failed id `a::b` named no text in the sandbox"
 
 [[items]]
 id = 1
@@ -6422,3 +6635,90 @@ action = ""
 detail = "`the_gate_leaves_out_a_dropped_milestone_until_a_row_joins_it` drops milestone B, checks the gate report leaves it out, then runs `tasks add --milestone B` expecting success and checks B comes back. `tasks add` now refuses a dropped milestone (reject_undeclared_milestone in tomlctl/src/tasks/add.rs), so the last step can no longer happen through the verbs."
 agent = "plan-worker-lite"
 commit = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+
+[[items]]
+id = 72
+ref = "leave-the-milestone-wide-reproduce-check-out-of-a-fix-tasks-own-check"
+title = "Leave the milestone-wide reproduce check out of a fix task's own check"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+needs = [70]
+coupling = []
+action = ""
+detail = "`review schedule` gives each fix row the same gate-owned accept check, `tomlctl review reproduce-status --flow <f> --milestone <m> <store flag> --expect gone`. The gate list merges the copies onto the first such row, so `build` in task_check.rs takes it into that row's list, and `plan task-check` exits 1: the verdicts it reads are recorded only after every worker has returned. The worker may not set done on a failed check, so it has to ask the orchestrator."
+agent = "plan-worker-lite"
+commit = "1b06fff496b821a9de54f1bec75e7dca063d0001"
+
+[[items]]
+id = 73
+ref = "rerun-the-whole-command-when-a-failed-tests-name-is-gone-from-the-tree"
+title = "Rerun the whole command when a failed test's name is gone from the tree"
+effort = "M"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/tests/plan_run_records.rs",
+]
+needs = [
+    67,
+    69,
+    74,
+]
+coupling = []
+action = ""
+detail = "`narrow_unfiltered` fills a failed command's rerun template with the ids that failed. When the round's fix renamed the failing test, the old id matches nothing and the runner exits non-zero for no tests, so the narrow run fails for no reason. Seen twice with nextest. A test added by the milestone was never in HEAD, so git history cannot tell a rename; the text of the tree can."
+agent = "plan-worker-deep"
+commit = "1b06fff496b821a9de54f1bec75e7dca063d0001"
+
+[[items]]
+id = 74
+ref = "read-heredocs-the-same-way-in-agents-audit-and-the-run-report-and-know-a-shell-behind-a-keyword"
+title = "Read heredocs the same way in agents audit and the run report, and know a shell behind a keyword"
+effort = "M"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/tests/agents_audit.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+]
+needs = [68]
+coupling = []
+action = ""
+detail = "`without_heredoc_bodies` in plan/run_report.rs drops a heredoc body that is file content before commands are matched. Two faults. `feeds_shell` knows a shell only as the first word of a part, so `(bash <<EOF`, `{ bash <<EOF`, `if x; then bash <<EOF`, `exec bash <<EOF`, `sudo bash <<EOF` and `$(bash <<EOF` read as file content and a build inside goes unreported. And `agents audit` passes `str::to_owned` to `matching`, so it still reports a command whose file heredoc only mentions a build, which the run report does not."
+agent = "plan-worker-deep"
+commit = "1b06fff496b821a9de54f1bec75e7dca063d0001"
+
+[[items]]
+id = 75
+ref = "refuse-a-duplicate-or-supersedes-link-whose-chain-ends-at-the-item-it-dismisses"
+title = "Refuse a duplicate or supersedes link whose chain ends at the item it dismisses"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/backlog/relate.rs",
+    "tomlctl/tests/backlog_edit.rs",
+    "claude/skills/tomlctl/references/backlog.md",
+]
+needs = [
+    36,
+    38,
+]
+coupling = []
+action = ""
+detail = "`refuse_conflict` in backlog/relate.rs looks only at the two items named. With A a duplicate of B and B a duplicate of C, marking C a duplicate of A leaves all three dismissed and the problem with no live item. A dismissed item points to the one that stands for it: its own `duplicate_of`, or the item whose `supersedes` names it."
+agent = "plan-worker-deep"
+commit = "1b06fff496b821a9de54f1bec75e7dca063d0001"

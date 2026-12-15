@@ -11756,8 +11756,9 @@ edit = "Change to: the drop leaves it no task, so it is not scheduled, and its i
 direction = "change"
 old = "it holds no task, is never scheduled, and its id is never reused."
 anchor = "code|claude/skills/tomlctl/references/tasks-store.md|milestones"
-status = "open"
+status = "dismissed"
 first_seen = 2026-12-15
+dismiss_reason = "user: Close it. tasks add now refuses a dropped milestone (reject_undeclared_milestone in tomlctl/src/tasks/add.rs), so the page is true as written."
 
 [[findings]]
 id = "F212"
