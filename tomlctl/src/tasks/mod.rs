@@ -14,7 +14,6 @@ mod closure;
 mod edges;
 mod graph;
 mod list;
-mod parse_policy;
 mod ready;
 mod remove;
 mod show;

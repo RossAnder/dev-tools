@@ -330,7 +330,6 @@ impl Columns {
             ItemColumn::Status => 1,
             ItemColumn::Id => self.id,
             ItemColumn::Kind => self.class,
-            ItemColumn::Category | ItemColumn::Effort => 0,
             ItemColumn::Area => self.area,
             ItemColumn::Tier => self.tier,
             ItemColumn::Rank => self.rank,
@@ -451,7 +450,6 @@ fn value_cell(
         }
         ItemColumn::Id => Span::styled(padded(&row.id), muted(theme.item_id)),
         ItemColumn::Kind => Span::styled(padded(&row.kind), muted(theme.item_kind)),
-        ItemColumn::Category | ItemColumn::Effort => Span::raw(padded("")),
         ItemColumn::Area => Span::styled(
             padded(&shorten_path(&row.anchor.to_string(), w)),
             muted(theme.facet),
@@ -850,10 +848,7 @@ mod tests {
             keys,
             app.item_columns
                 .iter()
-                .filter(|column| !matches!(
-                    column,
-                    ItemColumn::Category | ItemColumn::Effort | ItemColumn::Tier | ItemColumn::Rank
-                ))
+                .filter(|column| !matches!(column, ItemColumn::Tier | ItemColumn::Rank))
                 .map(|column| HeaderKey::Item(*column))
                 .collect::<Vec<_>>()
         );

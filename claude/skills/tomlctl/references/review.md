@@ -83,7 +83,7 @@ status = "open"
 
 [[verdicts]]
 finding = "F1"
-by = "verifier"                    # verifier | panel | checker | audit | orchestrator | sync
+by = "verifier"                    # verifier | panel | checker | audit | orchestrator (a stored sync still reads)
 verdict = "confirmed"              # confirmed | plausible | refuted | unsettled
 citation = "tomlctl/src/review/verdict.rs:88"
 
@@ -311,7 +311,7 @@ tomlctl review verdict --slug <slug> --ndjson <run-dir>/payloads/checker-1.ndjso
 | *(positional)* | finding id | The finding judged. Excludes `--ndjson`. | required without `--ndjson` |
 | `--slug` / `--scope` | name | The store. | required, one of |
 | `--verdict` | `confirmed` \| `plausible` \| `refuted` \| `unsettled` | The call. | required without `--ndjson` |
-| `--by` | `verifier` \| `panel` \| `checker` \| `audit` \| `orchestrator` \| `sync` | Who made it. | required without `--ndjson` |
+| `--by` | `verifier` \| `panel` \| `checker` \| `audit` \| `orchestrator` | Who made it. | required without `--ndjson` |
 | `--seat` | 1–3 | The panel vote; required for `panel`, refused otherwise. | none |
 | `--severity` | `critical` \| `major` \| `minor` | A reassessed defect severity. | none |
 | `--citation` | text | `file:line` or command output backing the verdict. Optional to the parser; a verdict without one is refused `kind=validation`. | none |
@@ -448,7 +448,7 @@ tomlctl review report --slug <slug> --run U1 --out <run-dir>/report.md
 
 ### `tomlctl review stats`
 
-Rates per lens, probe, run or model over one store or all of them. Writes nothing. Prints `{ok, stores: [paths], by?, rows?, outcomes?, apply?, escapes?, calibration?, plan_outcomes?, yield?}`.
+Rates per lens, probe, run or model over one store or all of them. Writes nothing. Prints `{ok, stores: [paths], by?, rows?, apply?, escapes?, calibration?, plan_outcomes?, yield?}`.
 
 - **Rows** (`--by`, or no section flag): `key`, `families`, `runs`, `cells`, `findings` by kind, `yield_per_cell`, `verified`, `refuted`, `refute_rate`, `audited`, `overturned`, `audit_overturn_rate`, `dismissed`, `dismissal_rate`, `thin`, `uncovered`, `uncovered_rate`; per lens also `hashes`, `waived` and `waiver_rate`, per probe tag `probes`. A rate over zero is `null`. A probe groups under the tag its `reason` opens with (`nearest <tag>:`), else `untagged`.
 - **`audit_classes`** on every `--by lens`, `probe`, `run` and `model` row splits `audited` and `overturned` by what the audit judged: `{confirmed_defect, refuted_defect, checked_cleanup, other}`, each `{audited, overturned, rate}`. A row's class comes from its kind and the deciding verifying verdict: a `defect` the verifier or panel left standing is `confirmed_defect`, a refuted one `refuted_defect`, a `cleanup` decided by the checker `checked_cleanup`, and anything else (an advisory, or a cleanup the verifier decided) `other`. The classes sum to `audited` and `overturned`, which keep their totals.

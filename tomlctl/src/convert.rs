@@ -43,7 +43,6 @@ pub(crate) enum ScalarType {
 pub(crate) const DATE_KEYS: &[&str] = &[
     "created",
     "updated",
-    "first_flagged",
     "last_updated",
     "resolved",
     "date",
@@ -707,7 +706,6 @@ pub(crate) fn is_date_key(key: &str) -> bool {
         key,
         "created"
             | "updated"
-            | "first_flagged"
             | "last_updated"
             | "resolved"
             | "date"

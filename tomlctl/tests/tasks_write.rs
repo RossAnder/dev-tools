@@ -1184,3 +1184,48 @@ fn concurrent_adds_serialise_with_no_row_loss() {
 
     assert_sidecar_matches(&store);
 }
+
+/// A `--slug` naming no flow directory is refused rather than starting a stray
+/// flow, by `add` and `add-many` alike; `--file` still creates its store.
+#[test]
+fn an_add_to_a_slug_with_no_flow_directory_is_refused() {
+    let (_tmp, root) = sandbox();
+    let flow = root.join(".claude").join("flows").join("no-such-flow");
+    let err = tasks_err(
+        &root,
+        &[
+            "add",
+            "--slug",
+            "no-such-flow",
+            "--title",
+            "Stray",
+            "--effort",
+            "S",
+        ],
+        "",
+    );
+    assert_eq!(err["kind"], "not_found", "{err}");
+    assert!(
+        err["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("no-such-flow"),
+        "{err}"
+    );
+    let err = tasks_err(
+        &root,
+        &["add-many", "--slug", "no-such-flow", "--ndjson", "-"],
+        "{\"title\":\"Stray\",\"effort\":\"S\"}\n",
+    );
+    assert_eq!(err["kind"], "not_found", "{err}");
+    assert!(!flow.exists(), "no flow directory is created");
+
+    let file = root.join(".claude").join("elsewhere").join("tasks.toml");
+    cli(&root)
+        .args(["tasks", "add", "--file"])
+        .arg(&file)
+        .args(["--title", "Kept", "--effort", "S"])
+        .assert()
+        .success();
+    assert!(file.is_file());
+}

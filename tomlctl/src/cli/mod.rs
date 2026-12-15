@@ -13,7 +13,7 @@
 //!   writers in `cli/dispatch/doc.rs`. Pure plumbing; delegates to
 //!   `items::` / `blocks::` / `io::` for real work.
 //! - Output helpers (`print_json`, `print_json_compact`, `print_raw_value`,
-//!   `emit_list_raw`, `emit_dry_run_plan`) live in the top-level
+//!   `emit_list_raw`) live in the top-level
 //!   [`crate::output`] module — sibling of `cli`, not child — because they
 //!   don't touch clap types and shouldn't carry a CLI-scoped path.
 //!

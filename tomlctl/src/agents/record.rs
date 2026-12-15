@@ -415,6 +415,11 @@ fn choose_flow(
 /// bytes TOML never escapes, a store whose raw bytes lack it is skipped
 /// without being parsed.
 fn load_flows(root: &Path, session_id: &str) -> Vec<(String, AgentsStore)> {
+    // An unmigrated repository's stores are read by no verb, so the
+    // correlation read finds no flow there, as the write would be refused.
+    if crate::layout::require_migrated(root).is_err() {
+        return Vec::new();
+    }
     let Ok(entries) = std::fs::read_dir(root.join(".claude").join("flows")) else {
         return Vec::new();
     };
@@ -1156,6 +1161,16 @@ mod tests {
             std::fs::write(broken.join(STORE_FILE), "not = [valid").expect("store written");
 
             assert_eq!(loaded_slugs(root, "s1"), vec!["has-it".to_string()]);
+        });
+    }
+
+    #[test]
+    fn load_flows_reads_nothing_in_an_unmigrated_repository() {
+        crate::test_support::with_root(|root| {
+            write_store(root, "has-it", "s1");
+            std::fs::remove_file(root.join(crate::layout::LAYOUT_STAMP)).expect("stamp removed");
+
+            assert!(loaded_slugs(root, "s1").is_empty());
         });
     }
 

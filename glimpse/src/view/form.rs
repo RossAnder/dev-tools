@@ -13,7 +13,6 @@ use crate::theme::Theme;
 const INDENT: u16 = 2;
 const MIN_WIDTH: usize = 40;
 const MAX_WIDTH: usize = 72;
-const OTHER: &str = "other…";
 
 fn widest(form: &Form) -> usize {
     let fields = form.fields.iter().map(|field| {
@@ -35,14 +34,9 @@ fn widest(form: &Form) -> usize {
 fn body_height(field: &Field) -> u16 {
     let rows = match field {
         Field::Text { .. } => 1,
-        Field::Select {
-            options,
-            open,
-            free,
-            ..
-        } => {
+        Field::Select { options, open, .. } => {
             if *open {
-                options.len() + usize::from(free.is_some())
+                options.len()
             } else {
                 1
             }
@@ -115,29 +109,17 @@ fn draw_field(
             options,
             cursor,
             open,
-            free,
             ..
         } => {
             if *open {
-                let mut items: Vec<ListItem> =
+                let items: Vec<ListItem> =
                     options.iter().map(|o| ListItem::new(o.as_str())).collect();
-                if free.is_some() {
-                    items.push(ListItem::new(OTHER));
-                }
                 let list = List::new(items)
                     .highlight_style(theme.selection)
                     .highlight_symbol("▸ ");
                 let mut state = ListState::default().with_selected(Some(*cursor));
                 frame.render_stateful_widget(list, body, &mut state);
                 return None;
-            }
-            if field.on_other()
-                && let Some(free) = free
-            {
-                let label = format!("{OTHER} ");
-                let prefix = label.chars().count() as u16;
-                frame.render_widget(Paragraph::new(Span::styled(label, theme.secondary)), body);
-                return focused.then_some(draw_input(frame, body, prefix, free));
             }
             let shown = options.get(*cursor).map_or("", String::as_str);
             frame.render_widget(

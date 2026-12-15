@@ -39,6 +39,7 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             integrity,
         } => {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
+            store::require_flow_dir(target.slug.as_deref(), target.file.as_deref(), &path)?;
             let task = add::NewTask {
                 title: add::literal_or_file(title, title_file, "title")?.unwrap_or_default(),
                 effort,
@@ -67,6 +68,7 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             integrity,
         } => {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
+            store::require_flow_dir(target.slug.as_deref(), target.file.as_deref(), &path)?;
             let outcomes = add::add_many(&path, &integrity, &read_ndjson_source(&ndjson)?)?;
             let rows: Vec<_> = outcomes
                 .iter()

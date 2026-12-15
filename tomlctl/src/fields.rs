@@ -1,6 +1,5 @@
 // Field flags: `--set KEY=VALUE`, `--set-json KEY=JSON` (or `KEY=@<path>`)
-// and `--set-file KEY=PATH` fold into one JSON object that merges over an optional `--json`
-// base payload. Date coercion of `DATE_KEYS` happens where the merged payload
+// and `--set-file KEY=PATH` fold into one JSON object. Date coercion of `DATE_KEYS` happens where the merged payload
 // becomes TOML, so nothing here coerces.
 
 use std::collections::BTreeSet;
@@ -141,22 +140,11 @@ fn insert_dotted(root: &mut Map<String, JsonValue>, key: &str, value: JsonValue)
     Ok(())
 }
 
-fn merge_over(base: &mut Map<String, JsonValue>, over: Map<String, JsonValue>) {
-    for (k, v) in over {
-        match (base.get_mut(&k), v) {
-            (Some(JsonValue::Object(b)), JsonValue::Object(o)) => merge_over(b, o),
-            (_, v) => {
-                base.insert(k, v);
-            }
-        }
-    }
-}
-
-/// Folds the field flags into one JSON object laid over `base` (the flags
-/// win). Returns `base` unchanged when no flag is given.
-pub(crate) fn build(args: &FieldArgs, base: Option<JsonValue>) -> Result<Option<JsonValue>> {
+/// Folds the field flags into one JSON object, empty when no flag is given.
+pub(crate) fn build(args: &FieldArgs) -> Result<Map<String, JsonValue>> {
+    let mut flags = Map::new();
     if args.is_empty() {
-        return Ok(base);
+        return Ok(flags);
     }
     let sources = [
         ("set", &args.set),
@@ -172,7 +160,6 @@ pub(crate) fn build(args: &FieldArgs, base: Option<JsonValue>) -> Result<Option<
     }
     let keys: Vec<&str> = pairs.iter().map(|&(_, key, _)| key).collect();
     refuse_overlapping_keys(&keys, "field")?;
-    let mut flags = Map::new();
     for (flag, key, value) in pairs {
         let parsed = match flag {
             "set" => JsonValue::String(value.to_string()),
@@ -181,19 +168,7 @@ pub(crate) fn build(args: &FieldArgs, base: Option<JsonValue>) -> Result<Option<
         };
         insert_dotted(&mut flags, key, parsed)?;
     }
-    let mut out = match base {
-        None => Map::new(),
-        Some(JsonValue::Object(m)) => m,
-        Some(_) => {
-            return Err(tagged_err(
-                ErrorKind::Validation,
-                None,
-                "field flags need the `--json` payload to be an object".to_string(),
-            ));
-        }
-    };
-    merge_over(&mut out, flags);
-    Ok(Some(JsonValue::Object(out)))
+    Ok(flags)
 }
 
 #[cfg(test)]
@@ -210,36 +185,25 @@ mod tests {
         }
     }
 
+    fn built(args: &FieldArgs) -> JsonValue {
+        JsonValue::Object(build(args).unwrap())
+    }
+
     #[test]
-    fn no_flags_returns_base() {
-        assert_eq!(build(&FieldArgs::default(), None).unwrap(), None);
-        let base = json!({"a": 1});
-        assert_eq!(
-            build(&FieldArgs::default(), Some(base.clone())).unwrap(),
-            Some(base)
-        );
+    fn no_flags_returns_an_empty_object() {
+        assert!(build(&FieldArgs::default()).unwrap().is_empty());
     }
 
     #[test]
     fn set_stays_a_string_and_splits_on_first_equals() {
-        let out = build(&args(&["retries=3", "note=a=b"], &[], &[]), None)
-            .unwrap()
-            .unwrap();
+        let out = built(&args(&["retries=3", "note=a=b"], &[], &[]));
         assert_eq!(out, json!({"retries": "3", "note": "a=b"}));
     }
 
     #[test]
-    fn set_json_keeps_types_and_flags_win_over_base() {
-        let out = build(
-            &args(&[], &["retries=3", "files=[\"a\",\"b\"]"], &[]),
-            Some(json!({"retries": 9, "keep": true})),
-        )
-        .unwrap()
-        .unwrap();
-        assert_eq!(
-            out,
-            json!({"retries": 3, "files": ["a", "b"], "keep": true})
-        );
+    fn set_json_keeps_types() {
+        let out = built(&args(&[], &["retries=3", "files=[\"a\",\"b\"]"], &[]));
+        assert_eq!(out, json!({"retries": 3, "files": ["a", "b"]}));
     }
 
     #[test]
@@ -250,34 +214,27 @@ mod tests {
         std::fs::write(&bom, "\u{feff}hello\r\nworld\r\n").unwrap();
         let lf = dir.join("lf.txt");
         std::fs::write(&lf, "line\n\n").unwrap();
-        let out = build(
-            &args(
-                &[],
-                &[],
-                &[
-                    &format!("a={}", bom.display()),
-                    &format!("b={}", lf.display()),
-                ],
-            ),
-            None,
-        )
-        .unwrap()
-        .unwrap();
+        let out = built(&args(
+            &[],
+            &[],
+            &[
+                &format!("a={}", bom.display()),
+                &format!("b={}", lf.display()),
+            ],
+        ));
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(out, json!({"a": "hello\r\nworld", "b": "line\n"}));
     }
 
     #[test]
     fn dotted_keys_nest() {
-        let out = build(&args(&["a.b=1", "a.c=2"], &["a.d={\"x\":true}"], &[]), None)
-            .unwrap()
-            .unwrap();
+        let out = built(&args(&["a.b=1", "a.c=2"], &["a.d={\"x\":true}"], &[]));
         assert_eq!(out, json!({"a": {"b": "1", "c": "2", "d": {"x": true}}}));
     }
 
     #[test]
     fn duplicate_key_is_a_validation_error() {
-        let err = build(&args(&["a=1"], &["a=2"], &[]), None).unwrap_err();
+        let err = build(&args(&["a=1"], &["a=2"], &[])).unwrap_err();
         let tagged = err.downcast_ref::<crate::errors::TaggedError>().unwrap();
         assert_eq!(tagged.kind.as_str(), "validation");
     }
@@ -291,27 +248,24 @@ mod tests {
     #[test]
     fn dotted_prefix_key_is_refused_in_either_order() {
         for set in [["a.b=1", "a=2"], ["a=2", "a.b=1"]] {
-            let msg = validation_message(build(&args(&set, &[], &[]), None).unwrap_err());
+            let msg = validation_message(build(&args(&set, &[], &[])).unwrap_err());
             assert!(
                 msg.contains("`a`") && msg.contains("`a.b`"),
                 "{set:?}: {msg}"
             );
         }
-        let msg =
-            validation_message(build(&args(&["a.b.c=1"], &["a.b={}"], &[]), None).unwrap_err());
+        let msg = validation_message(build(&args(&["a.b.c=1"], &["a.b={}"], &[])).unwrap_err());
         assert!(msg.contains("`a.b`") && msg.contains("`a.b.c`"), "{msg}");
     }
 
     #[test]
     fn prefix_check_respects_segment_boundaries() {
-        let out = build(&args(&["ab=1", "a.b=2"], &[], &[]), None)
-            .unwrap()
-            .unwrap();
+        let out = built(&args(&["ab=1", "a.b=2"], &[], &[]));
         assert_eq!(out, json!({"ab": "1", "a": {"b": "2"}}));
     }
 
     #[test]
     fn missing_equals_is_refused() {
-        assert!(build(&args(&["nokey"], &[], &[]), None).is_err());
+        assert!(build(&args(&["nokey"], &[], &[])).is_err());
     }
 }

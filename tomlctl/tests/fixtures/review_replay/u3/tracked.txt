@@ -2266,16 +2266,6 @@ tomlctl/tests/clusters.rs
 tomlctl/tests/common/mod.rs
 tomlctl/tests/doc_writes.rs
 tomlctl/tests/field_flags.rs
-tomlctl/tests/fixtures/context.toml
-tomlctl/tests/fixtures/ledger.toml
-tomlctl/tests/fixtures/render/PROGRESS-LOG.md
-tomlctl/tests/fixtures/render/context.toml
-tomlctl/tests/fixtures/render/execution-record.toml
-tomlctl/tests/fixtures/render/render-fixture-plan.md
-tomlctl/tests/fixtures/tasks/house-plan-sections.md
-tomlctl/tests/fixtures/tasks/house-plan.md
-tomlctl/tests/fixtures/tasks/house-plan.rendered.md
-tomlctl/tests/fixtures/tasks/house-plan.tasks.toml
 tomlctl/tests/flow_active.rs
 tomlctl/tests/flow_doctor.rs
 tomlctl/tests/flow_ensure_artifact.rs

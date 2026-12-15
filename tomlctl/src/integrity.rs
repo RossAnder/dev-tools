@@ -251,3 +251,47 @@ pub(crate) fn verify_integrity(file: &Path) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn refused_kind(file: &str, bytes: &[u8]) -> Option<ErrorKind> {
+        refuse_crlf_stamp(Path::new(file), bytes).err().map(|e| {
+            e.downcast_ref::<crate::errors::TaggedError>()
+                .expect("a tagged refusal")
+                .kind
+                .clone()
+        })
+    }
+
+    #[test]
+    fn a_toml_holding_crlf_is_refused_as_integrity() {
+        assert!(matches!(
+            refused_kind("store.toml", b"a = 1\r\nb = 2\r\n"),
+            Some(ErrorKind::Integrity)
+        ));
+        assert!(matches!(
+            refused_kind("STORE.TOML", b"a = 1\r\n"),
+            Some(ErrorKind::Integrity)
+        ));
+    }
+
+    #[test]
+    fn a_non_toml_file_holding_crlf_passes() {
+        assert!(refused_kind("notes.md", b"one\r\ntwo\r\n").is_none());
+        assert!(refused_kind("no-extension", b"one\r\n").is_none());
+    }
+
+    #[test]
+    fn a_lone_cr_is_not_crlf() {
+        assert!(refused_kind("store.toml", b"a = 1\rb = 2\r").is_none());
+        assert!(refused_kind("store.toml", b"a = 1\n\rb = 2\n").is_none());
+    }
+
+    #[test]
+    fn an_lf_toml_passes() {
+        assert!(refused_kind("store.toml", b"a = 1\nb = 2\n").is_none());
+        assert!(refused_kind("store.toml", b"").is_none());
+    }
+}

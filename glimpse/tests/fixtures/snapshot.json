@@ -2,7 +2,6 @@
   "schema": 1,
   "revision": "3f9c2a71b04e8d65",
   "slug": "demo-flow",
-  "flow_status": "in-progress",
   "tasks": [
     {
       "id": 1,

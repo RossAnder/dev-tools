@@ -12,14 +12,14 @@ use super::LegacyShortcuts;
 /// off read subcommands.
 ///
 /// `--strict-read` turns the "missing file → silent default" branches
-/// (`items next-id --prefix <P>`, the `backlog` read verbs, `agents list`,
-/// `review stats`) into a tagged `kind=not_found` error. On every other read
-/// subcommand the flag is a benign no-op — `io::read_toml`, or
-/// `review::store::load` for the `review` verbs, already surfaces
-/// `kind=not_found` on a missing file, so passing `--strict-read` there changes nothing. The
-/// flag lives here (rather than only on `NextId`) so `ReadIntegrityArgs`
-/// retains its "every read subcommand carries the same read-side switches"
-/// contract; adding the bit to a single variant would fork that surface.
+/// (the `backlog` read verbs, `inputs list`, `agents list`, `review stats`)
+/// into a tagged `kind=not_found` error. On every other read subcommand the
+/// flag is a benign no-op — `io::read_toml`, or `review::store::load` for the
+/// `review` verbs, already surfaces `kind=not_found` on a missing file, so
+/// passing `--strict-read` there changes nothing. The flag lives here (rather
+/// than only on the defaulting verbs) so `ReadIntegrityArgs` retains its
+/// "every read subcommand carries the same read-side switches" contract;
+/// adding the bit to a single variant would fork that surface.
 #[derive(Args, Clone)]
 #[command(next_help_heading = "Integrity options")]
 pub(crate) struct ReadIntegrityArgs {
@@ -30,12 +30,12 @@ pub(crate) struct ReadIntegrityArgs {
     pub(crate) verify_integrity: bool,
 
     /// Error on a missing target file (`kind=not_found`) instead of returning
-    /// an empty default. Only the defaulting reads change: `items next-id
-    /// --prefix <P>` (which returns `<P>1`), the `backlog` read verbs (an
-    /// empty store) and `agents list` (`[]`); `items list` / `items orphans`
-    /// already error on a missing file. Pass `--strict-read` when the caller
-    /// needs to distinguish "no matches in an existing ledger" from "ledger
-    /// does not exist".
+    /// an empty default. Only the defaulting reads change: the `backlog` read
+    /// verbs and `inputs list` (an empty store), `agents list` (`[]`) and
+    /// `review stats` (no stores); `items list` / `items get` already error
+    /// on a missing file. Pass `--strict-read` when the caller needs to
+    /// distinguish "no matches in an existing store" from "store does not
+    /// exist".
     ///
     /// Fires BEFORE `--verify-integrity` — a missing file yields
     /// `kind=not_found`, not `kind=integrity`, even when both flags are set.
@@ -87,15 +87,13 @@ pub(crate) struct WriteIntegrityArgs {
     /// with a schema-aware skeleton for recognised flow files — `backlog.toml`,
     /// `tasks.toml`, `plan.toml` and `agents.toml` — and an empty table
     /// otherwise).
-    /// `items sweep --update` is the exception: it never creates a ledger,
-    /// and a missing file is reported as `kind=not_found` either way.
     #[arg(long = "no-create")]
     pub(crate) no_create: bool,
 }
 
-/// `last_updated` stamping for the generic write commands (`set`, `set-json`,
-/// `array-append`, and the `items` writers). The `tasks`, `backlog`,
-/// `inputs` and `agents` writers stamp their own stores and do not take it.
+/// `last_updated` stamping for the generic write commands (`set` and
+/// `set-json`). The `tasks`, `backlog`, `inputs`, `agents`, `plan` and
+/// `review` writers stamp their own stores and do not take it.
 #[derive(Args, Clone)]
 #[command(next_help_heading = "Integrity options")]
 pub(crate) struct StampArgs {
@@ -124,7 +122,7 @@ pub(crate) struct RawStoreArg {
 /// fields on the `List` variant so that `next_help_heading = "Query options"`
 /// groups every flag under one heading in `--help` output (clap only
 /// honours the attribute on a dedicated `Args` struct). Legacy shortcut
-/// flags (`--status` / `--category` / `--file` / `--newer-than`) stay on
+/// flags (`--status` / `--category` / `--file`) stay on
 /// the variant so they retain their pre-query-engine help text; they
 /// translate into `Predicate` entries in `build_query`.
 #[derive(Args, Clone)]
@@ -319,7 +317,6 @@ impl QueryArgs {
             status: legacy.status.clone(),
             category: legacy.category.clone(),
             file: legacy.file.clone(),
-            newer_than: legacy.newer_than.clone(),
             count: legacy.count,
             filters: crate::query::WhereFilters {
                 where_eq: self.where_eq.clone(),

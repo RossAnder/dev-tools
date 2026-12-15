@@ -16,15 +16,12 @@ pub(crate) enum Field {
         input: Input,
         required: bool,
     },
-    /// With `free` set, `cursor == options.len()` is the "other…" choice and
-    /// keys typed while it is chosen and the list is closed edit `free`.
     Select {
         label: String,
         options: Vec<String>,
         cursor: usize,
         open: bool,
         confirmed: bool,
-        free: Option<Input>,
         required: bool,
     },
     /// `checked` runs parallel to `options`.
@@ -77,7 +74,6 @@ impl Field {
             cursor: 0,
             open: false,
             confirmed: false,
-            free: None,
             required: false,
         }
     }
@@ -109,24 +105,19 @@ impl Field {
         self
     }
 
-    /// Prefills the field. A Select picks the matching option, else puts the
-    /// value in "other…" when it has one; a Multi checks each listed option.
+    /// Prefills the field. A Select picks the matching option, if any; a Multi
+    /// checks each listed option.
     pub(crate) fn with_value(mut self, value: &[&str]) -> Self {
         match &mut self {
             Field::Text { input, .. } => *input = Input::new(value.join(" ")),
             Field::Select {
-                options,
-                cursor,
-                free,
-                ..
+                options, cursor, ..
             } => {
-                if let Some(v) = value.first() {
-                    if let Some(at) = options.iter().position(|o| o == v) {
-                        *cursor = at;
-                    } else if let Some(free) = free {
-                        *free = Input::new((*v).to_owned());
-                        *cursor = options.len();
-                    }
+                if let Some(at) = value
+                    .first()
+                    .and_then(|v| options.iter().position(|o| o == v))
+                {
+                    *cursor = at;
                 }
             }
             Field::Multi {
@@ -156,24 +147,12 @@ impl Field {
         }
     }
 
-    /// True for a Select whose "other…" choice is picked.
-    pub(crate) fn on_other(&self) -> bool {
-        matches!(self, Field::Select { options, cursor, free: Some(_), .. } if *cursor == options.len())
-    }
-
     pub(crate) fn value(&self) -> FieldValue {
         match self {
             Field::Text { input, .. } => FieldValue::Text(input.value().trim().to_owned()),
             Field::Select {
-                options,
-                cursor,
-                free,
-                ..
-            } => FieldValue::One(match (options.get(*cursor), free) {
-                (Some(option), _) => option.clone(),
-                (None, Some(free)) => free.value().trim().to_owned(),
-                (None, None) => String::new(),
-            }),
+                options, cursor, ..
+            } => FieldValue::One(options.get(*cursor).cloned().unwrap_or_default()),
             Field::Multi {
                 options, checked, ..
             } => FieldValue::Many(
@@ -209,14 +188,9 @@ impl Field {
             Field::Select {
                 options,
                 cursor,
-                free,
                 confirmed,
                 ..
-            } => (
-                cursor,
-                options.len() + usize::from(free.is_some()),
-                Some(confirmed),
-            ),
+            } => (cursor, options.len(), Some(confirmed)),
             Field::Multi {
                 options, cursor, ..
             } => (cursor, options.len(), None),
@@ -249,11 +223,6 @@ impl Form {
     pub(crate) fn active_input(&self) -> Option<&Input> {
         match self.fields.get(self.focus)? {
             Field::Text { input, .. } => Some(input),
-            Field::Select {
-                open: false,
-                free: Some(free),
-                ..
-            } if self.fields[self.focus].on_other() => Some(free),
             _ => None,
         }
     }
@@ -271,7 +240,7 @@ impl Form {
             };
         };
         let open = matches!(field, Field::Select { open: true, .. });
-        let typing = matches!(field, Field::Text { .. }) || (!open && field.on_other());
+        let typing = matches!(field, Field::Text { .. });
         match key.code {
             KeyCode::Tab => self.move_focus(true),
             KeyCode::BackTab => self.move_focus(false),
@@ -299,17 +268,11 @@ impl Form {
                     *check = !*check;
                 }
             }
-            _ => match field {
-                Field::Text { input, .. } => {
+            _ => {
+                if let Field::Text { input, .. } = field {
                     input.handle_event(&Event::Key(key));
                 }
-                Field::Select {
-                    free: Some(free), ..
-                } if typing => {
-                    free.handle_event(&Event::Key(key));
-                }
-                _ => {}
-            },
+            }
         }
         self.error = None;
         FormOutcome::Pending
@@ -387,18 +350,6 @@ mod tests {
         names.iter().map(|s| (*s).to_owned()).collect()
     }
 
-    fn select_with_free_text(label: &str, names: &[&str]) -> Field {
-        Field::Select {
-            label: label.to_owned(),
-            options: options(names),
-            cursor: 0,
-            open: false,
-            confirmed: false,
-            free: Some(Input::default()),
-            required: false,
-        }
-    }
-
     #[test]
     fn tab_moves_focus_and_enter_submits() {
         let mut form = Form::new("t", vec![Field::text("a"), Field::text("b")]);
@@ -426,14 +377,6 @@ mod tests {
             unreachable!()
         };
         assert_eq!(input.value(), "jkq ");
-    }
-
-    #[test]
-    fn j_typed_into_other_is_text() {
-        let field = select_with_free_text("category", &["a"]).with_value(&["zz"]);
-        let mut form = Form::new("t", vec![field]);
-        type_str(&mut form, "j");
-        assert_eq!(form.fields[0].value(), FieldValue::One("zzj".into()));
     }
 
     #[test]
@@ -553,17 +496,6 @@ mod tests {
         form.handle_key(press(KeyCode::Down));
         assert_eq!(form.handle_key(press(KeyCode::Enter)), FormOutcome::Pending);
         assert!(matches!(form.fields[0], Field::Select { open: true, .. }));
-    }
-
-    #[test]
-    fn other_needs_text_when_required() {
-        let field = select_with_free_text("category", &["a"]).required();
-        let mut form = Form::new("t", vec![field, Field::text("x")]);
-        form.handle_key(press(KeyCode::Down));
-        assert!(form.fields[0].on_other());
-        assert_eq!(form.handle_key(press(KeyCode::Tab)), FormOutcome::Pending);
-        assert_eq!(form.handle_key(press(KeyCode::Enter)), FormOutcome::Pending);
-        assert_eq!(form.error.as_deref(), Some("category is required"));
     }
 
     #[test]

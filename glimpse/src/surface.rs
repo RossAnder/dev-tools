@@ -133,7 +133,6 @@ impl Surface {
             ItemColumn::Status => Sort::Status,
             ItemColumn::Id => Sort::Id,
             ItemColumn::Kind => Sort::Kind,
-            ItemColumn::Category | ItemColumn::Effort => return None,
             ItemColumn::Summary => Sort::Summary,
             ItemColumn::Area => Sort::Area,
             ItemColumn::Tier => Sort::Tier,
@@ -2173,9 +2172,10 @@ mod tests {
             "another column starts ascending"
         );
 
+        let mut tasks = ItemsState::new(Surface::Tasks);
+        assert!(!tasks.cycle_header(ItemColumn::Kind));
+        assert_eq!((tasks.sort, tasks.sort_dir), (Sort::Id, SortDir::Asc));
         let mut backlog = ItemsState::new(Surface::Backlog);
-        assert!(!backlog.cycle_header(ItemColumn::Effort));
-        assert_eq!((backlog.sort, backlog.sort_dir), (Sort::Id, SortDir::Asc));
         assert!(backlog.cycle_header(ItemColumn::Kind));
         assert_eq!(backlog.sort, Sort::Kind);
     }
@@ -2186,7 +2186,7 @@ mod tests {
             Surface::Backlog.column_sort(ItemColumn::Kind),
             Some(Sort::Kind)
         );
-        assert_eq!(Surface::Backlog.column_sort(ItemColumn::Category), None);
+        assert_eq!(Surface::Tasks.column_sort(ItemColumn::Kind), None);
         for surface in Surface::ALL {
             for column in ItemColumn::ALL {
                 if let Some(sort) = surface.column_sort(column) {

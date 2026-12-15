@@ -410,8 +410,8 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
         let found = schema_version.map_or_else(|| "no".to_string(), |v| v.to_string());
         return Err(anyhow!(
             "the review store holds schema_version {found}, not {SCHEMA_VERSION}, a shape \
-             this tomlctl no longer reads; run `cargo xtask migrate <folder>` over a folder \
-             holding this repository, then again with --apply"
+             this tomlctl no longer reads; {}",
+            crate::layout::RUN_MIGRATION
         ));
     }
     let schema_version = SCHEMA_VERSION;
@@ -944,7 +944,7 @@ fn verdict_from_toml(t: &Table, at: &str) -> Result<Verdict> {
     Ok(Verdict {
         finding: required(t, "finding", at)?,
         run: text(t, "run"),
-        by: listed(t, "by", at, fields::VERDICT_BY)?,
+        by: listed(t, "by", at, fields::VERDICT_BY_STORED)?,
         seat: count(t, "seat", at)?,
         verdict: listed(t, "verdict", at, fields::VERDICTS)?,
         severity: text(t, "severity"),

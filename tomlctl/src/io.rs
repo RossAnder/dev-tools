@@ -228,14 +228,14 @@ pub(crate) fn capture_row_id(v: &serde_json::Value) -> String {
 }
 
 /// Maximum JSON payload accepted from stdin via the `-` sentinel. 32 MiB is
-/// well above any realistic `items apply --ops` payload
+/// well above any realistic `--ndjson` batch payload
 /// (typical is < 64 KiB) while being small enough to fail fast if a caller
 /// accidentally pipes a log or a binary into `--json -`. Exceeding it is a
 /// hard error, never a silent truncation.
 const MAX_STDIN_BYTES: u64 = 32 * 1024 * 1024;
 
 /// Guard against multiple `-` sentinels consuming stdin in a single
-/// invocation (e.g. `--json - --ops -`). The second `read_json_arg("-")` call
+/// invocation (e.g. `--json - --ndjson -`). The second `read_json_arg("-")` call
 /// errors out instead of silently returning an empty string (stdin already at
 /// EOF) and corrupting the apply.
 ///
@@ -269,7 +269,7 @@ fn claim_stdin() -> Result<()> {
         .unwrap_or_else(|| STDIN_CONSUMED.swap(true, std::sync::atomic::Ordering::SeqCst));
     if already {
         bail!(
-            "stdin already consumed by another flag on this invocation; only one of --json/--ops/--ndjson/--defaults-json `-`, --set-file KEY=- or --summary - can read stdin per call — pass the others from a file (`@<path>` for the JSON flags, a plain path for --set-file)"
+            "stdin already consumed by another flag on this invocation; only one `-` sentinel (`--json -`, `--ndjson -`, `--summary -`, `--set-file KEY=-` or another text flag's `-`) can read stdin per call — pass the others from a file (`@<path>` for the JSON flags, a plain path for --set-file)"
         );
     }
     Ok(())
@@ -851,19 +851,27 @@ pub(crate) fn schema_seed() -> Result<TomlValue> {
 ///
 /// Fallible because the recognised-file seed embeds today's date.
 pub(crate) fn seed_doc_for(path: &Path) -> Result<TomlValue> {
-    if is_schema_seeded(path) {
-        let mut seed = schema_seed()?;
-        if path.file_name().is_some_and(|n| n == "tasks.toml")
-            && let Some(table) = seed.as_table_mut()
-        {
-            table.insert(
-                "schema_version".to_string(),
-                TomlValue::Integer(crate::tasks::schema::SCHEMA_VERSION),
-            );
-        }
-        Ok(seed)
+    let Some(version) = seeded_schema_version(path) else {
+        return Ok(TomlValue::Table(toml::map::Map::new()));
+    };
+    let mut seed = schema_seed()?;
+    if let Some(table) = seed.as_table_mut() {
+        table.insert("schema_version".to_string(), TomlValue::Integer(version));
+    }
+    Ok(seed)
+}
+
+/// The `schema_version` a missing `path` is seeded at: the tasks store's own
+/// version for `tasks.toml`, 1 for every other schema-seeded file, and `None`
+/// for a file seeded as an empty table.
+fn seeded_schema_version(path: &Path) -> Option<i64> {
+    if !is_schema_seeded(path) {
+        return None;
+    }
+    if path.file_name().is_some_and(|n| n == "tasks.toml") {
+        Some(crate::tasks::schema::SCHEMA_VERSION)
     } else {
-        Ok(TomlValue::Table(toml::map::Map::new()))
+        Some(1)
     }
 }
 
@@ -987,17 +995,17 @@ pub(crate) fn dry_run_read_opts(verify_on_read: bool) -> IntegrityOpts {
 /// unconditionally with the `created` bool its `mutate_doc*` wrapper
 /// returned. Goes through `advise!`, so a caller parsing stderr never sees
 /// it; the write envelope on stdout carries the same fact as `created`. A
-/// schema-seeded file (`is_schema_seeded`) appends a
-/// `(schema_version=1)` suffix so a human watching the terminal can tell a
+/// schema-seeded file appends a `(schema_version=<n>)` suffix naming the
+/// version it was seeded at, so a human watching the terminal can tell a
 /// schema-seeded store from an arbitrary `.toml` (seeded as an empty table,
 /// which gets the bare message).
 pub(crate) fn warn_if_created(file: &Path, created: bool) {
     if !created {
         return;
     }
-    if is_schema_seeded(file) {
+    if let Some(version) = seeded_schema_version(file) {
         advise!(
-            "tomlctl: created new file {} (schema_version=1)",
+            "tomlctl: created new file {} (schema_version={version})",
             file.display()
         );
     } else {

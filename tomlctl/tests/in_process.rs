@@ -307,6 +307,8 @@ fn an_environment_overlay_lasts_one_run() {
         .join("flows")
         .join(TASKS_SLUG)
         .join("tasks.toml");
+    // `tasks add --slug` refuses a flow whose directory does not exist.
+    fs::create_dir_all(away.parent().unwrap()).unwrap();
     let mut watched = tasks_files(&store);
     watched.extend(tasks_files(&away));
     let add = |title: &str, env: &Env| {

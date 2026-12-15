@@ -76,9 +76,9 @@ pub(crate) const EXPORT_FIELDS: [&str; 3] = ["exported", "exported_as", "export_
 /// The marker opening tomlctl's local-mode block in `info/exclude`.
 pub(crate) const EXCLUDE_BLOCK_START: &str = "# >>> tomlctl flow stores (local)";
 pub(crate) const EXCLUDE_BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
-/// The `settings.json` keys naming v1 plan directories.
-pub(crate) const PLANS_DIRECTORY_KEYS: [&str; 2] =
-    ["\"plansDirectory\"", "\"tomlctl.plansDirectories\""];
+/// The `settings.json` key paths naming v1 plan directories, each matched as
+/// one literal dotted key or nested.
+pub(crate) const PLANS_DIRECTORY_KEYS: [&str; 2] = ["plansDirectory", "tomlctl.plansDirectories"];
 
 pub(crate) const USAGE: &str = "usage: cargo xtask migrate <folder> [--apply] [--abandon-open-runs]\n\
     reports, per flow-using git repository under <folder>, what the migration would discard, \

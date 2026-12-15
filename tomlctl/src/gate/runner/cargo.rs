@@ -140,6 +140,9 @@ struct Parsed {
     selection: Vec<String>,
     no_fail_fast: bool,
     explicit_stop: bool,
+    /// `--no-run`: the command only builds, so no test runs to stop early,
+    /// and nextest refuses `--no-fail-fast` beside it.
+    no_run: bool,
     /// The words a rerun keeps: everything but the selection and what
     /// follows `--`.
     kept: Vec<String>,
@@ -229,6 +232,7 @@ fn parse_args(head: &[String], args: &[String], nextest: bool) -> Parsed {
             parsed.explicit_stop = true;
             parsed.kept.extend(words_here);
         } else if RUN_CONTROL_VALUED.contains(&name) || RUN_CONTROL_BARE.contains(&name) {
+            parsed.no_run |= name == "--no-run";
             parsed.kept.extend(words_here);
         } else if word.starts_with('-') {
             parsed.scope.other.extend(words_here.iter().cloned());
@@ -265,8 +269,9 @@ impl Adapter for Cargo {
         recognised.selection = (!parsed.selection.is_empty()).then_some(Selection {
             words: parsed.selection,
         });
-        recognised.stops_early = parsed.explicit_stop || !parsed.no_fail_fast;
-        recognised.run_all = (!parsed.explicit_stop).then(|| NO_FAIL_FAST.to_string());
+        recognised.stops_early = !parsed.no_run && (parsed.explicit_stop || !parsed.no_fail_fast);
+        recognised.run_all =
+            (!parsed.explicit_stop && !parsed.no_run).then(|| NO_FAIL_FAST.to_string());
         recognised.parallel_safe = false;
         recognised.command.words = parsed.kept;
         Some(recognised)
@@ -914,6 +919,19 @@ mod tests {
         ] {
             let recognised = rec(command);
             assert!(recognised.stops_early, "{command}");
+            assert_eq!(recognised.run_all, None, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_no_run_build_takes_no_run_everything_argument() {
+        for command in [
+            "cargo nextest run --no-run",
+            "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-run",
+            "cargo test --test it --no-run",
+        ] {
+            let recognised = rec(command);
+            assert!(!recognised.stops_early, "{command}");
             assert_eq!(recognised.run_all, None, "{command}");
         }
     }

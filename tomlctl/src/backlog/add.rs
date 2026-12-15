@@ -203,7 +203,7 @@ pub(crate) fn dispatch(
         // caller using `--dry-run` as its review step would otherwise see
         // strictly less than one that skipped the review. The live envelope's
         // `action`/`id` keys ride along too, so one `--template` reads both.
-        let mut envelope = build_dry_run_plan_envelope(&preview_plan(doc, [(0, &outcome)]));
+        let mut envelope = build_dry_run_plan_envelope(&preview_plan(doc, [&outcome]));
         if let Some(map) = envelope.as_object_mut() {
             outcome.extend_envelope(map);
             map.insert("advisories".to_string(), serde_json::json!(advisories));
@@ -725,12 +725,12 @@ fn is_not_found(err: &anyhow::Error) -> bool {
         .is_some_and(|tagged| matches!(tagged.kind, ErrorKind::NotFound))
 }
 
-/// `outcomes` pairs each capture with its input row. A row minted earlier in
-/// the same batch and bumped later is still one new row, so it counts under
-/// `added` only.
+/// `outcomes` holds each capture's outcome in input order. A row minted
+/// earlier in the same batch and bumped later is still one new row, so it
+/// counts under `added` only.
 pub(super) fn preview_plan<'a>(
     new_doc: TomlValue,
-    outcomes: impl IntoIterator<Item = (usize, &'a AddOutcome)>,
+    outcomes: impl IntoIterator<Item = &'a AddOutcome>,
 ) -> MutationPlan {
     let mut plan = MutationPlan {
         new_doc,
@@ -739,7 +739,7 @@ pub(super) fn preview_plan<'a>(
         removed: Vec::new(),
         skipped: Vec::new(),
     };
-    for (_, outcome) in outcomes {
+    for outcome in outcomes {
         let id = outcome.id().to_string();
         match outcome {
             AddOutcome::Added { .. } => plan.added.push(id),

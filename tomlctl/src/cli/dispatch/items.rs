@@ -22,7 +22,6 @@ pub(super) fn items_dispatch(op: ItemsOp) -> Result<()> {
             file,
             status,
             category,
-            newer_than,
             file_filter,
             count,
             array,
@@ -35,7 +34,6 @@ pub(super) fn items_dispatch(op: ItemsOp) -> Result<()> {
                 status: &status,
                 category: &category,
                 file: &file_filter,
-                newer_than: &newer_than,
                 count,
             };
             let mut input = query.to_query_input(&legacy, crate::output::opts());

@@ -54,7 +54,6 @@ fn build_query(count: bool, query_args: &QueryArgs, out: &OutputOpts) -> Result<
         status: &unset,
         category: &unset,
         file: &unset,
-        newer_than: &unset,
         count,
     };
     let mut input = query_args.to_query_input(&legacy, out);

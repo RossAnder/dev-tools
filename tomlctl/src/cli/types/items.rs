@@ -25,11 +25,6 @@ pub(crate) enum ItemsOp {
         status: Option<String>,
         #[arg(long)]
         category: Option<String>,
-        #[arg(
-            long = "newer-than",
-            help = "Include items whose first_flagged is strictly after this ISO date (YYYY-MM-DD)"
-        )]
-        newer_than: Option<String>,
         #[arg(long = "file", help = "Exact match on the item's `file` field")]
         file_filter: Option<String>,
         #[arg(

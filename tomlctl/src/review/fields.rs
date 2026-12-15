@@ -242,7 +242,10 @@ pub(crate) const OUTCOMES: &[&str] = &[
     "suppressed",
 ];
 pub(crate) const VERDICTS: &[&str] = &["confirmed", "plausible", "refuted", "unsettled"];
-pub(crate) const VERDICT_BY: &[&str] = &[
+pub(crate) const VERDICT_BY: &[&str] = &["verifier", "panel", "checker", "audit", "orchestrator"];
+/// `VERDICT_BY` plus `sync`, which no verb writes any more but a stored
+/// verdict from the retired ledger sync may still carry; reads accept it.
+pub(crate) const VERDICT_BY_STORED: &[&str] = &[
     "verifier",
     "panel",
     "checker",

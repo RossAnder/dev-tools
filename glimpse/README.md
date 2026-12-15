@@ -526,7 +526,7 @@ optional:
 | `panel_percent` | `40` | the docked panel's share of the body, 20 to 70 |
 | `column_max` | `40` | widest a horizontal layers column grows to fit its titles, 18 to 120 |
 | `mouse` | `true` | capture the mouse for wheel scrolling, click-to-select and dragging the divider |
-| `item_columns` | `["status", "id", "kind", "category", "effort", "summary", "area", "tier", "rank"]` | the columns of an item surface's rows, in order: any of those names, each at most once. `category` and `effort` are accepted, but no backlog item fills them, so they never show; `summary` takes the width the others leave; `tier` and `rank` are the pickup tier and queue place, and a saved list from before they existed hides them until `C` adds them |
+| `item_columns` | `["status", "id", "kind", "summary", "area", "tier", "rank"]` | the columns of an item surface's rows, in order: any of those names, each at most once. The retired names `category` and `effort` are accepted and dropped; `summary` takes the width the others leave; `tier` and `rank` are the pickup tier and queue place, and a saved list from before they existed hides them until `C` adds them |
 | `hints` | `"short"` | `short`, `full` or `hidden`: how much of the footer's key hints shows at start, until `H` picks another |
 | `[theme]` | | colour tokens and `base`, below |
 
@@ -583,9 +583,9 @@ A token's value comes from the current set's `[theme.<set>]` table, then the pla
 | Edges | `edge` `edge_faded` `edge_needs` `edge_out` `edge_coupling` `edge_overlap` |
 | Chrome | `border` `border_title` `layer_rule` `layer_label` `section` `secondary` `slug`, `strong` for emphasis (markdown bold, badges, the diagram's `+n hidden`), and `backdrop` for the frame dimmed behind an overlay |
 | Tables | `table_header` for column titles, `sort_mark` for the `▲`/`▼` on the sorted one |
-| Chips and rows | `milestone` `commit` `agent_bg` `agent_fg` `effort` `effort_warning` `effort_danger` `code` `warning_text` |
+| Chips and rows | `milestone` `commit` `agent_bg` `agent_fg` `effort` `effort_danger` `code` `warning_text` |
 | Footer | `key` `key_label` `key_separator` `notice` |
-| Items | `severity_critical` `severity_warning` `severity_suggestion`, `item_live` `item_parked` `item_done` `item_declined` for the status glyphs, `item_mark` `item_saving` `facet` `group_header`, and `item_id` `item_kind` for the dimmed id and backlog kind |
+| Items | `item_live` `item_parked` `item_done` `item_declined` for the status glyphs, `item_mark` `item_saving` `facet` `group_header`, and `item_id` `item_kind` for the dimmed id and backlog kind |
 | Surface tabs | `surface_tab` `surface_tab_active`, `surface_tab_active_bg` for the current tab's fill, `tab_empty` for a tab with no store behind it, and `badge` for the `+N` arrival count |
 | Inbox and forms | `input_new` `input_acknowledged` `input_handled` `question` `form_label` `form_focus` `form_error` |
 

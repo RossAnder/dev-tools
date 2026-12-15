@@ -6,11 +6,13 @@
 #
 # First it prunes: a dangling link in one of those config dirs whose target lay in this repo
 # is removed, since its entry was renamed or deleted here. A link into any other place is left
-# alone, dangling or not. Then it links: an entry already linked to its source is skipped, and
-# a real file or directory, or a link pointing elsewhere, in an entry's place is reported and
+# alone, dangling or not. Then it links: an entry already linked to its source is skipped; a
+# link in an entry's place that resolves to an existing file outside this repo, such as a theme
+# another repo deploys, is kept and reported, not refused; and a real file or directory, a
+# dangling link, or a link to another place in this repo, in an entry's place is refused and
 # left alone. --dry-run reports what would be pruned and made and writes nothing.
 #
-# Exit: 0 all linked; 1 any refusal or failure; 64 an unknown argument.
+# Exit: 0 all linked or kept; 1 any refusal or failure; 64 an unknown argument.
 
 set -u
 
@@ -71,7 +73,7 @@ dangling_into_repo() {
 echo "config dir: $config"
 [ "$dry_run" -eq 1 ] && echo "dry run: nothing is written"
 
-made=0 skipped=0 refused=0 pruned=0
+made=0 skipped=0 kept=0 refused=0 pruned=0
 
 # Each line: the config subdir, the repo dir its entries come from, and the glob they match.
 kinds="commands claude/commands *.md
@@ -129,6 +131,10 @@ printf '%s\n' "$kinds" | {
                 if [ -e "$abs" ] && [ "$(resolve "$abs")" = "$(resolve "$source")" ]; then
                     echo "skipped  $label  already linked -> $target"
                     skipped=$((skipped + 1))
+                elif [ -e "$abs" ] && case $(resolve "$abs") in "$repo"/*) false ;; *) true ;; esac; then
+                    # Deployed from another place on purpose; this script does not own it.
+                    echo "kept     $label  linked outside this repo: $target"
+                    kept=$((kept + 1))
                 else
                     echo "refused  $label  link points elsewhere: $target"
                     refused=$((refused + 1))
@@ -160,7 +166,7 @@ printf '%s\n' "$kinds" | {
 
     [ "$dry_run" -eq 1 ] && verb='would make' || verb=made
     [ "$dry_run" -eq 1 ] && pverb='would prune' || pverb=pruned
-    echo "$pverb $pruned, $verb $made, skipped $skipped, refused $refused"
+    echo "$pverb $pruned, $verb $made, skipped $skipped, kept $kept, refused $refused"
     [ "$refused" -gt 0 ] && exit 1
     exit 0
 }

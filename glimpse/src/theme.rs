@@ -72,12 +72,8 @@ pub(crate) const TOKENS: &[(&str, &str)] = &[
     ("section", "info"),
     ("code", "accent"),
     ("effort", "muted"),
-    ("effort_warning", "warning"),
     ("effort_danger", "danger"),
     ("warning_text", "warning"),
-    ("severity_critical", "danger"),
-    ("severity_warning", "warning"),
-    ("severity_suggestion", "info"),
     ("item_live", "fg"),
     ("item_parked", "idle"),
     ("item_done", "success"),
@@ -235,14 +231,8 @@ pub(crate) struct Theme {
     pub(crate) notice: Style,
     pub(crate) section: Style,
     pub(crate) effort: Style,
-    /// The effort mark of a task whose record holds a warning: a deviation, a deferral,
-    /// an escalation or a retry.
-    pub(crate) effort_warning: Style,
-    /// The effort mark of a task that failed, or whose record holds a failure.
+    /// The effort mark of a task that failed.
     pub(crate) effort_danger: Style,
-    pub(crate) severity_critical: Style,
-    pub(crate) severity_warning: Style,
-    pub(crate) severity_suggestion: Style,
     pub(crate) item_live: Style,
     pub(crate) item_parked: Style,
     pub(crate) item_done: Style,
@@ -379,11 +369,7 @@ impl Theme {
             notice: fg("notice").add_modifier(bold),
             section: fg("section").add_modifier(bold),
             effort: fg("effort"),
-            effort_warning: fg("effort_warning").add_modifier(bold),
             effort_danger: fg("effort_danger").add_modifier(bold),
-            severity_critical: fg("severity_critical").add_modifier(bold),
-            severity_warning: fg("severity_warning"),
-            severity_suggestion: fg("severity_suggestion"),
             item_live: fg("item_live"),
             item_parked: fg("item_parked"),
             item_done: fg("item_done"),
@@ -494,8 +480,6 @@ mod tests {
     #[test]
     fn item_tokens_default_to_palette_colours() {
         let t = Theme::default();
-        assert_eq!(t.severity_critical.fg, Some(rgb("#FF8080")));
-        assert_eq!(t.severity_warning.fg, Some(rgb("#E6C384")));
         assert_eq!(t.item_status("done").fg, Some(rgb("#69DB7C")));
         assert_eq!(t.item_status("parked").fg, Some(rgb("#C5C9C7")));
         assert_eq!(t.item_status("declined").fg, Some(rgb("#8A8F98")));
@@ -673,7 +657,7 @@ mod tests {
             "a glyph takes the light tier"
         );
         assert_eq!(
-            light.severity_critical.fg,
+            light.form_error.fg,
             Some(rgb("#8d2816")),
             "text the strong one"
         );

@@ -53,7 +53,7 @@ The seed is only the *starting* doc — the verb's mutation must still succeed a
 
 **Stderr guidance.** When a file is created, exactly one line is written to stderr:
 
-- recognised flow file → `tomlctl: created new file <path> (schema_version=1)`
+- recognised flow file → `tomlctl: created new file <path> (schema_version=<n>)`, where `<n>` is the version it was seeded at (the tasks store's current version for `tasks.toml`, 1 otherwise)
 - any other path → `tomlctl: created new file <path>`
 
 **`--no-create`.** Pass `--no-create` (a write-side flag) to restore the strict behaviour: a missing file yields `kind=not_found` and nothing is created. Use it in typo-cautious scripts that must distinguish "mutate an existing file" from "accidentally spawn a new one".
@@ -109,7 +109,7 @@ tomlctl set-json .claude/flows/auth/context.toml artifacts --json '{"tasks":"tas
 |---|---|---|---|
 | `--json` | JSON value, `-` or `@<path>` | The replacement value at the path. | required |
 
-Date-shaped strings (`YYYY-MM-DD`) in the `DATE_KEYS` set — `created`, `updated`, `first_flagged`, `last_updated`, `resolved`, `date`, `promoted`, `dismissed`, `last_seen` — are automatically promoted to TOML date literals. The `DATE_KEYS` constant in `tomlctl/src/convert.rs` owns the set; check it there when a field you expected to promote stayed a quoted string.
+Date-shaped strings (`YYYY-MM-DD`) in the `DATE_KEYS` set — `created`, `updated`, `last_updated`, `resolved`, `date`, `promoted`, `dismissed`, `last_seen` — are automatically promoted to TOML date literals. The `DATE_KEYS` constant in `tomlctl/src/convert.rs` owns the set; check it there when a field you expected to promote stayed a quoted string.
 
 ### Stdin input for large JSON payloads
 

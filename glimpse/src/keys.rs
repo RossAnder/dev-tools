@@ -685,7 +685,7 @@ mod tests {
         use crate::config::ItemColumn;
         use crate::surface::HeaderKey;
         let mut app = app_with_regions();
-        let effort = HeaderKey::Item(ItemColumn::Effort);
+        let effort = HeaderKey::Item(ItemColumn::Kind);
         app.regions.headers = vec![(Rect::new(10, 2, 8, 1), effort)];
         app.regions.items = vec![(Rect::new(0, 3, 60, 1), "R1".to_string())];
         app.regions.ids = vec![(Rect::new(2, 3, 4, 1), "R1".to_string())];

@@ -79,7 +79,7 @@ commit = ""
 
 | Field | Owner | Meaning |
 |---|---|---|
-| `schema_version` | the tool | Always `8`, the one version this binary reads and writes; seeded by the auto-create write path ([`tasks-store.md`](../tomlctl/references/tasks-store.md#store-shape)). A store at a newer version is refused as needing a newer tomlctl, and one at any other version, or with none, as a shape this tomlctl no longer reads, naming `cargo xtask migrate`. |
+| `schema_version` | the tool | Always `8`, the one version this binary reads and writes; seeded by the auto-create write path ([`tasks-store.md`](../tomlctl/references/tasks-store.md#store-shape)). A store at a newer version is refused as needing a newer tomlctl, and one at any other version, or with none, as a shape this tomlctl no longer reads, naming `cargo xtask migrate`. A version-8 store still holding a `[[checkpoints]]` table or a row `checkpoint` key is refused the same way. |
 | `last_updated` | the tool | Bare TOML date, restamped on every mutation. Nothing else writes it. |
 | `audit` | `plan approve` | `true` once the plan is approved, absent otherwise. Read strictly: a non-boolean is an error, not `false`. |
 | `id_high_water` | `remove` | The highest id a removal retired, absent while none has. Read strictly: anything but a non-negative integer is an error. |

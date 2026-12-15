@@ -433,9 +433,7 @@ fn start_digest(
 
 /// Folds the field flags into an object, refusing any key outside `allowed`.
 fn flag_fields(args: &FieldArgs, allowed: &[&str], verb: &str) -> Result<Map<String, JsonValue>> {
-    let Some(JsonValue::Object(map)) = crate::fields::build(args, None)? else {
-        return Ok(Map::new());
-    };
+    let map = crate::fields::build(args)?;
     if let Some(key) = map.keys().find(|k| !allowed.contains(&k.as_str())) {
         if fields::spec(Record::Run, key, None).is_some_and(|s| s.origin == Origin::Computed) {
             return Err(invalid(format!(

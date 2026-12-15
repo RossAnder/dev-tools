@@ -1909,7 +1909,6 @@ pub(crate) struct QueryInput {
     pub(crate) status: Option<String>,
     pub(crate) category: Option<String>,
     pub(crate) file: Option<String>,
-    pub(crate) newer_than: Option<String>,
     pub(crate) count: bool,
     // Filter predicates (repeatable KEY=VAL families).
     pub(crate) filters: WhereFilters,
@@ -2161,14 +2160,14 @@ impl Query {
     /// values is business logic coupled to `query`'s types, not CLI
     /// plumbing, so it lives here rather than in cli.rs.
     pub(crate) fn from_query_input(input: &QueryInput) -> Result<Self> {
-        // Pre-size the predicate vec. The `4` covers the four legacy
-        // shortcut slots (`status`, `category`, `file`, `newer_than`); the
+        // Pre-size the predicate vec. The `3` covers the three legacy
+        // shortcut slots (`status`, `category`, `file`); the
         // remaining terms sum the upper bound for every `--where-*` family.
         // Slight over-allocation when legacy shortcuts are absent is fine;
         // this avoids the 4+ realloc-grow cycles of pushing into an empty
         // `Vec::new()` on busy list calls.
         let filters = &input.filters;
-        let mut predicates: Vec<Predicate> = Vec::with_capacity(4 + filters.len());
+        let mut predicates: Vec<Predicate> = Vec::with_capacity(3 + filters.len());
 
         // Legacy shortcut flags — map onto the new predicate surface so the
         // query engine has a single filter list to evaluate. Duplicating a
@@ -2190,15 +2189,6 @@ impl Query {
             predicates.push(Predicate::Where {
                 key: "file".into(),
                 rhs: v.clone(),
-            });
-        }
-        if let Some(v) = &input.newer_than {
-            // `--newer-than` semantically means "first_flagged > v" where v is
-            // a YYYY-MM-DD. The `@date:` prefix tells `parse_typed_value` to
-            // coerce the RHS to a TOML date rather than comparing as a string.
-            predicates.push(Predicate::WhereGt {
-                key: "first_flagged".into(),
-                rhs: format!("@date:{}", v),
             });
         }
 
@@ -2656,7 +2646,6 @@ context = "nothing"
             status: None,
             category: None,
             file: None,
-            newer_than: None,
             count: false,
             filters: WhereFilters::default(),
             grep: None,

@@ -202,26 +202,62 @@ pub fn remove_input_records(root: &Path, ids: &[String]) -> Result<Vec<String>> 
     prune_array(&crate::inputs::path(root), "inputs", "id", ids)
 }
 
-/// Removes each dotted key path of `keys` from `.claude/settings.json`, and
-/// any object the removal leaves empty, keeping every other key in its order.
-/// Returns the paths removed; a missing file removes nothing.
-pub fn remove_settings_keys(root: &Path, keys: &[String]) -> Result<Vec<String>> {
+/// `.claude/settings.json` under `root`, parsed, with its path; `None` when
+/// the file is missing.
+fn read_settings(root: &Path) -> Result<Option<(PathBuf, serde_json::Value)>> {
     let path = root.join(".claude").join("settings.json");
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
     };
-    let mut doc: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
+    let doc = serde_json::from_str(&text).map_err(|e| {
         tagged_err(
             ErrorKind::Parse,
             Some(path.clone()),
             format!("parsing {}: {e}", path.display()),
         )
     })?;
+    Ok(Some((path, doc)))
+}
+
+/// Each dotted key path of `keys` that `.claude/settings.json` holds, either
+/// as one literal key (`"a.b"`) or nested (`{"a": {"b": …}}`), in `keys`
+/// order. A missing file holds none.
+pub fn settings_keys_present(root: &Path, keys: &[&str]) -> Result<Vec<String>> {
+    let Some((_, doc)) = read_settings(root)? else {
+        return Ok(Vec::new());
+    };
+    Ok(keys
+        .iter()
+        .filter(|key| {
+            doc.get(**key).is_some()
+                || key
+                    .split('.')
+                    .try_fold(&doc, |node, part| node.get(part))
+                    .is_some()
+        })
+        .map(|key| (*key).to_string())
+        .collect())
+}
+
+/// Removes each dotted key path of `keys` from `.claude/settings.json`, as a
+/// literal key and nested alike, and any object the removal leaves empty,
+/// keeping every other key in its order. Returns the paths removed; a missing
+/// file removes nothing.
+pub fn remove_settings_keys(root: &Path, keys: &[String]) -> Result<Vec<String>> {
+    let Some((path, mut doc)) = read_settings(root)? else {
+        return Ok(Vec::new());
+    };
     let removed: Vec<String> = keys
         .iter()
-        .filter(|key| remove_json_path(&mut doc, &key.split('.').collect::<Vec<_>>()))
+        .filter(|key| {
+            let literal = doc
+                .as_object_mut()
+                .is_some_and(|map| map.shift_remove(key.as_str()).is_some());
+            let nested = remove_json_path(&mut doc, &key.split('.').collect::<Vec<_>>());
+            literal || nested
+        })
         .cloned()
         .collect();
     if !removed.is_empty() {
@@ -679,6 +715,27 @@ finished = ""
             serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         let left: Vec<&String> = doc.as_object().unwrap().keys().collect();
         assert_eq!(left, ["z", "a"]);
+    }
+
+    #[test]
+    fn a_literal_dotted_settings_key_is_found_and_removed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let path = root.join(".claude/settings.json");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, r#"{"tomlctl.plansDirectories": ["x"], "keep": 1}"#).unwrap();
+        let keys = ["plansDirectory", "tomlctl.plansDirectories"];
+        assert_eq!(
+            settings_keys_present(root, &keys).unwrap(),
+            ["tomlctl.plansDirectories"]
+        );
+        let removed =
+            remove_settings_keys(root, &["tomlctl.plansDirectories".to_string()]).unwrap();
+        assert_eq!(removed, ["tomlctl.plansDirectories"]);
+        let doc: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(doc, serde_json::json!({"keep": 1}));
+        assert!(settings_keys_present(root, &keys).unwrap().is_empty());
     }
 
     #[test]

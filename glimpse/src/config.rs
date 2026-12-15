@@ -241,8 +241,6 @@ pub(crate) enum ItemColumn {
     Id,
     /// A finding's severity, or a backlog item's kind.
     Kind,
-    Category,
-    Effort,
     /// Takes the width the other columns leave.
     Summary,
     /// A finding's `file:line`, a plan-review section or a backlog area, in a
@@ -255,12 +253,10 @@ pub(crate) enum ItemColumn {
 }
 
 impl ItemColumn {
-    pub(crate) const ALL: [ItemColumn; 9] = [
+    pub(crate) const ALL: [ItemColumn; 7] = [
         ItemColumn::Status,
         ItemColumn::Id,
         ItemColumn::Kind,
-        ItemColumn::Category,
-        ItemColumn::Effort,
         ItemColumn::Summary,
         ItemColumn::Area,
         ItemColumn::Tier,
@@ -272,8 +268,6 @@ impl ItemColumn {
             ItemColumn::Status => "status",
             ItemColumn::Id => "id",
             ItemColumn::Kind => "kind",
-            ItemColumn::Category => "category",
-            ItemColumn::Effort => "effort",
             ItemColumn::Summary => "summary",
             ItemColumn::Area => "area",
             ItemColumn::Tier => "tier",
@@ -582,6 +576,10 @@ fn known_set(name: &str, form: &str) -> Result<&'static ThemeSet, String> {
     })
 }
 
+/// Column names a retired surface filled, still accepted in `item_columns` so an
+/// older config parses, and dropped.
+const RETIRED_ITEM_COLUMNS: [&str; 2] = ["category", "effort"];
+
 fn item_columns(value: &toml::Value) -> Result<Vec<ItemColumn>, String> {
     let names: Vec<&str> = ItemColumn::ALL.iter().map(|c| c.as_str()).collect();
     let must = || {
@@ -594,6 +592,9 @@ fn item_columns(value: &toml::Value) -> Result<Vec<ItemColumn>, String> {
     let mut columns = Vec::with_capacity(array.len());
     for entry in array {
         let name = entry.as_str().ok_or_else(must)?;
+        if RETIRED_ITEM_COLUMNS.contains(&name) {
+            continue;
+        }
         let column = ItemColumn::parse(name)
             .ok_or_else(|| format!("`item_columns`: unknown column `{name}`; {}", must()))?;
         if columns.contains(&column) {
@@ -769,6 +770,9 @@ mod tests {
                 ItemColumn::Area
             ]
         );
+        let cfg = Config::parse("item_columns = [\"id\", \"category\", \"effort\", \"summary\"]")
+            .expect("retired names parse");
+        assert_eq!(cfg.item_columns, [ItemColumn::Id, ItemColumn::Summary]);
         let err = Config::parse("item_columns = [\"id\", \"owner\"]").expect_err("unknown");
         assert!(err.contains("unknown column `owner`"), "{err}");
         assert!(err.contains("status, id, kind"), "names the choices: {err}");

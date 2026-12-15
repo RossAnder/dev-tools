@@ -1568,9 +1568,8 @@ status = "fixed"
 "#;
         let doc: TomlValue = toml::from_str(src).unwrap();
         // status=open AND category=quality AND first_flagged > 2026-04-10.
-        // The `@date:` prefix on the WhereGt RHS mirrors the
-        // CLI-layer `--newer-than` translation in `build_query` so we cover
-        // the same code path as the production path does.
+        // The `@date:` prefix on the WhereGt RHS coerces it to a TOML date,
+        // as `--where-gt first_flagged=@date:<d>` would.
         let result = run_filter_query(
             &doc,
             vec![
@@ -1604,14 +1603,6 @@ status = "fixed"
         );
         assert_eq!(result.len(), 1);
         assert_eq!(result[0]["id"], "R1");
-    }
-
-    #[test]
-    fn items_list_newer_than_rejects_bad_date() {
-        // Parsing is delegated to the CLI arg handler, which re-uses
-        // `toml::value::Datetime::from_str`. Validate that directly.
-        let err = "not-a-date".parse::<toml::value::Datetime>().unwrap_err();
-        assert!(!err.to_string().is_empty());
     }
 
     // ----- items list --count ---------------------------------------------

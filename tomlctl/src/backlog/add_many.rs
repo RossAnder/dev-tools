@@ -51,8 +51,7 @@ pub(crate) fn dispatch(
     if dry_run {
         let mut doc = add::preview_doc(&file, &integrity)?;
         let outcomes = apply_rows(&mut doc, &rows, &file)?;
-        let lines = rows.iter().map(|row| row.line);
-        let plan = add::preview_plan(doc, lines.zip(&outcomes));
+        let plan = add::preview_plan(doc, &outcomes);
         let mut envelope = build_dry_run_plan_envelope(&plan);
         if let Some(map) = envelope.as_object_mut() {
             map.insert("rows".to_string(), row_envelopes(&rows, &outcomes));

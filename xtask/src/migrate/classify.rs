@@ -39,6 +39,9 @@ pub(crate) struct RepoPlan {
     pub rewrites: Vec<Rewrite>,
     /// Authored values a rewrite would drop, one line each.
     pub losses: Vec<String>,
+    /// Old-layout directories a stamped repository still holds, which no
+    /// tomlctl reads and this migration, finding the stamp, leaves alone.
+    pub stranded: Vec<String>,
     pub blockers: Vec<Blocker>,
 }
 
@@ -129,6 +132,10 @@ pub(crate) fn classify(root: &Path) -> RepoPlan {
     match stamp_version(root) {
         Some(Ok(version)) if version == LAYOUT_VERSION => {
             plan.migrated = true;
+            let old = format!(".claude/{OLD_REVIEW_SCOPE_DIR}");
+            if root.join(&old).is_dir() {
+                plan.stranded.push(format!("{old}/"));
+            }
             return plan;
         }
         Some(Ok(version)) => plan.blockers.push(Blocker::Stamp {
@@ -335,20 +342,19 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
     }
 
     let settings = ".claude/settings.json";
-    if let Ok(text) = fs::read_to_string(root.join(settings)) {
-        let keys: Vec<&str> = PLANS_DIRECTORY_KEYS
-            .iter()
-            .filter(|key| text.contains(**key))
-            .copied()
-            .collect();
-        if !keys.is_empty() {
-            touched.push(settings.to_string());
+    match migrate_support::settings_keys_present(root, &PLANS_DIRECTORY_KEYS) {
+        Ok(keys) => {
+            if !keys.is_empty() {
+                touched.push(settings.to_string());
+            }
+            for key in keys {
+                plan.discard.push(Discard::Setting { key });
+            }
         }
-        for key in keys {
-            plan.discard.push(Discard::Setting {
-                key: key.trim_matches('"').to_string(),
-            });
-        }
+        Err(error) => plan.blockers.push(Blocker::Unreadable {
+            path: settings.to_string(),
+            error: format!("{error:#}"),
+        }),
     }
 
     let inputs = ".claude/inputs.toml";
@@ -884,6 +890,21 @@ mod tests {
         let plan = classify(&root);
         assert!(plan.migrated);
         assert!(plan.discard.is_empty() && plan.v1_flows.is_empty());
+        assert!(plan.stranded.is_empty());
+    }
+
+    #[test]
+    fn a_stamped_repo_still_holding_old_review_scope_stores_reports_them() {
+        let (_tmp, root) = repo(|root| {
+            put(root, LAYOUT_STAMP, tomlctl::layout::LAYOUT_STAMP_CONTENT);
+            put(root, &format!(".claude/{OLD_REVIEW_SCOPE_DIR}/a.toml"), "");
+        });
+        let plan = classify(&root);
+        assert!(plan.migrated);
+        assert_eq!(
+            plan.stranded,
+            vec![format!(".claude/{OLD_REVIEW_SCOPE_DIR}/")]
+        );
     }
 
     #[test]
@@ -925,6 +946,48 @@ mod tests {
             plan.losses
                 .iter()
                 .any(|l| l.contains("outside the repository"))
+        );
+    }
+
+    #[test]
+    fn the_plans_directories_setting_is_found_nested_and_dotted() {
+        for settings in [
+            "{\"tomlctl\": {\"plansDirectories\": [\"docs/plans\"]}}\n",
+            "{\"tomlctl.plansDirectories\": [\"docs/plans\"]}\n",
+        ] {
+            let (_tmp, root) = repo(|root| {
+                put(root, ".claude/flows/new/plan.toml", PLAN);
+                put(root, ".claude/settings.json", settings);
+            });
+            let plan = classify(&root);
+            assert!(
+                plan.discard.contains(&Discard::Setting {
+                    key: "tomlctl.plansDirectories".into()
+                }),
+                "{settings}: {:?}",
+                plan.discard
+            );
+        }
+    }
+
+    #[test]
+    fn a_value_naming_the_setting_is_not_the_setting() {
+        let (_tmp, root) = repo(|root| {
+            put(root, ".claude/flows/new/plan.toml", PLAN);
+            put(
+                root,
+                ".claude/settings.json",
+                "{\"note\": \"plansDirectory\"}\n",
+            );
+        });
+        let plan = classify(&root);
+        assert!(
+            !plan
+                .discard
+                .iter()
+                .any(|d| matches!(d, Discard::Setting { .. })),
+            "{:?}",
+            plan.discard
         );
     }
 

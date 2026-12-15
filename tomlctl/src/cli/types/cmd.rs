@@ -179,10 +179,10 @@ pub(crate) enum Cmd {
         op: BacklogOp,
     },
 
-    /// Per-flow task DAG over `.claude/flows/<slug>/tasks.toml` — import a
-    /// plan's `## Tasks` section, add and update rows, query them with the
-    /// shared `--where` surface, and compute ready-sets, Kahn batches and
-    /// milestone closures from the stored `needs` / `coupling` edges.
+    /// Per-flow task DAG over `.claude/flows/<slug>/tasks.toml` — add, update
+    /// and remove rows, query them with the shared `--where` surface, and
+    /// compute ready-sets, Kahn batches and milestone closures from the stored
+    /// `needs` / `coupling` edges.
     Tasks {
         #[command(subcommand)]
         op: TasksOp,
@@ -534,8 +534,8 @@ pub(crate) enum AgentsOp {
 }
 
 /// Legacy shortcut flags that predate the `--where-*` family on `items list`.
-/// Kept on the CLI for back-compat (`--status`, `--category`, `--file`,
-/// `--newer-than`) but translated into equivalent `Predicate` entries in
+/// Kept on the CLI for back-compat (`--status`, `--category`, `--file`) but
+/// translated into equivalent `Predicate` entries in
 /// `Query::from_query_input` so the query engine only sees one predicate
 /// list. Bundled into a small struct so the adapter takes
 /// `(legacy, query)` rather than one positional parameter per flag.
@@ -543,7 +543,6 @@ pub(crate) struct LegacyShortcuts<'a> {
     pub(crate) status: &'a Option<String>,
     pub(crate) category: &'a Option<String>,
     pub(crate) file: &'a Option<String>,
-    pub(crate) newer_than: &'a Option<String>,
     pub(crate) count: bool,
 }
 

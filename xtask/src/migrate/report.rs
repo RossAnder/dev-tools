@@ -62,6 +62,14 @@ fn repo(out: &mut String, plan: &RepoPlan, abandon: bool) {
     };
     let _ = writeln!(out, "== {}: {state}", plan.root.display());
     if plan.migrated {
+        for dir in &plan.stranded {
+            let _ = writeln!(
+                out,
+                "  stranded: {dir} is the old flow-less review store directory; no tomlctl \
+                 reads its stores, and this migration, finding the layout stamp, leaves them \
+                 alone"
+            );
+        }
         return;
     }
     let _ = writeln!(

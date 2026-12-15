@@ -29,7 +29,7 @@ tomlctl json get    <file> <path>                     # read a value via the jso
 tomlctl json set    <file> <path> --json <value>      # write a value (array / object / scalar)
 tomlctl json unset  <file> <path>                     # delete a key at path
 tomlctl validate    <file>                            # parse-check
-tomlctl items list  <file> [--status X] [--category Y] [--newer-than YYYY-MM-DD] [--file PATH] [--count]
+tomlctl items list  <file> [--status X] [--category Y] [--file PATH] [--count]
 tomlctl items get   <file> <id>[,<id>...]               # one row; several ids print an array in the order given
 tomlctl sweep -e <regex> [-e ...] [--exclude <glob>]... [--max-file-bytes N] [--max-hits N]  # regex hits over tracked files as file:line, with coverage + skip counts; skips .claude/** and docs/flows/** by default
 tomlctl flow active list|add|remove [--slug <s>] [--branch <b>] [--worktree <w>] [--scope <glob>]...  # manage active-flow registry

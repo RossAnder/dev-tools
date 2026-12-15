@@ -253,11 +253,7 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
         "saving: not yet in the ledger",
     ));
     out.push(row(
-        super::chip("ID", theme.agent_chip),
-        "running agent whose dispatch names the item",
-    ));
-    out.push(row(
-        Span::styled("▾ warning (2)", theme.group_header),
+        Span::styled("▾ bug (2)", theme.group_header),
         "a group and its count",
     ));
     out.push(row(

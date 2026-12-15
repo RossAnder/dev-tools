@@ -48,6 +48,28 @@ pub(crate) fn resolve_store_path(slug: Option<&str>, file: Option<&Path>) -> Res
         .join(STORE_FILE))
 }
 
+/// Refuse a `--slug` add whose flow directory does not exist, so a mistyped
+/// slug cannot silently start a new flow. `--file` names a store by path and
+/// is never refused here.
+pub(crate) fn require_flow_dir(slug: Option<&str>, file: Option<&Path>, path: &Path) -> Result<()> {
+    if file.is_some() || slug.is_none() {
+        return Ok(());
+    }
+    match path.parent() {
+        Some(dir) if !dir.is_dir() => Err(tagged_err(
+            ErrorKind::NotFound,
+            Some(dir.to_path_buf()),
+            format!(
+                "no flow `{}`: {} does not exist; open the flow with `tomlctl plan open` first, \
+                 or pass --file <PATH> to create a store at an explicit path",
+                slug.unwrap_or_default(),
+                dir.display()
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// Whether the store's flow directory holds a `plan.toml`.
 pub(crate) fn has_plan_store(store_path: &Path) -> bool {
     store_path

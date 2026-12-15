@@ -49,7 +49,7 @@ pub(crate) struct ReviewVerdictArgs {
         value_name = "BY",
         required_unless_present = "ndjson",
         conflicts_with = "ndjson",
-        help = "verifier|panel|checker|audit|orchestrator|sync"
+        help = "verifier|panel|checker|audit|orchestrator"
     )]
     pub(crate) by: Option<String>,
     #[arg(

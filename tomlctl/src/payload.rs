@@ -63,8 +63,7 @@ pub(crate) fn toml_payload_value(path: &Path, text: &str) -> Result<JsonValue> {
                     path,
                     format!(
                         "{}: top-level key(s) {} beside the `[[{ROWS_KEY}]]` rows; `{ROWS_KEY}` is \
-                         reserved for rows, so put shared values in each row or pass them with \
-                         --defaults-json / --set",
+                         reserved for rows, so put shared values in each row",
                         path.display(),
                         named.join(", ")
                     ),
@@ -263,7 +262,7 @@ mod tests {
         let (kind, msg) = refusal("shared = 1\n[[record]]\na = 1\n");
         assert_eq!(kind, "validation");
         assert!(msg.contains("`shared`"), "{msg}");
-        assert!(msg.contains("--defaults-json"), "{msg}");
+        assert!(msg.contains("in each row"), "{msg}");
     }
 
     #[test]

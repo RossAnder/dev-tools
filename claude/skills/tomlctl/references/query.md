@@ -52,13 +52,13 @@ flag tables omit; `sweep` states its own exceptions.
 
 ### Strict reads (`--strict-read`)
 
-Every read subcommand errors on a missing file with `kind=not_found`.
+Most read subcommands (`get`, `parse`, `validate`, `items list`, `items get`, the `tasks` reads) error on a missing file with `kind=not_found`, and `--strict-read` changes nothing there. A few read a missing store as empty instead: the `backlog` read verbs and `inputs list` answer an empty store, `agents list` prints `[]` and `review stats` reports no stores.
 
-Pass `--strict-read` when an agent needs to distinguish "no matches in an existing ledger" from "ledger does not exist" — e.g. when a flow expects a file to have been bootstrapped before proceeding:
+Pass `--strict-read` to one of those when an agent needs to distinguish "no matches in an existing store" from "store does not exist" — e.g. when a flow expects a file to have been bootstrapped before proceeding:
 
 ```bash
-# Errors with kind=not_found if the ledger hasn't been bootstrapped yet.
-tomlctl items list .claude/backlog.toml --status open --strict-read
+# Errors with kind=not_found if the backlog hasn't been created yet.
+tomlctl backlog list --open --strict-read
 ```
 
 `--strict-read` fires **before** `--verify-integrity`: a missing file under both flags yields `kind=not_found`, not `kind=integrity`. Zero-byte files are treated as a minimal valid doc in both modes; malformed TOML errors `kind=parse` in both modes.
@@ -83,7 +83,7 @@ tomlctl items list .claude/backlog.toml --status open --strict-read
 | `--where-in` | `--where-in status=open,deferred,wontfix` | Field in comma-separated set. |
 | `--where-has` | `--where-has defer_reason` | Field present and non-empty. |
 | `--where-missing` | `--where-missing resolution` | Field absent or empty. |
-| `--where-gt` / `--where-gte` | `--where-gte first_flagged=@date:2026-04-01` | Field `>` / `>=` value. |
+| `--where-gt` / `--where-gte` | `--where-gte created=@date:2026-04-01` | Field `>` / `>=` value. |
 | `--where-lt` / `--where-lte` | `--where-lt line=@int:100` | Field `<` / `<=` value. |
 | `--where-contains` | `--where-contains summary=allocation` | Field string contains substring. |
 | `--where-prefix` | `--where-prefix id=R2` | Field string starts with. |
@@ -94,7 +94,6 @@ tomlctl items list .claude/backlog.toml --status open --strict-read
 | `--status` | `--status open` | Legacy shortcut for `--where status=<v>`; prefer `--where` in anything new. |
 | `--category` | `--category security` | Legacy shortcut for `--where category=<v>`. |
 | `--file` | `--file src/a.rs` | Legacy shortcut for `--where file=<p>`. |
-| `--newer-than` | `--newer-than 2026-04-01` | Legacy shortcut for `--where-gt first_flagged=@date:<d>`. |
 
 **Typed RHS.** All `KEY=VAL` right-hand sides accept an optional `@type:` prefix to disambiguate native TOML types from string literals: `@date:`, `@datetime:`, `@int:`, `@float:`, `@bool:`, `@string:` / `@str:`. With no prefix the RHS is string, coerced to the field's native type when the field is typed.
 
@@ -149,7 +148,7 @@ The global `--get <path>` and `--template <T>` also work on a list, one line per
 
 | Flag | Value | Meaning |
 |---|---|---|
-| `--sort-by` | `FIELD[:asc\|desc]`, repeatable | Sort ascending unless `:desc`; each repeat is a tiebreaker, e.g. `--sort-by severity:desc --sort-by first_flagged:asc`. |
+| `--sort-by` | `FIELD[:asc\|desc]`, repeatable | Sort ascending unless `:desc`; each repeat is a tiebreaker, e.g. `--sort-by severity:desc --sort-by created:asc`. |
 | `--limit` | `N` | Return at most N items. Global; on a list it is applied by the query engine after sorting, and when it cuts rows the output reports `limited` (see [output shapes](#output-shapes---raw----lines----ndjson)). |
 | `--offset` | `N` | Skip the first N items; `--offset 20 --limit 10` pages. |
 | `--distinct` | — | Dedup on the projected shape, keeping the first occurrence, e.g. `--select category --distinct`. |

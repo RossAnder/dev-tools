@@ -36,10 +36,14 @@ pub const LAYOUT_STAMP: &str = ".claude/layout.toml";
 pub const LAYOUT_VERSION: i64 = 1;
 /// The stamp's whole content.
 pub const LAYOUT_STAMP_CONTENT: &str = "version = 1\n";
-/// The refusal every store access in an unmigrated repository gets.
+/// The refusal every store access in an unmigrated repository gets, before
+/// [`RUN_MIGRATION`].
 pub const UNMIGRATED_MESSAGE: &str = "holds flow stores but no .claude/layout.toml stamp, so \
-     tomlctl will not read or write them; run `cargo xtask migrate <folder>` over a folder \
-     holding this repository, then again with --apply";
+     tomlctl will not read or write them";
+/// The clause every refusal of an unmigrated repository or store shape ends
+/// with: what to run.
+pub const RUN_MIGRATION: &str = "run `cargo xtask migrate <folder>` over a folder holding this \
+     repository, then again with --apply";
 
 /// Single files directly under `.claude/` that are flow data.
 const FLOW_DATA_FILES: [&str; 3] = ["backlog.toml", "inputs.toml", "active-flow.toml"];
@@ -149,7 +153,7 @@ pub fn require_migrated(root: &Path) -> Result<()> {
     Err(tagged_err(
         ErrorKind::Validation,
         Some(root.join(LAYOUT_STAMP)),
-        format!("{} {UNMIGRATED_MESSAGE}", root.display()),
+        format!("{} {UNMIGRATED_MESSAGE}; {RUN_MIGRATION}", root.display()),
     ))
 }
 

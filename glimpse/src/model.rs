@@ -19,8 +19,6 @@ pub(crate) struct Snapshot {
     /// Fingerprint of the input files; equal revisions mean equal content.
     pub(crate) revision: String,
     pub(crate) slug: String,
-    /// The flow's `context.toml` status, `""` when it has none.
-    pub(crate) flow_status: String,
     /// The milestone an open `implement:<id>` run in the flow's `plan.toml` is
     /// executing; `""` with no open run or no plan store.
     pub(crate) running_milestone: String,

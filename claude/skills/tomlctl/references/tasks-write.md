@@ -27,7 +27,9 @@ Appends one row, minting the next id and deriving the `ref` from the title. The 
 past the higher of the live maximum and the persisted `id_high_water`, so a removed id is never
 reused (see [tasks-store.md](tasks-store.md#store-shape)). A dangling
 dependency target or a cycle is refused before the write, so a rejected add leaves file and
-sidecar untouched.
+sidecar untouched. A `--slug` naming a flow whose `.claude/flows/<slug>/` directory does not
+exist is refused with `kind=not_found`, so a mistyped slug never starts a stray flow; `add-many`
+refuses it the same way, and a `--file` target is created as usual.
 
 ```bash
 tomlctl tasks add --slug <slug> --title "Extract the token reader" --effort S --files src/auth/token.rs,src/auth/session.rs --needs 3,4 --coupling 7 --milestone B --action "Move read_token out of session.rs" --detail-file <path>

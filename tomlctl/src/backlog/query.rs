@@ -200,7 +200,6 @@ fn build_query(
         status,
         category: &unset,
         file: &unset,
-        newer_than: &unset,
         count,
     };
     let mut input = query.to_query_input(&legacy, out);

@@ -252,13 +252,6 @@ fn first_row(app: &App) -> Line<'static> {
         .count();
 
     let mut spans = vec![Span::styled(snap.slug.clone(), app.theme.slug)];
-    if !snap.flow_status.is_empty() {
-        spans.push(GAP);
-        spans.push(Span::styled(
-            snap.flow_status.clone(),
-            app.theme.status(&snap.flow_status),
-        ));
-    }
     spans.push(GAP);
     spans.push(Span::raw(format!("{done}/{} done", snap.tasks.len())));
     spans.push(GAP);
@@ -353,13 +346,7 @@ mod tests {
     fn the_first_row_shows_identity_progress_follow_and_agents() {
         let app = App::new(fixture(), &Config::default());
         let rows = draw(&app);
-        for want in [
-            "demo-flow",
-            "in-progress",
-            "3/8 done",
-            "⟳ follow",
-            "1 running",
-        ] {
+        for want in ["demo-flow", "3/8 done", "⟳ follow", "1 running"] {
             assert!(
                 rows[0].contains(want),
                 "{want:?} missing from {:?}",

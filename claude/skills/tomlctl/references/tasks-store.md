@@ -25,7 +25,7 @@ a write moves only the bytes it changes.
 
 | Key | Set by |
 |---|---|
-| `schema_version` | always `8`, the one version this binary reads and writes; a write to a missing store creates it at `8`. A store at a newer version is refused as needing a newer tomlctl, and one at any other version, or with none, is refused as a shape this tomlctl no longer reads, naming `cargo xtask migrate`. |
+| `schema_version` | always `8`, the one version this binary reads and writes; a write to a missing store creates it at `8`. A store at a newer version is refused as needing a newer tomlctl, and one at any other version, or with none, is refused as a shape this tomlctl no longer reads, naming `cargo xtask migrate`. A version-8 store still holding a `[[checkpoints]]` table or a row `checkpoint` key is refused the same way. |
 | `last_updated` | a bare TOML date, restamped on every mutation |
 | `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. |
 | `id_high_water` | `tasks remove`: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |

@@ -1,7 +1,9 @@
 //! Finding the flow-using repositories under a folder.
 //!
 //! A repository is flow-using when it is a git work tree whose `.git` is a
-//! directory and which holds `.claude/flows/`. A linked worktree, whose `.git`
+//! directory and which holds `.claude/flows/`, or only the flow-less review
+//! stores under their old directory, which tomlctl never names and so cannot
+//! itself detect. A linked worktree, whose `.git`
 //! is a file, shares its stores' history with its main work tree and is
 //! reported, never migrated. The walk never enters a work tree it found, a
 //! symbolic link, a hidden directory or a build or dependency directory.
@@ -29,7 +31,7 @@ pub(crate) fn repos(folder: &Path) -> io::Result<Found> {
     while let Some(dir) = pending.pop() {
         let git = dir.join(".git");
         if git.is_dir() || git.is_file() {
-            if dir.join(".claude").join("flows").is_dir() {
+            if flow_using(&dir) {
                 if git.is_dir() {
                     found.repos.push(dir);
                 } else {
@@ -61,12 +63,34 @@ pub(crate) fn repos(folder: &Path) -> io::Result<Found> {
     Ok(found)
 }
 
+/// Whether `dir` holds `.claude/flows/` or the old flow-less review store
+/// directory.
+fn flow_using(dir: &Path) -> bool {
+    let claude = dir.join(".claude");
+    claude.join("flows").is_dir() || claude.join(super::OLD_REVIEW_SCOPE_DIR).is_dir()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn mkdir(root: &Path, rel: &str) {
         fs::create_dir_all(root.join(rel)).unwrap();
+    }
+
+    #[test]
+    fn a_work_tree_holding_only_old_review_scope_stores_is_found() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        mkdir(root, "a/.git");
+        mkdir(
+            root,
+            &format!("a/.claude/{}", super::super::OLD_REVIEW_SCOPE_DIR),
+        );
+        mkdir(root, "b/.git");
+        mkdir(root, "b/.claude/review");
+        let found = repos(root).unwrap();
+        assert_eq!(found.repos, vec![root.join("a")]);
     }
 
     #[test]

@@ -671,6 +671,14 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
             "the tasks store holds schema_version {found}, not {SCHEMA_VERSION}"
         )));
     }
+    // A hand-edited store at this version may still carry the pre-8
+    // membership keys; dropping them would lose each row's milestone.
+    if root.contains_key("checkpoints") {
+        return Err(unmigrated(
+            "the tasks store holds a [[checkpoints]] table, which schema_version 8 folded into \
+             [[milestones]]",
+        ));
+    }
     let milestones = table_array(root, "milestones")?
         .iter()
         .enumerate()
@@ -836,8 +844,8 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
 /// which a store copied into a stamped repository does not lack.
 fn unmigrated(found: &str) -> anyhow::Error {
     anyhow!(
-        "{found}, a shape this tomlctl no longer reads; run `cargo xtask migrate <folder>` \
-         over a folder holding this repository, then again with --apply"
+        "{found}, a shape this tomlctl no longer reads; {}",
+        crate::layout::RUN_MIGRATION
     )
 }
 
@@ -1487,6 +1495,12 @@ fn row_from_toml(value: &TomlValue, index: usize) -> Result<TaskRow> {
         )?,
         None => Status::default(),
     };
+
+    if table.contains_key("checkpoint") {
+        return Err(unmigrated(&format!(
+            "task {id} holds a `checkpoint` key, which schema_version 8 renamed `milestone`"
+        )));
+    }
 
     let row_context = format!("task {id}");
     Ok(TaskRow {
@@ -2636,6 +2650,32 @@ commit = ""
             assert!(message.contains(found), "{message}");
             assert!(message.contains("cargo xtask migrate"), "{message}");
         }
+    }
+
+    /// A current-version store still holding the pre-8 membership keys is
+    /// refused rather than read with its milestone membership dropped.
+    #[test]
+    fn old_checkpoint_keys_on_a_current_store_are_refused() {
+        let mut raw = to_toml(&fixture());
+        root_mut(&mut raw).insert("checkpoints".to_string(), TomlValue::Array(Vec::new()));
+        let message = from_toml(&raw).expect_err("refused").to_string();
+        assert!(message.contains("[[checkpoints]]"), "{message}");
+        assert!(message.contains("cargo xtask migrate"), "{message}");
+
+        let mut raw = to_toml(&fixture());
+        let row = root_mut(&mut raw)
+            .get_mut("items")
+            .and_then(TomlValue::as_array_mut)
+            .and_then(|rows| rows.first_mut())
+            .and_then(TomlValue::as_table_mut)
+            .expect("a row table");
+        row.insert(
+            "checkpoint".to_string(),
+            TomlValue::String("M1".to_string()),
+        );
+        let message = from_toml(&raw).expect_err("refused").to_string();
+        assert!(message.contains("`checkpoint`"), "{message}");
+        assert!(message.contains("cargo xtask migrate"), "{message}");
     }
 
     #[test]
