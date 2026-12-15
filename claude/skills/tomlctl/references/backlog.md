@@ -152,12 +152,14 @@ tomlctl backlog check --ndjson <staged-file> --template '{line} {verdict} {summa
 {"verdict":"read-first","fingerprint":"<16 hex>","thresholds":{"read_first":0.15},
  "candidates":[{"id":"B-a1b2c3d4","summary":"…","score":0.41,"reason":"trigram",
                 "shares":["area"],"status":"parked","park_reason":"…","seen_count":2,
-                "problem":"…","evidence_files":1}]}
+                "evidence_files":1}]}
 ```
 
 A candidate's `reason` is the rule that matched it. Why its row was decided is printed under
 the stored field name: `park_reason`, `dismiss_reason`, `resolution`, or `terminal_reason` on a
-compacted row. `shares` lists which of `area`, `evidence` and `tags` it has in common with the
+compacted row. A near wording (`reason` `trigram`) leaves out the row's `problem`, and prints
+that field only when the row is parked or dismissed; `backlog show <ids>` prints the rest. Any
+other candidate carries both. `shares` lists which of `area`, `evidence` and `tags` it has in common with the
 probe; an area is shared when one path is the other or contains it. `evidence_files` is counted
 off the filesystem at read time. `promoted_to` appears when the row holds one. When the default
 cap of 5 cut candidates, the header adds `limited: {"shown":5,"total":N}`.
@@ -520,7 +522,7 @@ verdict in this order that any candidate earns is the answer:
 | `rejected` | The same on a `dismissed` row, live or compacted | Do not add; read the recorded reason |
 | `previously-resolved` | The same on a compacted `resolved` row | Read `terminal_reason` first |
 | `duplicate-id` | No identical wording, and two stored rows share one id | Tell the user |
-| `read-first` | No identical wording, and a summary scores 0.15 or more | Read the candidates; add only when none is the same problem |
+| `read-first` | No identical wording, and a summary scores 0.15 or more | Read the summaries, open those that could be the same; add only when none is |
 | `novel` | Nothing scores that high | Add |
 
 `score` is the char-trigram Jaccard of the two normalised summaries, to four decimals, and

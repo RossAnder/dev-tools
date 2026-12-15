@@ -52,7 +52,7 @@ Do **not** mint:
 | `rejected` | The same on a `dismissed` row, aged-out ones included; the candidate carries the reason | Do not mint. Raise it again only with evidence the rejection did not have ([Pose a direction](references/in-a-flow.md#4-pose-a-direction)). |
 | `previously-resolved` | The same on a resolved row aged into `[[compacted]]` | Do not mint. Read its `terminal_reason`: this was settled once already. Only if you can say why that no longer holds, mint under a summary that says what is new, with the old id in `related`. |
 | `duplicate-id` | Two stored rows share one id | A merge artefact. Surface it to the user; do not paper over it with a fresh row. |
-| `read-first` | No identical wording, but at least one summary reads alike | Read the `problem` of every candidate, at most five, best first. The same problem in other words: do not mint, record the repeat on that row. None is the same: mint, with `related` naming only a candidate you found to be about a connected problem. |
+| `read-first` | No identical wording, but at least one summary reads alike | Expect this for most new items: it says where to look, not that the item is known. Read the summary of every candidate, at most five, best first, and open only those that could be your problem, with `tomlctl backlog show <ids>`; open one you are unsure of. The same problem in other words: do not mint, record the repeat on that row. None is the same: mint, with `related` naming only a candidate you found to be about a connected problem. |
 | `novel` | No summary reads alike | Mint. |
 
 Only an identical wording is ever called the same item. A `read-first` score ranks candidates and
@@ -352,8 +352,9 @@ Probe before minting — the same summary and `--area` the mint will use, with t
 tomlctl backlog check --summary - --kind defect --area tomlctl/src/gate --evidence tomlctl/src/gate/run_dir.rs --tag windows --lines < <scratch>/backlog-summary.txt
 ```
 
-The first line is the header carrying `verdict`; each line after it is one whole candidate,
-with its `problem`, its `shares`, and the `promoted_to` or reason the verdict table reads. When only the verdict is wanted,
+The first line is the header carrying `verdict`; each line after it is one candidate,
+with its `shares` and the `promoted_to` or reason the verdict table reads. An identical wording
+carries its `problem` too; a near one leaves it to `backlog show`. When only the verdict is wanted,
 `--header --get verdict` prints it bare. Every `backlog` verb takes tomlctl's global output
 options (`--select`, `--get`, `--template`, `--lines`, `--header`, `--max-chars`, `-q`; see
 [Output options](../tomlctl/SKILL.md#output-options)), so no step here pipes through `jq`.
@@ -368,7 +369,8 @@ tomlctl backlog check --ndjson <scratch>/backlog-probes.ndjson --template '{line
 
 The store is read once, and each probe gets its own verdict row under `results`, numbered by
 `line` and carrying at most 5 candidates. For the lines that answered `read-first`, read the
-candidates themselves: `--where verdict=read-first --lines` prints each with its `problem`. Each
+candidates' summaries, which `--where verdict=read-first --lines` prints, then open the few that
+could be the same in one `backlog show <ids>`. Each
 probe's summary and `area` are the ones its mint must reuse.
 
 Mint with provenance and a workaround, the whole item staged as JSON in

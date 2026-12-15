@@ -215,11 +215,25 @@ impl<'a> Row<'a> {
 
     /// The keys every printed row carries.
     fn summary_json(self) -> JsonMap<String, JsonValue> {
+        let mut entry = self.brief_json();
+        entry.insert(FIELD_PROBLEM.to_owned(), json!(self.text(FIELD_PROBLEM)));
+        if let Some((field, why)) = self.decision() {
+            entry.insert(field.to_owned(), json!(why));
+        }
+        entry
+    }
+
+    /// What tells whether a row is worth opening: its summary, and why it was
+    /// set aside or turned down. Most near wordings are another problem, so
+    /// the long texts are left for `backlog show`.
+    fn brief_json(self) -> JsonMap<String, JsonValue> {
         let mut entry = JsonMap::new();
-        for key in [FIELD_ID, FIELD_SUMMARY, FIELD_STATUS, FIELD_PROBLEM] {
+        for key in [FIELD_ID, FIELD_SUMMARY, FIELD_STATUS] {
             entry.insert(key.to_owned(), json!(self.text(key)));
         }
-        if let Some((field, why)) = self.decision() {
+        if [STATUS_PARKED, STATUS_DISMISSED].contains(&self.text(FIELD_STATUS))
+            && let Some((field, why)) = self.decision()
+        {
             entry.insert(field.to_owned(), json!(why));
         }
         entry
@@ -440,7 +454,10 @@ fn thresholds() -> JsonValue {
 
 impl Candidate<'_> {
     fn render(&self) -> Result<JsonValue> {
-        let mut entry = self.row.summary_json();
+        let mut entry = match self.reason {
+            Reason::Trigram => self.row.brief_json(),
+            _ => self.row.summary_json(),
+        };
         entry.insert("score".to_owned(), json!(round4(self.score)));
         entry.insert("reason".to_owned(), json!(self.reason.as_str()));
         entry.insert("shares".to_owned(), json!(self.shares));
@@ -1109,6 +1126,49 @@ mod tests {
         assert_eq!(report["candidates"][0]["shares"], json!([]));
         assert_eq!(report["candidates"][1]["shares"], json!(["area"]));
         assert!(report.get("directions").is_none(), "{report}");
+    }
+
+    #[test]
+    fn a_near_wording_leaves_out_its_long_texts_but_not_a_refusal() {
+        let near = |status: &str, field: &str| {
+            [
+                (FIELD_PROBLEM, "a long problem"),
+                (FIELD_STATUS, status),
+                (field, "the recorded reason"),
+            ]
+            .into_iter()
+            .fold(
+                live_row("B-11111111", "a", "the sidecar rename fails intermittently"),
+                |row, (key, value)| set(row, key, value),
+            )
+        };
+        let live = |status, field| store(vec![near(status, field)], vec![]);
+        let aged = |status| store(vec![], vec![near(status, FIELD_TERMINAL_REASON)]);
+        for (doc, field, kept) in [
+            (
+                live(STATUS_PARKED, FIELD_PARK_REASON),
+                FIELD_PARK_REASON,
+                true,
+            ),
+            (
+                live(STATUS_DISMISSED, FIELD_DISMISS_REASON),
+                FIELD_DISMISS_REASON,
+                true,
+            ),
+            (aged(STATUS_DISMISSED), FIELD_TERMINAL_REASON, true),
+            (
+                live(STATUS_RESOLVED, FIELD_RESOLUTION),
+                FIELD_RESOLUTION,
+                false,
+            ),
+            (aged(STATUS_RESOLVED), FIELD_TERMINAL_REASON, false),
+        ] {
+            let report = report_of(&doc, &probe(RENAME_SUMMARY, "a"), None);
+            assert_eq!(report["verdict"], "read-first", "{report}");
+            let hit = &report["candidates"][0];
+            assert!(hit.get(FIELD_PROBLEM).is_none(), "{report}");
+            assert_eq!(hit.get(field).is_some(), kept, "{field}: {report}");
+        }
     }
 
     #[test]
