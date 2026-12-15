@@ -160,6 +160,29 @@ ref = "refuse-a-duplicate-or-supersedes-link-whose-chain-ends-at-the-item-it-dis
 closes = ["B-02eab616"]
 refs = []
 
+[[backlog_links]]
+ref = "use-the-one-elaborating-lookup-in-plan-emit-schedule-and-plan-close-and-drop-an-unused-test-import"
+closes = [
+    "B-dcac8adc",
+    "B-91ee1e48",
+]
+refs = []
+
+[[backlog_links]]
+ref = "rename-require_open-to-say-what-it-checks"
+closes = ["B-8077c07c"]
+refs = []
+
+[[backlog_links]]
+ref = "correct-four-reference-lines-the-checkpoints-fixes-left-behind"
+closes = [
+    "B-eeff5a36",
+    "B-5f2d6d31",
+    "B-e1c3490e",
+    "B-f956087c",
+]
+refs = []
+
 [[finding_links]]
 ref = "undoing-a-take-writes-back-the-old-focus-rank-which-a-take-never-changes-so-a-queue-edit-made-since-is-silently-reverted-and-9-more"
 store = ".claude/flows/flow-steering/review.toml"
@@ -3963,6 +3986,72 @@ kind = "forward"
 positive = ""
 writes_build = true
 
+[[specs]]
+ref = "use-the-one-elaborating-lookup-in-plan-emit-schedule-and-plan-close-and-drop-an-unused-test-import"
+outcome = "plan emit schedule and plan close read the milestones under elaboration through stage::elaborating, and the test build of backlog/edit.rs has no unused import"
+constraints = [
+    "Behaviour does not change.",
+    "Touch no file outside this task's files; lane.rs keeps its own constant, which it uses for another question.",
+    "Edit stage.rs only if its function's visibility has to widen.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "neither file holds its own prefix constant, and the unused import is gone"
+check = "! grep -n 'ELABORATE_PREFIX' tomlctl/src/plan/schedule.rs tomlctl/src/plan/close.rs && ! grep -n 'use crate::backlog::schema::FIELD_PROBLEM;' tomlctl/src/backlog/edit.rs"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "rename-require_open-to-say-what-it-checks"
+outcome = "The function is named require_plan_store everywhere, and nothing in tomlctl/src names require_open"
+constraints = [
+    "Behaviour does not change: the same error, kind and message.",
+    "Touch no file outside this task's files.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no source names the old function"
+check = "! grep -rn 'require_open' tomlctl/src"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "correct-four-reference-lines-the-checkpoints-fixes-left-behind"
+outcome = "The four pages say what the binary and the engine do"
+constraints = [
+    "Behaviour does not change: edit only these four pages.",
+    "Where the code disagrees with the detail above, write what the code does and say so in the note.",
+    "Keep every skill reference within 600 lines.",
+    "A fenced `tomlctl` command in a skill file takes single-token placeholders.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the quick-reference row names the four verbs and gate.md points at the gate-fix.md section"
+check = "grep -q 'plan open.*task-check.*progress.*drain.*close' claude/skills/tomlctl/SKILL.md && grep -q 'Held commands.*An external command not yet run' claude/skills/implement-engine/references/gate.md"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "The tools: the new backlog format with its conversion, matching and directions, criterion links and drops for milestones, reviews bounded to unreviewed work, the checkpoint facts, and glimpse showing and settling directions, all installed"
@@ -4045,6 +4134,28 @@ external_gates = [
     "bash scripts/link-claude.sh",
 ]
 support = "apply"
+
+[[milestones]]
+id = "cleanup-1"
+rationale = "Tidy the seven small leftovers this flow tagged: two repeated lookups, a misleading name, an unused import and four reference lines"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-glimpse",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = [
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+support = "cleanup"
 
 [[changes]]
 at = 2026-12-15T14:35:47Z
@@ -4585,6 +4696,42 @@ old = "[67,69]"
 new = "[67,69,74]"
 actor = "orchestrator"
 reason = "granted scope Q8: one fixture line in narrow_flow_shaped, a file holding `fn b() {}`, since its failed id `a::b` named no text in the sandbox"
+
+[[changes]]
+at = 2026-12-15T19:17:54Z
+ref = "milestone:cleanup-1"
+field = "*"
+old = ""
+new = "Tidy the seven small leftovers this flow tagged: two repeated lookups, a misleading name, an unused import and four reference lines"
+actor = "orchestrator"
+reason = "cleanup: B-dcac8adc, B-8077c07c, B-eeff5a36, B-5f2d6d31, B-e1c3490e, B-91ee1e48, B-f956087c"
+
+[[changes]]
+at = 2026-12-15T19:17:54Z
+ref = "use-the-one-elaborating-lookup-in-plan-emit-schedule-and-plan-close-and-drop-an-unused-test-import"
+field = "*"
+old = ""
+new = "Use the one elaborating lookup in plan emit schedule and plan close, and drop an unused test import"
+actor = "orchestrator"
+reason = "cleanup: B-dcac8adc, B-91ee1e48"
+
+[[changes]]
+at = 2026-12-15T19:17:54Z
+ref = "rename-require_open-to-say-what-it-checks"
+field = "*"
+old = ""
+new = "Rename require_open to say what it checks"
+actor = "orchestrator"
+reason = "cleanup: B-8077c07c"
+
+[[changes]]
+at = 2026-12-15T19:17:54Z
+ref = "correct-four-reference-lines-the-checkpoints-fixes-left-behind"
+field = "*"
+old = ""
+new = "Correct four reference lines the checkpoint's fixes left behind"
+actor = "orchestrator"
+reason = "cleanup: B-eeff5a36, B-5f2d6d31, B-e1c3490e, B-f956087c"
 
 [[items]]
 id = 1
@@ -6722,3 +6869,82 @@ action = ""
 detail = "`refuse_conflict` in backlog/relate.rs looks only at the two items named. With A a duplicate of B and B a duplicate of C, marking C a duplicate of A leaves all three dismissed and the problem with no live item. A dismissed item points to the one that stands for it: its own `duplicate_of`, or the item whose `supersedes` names it."
 agent = "plan-worker-deep"
 commit = "1b06fff496b821a9de54f1bec75e7dca063d0001"
+
+[[items]]
+id = 76
+ref = "use-the-one-elaborating-lookup-in-plan-emit-schedule-and-plan-close-and-drop-an-unused-test-import"
+title = "Use the one elaborating lookup in plan emit schedule and plan close, and drop an unused test import"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/schedule.rs",
+    "tomlctl/src/plan/close.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/backlog/edit.rs",
+]
+needs = [
+    43,
+    66,
+    29,
+]
+coupling = []
+action = ""
+detail = "`stage::elaborating` collects the milestones an open `elaborate:<id>` run holds, for plan next and plan checkpoint. schedule.rs and close.rs each repeat its body with their own ELABORATE_PREFIX constant. Call `stage::elaborating` in both and remove the copies, the constants and the imports they leave unused. In tomlctl/src/backlog/edit.rs, the test module's `use crate::backlog::schema::FIELD_PROBLEM;` is unused and makes the test build warn; remove it."
+agent = "plan-worker-lite"
+commit = "97432982dce5426a790b847c87e13e633bff3c67"
+
+[[items]]
+id = 77
+ref = "rename-require_open-to-say-what-it-checks"
+title = "Rename require_open to say what it checks"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/src/plan/drop.rs",
+]
+needs = [
+    72,
+    37,
+    43,
+    12,
+]
+coupling = []
+action = ""
+detail = "`require_open` in tomlctl/src/plan/store.rs refuses a flow with no plan.toml. Its name suggests it refuses a closed flow, which it does not: the user decided a closed flow keeps accepting plan writes. Rename it to `require_plan_store` and update every caller and every comment naming it."
+agent = "plan-worker-lite"
+commit = "97432982dce5426a790b847c87e13e633bff3c67"
+
+[[items]]
+id = 78
+ref = "correct-four-reference-lines-the-checkpoints-fixes-left-behind"
+title = "Correct four reference lines the checkpoint's fixes left behind"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/backlog.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/implement-engine/references/gate.md",
+]
+needs = [
+    39,
+    75,
+    51,
+    26,
+]
+coupling = []
+action = ""
+detail = '(1) The Quick Reference row for `tomlctl plan` in the tomlctl SKILL.md leaves out `close`, `task-check`, `progress` and `drain`; add them where the synopsis in tomlctl/README.md has them. (2) The `--json` row of the `backlog add` flag table in backlog.md names the unknown-key refusal only; add one sentence saying that a field of the wrong type is refused with `kind=validation`, and a `related`, `duplicate_of` or `supersedes` id no item holds with `kind=not_found`, after checking both against tomlctl/src/backlog. (3) The `plan milestone drop` section of plan-milestone.md does not say that each milestone whose `after` names the dropped one gains, in its place, the milestones the dropped one waited on that are stored before it, with a `[[changes]]` row each on an audited store; check tomlctl/src/plan/drop.rs and add it. (4) The Held commands bullet in gate.md says to write the held rows with the same flags and `--held`. After a narrow run that form carries `--narrow` and leaves out an external command that has never run; add a sentence sending that case to gate-fix.md, "An external command not yet run".'
+agent = "plan-worker-lite"
+commit = "97432982dce5426a790b847c87e13e633bff3c67"
