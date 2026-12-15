@@ -19729,7 +19729,7 @@ kind = "direction"
 summary = "backlog check answers read-first for nearly every new item, so novel hardly sorts anything and each mint costs a long read"
 area = "tomlctl/src/backlog"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T17:47:21Z
 last_seen = 2026-12-15T17:47:21Z
 seen_count = 1
@@ -19739,10 +19739,13 @@ flow = "flow-steering"
 problem = "Replaying the 79 newest dev-tools items against the other 794 gave 76 read-first and 3 novel, with a median best score of 0.20. The capture skill has the agent read the problem of up to five candidates each time, and a batch answer averaged 3.7 KB per item, so a run raising ten items reads about 37 KB to learn mostly that none match. A gate that always says read is likely to be skimmed, which is how a repeat gets minted. The decision that set the 0.15 line showed that ranking finds repeats (26 of 28 in the top five) but did not measure how often the line fires."
 base_sha = "07f31b32541965770e3a03e61e3c68ddc173196f"
 evidence = ["tomlctl/src/backlog/normalise.rs:21"]
-need = "decision"
+need = "ready"
 proposal = "Keep the ranking and read in two steps: show each candidate's id, score, status and summary first, with a rejected one's reason, and open the problem only for a summary that could be the same item. This is text in backlog-capture's verdict table and batch idiom, and at most a compact candidate form for the batch check. No stored data changes."
 value = "Less to read per mint, and a check that still gets read when it matters."
 settled_by = "Replay the known repeats reading summaries alone, and count how many would be missed."
+taken = 2026-12-15
+resolved = 2026-12-15
+resolution = "0ef7f9b2: backlog check prints a near match without its problem and resolution, and the capture skill opens only the candidates that could be the same"
 
 [[backlog]]
 id = "B-5e183449"
