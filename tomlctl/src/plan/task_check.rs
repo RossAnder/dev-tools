@@ -513,6 +513,15 @@ fn defers(entry: &RunEntry, budget_s: u64) -> bool {
     entry.declared_s.is_some_and(|expected| expected > budget_s)
 }
 
+/// Whether `command` is the milestone-wide reproduce check, whose verdicts are
+/// recorded only after every task of the milestone has returned.
+fn is_reproduce_status(command: &str) -> bool {
+    let mut words = command.split_whitespace();
+    words.next() == Some("tomlctl")
+        && words.next() == Some("review")
+        && words.next() == Some("reproduce-status")
+}
+
 /// The task's list: the files forms and test-class runs, then its worker-owned accept checks, then
 /// the gate-owned accept checks the gate list proves or keeps as commands, by
 /// entry. Every entry carries tier `task`.
@@ -560,6 +569,9 @@ pub(in crate::plan) fn build(
         let Some(accept) = spec.accept.get(index) else {
             continue;
         };
+        if is_reproduce_status(&accept.check) {
+            continue;
+        }
         tests.push((
             index,
             RunEntry {
@@ -579,7 +591,11 @@ pub(in crate::plan) fn build(
         else {
             continue;
         };
-        tests.push((index, RunEntry::from_list(entry)));
+        let entry = RunEntry::from_list(entry);
+        if is_reproduce_status(&entry.command) {
+            continue;
+        }
+        tests.push((index, entry));
     }
     tests.sort_by_key(|(index, _)| *index);
     for (index, mut entry) in tests {

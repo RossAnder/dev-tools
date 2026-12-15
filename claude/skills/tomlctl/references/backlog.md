@@ -265,6 +265,13 @@ subject is refused; to record that one item replaces several, relate each of the
 `--as duplicates`. When one of the pair is already dismissed in favour of the other, an edge that
 would dismiss that other is refused too, naming the `triage --reopen` to run first.
 
+The same holds through other items. A dismissed item is stood for by the item its `duplicate_of`
+names and by any item whose `supersedes` names it. When following the surviving item that way, over
+any number of dismissed items, leads to the item the edge would dismiss, the edge is refused with
+`kind=validation` and nothing is written; the message lists the items on the way. A live item on
+the way ends the walk and the edge is allowed. A stored circle, or an id the store no longer holds,
+ends the walk too and is no error.
+
 `--remove` takes `relates-to` off both items, and `duplicates` or `supersedes` off the subject when
 its field names `--to`. It changes no status: reopen a dismissed item with `backlog triage`. The
 subject must be a live row, but `--to` may be compacted or gone. `changed` is `false` when there was

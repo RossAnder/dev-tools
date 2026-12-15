@@ -12,6 +12,8 @@
 //! rewritten by the next `compact`. Removing an edge needs only its subject,
 //! so one whose other end is gone can still be taken off.
 
+use std::collections::VecDeque;
+
 use anyhow::Result;
 use serde_json::json;
 use toml::Value as TomlValue;
@@ -85,11 +87,53 @@ fn index_of(items: &[TomlValue], id: &str) -> Option<usize> {
         .position(|item| item.get(FIELD_ID).and_then(TomlValue::as_str) == Some(id))
 }
 
-/// Refuse a directed edge that would leave both items dismissed by each other,
-/// or overwrite the one id its field already holds.
+/// The ids from `keeper` to `loser`, each dismissed in favour of the next, or
+/// `None` when no such chain exists or a live item also stands for `keeper`.
+///
+/// An item can have several stand-ins, its own `duplicate_of` and every item
+/// whose `supersedes` names it, so all of them are followed, shortest chain
+/// first. An id with no row ends its branch, and no id is visited twice.
+fn chain_back_to(items: &[TomlValue], keeper: &str, loser: &str) -> Option<Vec<String>> {
+    let names = |row: &TomlValue, field: &str, id: &str| {
+        row.get(field).and_then(TomlValue::as_str) == Some(id)
+    };
+    let mut seen = vec![keeper];
+    let mut queue = VecDeque::from([vec![keeper]]);
+    let mut found = None;
+    while let Some(chain) = queue.pop_front() {
+        let id = *chain.last()?;
+        let Some(idx) = index_of(items, id) else {
+            continue;
+        };
+        if !names(&items[idx], FIELD_STATUS, STATUS_DISMISSED) {
+            return None;
+        }
+        let duplicate_of = items[idx]
+            .get(FIELD_DUPLICATE_OF)
+            .and_then(TomlValue::as_str);
+        let superseding = items
+            .iter()
+            .filter(|row| names(row, FIELD_SUPERSEDES, id))
+            .filter_map(|row| row.get(FIELD_ID).and_then(TomlValue::as_str));
+        for next in duplicate_of.into_iter().chain(superseding) {
+            let mut longer = chain.clone();
+            longer.push(next);
+            if next == loser {
+                found.get_or_insert(longer);
+            } else if !seen.contains(&next) {
+                seen.push(next);
+                queue.push_back(longer);
+            }
+        }
+    }
+    found.map(|chain| chain.into_iter().map(str::to_string).collect())
+}
+
+/// Refuse a directed edge that would leave every item it joins dismissed in
+/// favour of another, or overwrite the one id its field already holds.
 fn refuse_conflict(
-    subject: &TomlValue,
-    object: &TomlValue,
+    items: &[TomlValue],
+    (subject, object): (&TomlValue, &TomlValue),
     a: &str,
     b: &str,
     relation: RelationKind,
@@ -118,6 +162,14 @@ fn refuse_conflict(
                 "\"{keeper_id}\" is dismissed because \"{loser_id}\" supersedes it, so this edge \
                  would leave neither item live; run {reopen} first, then `backlog relate \
                  {loser_id} --to {keeper_id} --as supersedes --remove`"
+            )));
+        }
+        if let Some(chain) = chain_back_to(items, keeper_id, loser_id) {
+            return Err(validation_err(format!(
+                "\"{keeper_id}\" is dismissed, and the items that stand for it lead back to \
+                 \"{loser_id}\" ({}), so this edge would leave none of them live; run {reopen} \
+                 first",
+                chain.join(" -> ")
             )));
         }
     }
@@ -186,7 +238,7 @@ fn apply_relation(
     let items = items_array(doc, ARRAY_BACKLOG);
     let ia = index_of(items, a).ok_or_else(|| not_found(a))?;
     let ib = index_of(items, b).ok_or_else(|| not_found(b))?;
-    refuse_conflict(&items[ia], &items[ib], a, b, relation)?;
+    refuse_conflict(items, (&items[ia], &items[ib]), a, b, relation)?;
 
     let array = items_array_mut(doc, ARRAY_BACKLOG)?;
     let changed = match relation {
@@ -623,6 +675,56 @@ status = "open"
                 "{msg}"
             );
             assert_eq!(toml::to_string(&d).unwrap(), before);
+        }
+    }
+
+    fn dismissed_chain(rows: &[(&str, &str, &str)]) -> TomlValue {
+        let rows: String = rows
+            .iter()
+            .map(|(id, status, edge)| {
+                let dismissal = if *status == STATUS_DISMISSED {
+                    "dismissed = 2026-08-01\ndismiss_reason = \"stood for\"\n"
+                } else {
+                    ""
+                };
+                format!(
+                    "\n[[backlog]]\nid = \"{id}\"\nsummary = \"{id}\"\n\
+                     status = \"{status}\"\n{dismissal}{edge}\n"
+                )
+            })
+            .collect();
+        toml::from_str(&format!("schema_version = 1\n{rows}")).unwrap()
+    }
+
+    #[test]
+    fn a_stored_circle_or_a_missing_id_ends_the_walk() {
+        const D: &str = "B-dddddddd";
+        let to = |id: &str| format!("duplicate_of = \"{id}\"");
+        for a_points_to in [B, "B-0000dead"] {
+            let mut d = dismissed_chain(&[
+                (A, STATUS_DISMISSED, &to(a_points_to)),
+                (B, STATUS_DISMISSED, &to(C)),
+                (C, STATUS_DISMISSED, &to(A)),
+                (D, "open", ""),
+            ]);
+            assert!(apply_relation(&mut d, D, A, RelationKind::Duplicates, today()).unwrap());
+            assert_eq!(status(&d, D), STATUS_DISMISSED);
+        }
+    }
+
+    #[test]
+    fn a_live_stand_in_beside_the_chain_allows_the_edge() {
+        let supersedes = format!("supersedes = \"{A}\"");
+        let duplicate = format!("duplicate_of = \"{B}\"");
+        for (other, refused) in [("open", false), (STATUS_DISMISSED, true)] {
+            let mut d = dismissed_chain(&[
+                (A, STATUS_DISMISSED, &duplicate),
+                (B, STATUS_DISMISSED, &format!("duplicate_of = \"{C}\"")),
+                (C, "open", ""),
+                ("B-dddddddd", other, &supersedes),
+            ]);
+            let result = apply_relation(&mut d, C, A, RelationKind::Duplicates, today());
+            assert_eq!(result.is_err(), refused, "other stand-in {other}");
         }
     }
 

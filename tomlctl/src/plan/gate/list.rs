@@ -2,7 +2,9 @@
 //! that moves a previous round's passes out of it.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
 use std::path::Path;
+use std::process::{Command, Stdio};
 
 use anyhow::Result;
 use jiff::Timestamp;
@@ -884,7 +886,7 @@ pub(in crate::plan) fn narrow_owned(
     let owned = owned_commands(tasks, milestone, &full, &gates.config, root);
     let mut commands: Vec<JsonValue> = Vec::new();
     let mut dropped: Vec<JsonValue> = Vec::new();
-    for mut entry in narrow_unfiltered(plan, tasks, milestone, round, root)? {
+    for mut entry in narrow_unfiltered(plan, tasks, milestone, round, root, Reruns::Runnable)? {
         let fulls: Vec<String> = narrows_of(&entry).into_iter().map(str::to_string).collect();
         let (kept, gone): (Vec<String>, Vec<String>) =
             fulls.into_iter().partition(|full| owned.contains(full));
@@ -1000,19 +1002,111 @@ fn owned_commands(
     owned
 }
 
+/// Which reruns [`narrow_unfiltered`] gives as their filled template.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reruns {
+    /// Every one that fills, whatever the tree holds now, so a text recorded
+    /// before a test was renamed is still found.
+    Filled,
+    /// Only those whose failed tests' names the tree still holds.
+    Runnable,
+}
+
+/// Paths whose text quotes the ids of failed tests: the plan store records
+/// them and run notes tell of them, so a renamed test would still be found.
+const QUOTES_IDS: [&str; 2] = [":(exclude).claude", ":(exclude)docs/flows"];
+
+/// The name a failed id's test has in its source: the id's last segment, less
+/// the parameter list that closes it. `None` when that is no plain identifier,
+/// as for a sentence-style title or a file path.
+fn test_name(id: &str) -> Option<&str> {
+    let bare = if id.ends_with([')', ']']) {
+        id.split(['(', '[']).next()?
+    } else {
+        id
+    };
+    let name = if let Some((_, title)) = bare.rsplit_once(" > ") {
+        title
+    } else {
+        let path = bare.rsplit("::").next()?;
+        if path.contains(|c: char| c.is_whitespace() || c == '/') {
+            return None;
+        }
+        path.rsplit('.').next()?
+    };
+    let plain = name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    plain.then_some(name)
+}
+
+/// Those of `names` no file of the working tree holds as a whole word, or
+/// none when the search cannot run.
+fn names_gone<'a>(root: &Path, names: BTreeSet<&'a str>) -> BTreeSet<&'a str> {
+    if names.is_empty() {
+        return names;
+    }
+    let Some(found) = words_in_tree(root, &names) else {
+        return BTreeSet::new();
+    };
+    names
+        .into_iter()
+        .filter(|name| !found.contains(*name))
+        .collect()
+}
+
+/// Those of `words` a file under `root` holds, tracked or untracked but not
+/// ignored, less [`QUOTES_IDS`]; `None` when git cannot search it. The words
+/// go in on stdin, since a long run's would not fit an argument list.
+fn words_in_tree(root: &Path, words: &BTreeSet<&str>) -> Option<BTreeSet<String>> {
+    let mut child = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .args(["grep", "--untracked", "--no-recurse-submodules"])
+        .args(["--no-color", "--no-line-number", "--no-column"])
+        .args(["-I", "-h", "-o", "-w", "-F", "-f", "-", "--", "."])
+        .args(QUOTES_IDS)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let patterns: String = words.iter().map(|word| format!("{word}\n")).collect();
+    // Git reads every pattern before it searches, so writing them all first
+    // cannot block on its output.
+    let sent = child
+        .stdin
+        .take()
+        .is_some_and(|mut stdin| stdin.write_all(patterns.as_bytes()).is_ok());
+    let out = child.wait_with_output().ok()?;
+    // Git exits 1 when nothing matches, and higher when it could not search.
+    if !sent || !matches!(out.status.code(), Some(0 | 1)) {
+        return None;
+    }
+    Some(
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::to_string)
+            .collect(),
+    )
+}
+
 /// The list a fix round gates after round `round` failed: each command whose
 /// latest run of that round failed or timed out, as its stored rerun filled
-/// with that run's failed ids or else whole, then the gate-owned accept checks
-/// of the round's fix rows. Commands whose filled text is identical share one
-/// entry. Each entry's `narrows` names the full command it stands for, or an
-/// array of them when it stands for several, which is how a later narrow
-/// round maps a narrowed command back.
+/// with that run's failed ids or else whole, `reruns` picking which, then the
+/// gate-owned accept checks of the round's fix rows. Commands whose filled
+/// text is identical share one entry. Each entry's `narrows` names the full
+/// command it stands for, or an array of them when it stands for several,
+/// which is how a later narrow round maps a narrowed command back.
 fn narrow_unfiltered(
     plan: &PlanStore,
     tasks: &Store,
     milestone: &str,
     round: u32,
     root: &Path,
+    reruns: Reruns,
 ) -> Result<Vec<JsonValue>> {
     let run = latest_run(plan, milestone, round).ok_or_else(|| {
         refuse(format!(
@@ -1022,13 +1116,31 @@ fn narrow_unfiltered(
     })?;
     let full = gate_sets(tasks, &plan.requests, milestone, root)?;
     let stands_for = stands_for(plan, tasks, run, root)?;
-    let mut list: Vec<JsonValue> = Vec::new();
-    let mut narrowed: BTreeSet<String> = BTreeSet::new();
-    for ran in run
+    let failed: Vec<&GateCommand> = run
         .commands
         .iter()
         .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
-    {
+        .collect();
+    let gone = match reruns {
+        Reruns::Filled => BTreeSet::new(),
+        Reruns::Runnable => names_gone(
+            root,
+            failed
+                .iter()
+                .flat_map(|ran| &ran.failed_ids)
+                .filter_map(|id| test_name(id))
+                .collect(),
+        ),
+    };
+    let mut list: Vec<JsonValue> = Vec::new();
+    let mut narrowed: BTreeSet<String> = BTreeSet::new();
+    for ran in failed {
+        // A runner given a name no test has may fail for finding none, and
+        // dropping the id instead would leave its failure unproved.
+        let renamed = ran
+            .failed_ids
+            .iter()
+            .any(|id| test_name(id).is_some_and(|name| gone.contains(name)));
         for command in full_commands(&stands_for, &ran.command) {
             if !narrowed.insert(command.to_string()) {
                 continue;
@@ -1040,6 +1152,7 @@ fn narrow_unfiltered(
                 .find(|entry| entry["command"].as_str() == Some(command));
             let rerun = known.and_then(|entry| entry["rerun"].as_str());
             let text = rerun
+                .filter(|_| !renamed)
                 .and_then(|template| fill_rerun(template, &ran.failed_ids))
                 .unwrap_or_else(|| command.to_string());
             if let Some(shared) = list
@@ -1319,8 +1432,10 @@ fn forward_check(tasks: &Store, source: &str) -> bool {
 
 /// The full commands each command of `run` stands for, keyed by the text the
 /// run holds: for a narrow run of round `r`, the `narrows` of each entry of
-/// round `r - 1`'s narrow list, before ownership filtered it. Empty for a full run, and for a narrow run
-/// with no earlier round recorded; a command it does not key stands for itself.
+/// round `r - 1`'s narrow list, before ownership filtered it and with every
+/// rerun filled, whatever the tree holds now. Empty for a full run, and for a
+/// narrow run with no earlier round recorded; a command it does not key, one
+/// recorded whole among them, stands for itself.
 pub(in crate::plan) fn stands_for(
     plan: &PlanStore,
     tasks: &Store,
@@ -1335,7 +1450,7 @@ pub(in crate::plan) fn stands_for(
         return Ok(BTreeMap::new());
     }
     Ok(
-        narrow_unfiltered(plan, tasks, &run.milestone, before, root)?
+        narrow_unfiltered(plan, tasks, &run.milestone, before, root, Reruns::Filled)?
             .iter()
             .filter_map(|entry| {
                 let fulls: Vec<String> =

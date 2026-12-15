@@ -2174,6 +2174,33 @@ fn an_audited_command_is_stored_bounded_without_its_heredoc() {
 }
 
 #[test]
+fn a_heredoc_fed_to_a_shell_behind_a_keyword_is_judged() {
+    let (_dir, root) = report_flow();
+    let shells = [
+        "(bash <<EOF\ncargo build\nEOF\n)",
+        "{ bash <<EOF\ncargo build\nEOF\n}",
+        "if true; then bash <<EOF\ncargo build\nEOF\nfi",
+        "exec bash <<EOF\ncargo build\nEOF",
+        "sudo bash <<EOF\ncargo build\nEOF",
+        "sudo -u ci -E bash -s <<EOF\ncargo build\nEOF",
+        "out=$(bash <<EOF\ncargo build\nEOF\n)",
+    ];
+    let file_only = "(cat > run.sh <<EOF\ncargo build\nEOF\n)";
+    let mut all = shells.to_vec();
+    all.push(file_only);
+    let dir = transcripts(&root, &all);
+    let out = stdout_json(
+        &report_with(&root, &["--include", "audit", "--transcripts", &dir], None).success(),
+    );
+
+    assert_eq!(
+        verdicts(&out),
+        shells.map(|command| (audit_text(command, "breach"), true)),
+        "{out}"
+    );
+}
+
+#[test]
 fn report_include_audit_classes_a_verbatim_gate_run_as_breach() {
     let (_dir, root) = report_flow();
     let dir = transcripts(&root, &[GATE, "cargo build"]);
@@ -2783,6 +2810,7 @@ fn narrow_flow_shaped(minted: &str, later: bool) -> (tempfile::TempDir, PathBuf)
     });
     seed_tasks(&root, &toml::to_string(&doc).unwrap());
     fs::write(flow_dir(&root).join("plan.toml"), "schema_version = 2\n").unwrap();
+    fs::write(root.join("named.rs"), "fn b() {}\n").unwrap();
     gate(
         &root,
         0,

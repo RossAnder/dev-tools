@@ -2957,7 +2957,12 @@ fn gate_run(round: u32, seq: u32, narrow: bool, commands: &[(&str, &str, &[&str]
     toml::Value::Table(run)
 }
 
+/// The source of the tests the gate runs fail: a rerun names a test only while
+/// the tree holds its name.
+const NAMED_TESTS: &str = "fn a() {}\nfn b() {}\nfn A() {}\n";
+
 fn seed_gate_runs(root: &Path, runs: Vec<toml::Value>) {
+    write(root, "tests/named.rs", NAMED_TESTS);
     let mut doc = toml::map::Map::new();
     doc.insert("schema_version".into(), toml::Value::Integer(8));
     doc.insert("gate_round".into(), toml::Value::Array(runs));
@@ -3309,6 +3314,163 @@ fn narrow_rerun_dedup_lists_one_entry_for_identical_filled_reruns() {
         out["commands"], expected,
         "a narrow run's shared text still stands for both: {out}"
     );
+}
+
+const IDS_TEMPLATE: &str = "cargo nextest run --exact {ids}";
+
+/// A milestone gating `BY_IDS` and `BY_FLAG`, whose round 0 failed both, the
+/// first on `ids` and the second on `flag_ids`.
+fn failed_tests(root: &Path, ids: &[&str], flag_ids: &[&str]) {
+    let gates = [
+        (BY_IDS, Some(IDS_TEMPLATE)),
+        (BY_FLAG, Some("dotnet test {ids_each:--filter-method}")),
+    ];
+    narrow_store(root, &gates, one_row(), vec![], vec![]);
+    seed_gate_runs(
+        root,
+        vec![gate_run(
+            0,
+            1,
+            false,
+            &[(BY_IDS, "fail", ids), (BY_FLAG, "fail", flag_ids)],
+        )],
+    );
+}
+
+fn listed_commands(out: &Value) -> Vec<(&str, &str)> {
+    out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            (
+                entry["command"].as_str().unwrap(),
+                entry["narrows"].as_str().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn narrow_runs_a_command_whole_when_a_failed_tests_name_is_gone() {
+    if !git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    let (_dir, root) = sandbox();
+    failed_tests(&root, &["a::b", "a::old_name"], &["T.Adds(a: 1.5)"]);
+    write(
+        &root,
+        "src/one.rs",
+        "fn old_name_twice() {}\nvoid Adds(double a) {}\n",
+    );
+    write(&root, "docs/flows/x/notes/run.md", "a::old_name failed\n");
+    write(&root, ".git/info/exclude", "/out/\n");
+    write(&root, "out/log.txt", "a::old_name\n");
+
+    let filled = "dotnet test --filter-method 'T.Adds(a: 1.5)'";
+    let out = narrow_list(&root, 0);
+    assert_eq!(
+        listed_commands(&out),
+        [(BY_IDS, BY_IDS), (filled, BY_FLAG)],
+        "a longer name, a flow note and an ignored file do not hold the old name: {out}"
+    );
+
+    write(&root, "src/two.rs", "fn old_name() {}\n");
+    let add = git_command(&root)
+        .args(["add", "src/two.rs"])
+        .output()
+        .unwrap();
+    assert!(add.status.success());
+    let out = narrow_list(&root, 0);
+    assert_eq!(
+        listed_commands(&out),
+        [
+            ("cargo nextest run --exact 'a::b' 'a::old_name'", BY_IDS),
+            (filled, BY_FLAG),
+        ],
+        "{out}"
+    );
+}
+
+#[test]
+fn narrow_keeps_the_filled_rerun_of_an_id_with_no_plain_name() {
+    let (_dir, root) = sandbox();
+    failed_tests(
+        &root,
+        &["cart > adds two zzz", "src/zzz.test.qqq"],
+        &["T.Is<Zzz>"],
+    );
+
+    let out = narrow_list(&root, 0);
+
+    assert_eq!(
+        listed_commands(&out),
+        [
+            (
+                "cargo nextest run --exact 'cart > adds two zzz' 'src/zzz.test.qqq'",
+                BY_IDS
+            ),
+            ("dotnet test --filter-method 'T.Is<Zzz>'", BY_FLAG),
+        ],
+        "{out}"
+    );
+}
+
+#[test]
+fn narrow_keeps_the_filled_rerun_outside_a_git_work_tree() {
+    let (_dir, root) = sandbox();
+    failed_tests(&root, &["a::old_name"], &["T.A"]);
+    let git_dir = root.join(".git");
+    if git_dir.exists() {
+        fs::remove_dir_all(git_dir).unwrap();
+    }
+
+    let out = narrow_list(&root, 0);
+
+    assert_eq!(
+        out["commands"][0]["command"],
+        json!("cargo nextest run --exact 'a::old_name'"),
+        "{out}"
+    );
+}
+
+#[test]
+fn narrow_maps_a_recorded_command_back_after_its_test_is_renamed() {
+    if !git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    let (_dir, root) = sandbox();
+    narrow_store(
+        &root,
+        &[(BY_IDS, Some(IDS_TEMPLATE))],
+        one_row(),
+        vec![],
+        vec![],
+    );
+    let first = || gate_run(0, 1, false, &[(BY_IDS, "fail", &["a::old_name"])]);
+
+    let filled = "cargo nextest run --exact 'a::old_name'";
+    for (recorded, id, expected) in [
+        (filled, "a::old_name", BY_IDS),
+        (filled, "a::b", "cargo nextest run --exact 'a::b'"),
+        (BY_IDS, "a::b", "cargo nextest run --exact 'a::b'"),
+    ] {
+        seed_gate_runs(
+            &root,
+            vec![first(), gate_run(1, 1, true, &[(recorded, "fail", &[id])])],
+        );
+
+        let out = narrow_list(&root, 1);
+
+        assert_eq!(
+            listed_commands(&out),
+            [(expected, BY_IDS)],
+            "`{recorded}` stands for the gate: {out}"
+        );
+        assert!(out.get("dropped").is_none(), "{out}");
+    }
 }
 
 #[test]

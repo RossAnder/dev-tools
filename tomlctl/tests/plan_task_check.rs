@@ -564,6 +564,30 @@ fn budget_a_check_still_running_at_the_budget_is_stopped_and_the_call_passes() {
 }
 
 #[test]
+fn the_reproduce_check_is_left_to_the_gate() {
+    let accept = r#"[{ behaviour = "gone", check = "tomlctl review reproduce-status --flow task-check --milestone A --expect gone", kind = "forward", positive = "", writes_build = true }]"#;
+    let Some(repo) = repo(accept) else {
+        return;
+    };
+    let listed = repo.check(1, &["--list"]);
+    assert_eq!(listed.code, Some(0));
+    let kinds = |report: &Value| -> Vec<Value> {
+        report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["kind"].clone())
+            .collect()
+    };
+    assert!(!kinds(&listed.report()).contains(&json!("test")));
+    assert!(!kinds(&listed.report()).contains(&json!("accept")));
+    let done = repo.check(1, &[]);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+    let kinds = kinds(&repo.result(1));
+    assert!(!kinds.contains(&json!("test")) && !kinds.contains(&json!("accept")));
+}
+
+#[test]
 fn empty_a_task_with_no_check_exits_zero_with_an_empty_list() {
     let Some(repo) = repo(NO_ACCEPT) else {
         return;

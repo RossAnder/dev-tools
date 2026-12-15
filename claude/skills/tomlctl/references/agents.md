@@ -109,7 +109,8 @@ tomlctl agents audit --transcripts <dir> --gate '<command>' --gate '<command>'
 | `--pattern` | regex, repeatable | A command matching any pattern is reported. Given patterns replace the defaults; an invalid one errors naming it. | a build or whole-suite test run: `cargo build`, `test` or `nextest`; `bun`, `npm`, `pnpm` or `yarn` `test` or `build`, with or without `run`; `vitest`, `jest` or `playwright test` through `npx`, `bunx` or `pnpm exec`; `docker build`, `docker compose build` or `docker buildx build`; `go build` or `test`; `dotnet build` or `test`; `pytest`; and a process kill by name: `taskkill` with `/IM` (or Git Bash's `//IM`), `pkill`, `killall`, `Stop-Process -Name` or `-ProcessName`, or `Get-Process` piped to `Stop-Process`; and a git command that changes the index: `git rm`, `git add`, `git mv`, `git stage`, `git commit`, `git stash` or `git restore --staged` (or `-S`), with any global option before the verb. A kill by PID (`taskkill /PID`, `kill`, `Stop-Process -Id`), compile checks (`cargo clippy`, a `type-check` script) and reading commands such as a recursive `grep` are not reported |
 | `--gate` | command, repeatable | A gate command, taken literally: a Bash command containing it, with runs of whitespace collapsed on both sides, is reported as well as one matching a pattern. A blank value is ignored. | none |
 
-`agent` is the file name without `.jsonl`, and `command` is the tool call's `input.command`. A
+`agent` is the file name without `.jsonl`, and `command` is the tool call's `input.command`, less
+any heredoc body left out as below. A
 command over 200 characters is cut to a 200-character window around its first match, each cut end
 marked `...`; a gate match is windowed over the whitespace-collapsed command. Each transcript line is read as JSON, and only `tool_use` entries named `Bash` in
 its `message.content` array count; a line that is not JSON, or has no such array, is skipped. A
@@ -117,6 +118,14 @@ transcript copies a call into later lines (an `api-request-blob` line replays th
 held it), so a call whose `id` and command a line of the same transcript already gave is read once;
 two calls of one command, each with its own `id`, are two rows. A directory with no matching
 command prints `[]`.
+
+With the default patterns, the body of a heredoc that is file content is left out before anything is
+matched, `--gate` commands included, and `command` is then the command without it. So a command that
+names a build only in a file it writes prints no row. A body is kept when any word on the line that
+opens the heredoc, other than a redirection's target, names a shell (`bash`, `sh`, `zsh`, `dash`,
+`ksh`, `pwsh` or `powershell`), whatever stands before it: `(bash <<EOF`, `then bash <<EOF` and
+`sudo -u ci bash <<EOF` all keep theirs. A line that only mentions a shell keeps its body too, which
+at worst prints a false lead. Given `--pattern`s turn this off and match the whole command.
 
 With the default patterns, a match is not reported when the command from the match onwards is a
 worker's own run, judged once its leading `time [-p]`, `timeout [options] <duration>`,

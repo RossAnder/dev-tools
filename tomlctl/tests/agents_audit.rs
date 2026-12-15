@@ -201,6 +201,34 @@ fn audit_takes_custom_patterns() {
 }
 
 #[test]
+fn a_file_heredoc_body_is_left_out_unless_a_pattern_is_given() {
+    let tmp = tempfile::tempdir().unwrap();
+    let file_only = "cat > n.md <<'EOF'\nrun cargo build first\nEOF\nwc -l n.md";
+    let file_then_build = "cat > n.md <<'EOF'\ncargo test\nEOF\ncargo build";
+    let shell = "bash <<'EOF'\ncargo build\nEOF";
+    let behind_sudo = "if true; then sudo -u ci bash <<'EOF'\ncargo build\nEOF\nfi";
+    write_transcript(
+        tmp.path(),
+        "agent-a1.jsonl",
+        &[
+            bash_call("assistant", "t1", file_only),
+            bash_call("assistant", "t2", file_then_build),
+            bash_call("assistant", "t3", shell),
+            bash_call("assistant", "t4", behind_sudo),
+        ],
+    );
+
+    assert_eq!(
+        commands(&audit(tmp.path(), &[])),
+        ["cat > n.md <<'EOF'\ncargo build", shell, behind_sudo]
+    );
+    assert_eq!(
+        commands(&audit(tmp.path(), &[r"cargo\s+build"])),
+        [file_only, file_then_build, shell, behind_sudo]
+    );
+}
+
+#[test]
 fn narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged() {
     let tmp = tempfile::tempdir().unwrap();
     let narrowed = [

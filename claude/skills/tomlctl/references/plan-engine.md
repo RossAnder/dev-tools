@@ -321,9 +321,9 @@ without `--narrow` in the same round. `--narrow <n>` prints `{commands, scope}`,
 recorded it as `fail` or `timeout`, in that run's order:
 
 - When the run is a narrow one, its command is first mapped back to the full commands it narrowed, through
-  `narrows` in the narrow list of round `n - 1`, and each of them is listed in turn.
-- `command` is the full command's `rerun` template, as the full list carries it, with that run's `failed_ids` filled in, or the
-  full command itself when it has no template, the run recorded no failed ids, or an id holds `'`.
+  `narrows` in the narrow list of round `n - 1`, its reruns filled whatever the tree now holds, and each of them is listed in turn.
+- `command` is the full command's `rerun` template, as the full list carries it, with that run's `failed_ids` filled in, or the full command itself when it has no template, the run recorded no failed ids, an id holds `'`, or a failed test's name is gone from the tree.
+  That name is the id's last segment less its parameter list, judged only when a plain identifier, and is gone when no tracked or unignored file outside `.claude/` and `docs/flows/` holds it as a whole word; when git cannot search, the rerun stays filled.
 - `{ids}` is filled with each id single-quoted, space-separated; `{ids_regex}` with one single-quoted
   argument, each id with its ` > ` separators turned to single spaces and every regex metacharacter
   (`[].*^$+?(){}|` and the backslash) backslash-escaped, the ids joined with `|`; `{ids_each:<flag>}` with

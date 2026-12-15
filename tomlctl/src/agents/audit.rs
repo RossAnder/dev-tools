@@ -2,7 +2,7 @@
 //! a pattern, read from the `agent-*.jsonl` transcripts in one directory.
 //! Read-only: nothing is written and no subdirectory is entered.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::fs;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -74,16 +74,17 @@ const FILTERSETS: &[&str] = &["-E", "--filterset", "--filter-expr"];
 /// One `{agent, command}` row per matching Bash command, ordered by
 /// transcript file name and then by position in the transcript. A command
 /// also matches when it contains one of `gates`, whitespace runs collapsed.
-/// With the default patterns, a match that starts a worker's own run (see
-/// [`worker_run`]) is not reported; the gates config is read from the
-/// repository root for that.
+/// With the default patterns, a heredoc body that is file content is not
+/// matched (see [`without_heredoc_bodies`]), nor is a match reported that
+/// starts a worker's own run (see [`worker_run`]); the gates config is read
+/// from the repository root for that.
 pub(crate) fn rows(dir: &Path, patterns: &[String], gates: &[String]) -> Result<JsonValue> {
     let config = if patterns.is_empty() {
         Some(load_config(&repo_or_cwd_root()?)?)
     } else {
         None
     };
-    let out = matching(dir, patterns, gates, config.as_ref(), str::to_owned)?
+    let out = matching(dir, patterns, gates, config.as_ref())?
         .into_iter()
         .map(|row| json!({"agent": row.agent, "command": row.shown}))
         .collect();
@@ -357,6 +358,106 @@ fn names_tests(words: &[String]) -> bool {
     false
 }
 
+/// The command with each heredoc body removed, unless the heredoc may feed a
+/// shell, whose body is commands rather than file content. A command that
+/// loses no body is returned as it was written. Not to be applied to its own
+/// output, where an opening line left without its body could take a later
+/// heredoc's end for its own.
+pub(crate) fn without_heredoc_bodies(command: &str) -> String {
+    let mut removed = false;
+    let mut out = Vec::new();
+    let mut pending = VecDeque::new();
+    let mut dropped = Vec::new();
+    for line in command.lines() {
+        if let Some((delimiter, dash, keep)) = pending.front() {
+            let end = if *dash {
+                line.trim_start_matches('\t')
+            } else {
+                line
+            };
+            if end.trim_end_matches('\r') == delimiter {
+                pending.pop_front();
+                if pending.is_empty() {
+                    removed |= !dropped.is_empty();
+                    dropped.clear();
+                }
+            } else if *keep {
+                out.push(line);
+            } else {
+                dropped.push(line);
+            }
+            continue;
+        }
+        out.push(line);
+        let keep = names_shell(line);
+        pending.extend(
+            heredoc_delimiters(line)
+                .into_iter()
+                .map(|(delimiter, dash)| (delimiter, dash, keep)),
+        );
+    }
+    if !removed {
+        return command.to_string();
+    }
+    if !pending.is_empty() {
+        out.extend(dropped);
+    }
+    out.join("\n")
+}
+
+/// Each `<<WORD`, `<<-WORD`, `<<'WORD'` or `<<"WORD"` on the line, in order,
+/// with whether it is the tab-stripping `<<-` form. A `<<<` here-string is none.
+fn heredoc_delimiters(line: &str) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    let mut rest = line;
+    while let Some(at) = rest.find("<<") {
+        let after = &rest[at + 2..];
+        if let Some(string) = after.strip_prefix('<') {
+            rest = string;
+            continue;
+        }
+        let (dash, after) = match after.strip_prefix('-') {
+            Some(after) => (true, after),
+            None => (false, after),
+        };
+        let after = after.trim_start();
+        let end = after
+            .find(|c: char| c.is_whitespace() || ";&|<>()".contains(c))
+            .unwrap_or(after.len());
+        let delimiter: String = after[..end]
+            .chars()
+            .filter(|c| !matches!(c, '\'' | '"' | '\\'))
+            .collect();
+        if !delimiter.is_empty() {
+            out.push((delimiter, dash));
+        }
+        rest = &after[end..];
+    }
+    out
+}
+
+/// The interpreters whose heredoc body is commands rather than file content.
+const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "pwsh", "powershell"];
+
+/// A redirection with the file or heredoc delimiter it names. A process
+/// substitution, `<(` or `>(`, is none, since what it holds is run.
+static REDIRECTION: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"[<>]-?\s*['"]?[^\s'"<>()|;&]+"#).expect("redirection pattern compiles")
+});
+
+/// Whether any word of `line` but a redirection's target names a shell. The
+/// word's position is not checked, since any command before it, such as
+/// `sudo -u x` or `docker exec -i c`, may be what starts the shell; a mention
+/// that starts none keeps the body, which costs a false lead and hides nothing.
+fn names_shell(line: &str) -> bool {
+    REDIRECTION
+        .replace_all(line, " ")
+        .split(|c: char| c.is_whitespace() || "|;&(){}<>`'\"$!".contains(c))
+        .map(|word| word.rsplit(['/', '\\']).next().unwrap_or(word))
+        .map(|word| word.strip_suffix(".exe").unwrap_or(word))
+        .any(|word| SHELLS.contains(&word))
+}
+
 /// One matching Bash command from a transcript: the agent, the command whole,
 /// the form of it that was matched, and that form within [`COMMAND_CAP`].
 pub(crate) struct Matched {
@@ -366,15 +467,15 @@ pub(crate) struct Matched {
     pub(crate) shown: String,
 }
 
-/// One row per command that matches once `read` has been applied to it, in the
-/// order `rows` prints. With `exempt`, a match that starts a [`worker_run`]
-/// under that config is skipped.
+/// One row per matching command, in the order `rows` prints. With no
+/// `patterns` the default ones are matched, and each command is read by
+/// [`without_heredoc_bodies`] first; given patterns match it whole. With
+/// `exempt`, a match that starts a [`worker_run`] under that config is skipped.
 pub(crate) fn matching(
     dir: &Path,
     patterns: &[String],
     gates: &[String],
     exempt: Option<&GatesConfig>,
-    read: impl Fn(&str) -> String,
 ) -> Result<Vec<Matched>> {
     let regexes = compile(patterns)?;
     let gates: Vec<String> = gates
@@ -401,7 +502,11 @@ pub(crate) fn matching(
             fs::read(&path).with_context(|| format!("agents audit: reading {}", path.display()))?;
         let text = String::from_utf8_lossy(&text);
         for command in bash_commands(&text) {
-            let read = read(&command);
+            let read = if patterns.is_empty() {
+                without_heredoc_bodies(&command)
+            } else {
+                command.clone()
+            };
             if let Some(shown) = matched(&read, &regexes, &gates, exempt) {
                 out.push(Matched {
                     agent: agent.clone(),
@@ -734,6 +839,40 @@ mod tests {
             "git rev-parse --show-toplevel",
         ] {
             assert!(!flagged(command), "{command}");
+        }
+    }
+
+    #[test]
+    fn a_shell_is_named_by_any_word_but_a_redirection_target() {
+        for line in [
+            "bash <<EOF",
+            "bash<<EOF",
+            "(bash <<EOF",
+            "{ bash <<EOF",
+            "if x; then bash <<EOF",
+            "while ! sh <<EOF",
+            "exec -a x bash <<EOF",
+            "sudo -u build --login /bin/bash -s <<EOF",
+            "out=$(bash <<EOF",
+            "out=`sh <<EOF",
+            "X=1 env -i nohup zsh <<EOF",
+            "docker exec -i c sh <<EOF",
+            "ssh host 'bash -s' <<EOF",
+            "cat <<EOF | sudo sh",
+            "cat <<EOF > >(bash)",
+            "C:\\tools\\pwsh.exe <<EOF",
+        ] {
+            assert!(names_shell(line), "{line}");
+        }
+        for line in [
+            "cat > run.sh <<EOF",
+            "cat > hooks/bash <<'EOF'",
+            "cat <<'bash' >> n.md",
+            "cat <<-sh 2>&1",
+            "tee bash.md <<EOF",
+            "git commit -F - <<EOF",
+        ] {
+            assert!(!names_shell(line), "{line}");
         }
     }
 

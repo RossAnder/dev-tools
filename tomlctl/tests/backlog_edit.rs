@@ -356,6 +356,67 @@ fn relate_remove_takes_a_wrong_link_off() {
 }
 
 #[test]
+fn a_link_that_closes_a_circle_of_dismissed_items_is_refused() {
+    const DUP: &str = "duplicates";
+    const SUP: &str = "supersedes";
+    type Link = (usize, &'static str, usize);
+    // Each case: the links already stored, the one that closes the circle, and
+    // the items its refusal walks through, as indexes into the minted ids.
+    let circles: [(&[Link], Link, &[usize]); 5] = [
+        (&[(0, DUP, 1), (1, DUP, 2)], (2, DUP, 0), &[0, 1, 2]),
+        (&[(0, DUP, 1), (2, SUP, 1)], (2, DUP, 0), &[0, 1, 2]),
+        (&[(0, DUP, 1), (1, DUP, 2)], (0, SUP, 2), &[0, 1, 2]),
+        (&[(1, SUP, 0), (2, SUP, 1)], (0, SUP, 2), &[0, 1, 2]),
+        (
+            &[(0, DUP, 1), (2, SUP, 1), (2, DUP, 3)],
+            (3, DUP, 0),
+            &[0, 1, 2, 3],
+        ),
+    ];
+    let setup = || {
+        let (tmp, root) = sandbox();
+        let ids = ["eta", "theta", "iota", "kappa"].map(|name| mint(&root, name));
+        (tmp, root, ids)
+    };
+    for (stored, closing, walked) in circles {
+        let (_tmp, root, ids) = setup();
+        for (a, kind, b) in stored {
+            backlog(&root, &["relate", &ids[*a], "--to", &ids[*b], "--as", kind]);
+        }
+        let before = fs::read(store_path(&root)).unwrap();
+        let (a, kind, b) = closing;
+        let out = cli(&root)
+            .args(["--error-format", "json", "backlog", "relate"])
+            .args([&ids[a], "--to", &ids[b], "--as", kind])
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        let chain: Vec<&str> = walked.iter().map(|i| ids[*i].as_str()).collect();
+        assert!(stderr.contains("validation"), "{stderr}");
+        assert!(stderr.contains(&chain.join(" -> ")), "{stderr}");
+        assert_eq!(fs::read(store_path(&root)).unwrap(), before);
+    }
+
+    let (_tmp, root, ids) = setup();
+    for (a, b) in [(0, 1), (1, 2)] {
+        backlog(&root, &["relate", &ids[a], "--to", &ids[b], "--as", DUP]);
+    }
+    backlog(
+        &root,
+        &[
+            "triage",
+            &ids[1],
+            "--reopen",
+            "--rationale",
+            "still happens",
+        ],
+    );
+    let linked = backlog(&root, &["relate", &ids[2], "--to", &ids[0], "--as", DUP]);
+    assert_eq!(linked["changed"], json!(true));
+    assert_eq!(row(&root, &ids[1])["status"].as_str(), Some("open"));
+}
+
+#[test]
 fn status_is_refused_naming_backlog_triage() {
     let (_tmp, root) = sandbox();
     let id = mint(&root, "delta discovery");

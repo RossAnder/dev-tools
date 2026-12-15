@@ -53,9 +53,6 @@ const WORKER_CHECKS: &[&str] = &[
     "bun run type-check",
 ];
 
-/// The interpreters whose heredoc body is commands rather than file content.
-const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "pwsh", "powershell"];
-
 pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
     let PlanRunReportArgs {
         target,
@@ -330,7 +327,7 @@ fn audit_entries(
     let allowed = allowed_checks(tasks, milestone, &gates, config);
     let mut out = Vec::new();
     for dir in transcripts {
-        for row in audit::matching(dir, &[], &gates, None, without_heredoc_bodies)? {
+        for row in audit::matching(dir, &[], &gates, None)? {
             let breach = allowed.breach(&row.read);
             let ok = breach.is_none();
             out.push(ReportEntry {
@@ -404,7 +401,7 @@ impl Allowed {
     }
 
     /// An excerpt of `text`, a command already read by
-    /// [`without_heredoc_bodies`], around its first judged segment that is not
+    /// [`audit::without_heredoc_bodies`], around its first judged segment that is not
     /// allowed; `None` when every judged one is. A segment that runs no build,
     /// test suite or gate command is not judged.
     fn breach(&self, text: &str) -> Option<String> {
@@ -499,7 +496,7 @@ fn narrow_test(seg: &str, config: &GatesConfig) -> bool {
 
 /// The segments of a command once file-content heredoc bodies are dropped.
 fn segments(command: &str) -> Vec<String> {
-    split_segments(&without_heredoc_bodies(command))
+    split_segments(&audit::without_heredoc_bodies(command))
         .into_iter()
         .map(|(_, seg)| seg)
         .collect()
@@ -546,95 +543,6 @@ fn without_timeout<'a, 'b>(words: &'b [&'a str]) -> &'b [&'a str] {
         i += if takes_value { 2 } else { 1 };
     }
     &words[(i + 1).min(words.len())..]
-}
-
-/// The command with each heredoc body removed, unless the heredoc feeds a
-/// shell, whose body is commands rather than file content. A command that
-/// loses no body is returned as it was written. Not to be applied to its own
-/// output, where an opening line left without its body could take a later
-/// heredoc's end for its own.
-fn without_heredoc_bodies(command: &str) -> String {
-    let mut removed = false;
-    let mut out = Vec::new();
-    let mut pending = std::collections::VecDeque::new();
-    let mut dropped = Vec::new();
-    for line in command.lines() {
-        if let Some((delimiter, dash, keep)) = pending.front() {
-            let end = if *dash {
-                line.trim_start_matches('\t')
-            } else {
-                line
-            };
-            if end.trim_end_matches('\r') == delimiter {
-                pending.pop_front();
-                if pending.is_empty() {
-                    removed |= !dropped.is_empty();
-                    dropped.clear();
-                }
-            } else if *keep {
-                out.push(line);
-            } else {
-                dropped.push(line);
-            }
-            continue;
-        }
-        out.push(line);
-        let keep = feeds_shell(line);
-        pending.extend(
-            heredoc_delimiters(line)
-                .into_iter()
-                .map(|(delimiter, dash)| (delimiter, dash, keep)),
-        );
-    }
-    if !removed {
-        return command.to_string();
-    }
-    if !pending.is_empty() {
-        out.extend(dropped);
-    }
-    out.join("\n")
-}
-
-/// Each `<<WORD`, `<<-WORD`, `<<'WORD'` or `<<"WORD"` on the line, in order,
-/// with whether it is the tab-stripping `<<-` form. A `<<<` here-string is none.
-fn heredoc_delimiters(line: &str) -> Vec<(String, bool)> {
-    let mut out = Vec::new();
-    let mut rest = line;
-    while let Some(at) = rest.find("<<") {
-        let after = &rest[at + 2..];
-        if let Some(string) = after.strip_prefix('<') {
-            rest = string;
-            continue;
-        }
-        let (dash, after) = match after.strip_prefix('-') {
-            Some(after) => (true, after),
-            None => (false, after),
-        };
-        let after = after.trim_start();
-        let end = after
-            .find(|c: char| c.is_whitespace() || ";&|<>()".contains(c))
-            .unwrap_or(after.len());
-        let delimiter: String = after[..end]
-            .chars()
-            .filter(|c| !matches!(c, '\'' | '"' | '\\'))
-            .collect();
-        if !delimiter.is_empty() {
-            out.push((delimiter, dash));
-        }
-        rest = &after[end..];
-    }
-    out
-}
-
-fn feeds_shell(line: &str) -> bool {
-    line.split(['|', ';', '&']).any(|part| {
-        audit::without_wrappers(part)
-            .split_whitespace()
-            .find(|word| !is_assignment(word))
-            .map(|word| word.rsplit(['/', '\\']).next().unwrap_or(word))
-            .map(|word| word.strip_suffix(".exe").unwrap_or(word))
-            .is_some_and(|word| SHELLS.contains(&word))
-    })
 }
 
 fn is_assignment(word: &str) -> bool {
@@ -828,7 +736,9 @@ mod tests {
         "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests";
 
     fn allows(allowed: &Allowed, command: &str) -> bool {
-        allowed.breach(&without_heredoc_bodies(command)).is_none()
+        allowed
+            .breach(&audit::without_heredoc_bodies(command))
+            .is_none()
     }
 
     fn judge(accept: &[&str], gates: &[&str], ok: &[&str], bad: &[&str]) {

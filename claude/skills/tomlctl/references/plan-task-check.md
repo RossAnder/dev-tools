@@ -59,7 +59,10 @@ In order:
    not `parallel_safe`.
 3. Each accept check of the task the gate list turns into a proof, in its stored narrow form, and each
    gate-owned accept check of the task it keeps as a command, in its stored form: kind `test`, by entry,
-   taking the build lock when its runner is unknown or not `parallel_safe`.
+   taking the build lock when its runner is unknown or not `parallel_safe`. The milestone-wide
+   `tomlctl review reproduce-status` check is left out of this list: the verdicts it reads are
+   recorded only after every worker has returned, so it would fail every fix task, and the gate
+   still runs it.
 
 A task with no check of any kind exits `0` with an empty list.
 
