@@ -40,13 +40,13 @@ const ENUM_VALUES: &[(&str, &[&str])] = &[
 /// different vocabulary per subcommand — `status` on `backlog list` is not
 /// `status` on `tasks update`. Format: `(subcommand_path, clap_id, values)`.
 const SCOPED_ENUM_VALUES: &[(&str, &str, &[&str])] = &[
-    ("backlog add", "kind", BACKLOG_KINDS),
-    ("backlog check", "kind", BACKLOG_KINDS),
-    ("backlog list", "kind", BACKLOG_KINDS),
+    ("backlog add", "kind", crate::backlog::schema::ROW_KINDS),
+    ("backlog check", "kind", crate::backlog::schema::ROW_KINDS),
+    ("backlog list", "kind", crate::backlog::schema::ROW_KINDS),
     (
         "backlog list",
         "status",
-        &["open", "promoted", "dismissed", "resolved"],
+        &["open", "promoted", "parked", "dismissed", "resolved"],
     ),
     (
         "tasks update",
@@ -105,16 +105,6 @@ const SCOPED_ENUM_VALUES: &[(&str, &str, &[&str])] = &[
     ("review catalogue", "family", crate::review::Family::VALUES),
     ("review schema", "target", crate::review::SCHEMA_TARGETS),
     ("review schema", "kind", crate::review::Kind::VALUES),
-];
-
-const BACKLOG_KINDS: &[&str] = &[
-    "bug",
-    "flaky-test",
-    "debt",
-    "direction",
-    "annoyance",
-    "question",
-    "other",
 ];
 
 pub(crate) fn build_agent_context() -> JsonValue {
@@ -518,9 +508,9 @@ mod tests {
         for (path, id, vals) in SCOPED_ENUM_VALUES {
             let source: &[&str] = match (*path, *id) {
                 ("backlog add" | "backlog check" | "backlog list", "kind") => {
-                    crate::backlog::schema::KINDS
+                    crate::backlog::schema::ROW_KINDS
                 }
-                ("backlog list", "status") => crate::backlog::schema::STATUSES,
+                ("backlog list", "status") => crate::backlog::schema::ROW_STATUSES,
                 ("tasks update", "status") => crate::tasks::Status::VOCABULARY,
                 ("tasks add", "effort") => crate::tasks::Effort::VOCABULARY,
                 ("plan view", "for_role") => crate::plan::VIEW_ROLES,
@@ -604,7 +594,7 @@ mod tests {
         );
         assert_eq!(
             values("backlog", "list"),
-            ["open", "promoted", "dismissed", "resolved"]
+            ["open", "promoted", "parked", "dismissed", "resolved"]
         );
         assert!(
             ctx["flow"]["subcommands"]["list"]["flags"]["--status"]

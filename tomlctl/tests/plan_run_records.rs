@@ -284,6 +284,27 @@ fn a_malformed_block_or_first_line_records_a_malformed_attempt() {
 }
 
 #[test]
+fn a_tangential_entry_may_carry_a_proposal() {
+    let (_dir, root) = flow(&["done"]);
+    write_note(
+        &root,
+        1,
+        "Status: done — x\n\n```toml run-note\n\
+         [[tangential]]\nkind = \"bug\"\narea = \"a.rs\"\nsummary = \"s\"\nwhy = \"w\"\n\
+         proposal = \"rename the helper\"\n\n\
+         [[tangential]]\nkind = \"debt\"\narea = \"b.rs\"\nsummary = \"s\"\nwhy = \"w\"\n```\n",
+    );
+
+    let out = stdout_json(&notes(&root).success());
+    assert_eq!(rows(&out)[0]["tangential"], json!(2));
+
+    let attempt = attempt_of(&attempts(&root), 1, RUN_ID);
+    let entries = attempt["tangential"].as_array().unwrap();
+    assert_eq!(entries[0]["proposal"].as_str(), Some("rename the helper"));
+    assert!(entries[1].get("proposal").is_none());
+}
+
+#[test]
 fn an_unknown_check_result_keeps_the_rest_of_the_block_and_records_the_problem() {
     let (_dir, root) = flow(&["done"]);
     write_note(

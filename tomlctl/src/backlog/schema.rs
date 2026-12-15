@@ -1,9 +1,10 @@
 //! Field-name constants, the `kind` and `status` vocabularies, the per-status
 //! required-field clusters, and the validator for `.claude/backlog.toml`.
 //!
-//! Owns `backlog_path()` and `read_store()`; every other leaf resolves and
-//! reads the store through them rather than rebuilding the path or the
-//! exists/verify/strict ladder.
+//! Owns `backlog_path()`, `read_store()` and `mutate_store()`; every other
+//! leaf resolves, reads and writes the store through them rather than
+//! rebuilding the path, the exists/verify/strict ladder or the conversion of
+//! an old store.
 //!
 //! Two validators, because the invariants sit at two scopes. `validate`
 //! takes one item and checks its status cluster; `validate_ids_unique` takes
@@ -16,20 +17,28 @@
 //! count, flag or path can go stale when a file is copied in.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use serde_json::Value as JsonValue;
+use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use crate::cli::{ReadIntegrityArgs, read_integrity_opts};
+use super::convert;
+use crate::cli::{
+    ReadIntegrityArgs, WriteIntegrityArgs, read_integrity_opts, write_integrity_opts,
+};
 use crate::convert::json_type_name;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::advise;
-use crate::io::{items_array, read_doc_owned, repo_or_cwd_root, strict_read_check};
+use crate::io::{
+    dry_run_read_opts, items_array, mutate_doc_conditional, on_missing_for, read_doc_owned,
+    relativise, repo_or_cwd_root, strict_read_check, warn_if_created,
+};
+
+/// The `schema_version` a store is written at.
+pub(crate) const SCHEMA_VERSION: i64 = 2;
 
 /// Array of live captures. Never `items`, so no generic `items` writer
-/// reaches it and overwrites the content-derived `dedup_id`.
+/// reaches it past `mutate_store`.
 pub(crate) const ARRAY_BACKLOG: &str = "backlog";
 /// Array of aged-out terminal captures, read by `check` so folding a row
 /// away never loses the "we already solved this" answer.
@@ -48,6 +57,7 @@ pub(crate) const FIELD_STATUS: &str = "status";
 pub(crate) const FIELD_CREATED: &str = "created";
 pub(crate) const FIELD_LAST_SEEN: &str = "last_seen";
 pub(crate) const FIELD_SEEN_COUNT: &str = "seen_count";
+/// A retired key a payload may still carry. No row holds it.
 pub(crate) const FIELD_DEDUP_ID: &str = "dedup_id";
 pub(crate) const FIELD_ORIGIN: &str = "origin";
 pub(crate) const FIELD_TIER: &str = "tier";
@@ -60,7 +70,31 @@ pub(crate) const FIELD_FOCUS: &str = "focus";
 /// "not in this checkout yet".
 pub(crate) const FIELD_BASE_SHA: &str = "base_sha";
 pub(crate) const FIELD_FLOW: &str = "flow";
+/// The old spelling of [`FIELD_PROBLEM`] a caller may still use. No row holds
+/// it.
 pub(crate) const FIELD_CONTEXT: &str = "context";
+/// Every wording a row is known by, as `ids::fingerprint` digests, the birth
+/// wording first.
+pub(crate) const FIELD_FINGERPRINTS: &str = "fingerprints";
+/// What an item needs next, one of [`NEEDS`]. Absent until someone sorts it.
+pub(crate) const FIELD_NEED: &str = "need";
+/// What a `waiting` item waits for, in words.
+pub(crate) const FIELD_WAITS_ON: &str = "waits_on";
+/// What is wrong or missing, with any workaround.
+pub(crate) const FIELD_PROBLEM: &str = "problem";
+/// What to do about it.
+pub(crate) const FIELD_PROPOSAL: &str = "proposal";
+/// Why it is worth doing.
+pub(crate) const FIELD_VALUE: &str = "value";
+/// What would settle it.
+pub(crate) const FIELD_SETTLED_BY: &str = "settled_by";
+/// The prose that tells a reader about an item, in reading order.
+pub(crate) const DETAIL_FIELDS: [&str; 4] =
+    [FIELD_PROBLEM, FIELD_PROPOSAL, FIELD_VALUE, FIELD_SETTLED_BY];
+/// The date the user accepted a direction.
+pub(crate) const FIELD_TAKEN: &str = "taken";
+pub(crate) const FIELD_PARKED: &str = "parked";
+pub(crate) const FIELD_PARK_REASON: &str = "park_reason";
 pub(crate) const FIELD_EVIDENCE: &str = "evidence";
 pub(crate) const FIELD_RELATED: &str = "related";
 pub(crate) const FIELD_DUPLICATE_OF: &str = "duplicate_of";
@@ -82,24 +116,41 @@ pub(crate) const FIELD_TERMINAL_DATE: &str = "terminal_date";
 pub(crate) const FIELD_TERMINAL_REASON: &str = "terminal_reason";
 pub(crate) const FIELD_COMPACTED_ON: &str = "compacted_on";
 
-pub(crate) const KIND_BUG: &str = "bug";
-pub(crate) const KIND_FLAKY_TEST: &str = "flaky-test";
+pub(crate) const KIND_DEFECT: &str = "defect";
 pub(crate) const KIND_DEBT: &str = "debt";
 pub(crate) const KIND_DIRECTION: &str = "direction";
-pub(crate) const KIND_ANNOYANCE: &str = "annoyance";
 pub(crate) const KIND_QUESTION: &str = "question";
-/// Coercion target for an unrecognised `kind`.
-pub(crate) const KIND_OTHER: &str = "other";
+/// A kind nobody has settled, and the target for one outside [`ROW_KINDS`].
+pub(crate) const KIND_UNSORTED: &str = "unsorted";
 
+/// The old kind names a capture may still use, which tells one from an unknown
+/// name. No row holds those outside [`ROW_KINDS`].
 pub(crate) const KINDS: &[&str] = &[
-    KIND_BUG,
-    KIND_FLAKY_TEST,
+    "bug",
+    "flaky-test",
     KIND_DEBT,
     KIND_DIRECTION,
-    KIND_ANNOYANCE,
+    "annoyance",
     KIND_QUESTION,
-    KIND_OTHER,
+    "other",
 ];
+
+/// What a row may be.
+pub const ROW_KINDS: &[&str] = &[
+    KIND_DEFECT,
+    KIND_DEBT,
+    KIND_DIRECTION,
+    KIND_QUESTION,
+    KIND_UNSORTED,
+];
+
+pub(crate) const NEED_READY: &str = "ready";
+pub(crate) const NEED_DECISION: &str = "decision";
+pub(crate) const NEED_INVESTIGATION: &str = "investigation";
+/// Held by something outside the item, which `waits_on` names.
+pub(crate) const NEED_WAITING: &str = "waiting";
+
+pub(crate) const NEEDS: &[&str] = &[NEED_READY, NEED_DECISION, NEED_INVESTIGATION, NEED_WAITING];
 
 /// Who may pick a row up: `lite` and `deep` name agent tiers, `human` keeps it
 /// for the user.
@@ -110,9 +161,14 @@ pub(crate) const STATUS_PROMOTED: &str = "promoted";
 pub(crate) const STATUS_DISMISSED: &str = "dismissed";
 pub(crate) const STATUS_RESOLVED: &str = "resolved";
 
-pub(crate) const STATUSES: &[&str] = &[
+/// Set aside by the user: no longer live, and never compacted.
+pub(crate) const STATUS_PARKED: &str = "parked";
+
+/// The statuses a row may take.
+pub(crate) const ROW_STATUSES: &[&str] = &[
     STATUS_OPEN,
     STATUS_PROMOTED,
+    STATUS_PARKED,
     STATUS_DISMISSED,
     STATUS_RESOLVED,
 ];
@@ -127,6 +183,7 @@ pub(crate) fn is_live(status: &str) -> bool {
 
 /// The date field each non-`open` status must carry, and which `open` must
 /// carry none of. Each is spelled the same as its status.
+#[cfg(test)]
 pub(crate) const TERMINAL_DATE_FIELDS: &[&str] = &{
     let mut fields = [""; TERMINAL_CLUSTERS.len()];
     let mut i = 0;
@@ -136,17 +193,6 @@ pub(crate) const TERMINAL_DATE_FIELDS: &[&str] = &{
     }
     fields
 };
-
-/// Fields the caller never gets to choose: they derive from the content or
-/// from the clock, so a `--json` payload replayed out of a `show` carries
-/// stale copies of them, and `backlog edit` refuses them.
-pub(crate) const MINTED_FIELDS: &[&str] = &[
-    FIELD_ID,
-    FIELD_DEDUP_ID,
-    FIELD_CREATED,
-    FIELD_LAST_SEEN,
-    FIELD_SEEN_COUNT,
-];
 
 /// The typed relation fields, in the order `show` reports them. `related`
 /// holds an array of ids; the other two hold a single id.
@@ -168,8 +214,11 @@ pub(crate) const RESOLUTION_LINK_FIELDS: &[&str] = &[
 /// which of them survive a move. A field missing here outlives every
 /// transition, so a reopen would leave it stale.
 pub const MANAGED_FIELDS: &[&str] = &[
+    FIELD_TAKEN,
     FIELD_PROMOTED,
     FIELD_PROMOTED_TO,
+    FIELD_PARKED,
+    FIELD_PARK_REASON,
     FIELD_DISMISSED,
     FIELD_DISMISS_REASON,
     FIELD_RESOLVED,
@@ -180,32 +229,13 @@ pub const MANAGED_FIELDS: &[&str] = &[
     FIELD_RESOLVED_COMMITS,
 ];
 
-/// Row shape written by `compact` and read by `check`'s
-/// `previously-resolved` verdict. `dedup_id` and `context` are load-bearing:
-/// the verdict keys on the first and reports the second.
-pub(crate) const COMPACTED_FIELDS: &[&str] = &[
-    FIELD_ID,
-    FIELD_DEDUP_ID,
-    FIELD_SUMMARY,
-    FIELD_KIND,
-    FIELD_AREA,
-    FIELD_STATUS,
-    FIELD_TERMINAL_DATE,
-    FIELD_TERMINAL_REASON,
-    FIELD_CONTEXT,
-    FIELD_COMPACTED_ON,
-];
-
-/// Fields `compact` copies onto a compacted row only when the live row
-/// carries them non-empty.
-pub(crate) const COMPACTED_OPTIONAL_FIELDS: &[&str] = &[FIELD_PROMOTED_TO, FIELD_RESOLVED_FLOW];
-
 /// The date/companion pair each non-`open` status owns, and the single source
 /// `required_fields` and `terminal_pair` both read. Typed at exactly two, so
 /// a status that grows a third required field is a compile error here rather
 /// than a silent `None` in the callers that want the pair.
 const TERMINAL_CLUSTERS: &[(&str, [&str; 2])] = &[
     (STATUS_PROMOTED, [FIELD_PROMOTED, FIELD_PROMOTED_TO]),
+    (STATUS_PARKED, [FIELD_PARKED, FIELD_PARK_REASON]),
     (STATUS_DISMISSED, [FIELD_DISMISSED, FIELD_DISMISS_REASON]),
     (STATUS_RESOLVED, [FIELD_RESOLVED, FIELD_RESOLUTION]),
 ];
@@ -232,25 +262,36 @@ fn keeps_claim(status: &str) -> bool {
     status == STATUS_RESOLVED || status == STATUS_DISMISSED
 }
 
+/// Whether a row at `status` may carry `taken`. Parking or dismissing an item
+/// withdraws the acceptance it records.
+fn allows_taken(status: &str) -> bool {
+    is_live(status) || status == STATUS_RESOLVED
+}
+
 /// Remove every managed field `target` does not own, ahead of a transition
 /// writing the target's own. A status owns its date/companion pair — `open`
-/// owns `reopen_rationale` — and `resolved` and `dismissed` also keep the
-/// claim. The resolution link is always removed: a caller resolving with
-/// one writes it afterwards, so a bare resolve never inherits a stale link.
-/// A terminal target also drops `focus`; `tier` survives every transition.
+/// owns `reopen_rationale` — `resolved` and `dismissed` also keep the claim,
+/// and `promoted` and `resolved` keep `taken`. The resolution link is always
+/// removed: a caller resolving with one writes it afterwards, so a bare
+/// resolve never inherits a stale link. A target that is not live also drops
+/// `focus`; `tier` survives every transition.
 pub(crate) fn clear_for_transition(table: &mut toml::Table, target: &str) {
+    let keeps_taken = target != STATUS_OPEN && allows_taken(target);
     let owned: &[&str] = match cluster_of(target) {
         Some(pair) => pair.as_slice(),
         None if target == STATUS_OPEN => &[FIELD_REOPEN_RATIONALE],
         None => &[],
     };
     for field in MANAGED_FIELDS {
-        if owned.contains(field) || (keeps_claim(target) && CLAIM_FIELDS.contains(field)) {
+        if owned.contains(field)
+            || (keeps_claim(target) && CLAIM_FIELDS.contains(field))
+            || (keeps_taken && *field == FIELD_TAKEN)
+        {
             continue;
         }
         table.remove(*field);
     }
-    if keeps_claim(target) {
+    if !is_live(target) {
         table.remove(FIELD_FOCUS);
     }
 }
@@ -278,25 +319,6 @@ impl ResolutionLink {
     }
 }
 
-/// The vocabulary entry `raw` names, or `None` for one outside it. A caller
-/// that surfaces the coercion itself reaches for this rather than
-/// `coerce_kind`, whose advisory a captured stderr never carries.
-pub(crate) fn known_kind(raw: &str) -> Option<&'static str> {
-    KINDS.iter().copied().find(|k| *k == raw)
-}
-
-/// Resolve a stored `kind` against the vocabulary, coercing an unrecognised
-/// one to `other`. Fail-soft, matching the ledger schema's rule for unknown
-/// enum values: `kind` only drives `--count-by` grouping, so a wrong bucket
-/// costs less than a rejected capture.
-pub(crate) fn coerce_kind(raw: &str) -> &'static str {
-    let Some(known) = known_kind(raw) else {
-        advise!("tomlctl: unknown backlog kind `{raw}` — reading it as `{KIND_OTHER}`");
-        return KIND_OTHER;
-    };
-    known
-}
-
 /// Resolve `<repo-or-cwd-root>/.claude/backlog.toml`, honouring
 /// `TOMLCTL_ROOT` through `io::repo_or_cwd_root` so a test sandbox and the
 /// real repo resolve by the same precedence. Inside `guard_write_path`'s
@@ -313,13 +335,86 @@ pub(crate) fn backlog_path() -> Result<PathBuf> {
 /// runs `check` before anything exists — and `--strict-read` is what turns
 /// that into `kind=not_found`. The gate fires before the sidecar check, so a
 /// missing file is `not_found` rather than `integrity` even with both flags.
+///
+/// An old store is converted in memory and left as it is on disk.
 pub(crate) fn read_store(integrity: &ReadIntegrityArgs) -> Result<TomlValue> {
     let file = backlog_path()?;
     strict_read_check(&file, integrity.strict_read)?;
     if !file.exists() {
         return Ok(TomlValue::Table(toml::map::Map::new()));
     }
-    read_doc_owned(&file, read_integrity_opts(integrity))
+    in_current_format(read_doc_owned(&file, read_integrity_opts(integrity))?)
+}
+
+/// The existing store at `file` as a dry run reads it: no lock, no write, and
+/// an old store converted in memory.
+pub(crate) fn read_for_preview(file: &Path, integrity: &WriteIntegrityArgs) -> Result<TomlValue> {
+    in_current_format(read_doc_owned(
+        file,
+        dry_run_read_opts(integrity.verify_integrity),
+    )?)
+}
+
+pub(crate) fn in_current_format(doc: TomlValue) -> Result<TomlValue> {
+    Ok(convert::convert(doc)?.0)
+}
+
+/// What one [`mutate_store`] call did beyond the caller's own change.
+pub(crate) struct StoreWrite {
+    /// Whether the write created the store.
+    pub(crate) created: bool,
+    /// `{rows, unsorted, backup}` when the write also persisted a conversion.
+    converted: Option<JsonValue>,
+}
+
+impl StoreWrite {
+    /// Add `converted` to a writing verb's envelope, when there is one.
+    pub(crate) fn report_into(self, envelope: &mut JsonValue) {
+        if let (Some(converted), Some(map)) = (self.converted, envelope.as_object_mut()) {
+            map.insert("converted".to_string(), converted);
+        }
+    }
+}
+
+/// The single write seam over the store at `file`, `<root>/.claude/backlog.toml`:
+/// one locked read-modify-write whose closure sees current rows and returns
+/// whether to persist.
+///
+/// The first write to land on an old store persists its conversion too, after
+/// copying the original bytes aside; when that copy fails nothing is written.
+/// A closure returning `false` leaves an old store unconverted.
+pub(crate) fn mutate_store(
+    file: &Path,
+    integrity: &WriteIntegrityArgs,
+    f: impl FnOnce(&mut TomlValue) -> Result<bool>,
+) -> Result<StoreWrite> {
+    let mut converted = None;
+    let created = mutate_doc_conditional(
+        file,
+        integrity.allow_outside,
+        write_integrity_opts(integrity),
+        on_missing_for(file, integrity.no_create)?,
+        |doc| {
+            let stored = std::mem::replace(doc, TomlValue::Boolean(false));
+            let (current, tally) = convert::convert(stored)?;
+            *doc = current;
+            if !f(doc)? {
+                return Ok(false);
+            }
+            if let Some(tally) = tally {
+                let root = file.ancestors().nth(2).unwrap_or(file);
+                let backup = convert::back_up(file, root)?;
+                converted = Some(json!({
+                    "rows": tally.rows,
+                    "unsorted": tally.unsorted,
+                    "backup": relativise(root, &backup),
+                }));
+            }
+            Ok(true)
+        },
+    )?;
+    warn_if_created(file, created);
+    Ok(StoreWrite { created, converted })
 }
 
 /// Rejection reasons from the two validators. Every variant is a caller
@@ -357,6 +452,14 @@ pub(crate) enum BacklogError {
     UnknownTier {
         tier: String,
     },
+    UnknownNeed {
+        need: String,
+    },
+    /// `waits_on` is present exactly when `need` is `waiting`; `need` is the
+    /// row's own, empty when it has none.
+    MismatchedWait {
+        need: String,
+    },
     InvalidFocus {
         found: String,
     },
@@ -375,6 +478,8 @@ impl BacklogError {
             | Self::ForeignTerminalField { .. }
             | Self::PartialClaim { .. }
             | Self::UnknownTier { .. }
+            | Self::UnknownNeed { .. }
+            | Self::MismatchedWait { .. }
             | Self::InvalidFocus { .. }
             | Self::DuplicateId { .. } => ErrorKind::Validation,
         }
@@ -400,7 +505,7 @@ impl std::fmt::Display for BacklogError {
             Self::UnknownStatus { status } => write!(
                 f,
                 "backlog item has unknown status \"{status}\"; expected one of {}",
-                STATUSES.join(", ")
+                ROW_STATUSES.join(", ")
             ),
             Self::MissingStatusField { status, field } => write!(
                 f,
@@ -423,6 +528,21 @@ impl std::fmt::Display for BacklogError {
                 f,
                 "backlog item has unknown tier \"{tier}\"; expected one of {}",
                 TIERS.join(", ")
+            ),
+            Self::UnknownNeed { need } => write!(
+                f,
+                "backlog item has unknown need \"{need}\"; expected one of {}",
+                NEEDS.join(", ")
+            ),
+            Self::MismatchedWait { need } if need == NEED_WAITING => write!(
+                f,
+                "backlog item with need=\"{NEED_WAITING}\" is missing `{FIELD_WAITS_ON}`, which \
+                 says what it waits for"
+            ),
+            Self::MismatchedWait { need } => write!(
+                f,
+                "backlog item with need=\"{need}\" must not carry `{FIELD_WAITS_ON}`, which \
+                 belongs to need=\"{NEED_WAITING}\""
             ),
             Self::InvalidFocus { found } => write!(
                 f,
@@ -453,26 +573,33 @@ fn missing(map: &serde_json::Map<String, JsonValue>, field: &str) -> bool {
     !map.get(field).is_some_and(|v| !is_empty_json(v))
 }
 
+/// The word a vocabulary field holds, or its rendering when it is no string.
+fn word(value: &JsonValue) -> String {
+    value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_string)
+}
+
 /// Validate one backlog item. `id`, `summary` and `status` are required of
-/// every row — `dedup_id`, the id and the evidence directory all derive from
-/// the first two. The status invariant runs both ways: a row carries the
+/// every row. The status invariant runs both ways: a row carries the
 /// date and companion its own status names, non-empty, and no field from any
 /// other status's cluster — so `open` carries no terminal cluster at all,
 /// though it may hold `reopen_rationale`. The one exception is the claim
 /// (`CLAIM_FIELDS`), which `resolved` and `dismissed` may keep, both halves or
-/// neither. The resolution link is `resolved`'s alone.
+/// neither. The resolution link is `resolved`'s alone, `taken` is refused on a
+/// parked or dismissed row, and `waits_on` goes with `need = "waiting"` alone.
 ///
 /// An unknown `status` is rejected rather than coerced, because `triage`,
-/// `check` and `compact` all select on the four known values and would skip
-/// a typo'd row forever. `kind` is not checked here: an unknown one coerces
-/// where it is read — see `coerce_kind`.
+/// `check` and `compact` all select on the known values and would skip
+/// a typo'd row forever. `kind` is not checked here: an unknown one is settled
+/// where it is captured.
 ///
 /// Ids are unique across both arrays, which no single item can check — call
 /// `validate_ids_unique` on the document too.
 ///
 /// Live `backlog` rows only: a `compacted` row folds its terminal date and
-/// companion into `terminal_date` / `terminal_reason` (`COMPACTED_FIELDS`),
-/// so it does not satisfy the cluster its `status` names.
+/// companion into `terminal_date` / `terminal_reason`, so it does not satisfy
+/// the cluster its `status` names.
 pub(crate) fn validate(value: &JsonValue) -> std::result::Result<(), BacklogError> {
     let JsonValue::Object(map) = value else {
         return Err(BacklogError::NotAnObject {
@@ -490,7 +617,7 @@ pub(crate) fn validate(value: &JsonValue) -> std::result::Result<(), BacklogErro
             .ok_or(BacklogError::MissingField {
                 field: FIELD_STATUS,
             })?;
-    if !STATUSES.contains(&status) {
+    if !ROW_STATUSES.contains(&status) {
         return Err(BacklogError::UnknownStatus {
             status: status.to_string(),
         });
@@ -536,14 +663,23 @@ pub(crate) fn validate(value: &JsonValue) -> std::result::Result<(), BacklogErro
     {
         return Err(foreign(field));
     }
+    if !allows_taken(status) && !missing(map, FIELD_TAKEN) {
+        return Err(foreign(FIELD_TAKEN));
+    }
     if let Some(tier) = map.get(FIELD_TIER).filter(|v| !v.is_null())
         && !tier.as_str().is_some_and(|t| TIERS.contains(&t))
     {
-        return Err(BacklogError::UnknownTier {
-            tier: tier
-                .as_str()
-                .map_or_else(|| tier.to_string(), str::to_string),
-        });
+        return Err(BacklogError::UnknownTier { tier: word(tier) });
+    }
+    let need = map.get(FIELD_NEED).filter(|v| !v.is_null());
+    if let Some(need) = need
+        && !need.as_str().is_some_and(|n| NEEDS.contains(&n))
+    {
+        return Err(BacklogError::UnknownNeed { need: word(need) });
+    }
+    let need = need.and_then(JsonValue::as_str).unwrap_or_default();
+    if (need == NEED_WAITING) == missing(map, FIELD_WAITS_ON) {
+        return Err(BacklogError::MismatchedWait { need: need.into() });
     }
     if let Some(focus) = map.get(FIELD_FOCUS).filter(|v| !v.is_null()) {
         if !focus.as_i64().is_some_and(|n| n >= 1) {
@@ -551,7 +687,7 @@ pub(crate) fn validate(value: &JsonValue) -> std::result::Result<(), BacklogErro
                 found: focus.to_string(),
             });
         }
-        if keeps_claim(status) {
+        if !is_live(status) {
             return Err(foreign(FIELD_FOCUS));
         }
     }
@@ -561,7 +697,7 @@ pub(crate) fn validate(value: &JsonValue) -> std::result::Result<(), BacklogErro
 /// Enforce id-uniqueness across the union of the `backlog` and `compacted`
 /// arrays. Content-derived ids do not make a text merge converge — two
 /// worktrees minting one discovery agree on `id` and differ on `created`,
-/// `origin` and `context` — so this is what makes such a collision visible
+/// `origin` and `problem` — so this is what makes such a collision visible
 /// rather than silent. A row with no `id` is `validate`'s to reject.
 pub(crate) fn validate_ids_unique(doc: &TomlValue) -> std::result::Result<(), BacklogError> {
     let mut seen: BTreeSet<&str> = BTreeSet::new();
@@ -592,7 +728,7 @@ mod tests {
         json!({
             "id": "B-a1b2c3d4",
             "summary": "pty readiness probe flakes on slow CI",
-            "kind": KIND_FLAKY_TEST,
+            "kind": KIND_DEFECT,
             "status": STATUS_OPEN,
         })
     }
@@ -886,10 +1022,11 @@ mod tests {
 
     #[test]
     fn clear_for_transition_keeps_the_claim_only_past_promotion() {
-        let cases: [(&str, &[&str]); 4] = [
+        let cases: [(&str, &[&str]); 5] = [
             (
                 STATUS_RESOLVED,
                 &[
+                    FIELD_TAKEN,
                     FIELD_PROMOTED,
                     FIELD_PROMOTED_TO,
                     FIELD_RESOLVED,
@@ -905,7 +1042,11 @@ mod tests {
                     FIELD_DISMISS_REASON,
                 ],
             ),
-            (STATUS_PROMOTED, &[FIELD_PROMOTED, FIELD_PROMOTED_TO]),
+            (
+                STATUS_PROMOTED,
+                &[FIELD_TAKEN, FIELD_PROMOTED, FIELD_PROMOTED_TO],
+            ),
+            (STATUS_PARKED, &[FIELD_PARKED, FIELD_PARK_REASON]),
             (STATUS_OPEN, &[FIELD_REOPEN_RATIONALE]),
         ];
         for (target, want) in cases {
@@ -945,6 +1086,89 @@ mod tests {
     }
 
     #[test]
+    fn need_must_be_in_the_vocabulary() {
+        for need in NEEDS.iter().filter(|n| **n != NEED_WAITING) {
+            assert_eq!(validate(&open_with(FIELD_NEED, json!(need))), Ok(()));
+        }
+        assert_eq!(
+            validate(&open_with(FIELD_NEED, json!("thought"))),
+            Err(BacklogError::UnknownNeed {
+                need: "thought".into()
+            })
+        );
+    }
+
+    #[test]
+    fn waits_on_goes_with_waiting_alone() {
+        let item = |need: Option<&str>, waits_on: Option<&str>| {
+            let mut v = open_item();
+            let map = v.as_object_mut().unwrap();
+            for (field, value) in [(FIELD_NEED, need), (FIELD_WAITS_ON, waits_on)] {
+                if let Some(value) = value {
+                    map.insert(field.into(), json!(value));
+                }
+            }
+            v
+        };
+        assert_eq!(
+            validate(&item(Some(NEED_WAITING), Some("a release"))),
+            Ok(())
+        );
+        for (need, waits_on) in [
+            (Some(NEED_WAITING), None),
+            (Some(NEED_WAITING), Some("")),
+            (Some(NEED_READY), Some("a release")),
+            (None, Some("a release")),
+        ] {
+            assert_eq!(
+                validate(&item(need, waits_on)),
+                Err(BacklogError::MismatchedWait {
+                    need: need.unwrap_or_default().into()
+                }),
+                "need={need:?} waits_on={waits_on:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn parked_owns_its_date_and_reason() {
+        let pair = [(FIELD_PARKED, "2026-09-01"), (FIELD_PARK_REASON, "later")];
+        assert_eq!(validate(&with(STATUS_PARKED, &pair)), Ok(()));
+        assert_eq!(
+            validate(&with(STATUS_PARKED, &pair[..1])),
+            Err(BacklogError::MissingStatusField {
+                status: STATUS_PARKED.into(),
+                field: FIELD_PARK_REASON,
+            })
+        );
+        assert_eq!(
+            validate(&with(STATUS_OPEN, &pair[1..])),
+            Err(BacklogError::ForeignTerminalField {
+                status: STATUS_OPEN.into(),
+                field: FIELD_PARK_REASON,
+            })
+        );
+    }
+
+    #[test]
+    fn taken_is_refused_on_parked_and_dismissed_rows_alone() {
+        for status in ROW_STATUSES {
+            let mut fields = vec![(FIELD_TAKEN, "2026-09-01")];
+            if let Some((date, companion)) = terminal_pair(status) {
+                fields.extend([(date, "2026-09-02"), (companion, "why")]);
+            }
+            let want = match *status {
+                STATUS_PARKED | STATUS_DISMISSED => Err(BacklogError::ForeignTerminalField {
+                    status: (*status).into(),
+                    field: FIELD_TAKEN,
+                }),
+                _ => Ok(()),
+            };
+            assert_eq!(validate(&with(status, &fields)), want, "{status}");
+        }
+    }
+
+    #[test]
     fn focus_must_be_a_positive_integer() {
         assert_eq!(validate(&open_with(FIELD_FOCUS, json!(1))), Ok(()));
         for bad in [json!(0), json!(-2), json!(1.5), json!("2")] {
@@ -959,8 +1183,9 @@ mod tests {
     }
 
     #[test]
-    fn focus_is_refused_on_terminal_rows() {
+    fn focus_is_refused_on_rows_that_are_not_live() {
         for (status, date, companion) in [
+            (STATUS_PARKED, FIELD_PARKED, FIELD_PARK_REASON),
             (STATUS_RESOLVED, FIELD_RESOLVED, FIELD_RESOLUTION),
             (STATUS_DISMISSED, FIELD_DISMISSED, FIELD_DISMISS_REASON),
         ] {
@@ -991,8 +1216,9 @@ mod tests {
     }
 
     #[test]
-    fn clear_for_transition_drops_focus_only_on_terminal_targets() {
+    fn clear_for_transition_drops_focus_unless_the_target_is_live() {
         for (target, keeps_focus) in [
+            (STATUS_PARKED, false),
             (STATUS_RESOLVED, false),
             (STATUS_DISMISSED, false),
             (STATUS_PROMOTED, true),
@@ -1049,14 +1275,12 @@ mod tests {
     }
 
     #[test]
-    fn unknown_kind_coerces_to_other() {
+    fn validate_leaves_an_unknown_kind_to_capture() {
         let mut v = open_item();
         v.as_object_mut()
             .unwrap()
             .insert(FIELD_KIND.into(), json!("regression"));
         assert_eq!(validate(&v), Ok(()));
-        assert_eq!(coerce_kind("regression"), KIND_OTHER);
-        assert_eq!(coerce_kind(KIND_FLAKY_TEST), KIND_FLAKY_TEST);
     }
 
     #[test]
@@ -1134,31 +1358,6 @@ status = "resolved"
     }
 
     #[test]
-    fn compacted_fields_are_pinned() {
-        assert_eq!(
-            COMPACTED_FIELDS,
-            &[
-                "id",
-                "dedup_id",
-                "summary",
-                "kind",
-                "area",
-                "status",
-                "terminal_date",
-                "terminal_reason",
-                "context",
-                "compacted_on",
-            ]
-        );
-        // The directory is the record: no stored count, flag or path.
-        assert!(
-            !COMPACTED_FIELDS
-                .iter()
-                .any(|f| f.starts_with(FIELD_EVIDENCE))
-        );
-    }
-
-    #[test]
     fn vocabularies_are_pinned() {
         assert_eq!(
             KINDS,
@@ -1173,8 +1372,19 @@ status = "resolved"
             ]
         );
         assert_eq!(TIERS, &["lite", "deep", "human"]);
-        assert_eq!(STATUSES, &["open", "promoted", "dismissed", "resolved"]);
-        assert_eq!(TERMINAL_DATE_FIELDS, &["promoted", "dismissed", "resolved"]);
+        assert_eq!(
+            ROW_KINDS,
+            &["defect", "debt", "direction", "question", "unsorted"]
+        );
+        assert_eq!(NEEDS, &["ready", "decision", "investigation", "waiting"]);
+        assert_eq!(
+            ROW_STATUSES,
+            &["open", "promoted", "parked", "dismissed", "resolved"]
+        );
+        assert_eq!(
+            TERMINAL_DATE_FIELDS,
+            &["promoted", "parked", "dismissed", "resolved"]
+        );
         assert_eq!(RELATION_FIELDS, &["related", "duplicate_of", "supersedes"]);
     }
 
@@ -1182,7 +1392,7 @@ status = "resolved"
     fn every_terminal_status_owns_a_pair_and_open_owns_none() {
         assert_eq!(terminal_pair(STATUS_OPEN), None);
         assert!(required_fields(STATUS_OPEN).is_empty());
-        for status in STATUSES.iter().filter(|s| **s != STATUS_OPEN) {
+        for status in ROW_STATUSES.iter().filter(|s| **s != STATUS_OPEN) {
             let Some((date, companion)) = terminal_pair(status) else {
                 panic!("status=\"{status}\" must own a terminal pair");
             };
@@ -1198,7 +1408,11 @@ status = "resolved"
             Some((CLAIM_FIELDS[0], CLAIM_FIELDS[1])),
             "the claim is the pair `promoted` owns"
         );
-        let live: Vec<&str> = STATUSES.iter().copied().filter(|s| is_live(s)).collect();
+        let live: Vec<&str> = ROW_STATUSES
+            .iter()
+            .copied()
+            .filter(|s| is_live(s))
+            .collect();
         assert_eq!(live, [STATUS_OPEN, STATUS_PROMOTED]);
         for field in CLAIM_FIELDS.iter().chain(RESOLUTION_LINK_FIELDS) {
             assert!(

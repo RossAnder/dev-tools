@@ -1,0 +1,413 @@
+//! `plan checkpoint`: the facts an offer of a checkpoint between milestones
+//! rests on. It reads the flow's stores, the backlog, the inputs store and git,
+//! writes nothing, and makes no recommendation: whether the facts are reason
+//! enough to offer one is the orchestrator's judgement.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::process::Command;
+
+use anyhow::Result;
+use jiff::Timestamp;
+use jiff::civil::Date;
+use jiff::tz::TimeZone;
+use serde_json::{Value as JsonValue, json};
+use toml::Value as TomlValue;
+use toml::value::Datetime;
+
+use super::schema::{GateOutcome, GateRound, PlanStore, RunState};
+use super::stage::{self, CHECKPOINT_PREFIX};
+use super::store;
+use crate::backlog::schema::{self as backlog, ARRAY_BACKLOG};
+use crate::cli::{PlanCheckpointArgs, ReadIntegrityArgs};
+use crate::convert::toml_to_json;
+use crate::errors::{ErrorKind, tagged_err};
+use crate::inputs;
+use crate::io::{items_array, repo_or_cwd_root};
+use crate::output::print_json_line;
+use crate::review::{Family, bounds, load_review_store, resolve_review_store};
+use crate::tasks::milestones::{self, MilestoneState};
+use crate::tasks::schema::{MilestoneSpec, Store};
+use crate::tasks::{load_store, resolve_store_path};
+
+const DONE: &str = "done";
+/// The milestone states with no work left in them.
+const FINISHED: [&str; 3] = [DONE, "empty", "dropped"];
+/// The states of a milestone whose tasks are still to be elaborated.
+const UNELABORATED: [&str; 2] = ["deferred", "elaborating"];
+/// The `support` words of the milestones a checkpoint's own pass adds. They
+/// get no checkpoint of their own.
+const PASS_SUPPORT: [&str; 3] = ["settle", "apply", "cleanup"];
+/// The task fields that say what a task is to do. Its files, needs and title
+/// also move in a mechanical widening, so they do not count as respecifying it.
+const SPEC_PREFIX: &str = "spec.";
+const SPEC_FIELDS: [&str; 2] = ["action", "detail"];
+const ATTEMPT_FAILED: &str = "failed";
+const ATTEMPT_PARKED: &str = "parked";
+
+pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
+    let PlanCheckpointArgs { target, integrity } = args;
+    let slug = target.slug.as_str();
+    let lenient = ReadIntegrityArgs {
+        verify_integrity: integrity.verify_integrity,
+        strict_read: false,
+    };
+    let plan = store::load(&store::resolve(slug)?, &lenient)?;
+    let tasks = load_store(
+        &resolve_store_path(Some(slug), None)?,
+        &ReadIntegrityArgs {
+            verify_integrity: integrity.verify_integrity,
+            strict_read: true,
+        },
+    )?;
+    let root = repo_or_cwd_root()?;
+    let schedule = milestones::schedule(&tasks, &stage::elaborating(&plan))?;
+    let direct = milestones::upstream(&tasks)?;
+    let upstream = all_upstream(&direct);
+    let states = &schedule.milestones;
+
+    let unreviewed = unreviewed(slug, &root, &tasks, states, &lenient)?;
+    let next = schedule.pick.as_deref().or_else(|| {
+        states
+            .iter()
+            .find(|m| UNELABORATED.contains(&m.state) && m.on.is_empty())
+            .map(|m| m.id.as_str())
+    });
+    let next_builds_on: Vec<&str> = unreviewed
+        .iter()
+        .copied()
+        .filter(|id| next.is_some_and(|next| upstream[next].contains(*id)))
+        .collect();
+    let unfinished: Vec<&MilestoneState> = states
+        .iter()
+        .filter(|m| !FINISHED.contains(&m.state))
+        .collect();
+    let base_for: BTreeMap<&str, Vec<&str>> = unreviewed
+        .iter()
+        .map(|id| {
+            let downstream = unfinished
+                .iter()
+                .map(|m| m.id.as_str())
+                .filter(|later| upstream[*later].contains(*id))
+                .collect();
+            (*id, downstream)
+        })
+        .collect();
+    let rough: Vec<JsonValue> = unreviewed
+        .iter()
+        .map(|id| rough(&plan, &tasks, id))
+        .collect();
+    let remaining: Vec<JsonValue> = unfinished
+        .iter()
+        .filter_map(|m| Some((m, spec_of(&tasks, &m.id)?)))
+        .map(|(m, spec)| {
+            json!({
+                "id": m.id,
+                "state": m.state,
+                "goal": spec.rationale,
+                "serves": spec.serves,
+                "support": spec.support,
+            })
+        })
+        .collect();
+    let milestone = newest_ordinary(&root, &tasks, states)?;
+
+    print_json_line(&json!({
+        "milestone": milestone,
+        "answered": milestone.and_then(|id| answered(&plan, id)),
+        "unreviewed": unreviewed,
+        "next": next,
+        "next_builds_on": next_builds_on,
+        "base_for": base_for,
+        "rough": rough,
+        "raised": raised(slug, &root, &plan, &lenient)?,
+        "remaining": remaining,
+    }))
+}
+
+fn spec_of<'a>(tasks: &'a Store, id: &str) -> Option<&'a MilestoneSpec> {
+    tasks.milestones.iter().find(|spec| spec.id == id)
+}
+
+/// `direct` followed to its end, so a milestone reached only through another's
+/// `after` counts as upstream too.
+fn all_upstream(direct: &BTreeMap<String, BTreeSet<String>>) -> BTreeMap<&str, BTreeSet<&str>> {
+    direct
+        .keys()
+        .map(|id| {
+            let mut reached: BTreeSet<&str> = BTreeSet::new();
+            let mut left: Vec<&str> = vec![id];
+            while let Some(at) = left.pop() {
+                for up in direct.get(at).into_iter().flatten() {
+                    if reached.insert(up) {
+                        left.push(up);
+                    }
+                }
+            }
+            (id.as_str(), reached)
+        })
+        .collect()
+}
+
+/// The done milestones holding a commit no finished code review covers.
+fn unreviewed<'a>(
+    slug: &str,
+    root: &Path,
+    tasks: &Store,
+    states: &'a [MilestoneState],
+    integrity: &ReadIntegrityArgs,
+) -> Result<Vec<&'a str>> {
+    let review = resolve_review_store(Some(slug), None)?;
+    let covered = if review.path.is_file() {
+        let stamps = bounds::flow_stamps(slug)?;
+        let store = load_review_store(&review.path, integrity)?;
+        bounds::coverage(root, &store, Family::Code, &stamps)?.covered
+    } else {
+        BTreeSet::new()
+    };
+    Ok(states
+        .iter()
+        .filter(|m| m.state == DONE)
+        .map(|m| m.id.as_str())
+        .filter(|id| stamps_of(tasks, id).any(|stamp| !covered.contains(stamp)))
+        .collect())
+}
+
+fn stamps_of<'a>(tasks: &'a Store, milestone: &str) -> impl Iterator<Item = &'a str> {
+    tasks
+        .items
+        .iter()
+        .filter(move |row| row.milestone == milestone)
+        .map(|row| row.commit.trim())
+        .filter(|stamp| !stamp.is_empty())
+}
+
+/// The done milestone, not one a checkpoint's pass added, whose commit is the
+/// newest in history. Milestones are not always run in store order, so git
+/// decides; store order settles only two commits git cannot order.
+fn newest_ordinary<'a>(
+    root: &Path,
+    tasks: &Store,
+    states: &'a [MilestoneState],
+) -> Result<Option<&'a str>> {
+    let mut newest: Option<(&'a str, &str)> = None;
+    for state in states.iter().filter(|m| m.state == DONE) {
+        let added_by_a_pass = spec_of(tasks, &state.id)
+            .is_some_and(|spec| PASS_SUPPORT.contains(&spec.support.trim()));
+        if added_by_a_pass {
+            continue;
+        }
+        for stamp in stamps_of(tasks, &state.id).collect::<BTreeSet<_>>() {
+            let older = match newest {
+                Some((_, held)) if held != stamp => {
+                    is_ancestor(root, stamp, held)? && !is_ancestor(root, held, stamp)?
+                }
+                _ => false,
+            };
+            if !older {
+                newest = Some((&state.id, stamp));
+            }
+        }
+    }
+    Ok(newest.map(|(id, _)| id))
+}
+
+/// A stamp that names no commit, as after a rebase, is no ancestor of any.
+fn is_ancestor(root: &Path, ancestor: &str, descendant: &str) -> Result<bool> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["merge-base", "--is-ancestor", ancestor, descendant])
+        .output()
+        .map_err(|e| {
+            tagged_err(
+                ErrorKind::Other,
+                Some(root.to_path_buf()),
+                format!("git merge-base: {e}"),
+            )
+        })?;
+    Ok(out.status.success())
+}
+
+/// The state of the milestone's newest checkpoint run, `None` when it has none
+/// or the newest was abandoned.
+fn answered(plan: &PlanStore, milestone: &str) -> Option<&'static str> {
+    let step = format!("{CHECKPOINT_PREFIX}{milestone}");
+    plan.runs
+        .iter()
+        .rfind(|run| run.step == step)
+        .map(super::schema::Run::state)
+        .filter(|state| *state != RunState::Abandoned)
+        .map(RunState::as_str)
+}
+
+/// How the milestone's run went, as the gate, attempt and audit records hold it.
+fn rough(plan: &PlanStore, tasks: &Store, milestone: &str) -> JsonValue {
+    let attempted = |status: &str| -> BTreeSet<u32> {
+        plan.attempts
+            .iter()
+            .filter(|attempt| attempt.milestone == milestone && attempt.status == status)
+            .map(|attempt| attempt.task)
+            .collect()
+    };
+    json!({
+        "milestone": milestone,
+        "failed_gate_rounds": failed_gate_rounds(plan, milestone),
+        "visual_fix_rounds": visual_fix_rounds(tasks, milestone),
+        "failed": attempted(ATTEMPT_FAILED),
+        "parked": attempted(ATTEMPT_PARKED),
+        "respecified": respecified(plan, tasks, milestone),
+    })
+}
+
+/// The rounds whose last gate run did not pass, so a rerun that passed within
+/// its round leaves no failure.
+fn failed_gate_rounds(plan: &PlanStore, milestone: &str) -> usize {
+    let mut last: BTreeMap<u32, &GateRound> = BTreeMap::new();
+    for run in plan
+        .gate_rounds
+        .iter()
+        .filter(|run| run.milestone == milestone)
+    {
+        let held = last.entry(run.round).or_insert(run);
+        if run.seq > held.seq {
+            *held = run;
+        }
+    }
+    last.values()
+        .filter(|run| run.outcome != GateOutcome::Pass)
+        .count()
+}
+
+/// The distinct rounds the fix rows of the milestone's visual pass were minted
+/// in, read from the reason each was added with.
+fn visual_fix_rounds(tasks: &Store, milestone: &str) -> usize {
+    let prefix = format!("visual {milestone} round ");
+    tasks
+        .changes
+        .iter()
+        .filter(|change| change.field == "*" && change.old.is_empty())
+        .filter_map(|change| change.reason.strip_prefix(&prefix))
+        .filter_map(|rest| rest.split(':').next()?.trim().parse::<u32>().ok())
+        .collect::<BTreeSet<_>>()
+        .len()
+}
+
+/// The milestone's rows whose spec changed after a run first launched them. A
+/// run that recorded no tasks is taken to have launched them all.
+fn respecified(plan: &PlanStore, tasks: &Store, milestone: &str) -> Vec<u32> {
+    let step = format!("implement:{milestone}");
+    let launched = |id: u32| {
+        plan.runs
+            .iter()
+            .filter(|run| run.step == step && run.state() != RunState::Skipped)
+            .filter(|run| run.tasks.is_empty() || run.tasks.contains(&id))
+            .filter_map(|run| instant(&run.started))
+            .min()
+    };
+    tasks
+        .items
+        .iter()
+        .filter(|row| row.milestone == milestone)
+        .filter(|row| {
+            launched(row.id).is_some_and(|launch| {
+                tasks.changes.iter().any(|change| {
+                    change.r#ref == row.r#ref
+                        && (change.field.starts_with(SPEC_PREFIX)
+                            || SPEC_FIELDS.contains(&change.field.as_str()))
+                        && change
+                            .at
+                            .as_ref()
+                            .and_then(instant)
+                            .is_some_and(|at| at > launch)
+                })
+            })
+        })
+        .map(|row| row.id)
+        .collect()
+}
+
+/// What the flow raised: its live backlog items since the last finished
+/// checkpoint, and every question still waiting on the user, however old.
+fn raised(
+    slug: &str,
+    root: &Path,
+    plan: &PlanStore,
+    integrity: &ReadIntegrityArgs,
+) -> Result<JsonValue> {
+    let since = plan
+        .runs
+        .iter()
+        .filter(|run| run.step.starts_with(CHECKPOINT_PREFIX) && run.state() == RunState::Finished)
+        .filter_map(|run| run.finished.as_ref().and_then(instant))
+        .max();
+    let doc = backlog::read_store(integrity)?;
+    let items: Vec<JsonValue> = items_array(&doc, ARRAY_BACKLOG)
+        .iter()
+        .filter(|row| {
+            let text = |field: &str| row.get(field).and_then(TomlValue::as_str);
+            text(backlog::FIELD_FLOW) == Some(slug)
+                && text(backlog::FIELD_STATUS).is_some_and(backlog::is_live)
+                && since.is_none_or(|since| minted_since(row, since))
+        })
+        .map(|row| {
+            let field = |name: &str| row.get(name).map(toml_to_json);
+            json!({
+                "id": field(backlog::FIELD_ID),
+                "summary": field(backlog::FIELD_SUMMARY),
+                "kind": field(backlog::FIELD_KIND),
+                "need": field(backlog::FIELD_NEED),
+                "tags": field(backlog::FIELD_TAGS).unwrap_or_else(|| json!([])),
+            })
+        })
+        .collect();
+
+    let decisions: Vec<JsonValue> = plan
+        .decisions
+        .iter()
+        .filter(|decision| decision.is_unanswered())
+        .map(|decision| json!({ "id": decision.id, "decision": decision.decision }))
+        .collect();
+
+    let pending = inputs::list(
+        root,
+        &inputs::Filter {
+            pending: true,
+            kinds: vec![inputs::KIND_QUESTION.to_string()],
+            flow: Some(slug.to_string()),
+            ..inputs::Filter::default()
+        },
+    )?;
+    let questions: Vec<JsonValue> = pending["inputs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|row| json!({ "id": row["id"], "prompt": row["prompt"] }))
+        .collect();
+
+    Ok(json!({ "items": items, "decisions": decisions, "questions": questions }))
+}
+
+/// Whether the row was minted at or after `since`. A row dated only to the day
+/// counts when it is the day of `since`, and one with no readable date always
+/// counts, so nothing raised is left out on a guess.
+fn minted_since(row: &TomlValue, since: Timestamp) -> bool {
+    let Some(created) = row.get(backlog::FIELD_CREATED) else {
+        return true;
+    };
+    let text = match created {
+        TomlValue::Datetime(at) => at.to_string(),
+        TomlValue::String(text) => text.clone(),
+        _ => return true,
+    };
+    if let Ok(at) = text.parse::<Timestamp>() {
+        return at >= since;
+    }
+    text.parse::<Date>().map_or(true, |day| {
+        day >= since.to_zoned_datetime(TimeZone::UTC).date()
+    })
+}
+
+fn instant(at: &Datetime) -> Option<Timestamp> {
+    at.to_string().parse().ok()
+}

@@ -17,7 +17,7 @@ use toml::Value as TomlValue;
 use super::schema::Binding;
 use super::store;
 use crate::backlog::schema::{
-    self as backlog, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_CONTEXT, FIELD_EVIDENCE, FIELD_ID,
+    self as backlog, ARRAY_BACKLOG, ARRAY_COMPACTED, DETAIL_FIELDS, FIELD_EVIDENCE, FIELD_ID,
     FIELD_SUMMARY,
 };
 use crate::cli::{PlanOpenArgs, ReadIntegrityArgs};
@@ -32,7 +32,8 @@ use crate::output::print_json_compact;
 struct BacklogRow {
     id: String,
     summary: String,
-    context: String,
+    /// The detail fields the row fills, by field name, in reading order.
+    detail: Vec<(&'static str, String)>,
     evidence: Vec<String>,
 }
 
@@ -193,7 +194,11 @@ fn backlog_rows(ids: &[String], integrity: &ReadIntegrityArgs) -> Result<Vec<Bac
         rows.push(BacklogRow {
             id: id.clone(),
             summary: fold_whitespace(text(row, FIELD_SUMMARY)),
-            context: text(row, FIELD_CONTEXT).trim().to_string(),
+            detail: DETAIL_FIELDS
+                .into_iter()
+                .map(|field| (field, text(row, field).trim().to_string()))
+                .filter(|(_, body)| !body.is_empty())
+                .collect(),
             evidence: row
                 .get(FIELD_EVIDENCE)
                 .and_then(TomlValue::as_array)
@@ -258,12 +263,21 @@ fn brief_skeleton(slug: &str, rows: &[BacklogRow]) -> String {
 
 fn background_entry(row: &BacklogRow) -> String {
     let mut entry = format!("**{}.**", row.id);
-    if !row.context.is_empty() {
-        entry.push(' ');
-        entry.push_str(&escape_headings(&row.context));
+    for (field, body) in &row.detail {
+        entry.push_str(&format!("\n\n{}: {}", label(field), escape_headings(body)));
     }
     entry.push_str(&format!("\n\nEvidence: `notes/backlog-{}.md`\n", row.id));
     entry
+}
+
+/// A field name as the brief prints it: `settled_by` as `Settled by`.
+fn label(field: &str) -> String {
+    let words = field.replace('_', " ");
+    let mut chars = words.chars();
+    chars
+        .next()
+        .map(|first| first.to_ascii_uppercase().to_string() + chars.as_str())
+        .unwrap_or_default()
 }
 
 /// A heading in a row's free text would open a section of the brief.
@@ -333,11 +347,11 @@ fn refuse_outside_root(root: &Path, file: &Path) -> Result<()> {
 mod tests {
     use super::*;
 
-    fn row(context: &str) -> BacklogRow {
+    fn row(problem: &str) -> BacklogRow {
         BacklogRow {
             id: "B-1".to_string(),
             summary: "s".to_string(),
-            context: context.to_string(),
+            detail: vec![("problem", problem.to_string())],
             evidence: Vec::new(),
         }
     }

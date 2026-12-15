@@ -5,10 +5,12 @@
 mod approve;
 pub(crate) mod authored;
 pub(crate) mod check;
+mod checkpoint;
 pub(crate) mod claims;
 mod close;
 mod commit_paths;
 mod drift;
+mod drop;
 mod emit;
 mod gate;
 mod holders;

@@ -1,9 +1,10 @@
-schema_version = 1
-last_updated = 2026-09-30
+schema_version = 2
+last_updated = 2026-10-09
 
 [[backlog]]
 id = "B-0a1b2c3d"
-kind = "bug"
+kind = "defect"
+need = "ready"
 summary = "a watch on a deleted flow dir is never dropped"
 area = "glimpse/src/watch.rs"
 tags = ["watch"]
@@ -11,13 +12,14 @@ status = "open"
 created = 2026-09-10
 last_seen = 2026-09-12
 seen_count = 2
-dedup_id = "0a1b2c3d4e5f6071"
+fingerprints = ["0a1b2c3d4e5f6071"]
 origin = "implement"
 flow = "glimpse-live"
 
 [[backlog]]
 id = "B-1b2c3d4e"
 kind = "debt"
+need = "ready"
 summary = "compute_apply_mutation is one 200-line function"
 area = "tomlctl/src/items.rs"
 tags = []
@@ -25,14 +27,14 @@ status = "promoted"
 created = 2026-09-11
 last_seen = 2026-09-11
 seen_count = 1
-dedup_id = "1b2c3d4e5f607182"
+fingerprints = ["1b2c3d4e5f607182"]
 origin = "review"
 promoted = 2026-09-20
 promoted_to = "docs/plans/items-split.md"
 
 [[backlog]]
 id = "B-2c3d4e5f"
-kind = "annoyance"
+kind = "unsorted"
 summary = "the legend overlay hides the footer"
 area = "glimpse"
 tags = ["ui"]
@@ -40,30 +42,31 @@ status = "dismissed"
 created = 2026-09-12
 last_seen = 2026-09-12
 seen_count = 1
-dedup_id = "2c3d4e5f60718293"
+fingerprints = ["2c3d4e5f60718293"]
 origin = "user"
 dismissed = 2026-09-30
 dismiss_reason = "works as intended"
 
 [[backlog]]
 id = "B-3d4e5f60"
-kind = "flaky-test"
+kind = "defect"
 summary = "evidence_audit leaves its temp dir behind"
 area = "tomlctl/tests"
-tags = ["tests"]
+tags = ["tests", "flaky-test"]
 status = "resolved"
 created = 2026-09-13
 last_seen = 2026-09-13
 seen_count = 1
-dedup_id = "3d4e5f6071829304"
+fingerprints = ["3d4e5f6071829304"]
 origin = "implement"
-context = "The next run in the same tree fails on the leftover."
+problem = "The next run in the same tree fails on the leftover."
 resolved = 2026-09-28
 resolution = "fixed in def5678"
 
 [[backlog]]
 id = "B-4e5f6071"
-kind = "bug"
+kind = "defect"
+need = "investigation"
 summary = "a datetime-stamped row ranked second"
 area = "glimpse/src/ledger.rs"
 tags = ["queue", "ui"]
@@ -71,7 +74,7 @@ status = "open"
 created = 2026-10-05T09:30:00Z
 last_seen = 2026-10-06T08:00:00Z
 seen_count = 3
-dedup_id = "4e5f607182930415"
+fingerprints = ["4e5f607182930415"]
 origin = "user"
 flow = "backlog-queue"
 tier = "lite"
@@ -87,7 +90,7 @@ status = "open"
 created = 2026-10-05T11:00:00Z
 last_seen = 2026-10-05T11:00:00Z
 seen_count = 1
-dedup_id = "5f60718293041526"
+fingerprints = ["5f60718293041526"]
 origin = "implement"
 tier = "deep"
 focus = 1
@@ -95,6 +98,7 @@ focus = 1
 [[backlog]]
 id = "B-60718293"
 kind = "debt"
+need = "ready"
 summary = "a promoted row that kept its rank"
 area = "glimpse"
 tags = []
@@ -102,9 +106,44 @@ status = "promoted"
 created = 2026-10-05T12:15:00Z
 last_seen = 2026-10-05T12:15:00Z
 seen_count = 1
-dedup_id = "6071829304152637"
+fingerprints = ["6071829304152637"]
 origin = "review"
 promoted = 2026-10-07
 promoted_to = "docs/plans/backlog-queue.md"
 tier = "human"
 focus = 4
+
+[[backlog]]
+id = "B-718293a4"
+kind = "direction"
+need = "decision"
+summary = "open the item list from any surface"
+area = "glimpse"
+tags = ["ui"]
+status = "open"
+created = 2026-10-08T09:00:00Z
+last_seen = 2026-10-08T09:00:00Z
+seen_count = 1
+fingerprints = ["718293a4b5c6d7e8"]
+origin = "user"
+problem = "Reading an item means leaving the task view."
+proposal = "Draw the list as an overlay over the present surface."
+value = "The selected task stays on screen while an item is read."
+settled_by = "Whether the overlay fits an 80-column pane."
+
+[[backlog]]
+id = "B-8293a4b5"
+kind = "debt"
+need = "waiting"
+waits_on = "the next theme release"
+summary = "the theme sets repeat their shared tokens"
+area = "glimpse/src/theme"
+tags = []
+status = "parked"
+created = 2026-10-08T10:00:00Z
+last_seen = 2026-10-08T10:00:00Z
+seen_count = 1
+fingerprints = ["8293a4b5c6d7e8f9"]
+origin = "review"
+parked = 2026-10-09
+park_reason = "not while the themes still move"

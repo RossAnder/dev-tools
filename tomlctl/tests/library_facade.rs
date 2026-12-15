@@ -386,6 +386,85 @@ dismissed = 2026-09-02
 dismiss_reason = "not ours"
 "#;
 
+/// Each facade write on an old store persists the conversion and keeps the
+/// original bytes aside; a read alone changes nothing on disk.
+#[test]
+fn a_facade_write_converts_and_backs_up() {
+    type Write = fn(&Path) -> anyhow::Result<Value>;
+    let writes: [(&str, Write); 4] = [
+        ("tier", |root| {
+            tomlctl::backlog_set_tier(
+                root,
+                &strings(&["B-aaaaaaaa"]),
+                Some("lite"),
+                obj(json!({"tier": null})),
+            )
+        }),
+        ("focus", |root| {
+            tomlctl::backlog_focus(
+                root,
+                tomlctl::BacklogFocus::Add {
+                    ids: strings(&["B-cccccccc"]),
+                    at: None,
+                },
+                displayed_queue(),
+            )
+        }),
+        ("triage", |root| {
+            tomlctl::backlog_triage(
+                root,
+                &strings(&["B-aaaaaaaa"]),
+                tomlctl::BacklogTriage::Dismiss {
+                    reason: "stale capture".into(),
+                },
+                "open",
+            )
+        }),
+        ("restore", |root| {
+            tomlctl::ledger_restore(
+                root,
+                &tomlctl::LedgerRef::Backlog,
+                "B-bbbbbbbb",
+                obj(json!({"tier": "lite"})),
+                Vec::new(),
+                obj(json!({"tier": "deep"})),
+            )
+        }),
+    ];
+    for (name, write) in writes {
+        let (_dir, root) = sandbox();
+        let path = seed_ledger_in(&root, "backlog.toml", BACKLOG_QUEUE);
+        let _env = pin_root(&root);
+
+        let read = row(&root, &tomlctl::LedgerRef::Backlog, "B-aaaaaaaa");
+        assert_eq!(read["kind"], "defect", "{name}: a read shows current rows");
+        assert_eq!(fs::read_to_string(&path).unwrap(), BACKLOG_QUEUE, "{name}");
+
+        let out = write(&root).unwrap_or_else(|e| panic!("{name}: {e:#}"));
+        assert_ne!(out["applied"], json!([]), "{name}: {out}");
+
+        let stored: toml::Value = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(stored["schema_version"].as_integer(), Some(2), "{name}");
+        for stored in stored["backlog"].as_array().unwrap() {
+            assert!(stored.get("dedup_id").is_none(), "{name}: {stored}");
+            assert!(stored.get("fingerprints").is_some(), "{name}: {stored}");
+        }
+        assert_sidecar_matches(&path);
+
+        let git = root.join(".git").join("backlog-backup");
+        let dir = if git.is_dir() {
+            git
+        } else {
+            root.join(".claude").join("backlog-backup")
+        };
+        let kept: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| fs::read_to_string(entry.unwrap().path()).unwrap())
+            .collect();
+        assert_eq!(kept, [BACKLOG_QUEUE], "{name}");
+    }
+}
+
 #[test]
 fn backlog_triage_dismisses_with_a_reason() {
     let (_dir, root) = sandbox();
@@ -445,6 +524,120 @@ fn backlog_triage_skips_a_changed_status() {
         fs::read(&path).unwrap(),
         before,
         "an all-stale call writes nothing"
+    );
+}
+
+/// A queued direction already taken, and a parked one that waited on a release.
+const BACKLOG_DIRECTIONS: &str = r#"schema_version = 2
+last_updated = 2026-09-30
+
+[[backlog]]
+id = "B-aaaaaaaa"
+kind = "direction"
+need = "ready"
+summary = "first"
+area = ""
+status = "open"
+created = 2026-09-01
+last_seen = 2026-09-01
+seen_count = 1
+fingerprints = ["aaaaaaaaaaaaaaaa"]
+focus = 2
+taken = 2026-09-03
+
+[[backlog]]
+id = "B-bbbbbbbb"
+kind = "direction"
+need = "waiting"
+waits_on = "the next release"
+summary = "second"
+area = ""
+status = "parked"
+created = 2026-09-01
+last_seen = 2026-09-01
+seen_count = 1
+fingerprints = ["bbbbbbbbbbbbbbbb"]
+parked = 2026-09-02
+park_reason = "not this quarter"
+"#;
+
+#[test]
+fn take_and_park_can_be_undone() {
+    let (_dir, root) = sandbox();
+    let path = seed_ledger_in(&root, "backlog.toml", BACKLOG_DIRECTIONS);
+    let _env = pin_root(&root);
+    let backlog = tomlctl::LedgerRef::Backlog;
+    let stored = || -> toml::Value {
+        let doc: toml::Value = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        doc["backlog"].clone()
+    };
+    let original = stored();
+
+    let out = tomlctl::backlog_triage(
+        &root,
+        &strings(&["B-bbbbbbbb"]),
+        tomlctl::BacklogTriage::Take,
+        "parked",
+    )
+    .expect("take a parked direction");
+    assert_eq!(out["applied"], json!(["B-bbbbbbbb"]));
+    let taken = row(&root, &backlog, "B-bbbbbbbb");
+    assert_eq!(
+        (&taken["status"], &taken["need"]),
+        (&json!("open"), &json!("ready"))
+    );
+    assert!(taken["taken"].is_string(), "{taken}");
+    for gone in ["waits_on", "parked", "park_reason"] {
+        assert_eq!(taken.get(gone), None, "{gone}");
+    }
+
+    let out = tomlctl::backlog_triage(
+        &root,
+        &strings(&["B-aaaaaaaa"]),
+        tomlctl::BacklogTriage::Park {
+            reason: "the goal moved".into(),
+        },
+        "open",
+    )
+    .expect("park an open direction");
+    assert_eq!(out["applied"], json!(["B-aaaaaaaa"]));
+    let parked = row(&root, &backlog, "B-aaaaaaaa");
+    assert_eq!(parked["status"], "parked");
+    assert_eq!(parked["park_reason"], "the goal moved");
+    for gone in ["focus", "taken"] {
+        assert_eq!(parked.get(gone), None, "{gone}");
+    }
+
+    let undo_take = tomlctl::RestoreRow {
+        id: "B-bbbbbbbb".into(),
+        set: obj(json!({
+            "status": "parked",
+            "parked": "2026-09-02",
+            "park_reason": "not this quarter",
+            "need": "waiting",
+            "waits_on": "the next release",
+        })),
+        unset: strings(&["taken"]),
+        expect: obj(json!({"status": "open", "taken": taken["taken"]})),
+    };
+    let undo_park = tomlctl::RestoreRow {
+        id: "B-aaaaaaaa".into(),
+        set: obj(json!({"status": "open", "taken": "2026-09-03", "focus": 2})),
+        unset: strings(&["parked", "park_reason"]),
+        expect: obj(json!({"status": "parked", "park_reason": "the goal moved"})),
+    };
+    let out = tomlctl::ledger_restore_many(&root, &backlog, vec![undo_take, undo_park])
+        .expect("undo both moves");
+    assert_eq!(out["skipped_stale"], json!([]));
+    assert_eq!(stored(), original, "dates come back as dates");
+    assert_sidecar_matches(&path);
+}
+
+#[test]
+fn backlog_kinds_are_the_kinds_a_row_may_hold() {
+    assert_eq!(
+        tomlctl::BACKLOG_KINDS,
+        ["defect", "debt", "direction", "question", "unsorted"]
     );
 }
 

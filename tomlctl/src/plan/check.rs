@@ -3,12 +3,12 @@
 //! and the `design/` documents.
 //!
 //! Warnings are `plan/base-link-tracked`, `plan/baseline-gate-unproved`,
-//! `plan/file-case-collision`, `plan/gate-no-files-form`, `plan/gate-stops-early`,
-//! `plan/gate-unrecognised`,
-//! `plan/generated-output-unheld`, `plan/handover-blocks-done`, `plan/milestone-no-gate`,
-//! `plan/milestone-order-unqualified`, `plan/needs-gate-effect`, `plan/probe-absent`,
-//! `plan/proof-unreadable`, `plan/spec-git-index`, `plan/ui-accept-structural`,
-//! `plan/ui-capture-missing` and
+//! `plan/criteria-unnumbered`, `plan/file-case-collision`, `plan/gate-no-files-form`,
+//! `plan/gate-stops-early`, `plan/gate-unrecognised`, `plan/generated-output-unheld`,
+//! `plan/handover-blocks-done`, `plan/milestone-no-gate`,
+//! `plan/milestone-order-unqualified`, `plan/milestone-unserved`,
+//! `plan/needs-gate-effect`, `plan/probe-absent`, `plan/proof-unreadable`,
+//! `plan/spec-git-index`, `plan/ui-accept-structural`, `plan/ui-capture-missing` and
 //! `plan/ui-milestone-no-states`,
 //! and `plan/file-only-chain` and `plan/milestone-width` are info; every other class
 //! raised here, `plan/handover-blocks-unknown` among them, is an error.
@@ -49,6 +49,7 @@ use crate::ui_capture::{self, CONFIG as UI_CAPTURE_CONFIG};
 mod case_collision;
 mod generated_outputs;
 mod git_index;
+mod serves;
 
 const DESIGN_DIR: &str = "design";
 const PREMISE_AT_BASE: &str = "base";
@@ -205,6 +206,13 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     );
     found.extend(spec_findings(&tasks, &authored));
     found.extend(milestone_findings(&tasks));
+    if let Some(brief) = store::read_brief(&authored)? {
+        found.extend(serves::serves_findings(
+            &String::from_utf8_lossy(&brief),
+            &without_dropped(&tasks),
+            !plan.approvals.is_empty(),
+        ));
+    }
     found.extend(gate_findings(&tasks, &root));
     found.extend(baseline_findings(&tasks, &plan));
     found.extend(needs_gate_effect_findings(&tasks));
@@ -224,6 +232,32 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     }
     found.sort_by(|a, b| (a.class, &a.ids).cmp(&(b.class, &b.ids)));
     Ok(found)
+}
+
+/// `tasks` less its dropped milestones, which no longer work towards anything.
+fn without_dropped(tasks: &Store) -> Store {
+    let mut live = tasks.clone();
+    live.milestones.retain(|spec| !tasks.finished_by_drop(spec));
+    live
+}
+
+/// Whether nothing in `milestone` is due to run as it stands: deferred, its
+/// detail arrives when it is elaborated; dropped, it never runs.
+fn not_planned(tasks: &Store, milestone: &MilestoneSpec) -> bool {
+    milestone.is_deferred() || tasks.finished_by_drop(milestone)
+}
+
+/// Whether `plan milestone drop` removed row `id`, so a record naming it is
+/// settled rather than dangling.
+fn dropped_row(tasks: &Store, id: u32) -> bool {
+    tasks
+        .milestones
+        .iter()
+        .any(|milestone| milestone.dropped_rows.contains(&id))
+}
+
+fn row_known(tasks: &Store, id: u32) -> bool {
+    tasks.find(id).is_some() || dropped_row(tasks, id)
 }
 
 /// The section a `design/x.md#anchor` citation names, LF-joined with its heading
@@ -412,19 +446,29 @@ fn brief_findings(authored: &Path, plan: &PlanStore) -> Result<Vec<Finding>> {
     Ok(findings)
 }
 
+/// A contract whose every task was dropped binds nothing any more. One that
+/// still binds a row reports only the tasks it has left, since a finding naming
+/// a row no store carries is kept in every milestone's scope.
 fn contract_findings(contract: &Contract, tasks: &Store) -> Vec<Finding> {
     let mut findings = Vec::new();
-    if contract.check.trim().is_empty() {
-        findings.push(error(
-            "plan/contract-no-check",
-            contract.tasks.clone(),
-            format!("contract {} has no `check`", contract.id),
-        ));
-    }
-    let unknown: Vec<u32> = contract
+    let left: Vec<u32> = contract
         .tasks
         .iter()
         .copied()
+        .filter(|id| !dropped_row(tasks, *id))
+        .collect();
+    if left.is_empty() && !contract.tasks.is_empty() {
+        return findings;
+    }
+    if contract.check.trim().is_empty() {
+        findings.push(error(
+            "plan/contract-no-check",
+            left.clone(),
+            format!("contract {} has no `check`", contract.id),
+        ));
+    }
+    let unknown: Vec<u32> = left
+        .into_iter()
         .filter(|id| tasks.find(*id).is_none())
         .collect();
     if !unknown.is_empty() {
@@ -464,7 +508,7 @@ fn handover_findings(handover: &Handover, tasks: &Store) -> Vec<Finding> {
             format!("handover {} has no {}", handover.id, empty.join(", ")),
         ));
     }
-    if tasks.find(handover.source_task).is_none() {
+    if !row_known(tasks, handover.source_task) {
         findings.push(error(
             "plan/handover-task-unknown",
             vec![handover.source_task],
@@ -479,7 +523,7 @@ fn handover_findings(handover: &Handover, tasks: &Store) -> Vec<Finding> {
             .blocks
             .iter()
             .copied()
-            .filter(|id| keep(tasks.find(*id)))
+            .filter(|id| !dropped_row(tasks, *id) && keep(tasks.find(*id)))
             .collect();
         ids.into_iter().collect()
     };
@@ -538,6 +582,12 @@ fn decision_finding(decision: &Decision, tasks: &Store, root: &Path) -> Option<F
         .iter()
         .flat_map(|row| row.files.iter())
         .map(|file| normal_path(file))
+        .chain(
+            tasks
+                .milestones
+                .iter()
+                .flat_map(|milestone| milestone.dropped_files.iter().cloned()),
+        )
         .collect();
     let unknown: Vec<&str> = decision
         .binds
@@ -572,7 +622,7 @@ fn decision_finding(decision: &Decision, tasks: &Store, root: &Path) -> Option<F
 fn bind_known(entry: &str, tasks: &Store, claimed: &BTreeSet<String>, root: &Path) -> bool {
     match Bind::parse(entry) {
         None => false,
-        Some(Bind::Task(id)) => tasks.find(id).is_some(),
+        Some(Bind::Task(id)) => row_known(tasks, id),
         Some(Bind::Path(normal)) => {
             if claimed.contains(&normal) {
                 return true;
@@ -836,6 +886,7 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
     let declared: BTreeSet<&str> = tasks
         .milestones
         .iter()
+        .filter(|milestone| !tasks.finished_by_drop(milestone))
         .map(|milestone| milestone.id.as_str())
         .collect();
     let stored = milestone_order(tasks);
@@ -855,7 +906,11 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
             });
         }
     }
-    for milestone in &tasks.milestones {
+    for milestone in tasks
+        .milestones
+        .iter()
+        .filter(|milestone| !tasks.finished_by_drop(milestone))
+    {
         if milestone.is_deferred() && milestone.defer_reason.trim().is_empty() {
             findings.push(error(
                 "plan/deferred-no-reason",
@@ -946,8 +1001,8 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
 
 /// The warnings a milestone's gates raise against the runner module and the
 /// project's gates config, read from the working tree. A malformed config reads
-/// as empty, and each `plan/gate-unrecognised` names why. A deferred milestone
-/// is skipped, since its gates arrive when it is elaborated.
+/// as empty, and each `plan/gate-unrecognised` names why. A milestone
+/// [`not_planned`] is skipped, since no gate of it is due.
 fn gate_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
     let (config, malformed) = match gates_config::load(root) {
         Ok(config) => (config, String::new()),
@@ -957,7 +1012,7 @@ fn gate_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
         ),
     };
     let mut findings = Vec::new();
-    for milestone in tasks.milestones.iter().filter(|m| !m.is_deferred()) {
+    for milestone in tasks.milestones.iter().filter(|m| !not_planned(tasks, m)) {
         let members = milestone_members(tasks, &milestone.id);
         for gate in milestone
             .gates
@@ -1107,14 +1162,14 @@ fn tracked_under(root: &Path, path: &str) -> bool {
     out.is_ok_and(|out| out.status.success() && !out.stdout.is_empty())
 }
 
-/// Per milestone that is not deferred, the baseline gates with no standing proof.
+/// Per milestone neither deferred nor dropped, the baseline gates with no standing proof.
 /// A `fail` proof stands only once a decision records the user accepting it, and
 /// a `null-control` proof only while its task is a row of the milestone with an
 /// accept entry, since that accept is what runs the base against itself.
 fn baseline_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
     let mut findings = Vec::new();
     for milestone in &tasks.milestones {
-        if milestone.is_deferred() {
+        if not_planned(tasks, milestone) {
             continue;
         }
         for gate in &milestone.baseline_gates {
@@ -1180,13 +1235,13 @@ fn null_control_gap(tasks: &Store, milestone: &str, task: Option<u32>) -> Option
     None
 }
 
-/// Per milestone that is not deferred, recorded as adding or reshaping a UI
+/// Per milestone neither deferred nor dropped, recorded as adding or reshaping a UI
 /// surface and declaring no `ui_states`: its visual pass has nothing to judge.
 fn ui_capture_findings(tasks: &Store) -> Vec<Finding> {
     tasks
         .milestones
         .iter()
-        .filter(|m| m.ui == Some(true) && m.ui_states.is_empty() && !m.is_deferred())
+        .filter(|m| m.ui == Some(true) && m.ui_states.is_empty() && !not_planned(tasks, m))
         .map(|milestone| Finding {
             class: "plan/ui-capture-missing",
             severity: WARNING,
@@ -1268,7 +1323,10 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
     let capture_paths = capture_paths.filter(|globs| !globs.is_empty());
     let mut findings = Vec::new();
     for milestone in &tasks.milestones {
-        if !milestone.ui_states.is_empty() && milestone.ui_controls.is_empty() {
+        if !milestone.ui_states.is_empty()
+            && milestone.ui_controls.is_empty()
+            && !tasks.finished_by_drop(milestone)
+        {
             findings.push(error(
                 "plan/ui-controls-missing",
                 milestone_members(tasks, &milestone.id),
@@ -1480,9 +1538,9 @@ fn file_chain_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
 /// Per milestone after the first, in `[[milestones]]` order, the rows that
 /// could join an earlier one: the milestone after the latest one holding a
 /// direct need, whose gate the row may wait on, or the first when it has no
-/// needs. A deferred milestone is a boundary its plan chose, so it raises
-/// nothing and is never a target: the row is offered the next milestone that is
-/// not deferred instead. A row with a need in no listed milestone is left out.
+/// needs. A deferred milestone is a boundary its plan chose and a dropped one
+/// never runs, so neither raises anything or is a target: the row is offered
+/// the next milestone that is planned instead. A row with a need in no listed milestone is left out.
 fn milestone_width_findings(tasks: &Store) -> Vec<Finding> {
     let order = milestone_order(tasks);
     let index_of = |milestone: &str| order.iter().position(|id| *id == milestone);
@@ -1494,16 +1552,16 @@ fn milestone_width_findings(tasks: &Store) -> Vec<Finding> {
             .and_then(|row| index_of(&row.milestone))
     };
 
-    let deferred = |id: &str| {
+    let skipped = |id: &str| {
         tasks
             .milestones
             .iter()
-            .any(|milestone| milestone.id == id && milestone.is_deferred())
+            .any(|milestone| milestone.id == id && not_planned(tasks, milestone))
     };
 
     let mut findings = Vec::new();
     for (index, milestone) in order.iter().enumerate().skip(1) {
-        if deferred(milestone) {
+        if skipped(milestone) {
             continue;
         }
         let rows: Vec<&TaskRow> = tasks
@@ -1522,7 +1580,7 @@ fn milestone_width_findings(tasks: &Store) -> Vec<Finding> {
                 continue;
             };
             let earliest = placed.iter().copied().max().map_or(0, |latest| latest + 1);
-            if let Some(target) = (earliest..index).find(|&at| !deferred(order[at])) {
+            if let Some(target) = (earliest..index).find(|&at| !skipped(order[at])) {
                 waiting.push((row.id, target));
             }
         }
@@ -1552,7 +1610,7 @@ fn milestone_width_findings(tasks: &Store) -> Vec<Finding> {
 
 /// Per milestone after the first, the earlier milestones it does not depend on
 /// through `needs`, `coupling` or `after`, at any distance: the dependency pick
-/// may run it before them. A store whose milestone graph cannot be formed is
+/// may run it before them. A dropped milestone is in neither list. A store whose milestone graph cannot be formed is
 /// left to the classes that report why.
 fn milestone_order_findings(tasks: &Store) -> Vec<Finding> {
     let Ok(direct) = milestones::upstream(tasks) else {
@@ -1571,7 +1629,8 @@ fn milestone_order_findings(tasks: &Store) -> Vec<Finding> {
         seen
     };
 
-    let order = milestone_order(tasks);
+    let live = without_dropped(tasks);
+    let order = milestone_order(&live);
     let mut findings = Vec::new();
     for (index, milestone) in order.iter().enumerate().skip(1) {
         let ups = reach(milestone);

@@ -94,6 +94,12 @@ pub(crate) struct ReviewRunStartArgs {
     )]
     pub(crate) flow_bounds: bool,
     #[arg(
+        long = "unreviewed",
+        requires = "flow_bounds",
+        help = "With --flow-bounds, leave out the stamps a finished run of the same family covers"
+    )]
+    pub(crate) unreviewed: bool,
+    #[arg(
         long = "builtin",
         value_name = "DIR",
         help = "Built-in catalogue root; defaults to <claude dir>/skills/review-lenses"
@@ -234,6 +240,7 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
         )));
     }
     let plan_slug = plan_flow_slug(target, family)?;
+    let mut uncounted_runs = None;
     let flow_bounds = if args.flow_bounds {
         if family == Family::Plan {
             return Err(invalid(format!(
@@ -246,8 +253,16 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
             )));
         }
         let stamps = bounds::flow_stamps(&target.key)?;
-        let computed = bounds::compute(&root, &target.key, &stamps)?;
+        let covered = if args.unreviewed {
+            let coverage = reviewed_so_far(&root, target, family, &stamps)?;
+            uncounted_runs = Some(coverage.uncounted_runs);
+            coverage.covered
+        } else {
+            BTreeSet::new()
+        };
+        let computed = bounds::compute(&root, &target.key, &stamps, &covered)?;
         row.insert("scope".into(), json!(computed.scope));
+        row.insert("stamps".into(), json!(computed.stamps));
         Some(computed)
     } else {
         None
@@ -367,7 +382,29 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
             .map(|f| json!({"sha": f.sha, "subject": f.subject}))
             .collect();
     }
+    if let Some(runs) = uncounted_runs {
+        out["uncounted_runs"] = json!(runs);
+    }
     print_json_compact(&out)
+}
+
+/// The coverage of `stamps` by the store's finished `family` runs; a flow with
+/// no review store yet has none.
+fn reviewed_so_far(
+    root: &Path,
+    target: &Target,
+    family: Family,
+    stamps: &[String],
+) -> Result<bounds::Coverage> {
+    if !target.path.is_file() {
+        return Ok(bounds::Coverage::default());
+    }
+    let read = ReadIntegrityArgs {
+        verify_integrity: false,
+        strict_read: false,
+    };
+    let store = store::load(&target.path, &read)?;
+    bounds::coverage(root, &store, family, stamps)
 }
 
 /// Writes `.gitignore` holding `*` at the runs root above `runs_parent` when

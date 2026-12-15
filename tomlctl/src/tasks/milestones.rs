@@ -22,6 +22,7 @@ pub(crate) const WORKER_AGENTS: [&str; 2] = ["plan-worker-lite", "plan-worker-de
 
 const ELABORATING: &str = "elaborating";
 const DEFERRED: &str = "deferred";
+const DROPPED: &str = "dropped";
 const EMPTY: &str = "empty";
 const DONE: &str = "done";
 const UNSTAMPED: &str = "unstamped";
@@ -44,7 +45,7 @@ pub(crate) struct MilestoneState {
     pub(crate) id: String,
     pub(crate) state: &'static str,
     /// For `waiting`, `deferred` and `elaborating`, the upstream milestones not
-    /// `done` or `empty`; for `held`, what holds it. Store order.
+    /// `done`, `empty` or `dropped`; for `held`, what holds it. Store order.
     pub(crate) on: Vec<String>,
     /// Rows not `done`.
     pub(crate) left: usize,
@@ -129,7 +130,11 @@ pub(crate) fn schedule(store: &Store, elaborating: &BTreeSet<String>) -> Result<
     let own: Vec<Option<&'static str>> = order
         .iter()
         .map(|id| {
-            let deferred = specs.get(id).is_some_and(|spec| spec.is_deferred());
+            let spec = specs.get(id);
+            if spec.is_some_and(|spec| store.finished_by_drop(spec)) {
+                return Some(DROPPED);
+            }
+            let deferred = spec.is_some_and(|spec| spec.is_deferred());
             let rows: Vec<&TaskRow> = store
                 .items
                 .iter()
@@ -142,7 +147,7 @@ pub(crate) fn schedule(store: &Store, elaborating: &BTreeSet<String>) -> Result<
     let satisfied: BTreeSet<&str> = order
         .iter()
         .zip(&own)
-        .filter(|(_, state)| matches!(state, Some(DONE) | Some(EMPTY)))
+        .filter(|(_, state)| matches!(state, Some(DONE | EMPTY | DROPPED)))
         .map(|(id, _)| *id)
         .collect();
 
@@ -258,7 +263,7 @@ fn is_started(row: &TaskRow) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tasks::schema::{ELABORATION_DEFERRED, Effort};
+    use crate::tasks::schema::{ELABORATION_DEFERRED, ELABORATION_DROPPED, Effort};
 
     fn row(id: u32, milestone: &str, needs: &[u32]) -> TaskRow {
         TaskRow {
@@ -452,6 +457,28 @@ mod tests {
         assert_eq!(state(&schedule, "A"), (DEFERRED, vec![]));
         assert_eq!(state(&schedule, "B"), (WAITING, vec!["A"]));
         assert_eq!(schedule.pick, None);
+    }
+
+    #[test]
+    fn a_dropped_milestone_counts_as_satisfied_until_a_row_joins_it() {
+        let dropped = MilestoneSpec {
+            elaboration: ELABORATION_DROPPED.to_string(),
+            ..MilestoneSpec::new("A", "")
+        };
+        let mut store = store(
+            &["A", "B"],
+            vec![dropped, milestone("B", false, &["A"])],
+            vec![row(1, "B", &[])],
+        );
+        let elaborating: BTreeSet<String> = ["A".to_string()].into();
+        let finished = schedule(&store, &elaborating).expect("forms a schedule");
+        assert_eq!(state(&finished, "A"), (DROPPED, vec![]));
+        assert_eq!(finished.pick.as_deref(), Some("B"));
+
+        store.items.push(row(2, "A", &[]));
+        let revived = run(&store);
+        assert_eq!(state(&revived, "A"), (RUNNABLE, vec![]));
+        assert_eq!(state(&revived, "B"), (WAITING, vec!["A"]));
     }
 
     #[test]

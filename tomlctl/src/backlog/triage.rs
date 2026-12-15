@@ -5,7 +5,9 @@
 //! `schema::clear_for_transition`, not just the pair it sets: `resolved` →
 //! `dismissed` without clearing `resolved` / `resolution` would produce a row
 //! `schema::validate` refuses. The promotion claim survives a move to
-//! `resolved` or `dismissed` as history; `reopen` drops it.
+//! `resolved` or `dismissed` as history; `reopen` drops it. `take` and `park`
+//! refuse a row at any status [`Transition::starts_from`] leaves out, so
+//! neither can drop a claim unnoticed.
 //!
 //! A bulk sweep is all-or-nothing: every id is resolved and every rewritten
 //! row validated before the first is stored, so one unknown id leaves the
@@ -21,12 +23,11 @@ use toml::Value as TomlValue;
 use super::add::preview_doc;
 use super::schema::{self, FIELD_LAST_UPDATED};
 use super::target::{Resolver, Target};
-use crate::cli::{TriageMode, WriteIntegrityArgs, write_integrity_opts};
+use crate::cli::{TriageMode, WriteIntegrityArgs};
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{
-    item_id, items_array, items_array_mut, mutate_doc_conditional, on_missing_for,
-    read_ndjson_source, relativise, repo_or_cwd_root, warn_if_created,
+    item_id, items_array, items_array_mut, read_ndjson_source, relativise, repo_or_cwd_root,
 };
 use crate::items::{StaleOp, parse_ndjson_batch, row_err, row_string};
 use crate::output::print_json_compact;
@@ -39,11 +40,15 @@ pub(crate) enum Transition {
     Dismiss(String),
     Resolve(String),
     Reopen(String),
+    Take,
+    Park(String),
 }
 
 impl Transition {
     fn name(&self) -> &'static str {
         match self {
+            Self::Take => "take",
+            Self::Park(_) => "park",
             Self::Promote(_) => "promote",
             Self::Dismiss(_) => "dismiss",
             Self::Resolve(_) => "resolve",
@@ -56,32 +61,66 @@ impl Transition {
             Self::Promote(_) => schema::STATUS_PROMOTED,
             Self::Dismiss(_) => schema::STATUS_DISMISSED,
             Self::Resolve(_) => schema::STATUS_RESOLVED,
-            Self::Reopen(_) => schema::STATUS_OPEN,
+            Self::Reopen(_) | Self::Take => schema::STATUS_OPEN,
+            Self::Park(_) => schema::STATUS_PARKED,
         }
     }
 
-    /// The terminal date field to stamp (`None` for `reopen`, which lands on
-    /// `open` and so may carry no terminal date), the companion field, and
-    /// the companion's value.
-    fn writes(&self) -> (Option<&'static str>, &'static str, &str) {
+    /// The date field to stamp (`None` for `reopen`, which lands on `open`
+    /// and so may carry no terminal date), and the companion field with its
+    /// value (`None` for `take`, which has nothing to explain).
+    fn writes(&self) -> (Option<&'static str>, Option<(&'static str, &str)>) {
         match self {
             Self::Promote(v) => (
                 Some(schema::FIELD_PROMOTED),
-                schema::FIELD_PROMOTED_TO,
-                v.as_str(),
+                Some((schema::FIELD_PROMOTED_TO, v)),
             ),
             Self::Dismiss(v) => (
                 Some(schema::FIELD_DISMISSED),
-                schema::FIELD_DISMISS_REASON,
-                v.as_str(),
+                Some((schema::FIELD_DISMISS_REASON, v)),
             ),
             Self::Resolve(v) => (
                 Some(schema::FIELD_RESOLVED),
-                schema::FIELD_RESOLUTION,
-                v.as_str(),
+                Some((schema::FIELD_RESOLUTION, v)),
             ),
-            Self::Reopen(v) => (None, schema::FIELD_REOPEN_RATIONALE, v.as_str()),
+            Self::Reopen(v) => (None, Some((schema::FIELD_REOPEN_RATIONALE, v))),
+            Self::Take => (Some(schema::FIELD_TAKEN), None),
+            Self::Park(v) => (
+                Some(schema::FIELD_PARKED),
+                Some((schema::FIELD_PARK_REASON, v)),
+            ),
         }
+    }
+
+    /// The statuses a row may be at for this transition; `None` accepts any.
+    fn starts_from(&self) -> Option<&'static [&'static str]> {
+        match self {
+            Self::Take => Some(&[schema::STATUS_OPEN, schema::STATUS_PARKED]),
+            Self::Park(_) => Some(&[schema::STATUS_OPEN]),
+            _ => None,
+        }
+    }
+
+    fn ensure_starts_from(&self, row: &TomlValue) -> Result<()> {
+        let Some(starts) = self.starts_from() else {
+            return Ok(());
+        };
+        let status = row.get(schema::FIELD_STATUS).and_then(TomlValue::as_str);
+        if status.is_some_and(|s| starts.contains(&s)) {
+            return Ok(());
+        }
+        Err(tagged_arg_err(
+            ErrorKind::Validation,
+            "ids",
+            format!(
+                "{} is `{}`; --{} takes only a row at {}. Return it to `open` first with \
+                 `backlog triage --reopen --rationale <TEXT>`",
+                item_id(row).unwrap_or("the row"),
+                status.unwrap_or("unknown"),
+                self.name(),
+                starts.join(" or "),
+            ),
+        ))
     }
 
     fn from_cli(
@@ -96,27 +135,35 @@ impl Transition {
             dismiss,
             resolve,
             reopen,
+            take,
+            park,
         } = mode;
-        match (promote, dismiss, resolve, reopen) {
-            (true, false, false, false) => Ok(Self::Promote(companion(to, "--promote", "--to")?)),
-            (false, true, false, false) => {
+        match (promote, dismiss, resolve, reopen, take, park) {
+            (true, false, false, false, false, false) => {
+                Ok(Self::Promote(companion(to, "--promote", "--to")?))
+            }
+            (false, true, false, false, false, false) => {
                 Ok(Self::Dismiss(companion(reason, "--dismiss", "--reason")?))
             }
-            (false, false, true, false) => Ok(Self::Resolve(companion(
+            (false, false, true, false, false, false) => Ok(Self::Resolve(companion(
                 resolution,
                 "--resolve",
                 "--resolution",
             )?)),
-            (false, false, false, true) => Ok(Self::Reopen(companion(
+            (false, false, false, true, false, false) => Ok(Self::Reopen(companion(
                 rationale,
                 "--reopen",
                 "--rationale",
             )?)),
+            (false, false, false, false, true, false) => Ok(Self::Take),
+            (false, false, false, false, false, true) => {
+                Ok(Self::Park(companion(reason, "--park", "--reason")?))
+            }
             _ => Err(tagged_err(
                 ErrorKind::Validation,
                 None,
-                "`backlog triage` takes exactly one of --promote, --dismiss, --resolve, --reopen \
-                 (or --ndjson <SRC> for a transition per row)",
+                "`backlog triage` takes exactly one of --promote, --dismiss, --resolve, --reopen, \
+                 --take, --park (or --ndjson <SRC> for a transition per row)",
             )),
         }
     }
@@ -129,6 +176,8 @@ pub enum BacklogTriage {
     Dismiss { reason: String },
     Reopen { rationale: String },
     Resolve { resolution: String },
+    Take,
+    Park { reason: String },
 }
 
 impl From<BacklogTriage> for Transition {
@@ -137,6 +186,8 @@ impl From<BacklogTriage> for Transition {
             BacklogTriage::Dismiss { reason } => Self::Dismiss(reason),
             BacklogTriage::Reopen { rationale } => Self::Reopen(rationale),
             BacklogTriage::Resolve { resolution } => Self::Resolve(resolution),
+            BacklogTriage::Take => Self::Take,
+            BacklogTriage::Park { reason } => Self::Park(reason),
         }
     }
 }
@@ -174,7 +225,7 @@ fn rewrite(row: &mut TomlValue, t: &Transition, today: toml::value::Datetime) ->
             format!("`[[{}]]` entry is not a table", schema::ARRAY_BACKLOG),
         )
     })?;
-    let (date_field, companion_field, value) = t.writes();
+    let (date_field, companion) = t.writes();
     schema::clear_for_transition(table, t.status());
     // `insert` keeps an existing key in place under `preserve_order`, so
     // re-running the same transition does not reshuffle the row.
@@ -185,10 +236,16 @@ fn rewrite(row: &mut TomlValue, t: &Transition, today: toml::value::Datetime) ->
     if let Some(field) = date_field {
         table.insert(field.to_string(), TomlValue::Datetime(today));
     }
-    table.insert(
-        companion_field.to_string(),
-        TomlValue::String(value.to_string()),
-    );
+    if let Some((field, value)) = companion {
+        table.insert(field.to_string(), TomlValue::String(value.to_string()));
+    }
+    if *t == Transition::Take {
+        table.insert(
+            schema::FIELD_NEED.to_string(),
+            TomlValue::String(schema::NEED_READY.to_string()),
+        );
+        table.remove(schema::FIELD_WAITS_ON);
+    }
     Ok(())
 }
 
@@ -251,6 +308,7 @@ fn apply_rows(
     let mut staged: Vec<(usize, TomlValue)> = Vec::with_capacity(targets.len());
     for &(index, t) in &targets {
         let mut row = items_array(doc, schema::ARRAY_BACKLOG)[index].clone();
+        t.ensure_starts_from(&row)?;
         rewrite(&mut row, t, today)?;
         schema::validate(&toml_to_json(&row)).map_err(|e| e.into_tagged(None))?;
         staged.push((index, row));
@@ -360,26 +418,22 @@ pub(crate) fn triage_value(
 ) -> Result<JsonValue> {
     let path = root.join(".claude").join("backlog.toml");
     let today = crate::time::today_toml_date()?;
-    let opts = write_integrity_opts(integrity);
-    let on_missing = on_missing_for(&path, integrity.no_create)?;
     let mut applied: Vec<String> = Vec::new();
     let mut stale: Vec<StaleOp> = Vec::new();
-    let created =
-        mutate_doc_conditional(&path, integrity.allow_outside, opts, on_missing, |doc| {
-            let Some(expected) = expect_status else {
-                apply_transition(doc, ids, transition, today)?;
-                return Ok(true);
-            };
-            let (passed, skipped) = filter_on_status(doc, ids, expected);
-            stale = skipped;
-            if passed.is_empty() {
-                return Ok(false);
-            }
-            apply_transition(doc, &passed, transition, today)?;
-            applied = passed;
-            Ok(true)
-        })?;
-    warn_if_created(&path, created);
+    let write = schema::mutate_store(&path, integrity, |doc| {
+        let Some(expected) = expect_status else {
+            apply_transition(doc, ids, transition, today)?;
+            return Ok(true);
+        };
+        let (passed, skipped) = filter_on_status(doc, ids, expected);
+        stale = skipped;
+        if passed.is_empty() {
+            return Ok(false);
+        }
+        apply_transition(doc, &passed, transition, today)?;
+        applied = passed;
+        Ok(true)
+    })?;
     let mut out = json!({
         "ok": true,
         "transition": transition.name(),
@@ -393,6 +447,7 @@ pub(crate) fn triage_value(
         out["applied"] = json!(applied);
         out["skipped_stale"] = stale.iter().map(StaleOp::to_json).collect();
     }
+    write.report_into(&mut out);
     Ok(out)
 }
 
@@ -431,13 +486,15 @@ pub(crate) fn dispatch(
     print_json_compact(&out)
 }
 
-const MODE_KEYS: [&str; 4] = ["promote", "dismiss", "resolve", "reopen"];
-const ROW_KEYS: [&str; 7] = [
+const MODE_KEYS: [&str; 6] = ["promote", "dismiss", "resolve", "reopen", "take", "park"];
+const ROW_KEYS: [&str; 9] = [
     "id",
     "promote",
     "dismiss",
     "resolve",
     "reopen",
+    "take",
+    "park",
     "rationale",
     "expect_status",
 ];
@@ -454,20 +511,30 @@ struct BatchRow {
 fn companion_name(mode: &str) -> &'static str {
     match mode {
         "promote" => "target flow slug or external reference",
-        "dismiss" => "reason",
+        "dismiss" | "park" => "reason",
         "resolve" => "resolution",
         _ => "rationale",
     }
 }
 
-/// The row's single mode key holds its companion text. `reopen` may instead
-/// be `true` beside a `rationale`, the spelling the flag form uses.
+/// The row's single mode key holds its companion text, or `true` for `take`,
+/// which has none. `reopen` may instead be `true` beside a `rationale`, the
+/// spelling the flag form uses.
 fn row_transition(
     line: usize,
     row: &serde_json::Map<String, JsonValue>,
     mode: &str,
 ) -> Result<Transition> {
     let rationale = row.get("rationale");
+    if mode == "take" {
+        return match (row.get(mode), rationale) {
+            (Some(JsonValue::Bool(true)), None) => Ok(Transition::Take),
+            _ => Err(row_err(
+                line,
+                "`take` must be `true` and carries no text of its own",
+            )),
+        };
+    }
     if rationale.is_some() && mode != "reopen" {
         return Err(row_err(
             line,
@@ -503,6 +570,7 @@ fn row_transition(
         "promote" => Transition::Promote(text),
         "dismiss" => Transition::Dismiss(text),
         "resolve" => Transition::Resolve(text),
+        "park" => Transition::Park(text),
         _ => Transition::Reopen(text),
     })
 }
@@ -601,20 +669,17 @@ fn triage_batch_value(
 ) -> Result<JsonValue> {
     let path = root.join(".claude").join("backlog.toml");
     let today = crate::time::today_toml_date()?;
+    let mut write = None;
     let (applied, stale) = if dry_run {
         apply_batch(&mut preview_doc(&path, integrity)?, rows, today)?
     } else {
-        let opts = write_integrity_opts(integrity);
-        let on_missing = on_missing_for(&path, integrity.no_create)?;
         let mut outcome = None;
-        let created =
-            mutate_doc_conditional(&path, integrity.allow_outside, opts, on_missing, |doc| {
-                let result = apply_batch(doc, rows, today)?;
-                let wrote = !result.0.is_empty();
-                outcome = Some(result);
-                Ok(wrote)
-            })?;
-        warn_if_created(&path, created);
+        write = Some(schema::mutate_store(&path, integrity, |doc| {
+            let result = apply_batch(doc, rows, today)?;
+            let wrote = !result.0.is_empty();
+            outcome = Some(result);
+            Ok(wrote)
+        })?);
         outcome.expect("the closure runs on every success path")
     };
 
@@ -648,6 +713,9 @@ fn triage_batch_value(
     }
     if dry_run {
         out["dry_run"] = json!(true);
+    }
+    if let Some(write) = write {
+        write.report_into(&mut out);
     }
     Ok(out)
 }
@@ -686,19 +754,19 @@ mod tests {
     use crate::test_support::with_root;
     use std::path::{Path, PathBuf};
 
-    const STORE: &str = r#"schema_version = 1
+    const STORE: &str = r#"schema_version = 2
 last_updated = 2026-08-01
 
 [[backlog]]
 id = "B-aaaaaaaa"
-kind = "bug"
+kind = "defect"
 summary = "first"
 area = "tomlctl/src/io.rs"
 status = "open"
 created = 2026-08-01
 last_seen = 2026-08-01
 seen_count = 1
-dedup_id = "aaaaaaaaaaaaaaaa"
+fingerprints = ["aaaaaaaaaaaaaaaa"]
 
 [[backlog]]
 id = "B-bbbbbbbb"
@@ -709,7 +777,7 @@ status = "open"
 created = 2026-08-01
 last_seen = 2026-08-01
 seen_count = 1
-dedup_id = "bbbbbbbbbbbbbbbb"
+fingerprints = ["bbbbbbbbbbbbbbbb"]
 
 [[backlog]]
 id = "B-cccccccc"
@@ -720,18 +788,17 @@ status = "open"
 created = 2026-08-01
 last_seen = 2026-08-01
 seen_count = 1
-dedup_id = "cccccccccccccccc"
+fingerprints = ["cccccccccccccccc"]
 
 [[compacted]]
 id = "B-dddddddd"
-dedup_id = "dddddddddddddddd"
+fingerprints = ["dddddddddddddddd"]
 summary = "aged out"
-kind = "bug"
+kind = "defect"
 area = ""
 status = "resolved"
 terminal_date = 2026-01-01
 terminal_reason = "fixed"
-context = ""
 compacted_on = 2026-06-01
 "#;
 
@@ -804,6 +871,18 @@ compacted_on = 2026-06-01
                 schema::STATUS_OPEN,
                 None,
                 schema::FIELD_REOPEN_RATIONALE,
+            ),
+            (
+                Transition::Park("not this quarter".into()),
+                schema::STATUS_PARKED,
+                Some(schema::FIELD_PARKED),
+                schema::FIELD_PARK_REASON,
+            ),
+            (
+                Transition::Take,
+                schema::STATUS_OPEN,
+                Some(schema::FIELD_TAKEN),
+                schema::FIELD_NEED,
             ),
         ];
         for (transition, status, date_field, companion_field) in cases {
@@ -1090,45 +1169,14 @@ compacted_on = 2026-06-01
     #[test]
     fn a_mode_without_its_companion_is_rejected() {
         let cases = [
-            (
-                TriageMode {
-                    promote: true,
-                    dismiss: false,
-                    resolve: false,
-                    reopen: false,
-                },
-                "--to",
-            ),
-            (
-                TriageMode {
-                    promote: false,
-                    dismiss: true,
-                    resolve: false,
-                    reopen: false,
-                },
-                "--reason",
-            ),
-            (
-                TriageMode {
-                    promote: false,
-                    dismiss: false,
-                    resolve: true,
-                    reopen: false,
-                },
-                "--resolution",
-            ),
-            (
-                TriageMode {
-                    promote: false,
-                    dismiss: false,
-                    resolve: false,
-                    reopen: true,
-                },
-                "--rationale",
-            ),
+            ("promote", "--to"),
+            ("dismiss", "--reason"),
+            ("resolve", "--resolution"),
+            ("reopen", "--rationale"),
+            ("park", "--reason"),
         ];
-        for (mode, flag) in cases {
-            let err = Transition::from_cli(mode, None, None, None, None).unwrap_err();
+        for (name, flag) in cases {
+            let err = Transition::from_cli(mode(name), None, None, None, None).unwrap_err();
             assert_eq!(kind_of(&err), "validation");
             assert!(format!("{err:#}").contains(flag), "{err:#}");
         }
@@ -1136,19 +1184,8 @@ compacted_on = 2026-06-01
 
     #[test]
     fn a_blank_companion_counts_as_missing() {
-        let err = Transition::from_cli(
-            TriageMode {
-                promote: false,
-                dismiss: true,
-                resolve: false,
-                reopen: false,
-            },
-            None,
-            Some("   ".into()),
-            None,
-            None,
-        )
-        .unwrap_err();
+        let err = Transition::from_cli(mode("dismiss"), None, Some("   ".into()), None, None)
+            .unwrap_err();
         assert_eq!(kind_of(&err), "validation");
     }
 
@@ -1199,6 +1236,8 @@ compacted_on = 2026-06-01
             dismiss: flag == "dismiss",
             resolve: flag == "resolve",
             reopen: flag == "reopen",
+            take: flag == "take",
+            park: flag == "park",
         }
     }
 

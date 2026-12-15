@@ -91,6 +91,20 @@ const ASSIGNED: [&str; 11] = [
     ANSWERED_BY,
 ];
 
+/// What a capture may be hinted as: the backlog's kinds, then the older names
+/// that stored records carry and some callers still write.
+const CAPTURE_KINDS: [&str; 9] = [
+    backlog_schema::KIND_DEFECT,
+    backlog_schema::KIND_DEBT,
+    backlog_schema::KIND_DIRECTION,
+    backlog_schema::KIND_QUESTION,
+    backlog_schema::KIND_UNSORTED,
+    "bug",
+    "flaky-test",
+    "annoyance",
+    "other",
+];
+
 const CAPTURE_ONLY: [&str; 2] = ["capture_kind", "area"];
 const QUESTION_ONLY: [&str; 3] = ["prompt", "choice", "options"];
 const ANSWER_ONLY: [&str; 2] = ["answers", "picked"];
@@ -668,7 +682,7 @@ pub(crate) fn validate(row: &toml::Table) -> Result<()> {
             required_str(row, "text")?;
             if kind == KIND_CAPTURE {
                 if let Some(hint) = optional_str(row, "capture_kind")? {
-                    one_of("capture_kind", hint, backlog_schema::KINDS)?;
+                    one_of("capture_kind", hint, &CAPTURE_KINDS)?;
                 }
                 optional_str(row, "area")?;
             }
@@ -858,6 +872,13 @@ mod tests {
             .into_iter()
             .find(|r| r["id"] == id)
             .unwrap()
+    }
+
+    #[test]
+    fn every_backlog_kind_is_a_capture_hint() {
+        for kind in backlog_schema::ROW_KINDS {
+            assert!(CAPTURE_KINDS.contains(kind), "{kind}");
+        }
     }
 
     fn ids(list: &[&str]) -> Vec<String> {

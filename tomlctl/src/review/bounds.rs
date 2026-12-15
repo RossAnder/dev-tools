@@ -4,14 +4,19 @@
 //! parent and the scope is the files the stamps touch. A later commit that
 //! touches those files, and more than the flow's own records, extends `head`
 //! to `HEAD` and adds its files to the scope.
+//!
+//! [`coverage`] says which of those stamps the finished runs of a family have
+//! already reviewed, so a run can be bounded to the rest.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use anyhow::Result;
 
+use super::fields::Family;
 use super::invalid;
 use super::runs::{git, git_output, resolve_rev};
+use super::store::{Run, Store};
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::{ErrorKind, tagged_err};
 
@@ -35,7 +40,7 @@ pub(super) struct FlowBounds {
 }
 
 /// The distinct non-empty `commit` stamps of the flow's task rows, in row order.
-pub(super) fn flow_stamps(slug: &str) -> Result<Vec<String>> {
+pub(crate) fn flow_stamps(slug: &str) -> Result<Vec<String>> {
     let path = crate::tasks::resolve_store_path(Some(slug), None)?;
     if !path.is_file() {
         return Err(invalid(format!(
@@ -56,14 +61,109 @@ pub(super) fn flow_stamps(slug: &str) -> Result<Vec<String>> {
         .collect())
 }
 
-pub(super) fn compute(root: &Path, slug: &str, stamps: &[String]) -> Result<FlowBounds> {
+/// What the finished runs of one family have reviewed of a flow's stamps.
+#[derive(Debug, Default)]
+pub(crate) struct Coverage {
+    /// The covered stamps, spelled as they were given.
+    pub(crate) covered: BTreeSet<String>,
+    /// Finished runs whose range cannot be told, so they cover nothing.
+    pub(crate) uncounted_runs: Vec<String>,
+}
+
+/// Which of `stamps` the finished `family` runs in `store` cover. A run
+/// holding `stamps` covers exactly those; any other covers the stamps that are
+/// ancestors of its `head` and not of its `base`, and is uncounted when either
+/// is absent or no longer names a commit. A stamp naming no commit is uncovered.
+pub(crate) fn coverage(
+    root: &Path,
+    store: &Store,
+    family: Family,
+    stamps: &[String],
+) -> Result<Coverage> {
+    let mut out = Coverage::default();
+    let finished: Vec<&Run> = store
+        .runs
+        .iter()
+        .filter(|run| run.family == family && !run.finished.is_empty())
+        .collect();
+    if finished.is_empty() {
+        return Ok(out);
+    }
+    let resolved: Vec<(&String, String)> = stamps
+        .iter()
+        .filter_map(|stamp| Some((stamp, resolve_rev(root, "commit stamp", stamp).ok()?)))
+        .collect();
+    for run in finished {
+        let held = stored_stamps(run);
+        if !held.is_empty() {
+            out.covered.extend(
+                resolved
+                    .iter()
+                    .filter(|(_, sha)| held.contains(sha.as_str()))
+                    .map(|(stamp, _)| (*stamp).clone()),
+            );
+            continue;
+        }
+        let Some((base, head)) = run_ends(root, run) else {
+            out.uncounted_runs.push(run.id.clone());
+            continue;
+        };
+        for (stamp, sha) in &resolved {
+            if !out.covered.contains(*stamp)
+                && is_ancestor(root, sha, &head)?
+                && !is_ancestor(root, sha, &base)?
+            {
+                out.covered.insert((*stamp).clone());
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn stored_stamps(run: &Run) -> BTreeSet<&str> {
+    run.rest
+        .get("stamps")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str)
+        .collect()
+}
+
+/// The run's recorded `base` and `head`, when both still name commits.
+fn run_ends(root: &Path, run: &Run) -> Option<(String, String)> {
+    let head = resolve_rev(root, "head", run.head.as_deref()?).ok()?;
+    let base = resolve_rev(root, "base", &run.base).ok()?;
+    Some((base, head))
+}
+
+/// The bounds of a run over the stamps `covered` does not hold, refused when
+/// it holds them all. A covered stamp is never read as a follow-up.
+pub(super) fn compute(
+    root: &Path,
+    slug: &str,
+    stamps: &[String],
+    covered: &BTreeSet<String>,
+) -> Result<FlowBounds> {
     if stamps.is_empty() {
         return Err(invalid(format!(
             "{VERB}: no task row of flow {slug} carries a commit stamp; pass --base and --head"
         )));
     }
+    let (reviewed, left): (Vec<&String>, Vec<&String>) =
+        stamps.iter().partition(|stamp| covered.contains(*stamp));
+    if left.is_empty() {
+        return Err(invalid(format!(
+            "{VERB} --unreviewed: nothing is left to review; finished runs of this family cover \
+             every commit stamp of flow {slug}. Drop --unreviewed to review the whole flow again"
+        )));
+    }
+    let reviewed: BTreeSet<String> = reviewed
+        .into_iter()
+        .map(|stamp| resolve_rev(root, "commit stamp", stamp))
+        .collect::<Result<_>>()?;
     let mut shas: Vec<String> = Vec::new();
-    for stamp in stamps {
+    for stamp in left {
         let sha = resolve_rev(root, "commit stamp", stamp)?;
         if !shas.contains(&sha) {
             shas.push(sha);
@@ -83,6 +183,7 @@ pub(super) fn compute(root: &Path, slug: &str, stamps: &[String]) -> Result<Flow
     let later = touched(root, &["log"], &[format!("{newest}..HEAD")])?;
     let follow: Vec<Touched> = later
         .into_iter()
+        .filter(|c| !reviewed.contains(&c.sha))
         .filter(|c| c.files.iter().any(|f| stamped_files.contains(f)))
         .filter(|c| c.files.iter().any(|f| !flow_record(slug, f)))
         .collect();
@@ -271,7 +372,13 @@ mod tests {
         let only_records = commit(root, &["docs/flows/f/notes/run/x.md"], "notes");
         let fix = commit(root, &["src/b.rs", "src/d.rs"], "follow-up fix");
 
-        let bounds = compute(root, "f", &[second.clone(), first.clone()]).unwrap();
+        let bounds = compute(
+            root,
+            "f",
+            &[second.clone(), first.clone()],
+            &BTreeSet::new(),
+        )
+        .unwrap();
         assert_eq!(bounds.base, before_first);
         assert_eq!(bounds.head, None, "a follow-up commit carries head to HEAD");
         assert_eq!(bounds.stamps, vec![first, second]);
@@ -298,7 +405,7 @@ mod tests {
         let one = commit(root, &["src/a.rs"], "work one");
         commit(root, &[".claude/flows/f/tasks.toml"], "records");
         commit(root, &["other/c.rs"], "unrelated");
-        let bounds = compute(root, "f", std::slice::from_ref(&one)).unwrap();
+        let bounds = compute(root, "f", std::slice::from_ref(&one), &BTreeSet::new()).unwrap();
         assert_eq!(bounds.head.as_deref(), Some(one.as_str()));
         assert!(bounds.follow_ups.is_empty());
         assert_eq!(bounds.scope, vec!["src/a.rs".to_string()]);
@@ -315,13 +422,17 @@ mod tests {
         let side = commit(root, &["src/side.rs"], "side");
         run_git(root, &["checkout", "-q", "-"]);
         let main = commit(root, &["src/main.rs"], "main");
-        let err = compute(root, "f", &[side, main]).err().expect("refused");
+        let err = compute(root, "f", &[side, main], &BTreeSet::new())
+            .err()
+            .expect("refused");
         assert!(format!("{err:#}").contains("not on one ancestry line"));
     }
 
     #[test]
     fn flow_bounds_refuses_a_flow_without_stamps() {
-        let err = compute(Path::new("."), "f", &[]).err().expect("refused");
+        let err = compute(Path::new("."), "f", &[], &BTreeSet::new())
+            .err()
+            .expect("refused");
         assert!(format!("{err:#}").contains("carries a commit stamp"));
     }
 }

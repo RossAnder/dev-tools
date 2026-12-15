@@ -236,6 +236,7 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
     for (class, text) in [
         (StatusClass::Live, "open"),
         (StatusClass::Promoted, "promoted"),
+        (StatusClass::Parked, "parked"),
         (StatusClass::Done, "resolved"),
         (StatusClass::Declined, "dismissed"),
     ] {
@@ -253,7 +254,7 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
         "saving: not yet in the ledger",
     ));
     out.push(row(
-        Span::styled("▾ bug (2)", theme.group_header),
+        Span::styled("▾ debt (2)", theme.group_header),
         "a group and its count",
     ));
     out.push(row(
@@ -402,6 +403,14 @@ mod tests {
         };
         assert_eq!(sample("promoted"), ("⏸".to_string(), theme.item_parked));
         assert_eq!(sample("dismissed"), ("✗".to_string(), theme.item_declined));
+        assert!(
+            lines.iter().any(|l| {
+                l.spans.last().is_some_and(|s| s.content == "parked")
+                    && l.spans[0].content == "◌"
+                    && l.spans[0].style == theme.item_declined
+            }),
+            "a parked item, beside the parked task of the same label"
+        );
         assert_eq!(sample("marked"), ("●".to_string(), theme.item_mark));
         assert!(
             !lines

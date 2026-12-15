@@ -2,7 +2,9 @@
 //! it from several reads. It prints what to settle before the pick, the
 //! milestone to work and the step inside it, by the first step rule that holds.
 //! It names no reference: the implement engine maps each step to its own.
-//! An unapproved plan gets `plan stage`'s `stage` and `next` and no milestone.
+//! An open checkpoint is named apart from what to settle, since milestones run
+//! inside it. An unapproved plan gets `plan stage`'s `stage` and `next` and no
+//! milestone.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -26,7 +28,6 @@ use crate::tasks::{load_store, resolve_store_path};
 
 const DONE: &str = "done";
 const UNSTAMPED: &str = "unstamped";
-const ELABORATE_PREFIX: &str = "elaborate:";
 const PREMISE_AT_BASE: &str = "base";
 const SCHEDULED: &str = "scheduled";
 
@@ -38,6 +39,7 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
         "stage": standing["stage"],
         "next": standing["next"],
         "settle": [],
+        "checkpoint": null,
         "milestone": null,
         "step": null,
         "round": null,
@@ -60,12 +62,7 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
         },
     )?;
     let root = repo_or_cwd_root()?;
-    let elaborating: BTreeSet<String> = store::open_runs(&plan)
-        .into_iter()
-        .filter_map(|run| run.step.strip_prefix(ELABORATE_PREFIX))
-        .map(str::to_string)
-        .collect();
-    let schedule = crate::tasks::milestones::schedule(&tasks, &elaborating)?;
+    let schedule = crate::tasks::milestones::schedule(&tasks, &stage::elaborating(&plan))?;
     let reviews = Reviews {
         root: &root,
         slug,
@@ -92,6 +89,7 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
             .map(|m| m.id.clone())
     });
 
+    out["checkpoint"] = json!(open_checkpoint(&plan));
     out["settle"] = JsonValue::Array(settle(
         &plan,
         &tasks,
@@ -108,10 +106,22 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
     print_json_line(&out)
 }
 
+/// The oldest open checkpoint, with the session that started it.
+fn open_checkpoint(plan: &PlanStore) -> Option<JsonValue> {
+    store::open_runs(plan).into_iter().find_map(|run| {
+        let milestone = run.step.strip_prefix(stage::CHECKPOINT_PREFIX)?;
+        Some(json!({
+            "milestone": milestone,
+            "step": run.step,
+            "session": run.session,
+        }))
+    })
+}
+
 /// Open runs, unstamped rows of milestones other than `picked`, parked rows,
 /// unapplied requests and failed rows, in that order, each naming its ids.
-/// A milestone-scoped planning run belongs to an elaboration in another
-/// session and is never listed.
+/// A milestone-scoped run, such as an elaboration in another session, holds up
+/// nothing and is never listed.
 fn settle(
     plan: &PlanStore,
     tasks: &Store,

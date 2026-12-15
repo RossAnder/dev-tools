@@ -540,6 +540,22 @@ fn a_store_carries_its_milestones_and_change_trail() {
     );
 }
 
+#[test]
+fn a_milestone_carries_what_it_serves_or_supports() {
+    let (_tmp, root) = sandbox();
+    let facts = "defer_reason = \"\"\n";
+    let store = full_store().replacen(
+        facts,
+        &format!("{facts}serves = [\"S1\", \"S3\"]\nsupport = \"cleanup\"\n"),
+        1,
+    );
+    seed_tasks(&root, &store);
+
+    let entry = &snapshot(&root)["milestones"][0];
+    assert_eq!(entry["serves"], json!(["S1", "S3"]));
+    assert_eq!(entry["support"], json!("cleanup"));
+}
+
 const PLAN_STORE: &str = r#"schema_version = 1
 
 [[decision]]

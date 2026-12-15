@@ -29,9 +29,10 @@ impl OwnedStore {
         match self {
             Self::Backlog => {
                 "the `backlog` verbs own it: use `backlog add` for new rows, `backlog edit` for \
-                 context, tags, evidence, origin, flow, base_sha or tier, `backlog triage` for \
-                 status, `backlog focus` for focus, and `backlog relate` for related, \
-                 duplicate_of or supersedes"
+                 what an item says and how it is sorted (summary, area, kind, need, waits_on, \
+                 problem, proposal, value, settled_by, tags, evidence, origin, flow, base_sha or \
+                 tier), `backlog triage` for status, `backlog focus` for focus, and \
+                 `backlog relate` for related, duplicate_of or supersedes"
             }
             Self::Inputs => {
                 "the `inputs` verbs own it: use `inputs add`, `inputs ack`, `inputs handle`, \

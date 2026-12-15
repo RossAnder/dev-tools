@@ -23,15 +23,15 @@ use crate::tasks::{
     written_only,
 };
 
-fn refuse(message: String) -> anyhow::Error {
+pub(super) fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
 }
 
-fn trimmed(raw: Option<&str>) -> &str {
+pub(super) fn trimmed(raw: Option<&str>) -> &str {
     raw.map(str::trim).unwrap_or_default()
 }
 
-fn change(
+pub(super) fn change(
     id: &str,
     field: &str,
     old: String,
@@ -444,6 +444,34 @@ fn check_ui_names(flag: &str, names: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// `--serves` as criterion ids, each `S` and a number and each given once. A
+/// blank value is the empty list, which clears a stored one.
+fn parse_serves(raw: Option<&str>) -> Result<Option<Vec<String>>> {
+    let Some(raw) = raw.map(str::trim) else {
+        return Ok(None);
+    };
+    let mut ids: Vec<String> = Vec::new();
+    if raw.is_empty() {
+        return Ok(Some(ids));
+    }
+    for id in raw.split(',').map(str::trim) {
+        let well_formed = id
+            .strip_prefix('S')
+            .is_some_and(|number| !number.is_empty() && number.chars().all(|c| c.is_ascii_digit()));
+        if !well_formed {
+            return Err(refuse(format!(
+                "`--serves {raw}` names `{id}`, which is not a criterion id: pass `S` and a \
+                 number, such as `S1,S3`"
+            )));
+        }
+        if ids.iter().any(|kept| kept == id) {
+            return Err(refuse(format!("`--serves {raw}` gives `{id}` twice")));
+        }
+        ids.push(id.to_string());
+    }
+    Ok(Some(ids))
+}
+
 /// Refuses a name that is both a state the visual pass judges and a control
 /// the inspector must fail.
 fn check_ui_disjoint(id: &str, states: &[String], controls: &[String]) -> Result<()> {
@@ -478,15 +506,29 @@ fn check_after(store: &Store, id: &str, after: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// A drop is final: the row stays as its record, and nothing revives it.
+fn refuse_dropped(spec: &MilestoneSpec) -> Result<()> {
+    if !spec.is_dropped() {
+        return Ok(());
+    }
+    Err(refuse(format!(
+        "milestone `{}` was dropped (\"{}\") and is not changed again: add a new milestone for \
+         work that is wanted after all",
+        spec.id, spec.drop_reason
+    )))
+}
+
 /// Where a milestone added `--before target` goes: the index of `target` in
 /// `[[milestones]]`. Refuses a target that is not stored, or whose rows are all
-/// done and committed, since a committed milestone has already run.
+/// done and committed, since a committed milestone has already run, and a
+/// dropped one, which never will.
 fn before_slot(store: &Store, target: &str) -> Result<usize> {
     let Some(at) = store.milestones.iter().position(|entry| entry.id == target) else {
         return Err(refuse(format!(
             "`--before {target}` names no stored milestone"
         )));
     };
+    refuse_dropped(&store.milestones[at])?;
     let mut rows = store
         .items
         .iter()
@@ -530,6 +572,8 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     check_ui_names("--ui-state", &args.ui_state)?;
     check_ui_names("--ui-control", &args.ui_control)?;
     check_ui_disjoint(&id, &args.ui_state, &args.ui_control)?;
+    let serves = parse_serves(args.serves.as_deref())?.unwrap_or_default();
+    let support = trimmed(args.support.as_deref()).to_string();
     let reason = trimmed(args.reason.as_deref()).to_string();
     if args.defer && reason.is_empty() {
         return Err(refuse("`--defer` needs `--reason <text>`".to_string()));
@@ -581,6 +625,11 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             base_copies: base_copies.clone(),
             base_overlays: base_overlays.clone(),
             base_cleanup: base_cleanup.clone(),
+            serves: serves.clone(),
+            support: support.clone(),
+            drop_reason: String::new(),
+            dropped_rows: Vec::new(),
+            dropped_files: Vec::new(),
         };
         match slot {
             Some(at) => store.milestones.insert(at, spec),
@@ -639,6 +688,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         && !args.clear_ui
         && args.after.is_empty()
         && !args.clear_after
+        && args.serves.is_none()
+        && args.support.is_none()
         && !args.defer
         && !args.elaborated
     {
@@ -647,10 +698,11 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
              `--gate-probe`, `--gate-rerun`, `--gate-lock`, `--base-link`, `--base-copy`, \
              `--base-overlay`, `--base-cleanup`, `--baseline-gate`, `--baseline-proof`, `--ui`, \
              `--ui-state`, `--ui-control`, `--clear-ui`, `--after`, `--clear-after`, \
-             `--defer` or `--elaborated`"
+             `--serves`, `--support`, `--defer` or `--elaborated`"
                 .to_string(),
         ));
     }
+    let serves = parse_serves(args.serves.as_deref())?;
     let ui = parse_ui(args.ui.as_deref())?;
     let baseline_proofs = parse_baseline_proofs(&args.baseline_proof)?;
     if args.clear_ui && (!args.ui_state.is_empty() || !args.ui_control.is_empty()) {
@@ -723,6 +775,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         ui_controls: (!args.ui_control.is_empty() || args.clear_ui)
             .then(|| args.ui_control.clone()),
         after: (!args.after.is_empty() || args.clear_after).then(|| args.after.clone()),
+        serves,
+        support: args.support.as_deref().map(|text| text.trim().to_string()),
         elaboration: match (args.defer, args.elaborated) {
             (true, _) => Some(ELABORATION_DEFERRED.to_string()),
             (_, true) => Some(ELABORATION_ELABORATED.to_string()),
@@ -811,6 +865,9 @@ struct MilestonePatch {
     ui_states: Option<Vec<String>>,
     ui_controls: Option<Vec<String>>,
     after: Option<Vec<String>>,
+    /// `Some` of an empty list or text clears the stored one.
+    serves: Option<Vec<String>>,
+    support: Option<String>,
     elaboration: Option<String>,
     defer_reason: Option<String>,
 }
@@ -837,6 +894,7 @@ fn patch_milestone(
             format!("no milestone `{id}` in the store"),
         ));
     };
+    refuse_dropped(&store.milestones[index])?;
     if let Some(after) = &patch.after {
         check_after(store, id, after)?;
     }
@@ -1066,6 +1124,14 @@ fn patch_milestone(
     if let Some(after) = &patch.after {
         let old = std::mem::replace(&mut spec.after, after.clone());
         changes.push(("after", json!(old).to_string(), json!(after).to_string()));
+    }
+    if let Some(serves) = &patch.serves {
+        let old = std::mem::replace(&mut spec.serves, serves.clone());
+        changes.push(("serves", json!(old).to_string(), json!(serves).to_string()));
+    }
+    if let Some(support) = &patch.support {
+        let old = std::mem::replace(&mut spec.support, support.clone());
+        changes.push(("support", old, support.clone()));
     }
     if let Some(elaboration) = &patch.elaboration {
         if !ELABORATIONS.contains(&elaboration.as_str()) {

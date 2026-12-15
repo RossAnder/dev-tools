@@ -1600,13 +1600,25 @@ impl App {
         })
     }
 
-    /// The overlay after a move is picked from the menu: the move's form.
+    /// The overlay after a move is picked from the menu: the move's form, or `None` with its
+    /// writes queued when it asks for nothing.
     fn picked(&mut self, selection: Selection, transition: Transition) -> Option<Overlay> {
+        if transition.fields.is_empty() {
+            self.make_move(&selection, transition, &[]);
+            return None;
+        }
         let form = actions::transition_form(&selection, transition);
         Some(Overlay::Form {
             purpose: Purpose::Transition(selection, transition),
             form,
         })
+    }
+
+    fn make_move(&mut self, selection: &Selection, transition: Transition, values: &[FieldValue]) {
+        let fields = actions::companions(transition, values);
+        let next = &mut self.writes.next_request;
+        let plan = actions::transition_plan(selection, transition, &fields, next);
+        self.dispatch_unless_empty(selection, plan);
     }
 
     /// The overlay after `form` submitted `values`: `None` once its writes are queued, or the
@@ -1638,14 +1650,7 @@ impl App {
                 }
             },
             Purpose::Transition(selection, transition) => {
-                let fields = actions::companions(transition, values);
-                let plan = actions::transition_plan(
-                    &selection,
-                    transition,
-                    &fields,
-                    &mut self.writes.next_request,
-                );
-                self.dispatch(&selection, plan);
+                self.make_move(&selection, transition, values);
                 None
             }
             Purpose::Tier(selection) => {
@@ -3397,6 +3402,35 @@ mod tests {
         );
         assert_eq!(saving(&app), vec!["R1", "R2"]);
         assert!(app.take_writes().is_empty(), "taken once");
+    }
+
+    #[test]
+    fn taking_a_direction_writes_without_a_form_and_parking_asks_its_reason() {
+        let mut app = app();
+        let rows = [("B-1", "open", "direction")];
+        let read = ledger(Kind::Backlog, LedgerRef::Backlog, &rows);
+        app.apply_ledger(read, Instant::now());
+        app.apply(Action::SwitchSurface(Surface::Backlog));
+        let sent = |app: &mut App| match app.take_writes().as_slice() {
+            [WriteRequest::BacklogTriage { triage, .. }] => triage.clone(),
+            other => panic!("expected one triage, got {other:?}"),
+        };
+
+        app.apply(Action::OpenMenu);
+        key(&mut app, KeyCode::Enter);
+        assert!(app.overlay.is_none(), "a take asks nothing");
+        assert_eq!(sent(&mut app), tomlctl::BacklogTriage::Take);
+        assert_eq!(saving(&app), vec!["B-1"]);
+
+        app.apply(Action::OpenMenu);
+        key(&mut app, KeyCode::Down);
+        key(&mut app, KeyCode::Enter);
+        key(&mut app, KeyCode::Enter);
+        assert!(app.overlay.is_some(), "a park needs its reason");
+        type_text(&mut app, "later");
+        key(&mut app, KeyCode::Enter);
+        let reason = "later".to_string();
+        assert_eq!(sent(&mut app), tomlctl::BacklogTriage::Park { reason });
     }
 
     #[test]

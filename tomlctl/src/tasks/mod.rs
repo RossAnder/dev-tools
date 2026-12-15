@@ -46,6 +46,9 @@ pub(crate) mod slug;
 #[cfg(test)]
 pub(crate) use schema::Effort;
 pub(crate) use schema::{BacklogLink, Status, Store};
+// `plan milestone drop` takes its rows out through the one module that removes
+// them, inside its own locked write.
+pub(crate) use remove::{plan_records_naming, retire_milestone};
 pub(crate) use snapshot::snapshot;
 pub(crate) use store::{
     has_plan_store, load as load_store, mutate as mutate_store, resolve_store_path,

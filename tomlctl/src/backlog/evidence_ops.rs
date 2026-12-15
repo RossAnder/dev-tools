@@ -769,13 +769,13 @@ status = "resolved"
         );
     }
 
-    const CITING_STORE: &str = r#"schema_version = 1
+    const CITING_STORE: &str = r#"schema_version = 2
 
 [[backlog]]
 id = "B-a1b2c3d4"
 summary = "checkout total overlaps the confirm button"
 status = "open"
-context = "The overlap is visible in `shot.png` at 1280px."
+problem = "The overlap is visible in `shot.png` at 1280px."
 "#;
 
     #[test]

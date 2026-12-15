@@ -428,7 +428,7 @@ mod tests {
         next: &mut RequestId,
     ) -> (ItemRow, actions::RowUndo) {
         let before = sandbox.row(ledger, id);
-        let transition = *actions::offered(kind, &before.status)
+        let transition = *actions::offered(kind, &before)
             .iter()
             .find(|t| t.to == to)
             .expect("the move is offered");
@@ -453,7 +453,7 @@ mod tests {
             (outcome.applied, outcome.error),
             (vec![id.to_owned()], None)
         );
-        assert_eq!(sandbox.row(ledger, id).status, to);
+        assert_eq!(sandbox.row(ledger, id).status, transition.status);
         let [undo] = plan.undo.as_slice() else {
             panic!("expected one undo, got {:?}", plan.undo);
         };
@@ -550,6 +550,18 @@ mod tests {
             LedgerRef::Backlog,
             &[("B-0a1b2c3d", "dismissed")],
         );
+    }
+
+    #[test]
+    fn a_take_or_a_park_and_its_undo_leave_the_row_as_it_was() {
+        let sandbox = Sandbox::new("take-park");
+        for moves in [
+            [("B-718293a4", "taken"), ("B-8293a4b5", "taken")],
+            [("B-718293a4", "parked"), ("B-8293a4b5", "open")],
+            [("B-718293a4", "dismissed"), ("B-8293a4b5", "dismissed")],
+        ] {
+            round_trip(&sandbox, Kind::Backlog, LedgerRef::Backlog, &moves);
+        }
     }
 
     #[test]

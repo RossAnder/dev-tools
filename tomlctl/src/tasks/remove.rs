@@ -1,4 +1,5 @@
-//! The `remove` write verb — the only path that takes a row out of the store.
+//! The `remove` write verb and the row removal of `plan milestone drop` — the
+//! only paths that take a row out of the store.
 //!
 //! Two removals cost more than they look, and each is refused unless `--force`:
 //! a row past `pending` holds work that has started or landed, and a row other
@@ -9,13 +10,14 @@
 //! and one left pointing at the removed id would make the store `dag/`
 //! error-class.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use anyhow::Result;
 use serde_json::json;
 
 use super::finding::{NO_TASK, task_list};
-use super::schema::{Change, DEFAULT_ACTOR, Status, Store, premise_target};
+use super::schema::{Change, DEFAULT_ACTOR, Status, Store, TaskRow, normal_path, premise_target};
 use super::store;
 use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
@@ -61,15 +63,19 @@ pub(crate) fn remove(
     reason: Option<&str>,
 ) -> Result<RemoveOutcome> {
     let mut outcome = store::mutate(path, integrity, |store| retire(store, id, force, reason))?;
-    let mut refs = plan_records_naming(path, id);
+    let mut refs: Vec<PlanRef> = plan_records_naming(path, &[id])
+        .into_iter()
+        .map(|(_, entry)| entry)
+        .collect();
     refs.append(&mut outcome.plan_refs);
     outcome.plan_refs = refs;
     Ok(outcome)
 }
 
+/// Each of `plan.toml`'s records naming one of `ids`, with the id it names.
 /// The removal has already landed, so an absent `plan.toml`, or one that does
 /// not read, reports nothing rather than failing the call.
-fn plan_records_naming(store_path: &Path, id: u32) -> Vec<PlanRef> {
+pub(crate) fn plan_records_naming(store_path: &Path, ids: &[u32]) -> Vec<(u32, PlanRef)> {
     let Some(plan_path) = store_path.parent().map(|dir| dir.join("plan.toml")) else {
         return Vec::new();
     };
@@ -78,7 +84,15 @@ fn plan_records_naming(store_path: &Path, id: u32) -> Vec<PlanRef> {
         strict_read: false,
     };
     crate::plan::store::load(&plan_path, &integrity)
-        .map(|plan| records_naming(&plan, id))
+        .map(|plan| {
+            ids.iter()
+                .flat_map(|id| {
+                    records_naming(&plan, *id)
+                        .into_iter()
+                        .map(|entry| (*id, entry))
+                })
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -112,6 +126,123 @@ fn records_naming(plan: &PlanStore, id: u32) -> Vec<PlanRef> {
         }
     }
     refs
+}
+
+/// What a dropped milestone's rows leave behind.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct RetiredRows {
+    /// Ascending.
+    pub(crate) ids: Vec<u32>,
+    /// The files the rows claimed, in `normal_path` form, sorted.
+    pub(crate) files: Vec<String>,
+    /// The backlog items the rows were to close, sorted.
+    pub(crate) closes: Vec<String>,
+}
+
+/// Removes every row of `milestone`, each leaving the tombstone `remove`
+/// writes. Refused whole when a row has started or finished, or when a row
+/// outside the milestone depends on one of them.
+pub(crate) fn retire_milestone(
+    store: &mut Store,
+    milestone: &str,
+    reason: &str,
+) -> Result<RetiredRows> {
+    let (own, others): (Vec<&TaskRow>, Vec<&TaskRow>) = store
+        .items
+        .iter()
+        .partition(|row| row.milestone == milestone);
+    let ids: BTreeSet<u32> = own.iter().map(|row| row.id).collect();
+
+    let worked: Vec<String> = own
+        .iter()
+        .filter(|row| !never_held(row))
+        .map(|row| {
+            let held = match row.agent.trim() {
+                "" => String::new(),
+                agent => format!(", held by `{agent}`"),
+            };
+            format!("task {} (`{}`, {}{held})", row.id, row.r#ref, row.status)
+        })
+        .collect();
+    if !worked.is_empty() {
+        return Err(refuse(format!(
+            "milestone `{milestone}` has started or finished work and cannot be dropped: {}",
+            worked.join(", ")
+        )));
+    }
+
+    let mut waiting: Vec<String> = Vec::new();
+    for row in others {
+        let needed: BTreeSet<u32> = row
+            .needs
+            .iter()
+            .chain(&row.coupling)
+            .copied()
+            .filter(|id| ids.contains(id))
+            .collect();
+        let awaited: BTreeSet<u32> = store
+            .spec_for(&row.r#ref)
+            .into_iter()
+            .flat_map(|spec| &spec.premises)
+            .filter_map(|premise| premise_target(&premise.at))
+            .filter(|id| ids.contains(id))
+            .collect();
+        for (how, named) in [("needs", needed), ("has a premise after", awaited)] {
+            if !named.is_empty() {
+                let named: Vec<u32> = named.into_iter().collect();
+                waiting.push(format!(
+                    "task {} (`{}`, milestone `{}`) {how} {}",
+                    row.id,
+                    row.r#ref,
+                    row.milestone,
+                    task_list(&named, NO_TASK)
+                ));
+            }
+        }
+    }
+    if !waiting.is_empty() {
+        return Err(refuse(format!(
+            "milestone `{milestone}` holds work other milestones depend on, so re-point them \
+             first: {}",
+            waiting.join("; ")
+        )));
+    }
+
+    let files: BTreeSet<String> = own
+        .iter()
+        .flat_map(|row| &row.files)
+        .map(|file| normal_path(file))
+        .collect();
+    let closes: BTreeSet<String> = own
+        .iter()
+        .filter_map(|row| store.links_for(&row.r#ref))
+        .flat_map(|link| link.closes.iter().cloned())
+        .collect();
+
+    // Every edge left on these rows joins two of them or leaves the milestone,
+    // so with them gone no removal rewires a row that is itself about to go.
+    for row in store.items.iter_mut().filter(|row| ids.contains(&row.id)) {
+        row.needs.clear();
+        row.coupling.clear();
+    }
+    for id in &ids {
+        retire(store, *id, true, Some(reason))?;
+    }
+    Ok(RetiredRows {
+        ids: ids.into_iter().collect(),
+        files: files.into_iter().collect(),
+        closes: closes.into_iter().collect(),
+    })
+}
+
+/// A replan keeps `agent` when it returns a row to `pending`, so a name there
+/// means edits may be in the working tree whatever the status says.
+fn never_held(row: &TaskRow) -> bool {
+    matches!(
+        row.status,
+        Status::Pending | Status::Deferred | Status::Parked
+    ) && row.agent.trim().is_empty()
+        && row.commit.trim().is_empty()
 }
 
 /// An audited store records every removal as a tombstone, so it refuses one
@@ -249,7 +380,7 @@ fn refuse(message: String) -> anyhow::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tasks::schema::{BacklogLink, Effort, FileNote, TaskRow, TaskSpec};
+    use crate::tasks::schema::{BacklogLink, Effort, FileNote, TaskSpec};
 
     fn row(id: u32, needs: &[u32], coupling: &[u32]) -> TaskRow {
         TaskRow {

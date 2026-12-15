@@ -22,7 +22,7 @@ const CONTEXT_FILE: &str = "context.toml";
 const STATUS_COMPLETE: &str = "complete";
 const ELABORATE_PREFIX: &str = "elaborate:";
 /// The milestone states `plan emit schedule` counts as finished.
-const CLOSED_MILESTONE_STATES: [&str; 2] = ["done", "empty"];
+const CLOSED_MILESTONE_STATES: [&str; 3] = ["done", "empty", "dropped"];
 const OPEN_FINDING_STATUSES: [&str; 3] = ["unverified", "open", "scheduled"];
 /// The `backlog reconcile` buckets of a claim whose work the flow has not delivered.
 const OPEN_CLAIM_BUCKETS: [&str; 3] = ["unlinked", "stalled", "in-progress"];
@@ -72,7 +72,7 @@ pub(super) fn run(args: PlanCloseArgs) -> Result<()> {
 }
 
 /// Refuses on the first milestone, in store order, that `plan emit schedule`
-/// reports as neither `done` nor `empty`.
+/// reports as none of `done`, `empty` and `dropped`.
 fn refuse_unfinished(
     slug: &str,
     plan: &super::schema::PlanStore,
@@ -92,7 +92,7 @@ fn refuse_unfinished(
     {
         Some(m) => Err(refuse(format!(
             "milestone `{}` is `{}`, with {} rows not done; `plan close` needs every \
-             milestone done and committed, or empty",
+             milestone done and committed, empty or dropped",
             m.id, m.state, m.left
         ))),
         None => Ok(()),

@@ -5,9 +5,9 @@
 //! folds onto one row. `--on-duplicate` chooses what folding means.
 //!
 //! `add_item` is the whole decision, and it takes a `&mut TomlValue` rather
-//! than a path: the live write runs it inside `mutate_doc_conditional`'s
-//! lock and `--dry-run` runs it against a clone, so the preview and the
-//! write cannot disagree about what would happen.
+//! than a path: the live write runs it inside `schema::mutate_store`'s lock
+//! and `--dry-run` runs it against a clone, so the preview and the write
+//! cannot disagree about what would happen.
 
 use std::path::Path;
 
@@ -15,25 +15,22 @@ use anyhow::{Context, Result, anyhow};
 use serde_json::{Map as JsonMap, Value as JsonValue};
 use toml::Value as TomlValue;
 
+use super::convert::current_kind;
+use super::fields::{self, Content, Field, Given, Shape, Writer};
 use super::ids;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, BacklogError, FIELD_AREA, FIELD_BASE_SHA, FIELD_CONTEXT,
-    FIELD_CREATED, FIELD_DEDUP_ID, FIELD_DUPLICATE_OF, FIELD_EVIDENCE, FIELD_FLOW, FIELD_FOCUS,
-    FIELD_ID, FIELD_KIND, FIELD_LAST_SEEN, FIELD_LAST_UPDATED, FIELD_ORIGIN, FIELD_RELATED,
-    FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_SUPERSEDES, FIELD_TAGS, FIELD_TIER,
-    KIND_OTHER, MANAGED_FIELDS, MINTED_FIELDS, STATUS_OPEN, TERMINAL_DATE_FIELDS,
+    FIELD_CREATED, FIELD_DEDUP_ID, FIELD_EVIDENCE, FIELD_FINGERPRINTS, FIELD_FLOW, FIELD_FOCUS,
+    FIELD_ID, FIELD_KIND, FIELD_LAST_SEEN, FIELD_LAST_UPDATED, FIELD_ORIGIN, FIELD_PROBLEM,
+    FIELD_RELATED, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, KINDS, STATUS_OPEN,
 };
-use crate::cli::{OnDuplicate, WriteIntegrityArgs, write_integrity_opts};
-use crate::convert::{is_date_key, json_to_toml, json_type_name, toml_to_json};
+use crate::cli::{OnDuplicate, WriteIntegrityArgs};
+use crate::convert::{json_to_toml, json_type_name, toml_to_json};
 use crate::errors::{ErrorKind, TaggedError, tagged_err};
 use crate::io::advise;
-use crate::io::{
-    self, OnMissing, items_array, items_array_mut, on_missing_for, read_json_arg, warn_if_created,
-};
+use crate::io::{self, OnMissing, items_array, items_array_mut, on_missing_for, read_json_arg};
 use crate::items::MutationPlan;
 use crate::output::{build_dry_run_plan_envelope, print_json_compact};
-
-const FIELD_SCHEMA_VERSION: &str = "schema_version";
 
 /// Payload fields read into `AddRequest`'s named slots; every other accepted
 /// key rides in `extra` and is written verbatim.
@@ -45,27 +42,39 @@ const CONSUMED_FIELDS: [&str; 10] = [
     FIELD_STATUS,
     FIELD_ORIGIN,
     FIELD_FLOW,
-    FIELD_CONTEXT,
+    FIELD_PROBLEM,
     FIELD_EVIDENCE,
     FIELD_RELATED,
 ];
 
+/// Retired keys a payload may still carry: `context` is read as `problem`,
+/// and a replayed `dedup_id` is dropped as any minted field is.
+const RETIRED_KEYS: [&str; 2] = [FIELD_CONTEXT, FIELD_DEDUP_ID];
+
 /// The first payload key that names no live-row field, if any. Refused rather
 /// than stored, so a typo'd key cannot land as a stray field.
 fn unknown_payload_key(map: &JsonMap<String, JsonValue>) -> Option<&str> {
-    map.keys().map(String::as_str).find(|key| {
-        !(CONSUMED_FIELDS.contains(key)
-            || MINTED_FIELDS.contains(key)
-            || MANAGED_FIELDS.contains(key)
-            || [
-                FIELD_BASE_SHA,
-                FIELD_DUPLICATE_OF,
-                FIELD_SUPERSEDES,
-                FIELD_TIER,
-                FIELD_FOCUS,
-            ]
-            .contains(key))
-    })
+    map.keys()
+        .map(String::as_str)
+        .find(|key| !RETIRED_KEYS.contains(key) && !fields::field(key).is_some_and(Field::is_live))
+}
+
+/// Said when a caller still writes a `problem` under its old name.
+pub(super) const CONTEXT_ADVISORY: &str = "`context` is now `problem`, and was stored there";
+
+/// A caller's `kind` as the row stores it: the current name, the tag that
+/// keeps what that name no longer says, and the advisory to raise when the two
+/// differ. No kind at all is unsorted without a word.
+pub(super) fn settle_kind(raw: &str) -> (String, Option<String>, Option<String>) {
+    let (kind, tag) = current_kind(raw);
+    let advisory = (kind != raw && !raw.is_empty()).then(|| {
+        let tagged = tag.map_or(String::new(), |tag| format!(", tagged `{tag}`"));
+        match KINDS.contains(&raw) {
+            true => format!("backlog kind `{raw}` is now `{kind}`{tagged}"),
+            false => format!("unknown backlog kind `{raw}` — recorded as `{kind}`{tagged}"),
+        }
+    });
+    (kind.to_string(), tag.map(str::to_string), advisory)
 }
 
 /// Resolve the commit a capture is made against: an explicit `--base-sha` wins,
@@ -92,29 +101,29 @@ pub(super) fn resolve_base_sha(explicit: Option<String>, auto: bool) -> Option<S
     (!sha.is_empty()).then_some(sha)
 }
 
-/// One capture, resolved from either the field flags or a `--json` payload.
-/// `kind` is already coerced and `today` already resolved, so `add_item` is a
+/// One capture, resolved from either the flags or a `--json` payload. `kind`
+/// is already settled and `today` already resolved, so `add_item` is a
 /// pure function of this plus the document.
 pub(super) struct AddRequest {
     kind: String,
-    /// The `kind` the caller supplied when the vocabulary does not know it.
-    /// Carried so `advisories` can name the coercion in the envelope, which
-    /// is where a caller reading a pipe sees it.
-    coerced_kind: Option<String>,
+    /// One line per retired or unknown spelling the caller used, carried so
+    /// `advisories` can put it in the envelope, which is where a caller
+    /// reading a pipe sees it.
+    respelled: Vec<String>,
     summary: String,
     area: String,
     tags: Vec<String>,
     status: String,
     origin: Option<String>,
     flow: Option<String>,
-    context: Option<String>,
+    problem: Option<String>,
     /// Commit the capture was made against, when the caller recorded one.
     /// `None` writes no field, which is what every pre-existing row looks like.
     base_sha: Option<String>,
     evidence: Vec<String>,
     related: Vec<String>,
-    /// Fields a `--json` payload carried beyond the flag surface, in payload
-    /// order. Disjoint from the rest by construction.
+    /// Fields the caller gave that have no slot above. Disjoint from the rest
+    /// by construction.
     extra: toml::Table,
     on_duplicate: OnDuplicate,
     today: toml::value::Datetime,
@@ -123,7 +132,7 @@ pub(super) struct AddRequest {
 }
 
 pub(super) enum AddOutcome {
-    Added { id: String, dedup_id: String },
+    Added { id: String, fingerprint: String },
     Bumped { id: String, seen_count: i64 },
     Skipped { id: String },
 }
@@ -139,7 +148,9 @@ impl AddOutcome {
     /// `out` in their stable order.
     pub(super) fn extend_envelope(&self, out: &mut JsonMap<String, JsonValue>) {
         let (action, detail): (&str, Option<(&str, JsonValue)>) = match self {
-            Self::Added { dedup_id, .. } => ("added", Some(("dedup_id", dedup_id.as_str().into()))),
+            Self::Added { fingerprint, .. } => {
+                ("added", Some(("fingerprint", fingerprint.as_str().into())))
+            }
             Self::Bumped { seen_count, .. } => {
                 ("bumped", Some(("seen_count", (*seen_count).into())))
             }
@@ -166,6 +177,8 @@ pub(crate) fn dispatch(
     flow: Option<String>,
     base_sha: Option<String>,
     auto_base_sha: bool,
+    set: Vec<String>,
+    set_file: Vec<String>,
     on_duplicate: OnDuplicate,
     json: Option<String>,
     dry_run: bool,
@@ -185,6 +198,8 @@ pub(crate) fn dispatch(
         flow,
         base_sha,
         auto_base_sha,
+        set,
+        set_file,
         on_duplicate,
         json,
     )?;
@@ -211,18 +226,14 @@ pub(crate) fn dispatch(
         return print_json_compact(&envelope);
     }
 
-    let opts = write_integrity_opts(&integrity);
-    let on_missing = on_missing_for(&file, integrity.no_create)?;
     let mut outcome: Option<AddOutcome> = None;
-    let created =
-        io::mutate_doc_conditional(&file, integrity.allow_outside, opts, on_missing, |doc| {
-            let result = add_item(doc, &req, &file)?;
-            // `skip` must leave the file AND its sidecar untouched, which is
-            // the whole reason this goes through the conditional wrapper.
-            let persist = !matches!(result, AddOutcome::Skipped { .. });
-            outcome = Some(result);
-            Ok(persist)
-        })?;
+    let write = schema::mutate_store(&file, &integrity, |doc| {
+        let result = add_item(doc, &req, &file)?;
+        // `skip` must leave the file AND its sidecar untouched.
+        let persist = !matches!(result, AddOutcome::Skipped { .. });
+        outcome = Some(result);
+        Ok(persist)
+    })?;
 
     let outcome =
         outcome.ok_or_else(|| anyhow!("backlog add reached the write path without a decision"))?;
@@ -230,13 +241,14 @@ pub(crate) fn dispatch(
     envelope.insert("ok".to_string(), true.into());
     outcome.extend_envelope(&mut envelope);
     if matches!(outcome, AddOutcome::Added { .. }) {
-        warn_if_created(&file, created);
         let path = io::relativise(&io::repo_or_cwd_root()?, &file);
-        envelope.insert("created".to_string(), created.into());
+        envelope.insert("created".to_string(), write.created.into());
         envelope.insert("path".to_string(), serde_json::json!(path));
     }
     envelope.insert("advisories".to_string(), serde_json::json!(advisories));
-    print_json_compact(&JsonValue::Object(envelope))
+    let mut envelope = JsonValue::Object(envelope);
+    write.report_into(&mut envelope);
+    print_json_compact(&envelope)
 }
 
 /// Apply one capture to `doc`. Mutates nothing on the `skip` and `fail`
@@ -244,9 +256,9 @@ pub(crate) fn dispatch(
 /// the one it read.
 pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Result<AddOutcome> {
     resolve_related(doc, req, file)?;
-    let dedup_id = ids::dedup_id_from_parts(&req.kind, &req.area, &req.summary);
+    let fingerprint = ids::fingerprint(&req.area, &req.summary);
 
-    if let Some(idx) = find_by_dedup_id(doc, ARRAY_BACKLOG, &dedup_id) {
+    if let Some(idx) = ids::position_of(doc, ARRAY_BACKLOG, &fingerprint) {
         let id = stored_id(doc, ARRAY_BACKLOG, idx);
         return match req.on_duplicate {
             OnDuplicate::Skip => Ok(AddOutcome::Skipped { id }),
@@ -254,28 +266,36 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
                 ErrorKind::Validation,
                 Some(file.to_path_buf()),
                 format!(
-                    "backlog item \"{id}\" already carries dedup_id {dedup_id}; \
+                    "backlog item \"{id}\" already carries fingerprint {fingerprint}; \
                      re-run with --on-duplicate bump or skip"
                 ),
             )),
             OnDuplicate::Bump => {
-                stamp_root(doc, req)?;
-                let seen_count = bump_row(doc, idx, req)?;
+                stamp_root(doc, req.today)?;
+                let seen_count = bump_row(
+                    doc,
+                    idx,
+                    &Sighting {
+                        stamp: req.stamp,
+                        tags: &req.tags,
+                        evidence: &req.evidence,
+                        related: &req.related,
+                    },
+                )?;
                 Ok(AddOutcome::Bumped { id, seen_count })
             }
         };
     }
 
-    // A compacted row still owns its id, so deriving one here would hand the
-    // new row the aged-out row's id and fail the uniqueness check under a name
-    // the caller never chose. Name the incumbent instead.
-    if let Some(idx) = find_by_dedup_id(doc, ARRAY_COMPACTED, &dedup_id) {
+    // An aged-out item was decided once, so minting it again would lose that
+    // answer. Name the incumbent instead.
+    if let Some(idx) = ids::position_of(doc, ARRAY_COMPACTED, &fingerprint) {
         let id = stored_id(doc, ARRAY_COMPACTED, idx);
         return Err(tagged_err(
             ErrorKind::Validation,
             Some(file.to_path_buf()),
             format!(
-                "backlog item \"{id}\" carries dedup_id {dedup_id} in [[compacted]] — this \
+                "backlog item \"{id}\" carries fingerprint {fingerprint} in [[compacted]] — this \
                  discovery was decided and aged out; inspect it with `backlog show {id}`. No \
                  verb restores a compacted row: if that decision no longer holds, capture the \
                  new situation under a different summary and pass `--related {id}`"
@@ -283,13 +303,13 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
         ));
     }
 
-    let id = ids::derive_id(&dedup_id, &ids::existing_dedup_ids(doc));
-    let row = build_row(req, &id, &dedup_id);
+    let id = ids::mint_id(doc, &fingerprint);
+    let row = build_row(req, &id, &fingerprint);
     schema::validate(&toml_to_json(&row)).map_err(|e| e.into_tagged(Some(file.to_path_buf())))?;
-    stamp_root(doc, req)?;
+    stamp_root(doc, req.today)?;
     items_array_mut(doc, ARRAY_BACKLOG)?.push(row);
     schema::validate_ids_unique(doc).map_err(|e| e.into_tagged(Some(file.to_path_buf())))?;
-    Ok(AddOutcome::Added { id, dedup_id })
+    Ok(AddOutcome::Added { id, fingerprint })
 }
 
 /// `related` may only name ids that resolve, the same rule `relate` enforces
@@ -314,12 +334,6 @@ fn resolve_related(doc: &TomlValue, req: &AddRequest, file: &Path) -> Result<()>
     Ok(())
 }
 
-fn find_by_dedup_id(doc: &TomlValue, array: &str, dedup_id: &str) -> Option<usize> {
-    items_array(doc, array)
-        .iter()
-        .position(|row| row.get(FIELD_DEDUP_ID).and_then(TomlValue::as_str) == Some(dedup_id))
-}
-
 fn stored_id(doc: &TomlValue, array: &str, idx: usize) -> String {
     items_array(doc, array)[idx]
         .get(FIELD_ID)
@@ -328,23 +342,26 @@ fn stored_id(doc: &TomlValue, array: &str, idx: usize) -> String {
         .to_string()
 }
 
-fn stamp_root(doc: &mut TomlValue, req: &AddRequest) -> Result<()> {
+pub(super) fn stamp_root(doc: &mut TomlValue, today: toml::value::Datetime) -> Result<()> {
     let root = doc
         .as_table_mut()
         .context("backlog.toml root is not a table")?;
-    root.entry(FIELD_SCHEMA_VERSION.to_string())
-        .or_insert(TomlValue::Integer(1));
-    root.insert(
-        FIELD_LAST_UPDATED.to_string(),
-        TomlValue::Datetime(req.today),
-    );
+    root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
     Ok(())
 }
 
+/// What meeting a known item again adds to its row.
+pub(super) struct Sighting<'a> {
+    pub(super) stamp: toml::value::Datetime,
+    pub(super) tags: &'a [String],
+    pub(super) evidence: &'a [String],
+    pub(super) related: &'a [String],
+}
+
 /// Fold a repeat sighting into an existing row: counters and the arrays move,
-/// `summary` and `status` do not — a bump is evidence that the item is still
-/// live, not a re-statement of what it is.
-fn bump_row(doc: &mut TomlValue, idx: usize, req: &AddRequest) -> Result<i64> {
+/// `summary` and `status` do not — a bump says the item was met again, not
+/// what it is or what was decided about it.
+pub(super) fn bump_row(doc: &mut TomlValue, idx: usize, sighting: &Sighting) -> Result<i64> {
     let row = items_array_mut(doc, ARRAY_BACKLOG)?
         .get_mut(idx)
         .and_then(TomlValue::as_table_mut)
@@ -355,10 +372,13 @@ fn bump_row(doc: &mut TomlValue, idx: usize, req: &AddRequest) -> Result<i64> {
         .unwrap_or(1)
         .saturating_add(1);
     row.insert(FIELD_SEEN_COUNT.to_string(), TomlValue::Integer(seen_count));
-    row.insert(FIELD_LAST_SEEN.to_string(), TomlValue::Datetime(req.stamp));
-    union_into(row, FIELD_TAGS, &req.tags);
-    union_into(row, FIELD_EVIDENCE, &req.evidence);
-    union_into(row, FIELD_RELATED, &req.related);
+    row.insert(
+        FIELD_LAST_SEEN.to_string(),
+        TomlValue::Datetime(sighting.stamp),
+    );
+    union_into(row, FIELD_TAGS, sighting.tags);
+    union_into(row, FIELD_EVIDENCE, sighting.evidence);
+    union_into(row, FIELD_RELATED, sighting.related);
     Ok(seen_count)
 }
 
@@ -382,7 +402,7 @@ fn union_into(row: &mut toml::Table, field: &str, incoming: &[String]) {
     row.insert(field.to_string(), TomlValue::Array(merged));
 }
 
-fn build_row(req: &AddRequest, id: &str, dedup_id: &str) -> TomlValue {
+fn build_row(req: &AddRequest, id: &str, fingerprint: &str) -> TomlValue {
     let mut row = toml::Table::new();
     row.insert(FIELD_ID.to_string(), TomlValue::String(id.to_string()));
     row.insert(FIELD_KIND.to_string(), TomlValue::String(req.kind.clone()));
@@ -400,13 +420,13 @@ fn build_row(req: &AddRequest, id: &str, dedup_id: &str) -> TomlValue {
     row.insert(FIELD_LAST_SEEN.to_string(), TomlValue::Datetime(req.stamp));
     row.insert(FIELD_SEEN_COUNT.to_string(), TomlValue::Integer(1));
     row.insert(
-        FIELD_DEDUP_ID.to_string(),
-        TomlValue::String(dedup_id.to_string()),
+        FIELD_FINGERPRINTS.to_string(),
+        string_array(&[fingerprint.to_string()]),
     );
     for (field, value) in [
         (FIELD_ORIGIN, &req.origin),
         (FIELD_FLOW, &req.flow),
-        (FIELD_CONTEXT, &req.context),
+        (FIELD_PROBLEM, &req.problem),
         (FIELD_BASE_SHA, &req.base_sha),
     ] {
         if let Some(value) = value {
@@ -456,11 +476,6 @@ fn looks_machine_local(value: &str) -> bool {
             .any(|w| w[0].is_ascii_alphabetic() && w[1] == b':' && w[2] == b'\\')
 }
 
-/// The caller's `kind` when the vocabulary does not know it, else `None`.
-fn coerced_kind(raw: &str) -> Option<String> {
-    schema::known_kind(raw).is_none().then(|| raw.to_string())
-}
-
 /// The advisory for one stored `field` value that reads as a credential or a
 /// machine-local path. Names the field only, never echoing the value.
 pub(super) fn field_advisory(field: &str, value: &str) -> Option<String> {
@@ -476,27 +491,30 @@ pub(super) fn field_advisory(field: &str, value: &str) -> Option<String> {
     ))
 }
 
-/// One line per coerced `kind` and per field value that reads as a credential
-/// or a machine-local path. Pure and advisory: the store is a tracked file in a public
-/// repository, so the caller is told what it is about to publish and the
-/// write proceeds regardless — the prose rule, not this scan, is the control.
+/// One line per respelled key or `kind` and per field value that reads as a
+/// credential or a machine-local path. Pure and advisory: the store is a
+/// tracked file in a public repository, so the caller is told what it is about
+/// to publish and the write proceeds regardless — the prose rule, not this
+/// scan, is the control.
 pub(super) fn advisories(req: &AddRequest) -> Vec<String> {
-    let mut out = Vec::new();
-    if let Some(raw) = &req.coerced_kind {
-        out.push(format!(
-            "unknown backlog kind `{raw}` — recorded as `{KIND_OTHER}`"
-        ));
-    }
+    let mut out = req.respelled.clone();
     let mut scan = |field: &str, value: &str| out.extend(field_advisory(field, value));
     scan(FIELD_SUMMARY, &req.summary);
-    if let Some(context) = &req.context {
-        scan(FIELD_CONTEXT, context);
+    if let Some(problem) = &req.problem {
+        scan(FIELD_PROBLEM, problem);
     }
     for tag in &req.tags {
         scan(FIELD_TAGS, tag);
     }
     for evidence in &req.evidence {
         scan(FIELD_EVIDENCE, evidence);
+    }
+    for (field, value) in &req.extra {
+        if fields::field(field).is_some_and(|f| f.scanned)
+            && let Some(text) = value.as_str()
+        {
+            scan(field, text);
+        }
     }
     out
 }
@@ -515,6 +533,8 @@ fn build_request(
     flow: Option<String>,
     base_sha: Option<String>,
     auto_base_sha: bool,
+    set: Vec<String>,
+    set_file: Vec<String>,
     on_duplicate: OnDuplicate,
     json: Option<String>,
 ) -> Result<AddRequest> {
@@ -539,6 +559,8 @@ fn build_request(
                 // it resolves provenance from the environment the way `today`
                 // does, so a staged payload can still pick up its base commit.
                 ("--base-sha", base_sha.is_some()),
+                ("--set", !set.is_empty()),
+                ("--set-file", !set_file.is_empty()),
             ]
             .into_iter()
             .filter_map(|(name, given)| given.then_some(name))
@@ -564,28 +586,62 @@ fn build_request(
                 file,
             );
         }
-        None => AddRequest {
-            kind: schema::known_kind(kind.as_deref().unwrap_or(KIND_OTHER))
-                .unwrap_or(KIND_OTHER)
-                .to_string(),
-            coerced_kind: coerced_kind(kind.as_deref().unwrap_or(KIND_OTHER)),
-            summary: summary.unwrap_or_default(),
-            area: area.unwrap_or_default(),
-            tags: tag,
-            status: STATUS_OPEN.to_string(),
-            origin,
-            flow,
-            context,
-            base_sha: resolve_base_sha(base_sha, auto_base_sha),
-            evidence,
-            related,
-            extra: toml::Table::new(),
-            on_duplicate,
-            today,
-            stamp,
-        },
+        None => {
+            let list = |values: Vec<String>| (!values.is_empty()).then_some(Given::List(values));
+            let mut content = Content::from_flags(
+                [
+                    (FIELD_SUMMARY, summary.map(Given::Text)),
+                    (FIELD_KIND, kind.map(Given::Text)),
+                    (FIELD_AREA, area.map(Given::Text)),
+                    (FIELD_TAGS, list(tag)),
+                    (FIELD_EVIDENCE, list(evidence)),
+                    (FIELD_CONTEXT, context.map(Given::Text)),
+                    (FIELD_ORIGIN, origin.map(Given::Text)),
+                    (FIELD_FLOW, flow.map(Given::Text)),
+                    (FIELD_BASE_SHA, base_sha.map(Given::Text)),
+                ],
+                set,
+                set_file,
+                &[],
+            )?;
+            let raw_kind = content.take_text(FIELD_KIND).unwrap_or_default();
+            let (kind, kind_tag, advisory) = settle_kind(&raw_kind);
+            AddRequest {
+                kind,
+                respelled: advisory
+                    .into_iter()
+                    .chain(content.respelled.then(|| CONTEXT_ADVISORY.to_string()))
+                    .collect(),
+                summary: content.take_text(FIELD_SUMMARY).unwrap_or_default(),
+                area: content.take_text(FIELD_AREA).unwrap_or_default(),
+                tags: with_tag(content.take_list(FIELD_TAGS), kind_tag),
+                status: STATUS_OPEN.to_string(),
+                origin: content.take_text(FIELD_ORIGIN),
+                flow: content.take_text(FIELD_FLOW),
+                problem: content.take_text(FIELD_PROBLEM),
+                base_sha: resolve_base_sha(content.take_text(FIELD_BASE_SHA), auto_base_sha),
+                evidence: content.take_list(FIELD_EVIDENCE),
+                related,
+                extra: stored_fields(&content),
+                on_duplicate,
+                today,
+                stamp,
+            }
+        }
     };
     require_summary(req, file)
+}
+
+/// What is left in `content`, as a row stores it.
+fn stored_fields(content: &Content) -> toml::Table {
+    content
+        .iter()
+        .filter_map(|(name, given)| match given {
+            Given::Text(text) => Some((name.to_string(), TomlValue::String(text.clone()))),
+            Given::List(entries) => Some((name.to_string(), string_array(entries))),
+            Given::Cleared => None,
+        })
+        .collect()
 }
 
 fn require_summary(req: AddRequest, file: &Path) -> Result<AddRequest> {
@@ -615,9 +671,14 @@ pub(super) fn payload_request(
     require_summary(req, file)
 }
 
-/// Read a whole-item payload. Content fields are the caller's; the five
-/// `MINTED_FIELDS` are dropped and recomputed, so replaying a `show` output
-/// re-derives identity rather than resurrecting a stale copy of it.
+fn with_tag(mut tags: Vec<String>, tag: Option<String>) -> Vec<String> {
+    tags.extend(tag.filter(|tag| !tags.contains(tag)));
+    tags
+}
+
+/// Read a whole-item payload. Content fields are the caller's; the minted ones
+/// are dropped and recomputed, so replaying a `show` output re-derives
+/// identity rather than resurrecting a stale copy of it.
 fn request_from_payload(
     payload: JsonValue,
     on_duplicate: OnDuplicate,
@@ -638,35 +699,53 @@ fn request_from_payload(
             format!("unknown key `{key}`; a payload carries only fields a backlog row stores"),
         ));
     }
+    if map.contains_key(FIELD_CONTEXT) && map.contains_key(FIELD_PROBLEM) {
+        return Err(tagged_err(
+            ErrorKind::Validation,
+            Some(file.to_path_buf()),
+            format!("`{FIELD_CONTEXT}` is the old name of `{FIELD_PROBLEM}`; carry one of them"),
+        ));
+    }
     let mut extra = toml::Table::new();
     for (field, value) in &map {
-        if CONSUMED_FIELDS.contains(&field.as_str())
-            || MINTED_FIELDS.contains(&field.as_str())
-            || field == FIELD_FOCUS
+        let Some(known) = fields::field(field) else {
+            continue;
+        };
+        if CONSUMED_FIELDS.contains(&known.name)
+            || known.writer == Writer::Minted
+            || known.name == FIELD_FOCUS
         {
             continue;
         }
-        extra.insert(field.clone(), payload_value(field, value)?);
+        if let Some(value) = payload_value(known, value, file)? {
+            extra.insert(field.clone(), value);
+        }
     }
+    let (kind, kind_tag, advisory) = settle_kind(string_of(&map, FIELD_KIND).unwrap_or_default());
+    let context = string_of(&map, FIELD_CONTEXT);
     Ok(AddRequest {
         // A --json payload's own base_sha rides in `extra`, written verbatim by
         // build_row -- so replaying a `show` preserves the original vintage.
         base_sha: None,
-        kind: schema::known_kind(string_of(&map, FIELD_KIND).unwrap_or(KIND_OTHER))
-            .unwrap_or(KIND_OTHER)
-            .to_string(),
-        coerced_kind: coerced_kind(string_of(&map, FIELD_KIND).unwrap_or(KIND_OTHER)),
+        kind,
+        respelled: advisory
+            .into_iter()
+            .chain(context.map(|_| CONTEXT_ADVISORY.to_string()))
+            .collect(),
         summary: string_of(&map, FIELD_SUMMARY)
             .unwrap_or_default()
             .to_string(),
         area: string_of(&map, FIELD_AREA).unwrap_or_default().to_string(),
-        tags: strings_of(&map, FIELD_TAGS),
+        tags: with_tag(strings_of(&map, FIELD_TAGS), kind_tag),
         status: string_of(&map, FIELD_STATUS)
             .unwrap_or(STATUS_OPEN)
             .to_string(),
         origin: string_of(&map, FIELD_ORIGIN).map(str::to_string),
         flow: string_of(&map, FIELD_FLOW).map(str::to_string),
-        context: string_of(&map, FIELD_CONTEXT).map(str::to_string),
+        problem: context
+            .or_else(|| string_of(&map, FIELD_PROBLEM))
+            .filter(|text| !text.is_empty())
+            .map(str::to_string),
         evidence: strings_of(&map, FIELD_EVIDENCE),
         related: strings_of(&map, FIELD_RELATED),
         extra,
@@ -676,16 +755,34 @@ fn request_from_payload(
     })
 }
 
-/// A terminal-status date arrives from JSON as a string; stored as one it
-/// would sort as text and never answer `compact --older-than`.
-fn payload_value(field: &str, value: &JsonValue) -> Result<TomlValue> {
-    if (TERMINAL_DATE_FIELDS.contains(&field) || is_date_key(field))
-        && let JsonValue::String(text) = value
-        && let Ok(date) = text.parse::<toml::value::Datetime>()
-    {
-        return Ok(TomlValue::Datetime(date));
+/// The value a payload gives `field`, or `None` when it is empty. A date
+/// arrives from JSON as a string; stored as one it would sort as text and
+/// never answer `compact --older-than`.
+fn payload_value(field: &Field, value: &JsonValue, file: &Path) -> Result<Option<TomlValue>> {
+    if value.is_null() || value.as_str() == Some("") {
+        return Ok(None);
     }
-    json_to_toml(value)
+    match (field.shape, value) {
+        (Shape::Text | Shape::OneOf(_), JsonValue::String(_)) => {}
+        (Shape::Text | Shape::OneOf(_), other) => {
+            return Err(tagged_err(
+                ErrorKind::Validation,
+                Some(file.to_path_buf()),
+                format!(
+                    "`{}` must be a string; got {}",
+                    field.name,
+                    json_type_name(other)
+                ),
+            ));
+        }
+        (Shape::Date, JsonValue::String(text)) => {
+            if let Ok(date) = text.parse::<toml::value::Datetime>() {
+                return Ok(Some(TomlValue::Datetime(date)));
+            }
+        }
+        _ => {}
+    }
+    json_to_toml(value).map(Some)
 }
 
 fn string_of<'a>(map: &'a JsonMap<String, JsonValue>, field: &str) -> Option<&'a str> {
@@ -705,12 +802,11 @@ fn strings_of(map: &JsonMap<String, JsonValue>, field: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The document `--dry-run` reasons over: the stored one, or the seed a live
-/// run would have started from. No lock and no sidecar write, so the preview
-/// leaves an absent store absent.
+/// The document `--dry-run` reasons over: the stored one in the current
+/// format, or the seed a live run would have started from. No lock and no
+/// sidecar write, so the preview leaves an absent store absent.
 pub(super) fn preview_doc(file: &Path, integrity: &WriteIntegrityArgs) -> Result<TomlValue> {
-    let opts = io::dry_run_read_opts(integrity.verify_integrity);
-    match io::read_doc_owned(file, opts) {
+    match schema::read_for_preview(file, integrity) {
         Ok(doc) => Ok(doc),
         Err(e) if is_not_found(&e) => match on_missing_for(file, integrity.no_create)? {
             OnMissing::Create(seed) => Ok(seed),
@@ -815,6 +911,8 @@ mod tests {
             None,
             None,
             false,
+            Vec::new(),
+            Vec::new(),
             c.on_duplicate,
             c.json.map(str::to_string),
             c.dry_run,
@@ -825,7 +923,7 @@ mod tests {
     fn capture(summary: &str) -> Capture<'_> {
         Capture {
             summary: Some(summary),
-            kind: Some("flaky-test"),
+            kind: Some("debt"),
             area: Some("lumina/server/tests/pty_readiness_probe.rs"),
             ..Capture::default()
         }
@@ -857,19 +955,20 @@ mod tests {
         with_root(|root| {
             run(capture("PTY readiness probe flakes on slow CI")).unwrap();
             let doc = store(root);
-            assert_eq!(doc.get(FIELD_SCHEMA_VERSION), Some(&TomlValue::Integer(1)));
+            assert_eq!(doc["schema_version"].as_integer(), Some(2));
             assert!(doc.get(FIELD_LAST_UPDATED).unwrap().as_datetime().is_some());
 
             let rows = items_array(&doc, ARRAY_BACKLOG);
             assert_eq!(rows.len(), 1);
             let row = &rows[0];
             let id = row[FIELD_ID].as_str().unwrap();
-            let dedup_id = row[FIELD_DEDUP_ID].as_str().unwrap();
-            assert_eq!(id, format!("B-{}", &dedup_id[..8]));
-            assert_eq!(dedup_id.len(), 16);
+            assert_eq!(row[FIELD_FINGERPRINTS].as_array().unwrap().len(), 1);
+            let fingerprint = row[FIELD_FINGERPRINTS][0].as_str().unwrap();
+            assert_eq!(id, format!("B-{}", &fingerprint[..8]));
+            assert_eq!(fingerprint.len(), 16);
             assert!(id.len() == 10 && id[2..].chars().all(|c| c.is_ascii_hexdigit()));
             assert_eq!(row[FIELD_STATUS].as_str(), Some(STATUS_OPEN));
-            assert_eq!(row[FIELD_KIND].as_str(), Some("flaky-test"));
+            assert_eq!(row[FIELD_KIND].as_str(), Some("debt"));
             assert_eq!(row[FIELD_SEEN_COUNT].as_integer(), Some(1));
             assert!(row[FIELD_CREATED].as_datetime().is_some());
             assert!(row[FIELD_LAST_SEEN].as_datetime().is_some());
@@ -903,7 +1002,7 @@ mod tests {
                 ..Capture::default()
             })
             .unwrap();
-            assert_eq!(rows(root)[0][FIELD_TIER].as_str(), Some("lite"));
+            assert_eq!(rows(root)[0]["tier"].as_str(), Some("lite"));
 
             let err = run(Capture {
                 json: Some(r#"{"summary":"badly tiered capture","tier":"cheap"}"#),
@@ -1035,16 +1134,14 @@ mod tests {
     fn a_compacted_fingerprint_is_named_rather_than_re_minted() {
         with_root(|root| {
             let summary = "aged out, then rediscovered";
-            let dedup_id = ids::dedup_id_from_parts(
-                "flaky-test",
-                "lumina/server/tests/pty_readiness_probe.rs",
-                summary,
-            );
+            let fingerprint =
+                ids::fingerprint("lumina/server/tests/pty_readiness_probe.rs", summary);
             fs::write(
                 store_path(root),
                 format!(
-                    "schema_version = 1\n\n[[compacted]]\nid = \"B-0000dead\"\n\
-                     dedup_id = \"{dedup_id}\"\nsummary = \"{summary}\"\nstatus = \"resolved\"\n"
+                    "schema_version = 2\n\n[[compacted]]\nid = \"B-0000dead\"\n\
+                     fingerprints = [\"{fingerprint}\"]\nsummary = \"{summary}\"\n\
+                     status = \"resolved\"\n"
                 ),
             )
             .unwrap();
@@ -1133,9 +1230,9 @@ mod tests {
     #[test]
     fn credential_and_machine_local_shapes_raise_an_advisory_each() {
         let req =
-            |summary: &str, tags: &[&str], evidence: &[&str], context: Option<&str>| AddRequest {
-                kind: "bug".to_string(),
-                coerced_kind: None,
+            |summary: &str, tags: &[&str], evidence: &[&str], problem: Option<&str>| AddRequest {
+                kind: "defect".to_string(),
+                respelled: Vec::new(),
                 summary: summary.to_string(),
                 area: "C:\\Users\\someone\\repo".to_string(),
                 tags: tags.iter().map(|t| (*t).to_string()).collect(),
@@ -1143,7 +1240,7 @@ mod tests {
                 origin: None,
                 flow: None,
                 base_sha: None,
-                context: context.map(str::to_string),
+                problem: problem.map(str::to_string),
                 evidence: evidence.iter().map(|e| (*e).to_string()).collect(),
                 related: Vec::new(),
                 extra: toml::Table::new(),
@@ -1160,7 +1257,7 @@ mod tests {
         ));
         assert_eq!(flagged.len(), 4, "{flagged:?}");
         assert!(flagged[0].contains(FIELD_SUMMARY), "{flagged:?}");
-        assert!(flagged[1].contains(FIELD_CONTEXT), "{flagged:?}");
+        assert!(flagged[1].contains(FIELD_PROBLEM), "{flagged:?}");
         assert!(flagged[2].contains(FIELD_TAGS), "{flagged:?}");
         assert!(flagged[3].contains(FIELD_EVIDENCE), "{flagged:?}");
         // No value is echoed back — the advisory names the field only.
@@ -1236,14 +1333,19 @@ mod tests {
             let rows = rows(root);
             let row = &rows[0];
             assert_ne!(row[FIELD_ID].as_str(), Some("B-deadbeef"));
-            assert_ne!(row[FIELD_DEDUP_ID].as_str(), Some("0000000000000000"));
+            assert!(row.get(FIELD_DEDUP_ID).is_none());
+            assert_eq!(
+                row[FIELD_FINGERPRINTS][0].as_str(),
+                Some(ids::fingerprint("tomlctl/src", "json payload mints").as_str())
+            );
             assert_eq!(row[FIELD_SEEN_COUNT].as_integer(), Some(1));
-            assert_eq!(row[FIELD_KIND].as_str(), Some("bug"));
+            assert_eq!(row[FIELD_KIND].as_str(), Some("defect"));
             assert_eq!(row[FIELD_STATUS].as_str(), Some(STATUS_OPEN));
             assert_eq!(
-                row[FIELD_CONTEXT].as_str(),
+                row[FIELD_PROBLEM].as_str(),
                 Some("pass --json - to stream it")
             );
+            assert!(row.get(FIELD_CONTEXT).is_none());
             assert_eq!(row["duplicate_of"].as_str(), Some("B-7f0e2d91"));
             assert_eq!(schema::validate(&toml_to_json(&rows[0])), Ok(()));
         });
@@ -1322,19 +1424,119 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_kind_coerces_to_other() {
+    fn an_unknown_kind_is_unsorted_and_kept_as_a_tag() {
         with_root(|root| {
             run(Capture {
                 kind: Some("regression"),
                 ..capture("kind falls back rather than failing")
             })
             .unwrap();
-            assert_eq!(rows(root)[0][FIELD_KIND].as_str(), Some(KIND_OTHER));
+            let rows = rows(root);
+            assert_eq!(rows[0][FIELD_KIND].as_str(), Some("unsorted"));
+            assert_eq!(rows[0][FIELD_TAGS], TomlValue::from(vec!["regression"]));
         });
     }
 
     #[test]
-    fn a_missing_kind_is_other_and_a_missing_area_is_empty() {
+    fn a_kind_is_settled_with_an_advisory_only_when_respelled() {
+        assert_eq!(settle_kind("defect"), ("defect".into(), None, None));
+        assert_eq!(settle_kind(""), ("unsorted".into(), None, None));
+        assert_eq!(
+            settle_kind("bug"),
+            (
+                "defect".into(),
+                None,
+                Some("backlog kind `bug` is now `defect`".into())
+            )
+        );
+        assert_eq!(
+            settle_kind("flaky-test"),
+            (
+                "defect".into(),
+                Some("flaky-test".into()),
+                Some("backlog kind `flaky-test` is now `defect`, tagged `flaky-test`".into())
+            )
+        );
+    }
+
+    /// `kind` is in no fingerprint, so the same wording under another kind is
+    /// the same item.
+    #[test]
+    fn a_capture_folds_by_any_fingerprint_whatever_its_kind() {
+        with_root(|root| {
+            let area = "tomlctl/src/io.rs";
+            let held = ids::fingerprint(area, "an earlier wording");
+            fs::write(
+                store_path(root),
+                format!(
+                    "schema_version = 2\n\n[[backlog]]\nid = \"B-00000001\"\n\
+                     fingerprints = [\"aaaaaaaaaaaaaaaa\", \"{held}\"]\nkind = \"debt\"\n\
+                     summary = \"a corrected wording\"\narea = \"{area}\"\nstatus = \"open\"\n"
+                ),
+            )
+            .unwrap();
+            run(Capture {
+                summary: Some("an earlier wording"),
+                kind: Some("question"),
+                area: Some(area),
+                ..Capture::default()
+            })
+            .unwrap();
+            let rows = rows(root);
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0][FIELD_SEEN_COUNT].as_integer(), Some(2));
+            assert_eq!(rows[0][FIELD_KIND].as_str(), Some("debt"));
+        });
+    }
+
+    #[test]
+    fn a_payload_carries_the_new_fields_and_empty_ones_are_left_out() {
+        with_root(|root| {
+            run(Capture {
+                json: Some(
+                    r#"{"summary":"a proposal","kind":"direction","need":"waiting",
+                        "waits_on":"the next release","problem":"what is missing",
+                        "proposal":"what to do","value":"","settled_by":null,
+                        "taken":"2026-09-01"}"#,
+                ),
+                ..Capture::default()
+            })
+            .unwrap();
+            let rows = rows(root);
+            let row = rows[0].as_table().unwrap();
+            assert_eq!(row["need"].as_str(), Some("waiting"));
+            assert_eq!(row["waits_on"].as_str(), Some("the next release"));
+            assert_eq!(row["problem"].as_str(), Some("what is missing"));
+            assert_eq!(row["proposal"].as_str(), Some("what to do"));
+            assert!(row["taken"].as_datetime().is_some());
+            assert!(!row.contains_key("value") && !row.contains_key("settled_by"));
+        });
+    }
+
+    #[test]
+    fn a_payload_whose_fields_do_not_fit_is_refused() {
+        with_root(|root| {
+            for (payload, named) in [
+                (r#"{"summary":"x","proposal":5}"#, "`proposal`"),
+                (r#"{"summary":"x","need":"waiting"}"#, "`waits_on`"),
+                (r#"{"summary":"x","need":"soon"}"#, "unknown need"),
+                (r#"{"summary":"x","context":"a","problem":"b"}"#, "old name"),
+                (r#"{"summary":"x","terminal_reason":"a"}"#, "unknown key"),
+            ] {
+                let err = run(Capture {
+                    json: Some(payload),
+                    ..Capture::default()
+                })
+                .unwrap_err();
+                assert_eq!(kind_of(&err), "validation", "{err:#}");
+                assert!(format!("{err:#}").contains(named), "{payload}: {err:#}");
+            }
+            assert!(!store_path(root).exists());
+        });
+    }
+
+    #[test]
+    fn a_missing_kind_is_unsorted_and_a_missing_area_is_empty() {
         with_root(|root| {
             run(Capture {
                 summary: Some("bare capture"),
@@ -1342,7 +1544,8 @@ mod tests {
             })
             .unwrap();
             let rows = rows(root);
-            assert_eq!(rows[0][FIELD_KIND].as_str(), Some(KIND_OTHER));
+            assert_eq!(rows[0][FIELD_KIND].as_str(), Some("unsorted"));
+            assert!(rows[0][FIELD_TAGS].as_array().unwrap().is_empty());
             assert_eq!(rows[0][FIELD_AREA].as_str(), Some(""));
         });
     }
@@ -1359,7 +1562,7 @@ mod tests {
             .unwrap();
             run(capture("appended beside a hand-written row")).unwrap();
             let doc = store(root);
-            assert_eq!(doc.get(FIELD_SCHEMA_VERSION), Some(&TomlValue::Integer(1)));
+            assert_eq!(doc["schema_version"].as_integer(), Some(2));
             assert!(doc.get(FIELD_LAST_UPDATED).unwrap().as_datetime().is_some());
             assert_eq!(items_array(&doc, ARRAY_BACKLOG).len(), 2);
         });

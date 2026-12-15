@@ -1,66 +1,36 @@
-//! Content-derived identity: the `dedup_id` fingerprint and the `B-<hex>` id
-//! derived from it.
+//! Content-derived identity: the fingerprint of a wording, and the `B-<hex>`
+//! id minted once from an item's birth wording.
 //!
-//! Collision widening is ordered by `dedup_id`, never by insertion order, so
+//! Collision widening is ordered by fingerprint, never by insertion order, so
 //! two worktrees resolve the same collision the same way. Only the row being
 //! minted is ever assigned an id: a stored row keeps the id it was written
 //! with, because `evidence::dir_for` keys its drop-box on that id and a
-//! reassignment would orphan the captured bytes. So a later-minted,
-//! lexicographically smaller `dedup_id` can claim the short id an incumbent
-//! holds, and `schema::validate_ids_unique` rejects the write rather than
-//! renaming either row.
+//! reassignment would orphan the captured bytes. A stored id therefore need
+//! not be a prefix of any fingerprint its row holds, and an id still taken
+//! once the order has been applied widens further.
 
 use std::collections::BTreeSet;
 
-use serde_json::Value as JsonValue;
 use sha2::{Digest, Sha256};
 use toml::Value as TomlValue;
 
 use crate::backlog::normalise::normalise;
-use crate::backlog::schema::{
-    ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_DEDUP_ID, FIELD_KIND, FIELD_SUMMARY,
-};
-use crate::convert::str_field_json;
+use crate::backlog::schema::{ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_FINGERPRINTS, FIELD_ID};
 use crate::integrity::hex_lower;
 use crate::io::items_array;
-
-/// Values fed to the fingerprint hash, in order. `summary` is hashed through
-/// `normalise`, so a rephrasing that differs only in case, punctuation or
-/// stopwords folds onto the same id; `kind` and `area` are hashed verbatim.
-pub(crate) const BACKLOG_FINGERPRINT_FIELDS: [&str; 3] = [FIELD_KIND, FIELD_AREA, FIELD_SUMMARY];
 
 const ID_PREFIX: &str = "B-";
 
 /// Hex widths an id may take, narrowest first. 8 hex is 32 bits, which
-/// collides in a store of this size only by accident; 12 is a backstop, not a
-/// tier anything is expected to reach.
-const ID_WIDTHS: [usize; 3] = [8, 10, 12];
+/// collides in a store of this size only by accident; the wider ones are a
+/// backstop, ending at the whole fingerprint.
+const ID_WIDTHS: [usize; 5] = [8, 10, 12, 14, 16];
 
-/// Fingerprint of a whole item. A non-object, or an item missing any of the
-/// three fields, hashes those as the empty string, so the function is total
-/// and a half-built item still yields a stable id.
-#[allow(dead_code)]
-pub(crate) fn dedup_id(item: &JsonValue) -> String {
-    let empty = serde_json::Map::new();
-    let obj = item.as_object().unwrap_or(&empty);
-    dedup_id_from_parts(
-        str_field_json(obj, FIELD_KIND),
-        str_field_json(obj, FIELD_AREA),
-        str_field_json(obj, FIELD_SUMMARY),
-    )
-}
-
-/// Fingerprint from loose parts, for `check`, which has flags rather than a
-/// row. `summary` is raw here — normalisation happens inside, so a caller
-/// cannot fold it twice or forget to fold it once.
-pub(crate) fn dedup_id_from_parts(kind: &str, area: &str, summary: &str) -> String {
-    let summary = normalise(summary);
-    fingerprint_hex(BACKLOG_FINGERPRINT_FIELDS.map(|field| match field {
-        FIELD_KIND => kind,
-        FIELD_AREA => area,
-        FIELD_SUMMARY => summary.as_str(),
-        other => unreachable!("fingerprint field {other} has no input"),
-    }))
+/// Fingerprint of one wording of an item: `area` verbatim and `summary`
+/// through `normalise`. `kind` is left out, so re-sorting an item never
+/// changes what it is known by.
+pub(crate) fn fingerprint(area: &str, summary: &str) -> String {
+    fingerprint_hex([area, normalise(summary).as_str()])
 }
 
 /// The leading 8 bytes of the SHA-256 of `values` joined with `|`, as 16
@@ -77,69 +47,68 @@ fn fingerprint_hex<'a>(values: impl IntoIterator<Item = &'a str>) -> String {
     hex_lower(&h.finalize()[..8])
 }
 
-/// The id `dedup_id` takes among the rows whose fingerprints are `existing`.
+/// The id a new row born as `birth` takes in `doc`.
+pub(crate) fn mint_id(doc: &TomlValue, birth: &str) -> String {
+    let rows = || {
+        [ARRAY_BACKLOG, ARRAY_COMPACTED]
+            .into_iter()
+            .flat_map(|array| items_array(doc, array))
+    };
+    let births = rows().filter_map(|row| fingerprints_of(row).next());
+    let taken = rows().filter_map(|row| row.get(FIELD_ID)?.as_str());
+    derive_id(birth, &births.collect(), &taken.collect())
+}
+
+/// The index in `array` of the first row known by `fingerprint`, whichever of
+/// its wordings that digests.
+pub(crate) fn position_of(doc: &TomlValue, array: &str, fingerprint: &str) -> Option<usize> {
+    items_array(doc, array)
+        .iter()
+        .position(|row| fingerprints_of(row).any(|held| held == fingerprint))
+}
+
+/// Every fingerprint `row` is known by, the birth one first.
+pub(crate) fn fingerprints_of(row: &TomlValue) -> impl Iterator<Item = &str> {
+    row.get(FIELD_FINGERPRINTS)
+        .and_then(TomlValue::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(TomlValue::as_str)
+}
+
+/// The id `birth` takes among rows whose birth fingerprints are `births` and
+/// whose ids are `taken`.
 ///
-/// Widening is decided by a total order over `dedup_id` — of the fingerprints
+/// Widening is decided by a total order over the fingerprints: of those
 /// sharing a prefix, the lexicographically smallest keeps that width and the
-/// rest widen — so the answer depends on the set of coexisting rows and not on
-/// the order they arrived in. An insertion-order tie-break instead hands two
-/// worktrees mirror-image assignments for the same pair.
-pub(crate) fn derive_id(dedup_id: &str, existing: &BTreeSet<&str>) -> String {
-    let mut chosen = prefix_of(dedup_id, ID_WIDTHS[0]);
+/// rest widen. An insertion-order tie-break instead hands two worktrees
+/// mirror-image assignments for the same pair. A prefix the order grants but
+/// some row already holds as its id is passed over as well.
+fn derive_id(birth: &str, births: &BTreeSet<&str>, taken: &BTreeSet<&str>) -> String {
+    let mut id = String::new();
     for width in ID_WIDTHS {
-        chosen = prefix_of(dedup_id, width);
-        let outranked = existing.iter().any(|other| {
-            *other != dedup_id && prefix_of(other, width) == chosen && *other < dedup_id
-        });
-        if !outranked {
+        let prefix = prefix_of(birth, width);
+        id = format!("{ID_PREFIX}{prefix}");
+        let outranked = births
+            .iter()
+            .any(|other| *other < birth && prefix_of(other, width) == prefix);
+        if !outranked && !taken.contains(id.as_str()) {
             break;
         }
     }
-    format!("{ID_PREFIX}{chosen}")
-}
-
-/// Fingerprints of every stored row, live and compacted — the input
-/// `derive_id` ranks against. Compacted rows count: their ids are still taken.
-pub(crate) fn existing_dedup_ids(doc: &TomlValue) -> BTreeSet<&str> {
-    let mut out = BTreeSet::new();
-    for array in [ARRAY_BACKLOG, ARRAY_COMPACTED] {
-        for item in items_array(doc, array) {
-            if let Some(id) = item.get(FIELD_DEDUP_ID).and_then(TomlValue::as_str)
-                && !id.is_empty()
-            {
-                out.insert(id);
-            }
-        }
-    }
-    out
+    id
 }
 
 /// Leading `width` bytes, or the whole string when it is shorter. `get`
 /// rather than a slice so a fingerprint that is somehow not ASCII hex cannot
 /// panic on a char boundary.
-fn prefix_of(dedup_id: &str, width: usize) -> &str {
-    dedup_id.get(..width).unwrap_or(dedup_id)
+fn prefix_of(fingerprint: &str, width: usize) -> &str {
+    fingerprint.get(..width).unwrap_or(fingerprint)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-
-    /// Digests computed outside this crate with
-    /// `printf '<kind>|<area>|<normalised summary>' | sha256sum | cut -c1-16`
-    /// (2026-09-01). This is the pin that stops a change to the field order,
-    /// the separator or the truncation silently re-keying the store.
-    #[test]
-    fn dedup_id_matches_a_digest_pinned_outside_the_crate() {
-        let item = json!({
-            "kind": "flaky-test",
-            "area": "lumina/server/tests/pty_readiness_probe.rs",
-            "summary": "PTY readiness probe flakes on slow CI",
-        });
-        assert_eq!(dedup_id(&item), "882a6bb55c6f8378");
-        assert_eq!(dedup_id(&item).len(), 16);
-    }
 
     #[test]
     fn fingerprint_hex_joins_any_arity_with_a_single_separator() {
@@ -147,57 +116,45 @@ mod tests {
         assert_eq!(fingerprint_hex(["", "", ""]), "565d240f5343e625");
     }
 
-    /// An accented letter is the case that separates the byte pipeline from a
-    /// char pipeline: `normalise` yields "caf latte", not "café latte". A
-    /// curly apostrophe does not discriminate the two.
+    /// Digests computed outside this crate, with
+    /// `printf '<area>|<normalised summary>' | sha256sum | cut -c1-16`, so a
+    /// change to the field order, the separator or the truncation cannot
+    /// silently re-key the store. The accented summary is "caf latte" to the
+    /// byte pipeline and "café latte" to a char one.
     #[test]
-    fn dedup_id_is_taken_over_the_byte_normalised_summary() {
-        let item = json!({"kind": "bug", "area": "tomlctl/src", "summary": "Café latte"});
-        assert_eq!(dedup_id(&item), "765021c7ef4c1bae");
-        assert_ne!(dedup_id(&item), "4218c4e1e381314d");
-    }
-
-    #[test]
-    fn punctuation_and_case_variants_share_an_id() {
-        let plain = json!({
-            "kind": "bug",
-            "area": "tomlctl/src/io.rs",
-            "summary": "guard_write_path refuses a symlinked leaf",
-        });
-        let rephrased = json!({
-            "kind": "bug",
-            "area": "tomlctl/src/io.rs",
-            "summary": "  GUARD_WRITE_PATH refuses, a symlinked leaf!! ",
-        });
-        assert_eq!(dedup_id(&plain), dedup_id(&rephrased));
-        let existing = BTreeSet::new();
-        assert_eq!(
-            derive_id(&dedup_id(&plain), &existing),
-            derive_id(&dedup_id(&rephrased), &existing)
-        );
-    }
-
-    #[test]
-    fn missing_fields_hash_as_empty_strings() {
-        assert_eq!(dedup_id(&json!({})), dedup_id(&JsonValue::Null));
-        assert_eq!(
-            dedup_id(&json!({"kind": "bug"})),
-            dedup_id(&json!({"kind": "bug", "area": "", "summary": ""}))
-        );
+    fn fingerprint_covers_area_and_the_normalised_summary() {
+        let digest = "1a8f8a22971aa4cc";
+        for summary in [
+            "guard write path refuses symlinked leaf",
+            "  GUARD_WRITE_PATH refuses, a symlinked leaf!! ",
+        ] {
+            assert_eq!(fingerprint("tomlctl/src/io.rs", summary), digest);
+        }
+        assert_eq!(fingerprint("tomlctl/src", "Café latte"), "d8e8ce826e8d8f5f");
+        assert_eq!(fingerprint("", ""), "cbe5cfdf7c2118a9");
     }
 
     #[test]
     fn an_uncontested_id_is_the_eight_hex_prefix() {
-        let existing = BTreeSet::from(["ffffffffffffffff"]);
-        assert_eq!(derive_id("0123456789abcdef", &existing), "B-01234567");
+        assert_eq!(
+            ranked("0123456789abcdef", &["ffffffffffffffff"]),
+            "B-01234567"
+        );
+    }
+
+    /// The id `birth` takes by the order alone, no prefix being taken.
+    fn ranked(birth: &str, births: &[&str]) -> String {
+        derive_id(birth, &births.iter().copied().collect(), &BTreeSet::new())
     }
 
     /// Re-deriving a row already in the store must not widen: the row's own
     /// fingerprint is not a competitor with itself.
     #[test]
     fn a_row_does_not_collide_with_itself() {
-        let existing = BTreeSet::from(["0123456789abcdef"]);
-        assert_eq!(derive_id("0123456789abcdef", &existing), "B-01234567");
+        assert_eq!(
+            ranked("0123456789abcdef", &["0123456789abcdef"]),
+            "B-01234567"
+        );
     }
 
     /// The load-bearing property: which of a colliding pair widens is fixed by
@@ -209,54 +166,60 @@ mod tests {
         let larger = "01234567ffffffff";
 
         // Smaller minted first.
-        assert_eq!(derive_id(smaller, &BTreeSet::new()), "B-01234567");
-        assert_eq!(
-            derive_id(larger, &BTreeSet::from([smaller])),
-            "B-01234567ff"
-        );
+        assert_eq!(ranked(smaller, &[]), "B-01234567");
+        assert_eq!(ranked(larger, &[smaller]), "B-01234567ff");
 
         // Larger minted first: it takes the short id alone, and the smaller
         // one arriving after still ranks ahead of it.
-        assert_eq!(derive_id(larger, &BTreeSet::new()), "B-01234567");
-        assert_eq!(derive_id(smaller, &BTreeSet::from([larger])), "B-01234567");
+        assert_eq!(ranked(larger, &[]), "B-01234567");
+        assert_eq!(ranked(smaller, &[larger]), "B-01234567");
 
         // Both stored: one assignment, reached from either direction.
-        let both = BTreeSet::from([smaller, larger]);
-        assert_eq!(derive_id(smaller, &both), "B-01234567");
-        assert_eq!(derive_id(larger, &both), "B-01234567ff");
+        assert_eq!(ranked(smaller, &[smaller, larger]), "B-01234567");
+        assert_eq!(ranked(larger, &[smaller, larger]), "B-01234567ff");
     }
 
     #[test]
     fn a_ten_hex_collision_widens_to_twelve() {
         let smaller = "0123456789abcdef";
         let larger = "0123456789ffffff";
-        assert_eq!(derive_id(smaller, &BTreeSet::from([larger])), "B-01234567");
-        assert_eq!(
-            derive_id(larger, &BTreeSet::from([smaller])),
-            "B-0123456789ff"
-        );
+        assert_eq!(ranked(smaller, &[larger]), "B-01234567");
+        assert_eq!(ranked(larger, &[smaller]), "B-0123456789ff");
     }
 
-    #[test]
-    fn existing_dedup_ids_spans_both_arrays() {
-        let doc: TomlValue = toml::from_str(
-            r#"
+    /// The stored ids are prefixes of no fingerprint their rows hold, as an
+    /// item minted under an earlier fingerprint leaves them.
+    const STORED: &str = r#"
 [[backlog]]
 id = "B-01234567"
-dedup_id = "0123456789abcdef"
+fingerprints = ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"]
 
 [[backlog]]
 id = "B-89abcdef"
 
 [[compacted]]
-id = "B-fedcba98"
-dedup_id = "fedcba9876543210"
-"#,
-        )
-        .unwrap();
+id = "B-0123456789"
+fingerprints = ["cccccccccccccccc"]
+"#;
+
+    #[test]
+    fn an_id_any_live_or_compacted_row_holds_is_widened_past() {
+        let doc: TomlValue = toml::from_str(STORED).unwrap();
+        assert_eq!(mint_id(&doc, "0123456789abcdef"), "B-0123456789ab");
+        assert_eq!(mint_id(&doc, "89abcdef01234567"), "B-89abcdef01");
+        assert_eq!(mint_id(&doc, "ffffffffffffffff"), "B-ffffffff");
+    }
+
+    #[test]
+    fn a_row_is_found_by_any_of_its_fingerprints() {
+        let doc: TomlValue = toml::from_str(STORED).unwrap();
+        for held in ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"] {
+            assert_eq!(position_of(&doc, ARRAY_BACKLOG, held), Some(0), "{held}");
+        }
+        assert_eq!(position_of(&doc, ARRAY_BACKLOG, "cccccccccccccccc"), None);
         assert_eq!(
-            existing_dedup_ids(&doc),
-            BTreeSet::from(["0123456789abcdef", "fedcba9876543210"])
+            position_of(&doc, ARRAY_COMPACTED, "cccccccccccccccc"),
+            Some(0)
         );
     }
 }

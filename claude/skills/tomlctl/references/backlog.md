@@ -132,37 +132,40 @@ tomlctl backlog check --ndjson <staged-file> --template '{line} {verdict} {summa
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--summary` | text or `-` | The discovery being weighed. Required unless `--ndjson` is given. `-` reads the whole of stdin as the summary, less one trailing newline — the path text somebody else wrote takes to the gate without being tokenised by a shell. Empty stdin is a `kind=validation` error, as is an `@<path>` naming an existing file (stage it and pass `-`); an `@mention` naming no file is probed as text. | — |
-| `--ndjson` | path, `@<path>` or `-` | A batch of probes, one `{summary, kind, area, tags}` object per line; only `summary` is required. Conflicts with `--summary`, `--kind`, `--area` and `--tag`. | — |
-| `--kind` | text | Must match the `--kind` the following `add` will use — it is hashed into the fingerprint. | `other` |
-| `--area` | repo-relative path | Must match the following `add` for the same reason; also feeds the structural `related` rung. | empty |
-| `--tag` | text, repeatable | Feeds the structural `related` rung only. | none |
+| `--ndjson` | path, `@<path>` or `-` | A batch of probes, one `{summary, kind, area, evidence, tags}` object per line, `evidence` and `tags` as arrays; only `summary` is required. Conflicts with every flag above and below but `--limit`. | — |
+| `--kind` | text | Decides no verdict. `direction` adds `directions`, below. | none |
+| `--area` | repo-relative path | Pass the one the following `add` will use: it is hashed into the fingerprint. Also the probe's ground for `shares` and `directions`. | empty |
+| `--evidence` | `path` or `path:line`, repeatable | Compared with each row's evidence by file, without the line number, for `shares` and `directions`. | none |
+| `--tag` | text, repeatable | Compared for `shares` only. | none |
 | `--limit` | integer | The global flag: return at most N candidates. Under `--ndjson` it cuts result rows instead, and each row keeps at most 5 candidates. `verdict` sits in the header, so read it with `--header --get verdict`. | `5` |
-| `--similarity-strong` | 0.0–1.0 | Char-trigram Jaccard at or above which a candidate reads as `likely-duplicate`. | `0.75` |
-| `--similarity-related` | 0.0–1.0 | Word Jaccard at or above which a candidate reads as `related`. | `0.35` |
-
-A threshold outside 0.0–1.0, or NaN, errors with `kind=validation`.
 
 ```json
-{"verdict":"related","dedup_id":"<16 hex>","thresholds":{"strong":0.75,"related":0.35},
- "candidates":[{"id":"B-a1b2c3d4","summary":"…","score":0.41,"reason":"words",
-                "status":"open","seen_count":2,"context":"…","evidence_files":1}]}
+{"verdict":"read-first","fingerprint":"<16 hex>","thresholds":{"read_first":0.15},
+ "candidates":[{"id":"B-a1b2c3d4","summary":"…","score":0.41,"reason":"trigram",
+                "shares":["area"],"status":"parked","park_reason":"…","seen_count":2,
+                "problem":"…","evidence_files":1}]}
 ```
 
-`score` is rounded to four decimals. `evidence_files` is counted off the filesystem at read
-time; nothing in the store records it. A candidate carries `promoted_to` only when its row
-holds one: an `in-flight` hit always does, and a `resolved`, `dismissed` or compacted row does
-when it kept the claim. When the default cap of 5 cut candidates, the header adds
-`limited: {"shown":5,"total":N}`.
+A candidate's `reason` is the rule that matched it. Why its row was decided is printed under
+the stored field name: `park_reason`, `dismiss_reason`, `resolution`, or `terminal_reason` on a
+compacted row. `shares` lists which of `area`, `evidence` and `tags` it has in common with the
+probe; an area is shared when one path is the other or contains it. `evidence_files` is counted
+off the filesystem at read time. `promoted_to` appears when the row holds one. When the default
+cap of 5 cut candidates, the header adds `limited: {"shown":5,"total":N}`.
+
+A `direction` probe also returns `directions`, uncapped and whatever the score: every open,
+parked and dismissed direction, compacted ones included, whose area or an evidence file is,
+contains or lies under the probe's. Each row has `id`, `summary`, `status`, `problem` and the
+same decision field.
 
 Under `--ndjson` every line is parsed before the store is read once; a malformed line, a
 missing `summary` or any other key is `kind=validation` naming the line. `results` are already
-the rows: filter them directly (`--where verdict=related`, `--template '{line} {verdict}
-{candidates.0.id}'`). Each result row carries one probe's verdict, and `limited` when its
-candidates were capped:
+the rows: filter them directly (`--where verdict=read-first`, `--template '{line} {verdict}
+{candidates.0.id}'`). Each result row carries what the single form answers for that probe:
 
 ```json
-{"thresholds":{"strong":0.75,"related":0.35},
- "results":[{"line":1,"summary":"…","verdict":"novel","dedup_id":"<16 hex>","candidates":[]}]}
+{"thresholds":{"read_first":0.15},
+ "results":[{"line":1,"summary":"…","verdict":"novel","fingerprint":"<16 hex>","candidates":[]}]}
 ```
 
 ## `backlog list`
@@ -521,25 +524,25 @@ normalisation. Reuse the wording the store already has rather than improving it.
 
 ## The `check` verdict ladder
 
-Candidates are graded against the probe on eight rungs; the first rung a row clears is its
-`reason`, and the strongest reason across all candidates is the overall `verdict`. Rung order
-is ladder order:
+Only an identical wording names the same item: a fingerprint the row holds (`reason`
+`fingerprint`) or, under any area, its normalised summary (`reason` `summary`). The first
+verdict in this order that any candidate earns is the answer:
 
-| `reason` | Rung | `verdict` |
+| `verdict` | When | What it asks |
 |---|---|---|
-| `dedup_id` | Exact fingerprint match on a `[[backlog]]` row that is not `promoted` | `duplicate` |
-| `in-flight` | Exact fingerprint match on a `promoted` row — the item is claimed by the flow its `promoted_to` names | `in-flight` |
-| `compacted` | Exact fingerprint match on an aged-out row | `previously-resolved` |
-| `duplicate-id` | Two stored rows share one id | `duplicate-id` |
-| `trigram` | Char-trigram Jaccard ≥ `--similarity-strong` (`0.75`) | `likely-duplicate` |
-| `words` | Word Jaccard ≥ `--similarity-related` (`0.35`) | `related` |
-| `area` | Two or more shared leading `area` path components | `related` |
-| `tags` | Two or more shared tags | `related` |
+| `duplicate` | Identical wording on an `open` or `resolved` row | Do not add; use the row |
+| `in-flight` | The same on a `promoted` row, claimed by the flow `promoted_to` names | Do not add |
+| `parked` | The same on a `parked` row | Do not add; read `park_reason` |
+| `rejected` | The same on a `dismissed` row, live or compacted | Do not add; read the recorded reason |
+| `previously-resolved` | The same on a compacted `resolved` row | Read `terminal_reason` first |
+| `duplicate-id` | No identical wording, and two stored rows share one id | Tell the user |
+| `read-first` | No identical wording, and a summary scores 0.15 or more | Read the candidates; add only when none is the same problem |
+| `novel` | Nothing scores that high | Add |
 
-Clearing no rung yields `novel`. The reported `score` is the better of the trigram and word
-measures whichever rung matched, which keeps the sort by score monotone in the ladder. The two
-structural rungs need two shared components or tags rather than one, because one component is
-the top-level crate directory that every row under a crate shares.
+`score` is the char-trigram Jaccard of the two normalised summaries, to four decimals, and
+orders the `read-first` candidates (`reason` `trigram`), best first. `shares` changes neither
+the verdict nor the order. For `read-first`, `parked` and `rejected`, the command also says on
+stderr what the verdict asks, except under `--error-format json`.
 
 ## Evidence directories
 

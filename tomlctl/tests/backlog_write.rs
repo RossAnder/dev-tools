@@ -1,5 +1,5 @@
 //! Black-box coverage for the `tomlctl backlog` write verbs — `add`,
-//! `relate`, `triage`, `compact` and `evidence dir`.
+//! `seen`, `relate`, `triage`, `compact` and `evidence dir`.
 //!
 //! Each case runs the built binary against a throwaway `TOMLCTL_ROOT` that is
 //! a real git repository carrying the evidence ignore rules, because
@@ -118,8 +118,12 @@ fn mint_bump_relate_triage_and_compact_walk() {
     assert_eq!(added["created"], json!(true));
     let id_a = added["id"].as_str().unwrap().to_string();
     assert_minted_id(&id_a);
-    let dedup_a = added["dedup_id"].as_str().unwrap().to_string();
-    assert_eq!(dedup_a.len(), 16, "dedup_id is 16 hex; got {dedup_a:?}");
+    let fingerprint = added["fingerprint"].as_str().unwrap().to_string();
+    assert_eq!(
+        fingerprint.len(),
+        16,
+        "a fingerprint is 16 hex; got {fingerprint:?}"
+    );
     assert_sidecar_matches(&store);
 
     // The same discovery folds onto the row it already minted.
@@ -222,8 +226,11 @@ fn mint_bump_relate_triage_and_compact_walk() {
         "the folded row leaves the live array; got:\n{doc}"
     );
     let folded_row = row(&doc, "compacted", &id_a);
-    assert_eq!(field(folded_row, "dedup_id"), Some(dedup_a.as_str()));
-    assert_eq!(field(folded_row, "context"), Some(FLAKE_CONTEXT));
+    assert_eq!(
+        folded_row["fingerprints"],
+        toml::Value::from(vec![fingerprint])
+    );
+    assert_eq!(field(folded_row, "problem"), Some(FLAKE_CONTEXT));
     assert_eq!(field(folded_row, "status"), Some("resolved"));
     assert_sidecar_matches(&store);
 }
@@ -308,8 +315,80 @@ fn add_dry_run_template_previews_the_action_and_id() {
     );
 }
 
+#[test]
+fn add_takes_any_content_field_through_set_and_set_file() {
+    let (_tmp, root) = sandbox();
+    let proposal = root.join("proposal.md");
+    fs::write(&proposal, "use `a`, not \"b\"\n").unwrap();
+    let from_file = format!("proposal={}", proposal.display());
+    let out = backlog(
+        &root,
+        &[
+            "add",
+            "--set",
+            "summary=a capture made of fields",
+            "--kind",
+            "direction",
+            "--set",
+            "need=waiting",
+            "--set",
+            "waits_on=the next release",
+            "--set",
+            "tags=one,two",
+            "--set",
+            "value=see /home/someone/notes",
+            "--set-file",
+            &from_file,
+        ],
+    );
+    assert_eq!(out["action"], json!("added"));
+    let advisories = out["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{out}");
+    assert!(advisories[0].as_str().unwrap().contains("`value`"), "{out}");
+
+    let doc = read_store(&root);
+    let stored = row(&doc, "backlog", out["id"].as_str().unwrap());
+    for (name, want) in [
+        ("summary", "a capture made of fields"),
+        ("kind", "direction"),
+        ("need", "waiting"),
+        ("waits_on", "the next release"),
+        ("proposal", "use `a`, not \"b\""),
+    ] {
+        assert_eq!(field(stored, name), Some(want), "{name}");
+    }
+    assert_eq!(stored["tags"].as_array().unwrap().len(), 2);
+
+    let before = snapshot(&root);
+    for (args, named) in [
+        (
+            ["--summary", "x", "--set", "summary=y"],
+            "`summary` is given more than once",
+        ),
+        (
+            ["--summary", "x", "--set", "status=resolved"],
+            "backlog triage",
+        ),
+        (["--set", "value=x", "--origin", "y"], "`summary`"),
+        (
+            ["--json", "{\"summary\":\"x\"}", "--set", "value=y"],
+            "--set",
+        ),
+    ] {
+        let refused = cli(&root)
+            .args(["backlog", "add"])
+            .args(args)
+            .write_stdin("")
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
+        assert!(stderr.contains(named), "{stderr}");
+        assert_eq!(snapshot(&root), before);
+    }
+}
+
 /// The coercion is fail-soft — the capture succeeds and the row stores
-/// `other` — so the advisory is the only signal that the kind the caller
+/// `unsorted` — so the advisory is the only signal that the kind the caller
 /// typed was not understood. Nothing else would notice it going away, and a
 /// captured stderr never carries it, so the envelope is where it has to be.
 #[test]
@@ -338,7 +417,7 @@ fn an_unknown_kind_is_coerced_and_the_envelope_says_so() {
     let advisory = envelope["advisories"][0]
         .as_str()
         .unwrap_or_else(|| panic!("the coercion must reach the envelope: {envelope}"));
-    for fragment in ["unknown backlog kind", "`regression`", "`other`"] {
+    for fragment in ["unknown backlog kind", "`regression`", "`unsorted`"] {
         assert!(
             advisory.contains(fragment),
             "the unknown-kind advisory must carry {fragment}; got: {advisory:?}"
@@ -353,8 +432,104 @@ fn an_unknown_kind_is_coerced_and_the_envelope_says_so() {
             ),
             "kind"
         ),
-        Some("other")
+        Some("unsorted")
     );
+}
+
+/// Sessions still running the old engine text write the old flag, payload key
+/// and kind names; each lands under its new spelling and says so.
+#[test]
+fn old_spellings_are_taken_with_an_advisory() {
+    let (_tmp, root) = sandbox();
+    let says = |advisories: &serde_json::Value, wanted: &[&str]| {
+        let lines: Vec<&str> = advisories
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| line.as_str().unwrap())
+            .collect();
+        assert_eq!(lines.len(), wanted.len(), "{lines:?}");
+        for (line, want) in lines.iter().zip(wanted) {
+            assert!(line.contains(want), "{line:?} must say {want:?}");
+        }
+    };
+    let tags = |row: &toml::Value| -> Vec<String> {
+        let tags = row["tags"].as_array().unwrap();
+        tags.iter()
+            .map(|t| t.as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    let flags = backlog(
+        &root,
+        &[
+            "add",
+            "--summary",
+            FLAKE_SUMMARY,
+            "--kind",
+            "flaky-test",
+            "--tag",
+            "ci",
+            "--context",
+            FLAKE_CONTEXT,
+        ],
+    );
+    says(
+        &flags["advisories"],
+        &[
+            "`flaky-test` is now `defect`, tagged `flaky-test`",
+            "`context` is now `problem`",
+        ],
+    );
+
+    let batch = root.join("old.ndjson");
+    fs::write(
+        &batch,
+        ndjson(&[
+            json!({"summary": DRIFT_SUMMARY, "kind": "bug", "context": "drifts"}),
+            json!({"summary": CACHE_SUMMARY, "kind": "annoyance"}),
+        ]),
+    )
+    .unwrap();
+    let many = backlog(&root, &["add-many", "--ndjson", batch.to_str().unwrap()]);
+    says(
+        &many["rows"][0]["advisories"],
+        &["`bug` is now `defect`", "`context` is now `problem`"],
+    );
+    says(
+        &many["rows"][1]["advisories"],
+        &["`annoyance` is now `unsorted`, tagged `annoyance`"],
+    );
+
+    let [flake, drift, cache] = [&flags["id"], &many["added"][0], &many["added"][1]]
+        .map(|id| id.as_str().unwrap().to_string());
+    let doc = read_store(&root);
+    let stored = row(&doc, "backlog", &flake);
+    assert_eq!(field(stored, "kind"), Some("defect"));
+    assert_eq!(field(stored, "problem"), Some(FLAKE_CONTEXT));
+    assert_eq!(tags(stored), ["ci", "flaky-test"]);
+    let stored = row(&doc, "backlog", &drift);
+    assert_eq!(field(stored, "kind"), Some("defect"));
+    assert_eq!(field(stored, "problem"), Some("drifts"));
+    assert!(tags(stored).is_empty());
+    let stored = row(&doc, "backlog", &cache);
+    assert_eq!(field(stored, "kind"), Some("unsorted"));
+    assert_eq!(tags(stored), ["annoyance"]);
+
+    let by_flag = backlog(&root, &["edit", &drift, "--context", "drifts again"]);
+    says(&by_flag["advisories"], &["`context` is now `problem`"]);
+    fs::write(&batch, ndjson(&[json!({"id": cache, "context": "slow"})])).unwrap();
+    let by_row = backlog(&root, &["edit", "--ndjson", batch.to_str().unwrap()]);
+    says(&by_row["advisories"], &["`context` is now `problem`"]);
+
+    let doc = read_store(&root);
+    for (id, want) in [(&drift, "drifts again"), (&cache, "slow")] {
+        assert_eq!(field(row(&doc, "backlog", id), "problem"), Some(want));
+    }
+    for stored in rows(&doc, "backlog") {
+        assert!(stored.get("context").is_none(), "{stored}");
+        assert!(stored.get("dedup_id").is_none(), "{stored}");
+    }
 }
 
 /// Each backlog read verb threads `--verify-integrity` through its own call
@@ -943,7 +1118,7 @@ fn advisories_stay_off_a_captured_stderr_and_ride_the_envelope() {
         "--summary",
         leaky,
         "--kind",
-        "bug",
+        "defect",
         "--area",
         "tomlctl/src/io.rs",
     ];
@@ -1007,7 +1182,7 @@ fn a_dry_run_surfaces_the_credential_advisory_on_the_preview_envelope() {
             "--summary",
             leaky,
             "--kind",
-            "bug",
+            "defect",
             "--area",
             "tomlctl/src/io.rs",
             "--dry-run",
@@ -1039,7 +1214,7 @@ fn a_dry_run_surfaces_the_credential_advisory_on_the_preview_envelope() {
 }
 
 fn flake_line() -> String {
-    json!({"summary": FLAKE_SUMMARY, "kind": "flaky-test", "area": FLAKE_AREA}).to_string()
+    json!({"summary": FLAKE_SUMMARY, "kind": "defect", "area": FLAKE_AREA}).to_string()
 }
 
 fn drift_line() -> String {
@@ -1070,7 +1245,7 @@ fn add_many_mints_a_batch_and_folds_a_repeat_onto_its_earlier_line() {
     let (_tmp, root) = sandbox();
     let batch = root.join("batch.ndjson");
     let repeat =
-        json!({"summary": FLAKE_SUMMARY, "kind": "flaky-test", "area": FLAKE_AREA, "tags": ["ci"]});
+        json!({"summary": FLAKE_SUMMARY, "kind": "defect", "area": FLAKE_AREA, "tags": ["ci"]});
     fs::write(
         &batch,
         format!("{}\n{}\n{repeat}\n", flake_line(), drift_line()),
@@ -1439,6 +1614,348 @@ fn triage_flag_form_without_a_mode_is_refused() {
     let message = err["message"].as_str().unwrap();
     assert!(message.contains("exactly one of --promote"), "{message}");
     assert_eq!(snapshot(&root), before);
+}
+
+const FLAKE_REPHRASED: &str = "readiness probe test fails at random on loaded runners";
+
+/// The verdict `backlog check` gives a wording, and its best candidate's id.
+fn checked(root: &Path, summary: &str, area: &str) -> (String, Option<String>) {
+    let out = backlog(root, &["check", "--summary", summary, "--area", area]);
+    (
+        out["verdict"].as_str().unwrap().to_string(),
+        out["candidates"][0]["id"].as_str().map(str::to_string),
+    )
+}
+
+/// Run a refused `backlog seen <args…>`, require that it wrote nothing, and
+/// hand back its JSON error.
+fn refused_seen(root: &Path, args: &[&str]) -> serde_json::Value {
+    let before = snapshot(root);
+    let out = cli(root)
+        .args(["--error-format", "json", "backlog", "seen"])
+        .args(args)
+        .write_stdin("")
+        .assert()
+        .failure()
+        .code(1);
+    assert_eq!(snapshot(root), before, "a refused repeat writes nothing");
+    parse_json_error_envelope(&String::from_utf8_lossy(&out.get_output().stderr))
+}
+
+/// The repeat is met in the item's own area, then in another: each wording
+/// finds the item exactly afterwards, and a capture of it folds onto the item.
+#[test]
+fn seen_records_a_repeat_under_other_words() {
+    let (_tmp, root) = sandbox();
+    let id = add_drift(&root);
+    let rephrased = "renormalising line endings breaks the migration hash";
+    assert_ne!(checked(&root, rephrased, DRIFT_AREA).0, "duplicate");
+
+    let out = backlog(
+        &root,
+        &[
+            "seen",
+            &id,
+            "--summary",
+            rephrased,
+            "--evidence",
+            "src/a.rs:4",
+            "--tag",
+            "windows",
+        ],
+    );
+    assert_eq!(out["rows"], json!([{"id": id, "seen_count": 2}]), "{out}");
+    let known = ("duplicate".to_string(), Some(id.clone()));
+    assert_eq!(checked(&root, rephrased, DRIFT_AREA), known);
+
+    let elsewhere = root.join("wording.txt");
+    fs::write(&elsewhere, "checksum `mismatch` at boot\n").unwrap();
+    let out = backlog(
+        &root,
+        &[
+            "seen",
+            &id,
+            "--summary-file",
+            elsewhere.to_str().unwrap(),
+            "--area",
+            "src/boot.rs",
+        ],
+    );
+    assert_eq!(out["rows"][0]["seen_count"], json!(3), "{out}");
+    assert_eq!(
+        checked(&root, "checksum `mismatch` at boot", "src/boot.rs"),
+        known
+    );
+    assert_eq!(checked(&root, DRIFT_SUMMARY, DRIFT_AREA), known);
+
+    // A wording it already has, and no wording at all, only raise the count.
+    backlog(&root, &["seen", &id, "--summary", rephrased]);
+    let out = backlog(&root, &["seen", &id]);
+    assert_eq!(out["rows"][0]["seen_count"], json!(5), "{out}");
+
+    let doc = read_store(&root);
+    let item = row(&doc, "backlog", &id);
+    assert_eq!(field(item, "summary"), Some(DRIFT_SUMMARY));
+    assert_eq!(field(item, "area"), Some(DRIFT_AREA));
+    assert_eq!(item["fingerprints"].as_array().unwrap().len(), 3, "{item}");
+    assert_eq!(item["evidence"][0].as_str(), Some("src/a.rs:4"));
+    assert_eq!(
+        item["tags"].as_array().unwrap().last().unwrap().as_str(),
+        Some("windows")
+    );
+    assert_sidecar_matches(&store_path(&root));
+
+    let folded = backlog(
+        &root,
+        &["add", "--summary", rephrased, "--area", DRIFT_AREA],
+    );
+    assert_eq!(folded["action"], json!("bumped"), "{folded}");
+    assert_eq!(folded["id"].as_str(), Some(id.as_str()), "{folded}");
+}
+
+#[test]
+fn seen_changes_no_status() {
+    let (_tmp, root) = sandbox();
+    let [dismissed, resolved, _] = three_items(&root);
+    backlog(
+        &root,
+        &[
+            "triage",
+            &dismissed,
+            "--dismiss",
+            "--reason",
+            "not worth it",
+        ],
+    );
+    backlog(
+        &root,
+        &["triage", &resolved, "--resolve", "--resolution", "fixed"],
+    );
+    let before = read_store(&root);
+
+    for (id, verdict) in [(&dismissed, "rejected"), (&resolved, "duplicate")] {
+        let wording = format!("{verdict} thing under other words");
+        backlog(&root, &["seen", id, "--summary", &wording, "--area", ""]);
+        assert_eq!(
+            checked(&root, &wording, ""),
+            (verdict.to_string(), Some(id.clone()))
+        );
+    }
+
+    let after = read_store(&root);
+    for id in [&dismissed, &resolved] {
+        let mut was = row(&before, "backlog", id).clone();
+        let mut is = row(&after, "backlog", id).clone();
+        assert_eq!(is["seen_count"].as_integer(), Some(2));
+        for moved in ["seen_count", "last_seen", "fingerprints"] {
+            was.as_table_mut().unwrap().remove(moved);
+            is.as_table_mut().unwrap().remove(moved);
+        }
+        assert_eq!(was, is, "only the repeat's own fields move");
+    }
+}
+
+#[test]
+fn seen_refuses_a_wording_another_item_holds() {
+    let (_tmp, root) = sandbox();
+    let [drift, flake, _] = three_items(&root);
+    let err = refused_seen(&root, &[&drift, "--summary", FLAKE_SUMMARY, "--area", ""]);
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    assert!(err["message"].as_str().unwrap().contains(&flake), "{err}");
+}
+
+#[test]
+fn seen_refuses_an_unknown_item_and_an_area_without_a_wording() {
+    let (_tmp, root) = sandbox();
+    let drift = add_drift(&root);
+    let err = refused_seen(&root, &["B-deadbeef"]);
+    assert_eq!(err["kind"], json!("not_found"), "{err}");
+    let err = refused_seen(&root, &[&drift, "--area", "src/boot.rs"]);
+    assert!(
+        err["message"].as_str().unwrap().contains("`summary`"),
+        "{err}"
+    );
+}
+
+#[test]
+fn seen_ndjson_counts_each_row_and_lands_whole_or_not_at_all() {
+    let (_tmp, root) = sandbox();
+    let [drift, flake, cache] = three_items(&root);
+    let repeats = [
+        json!({"id": flake, "summary": FLAKE_REPHRASED, "tags": ["ci"]}),
+        json!({"id": cache}),
+        json!({"id": flake, "summary": "the pty probe is racy", "area": "ci"}),
+    ];
+    let taken = json!({"id": drift, "summary": FLAKE_REPHRASED, "area": ""});
+
+    let whole = [repeats.as_slice(), &[taken]].concat();
+    let src = stage_batch(&root, "refused.ndjson", &ndjson(&whole));
+    let err = refused_seen(&root, &["--ndjson", &src]);
+    let message = err["message"].as_str().unwrap();
+    assert!(
+        message.starts_with("line 4: ") && message.contains(&flake),
+        "{message}"
+    );
+
+    let src = stage_batch(
+        &root,
+        "typo.ndjson",
+        &ndjson(&[json!({"id": drift, "sumary": "x"})]),
+    );
+    let err = refused_seen(&root, &["--ndjson", &src]);
+    let message = err["message"].as_str().unwrap();
+    assert!(message.starts_with("line 1: "), "{message}");
+    assert!(message.contains("`sumary`"), "{message}");
+
+    let src = stage_batch(&root, "batch.ndjson", &ndjson(&repeats));
+    let out = backlog(&root, &["seen", "--ndjson", &src]);
+    assert_eq!(
+        out["rows"],
+        json!([
+            {"id": flake, "seen_count": 2},
+            {"id": cache, "seen_count": 2},
+            {"id": flake, "seen_count": 3},
+        ]),
+        "{out}"
+    );
+    assert_eq!(
+        checked(&root, "the pty probe is racy", "ci"),
+        ("duplicate".to_string(), Some(flake))
+    );
+}
+
+fn park(root: &Path, id: &str) {
+    backlog(
+        root,
+        &["triage", id, "--park", "--reason", "not this quarter"],
+    );
+}
+
+#[test]
+fn take_opens_and_readies_an_item() {
+    let (_tmp, root) = sandbox();
+    let added = backlog(
+        &root,
+        &[
+            "add",
+            "--summary",
+            "offer a pass between milestones",
+            "--kind",
+            "direction",
+            "--set",
+            "need=waiting",
+            "--set",
+            "waits_on=the next release",
+        ],
+    );
+    let id = added["id"].as_str().unwrap();
+    park(&root, id);
+
+    let out = backlog(&root, &["triage", id, "--take"]);
+    assert_eq!(out["transition"], json!("take"));
+    let store = read_store(&root);
+    let taken = row(&store, "backlog", id);
+    assert_eq!(field(taken, "status"), Some("open"));
+    assert_eq!(field(taken, "need"), Some("ready"));
+    assert!(
+        taken.get("taken").is_some_and(toml::Value::is_datetime),
+        "{taken}"
+    );
+    for gone in ["parked", "park_reason", "waits_on"] {
+        assert!(taken.get(gone).is_none(), "`{gone}` must go: {taken}");
+    }
+    assert_sidecar_matches(&store_path(&root));
+}
+
+#[test]
+fn take_and_park_refuse_a_claimed_or_closed_item() {
+    let (_tmp, root) = sandbox();
+    let [promoted, dismissed, resolved] = three_items(&root);
+    let added = backlog(&root, &["add", "--summary", "offer a pass, set aside"]);
+    let parked = added["id"].as_str().unwrap().to_string();
+    backlog(
+        &root,
+        &["triage", &promoted, "--promote", "--to", "external:GH-12"],
+    );
+    backlog(
+        &root,
+        &["triage", &dismissed, "--dismiss", "--reason", "not ours"],
+    );
+    backlog(
+        &root,
+        &["triage", &resolved, "--resolve", "--resolution", "fixed"],
+    );
+    park(&root, &parked);
+
+    let before = snapshot(&root);
+    let take = &["--take"][..];
+    let again = &["--park", "--reason", "later"][..];
+    let mut refusals = vec![(&parked, again)];
+    for id in [&promoted, &dismissed, &resolved] {
+        refusals.extend([(id, take), (id, again)]);
+    }
+    for (id, mode) in refusals {
+        let mut args = vec![id.as_str()];
+        args.extend(mode);
+        let err = refused_triage(&root, &args);
+        assert_eq!(err["kind"], json!("validation"), "{err}");
+        let message = err["message"].as_str().unwrap();
+        assert!(
+            message.contains(id.as_str()) && message.contains("--reopen"),
+            "{message}"
+        );
+    }
+    assert_eq!(snapshot(&root), before, "a refused move writes nothing");
+
+    let err = refused_triage_batch(
+        &root,
+        &ndjson(&[
+            json!({"id": parked, "take": true}),
+            json!({"id": promoted, "take": true}),
+        ]),
+    );
+    assert!(
+        err["message"].as_str().unwrap().contains("--reopen"),
+        "{err}"
+    );
+}
+
+#[test]
+fn triage_ndjson_takes_parks_and_dismisses_in_one_call() {
+    let (_tmp, root) = sandbox();
+    let [a, b, c] = three_items(&root);
+    let src = stage_batch(
+        &root,
+        "batch.ndjson",
+        &ndjson(&[
+            json!({"id": a, "take": true}),
+            json!({"id": b, "park": "after the release"}),
+            json!({"id": c, "dismiss": "against the goal"}),
+        ]),
+    );
+    let out = backlog(&root, &["triage", "--ndjson", &src]);
+    assert_eq!(out["transition"], json!("mixed"));
+    let store = read_store(&root);
+    assert_eq!(field(row(&store, "backlog", &a), "need"), Some("ready"));
+    assert_eq!(
+        field(row(&store, "backlog", &b), "park_reason"),
+        Some("after the release")
+    );
+    assert_eq!(
+        field(row(&store, "backlog", &c), "dismiss_reason"),
+        Some("against the goal")
+    );
+
+    for bad in [
+        json!({"id": a, "take": false}),
+        json!({"id": a, "take": "yes please"}),
+        json!({"id": a, "take": true, "rationale": "why"}),
+        json!({"id": a, "park": true}),
+        json!({"id": a, "park": " "}),
+    ] {
+        let err = refused_triage_batch(&root, &ndjson(std::slice::from_ref(&bad)));
+        assert_eq!(err["kind"], json!("validation"), "{bad}: {err}");
+    }
 }
 
 #[test]

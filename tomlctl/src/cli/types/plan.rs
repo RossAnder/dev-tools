@@ -75,6 +75,11 @@ pub(crate) enum PlanOp {
     /// inside it reached, or the stage and next verb of an unapproved plan.
     Next(PlanNextArgs),
 
+    /// The facts a checkpoint between milestones rests on: what no review has
+    /// covered, what builds on it, how it ran, what it raised and what is
+    /// left. Writes nothing and recommends nothing.
+    Checkpoint(PlanCheckpointArgs),
+
     /// Print the running milestone's progress feed, computed fresh, and
     /// rewrite `.implement-runs/<slug>/progress.json` with it.
     Progress(PlanProgressArgs),
@@ -191,6 +196,9 @@ pub(crate) enum PlanMilestoneOp {
     Add(PlanMilestoneAddArgs),
     /// Change a milestone; on an audited store this needs `--reason`.
     Update(PlanMilestoneUpdateArgs),
+    /// Drop a milestone no longer wanted: remove its rows, none of which a
+    /// worker may have held, and keep the milestone as a finished record.
+    Drop(PlanMilestoneDropArgs),
 }
 
 /// The flow a verb works on.
@@ -208,7 +216,8 @@ pub(crate) struct PlanOpenArgs {
         long = "from",
         value_name = "ID,...",
         value_delimiter = ',',
-        help = "Backlog items whose summary, context and evidence seed the brief"
+        help = "Backlog items whose summary, problem, proposal, value, what would settle them \
+                and evidence seed the brief"
     )]
     pub(crate) from: Vec<String>,
     #[arg(
@@ -741,6 +750,18 @@ pub(crate) struct PlanMilestoneAddArgs {
     )]
     pub(crate) before: Option<String>,
     #[arg(
+        long = "serves",
+        value_name = "IDS",
+        help = "The brief's success criteria it works towards, comma-separated, such as S1,S3"
+    )]
+    pub(crate) serves: Option<String>,
+    #[arg(
+        long = "support",
+        value_name = "TEXT",
+        help = "What kind of support work it is, in one line, when it serves no criterion directly"
+    )]
+    pub(crate) support: Option<String>,
+    #[arg(
         long = "defer",
         help = "Elaborate the milestone's tasks just before it runs; takes --reason"
     )]
@@ -892,6 +913,20 @@ pub(crate) struct PlanMilestoneUpdateArgs {
     )]
     pub(crate) clear_after: bool,
     #[arg(
+        long = "serves",
+        value_name = "IDS",
+        help = "The brief's success criteria it works towards, comma-separated, such as S1,S3; \
+                replaces the whole list, and an empty value clears it"
+    )]
+    pub(crate) serves: Option<String>,
+    #[arg(
+        long = "support",
+        value_name = "TEXT",
+        help = "What kind of support work it is, in one line, when it serves no criterion \
+                directly; an empty value clears it"
+    )]
+    pub(crate) support: Option<String>,
+    #[arg(
         long = "defer",
         help = "Elaborate the milestone's tasks just before it runs; takes --reason"
     )]
@@ -907,6 +942,22 @@ pub(crate) struct PlanMilestoneUpdateArgs {
         help = "Why it is deferred or elaborated, and why it changed on an audited store"
     )]
     pub(crate) reason: Option<String>,
+    #[command(flatten)]
+    pub(crate) integrity: WriteIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanMilestoneDropArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(long = "id", value_name = "ID", help = "The milestone to drop")]
+    pub(crate) id: String,
+    #[arg(
+        long = "reason",
+        value_name = "TEXT",
+        help = "Why it is no longer wanted, kept on the milestone"
+    )]
+    pub(crate) reason: String,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
@@ -1030,6 +1081,14 @@ pub(crate) struct PlanStageArgs {
 
 #[derive(Args)]
 pub(crate) struct PlanNextArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanCheckpointArgs {
     #[command(flatten)]
     pub(crate) target: PlanTarget,
     #[command(flatten)]

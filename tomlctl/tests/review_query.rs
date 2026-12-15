@@ -392,7 +392,7 @@ fn show_for_audit_inlines_cited_lines() {
 }
 
 #[test]
-fn show_for_backlog_emits_backlog_shape() {
+fn the_backlog_projection_fills_the_new_fields() {
     let repo = Repo::new();
     let rows = repo.show("F5,F6", "backlog");
     assert_eq!(rows[0]["id"], "F5");
@@ -400,16 +400,13 @@ fn show_for_backlog_emits_backlog_shape() {
     assert_eq!(rows[0]["area"], "src/review");
     assert_eq!(rows[0]["origin"], "review");
     assert_eq!(rows[0]["summary"], "the lock could be per-cell");
-    let context = rows[0]["context"].as_str().unwrap();
+    let problem = rows[0]["problem"].as_str().unwrap();
     assert!(
-        context.starts_with("contention grows with agents"),
-        "{context}"
+        problem.starts_with("contention grows with agents"),
+        "{problem}"
     );
-    assert!(
-        context.contains("Adoption cost: a store format change"),
-        "{context}"
-    );
-    for not_backlog in ["angle", "rationale", "file", "lens", "status"] {
+    assert_eq!(rows[0]["value"], "Adoption cost: a store format change");
+    for not_backlog in ["angle", "rationale", "file", "lens", "status", "context"] {
         assert!(
             rows[0].get(not_backlog).is_none(),
             "{not_backlog}: {}",

@@ -109,7 +109,7 @@ tomlctl set-json .claude/flows/auth/context.toml artifacts --json '{"tasks":"tas
 |---|---|---|---|
 | `--json` | JSON value, `-` or `@<path>` | The replacement value at the path. | required |
 
-Date-shaped strings (`YYYY-MM-DD`) in the `DATE_KEYS` set — `created`, `updated`, `last_updated`, `resolved`, `date`, `promoted`, `dismissed`, `last_seen` — are automatically promoted to TOML date literals. The `DATE_KEYS` constant in `tomlctl/src/convert.rs` owns the set; check it there when a field you expected to promote stayed a quoted string.
+Date-shaped strings (`YYYY-MM-DD`) in the `DATE_KEYS` set — `created`, `updated`, `last_updated`, `resolved`, `date`, `promoted`, `dismissed`, `last_seen`, `parked`, `taken` — are automatically promoted to TOML date literals. The `DATE_KEYS` constant in `tomlctl/src/convert.rs` owns the set; check it there when a field you expected to promote stayed a quoted string.
 
 ### Stdin input for large JSON payloads
 

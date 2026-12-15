@@ -17,7 +17,18 @@ use crate::errors::{ErrorKind, tagged_err};
 /// First path segments of fields a documented template names that their verb
 /// can leave off a row or object, so a template naming one on rows that all
 /// lack it is not warned of.
-const OPTIONAL_FIELDS: &[&str] = &["advisories", "area", "context", "promoted_to", "resolution"];
+const OPTIONAL_FIELDS: &[&str] = &[
+    "advisories",
+    "area",
+    "need",
+    "problem",
+    "promoted_to",
+    "proposal",
+    "resolution",
+    "settled_by",
+    "value",
+    "waits_on",
+];
 
 #[derive(Debug, PartialEq)]
 enum Segment {
@@ -370,7 +381,10 @@ mod tests {
     fn template_unmatched_paths_skip_optional_fields_and_repeats() {
         let t = Template::parse("{id} {mesage} {mesage} {context} {deps.*.ref}").unwrap();
         let rows = [json!({ "id": 1, "deps": [] }), json!({ "id": 2 })];
-        assert_eq!(t.unmatched_paths(&rows), ["mesage"]);
+        assert_eq!(t.unmatched_paths(&rows), ["mesage", "context"]);
+        let t = Template::parse("{need} {waits_on} {problem} {proposal} {value} {settled_by}");
+        assert!(t.unwrap().unmatched_paths(&rows).is_empty());
+        let t = Template::parse("{mesage}").unwrap();
         assert!(t.unmatched_paths(&[]).is_empty());
     }
 

@@ -349,14 +349,21 @@ fn milestone_json(milestone: &MilestoneSpec) -> JsonValue {
             })
         })
         .collect();
-    json!({
+    let mut entry = json!({
         "id": milestone.id,
         "gates": milestone.gates,
         "elaboration": milestone.elaboration,
         "defer_reason": milestone.defer_reason,
         "gate_probes": gate_probes,
         "after": milestone.after,
-    })
+    });
+    if !milestone.serves.is_empty() {
+        entry["serves"] = json!(milestone.serves);
+    }
+    if !milestone.support.is_empty() {
+        entry["support"] = json!(milestone.support);
+    }
+    entry
 }
 
 /// `at` is `""` for a change stored without a timestamp.

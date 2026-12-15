@@ -9,7 +9,6 @@
 //! - `navigate` / `set_at_path`
 //! - `navigate_json` / `navigate_json_all` / `project` / `validate_paths` —
 //!   the JSON dotted-path reads shared by `json`, `query` and `output`
-//! - `str_field_json`
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::ValueEnum;
@@ -49,6 +48,8 @@ pub(crate) const DATE_KEYS: &[&str] = &[
     "promoted",
     "dismissed",
     "last_seen",
+    "parked",
+    "taken",
 ];
 
 /// Read-side dotted-path traversal. Each segment either:
@@ -712,6 +713,8 @@ pub(crate) fn is_date_key(key: &str) -> bool {
             | "promoted"
             | "dismissed"
             | "last_seen"
+            | "parked"
+            | "taken"
     )
 }
 
@@ -728,16 +731,6 @@ pub(crate) fn maybe_date_coerce(key: &str, v: &JsonValue) -> Result<TomlValue> {
         return Ok(TomlValue::Datetime(dt));
     }
     json_to_toml(v)
-}
-
-/// Read a string field out of a JSON object, defaulting to `""` when the key
-/// is missing or the value is not a string. `backlog::ids` hashes the result,
-/// so a different default would change stored fingerprints.
-pub(crate) fn str_field_json<'a>(
-    obj: &'a serde_json::Map<String, serde_json::Value>,
-    key: &str,
-) -> &'a str {
-    obj.get(key).and_then(|v| v.as_str()).unwrap_or("")
 }
 
 /// Return the JSON type-name discriminant for a `serde_json::Value`
@@ -1204,7 +1197,7 @@ count = 3
     #[test]
     fn backlog_date_keys_coerce() {
         let mut row = toml::Table::new();
-        for key in ["promoted", "dismissed", "last_seen"] {
+        for key in ["promoted", "dismissed", "last_seen", "parked", "taken"] {
             let v = JsonValue::String("2026-09-01".into());
             row.insert(key.to_string(), maybe_date_coerce(key, &v).unwrap());
         }
@@ -1213,7 +1206,7 @@ count = 3
             row.insert(key.to_string(), maybe_date_coerce(key, &v).unwrap());
         }
         let s = toml::to_string(&row).unwrap();
-        for key in ["promoted", "dismissed", "last_seen"] {
+        for key in ["promoted", "dismissed", "last_seen", "parked", "taken"] {
             assert!(
                 s.contains(&format!("{key} = 2026-09-01\n")),
                 "{key} must serialise as a native TOML date; got:\n{s}"

@@ -241,6 +241,8 @@ pub(crate) enum ItemColumn {
     Id,
     /// A finding's severity, or a backlog item's kind.
     Kind,
+    /// What a backlog item needs next, `unsorted` until someone has sorted it.
+    Need,
     /// Takes the width the other columns leave.
     Summary,
     /// A finding's `file:line`, a plan-review section or a backlog area, in a
@@ -253,10 +255,11 @@ pub(crate) enum ItemColumn {
 }
 
 impl ItemColumn {
-    pub(crate) const ALL: [ItemColumn; 7] = [
+    pub(crate) const ALL: [ItemColumn; 8] = [
         ItemColumn::Status,
         ItemColumn::Id,
         ItemColumn::Kind,
+        ItemColumn::Need,
         ItemColumn::Summary,
         ItemColumn::Area,
         ItemColumn::Tier,
@@ -268,6 +271,7 @@ impl ItemColumn {
             ItemColumn::Status => "status",
             ItemColumn::Id => "id",
             ItemColumn::Kind => "kind",
+            ItemColumn::Need => "need",
             ItemColumn::Summary => "summary",
             ItemColumn::Area => "area",
             ItemColumn::Tier => "tier",

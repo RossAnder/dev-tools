@@ -557,6 +557,8 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Run, "base", Ty::Str, RECORD_STATE),
     field(Run, "head", Ty::Str, RECORD_STATE),
     field(Run, "scope", Ty::StrList, RECORD_STATE),
+    // The flow commit stamps a `--flow-bounds` run covers, as full shas.
+    field(Run, "stamps", Ty::StrList, RECORD_STATE).computed(),
     field(Run, "changed_lines", Ty::Int, RECORD_STATE).computed(),
     field(Run, "substrate", Ty::Str, RECORD_STATE).values(SUBSTRATES),
     field(Run, "models", Ty::Table, RECORD_STATE),

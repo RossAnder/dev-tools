@@ -84,22 +84,35 @@ fn with_stale_stamp(plan: &str) -> String {
 }
 
 fn stage_backlog(root: &Path) {
-    let store = r#"schema_version = 1
+    let store = r#"schema_version = 2
 
 [[backlog]]
 id = "B-aaaa1111"
-kind = "bug"
+fingerprints = ["aaaa1111aaaa1111"]
+kind = "defect"
 summary = "Retries   storm\n the upstream"
-context = "Seen under load.\n# Not a heading"
+problem = "Seen under load.\n# Not a heading"
 evidence = ["src/retry.rs:40", "the 429 log"]
 
 [[backlog]]
 id = "B-bbbb2222"
+fingerprints = ["bbbb2222bbbb2222"]
 kind = "debt"
-summary = "No context here"
+summary = "No detail here"
+
+[[backlog]]
+id = "B-dddd4444"
+fingerprints = ["dddd4444dddd4444"]
+kind = "direction"
+summary = "Back off before a retry"
+problem = "Every client retries at once."
+proposal = "Add jitter to the delay."
+value = "The upstream recovers sooner."
+settled_by = "A load test with the jitter on."
 
 [[compacted]]
 id = "B-cccc3333"
+fingerprints = ["cccc3333cccc3333"]
 summary = "Folded away"
 "#;
     fs::write(root.join(".claude").join("backlog.toml"), store).expect("backlog store");
@@ -328,6 +341,28 @@ fn an_approved_plan_keeps_its_registry_entry_and_writes_nothing() {
 }
 
 #[test]
+fn a_brief_is_seeded_from_the_prose_fields() {
+    let (_dir, root) = root();
+    stage_backlog(&root);
+    open(&root, &["--from", "B-dddd4444,B-bbbb2222"]);
+    let brief = fs::read_to_string(authored_file(&root, "brief.md")).expect("brief");
+    assert!(
+        brief.contains(
+            "## Background\n\n\
+             **B-dddd4444.**\n\n\
+             Problem: Every client retries at once.\n\n\
+             Proposal: Add jitter to the delay.\n\n\
+             Value: The upstream recovers sooner.\n\n\
+             Settled by: A load test with the jitter on.\n\n\
+             Evidence: `notes/backlog-B-dddd4444.md`\n\n\
+             **B-bbbb2222.**\n\n\
+             Evidence: `notes/backlog-B-bbbb2222.md`\n"
+        ),
+        "{brief}"
+    );
+}
+
+#[test]
 fn from_fills_intent_background_and_a_pointer_note() {
     let (_dir, root) = root();
     stage_backlog(&root);
@@ -344,7 +379,7 @@ fn from_fills_intent_background_and_a_pointer_note() {
         intent.contains("- B-aaaa1111: Retries storm the upstream"),
         "{intent}"
     );
-    assert!(intent.contains("- B-bbbb2222: No context here"), "{intent}");
+    assert!(intent.contains("- B-bbbb2222: No detail here"), "{intent}");
     assert_eq!(intent.matches("B-aaaa1111").count(), 1, "{intent}");
     let background = section("## Background", "## Unknowns");
     assert!(background.contains("Seen under load."), "{background}");

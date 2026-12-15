@@ -19,16 +19,14 @@ use serde_json::json;
 use toml::Value as TomlValue;
 use toml::value::Datetime as TomlDatetime;
 
+use super::fields::{Compaction, FIELDS, Shape};
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_COMPACTED_ON, FIELD_ID, FIELD_LAST_UPDATED,
-    FIELD_STATUS, FIELD_TERMINAL_DATE, FIELD_TERMINAL_REASON, STATUS_PROMOTED,
+    FIELD_STATUS, FIELD_TERMINAL_DATE, STATUS_PARKED, STATUS_PROMOTED, StoreWrite,
 };
-use crate::cli::{WriteIntegrityArgs, write_integrity_opts};
+use crate::cli::WriteIntegrityArgs;
 use crate::io::advise;
-use crate::io::{
-    dry_run_read_opts, items_array, items_array_mut, mutate_doc_conditional, on_missing_for,
-    read_doc, relativise, repo_or_cwd_root,
-};
+use crate::io::{items_array, items_array_mut, relativise, repo_or_cwd_root};
 use crate::output::print_json_compact;
 
 const SECONDS_PER_DAY: u64 = 86_400;
@@ -48,20 +46,18 @@ pub(crate) fn dispatch(
         return if dry_run {
             emit_preview(&[], 0, &path)
         } else {
-            emit_result(&path, 0, 0)
+            emit_result(&path, 0, 0, None)
         };
     }
 
     if dry_run {
-        let opts = dry_run_read_opts(integrity.verify_integrity);
-        let plan = read_doc(&path, opts, |doc| plan_compaction(doc, today, threshold))?;
+        let doc = schema::read_for_preview(&path, &integrity)?;
+        let plan = plan_compaction(&doc, today, threshold)?;
         return emit_preview(&plan.compacted, plan.remaining, &path);
     }
 
-    let opts = write_integrity_opts(&integrity);
-    let on_missing = on_missing_for(&path, integrity.no_create)?;
     let mut counts: Option<(usize, usize)> = None;
-    mutate_doc_conditional(&path, integrity.allow_outside, opts, on_missing, |doc| {
+    let write = schema::mutate_store(&path, &integrity, |doc| {
         let plan = plan_compaction(doc, today, threshold)?;
         counts = Some((plan.compacted.len(), plan.remaining));
         // Returning false skips the write, so a sweep with nothing to fold
@@ -73,7 +69,7 @@ pub(crate) fn dispatch(
         Ok(true)
     })?;
     let (compacted, remaining) = counts.expect("the closure runs on every success path");
-    emit_result(&path, compacted, remaining)
+    emit_result(&path, compacted, remaining, Some(write))
 }
 
 /// The document as it would stand after the fold, plus what moved. Built
@@ -129,10 +125,11 @@ fn terminal_cluster(item: &TomlValue) -> Option<(&str, &'static str, &'static st
 }
 
 /// The terminal date of a row old enough to fold, or `None`. A `promoted` row
-/// is a live claim on a flow and never folds, however old.
+/// is a live claim on a flow and a `parked` one may still be taken up, so
+/// neither folds, however old.
 fn due(item: &TomlValue, today: Date, threshold: Duration) -> Option<TomlDatetime> {
     let (status, date_field, _) = terminal_cluster(item)?;
-    if status == STATUS_PROMOTED {
+    if [STATUS_PROMOTED, STATUS_PARKED].contains(&status) {
         return None;
     }
     let Some((stored, civil)) = read_date(item, date_field) else {
@@ -160,9 +157,8 @@ fn read_date(item: &TomlValue, field: &str) -> Option<(TomlDatetime, Date)> {
     Some((stored, civil))
 }
 
-/// Project a live row onto `COMPACTED_FIELDS`, plus each
-/// `COMPACTED_OPTIONAL_FIELDS` entry the row carries non-empty. Absent pinned
-/// fields land as empty strings; every other original field is dropped.
+/// Project a live row onto what each field's [`Compaction`] keeps of it. A kept
+/// field the row lacks lands empty, so every compacted row has one shape.
 fn compacted_row(
     item: &TomlValue,
     terminal_date: TomlDatetime,
@@ -170,19 +166,25 @@ fn compacted_row(
 ) -> TomlValue {
     let reason_field = terminal_cluster(item).map_or("", |(_, _, reason)| reason);
     let mut row = toml::map::Map::new();
-    for field in schema::COMPACTED_FIELDS {
-        let value = match *field {
-            FIELD_TERMINAL_DATE => TomlValue::Datetime(terminal_date),
-            FIELD_COMPACTED_ON => TomlValue::Datetime(compacted_on),
-            FIELD_TERMINAL_REASON => TomlValue::String(text(item, reason_field)),
-            other => TomlValue::String(text(item, other)),
+    for field in FIELDS {
+        let held = || item.get(field.name).cloned();
+        let value = match field.compaction {
+            Compaction::Dropped => None,
+            Compaction::Kept => held().or_else(|| {
+                Some(match field.shape {
+                    Shape::List => TomlValue::Array(Vec::new()),
+                    _ => TomlValue::String(String::new()),
+                })
+            }),
+            Compaction::KeptIfSet => held().filter(|value| value.as_str() != Some("")),
+            Compaction::Only => match field.name {
+                FIELD_TERMINAL_DATE => Some(TomlValue::Datetime(terminal_date)),
+                FIELD_COMPACTED_ON => Some(TomlValue::Datetime(compacted_on)),
+                _ => Some(TomlValue::String(text(item, reason_field))),
+            },
         };
-        row.insert((*field).to_string(), value);
-    }
-    for field in schema::COMPACTED_OPTIONAL_FIELDS {
-        let value = text(item, field);
-        if !value.is_empty() {
-            row.insert((*field).to_string(), TomlValue::String(value));
+        if let Some(value) = value {
+            row.insert(field.name.to_string(), value);
         }
     }
     TomlValue::Table(row)
@@ -207,13 +209,22 @@ fn toml_date(date: Date) -> Result<TomlDatetime> {
         .map_err(|e| anyhow::anyhow!("converting {iso} to a TOML date: {e}"))
 }
 
-fn emit_result(path: &Path, compacted: usize, remaining: usize) -> Result<()> {
-    print_json_compact(&json!({
+fn emit_result(
+    path: &Path,
+    compacted: usize,
+    remaining: usize,
+    write: Option<StoreWrite>,
+) -> Result<()> {
+    let mut out = json!({
         "ok": true,
         "compacted": compacted,
         "remaining": remaining,
         "path": relativise(&repo_or_cwd_root()?, path),
-    }))
+    });
+    if let Some(write) = write {
+        write.report_into(&mut out);
+    }
+    print_json_compact(&out)
 }
 
 fn emit_preview(compacted: &[String], remaining: usize, path: &Path) -> Result<()> {
@@ -236,7 +247,6 @@ mod tests {
     use super::super::evidence;
     use super::*;
     use crate::test_support::with_root;
-    use std::collections::BTreeSet;
     use std::fs;
     use std::path::PathBuf;
 
@@ -278,19 +288,20 @@ mod tests {
     /// projection reads plus two it must drop.
     fn resolved_store(date: &str) -> TomlValue {
         doc(&format!(
-            r#"schema_version = 1
+            r#"schema_version = 2
 last_updated = 2026-01-01
 
 [[backlog]]
 id = "B-7f0e2d91"
-kind = "bug"
+kind = "defect"
+need = "ready"
 summary = "checkout total overlaps the confirm button"
 area = "web/src/Checkout.vue"
 status = "resolved"
 resolved = {date}
 resolution = "fixed in abc123"
-context = "Only below 1400px."
-dedup_id = "7f0e2d91aabbccdd"
+problem = "Only below 1400px."
+fingerprints = ["7f0e2d91aabbccdd", "0011223344556677"]
 created = 2026-01-01
 last_seen = 2026-01-02
 seen_count = 3
@@ -304,6 +315,10 @@ tags = ["ui"]
             .iter()
             .map(|item| id_of(item).to_string())
             .collect()
+    }
+
+    fn keys(row: &toml::Table) -> Vec<&str> {
+        row.keys().map(String::as_str).collect()
     }
 
     #[test]
@@ -365,16 +380,31 @@ last_seen = {}
         let row = &items_array(&plan.new_doc, ARRAY_COMPACTED)[0];
         let table = row.as_table().unwrap();
 
-        let got: BTreeSet<&str> = table.keys().map(String::as_str).collect();
-        let want: BTreeSet<&str> = schema::COMPACTED_FIELDS.iter().copied().collect();
-        assert_eq!(got, want);
+        assert_eq!(
+            keys(table),
+            [
+                "id",
+                "fingerprints",
+                "kind",
+                "summary",
+                "area",
+                "status",
+                "problem",
+                "terminal_date",
+                "terminal_reason",
+                "compacted_on",
+            ]
+        );
 
         assert_eq!(table["id"].as_str(), Some("B-7f0e2d91"));
-        assert_eq!(table["dedup_id"].as_str(), Some("7f0e2d91aabbccdd"));
-        assert_eq!(table["kind"].as_str(), Some("bug"));
+        assert_eq!(
+            table["fingerprints"],
+            TomlValue::from(vec!["7f0e2d91aabbccdd", "0011223344556677"])
+        );
+        assert_eq!(table["kind"].as_str(), Some("defect"));
         assert_eq!(table["area"].as_str(), Some("web/src/Checkout.vue"));
         assert_eq!(table["status"].as_str(), Some("resolved"));
-        assert_eq!(table["context"].as_str(), Some("Only below 1400px."));
+        assert_eq!(table["problem"].as_str(), Some("Only below 1400px."));
         assert_eq!(table["terminal_reason"].as_str(), Some("fixed in abc123"));
         assert_eq!(
             table["terminal_date"].as_datetime().unwrap().to_string(),
@@ -387,21 +417,28 @@ last_seen = {}
     }
 
     #[test]
-    fn an_aged_promoted_row_is_left_in_place() {
+    fn an_aged_promoted_or_parked_row_is_left_in_place() {
         let d = doc(&format!(
             r#"
 [[backlog]]
 id = "B-7f0e2d91"
 summary = "claimed long ago"
 status = "promoted"
-promoted = {}
+promoted = {0}
 promoted_to = "some-flow"
+
+[[backlog]]
+id = "B-a1b2c3d4"
+summary = "set aside long ago"
+status = "parked"
+parked = {0}
+park_reason = "not this year"
 "#,
             ago(1825)
         ));
         let plan = plan_compaction(&d, today(), ninety_days()).unwrap();
         assert!(plan.compacted.is_empty());
-        assert_eq!(plan.remaining, 1);
+        assert_eq!(plan.remaining, 2);
         assert!(items_array(&plan.new_doc, ARRAY_COMPACTED).is_empty());
     }
 
@@ -426,27 +463,21 @@ promoted_to = "some-flow"
         let row = &items_array(&plan.new_doc, ARRAY_COMPACTED)[0];
         let row = row.as_table().unwrap();
 
-        let got: BTreeSet<&str> = row.keys().map(String::as_str).collect();
-        let want: BTreeSet<&str> = schema::COMPACTED_FIELDS
-            .iter()
-            .chain(schema::COMPACTED_OPTIONAL_FIELDS)
-            .copied()
-            .collect();
-        assert_eq!(got, want);
+        assert!(!row.contains_key("promoted"), "{row}");
         assert_eq!(row["promoted_to"].as_str(), Some("some-flow"));
         assert_eq!(row["resolved_flow"].as_str(), Some("some-flow"));
     }
 
     #[test]
-    fn an_absent_context_folds_to_an_empty_string() {
+    fn an_absent_problem_is_left_out_and_an_absent_area_lands_empty() {
         let mut d = resolved_store(&ago(200));
-        d["backlog"][0]
-            .as_table_mut()
-            .unwrap()
-            .remove(schema::FIELD_CONTEXT);
+        let live = d["backlog"][0].as_table_mut().unwrap();
+        live.remove(schema::FIELD_PROBLEM);
+        live.remove(schema::FIELD_AREA);
         let plan = plan_compaction(&d, today(), ninety_days()).unwrap();
         let row = &items_array(&plan.new_doc, ARRAY_COMPACTED)[0];
-        assert_eq!(row["context"].as_str(), Some(""));
+        assert!(row.get("problem").is_none());
+        assert_eq!(row["area"].as_str(), Some(""));
     }
 
     #[test]

@@ -32,6 +32,8 @@ pub(crate) const SCHEMA_VERSION: i64 = 8;
 pub(crate) const ELABORATION_UPFRONT: &str = "upfront";
 pub(crate) const ELABORATION_DEFERRED: &str = "deferred";
 pub(crate) const ELABORATION_ELABORATED: &str = "elaborated";
+/// Set by `plan milestone drop` alone, and final.
+pub(crate) const ELABORATION_DROPPED: &str = "dropped";
 
 pub(crate) const KIND_FORWARD: &str = "forward";
 pub(crate) const KIND_FALSIFIER: &str = "falsifier";
@@ -357,6 +359,17 @@ pub(crate) struct MilestoneSpec {
     pub(crate) base_overlays: Vec<String>,
     /// The command run after a base rerun, `""` when the milestone sets none.
     pub(crate) base_cleanup: String,
+    /// The brief's success criterion ids, `S<n>`, the milestone works towards.
+    pub(crate) serves: Vec<String>,
+    /// What kind of support work the milestone is, `""` when none is recorded.
+    pub(crate) support: String,
+    /// Why the milestone was dropped, `""` while it is not.
+    pub(crate) drop_reason: String,
+    /// The ids of the rows the drop removed, ascending. A plan record naming
+    /// one is settled rather than dangling.
+    pub(crate) dropped_rows: Vec<u32>,
+    /// The files those rows claimed, in `normal_path` form.
+    pub(crate) dropped_files: Vec<String>,
 }
 
 /// The template that reruns only the failed tests of `gate`, one of its
@@ -424,11 +437,20 @@ impl MilestoneSpec {
             base_copies: Vec::new(),
             base_overlays: Vec::new(),
             base_cleanup: String::new(),
+            serves: Vec::new(),
+            support: String::new(),
+            drop_reason: String::new(),
+            dropped_rows: Vec::new(),
+            dropped_files: Vec::new(),
         }
     }
 
     pub(crate) fn is_deferred(&self) -> bool {
         self.elaboration == ELABORATION_DEFERRED
+    }
+
+    pub(crate) fn is_dropped(&self) -> bool {
+        self.elaboration == ELABORATION_DROPPED
     }
 
     /// Whether the row records any execution fact, which decides whether its
@@ -533,6 +555,12 @@ impl Store {
 
     pub(crate) fn spec_for(&self, r#ref: &str) -> Option<&TaskSpec> {
         self.specs.iter().find(|entry| entry.r#ref == r#ref)
+    }
+
+    /// Whether `spec` is dropped and still holds no row. A row put in it after
+    /// the drop is live work, so the milestone then reads by its rows again.
+    pub(crate) fn finished_by_drop(&self, spec: &MilestoneSpec) -> bool {
+        spec.is_dropped() && !self.items.iter().any(|row| row.milestone == spec.id)
     }
 
     /// The refs a task's audit trail is keyed on, live or tombstoned. A ref names
@@ -1222,6 +1250,11 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         base_copies: lf_array(table, "base_copies"),
         base_overlays: lf_array(table, "base_overlays"),
         base_cleanup: lf(&str_or(table, "base_cleanup", "")),
+        serves: str_array(table, "serves"),
+        support: lf(&str_or(table, "support", "")),
+        drop_reason: lf(&str_or(table, "drop_reason", "")),
+        dropped_rows: id_array(table, "dropped_rows", &format!("milestones[{index}]"))?,
+        dropped_files: lf_array(table, "dropped_files"),
     })
 }
 
@@ -1345,6 +1378,11 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
         base_copies,
         base_overlays,
         base_cleanup,
+        serves,
+        support,
+        drop_reason,
+        dropped_rows,
+        dropped_files,
     } = entry;
     table.insert("gates".to_string(), lf_arr_value(gates));
     table.insert(
@@ -1419,6 +1457,24 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
             "base_cleanup".to_string(),
             TomlValue::String(lf(base_cleanup)),
         );
+    }
+    if !serves.is_empty() {
+        table.insert("serves".to_string(), str_arr_value(serves));
+    }
+    if !support.is_empty() {
+        table.insert("support".to_string(), TomlValue::String(lf(support)));
+    }
+    if !drop_reason.is_empty() {
+        table.insert(
+            "drop_reason".to_string(),
+            TomlValue::String(lf(drop_reason)),
+        );
+    }
+    if !dropped_rows.is_empty() {
+        table.insert("dropped_rows".to_string(), id_arr_value(dropped_rows));
+    }
+    if !dropped_files.is_empty() {
+        table.insert("dropped_files".to_string(), lf_arr_value(dropped_files));
     }
     TomlValue::Table(table)
 }
@@ -2532,6 +2588,24 @@ commit = ""
             ..Store::default()
         };
         assert_eq!(emptied.next_id(), 41);
+    }
+
+    #[test]
+    fn a_dropped_milestone_round_trips_what_its_drop_recorded() {
+        let spec = MilestoneSpec {
+            elaboration: ELABORATION_DROPPED.to_string(),
+            defer_reason: "waits on A".to_string(),
+            drop_reason: "the goal moved".to_string(),
+            dropped_rows: vec![2, 3],
+            dropped_files: vec!["src/b.rs".to_string()],
+            ..MilestoneSpec::new("B", "the reader")
+        };
+        let store = Store {
+            milestones: vec![spec.clone()],
+            ..Store::default()
+        };
+        let read = from_toml(&to_toml(&store)).expect("parses");
+        assert_eq!(read.milestones, [spec]);
     }
 
     #[test]

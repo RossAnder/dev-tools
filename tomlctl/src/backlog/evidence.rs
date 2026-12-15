@@ -17,7 +17,7 @@ use anyhow::{Context, Result, anyhow};
 use toml::Value as TomlValue;
 
 use super::schema::{
-    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_CONTEXT, FIELD_EVIDENCE, FIELD_ID,
+    self, ARRAY_BACKLOG, ARRAY_COMPACTED, DETAIL_FIELDS, FIELD_EVIDENCE, FIELD_ID,
 };
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::items_array;
@@ -167,14 +167,16 @@ pub(crate) fn list_dir(dir: &Path) -> Result<Option<Vec<(String, u64)>>> {
     Ok(Some(files))
 }
 
-/// Bare evidence filenames an item names inline, from `context` prose and
+/// Bare evidence filenames an item names inline, from its detail prose and
 /// from `evidence[]`. Conservative by design: `audit` turns every name in
 /// here into a `referenced-missing` finding when the file is absent, so a
 /// prose word read as a filename is a false alarm on a real item.
 pub(crate) fn referenced_names(item: &TomlValue) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
-    if let Some(context) = item.get(FIELD_CONTEXT).and_then(TomlValue::as_str) {
-        collect_names(context, &mut names);
+    for field in DETAIL_FIELDS {
+        if let Some(text) = item.get(field).and_then(TomlValue::as_str) {
+            collect_names(text, &mut names);
+        }
     }
     if let Some(evidence) = item.get(FIELD_EVIDENCE).and_then(TomlValue::as_array) {
         for entry in evidence {
@@ -415,19 +417,28 @@ status = "resolved"
     fn referenced_names_reads_prose_and_evidence_entries() {
         let it = item(
             r#"
-context = "The overlap is visible in `shot.png` at 1280px."
+problem = "The overlap is visible in `shot.png` at 1280px."
+proposal = "Match the spacing in wanted.png."
+value = "The count is in hits.csv."
+settled_by = "A clean after.png."
 evidence = ["src/a.rs:88", "lumina/web/x.vue", "trace.har"]
 "#,
         );
-        let expected: BTreeSet<String> = ["shot.png", "trace.har"]
-            .into_iter()
-            .map(str::to_string)
-            .collect();
+        let expected: BTreeSet<String> = [
+            "shot.png",
+            "wanted.png",
+            "hits.csv",
+            "after.png",
+            "trace.har",
+        ]
+        .into_iter()
+        .map(str::to_string)
+        .collect();
         assert_eq!(referenced_names(&it), expected);
     }
 
     #[test]
-    fn referenced_names_is_empty_without_context_or_evidence() {
+    fn referenced_names_is_empty_without_detail_or_evidence() {
         assert!(referenced_names(&item("id = \"B-a1b2c3d4\"\n")).is_empty());
     }
 

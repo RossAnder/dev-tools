@@ -14,16 +14,19 @@
 //! stays distinguishable from an empty one.
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
+use super::convert::current_kind;
 use super::evidence;
+use super::fields::FIELDS;
 use super::schema::{
-    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_CONTEXT, FIELD_DISMISS_REASON,
-    FIELD_FLOW, FIELD_ID, FIELD_KIND, FIELD_RELATED, FIELD_REOPEN_RATIONALE, FIELD_RESOLUTION,
-    FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, RELATION_FIELDS, STATUS_OPEN,
+    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_CONTEXT, FIELD_EVIDENCE, FIELD_FLOW,
+    FIELD_ID, FIELD_KIND, FIELD_NEED, FIELD_PROBLEM, FIELD_RELATED, FIELD_STATUS, FIELD_SUMMARY,
+    FIELD_TAGS, RELATION_FIELDS, STATUS_OPEN,
 };
 use crate::cli::{LegacyShortcuts, QueryArgs, ReadIntegrityArgs};
 use crate::convert::toml_to_json;
@@ -35,16 +38,14 @@ use crate::query::Query;
 const DIRECTION_OUT: &str = "out";
 const DIRECTION_IN: &str = "in";
 
-/// The prose fields `--grep` searches when no `--grep-field` is given.
-const GREP_FIELDS: &[&str] = &[
-    FIELD_SUMMARY,
-    FIELD_CONTEXT,
-    FIELD_AREA,
-    FIELD_TAGS,
-    FIELD_RESOLUTION,
-    FIELD_DISMISS_REASON,
-    FIELD_REOPEN_RATIONALE,
-];
+/// The fields `--grep` searches when no `--grep-field` is given.
+static GREP_FIELDS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
+    FIELDS
+        .iter()
+        .filter(|field| field.searched && field.is_live())
+        .map(|field| field.name)
+        .collect()
+});
 
 // One parameter per `BacklogOp::List` field, so the dispatch fan-out stays a
 // mechanical destructure.
@@ -52,17 +53,26 @@ const GREP_FIELDS: &[&str] = &[
 pub(crate) fn dispatch_list(
     status: Option<String>,
     kind: Option<String>,
-    tag: Vec<String>,
+    mut tag: Vec<String>,
     open: bool,
     live: bool,
     area_prefix: Vec<String>,
     has_evidence: bool,
+    touching: Vec<String>,
+    need: Option<String>,
+    unsorted: bool,
     flow: Option<String>,
     count: bool,
     query: QueryArgs,
     integrity: ReadIntegrityArgs,
 ) -> Result<()> {
     let doc = schema::read_store(&integrity)?;
+    // An old name is stored as a kind, and a tag where the kind alone says less.
+    let kind = kind.map(|named| {
+        let (kind, old_name) = current_kind(&named);
+        tag.extend(old_name.map(str::to_string));
+        kind.to_string()
+    });
 
     let filters = Filters {
         flow: flow.as_deref(),
@@ -70,6 +80,9 @@ pub(crate) fn dispatch_list(
         tags: &tag,
         area_prefixes: &area_prefix,
         has_evidence,
+        touching: &touching,
+        need: need.as_deref(),
+        unsorted,
     };
     let narrowed = narrowed_doc(filter_backlog(items_array(&doc, ARRAY_BACKLOG), &filters)?);
 
@@ -125,6 +138,13 @@ struct Filters<'a> {
     /// Kept when the area matches any; empty applies no area filter.
     area_prefixes: &'a [String],
     has_evidence: bool,
+    /// Kept when the row's area or evidence is, contains or lies under any
+    /// path; empty applies no filter.
+    touching: &'a [String],
+    /// Exact match on the row's `need`.
+    need: Option<&'a str>,
+    /// Keep only rows with no `need`.
+    unsorted: bool,
 }
 
 fn filter_backlog(items: &[TomlValue], f: &Filters<'_>) -> Result<Vec<TomlValue>> {
@@ -146,6 +166,13 @@ fn filter_backlog(items: &[TomlValue], f: &Filters<'_>) -> Result<Vec<TomlValue>
             if !f.area_prefixes.iter().any(|p| area_matches(area, p)) {
                 continue;
             }
+        }
+        if !f.touching.is_empty() && !f.touching.iter().any(|path| touches(item, path)) {
+            continue;
+        }
+        let need = row_str(item, FIELD_NEED).filter(|n| !n.is_empty());
+        if f.need.is_some_and(|wanted| need != Some(wanted)) || (f.unsorted && need.is_some()) {
+            continue;
         }
         if f.has_evidence
             && !evidence_files(row_str(item, FIELD_ID).unwrap_or_default())?
@@ -171,6 +198,45 @@ fn area_matches(area: &str, prefix: &str) -> bool {
         || area
             .strip_prefix(&prefix)
             .is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Whether the row's area, or a file its evidence names, is, contains or lies
+/// under `path`, comparing whole components. An empty area names nothing.
+fn touches(item: &TomlValue, path: &str) -> bool {
+    let probe = components(path);
+    let evidence = item
+        .get(FIELD_EVIDENCE)
+        .and_then(TomlValue::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(TomlValue::as_str)
+        .map(evidence_components);
+    std::iter::once(components(row_str(item, FIELD_AREA).unwrap_or_default()))
+        .chain(evidence)
+        .any(|own| {
+            !own.is_empty() && !probe.is_empty() && own.iter().zip(&probe).all(|(a, b)| a == b)
+        })
+}
+
+fn components(path: &str) -> Vec<String> {
+    path.split(['/', '\\'])
+        .filter(|part| !part.is_empty() && *part != ".")
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The file an evidence entry names, without a trailing line number or range.
+fn evidence_components(cite: &str) -> Vec<String> {
+    let mut path = cite.trim();
+    while let Some((head, tail)) = path.rsplit_once(':')
+        && !tail.is_empty()
+        && tail
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b','))
+    {
+        path = head;
+    }
+    components(path)
 }
 
 fn normalise_path(p: &str) -> String {
@@ -203,7 +269,12 @@ fn build_query(
         count,
     };
     let mut input = query.to_query_input(&legacy, out);
-    input.default_grep_fields = GREP_FIELDS;
+    input.default_grep_fields = &GREP_FIELDS;
+    for field in &mut input.grep_fields {
+        if field == FIELD_CONTEXT {
+            *field = FIELD_PROBLEM.to_string();
+        }
+    }
     if open {
         input
             .filters
@@ -439,6 +510,9 @@ status = "open"
             tags: &[],
             area_prefixes: &[String::from("lumina/server")],
             has_evidence: false,
+            touching: &[],
+            need: None,
+            unsorted: false,
         };
         let kept = filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap();
         assert_eq!(ids(&kept), ["B-1", "B-4"]);
@@ -454,6 +528,9 @@ status = "open"
             tags: &[],
             area_prefixes: &both,
             has_evidence: false,
+            touching: &[],
+            need: None,
+            unsorted: false,
         };
         let kept = filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap();
         assert_eq!(ids(&kept), ["B-1", "B-2", "B-4"]);
@@ -507,6 +584,9 @@ status = "open"
             tags: &both,
             area_prefixes: &[],
             has_evidence: false,
+            touching: &[],
+            need: None,
+            unsorted: false,
         };
         let kept = filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap();
         assert_eq!(ids(&kept), ["B-1"]);
@@ -518,6 +598,9 @@ status = "open"
             tags: &one,
             area_prefixes: &[],
             has_evidence: false,
+            touching: &[],
+            need: None,
+            unsorted: false,
         };
         let kept = filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap();
         assert_eq!(ids(&kept), ["B-1", "B-2"]);
@@ -528,13 +611,13 @@ status = "open"
 id = "B-1"
 summary = "still open"
 status = "open"
-kind = "flaky-test"
+kind = "defect"
 
 [[backlog]]
 id = "B-2"
 summary = "already dealt with"
 status = "resolved"
-kind = "flaky-test"
+kind = "defect"
 resolved = 2026-09-01
 resolution = "fixed upstream"
 
@@ -575,14 +658,7 @@ kind = "debt"
         .unwrap();
         assert_eq!(run_ids(&d, &q), ["B-2"]);
 
-        let q = build_query(
-            &None,
-            &Some("flaky-test".into()),
-            true,
-            false,
-            &query_args(&[]),
-        )
-        .unwrap();
+        let q = build_query(&None, &Some("defect".into()), true, false, &query_args(&[])).unwrap();
         assert_eq!(run_ids(&d, &q), ["B-1"]);
     }
 
@@ -679,6 +755,9 @@ status = "open"
             tags: &[],
             area_prefixes: &[],
             has_evidence: false,
+            touching: &[],
+            need: None,
+            unsorted: false,
         };
         let kept = filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap();
         assert_eq!(ids(&kept), ["B-1"]);
@@ -693,6 +772,9 @@ status = "open"
             tags: &[],
             area_prefixes: &[],
             has_evidence: false,
+            touching: &[],
+            need: None,
+            unsorted: false,
         };
         let kept = filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap();
         assert_eq!(ids(&kept), ["B-1", "B-2"]);
@@ -839,6 +921,9 @@ duplicate_of = "B-1"
                 tags: &[],
                 area_prefixes: &[],
                 has_evidence: true,
+                touching: &[],
+                need: None,
+                unsorted: false,
             };
             filter_backlog(items_array(&d, ARRAY_BACKLOG), &f).unwrap()
         });

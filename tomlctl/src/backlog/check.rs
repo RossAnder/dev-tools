@@ -1,16 +1,17 @@
-//! `backlog check` — the graded already-known verdict an agent reads before
-//! deciding whether to mint.
+//! `backlog check` — the already-known verdict an agent reads before deciding
+//! whether to mint.
 //!
-//! The probe's `dedup_id` is derived exactly the way `add` derives a row's,
-//! so a `duplicate` verdict predicts the id `add` would land on. Any drift
-//! between the two derivations turns the gate into advisory noise.
+//! Only an identical wording counts as the same item: a fingerprint the row
+//! holds, or its normalised summary under any area. Everything else is ranked
+//! by summary trigram and left to the reader, because no score separates a
+//! repeat from a similar but different problem. What a row shares with the
+//! probe in area, evidence and tags is shown and decides nothing.
+//!
+//! The probe's fingerprint is the one `add` would take, so a candidate matched
+//! by `fingerprint` is the row `add` would land on.
 //!
 //! Read-only, and a missing store is a `novel` answer rather than an error:
 //! the first capture in a repo runs this before anything exists to read.
-//!
-//! Evidence counts are read from the directory at call time, for the returned
-//! candidates only. The store holds no evidence field, so a count is only
-//! true at the moment it is taken.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,67 +22,92 @@ use serde_json::{Map as JsonMap, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::evidence;
-use super::ids::dedup_id_from_parts;
-use super::normalise::{
-    SIMILARITY_RELATED, SIMILARITY_STRONG, char_trigrams, jaccard, word_tokens,
-};
+use super::ids::{fingerprint, fingerprints_of};
+use super::normalise::{SIMILARITY_READ, char_trigrams, jaccard, normalise};
 use super::schema::{
-    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_CONTEXT, FIELD_DEDUP_ID, FIELD_ID,
-    FIELD_PROMOTED_TO, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, KIND_OTHER,
-    STATUS_PROMOTED, coerce_kind,
+    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_EVIDENCE, FIELD_ID, FIELD_KIND,
+    FIELD_PROBLEM, FIELD_PROMOTED_TO, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS,
+    FIELD_TERMINAL_REASON, KIND_DIRECTION, STATUS_DISMISSED, STATUS_OPEN, STATUS_PARKED,
+    STATUS_PROMOTED,
 };
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{items_array, read_ndjson_source, read_text_arg};
 use crate::output::{Rows, print_report};
 
-/// Number of shared leading `area` components, or shared tags, at which a
-/// candidate is proposed as `related` on structure alone. One is the
-/// top-level crate directory, which every row under a crate shares.
-const SHARED_STRUCTURE_MIN: usize = 2;
+/// The answer to one probe. Declaration order is precedence: a probe takes the
+/// first verdict any candidate earns, so a live item outranks a decided one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Verdict {
+    Duplicate,
+    InFlight,
+    Parked,
+    Rejected,
+    PreviouslyResolved,
+    DuplicateId,
+    ReadFirst,
+    Novel,
+}
 
-/// Why a candidate qualified. Declaration order is the verdict ladder: the
-/// first reason that applies to a row is the one reported, and the strongest
-/// reason across all candidates is the overall verdict.
+impl Verdict {
+    /// What an identical wording on `row` means.
+    fn of_known(row: Row<'_>) -> Self {
+        match (row.array, row.text(FIELD_STATUS)) {
+            (_, STATUS_DISMISSED) => Self::Rejected,
+            (ARRAY_COMPACTED, _) => Self::PreviouslyResolved,
+            (_, STATUS_PROMOTED) => Self::InFlight,
+            (_, STATUS_PARKED) => Self::Parked,
+            _ => Self::Duplicate,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Duplicate => "duplicate",
+            Self::InFlight => "in-flight",
+            Self::Parked => "parked",
+            Self::Rejected => "rejected",
+            Self::PreviouslyResolved => "previously-resolved",
+            Self::DuplicateId => "duplicate-id",
+            Self::ReadFirst => "read-first",
+            Self::Novel => "novel",
+        }
+    }
+
+    /// What the verdict asks of a caller whose instructions do not name it.
+    fn asks(self) -> Option<&'static str> {
+        match self {
+            Self::ReadFirst => Some(
+                "read the candidates before adding, and add only when none is the same problem",
+            ),
+            Self::Parked => Some("do not add; the user set this item aside, see its `park_reason`"),
+            Self::Rejected => Some(
+                "do not add; this item was dismissed, see its `dismiss_reason` or `terminal_reason`",
+            ),
+            _ => None,
+        }
+    }
+}
+
+/// The rule that matched a candidate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Reason {
-    DedupId,
-    InFlight,
-    Compacted,
+    Fingerprint,
+    Summary,
     DuplicateId,
     Trigram,
-    Words,
-    Area,
-    Tags,
 }
 
 impl Reason {
     fn as_str(self) -> &'static str {
         match self {
-            Self::DedupId => "dedup_id",
-            Self::InFlight => "in-flight",
-            Self::Compacted => "compacted",
+            Self::Fingerprint => "fingerprint",
+            Self::Summary => "summary",
             Self::DuplicateId => "duplicate-id",
             Self::Trigram => "trigram",
-            Self::Words => "words",
-            Self::Area => "area",
-            Self::Tags => "tags",
-        }
-    }
-
-    fn verdict(self) -> &'static str {
-        match self {
-            Self::DedupId => "duplicate",
-            Self::InFlight => "in-flight",
-            Self::Compacted => "previously-resolved",
-            Self::DuplicateId => "duplicate-id",
-            Self::Trigram => "likely-duplicate",
-            Self::Words | Self::Area | Self::Tags => "related",
         }
     }
 }
-
-const VERDICT_NOVEL: &str = "novel";
 
 /// `--summary` value that means "the summary is on stdin".
 const SUMMARY_STDIN: &str = "-";
@@ -89,172 +115,181 @@ const SUMMARY_STDIN: &str = "-";
 /// The candidate cap when `--limit` is not given.
 const DEFAULT_LIMIT: usize = 5;
 
-struct Thresholds {
-    strong: f64,
-    related: f64,
-}
-
 /// The discovery being weighed, with its comparison sets folded once rather
 /// than per candidate.
 struct Probe {
-    dedup_id: String,
+    fingerprint: String,
+    wording: String,
     trigrams: BTreeSet<String>,
-    words: BTreeSet<String>,
+    is_direction: bool,
     area: Vec<String>,
+    evidence: Vec<Vec<String>>,
     tags: BTreeSet<String>,
 }
 
 impl Probe {
-    fn new(summary: &str, area: Option<&str>, kind: Option<&str>, tags: &[String]) -> Self {
+    fn new(
+        summary: &str,
+        kind: Option<&str>,
+        area: Option<&str>,
+        evidence: &[String],
+        tags: &[String],
+    ) -> Self {
         let area = area.unwrap_or_default();
         Self {
-            dedup_id: dedup_id_from_parts(coerce_kind(kind.unwrap_or(KIND_OTHER)), area, summary),
+            fingerprint: fingerprint(area, summary),
+            wording: normalise(summary),
             trigrams: char_trigrams(summary),
-            words: word_tokens(summary),
+            is_direction: kind == Some(KIND_DIRECTION),
             area: components(area),
+            evidence: evidence.iter().map(|cite| evidence_path(cite)).collect(),
             tags: tags.iter().cloned().collect(),
         }
     }
 
-    /// The four similarity rungs, in ladder order, for one row. `None` when
-    /// the row clears none of them — those are never returned.
-    fn grade(
-        &self,
-        row: &Row<'_>,
-        fold: &RowFold,
-        thresholds: &Thresholds,
-    ) -> Option<(Reason, f64)> {
-        let trigram = jaccard(&self.trigrams, &fold.trigrams);
-        let words = jaccard(&self.words, &fold.words);
-        // Reported strength is the better of the two measures whichever rung
-        // matched, so it is not comparable across rungs: a structural match can
-        // out-score a textual one. Candidates sort by rung first for that reason.
-        let score = trigram.max(words);
-        if trigram >= thresholds.strong {
-            return Some((Reason::Trigram, score));
+    /// Which of `area`, `evidence` and `tags` the row has in common with the
+    /// probe.
+    fn shares(&self, row: Row<'_>) -> Vec<&'static str> {
+        let mut shared = Vec::new();
+        if nested(&self.area, &components(row.text(FIELD_AREA))) {
+            shared.push(FIELD_AREA);
         }
-        if words >= thresholds.related {
-            return Some((Reason::Words, score));
-        }
-        if shared_leading(&self.area, &fold.area) >= SHARED_STRUCTURE_MIN {
-            return Some((Reason::Area, score));
-        }
-        if self
-            .tags
-            .iter()
-            .filter(|tag| row.tags.contains(tag.as_str()))
-            .count()
-            >= SHARED_STRUCTURE_MIN
+        if row
+            .list(FIELD_EVIDENCE)
+            .map(evidence_path)
+            .any(|path| !path.is_empty() && self.evidence.contains(&path))
         {
-            return Some((Reason::Tags, score));
+            shared.push(FIELD_EVIDENCE);
         }
-        None
-    }
-}
-
-struct Candidate {
-    id: String,
-    summary: String,
-    score: f64,
-    reason: Reason,
-    status: String,
-    seen_count: i64,
-    context: String,
-    promoted_to: Option<String>,
-}
-
-struct Verdicts {
-    verdict: &'static str,
-    candidates: Vec<Candidate>,
-}
-
-impl Verdicts {
-    fn cap(&mut self, limit: usize) {
-        self.candidates.truncate(limit);
-    }
-}
-
-/// One stored row, flattened across both arrays so the ladder walks a single
-/// list. `array` is what separates `duplicate` from `previously-resolved`, and
-/// a live row's `status` separates `duplicate` from `in-flight`.
-struct Row<'a> {
-    array: &'static str,
-    id: &'a str,
-    dedup_id: &'a str,
-    summary: &'a str,
-    area: &'a str,
-    status: &'a str,
-    context: &'a str,
-    promoted_to: &'a str,
-    tags: BTreeSet<&'a str>,
-    seen_count: i64,
-}
-
-fn str_field<'a>(item: &'a TomlValue, key: &str) -> &'a str {
-    item.get(key)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-}
-
-fn rows(doc: &TomlValue) -> Vec<Row<'_>> {
-    let mut out = Vec::new();
-    for array in [ARRAY_BACKLOG, ARRAY_COMPACTED] {
-        for item in items_array(doc, array) {
-            out.push(Row {
-                array,
-                id: str_field(item, FIELD_ID),
-                dedup_id: str_field(item, FIELD_DEDUP_ID),
-                summary: str_field(item, FIELD_SUMMARY),
-                area: str_field(item, FIELD_AREA),
-                status: str_field(item, FIELD_STATUS),
-                context: str_field(item, FIELD_CONTEXT),
-                promoted_to: str_field(item, FIELD_PROMOTED_TO),
-                tags: item
-                    .get(FIELD_TAGS)
-                    .and_then(TomlValue::as_array)
-                    .map(|tags| tags.iter().filter_map(TomlValue::as_str).collect())
-                    .unwrap_or_default(),
-                seen_count: item
-                    .get(FIELD_SEEN_COUNT)
-                    .and_then(TomlValue::as_integer)
-                    .unwrap_or_default(),
-            });
+        if row.list(FIELD_TAGS).any(|tag| self.tags.contains(tag)) {
+            shared.push(FIELD_TAGS);
         }
+        shared
     }
-    out
+
+    /// Whether the row's area, or a file its evidence names, is, contains or
+    /// lies under the probe's area or a file the probe's evidence names.
+    fn on_same_ground(&self, row: Row<'_>) -> bool {
+        std::iter::once(components(row.text(FIELD_AREA)))
+            .chain(row.list(FIELD_EVIDENCE).map(evidence_path))
+            .any(|path| {
+                std::iter::once(&self.area)
+                    .chain(&self.evidence)
+                    .any(|own| nested(own, &path))
+            })
+    }
 }
 
-fn components(area: &str) -> Vec<String> {
-    area.split('/')
-        .filter(|part| !part.is_empty())
+/// The whole components of a repo-relative path.
+fn components(path: &str) -> Vec<String> {
+    path.split(['/', '\\'])
+        .filter(|part| !part.is_empty() && *part != ".")
         .map(str::to_owned)
         .collect()
 }
 
-fn shared_leading(a: &[String], b: &[String]) -> usize {
-    a.iter().zip(b).take_while(|(x, y)| x == y).count()
-}
-
-/// Row indices keyed by fingerprint, so the three exact rungs cost one
-/// lookup and only the fallback scan pays per-candidate trigram folding.
-fn index_by_dedup<'a>(rows: &[Row<'a>]) -> BTreeMap<&'a str, Vec<usize>> {
-    let mut index: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (position, row) in rows.iter().enumerate() {
-        if !row.dedup_id.is_empty() {
-            index.entry(row.dedup_id).or_default().push(position);
-        }
+/// The file an evidence entry names, without its trailing line number or
+/// range.
+fn evidence_path(cite: &str) -> Vec<String> {
+    let mut path = cite.trim();
+    while let Some((head, tail)) = path.rsplit_once(':')
+        && !tail.is_empty()
+        && tail
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b','))
+    {
+        path = head;
     }
-    index
+    components(path)
 }
 
-/// Rows sharing an `id` with a row of a different fingerprint — the shape a
-/// text merge of two worktrees leaves behind. Reported whatever the probe
-/// asked, because it makes every later id lookup ambiguous.
+/// Whether one path is the other or contains it. An empty path names nothing,
+/// so it is nested with nothing.
+fn nested(a: &[String], b: &[String]) -> bool {
+    !a.is_empty() && !b.is_empty() && a.iter().zip(b).all(|(x, y)| x == y)
+}
+
+/// One stored row and the array it came from, which is what separates a
+/// resolved row from one aged out.
+#[derive(Clone, Copy)]
+struct Row<'a> {
+    array: &'static str,
+    item: &'a TomlValue,
+}
+
+impl<'a> Row<'a> {
+    fn text(self, key: &str) -> &'a str {
+        self.item
+            .get(key)
+            .and_then(TomlValue::as_str)
+            .unwrap_or_default()
+    }
+
+    fn list(self, key: &str) -> impl Iterator<Item = &'a str> {
+        self.item
+            .get(key)
+            .and_then(TomlValue::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(TomlValue::as_str)
+    }
+
+    /// The field saying why the row left `open`, under its stored name, with
+    /// its text. `None` when the row is open or holds no such text.
+    fn decision(self) -> Option<(&'static str, &'a str)> {
+        let field = if self.array == ARRAY_COMPACTED {
+            FIELD_TERMINAL_REASON
+        } else {
+            schema::terminal_pair(self.text(FIELD_STATUS))?.1
+        };
+        Some((field, self.text(field))).filter(|(_, why)| !why.is_empty())
+    }
+
+    /// The keys every printed row carries.
+    fn summary_json(self) -> JsonMap<String, JsonValue> {
+        let mut entry = JsonMap::new();
+        for key in [FIELD_ID, FIELD_SUMMARY, FIELD_STATUS, FIELD_PROBLEM] {
+            entry.insert(key.to_owned(), json!(self.text(key)));
+        }
+        if let Some((field, why)) = self.decision() {
+            entry.insert(field.to_owned(), json!(why));
+        }
+        entry
+    }
+}
+
+struct Candidate<'a> {
+    row: Row<'a>,
+    verdict: Verdict,
+    reason: Reason,
+    score: f64,
+    shares: Vec<&'static str>,
+}
+
+struct Findings<'a> {
+    candidates: Vec<Candidate<'a>>,
+    /// The directions on the probe's ground, for a direction probe only.
+    directions: Option<Vec<Row<'a>>>,
+}
+
+impl Findings<'_> {
+    fn verdict(&self) -> Verdict {
+        self.candidates
+            .first()
+            .map_or(Verdict::Novel, |candidate| candidate.verdict)
+    }
+}
+
+/// Rows sharing an `id` with a row of a different birth fingerprint — the
+/// shape a text merge of two worktrees leaves behind. Reported whatever the
+/// probe asked, because it makes every later id lookup ambiguous. Two copies
+/// of one item that differ only in later wordings are not such a pair.
 fn colliding_ids(rows: &[Row<'_>]) -> BTreeSet<usize> {
     let mut by_id: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (position, row) in rows.iter().enumerate() {
-        if !row.id.is_empty() {
-            by_id.entry(row.id).or_default().push(position);
+        let id = row.text(FIELD_ID);
+        if !id.is_empty() {
+            by_id.entry(id).or_default().push(position);
         }
     }
     by_id
@@ -262,7 +297,7 @@ fn colliding_ids(rows: &[Row<'_>]) -> BTreeSet<usize> {
         .filter(|positions| {
             positions
                 .iter()
-                .map(|&position| rows[position].dedup_id)
+                .map(|&position| fingerprints_of(rows[position].item).next())
                 .collect::<BTreeSet<_>>()
                 .len()
                 > 1
@@ -272,129 +307,151 @@ fn colliding_ids(rows: &[Row<'_>]) -> BTreeSet<usize> {
         .collect()
 }
 
-/// A row's probe-independent comparison sets.
-struct RowFold {
-    trigrams: BTreeSet<String>,
-    words: BTreeSet<String>,
-    area: Vec<String>,
-}
-
-impl RowFold {
-    fn new(row: &Row<'_>) -> Self {
-        Self {
-            trigrams: char_trigrams(row.summary),
-            words: word_tokens(row.summary),
-            area: components(row.area),
-        }
-    }
-}
-
 /// Everything about a store read that does not depend on the probe. Each
-/// row's fold is built on first grade, so a probe that resolves on an exact
-/// fingerprint hit folds nothing.
+/// row's trigrams are folded on first use, so a probe that resolves on an
+/// identical wording folds none.
 struct Store<'a> {
     rows: Vec<Row<'a>>,
-    by_dedup: BTreeMap<&'a str, Vec<usize>>,
+    by_fingerprint: BTreeMap<&'a str, Vec<usize>>,
+    by_wording: BTreeMap<String, Vec<usize>>,
     colliding: BTreeSet<usize>,
-    folds: Vec<OnceCell<RowFold>>,
+    trigrams: Vec<OnceCell<BTreeSet<String>>>,
 }
 
 impl<'a> Store<'a> {
     fn new(doc: &'a TomlValue) -> Self {
-        let rows = rows(doc);
-        let by_dedup = index_by_dedup(&rows);
-        let colliding = colliding_ids(&rows);
-        let folds = rows.iter().map(|_| OnceCell::new()).collect();
-        Self {
-            rows,
-            by_dedup,
-            colliding,
-            folds,
-        }
-    }
-}
-
-fn evaluate(doc: &TomlValue, probe: &Probe, thresholds: &Thresholds) -> Verdicts {
-    evaluate_in(&Store::new(doc), probe, thresholds)
-}
-
-fn evaluate_in(store: &Store<'_>, probe: &Probe, thresholds: &Thresholds) -> Verdicts {
-    let rows = &store.rows;
-    let by_dedup = &store.by_dedup;
-    let mut graded: BTreeMap<usize, (Reason, f64)> = BTreeMap::new();
-
-    for &position in by_dedup
-        .get(probe.dedup_id.as_str())
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-    {
-        let row = &rows[position];
-        let reason = if row.array != ARRAY_BACKLOG {
-            Reason::Compacted
-        } else if row.status == STATUS_PROMOTED {
-            Reason::InFlight
-        } else {
-            Reason::DedupId
-        };
-        graded.insert(position, (reason, 1.0));
-    }
-    let exact = !graded.is_empty();
-
-    for &position in &store.colliding {
-        graded.entry(position).or_insert((Reason::DuplicateId, 1.0));
-    }
-    // An exact fingerprint hit answers the question the caller asked; the
-    // near matches behind it are noise, and skipping them is what keeps the
-    // common case off the per-candidate trigram path.
-    if !exact {
+        let rows: Vec<Row<'a>> = [ARRAY_BACKLOG, ARRAY_COMPACTED]
+            .into_iter()
+            .flat_map(|array| {
+                items_array(doc, array)
+                    .iter()
+                    .map(move |item| Row { array, item })
+            })
+            .collect();
+        let mut by_fingerprint: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+        let mut by_wording: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         for (position, row) in rows.iter().enumerate() {
-            if graded.contains_key(&position) {
-                continue;
+            for held in fingerprints_of(row.item) {
+                by_fingerprint.entry(held).or_default().push(position);
             }
-            let fold = store.folds[position].get_or_init(|| RowFold::new(row));
-            if let Some(grade) = probe.grade(row, fold, thresholds) {
-                graded.insert(position, grade);
+            let wording = normalise(row.text(FIELD_SUMMARY));
+            // Two summaries of stopwords alone are not the same wording.
+            if !wording.is_empty() {
+                by_wording.entry(wording).or_default().push(position);
             }
+        }
+        Self {
+            colliding: colliding_ids(&rows),
+            trigrams: rows.iter().map(|_| OnceCell::new()).collect(),
+            rows,
+            by_fingerprint,
+            by_wording,
         }
     }
 
-    let mut candidates: Vec<Candidate> = graded
-        .into_iter()
-        .map(|(position, (reason, score))| {
-            let row = &rows[position];
-            Candidate {
-                id: row.id.to_owned(),
-                summary: row.summary.to_owned(),
-                score,
-                reason,
-                status: row.status.to_owned(),
-                seen_count: row.seen_count,
-                context: row.context.to_owned(),
-                promoted_to: (!row.promoted_to.is_empty()).then(|| row.promoted_to.to_owned()),
-            }
-        })
-        .collect();
-    // Rung outranks score: `--limit` must truncate the weaker reasons, never
-    // the stronger ones. Score only orders candidates within one rung.
-    candidates.sort_by(|a, b| {
-        a.reason
-            .cmp(&b.reason)
-            .then_with(|| b.score.total_cmp(&a.score))
-            .then_with(|| a.id.cmp(&b.id))
-    });
+    fn score(&self, probe: &Probe, position: usize) -> f64 {
+        let held = self.trigrams[position]
+            .get_or_init(|| char_trigrams(self.rows[position].text(FIELD_SUMMARY)));
+        jaccard(&probe.trigrams, held)
+    }
 
-    Verdicts {
-        verdict: candidates
+    fn evaluate(&self, probe: &Probe) -> Findings<'a> {
+        Findings {
+            candidates: self.candidates(probe),
+            directions: probe.is_direction.then(|| self.directions(probe)),
+        }
+    }
+
+    fn candidates(&self, probe: &Probe) -> Vec<Candidate<'a>> {
+        let mut graded: BTreeMap<usize, (Verdict, Reason, f64)> = BTreeMap::new();
+        let known = [
+            (
+                Reason::Fingerprint,
+                self.by_fingerprint.get(probe.fingerprint.as_str()),
+            ),
+            (Reason::Summary, self.by_wording.get(probe.wording.as_str())),
+        ];
+        for (reason, positions) in known {
+            for &position in positions.into_iter().flatten() {
+                graded.entry(position).or_insert((
+                    Verdict::of_known(self.rows[position]),
+                    reason,
+                    1.0,
+                ));
+            }
+        }
+        let exact = !graded.is_empty();
+
+        for &position in &self.colliding {
+            graded
+                .entry(position)
+                .or_insert((Verdict::DuplicateId, Reason::DuplicateId, 1.0));
+        }
+        // An identical wording answers the question the caller asked; the near
+        // ones behind it are noise.
+        if !exact {
+            for position in 0..self.rows.len() {
+                if graded.contains_key(&position) {
+                    continue;
+                }
+                let score = self.score(probe, position);
+                if score >= SIMILARITY_READ {
+                    graded.insert(position, (Verdict::ReadFirst, Reason::Trigram, score));
+                }
+            }
+        }
+
+        let mut candidates: Vec<Candidate> = graded
+            .into_iter()
+            .map(|(position, (verdict, reason, score))| {
+                let row = self.rows[position];
+                Candidate {
+                    row,
+                    verdict,
+                    reason,
+                    score,
+                    shares: probe.shares(row),
+                }
+            })
+            .collect();
+        // Verdict outranks score, so a cut drops the weaker matches and the
+        // first candidate is always one that earned the overall verdict.
+        candidates.sort_by(|a, b| {
+            a.verdict
+                .cmp(&b.verdict)
+                .then_with(|| a.reason.cmp(&b.reason))
+                .then_with(|| b.score.total_cmp(&a.score))
+                .then_with(|| a.row.text(FIELD_ID).cmp(b.row.text(FIELD_ID)))
+        });
+        candidates
+    }
+
+    /// Every open, parked and dismissed direction on the probe's ground,
+    /// closest wording first, whatever its score.
+    fn directions(&self, probe: &Probe) -> Vec<Row<'a>> {
+        let mut found: Vec<(f64, Row)> = self
+            .rows
             .iter()
-            .map(|candidate| candidate.reason)
-            .min()
-            .map_or(VERDICT_NOVEL, Reason::verdict),
-        candidates,
+            .enumerate()
+            .filter(|(_, row)| {
+                row.text(FIELD_KIND) == KIND_DIRECTION
+                    && [STATUS_OPEN, STATUS_PARKED, STATUS_DISMISSED]
+                        .contains(&row.text(FIELD_STATUS))
+                    && probe.on_same_ground(**row)
+            })
+            .map(|(position, row)| (self.score(probe, position), *row))
+            .collect();
+        found.sort_by(|(a, x), (b, y)| {
+            b.total_cmp(a)
+                .then_with(|| x.text(FIELD_ID).cmp(y.text(FIELD_ID)))
+        });
+        found.into_iter().map(|(_, row)| row).collect()
     }
 }
 
-/// Non-marker files in the item's drop-box, 0 when it has none. A row with no
-/// `id` owns no directory, so it is not a path to resolve.
+/// Non-marker files in the item's drop-box, 0 when it has none. Counted at
+/// call time, since the store records no count. A row with no `id` owns no
+/// directory, so it is not a path to resolve.
 fn evidence_count(id: &str) -> Result<usize> {
     if id.is_empty() {
         return Ok(0);
@@ -409,43 +466,79 @@ fn round4(score: f64) -> f64 {
     (score * 10_000.0).round() / 10_000.0
 }
 
-fn render(probe: &Probe, thresholds: &Thresholds, verdicts: &Verdicts) -> Result<JsonValue> {
-    let mut candidates = Vec::with_capacity(verdicts.candidates.len());
-    for candidate in &verdicts.candidates {
-        let mut entry = json!({
-            "id": candidate.id,
-            "summary": candidate.summary,
-            "score": round4(candidate.score),
-            "reason": candidate.reason.as_str(),
-            "status": candidate.status,
-            "seen_count": candidate.seen_count,
-            "context": candidate.context,
-            "evidence_files": evidence_count(&candidate.id)?,
-        });
-        if let Some(target) = &candidate.promoted_to {
-            entry[FIELD_PROMOTED_TO] = json!(target);
-        }
-        candidates.push(entry);
-    }
-    Ok(json!({
-        "verdict": verdicts.verdict,
-        "dedup_id": probe.dedup_id,
-        "thresholds": {"strong": thresholds.strong, "related": thresholds.related},
-        "candidates": candidates,
-    }))
+fn thresholds() -> JsonValue {
+    json!({ "read_first": SIMILARITY_READ })
 }
 
-fn threshold(flag: &str, value: Option<f64>, default: f64) -> Result<f64> {
-    match value {
-        None => Ok(default),
-        // NaN fails `contains`, so it is rejected here rather than silently
-        // failing every later comparison.
-        Some(given) if (0.0..=1.0).contains(&given) => Ok(given),
-        Some(given) => Err(tagged_err(
-            ErrorKind::Validation,
-            None,
-            format!("{flag} must be between 0.0 and 1.0; got {given}"),
-        )),
+impl Candidate<'_> {
+    fn render(&self) -> Result<JsonValue> {
+        let mut entry = self.row.summary_json();
+        entry.insert("score".to_owned(), json!(round4(self.score)));
+        entry.insert("reason".to_owned(), json!(self.reason.as_str()));
+        entry.insert("shares".to_owned(), json!(self.shares));
+        let seen = self
+            .row
+            .item
+            .get(FIELD_SEEN_COUNT)
+            .and_then(TomlValue::as_integer)
+            .unwrap_or_default();
+        entry.insert(FIELD_SEEN_COUNT.to_owned(), json!(seen));
+        let files = evidence_count(self.row.text(FIELD_ID))?;
+        entry.insert("evidence_files".to_owned(), json!(files));
+        let target = self.row.text(FIELD_PROMOTED_TO);
+        if !target.is_empty() {
+            entry.insert(FIELD_PROMOTED_TO.to_owned(), json!(target));
+        }
+        Ok(JsonValue::Object(entry))
+    }
+}
+
+/// The answer to one probe, without the thresholds. An explicit `--limit` is
+/// left to the output layer, which cuts the rows and reports the cut; without
+/// one the default cap applies here and the answer carries the same `limited`
+/// shape the output layer would have written.
+fn answer(
+    probe: &Probe,
+    findings: &Findings<'_>,
+    limit: Option<usize>,
+) -> Result<JsonMap<String, JsonValue>> {
+    let total = findings.candidates.len();
+    let shown = match limit {
+        None => total.min(DEFAULT_LIMIT),
+        Some(_) => total,
+    };
+    let candidates = findings.candidates[..shown]
+        .iter()
+        .map(Candidate::render)
+        .collect::<Result<Vec<_>>>()?;
+    let mut out = JsonMap::new();
+    out.insert("verdict".to_owned(), json!(findings.verdict().as_str()));
+    out.insert("fingerprint".to_owned(), json!(probe.fingerprint));
+    out.insert("candidates".to_owned(), json!(candidates));
+    if shown < total {
+        out.insert(
+            "limited".to_owned(),
+            json!({ "shown": shown, "total": total }),
+        );
+    }
+    if let Some(directions) = &findings.directions {
+        let rows: Vec<_> = directions.iter().map(|row| row.summary_json()).collect();
+        out.insert("directions".to_owned(), json!(rows));
+    }
+    Ok(out)
+}
+
+/// Say on stderr what each verdict in hand asks, once per verdict. Written
+/// whether or not stderr is a terminal, since its reader is an agent; silent
+/// under `--error-format json`, where stderr carries the error envelope alone.
+fn say_what_verdicts_ask(verdicts: impl Iterator<Item = Verdict>) {
+    if crate::output::opts().json_errors {
+        return;
+    }
+    for verdict in verdicts.collect::<BTreeSet<_>>() {
+        if let Some(asks) = verdict.asks() {
+            crate::invocation::stderr_line(format_args!("tomlctl: `{}`: {asks}", verdict.as_str()));
+        }
     }
 }
 
@@ -490,28 +583,17 @@ fn refuse_at_file(raw: &str, base: &Path) -> Result<()> {
     ))
 }
 
-// One parameter per flag on the CLI variant, which is the dispatch contract.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn dispatch(
     summary: Option<String>,
     ndjson: Option<String>,
     area: Option<String>,
     kind: Option<String>,
     tag: Vec<String>,
-    similarity_strong: Option<f64>,
-    similarity_related: Option<f64>,
+    evidence: Vec<String>,
     integrity: ReadIntegrityArgs,
 ) -> Result<()> {
-    let thresholds = Thresholds {
-        strong: threshold("--similarity-strong", similarity_strong, SIMILARITY_STRONG)?,
-        related: threshold(
-            "--similarity-related",
-            similarity_related,
-            SIMILARITY_RELATED,
-        )?,
-    };
     if let Some(src) = ndjson {
-        return dispatch_batch(&src, &thresholds, &integrity);
+        return dispatch_batch(&src, &integrity);
     }
     // The parser requires one of the two, so this is unreachable from the CLI.
     let summary = summary.ok_or_else(|| {
@@ -523,45 +605,22 @@ pub(crate) fn dispatch(
     })?;
     refuse_at_file(&summary, Path::new("."))?;
     let summary = resolve_summary(summary)?;
-    let probe = Probe::new(&summary, area.as_deref(), kind.as_deref(), &tag);
+    let probe = Probe::new(&summary, kind.as_deref(), area.as_deref(), &evidence, &tag);
 
     let doc = schema::read_store(&integrity)?;
+    let findings = Store::new(&doc).evaluate(&probe);
 
-    let verdicts = evaluate(&doc, &probe, &thresholds);
-    print_report(
-        build_report(&probe, &thresholds, verdicts, crate::output::opts().limit)?,
-        Rows::Field("candidates"),
-    )
-}
-
-/// An explicit `--limit` is left to the output layer, which cuts the rows and
-/// reports the cut; without one the default cap applies here and the header
-/// carries the same `limited` shape the output layer would have written.
-fn build_report(
-    probe: &Probe,
-    thresholds: &Thresholds,
-    mut verdicts: Verdicts,
-    limit: Option<usize>,
-) -> Result<JsonValue> {
-    let mut cut = None;
-    if limit.is_none() {
-        let total = verdicts.candidates.len();
-        verdicts.cap(DEFAULT_LIMIT);
-        if total > verdicts.candidates.len() {
-            cut = Some((verdicts.candidates.len(), total));
-        }
-    }
-    let mut report = render(probe, thresholds, &verdicts)?;
-    if let Some((shown, total)) = cut {
-        report["limited"] = json!({ "shown": shown, "total": total });
-    }
-    Ok(report)
+    let mut report = answer(&probe, &findings, crate::output::opts().limit)?;
+    report.insert("thresholds".to_owned(), thresholds());
+    print_report(JsonValue::Object(report), Rows::Field("candidates"))?;
+    say_what_verdicts_ask(std::iter::once(findings.verdict()));
+    Ok(())
 }
 
 /// The keys a batch line may carry. Anything else is refused: a typo'd
 /// `are` would otherwise fingerprint the probe without its area and miss
 /// the stored row silently.
-const BATCH_KEYS: &[&str] = &["summary", "kind", "area", "tags"];
+const BATCH_KEYS: &[&str] = &["summary", "kind", "area", "evidence", "tags"];
 
 /// One parsed batch line and the 1-based source line it came from.
 struct BatchProbe {
@@ -593,6 +652,24 @@ fn batch_str(
     }
 }
 
+fn batch_list(payload: &JsonMap<String, JsonValue>, key: &str, line: usize) -> Result<Vec<String>> {
+    match payload.get(key) {
+        None | Some(JsonValue::Null) => Ok(Vec::new()),
+        Some(JsonValue::Array(items)) => items
+            .iter()
+            .map(|item| {
+                item.as_str().map(str::to_owned).ok_or_else(|| {
+                    batch_refusal(line, format!("`{key}` must hold strings; got {item}"))
+                })
+            })
+            .collect(),
+        Some(other) => Err(batch_refusal(
+            line,
+            format!("`{key}` must be an array of strings; got {other}"),
+        )),
+    }
+}
+
 /// Every line is parsed before the store is read, so a malformed line fails
 /// the batch without a partial answer.
 fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
@@ -609,26 +686,13 @@ fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
         }
         let summary = batch_str(&payload, "summary", line)?
             .ok_or_else(|| batch_refusal(line, "`summary` is required"))?;
-        let area = batch_str(&payload, "area", line)?;
-        let kind = batch_str(&payload, "kind", line)?;
-        let tags = match payload.get("tags") {
-            None | Some(JsonValue::Null) => Vec::new(),
-            Some(JsonValue::Array(items)) => items
-                .iter()
-                .map(|item| {
-                    item.as_str().map(str::to_owned).ok_or_else(|| {
-                        batch_refusal(line, format!("`tags` must hold strings; got {item}"))
-                    })
-                })
-                .collect::<Result<_>>()?,
-            Some(other) => {
-                return Err(batch_refusal(
-                    line,
-                    format!("`tags` must be an array of strings; got {other}"),
-                ));
-            }
-        };
-        let probe = Probe::new(&summary, area.as_deref(), kind.as_deref(), &tags);
+        let probe = Probe::new(
+            &summary,
+            batch_str(&payload, "kind", line)?.as_deref(),
+            batch_str(&payload, "area", line)?.as_deref(),
+            &batch_list(&payload, "evidence", line)?,
+            &batch_list(&payload, "tags", line)?,
+        );
         probes.push(BatchProbe {
             line,
             summary,
@@ -645,68 +709,60 @@ fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
     Ok(probes)
 }
 
-/// One result row per probe, every row graded against the same store read.
-/// The per-row candidate cap is the default one whatever `--limit` says,
-/// because the output layer applies `--limit` to the result rows instead.
-fn batch_report(
-    doc: &TomlValue,
-    probes: &[BatchProbe],
-    thresholds: &Thresholds,
-) -> Result<JsonValue> {
-    let mut results = Vec::with_capacity(probes.len());
-    let store = Store::new(doc);
-    for batch in probes {
-        let verdicts = evaluate_in(&store, &batch.probe, thresholds);
-        let report = build_report(&batch.probe, thresholds, verdicts, None)?;
-        let mut row = JsonMap::new();
-        row.insert("line".to_owned(), json!(batch.line));
-        row.insert("summary".to_owned(), json!(batch.summary));
-        for key in ["verdict", "dedup_id", "candidates", "limited"] {
-            if let Some(value) = report.get(key) {
-                row.insert(key.to_owned(), value.clone());
-            }
-        }
-        results.push(JsonValue::Object(row));
-    }
-    Ok(json!({
-        "thresholds": {"strong": thresholds.strong, "related": thresholds.related},
-        "results": results,
-    }))
+/// One result row per probe. The per-row candidate cap is the default one
+/// whatever `--limit` says, because the output layer applies `--limit` to the
+/// result rows instead.
+fn batch_report(probes: &[BatchProbe], findings: &[Findings<'_>]) -> Result<JsonValue> {
+    let results = probes
+        .iter()
+        .zip(findings)
+        .map(|(batch, findings)| {
+            let mut row = JsonMap::new();
+            row.insert("line".to_owned(), json!(batch.line));
+            row.insert("summary".to_owned(), json!(batch.summary));
+            row.extend(answer(&batch.probe, findings, None)?);
+            Ok(JsonValue::Object(row))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok(json!({ "thresholds": thresholds(), "results": results }))
 }
 
-fn dispatch_batch(src: &str, thresholds: &Thresholds, integrity: &ReadIntegrityArgs) -> Result<()> {
+/// Every probe is graded against one read of the store.
+fn dispatch_batch(src: &str, integrity: &ReadIntegrityArgs) -> Result<()> {
     let probes = parse_probes(&read_ndjson_source(src)?)?;
     let doc = schema::read_store(integrity)?;
-    print_report(
-        batch_report(&doc, &probes, thresholds)?,
-        Rows::Field("results"),
-    )
+    let store = Store::new(&doc);
+    let findings: Vec<Findings> = probes
+        .iter()
+        .map(|batch| store.evaluate(&batch.probe))
+        .collect();
+    print_report(batch_report(&probes, &findings)?, Rows::Field("results"))?;
+    say_what_verdicts_ask(findings.iter().map(Findings::verdict));
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::backlog::schema::{
-        COMPACTED_FIELDS, FIELD_COMPACTED_ON, FIELD_KIND, FIELD_PROMOTED, FIELD_TERMINAL_DATE,
-        FIELD_TERMINAL_REASON, KIND_BUG, KIND_FLAKY_TEST, STATUS_OPEN, STATUS_RESOLVED,
+        FIELD_COMPACTED_ON, FIELD_DISMISS_REASON, FIELD_FINGERPRINTS, FIELD_PARK_REASON,
+        FIELD_PROMOTED, FIELD_RESOLUTION, FIELD_TERMINAL_DATE, KIND_DEFECT, SCHEMA_VERSION,
+        STATUS_RESOLVED,
     };
     use crate::test_support::with_root;
     use std::fs;
 
     const FLAKE_AREA: &str = "lumina/server/tests/pty_readiness_probe.rs";
     const FLAKE_SUMMARY: &str = "PTY readiness probe flakes on slow CI";
-    const FLAKE_CONTEXT: &str = "Only reproduces when the readiness gate races the first write.";
+    const FLAKE_PROBLEM: &str = "Only reproduces when the readiness gate races the first write.";
 
     const COMPACTED_AREA: &str = "lumina/server/src/pty/spawn.rs";
     const COMPACTED_SUMMARY: &str = "spawning claude fails with CreateProcessW error 5";
-    const COMPACTED_CONTEXT: &str = "An empty entry in HKLM PATH; resolve the binary absolutely.";
+    const COMPACTED_PROBLEM: &str = "An empty entry in HKLM PATH; resolve the binary absolutely.";
+    const COMPACTED_REASON: &str = "fixed by resolving the binary absolutely";
 
-    fn defaults() -> Thresholds {
-        Thresholds {
-            strong: SIMILARITY_STRONG,
-            related: SIMILARITY_RELATED,
-        }
-    }
+    const RENAME_SUMMARY: &str = "the sidecar rename fails with access denied on windows";
+    const UNRELATED: &str = "nothing whatever in common";
 
     fn read_args() -> ReadIntegrityArgs {
         ReadIntegrityArgs {
@@ -715,58 +771,65 @@ mod tests {
         }
     }
 
-    fn table(pairs: &[(&str, &str)]) -> TomlValue {
-        let mut row = toml::map::Map::new();
-        for (key, value) in pairs {
-            row.insert((*key).to_owned(), TomlValue::String((*value).to_owned()));
-        }
-        TomlValue::Table(row)
-    }
-
-    fn live_row(id: &str, kind: &str, area: &str, summary: &str, context: &str) -> TomlValue {
-        let dedup = dedup_id_from_parts(kind, area, summary);
-        let mut row = table(&[
-            (FIELD_ID, id),
-            (FIELD_KIND, kind),
-            (FIELD_AREA, area),
-            (FIELD_SUMMARY, summary),
-            (FIELD_STATUS, STATUS_OPEN),
-            (FIELD_CONTEXT, context),
-            (FIELD_DEDUP_ID, dedup.as_str()),
-        ]);
+    fn set(mut row: TomlValue, key: &str, value: impl Into<TomlValue>) -> TomlValue {
         row.as_table_mut()
             .unwrap()
-            .insert(FIELD_SEEN_COUNT.to_owned(), TomlValue::Integer(1));
+            .insert(key.to_owned(), value.into());
         row
     }
 
-    /// Built by walking `COMPACTED_FIELDS` so the fixture cannot drift from
-    /// the shape `compact` writes: a new field fails the match arm loudly.
+    fn live_row(id: &str, area: &str, summary: &str) -> TomlValue {
+        [
+            (FIELD_ID, id),
+            (FIELD_KIND, KIND_DEFECT),
+            (FIELD_AREA, area),
+            (FIELD_SUMMARY, summary),
+            (FIELD_STATUS, STATUS_OPEN),
+        ]
+        .into_iter()
+        .fold(
+            set(
+                set(
+                    TomlValue::Table(toml::Table::new()),
+                    FIELD_FINGERPRINTS,
+                    vec![fingerprint(area, summary)],
+                ),
+                FIELD_SEEN_COUNT,
+                1,
+            ),
+            |row, (key, value)| set(row, key, value),
+        )
+    }
+
+    fn flake_row() -> TomlValue {
+        set(
+            live_row("B-a1b2c3d4", FLAKE_AREA, FLAKE_SUMMARY),
+            FIELD_PROBLEM,
+            FLAKE_PROBLEM,
+        )
+    }
+
     fn compacted_row() -> TomlValue {
-        let dedup = dedup_id_from_parts(KIND_BUG, COMPACTED_AREA, COMPACTED_SUMMARY);
-        let mut row = toml::map::Map::new();
-        for field in COMPACTED_FIELDS {
-            let value = match *field {
-                FIELD_ID => "B-c0ffee11",
-                FIELD_DEDUP_ID => dedup.as_str(),
-                FIELD_SUMMARY => COMPACTED_SUMMARY,
-                FIELD_KIND => KIND_BUG,
-                FIELD_AREA => COMPACTED_AREA,
-                FIELD_STATUS => STATUS_RESOLVED,
-                FIELD_TERMINAL_DATE => "2026-08-01",
-                FIELD_TERMINAL_REASON => "fixed by resolving the binary absolutely",
-                FIELD_CONTEXT => COMPACTED_CONTEXT,
-                FIELD_COMPACTED_ON => "2026-08-20",
-                other => panic!("no fixture value for compacted field `{other}`"),
-            };
-            row.insert((*field).to_owned(), TomlValue::String(value.to_owned()));
-        }
-        TomlValue::Table(row)
+        [
+            (FIELD_STATUS, STATUS_RESOLVED),
+            (FIELD_TERMINAL_DATE, "2026-08-01"),
+            (FIELD_TERMINAL_REASON, COMPACTED_REASON),
+            (FIELD_PROBLEM, COMPACTED_PROBLEM),
+            (FIELD_COMPACTED_ON, "2026-08-20"),
+        ]
+        .into_iter()
+        .fold(
+            live_row("B-c0ffee11", COMPACTED_AREA, COMPACTED_SUMMARY),
+            |row, (key, value)| set(row, key, value),
+        )
     }
 
     fn store(backlog: Vec<TomlValue>, compacted: Vec<TomlValue>) -> TomlValue {
         let mut doc = toml::map::Map::new();
-        doc.insert("schema_version".to_owned(), TomlValue::Integer(1));
+        doc.insert(
+            "schema_version".to_owned(),
+            TomlValue::Integer(SCHEMA_VERSION),
+        );
         doc.insert(ARRAY_BACKLOG.to_owned(), TomlValue::Array(backlog));
         doc.insert(ARRAY_COMPACTED.to_owned(), TomlValue::Array(compacted));
         TomlValue::Table(doc)
@@ -775,39 +838,60 @@ mod tests {
     fn populated() -> TomlValue {
         store(
             vec![
-                live_row(
-                    "B-a1b2c3d4",
-                    KIND_FLAKY_TEST,
-                    FLAKE_AREA,
-                    FLAKE_SUMMARY,
-                    FLAKE_CONTEXT,
-                ),
+                flake_row(),
                 live_row(
                     "B-7f0e2d91",
-                    KIND_BUG,
                     "tomlctl/src/backlog/add.rs",
                     "sqlite migration checksum drifts after a renormalise",
-                    "",
                 ),
             ],
             vec![compacted_row()],
         )
     }
 
-    fn probe(summary: &str, area: &str, kind: &str) -> Probe {
-        Probe::new(summary, Some(area), Some(kind), &[])
+    /// `count` rows under different areas, none worded exactly as
+    /// `RENAME_SUMMARY`.
+    fn near_rows(count: usize) -> TomlValue {
+        store(
+            (0..count)
+                .map(|n| {
+                    live_row(
+                        &format!("B-{n:08x}"),
+                        &format!("tomlctl/src/backlog/leaf{n}.rs"),
+                        "the sidecar rename fails with access denied",
+                    )
+                })
+                .collect(),
+            vec![],
+        )
     }
 
-    fn verdict_of(doc: &TomlValue, probe: &Probe) -> (String, Vec<(String, String, f64)>) {
-        let verdicts = evaluate(doc, probe, &defaults());
+    fn probe(summary: &str, area: &str) -> Probe {
+        Probe::new(summary, None, Some(area), &[], &[])
+    }
+
+    fn verdict_of(doc: &TomlValue, probe: &Probe) -> (&'static str, Vec<(String, &'static str)>) {
+        let findings = Store::new(doc).evaluate(probe);
         (
-            verdicts.verdict.to_owned(),
-            verdicts
+            findings.verdict().as_str(),
+            findings
                 .candidates
                 .iter()
-                .map(|c| (c.id.clone(), c.reason.as_str().to_owned(), c.score))
+                .map(|c| (c.row.text(FIELD_ID).to_owned(), c.reason.as_str()))
                 .collect(),
         )
+    }
+
+    fn report_of(doc: &TomlValue, probe: &Probe, limit: Option<usize>) -> JsonValue {
+        let findings = Store::new(doc).evaluate(probe);
+        JsonValue::Object(with_root(|_| answer(probe, &findings, limit).unwrap()))
+    }
+
+    fn batch_of(doc: &TomlValue, text: &str) -> JsonValue {
+        let probes = parse_probes(text).unwrap();
+        let store = Store::new(doc);
+        let findings: Vec<_> = probes.iter().map(|b| store.evaluate(&b.probe)).collect();
+        with_root(|_| batch_report(&probes, &findings).unwrap())
     }
 
     fn kind_of(err: &anyhow::Error) -> &'static str {
@@ -817,270 +901,293 @@ mod tests {
 
     #[test]
     fn the_probe_fingerprint_is_the_one_add_would_store() {
-        let stored = dedup_id_from_parts(KIND_FLAKY_TEST, FLAKE_AREA, FLAKE_SUMMARY);
         assert_eq!(
-            probe(FLAKE_SUMMARY, FLAKE_AREA, KIND_FLAKY_TEST).dedup_id,
-            stored
+            probe(FLAKE_SUMMARY, FLAKE_AREA).fingerprint,
+            fingerprint(FLAKE_AREA, FLAKE_SUMMARY)
         );
-        // An omitted --kind must fingerprint as `other`, not as the empty
-        // string, or every kindless check misses its own stored row.
         assert_eq!(
-            Probe::new("a summary", None, None, &[]).dedup_id,
-            dedup_id_from_parts(KIND_OTHER, "", "a summary")
+            Probe::new("a summary", None, None, &[], &[]).fingerprint,
+            fingerprint("", "a summary")
         );
     }
 
     #[test]
-    fn a_punctuation_and_case_rephrasing_is_a_duplicate() {
-        let (verdict, candidates) = verdict_of(
-            &populated(),
-            &probe(
-                "  PTY-READINESS-PROBE   flakes,  on  slow CI!! ",
-                FLAKE_AREA,
-                KIND_FLAKY_TEST,
+    fn a_row_is_a_duplicate_under_any_wording_it_is_known_by() {
+        let later = "the readiness gate loses to the first prompt write";
+        let row = set(
+            flake_row(),
+            FIELD_FINGERPRINTS,
+            vec![
+                fingerprint(FLAKE_AREA, FLAKE_SUMMARY),
+                fingerprint(FLAKE_AREA, later),
+            ],
+        );
+        let doc = store(vec![row], vec![]);
+        for wording in [FLAKE_SUMMARY, later] {
+            let (verdict, candidates) = verdict_of(&doc, &probe(wording, FLAKE_AREA));
+            assert_eq!(verdict, "duplicate", "{wording}");
+            assert_eq!(candidates.len(), 1, "{wording}");
+        }
+    }
+
+    #[test]
+    fn a_punctuation_and_case_rephrasing_is_the_same_wording() {
+        let rephrased = "  PTY-READINESS-PROBE   flakes,  on  slow CI!! ";
+        for (area, reason) in [(FLAKE_AREA, "fingerprint"), ("elsewhere", "summary")] {
+            assert_eq!(
+                verdict_of(&populated(), &probe(rephrased, area)),
+                ("duplicate", vec![("B-a1b2c3d4".to_owned(), reason)])
+            );
+        }
+    }
+
+    #[test]
+    fn two_summaries_with_no_words_left_are_not_the_same_wording() {
+        let doc = store(vec![live_row("B-11111111", "a", "the and of")], vec![]);
+        assert_eq!(verdict_of(&doc, &probe("with the", "b")).0, "novel");
+    }
+
+    /// Each status and array an identical wording can sit on, with the field
+    /// that says why the row was decided.
+    #[test]
+    fn an_identical_wording_answers_by_what_became_of_the_row() {
+        let moved = |status: &str, field: &str| {
+            set(
+                set(flake_row(), FIELD_STATUS, status),
+                field,
+                "the recorded reason",
+            )
+        };
+        let live = |row| store(vec![row], vec![]);
+        let aged = |row| store(vec![], vec![row]);
+        let cases = [
+            (live(flake_row()), "duplicate", None),
+            (
+                live(moved(STATUS_RESOLVED, FIELD_RESOLUTION)),
+                "duplicate",
+                Some(FIELD_RESOLUTION),
             ),
+            (
+                live(moved(STATUS_PROMOTED, FIELD_PROMOTED_TO)),
+                "in-flight",
+                Some(FIELD_PROMOTED_TO),
+            ),
+            (
+                live(moved(STATUS_PARKED, FIELD_PARK_REASON)),
+                "parked",
+                Some(FIELD_PARK_REASON),
+            ),
+            (
+                live(moved(STATUS_DISMISSED, FIELD_DISMISS_REASON)),
+                "rejected",
+                Some(FIELD_DISMISS_REASON),
+            ),
+            (
+                aged(moved(STATUS_DISMISSED, FIELD_TERMINAL_REASON)),
+                "rejected",
+                Some(FIELD_TERMINAL_REASON),
+            ),
+            (
+                aged(moved(STATUS_RESOLVED, FIELD_TERMINAL_REASON)),
+                "previously-resolved",
+                Some(FIELD_TERMINAL_REASON),
+            ),
+        ];
+        for (doc, verdict, why) in cases {
+            for area in [FLAKE_AREA, "elsewhere"] {
+                let report = report_of(&doc, &probe(FLAKE_SUMMARY, area), None);
+                assert_eq!(report["verdict"], verdict, "{area}: {report}");
+                let hit = &report["candidates"][0];
+                assert_eq!(hit["problem"], FLAKE_PROBLEM);
+                if let Some(field) = why {
+                    assert_eq!(hit[field], "the recorded reason", "{verdict}: {report}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_live_item_outranks_a_decided_one_under_the_same_wording() {
+        let rejected = set(
+            live_row("B-11111111", "tomlctl/src/io.rs", FLAKE_SUMMARY),
+            FIELD_STATUS,
+            STATUS_DISMISSED,
         );
-        assert_eq!(verdict, "duplicate");
+        let doc = store(vec![rejected, flake_row()], vec![]);
         assert_eq!(
-            candidates,
-            vec![("B-a1b2c3d4".to_owned(), "dedup_id".to_owned(), 1.0)]
+            verdict_of(&doc, &probe(FLAKE_SUMMARY, "tomlctl/src/io.rs")),
+            (
+                "duplicate",
+                vec![
+                    ("B-a1b2c3d4".to_owned(), "summary"),
+                    ("B-11111111".to_owned(), "fingerprint"),
+                ]
+            )
         );
     }
 
     #[test]
-    fn a_near_paraphrase_is_a_likely_duplicate() {
+    fn a_row_keeping_its_promotion_claim_shows_it_beside_its_resolution() {
+        let row = [
+            (FIELD_STATUS, STATUS_RESOLVED),
+            (FIELD_RESOLUTION, "the gate now waits"),
+            (FIELD_PROMOTED, "2026-09-20"),
+            (FIELD_PROMOTED_TO, "pty-readiness"),
+        ]
+        .into_iter()
+        .fold(flake_row(), |row, (key, value)| set(row, key, value));
+        let doc = store(vec![row], vec![]);
+        let hit = &report_of(&doc, &probe(FLAKE_SUMMARY, FLAKE_AREA), None)["candidates"][0];
+        assert_eq!(hit[FIELD_PROMOTED_TO], "pty-readiness");
+        assert_eq!(hit[FIELD_RESOLUTION], "the gate now waits");
+    }
+
+    #[test]
+    fn near_wordings_are_read_first_closest_first_whatever_they_share() {
         let doc = store(
-            vec![live_row(
-                "B-a1b2c3d4",
-                KIND_BUG,
-                "lumina/web/src/checkout/Total.vue",
-                "checkout total overlaps the confirm button below 1400px",
-                "",
-            )],
+            vec![
+                live_row(
+                    "B-11111111",
+                    "tomlctl/src/backlog/check.rs",
+                    "the sidecar rename fails intermittently",
+                ),
+                live_row(
+                    "B-22222222",
+                    "lumina/server",
+                    "the sidecar rename fails with access denied",
+                ),
+            ],
             vec![],
         );
-        let (verdict, candidates) = verdict_of(
-            &doc,
-            &probe(
-                "checkout total overlaps the confirm button below 1440px",
-                "lumina/web/src/checkout/Total.vue",
-                KIND_BUG,
-            ),
-        );
-        assert_eq!(verdict, "likely-duplicate");
-        assert_eq!(candidates.len(), 1);
-        assert_eq!(candidates[0].1, "trigram");
-        assert!(candidates[0].2 >= SIMILARITY_STRONG, "{candidates:?}");
-        assert!(candidates[0].2 < 1.0, "{candidates:?}");
-    }
-
-    #[test]
-    fn an_unrelated_summary_in_the_same_directory_is_related_by_area() {
-        let (verdict, candidates) = verdict_of(
-            &populated(),
-            &probe(
-                "dry run preview must leave the sidecar byte identical",
-                "tomlctl/src/backlog/check.rs",
-                KIND_BUG,
-            ),
-        );
-        assert_eq!(verdict, "related");
+        let probe = probe(RENAME_SUMMARY, "tomlctl/src/backlog/check.rs");
         assert_eq!(
-            candidates
-                .iter()
-                .map(|(id, reason, _)| (id.as_str(), reason.as_str()))
-                .collect::<Vec<_>>(),
-            vec![("B-7f0e2d91", "area")]
+            verdict_of(&doc, &probe),
+            (
+                "read-first",
+                vec![
+                    ("B-22222222".to_owned(), "trigram"),
+                    ("B-11111111".to_owned(), "trigram"),
+                ]
+            )
         );
+        let report = report_of(&doc, &probe, None);
+        let score = |n: usize| report["candidates"][n]["score"].as_f64().unwrap();
+        assert!(score(0) > score(1), "{report}");
+        assert_eq!(report["candidates"][0]["shares"], json!([]));
+        assert_eq!(report["candidates"][1]["shares"], json!(["area"]));
+        assert!(report.get("directions").is_none(), "{report}");
     }
 
     #[test]
-    fn one_shared_area_component_is_not_enough() {
-        let (verdict, candidates) = verdict_of(
-            &populated(),
-            &probe(
-                "dry run preview must leave the sidecar byte identical",
-                "tomlctl/tests/backlog_cli.rs",
-                KIND_BUG,
+    fn shared_area_evidence_and_tags_never_make_a_match() {
+        let row = set(
+            set(
+                live_row("B-11111111", "tomlctl/src/io.rs", "an unrelated capture"),
+                FIELD_TAGS,
+                vec!["ci", "windows"],
             ),
+            FIELD_EVIDENCE,
+            vec!["tomlctl/src/io.rs:88"],
         );
-        assert_eq!(verdict, VERDICT_NOVEL);
-        assert!(candidates.is_empty(), "{candidates:?}");
-    }
-
-    #[test]
-    fn two_shared_tags_are_related_where_one_is_not() {
-        let mut tagged = live_row("B-11111111", KIND_BUG, "", "an unrelated capture", "");
-        tagged.as_table_mut().unwrap().insert(
-            FIELD_TAGS.to_owned(),
-            TomlValue::Array(vec![
-                TomlValue::String("ci".to_owned()),
-                TomlValue::String("windows".to_owned()),
-                TomlValue::String("pty".to_owned()),
-            ]),
-        );
-        let doc = store(vec![tagged], vec![]);
-
-        let both = Probe::new(
-            "nothing whatever in common",
+        let doc = store(vec![row], vec![]);
+        let probe = Probe::new(
+            "sidecar lock times out",
             None,
-            Some(KIND_BUG),
+            Some("tomlctl/src/io.rs"),
+            &["tomlctl/src/io.rs:12".to_owned()],
             &["ci".to_owned(), "windows".to_owned()],
         );
-        let (verdict, candidates) = verdict_of(&doc, &both);
-        assert_eq!(verdict, "related");
-        assert_eq!(candidates[0].1, "tags");
-
-        let one = Probe::new(
-            "nothing whatever in common",
-            None,
-            Some(KIND_BUG),
-            &["ci".to_owned(), "sqlite".to_owned()],
-        );
-        assert_eq!(verdict_of(&doc, &one).0, VERDICT_NOVEL);
-    }
-
-    #[test]
-    fn a_compacted_fingerprint_hit_is_previously_resolved() {
-        let doc = populated();
-        let probe = probe(COMPACTED_SUMMARY, COMPACTED_AREA, KIND_BUG);
-        let verdicts = evaluate(&doc, &probe, &defaults());
-        assert_eq!(verdicts.verdict, "previously-resolved");
-        assert_eq!(verdicts.candidates.len(), 1);
-        let hit = &verdicts.candidates[0];
-        assert_eq!(hit.reason.as_str(), "compacted");
-        assert_eq!(hit.id, "B-c0ffee11");
-        assert_eq!(hit.status, STATUS_RESOLVED);
-        // The workaround is the whole point of surfacing an aged-out row.
-        assert_eq!(hit.context, COMPACTED_CONTEXT);
-    }
-
-    #[test]
-    fn a_fingerprint_hit_on_a_promoted_row_is_in_flight() {
-        let mut row = live_row(
-            "B-a1b2c3d4",
-            KIND_FLAKY_TEST,
-            FLAKE_AREA,
-            FLAKE_SUMMARY,
-            FLAKE_CONTEXT,
-        );
-        let fields = row.as_table_mut().unwrap();
-        for (key, value) in [
-            (FIELD_STATUS, STATUS_PROMOTED),
-            (FIELD_PROMOTED, "2026-09-20"),
-            (FIELD_PROMOTED_TO, "docs/plans/pty-readiness.md"),
-        ] {
-            fields.insert(key.to_owned(), TomlValue::String(value.to_owned()));
-        }
-        let doc = store(vec![row], vec![]);
-        let probe = probe(FLAKE_SUMMARY, FLAKE_AREA, KIND_FLAKY_TEST);
-        let verdicts = evaluate(&doc, &probe, &defaults());
-        assert_eq!(verdicts.verdict, "in-flight");
-        assert_eq!(verdicts.candidates[0].reason.as_str(), "in-flight");
-
-        let envelope = with_root(|_| render(&probe, &defaults(), &verdicts).unwrap());
+        assert_eq!(verdict_of(&doc, &probe), ("novel", vec![]));
         assert_eq!(
-            envelope["candidates"][0][FIELD_PROMOTED_TO],
-            "docs/plans/pty-readiness.md"
+            probe.shares(Store::new(&doc).rows[0]),
+            ["area", "evidence", "tags"]
         );
     }
 
     #[test]
-    fn an_open_row_carries_no_promotion_target() {
-        let doc = populated();
-        let probe = probe(FLAKE_SUMMARY, FLAKE_AREA, KIND_FLAKY_TEST);
-        let verdicts = evaluate(&doc, &probe, &defaults());
-        let envelope = with_root(|_| render(&probe, &defaults(), &verdicts).unwrap());
-        assert!(envelope["candidates"][0].get(FIELD_PROMOTED_TO).is_none());
+    fn paths_nest_on_whole_components_and_an_empty_one_nests_with_nothing() {
+        let cases = [
+            ("src/gate", "src/gate", true),
+            ("src", "src/gate/run.rs", true),
+            ("src/gate/run.rs", "src/gate/", true),
+            ("src\\gate", "./src/gate", true),
+            ("src/gate", "src/gateway", false),
+            ("src/a.rs", "src/b.rs", false),
+            ("", "src", false),
+            ("", "", false),
+        ];
+        for (a, b, expected) in cases {
+            assert_eq!(nested(&components(a), &components(b)), expected, "{a} {b}");
+            assert_eq!(nested(&components(b), &components(a)), expected, "{b} {a}");
+        }
+    }
+
+    #[test]
+    fn an_evidence_path_drops_its_line_numbers_only() {
+        for cite in [
+            "src/io.rs",
+            "src/io.rs:88",
+            "src/io.rs:88-120",
+            "src/io.rs:88:4",
+        ] {
+            assert_eq!(evidence_path(cite), ["src", "io.rs"], "{cite}");
+        }
+        assert_eq!(evidence_path("src/io.rs:main"), ["src", "io.rs:main"]);
     }
 
     #[test]
     fn rows_sharing_an_id_with_different_fingerprints_are_reported() {
-        // Same id, different fingerprint — what a text merge of two worktrees
-        // leaves behind.
-        let second = live_row(
-            "B-a1b2c3d4",
-            KIND_BUG,
-            "tomlctl/src/io.rs",
-            "guard_write_path refuses a symlinked leaf",
-            "",
-        );
         let doc = store(
             vec![
+                flake_row(),
                 live_row(
                     "B-a1b2c3d4",
-                    KIND_FLAKY_TEST,
-                    FLAKE_AREA,
-                    FLAKE_SUMMARY,
-                    FLAKE_CONTEXT,
+                    "tomlctl/src/io.rs",
+                    "guard_write_path refuses a symlinked leaf",
                 ),
-                second,
             ],
             vec![],
         );
-        let (verdict, candidates) =
-            verdict_of(&doc, &probe("nothing whatever in common", "", KIND_BUG));
-        assert_eq!(verdict, "duplicate-id");
-        assert_eq!(candidates.len(), 2);
-        for (id, reason, _) in &candidates {
-            assert_eq!(id, "B-a1b2c3d4");
-            assert_eq!(reason, "duplicate-id");
-        }
+        let hit = ("B-a1b2c3d4".to_owned(), "duplicate-id");
+        assert_eq!(
+            verdict_of(&doc, &probe(UNRELATED, "")),
+            ("duplicate-id", vec![hit.clone(), hit])
+        );
     }
 
     #[test]
     fn one_id_with_one_fingerprint_is_not_a_collision() {
-        let row = live_row(
-            "B-a1b2c3d4",
-            KIND_FLAKY_TEST,
-            FLAKE_AREA,
-            FLAKE_SUMMARY,
-            FLAKE_CONTEXT,
-        );
-        let doc = store(vec![row.clone(), row], vec![]);
-        assert_eq!(
-            verdict_of(&doc, &probe("nothing whatever in common", "", KIND_BUG)).0,
-            VERDICT_NOVEL
-        );
+        let doc = store(vec![flake_row(), flake_row()], vec![]);
+        assert_eq!(verdict_of(&doc, &probe(UNRELATED, "")).0, "novel");
     }
 
     #[test]
     fn an_empty_store_is_novel() {
         for doc in [store(vec![], vec![]), TomlValue::Table(toml::Table::new())] {
-            let (verdict, candidates) =
-                verdict_of(&doc, &probe(FLAKE_SUMMARY, FLAKE_AREA, KIND_FLAKY_TEST));
-            assert_eq!(verdict, VERDICT_NOVEL);
-            assert!(candidates.is_empty());
+            assert_eq!(
+                verdict_of(&doc, &probe(FLAKE_SUMMARY, FLAKE_AREA)),
+                ("novel", vec![])
+            );
         }
     }
 
     #[test]
     fn a_missing_store_reads_as_novel_unless_strict() {
-        let (lenient, strict) = with_root(|_| {
-            let lenient = dispatch(
+        let check = |strict_read: bool| {
+            dispatch(
                 Some(FLAKE_SUMMARY.to_owned()),
                 None,
                 Some(FLAKE_AREA.to_owned()),
-                Some(KIND_FLAKY_TEST.to_owned()),
+                Some("flaky-test".to_owned()),
                 vec![],
-                None,
-                None,
-                read_args(),
-            );
-            let mut args = read_args();
-            args.strict_read = true;
-            let strict = dispatch(
-                Some(FLAKE_SUMMARY.to_owned()),
-                None,
-                None,
-                None,
                 vec![],
-                None,
-                None,
-                args,
-            );
-            (lenient, strict)
-        });
+                ReadIntegrityArgs {
+                    strict_read,
+                    ..read_args()
+                },
+            )
+        };
+        let (lenient, strict) = with_root(|_| (check(false), check(true)));
         assert!(lenient.is_ok(), "{:#}", lenient.unwrap_err());
         assert_eq!(kind_of(&strict.unwrap_err()), "not_found");
     }
@@ -1088,15 +1195,15 @@ mod tests {
     #[test]
     fn evidence_files_counts_the_directory_at_read_time() {
         let doc = populated();
-        let probe = probe(FLAKE_SUMMARY, FLAKE_AREA, KIND_FLAKY_TEST);
-        let verdicts = evaluate(&doc, &probe, &defaults());
+        let probe = probe(FLAKE_SUMMARY, FLAKE_AREA);
+        let findings = Store::new(&doc).evaluate(&probe);
 
-        let (absent, populated_dir) = with_root(|root| {
+        let (absent, present) = with_root(|root| {
             let dir = root
                 .join(".claude")
                 .join(evidence::EVIDENCE_ROOT_NAME)
                 .join("B-a1b2c3d4");
-            let absent = render(&probe, &defaults(), &verdicts).unwrap();
+            let absent = answer(&probe, &findings, None).unwrap();
             fs::create_dir_all(&dir).unwrap();
             fs::write(
                 dir.join(evidence::MARKER_NAME),
@@ -1105,75 +1212,11 @@ mod tests {
             .unwrap();
             fs::write(dir.join("probe.log"), b"tail").unwrap();
             fs::write(dir.join("run-2026-09-01.png"), b"bytes").unwrap();
-            let present = render(&probe, &defaults(), &verdicts).unwrap();
-            (absent, present)
+            (absent, answer(&probe, &findings, None).unwrap())
         });
 
-        assert_eq!(absent["verdict"], "duplicate");
         assert_eq!(absent["candidates"][0]["evidence_files"], 0);
-        assert_eq!(populated_dir["candidates"][0]["evidence_files"], 2);
-    }
-
-    #[test]
-    fn the_envelope_carries_the_fingerprint_and_the_thresholds_in_force() {
-        let probe = probe(FLAKE_SUMMARY, FLAKE_AREA, KIND_FLAKY_TEST);
-        let thresholds = Thresholds {
-            strong: 0.9,
-            related: 0.1,
-        };
-        let verdicts = Verdicts {
-            verdict: VERDICT_NOVEL,
-            candidates: vec![],
-        };
-        let envelope = with_root(|_| render(&probe, &thresholds, &verdicts).unwrap());
-        assert_eq!(envelope["dedup_id"], probe.dedup_id);
-        assert_eq!(envelope["thresholds"]["strong"], 0.9);
-        assert_eq!(envelope["thresholds"]["related"], 0.1);
-        assert_eq!(envelope["candidates"], json!([]));
-    }
-
-    #[test]
-    fn lowering_the_strong_threshold_promotes_a_related_hit() {
-        let doc = store(
-            vec![live_row(
-                "B-a1b2c3d4",
-                KIND_BUG,
-                "lumina/web/src/checkout/Total.vue",
-                "checkout total overlaps the confirm button",
-                "",
-            )],
-            vec![],
-        );
-        let probe = probe(
-            "checkout total covers the confirm control",
-            "lumina/web/src/checkout/Total.vue",
-            KIND_BUG,
-        );
-        assert_eq!(evaluate(&doc, &probe, &defaults()).verdict, "related");
-        let loosened = Thresholds {
-            strong: 0.2,
-            related: SIMILARITY_RELATED,
-        };
-        assert_eq!(
-            evaluate(&doc, &probe, &loosened).verdict,
-            "likely-duplicate"
-        );
-    }
-
-    #[test]
-    fn an_out_of_range_threshold_is_a_validation_error() {
-        assert_eq!(
-            threshold("--similarity-strong", None, SIMILARITY_STRONG).unwrap(),
-            SIMILARITY_STRONG
-        );
-        for given in [-0.1, 1.1, f64::NAN] {
-            let err = threshold("--similarity-strong", Some(given), SIMILARITY_STRONG).unwrap_err();
-            assert_eq!(kind_of(&err), "validation", "{given}");
-        }
-        assert_eq!(
-            threshold("--similarity-related", Some(0.0), SIMILARITY_RELATED).unwrap(),
-            0.0
-        );
+        assert_eq!(present["candidates"][0]["evidence_files"], 2);
     }
 
     #[test]
@@ -1197,199 +1240,100 @@ mod tests {
     }
 
     #[test]
-    fn the_cap_trims_candidates_without_changing_the_verdict() {
-        let doc = store(
-            (0..4)
-                .map(|n| {
-                    live_row(
-                        &format!("B-0000000{n}"),
-                        KIND_BUG,
-                        &format!("tomlctl/src/backlog/leaf{n}.rs"),
-                        "the sidecar rename fails with access denied",
-                        "",
-                    )
-                })
-                .collect(),
-            vec![],
-        );
-        let probe = probe(
-            "the sidecar rename fails with access denied",
-            "tomlctl/src/backlog/check.rs",
-            KIND_BUG,
-        );
-        let mut verdicts = evaluate(&doc, &probe, &defaults());
-        assert_eq!(verdicts.candidates.len(), 4);
-        verdicts.cap(2);
-        assert_eq!(verdicts.verdict, "likely-duplicate");
-        assert_eq!(verdicts.candidates.len(), 2);
-    }
-
-    #[test]
     fn the_default_cap_reports_a_limited_header_only_when_it_cuts() {
-        let rows = |count: usize| {
-            store(
-                (0..count)
-                    .map(|n| {
-                        live_row(
-                            &format!("B-{n:08x}"),
-                            KIND_BUG,
-                            &format!("tomlctl/src/backlog/leaf{n}.rs"),
-                            "the sidecar rename fails with access denied",
-                            "",
-                        )
-                    })
-                    .collect(),
-                vec![],
-            )
-        };
-        let probe = probe(
-            "the sidecar rename fails with access denied",
-            "tomlctl/src/backlog/check.rs",
-            KIND_BUG,
-        );
+        let probe = probe(RENAME_SUMMARY, "tomlctl/src/backlog/check.rs");
         let over = DEFAULT_LIMIT + 2;
-        let (cut, whole, explicit) = with_root(|_| {
-            let build = |count: usize, limit: Option<usize>| {
-                let verdicts = evaluate(&rows(count), &probe, &defaults());
-                build_report(&probe, &defaults(), verdicts, limit).unwrap()
-            };
-            (
-                build(over, None),
-                build(DEFAULT_LIMIT - 1, None),
-                build(over, Some(2)),
-            )
-        });
+        let build = |count: usize, limit| report_of(&near_rows(count), &probe, limit);
+
+        let cut = build(over, None);
+        assert_eq!(cut["verdict"], "read-first");
         assert_eq!(cut["candidates"].as_array().unwrap().len(), DEFAULT_LIMIT);
         assert_eq!(
             cut["limited"],
             json!({ "shown": DEFAULT_LIMIT, "total": over })
         );
-        assert!(whole.get("limited").is_none());
+        assert!(build(DEFAULT_LIMIT, None).get("limited").is_none());
+        let explicit = build(over, Some(2));
         assert_eq!(explicit["candidates"].as_array().unwrap().len(), over);
         assert!(explicit.get("limited").is_none());
     }
 
     #[test]
-    fn candidates_are_ordered_by_descending_score() {
+    fn a_direction_probe_lists_open_and_decided_directions_on_its_ground() {
+        let direction = |id: &str, status: &str, area: &str| {
+            set(
+                set(live_row(id, area, id), FIELD_KIND, KIND_DIRECTION),
+                FIELD_STATUS,
+                status,
+            )
+        };
+        let cited = set(
+            direction("B-00000004", STATUS_OPEN, ""),
+            FIELD_EVIDENCE,
+            vec!["glimpse/src/app.rs:40"],
+        );
         let doc = store(
             vec![
-                live_row(
-                    "B-11111111",
-                    KIND_BUG,
-                    "tomlctl/src/backlog/add.rs",
-                    "the sidecar rename fails with access denied on windows",
-                    "",
-                ),
-                live_row(
-                    "B-22222222",
-                    KIND_BUG,
-                    "tomlctl/src/backlog/query.rs",
-                    "the sidecar rename fails intermittently",
-                    "",
-                ),
+                direction("B-00000001", STATUS_OPEN, "glimpse"),
+                direction("B-00000002", STATUS_PROMOTED, "glimpse/src"),
+                direction("B-00000003", STATUS_PARKED, "glimpse/src/view/items.rs"),
+                cited,
+                direction("B-00000005", STATUS_OPEN, "glimpse-extras"),
+                direction("B-00000006", STATUS_RESOLVED, "glimpse/src"),
+                live_row("B-00000007", "glimpse/src", UNRELATED),
             ],
-            vec![],
-        );
-        let probe = probe(
-            "the sidecar rename fails with access denied on windows",
-            "tomlctl/src/backlog/check.rs",
-            KIND_BUG,
-        );
-        let verdicts = evaluate(&doc, &probe, &defaults());
-        let scores: Vec<f64> = verdicts.candidates.iter().map(|c| c.score).collect();
-        assert_eq!(verdicts.candidates.len(), 2);
-        assert_eq!(verdicts.candidates[0].id, "B-11111111");
-        assert!(scores[0] > scores[1], "{scores:?}");
-    }
-
-    #[test]
-    fn a_stronger_rung_outranks_a_higher_score() {
-        let doc = store(
             vec![
-                live_row(
-                    "B-11111111",
-                    KIND_BUG,
-                    "tomlctl/src/backlog/add.rs",
-                    "renamings sidecars denials",
-                    "",
-                ),
-                live_row(
-                    "B-22222222",
-                    KIND_BUG,
-                    "lumina/server/src/pty/spawn.rs",
-                    "renaming the sidecar denied while indexing scans locked archives",
-                    "",
-                ),
+                direction("B-00000008", STATUS_DISMISSED, "glimpse/src"),
+                direction("B-00000009", STATUS_RESOLVED, "glimpse/src"),
             ],
-            vec![],
         );
-        let probe = probe(
-            "renaming the sidecar denied",
-            "tomlctl/src/backlog/check.rs",
-            KIND_BUG,
-        );
-        let (_, candidates) = verdict_of(&doc, &probe);
+        let ids = |area: &str, evidence: &[String]| {
+            let probe = Probe::new("zzz", Some(KIND_DIRECTION), Some(area), evidence, &[]);
+            let found = Store::new(&doc).evaluate(&probe).directions.unwrap();
+            let mut ids: Vec<_> = found.iter().map(|row| row.text(FIELD_ID)).collect();
+            ids.sort_unstable();
+            ids
+        };
+        let all = ["B-00000001", "B-00000003", "B-00000004", "B-00000008"];
+        assert_eq!(ids("glimpse/src", &[]), all);
         assert_eq!(
-            candidates
-                .iter()
-                .map(|(id, reason, _)| (id.as_str(), reason.as_str()))
-                .collect::<Vec<_>>(),
-            vec![("B-22222222", "words"), ("B-11111111", "area")]
+            ids("", &["glimpse/src/app.rs:9".to_owned()]),
+            ["B-00000001", "B-00000004", "B-00000008"]
         );
-        assert!(candidates[0].2 < candidates[1].2, "{candidates:?}");
+        assert!(ids("", &[]).is_empty());
     }
 
     #[test]
     fn a_batch_grades_each_probe_on_its_own_line() {
         let text = format!(
             "{}\n\n{}\n",
-            json!({"summary": FLAKE_SUMMARY, "kind": KIND_FLAKY_TEST, "area": FLAKE_AREA}),
-            json!({"summary": "nothing whatever in common", "tags": ["ci"]}),
+            json!({"summary": FLAKE_SUMMARY, "kind": KIND_DEFECT, "area": FLAKE_AREA}),
+            json!({"summary": UNRELATED, "tags": ["ci"], "evidence": ["src/a.rs:1"]}),
         );
-        let probes = parse_probes(&text).unwrap();
-        let report = with_root(|_| batch_report(&populated(), &probes, &defaults()).unwrap());
+        let report = batch_of(&populated(), &text);
         let results = report["results"].as_array().unwrap();
         assert_eq!(results.len(), 2);
         assert_eq!(results[0]["line"], 1);
         assert_eq!(results[0]["verdict"], "duplicate");
         assert_eq!(results[0]["candidates"][0]["id"], "B-a1b2c3d4");
         assert_eq!(results[1]["line"], 3);
-        assert_eq!(results[1]["summary"], "nothing whatever in common");
-        assert_eq!(results[1]["verdict"], VERDICT_NOVEL);
-        assert_eq!(report["thresholds"]["strong"], SIMILARITY_STRONG);
+        assert_eq!(results[1]["summary"], UNRELATED);
+        assert_eq!(results[1]["verdict"], "novel");
+        assert_eq!(report["thresholds"]["read_first"], SIMILARITY_READ);
     }
 
     #[test]
     fn a_batch_row_caps_its_candidates_at_the_default() {
-        let doc = store(
-            (0..DEFAULT_LIMIT + 2)
-                .map(|n| {
-                    live_row(
-                        &format!("B-{n:08x}"),
-                        KIND_BUG,
-                        &format!("tomlctl/src/backlog/leaf{n}.rs"),
-                        "the sidecar rename fails with access denied",
-                        "",
-                    )
-                })
-                .collect(),
-            vec![],
+        let total = DEFAULT_LIMIT + 2;
+        let report = batch_of(
+            &near_rows(total),
+            &json!({"summary": RENAME_SUMMARY}).to_string(),
         );
-        let probes = parse_probes(
-            &json!({
-                "summary": "the sidecar rename fails with access denied",
-                "area": "tomlctl/src/backlog/check.rs",
-                "kind": KIND_BUG,
-            })
-            .to_string(),
-        )
-        .unwrap();
-        let report = with_root(|_| batch_report(&doc, &probes, &defaults()).unwrap());
         let row = &report["results"][0];
         assert_eq!(row["candidates"].as_array().unwrap().len(), DEFAULT_LIMIT);
         assert_eq!(
             row["limited"],
-            json!({ "shown": DEFAULT_LIMIT, "total": DEFAULT_LIMIT + 2 })
+            json!({ "shown": DEFAULT_LIMIT, "total": total })
         );
     }
 
@@ -1408,8 +1352,8 @@ mod tests {
                 "line 1: `tags` must be an array",
             ),
             (
-                "{\"summary\":\"x\",\"tags\":[1]}",
-                "line 1: `tags` must hold strings",
+                "{\"summary\":\"x\",\"evidence\":[1]}",
+                "line 1: `evidence` must hold strings",
             ),
             ("{\"summary\":3}", "line 1: `summary` must be a string"),
             ("\n  \n", "carries no probes"),

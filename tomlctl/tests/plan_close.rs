@@ -169,6 +169,32 @@ fn a_milestone_with_a_row_not_done_is_refused_by_name() {
 }
 
 #[test]
+fn a_dropped_milestone_does_not_hold_the_close() {
+    let deferred = "\n[[milestones]]\nid = \"B\"\nrationale = \"later\"\ngates = []\n\
+                    elaboration = \"deferred\"\ndefer_reason = \"waits on A\"\n";
+    let flow = Flow::open(
+        Some(BINDING),
+        &format!("{}{deferred}", tasks("done", "abc1234")),
+    );
+    assert!(flow.refused().contains("milestone `B`"));
+
+    flow.tomlctl(&[
+        "plan",
+        "milestone",
+        "drop",
+        "--slug",
+        SLUG,
+        "--id",
+        "B",
+        "--reason",
+        "not wanted",
+    ])
+    .assert()
+    .success();
+    assert_eq!(flow.close()["status"], "complete");
+}
+
+#[test]
 fn a_done_row_without_a_commit_stamp_is_refused() {
     let flow = Flow::open(Some(BINDING), &tasks("done", ""));
     let message = flow.refused();

@@ -15,9 +15,9 @@ use toml::Value as TomlValue;
 
 use super::add::{self, AddOutcome, AddRequest};
 use super::schema;
-use crate::cli::{OnDuplicate, WriteIntegrityArgs, write_integrity_opts};
+use crate::cli::{OnDuplicate, WriteIntegrityArgs};
 use crate::errors::{ErrorKind, TaggedError, tagged_err};
-use crate::io::{self, advise, on_missing_for, warn_if_created};
+use crate::io::{self, advise};
 use crate::output::{Rows, build_dry_run_plan_envelope, print_rows_compact};
 
 /// One validated line and the 1-based source line it came from, which every
@@ -60,19 +60,15 @@ pub(crate) fn dispatch(
         return print_rows_compact(&envelope, Rows::Field("rows"));
     }
 
-    let opts = write_integrity_opts(&integrity);
-    let on_missing = on_missing_for(&file, integrity.no_create)?;
     let mut outcomes = Vec::new();
-    let created =
-        io::mutate_doc_conditional(&file, integrity.allow_outside, opts, on_missing, |doc| {
-            outcomes = apply_rows(doc, &rows, &file)?;
-            // An all-`skip` batch leaves the file and its sidecar untouched,
-            // exactly as a single skipped `add` does.
-            Ok(outcomes
-                .iter()
-                .any(|outcome| !matches!(outcome, AddOutcome::Skipped { .. })))
-        })?;
-    warn_if_created(&file, created);
+    let write = schema::mutate_store(&file, &integrity, |doc| {
+        outcomes = apply_rows(doc, &rows, &file)?;
+        // An all-`skip` batch leaves the file and its sidecar untouched,
+        // exactly as a single skipped `add` does.
+        Ok(outcomes
+            .iter()
+            .any(|outcome| !matches!(outcome, AddOutcome::Skipped { .. })))
+    })?;
 
     let mut envelope = JsonMap::new();
     envelope.insert("ok".to_string(), true.into());
@@ -80,14 +76,16 @@ pub(crate) fn dispatch(
         "path".to_string(),
         serde_json::json!(io::relativise(&io::repo_or_cwd_root()?, &file)),
     );
-    envelope.insert("created".to_string(), created.into());
+    envelope.insert("created".to_string(), write.created.into());
     for action in ["added", "bumped", "skipped"] {
         let ids = ids_with_action(&outcomes, action);
         envelope.insert(action.to_string(), ids.into());
     }
     envelope.insert("rows".to_string(), row_envelopes(&rows, &outcomes));
     insert_advisories(&mut envelope, advisories);
-    print_rows_compact(&JsonValue::Object(envelope), Rows::Field("rows"))
+    let mut envelope = JsonValue::Object(envelope);
+    write.report_into(&mut envelope);
+    print_rows_compact(&envelope, Rows::Field("rows"))
 }
 
 /// Parse and validate every line before any lock is taken.
