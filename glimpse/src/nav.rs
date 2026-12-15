@@ -1,7 +1,6 @@
 //! Navigation targets, locations, the back stack and the document open in the details panel.
 
 use crate::app::{Action, App, Scroll};
-use crate::ledger::StatusClass;
 use crate::plan_state::Record;
 use crate::scroll;
 use crate::source::{DocRequest, Fetched};
@@ -410,9 +409,7 @@ impl App {
         if shows(&state.visible(), id) {
             return;
         }
-        let closed = state
-            .row(id)
-            .is_some_and(|row| matches!(row.class, StatusClass::Done | StatusClass::Declined));
+        let closed = state.row(id).is_some_and(|row| row.class.is_closed());
         let mut cleared = false;
         self.edit_items(|state| {
             if closed {
@@ -457,7 +454,7 @@ mod tests {
     use crate::authored::{AuthoredFile, AuthoredKind, AuthoredList};
     use crate::config::Config;
     use crate::keys;
-    use crate::ledger::{InputRow, Inputs, ItemRow, Kind, Ledger};
+    use crate::ledger::{InputRow, Inputs, ItemRow, Kind, Ledger, StatusClass};
     use crate::model::fixture;
 
     fn app() -> App {
@@ -550,6 +547,24 @@ mod tests {
         assert!(backlog.show_closed);
         assert_eq!(backlog.cursor.as_deref(), Some("B-2"));
         assert!(app.live_notice(Instant::now()).is_some());
+    }
+
+    #[test]
+    fn opening_a_parked_row_shows_the_closed_rows() {
+        let mut app = app();
+        app.apply_ledger(
+            ledger(
+                Kind::Backlog,
+                LedgerRef::Backlog,
+                &[("B-1", "open"), ("B-2", "parked")],
+            ),
+            Instant::now(),
+        );
+        assert!(!shows(&app.items[&Surface::Backlog].visible(), "B-2"));
+        app.open(Target::Backlog("B-2".to_string()));
+        let backlog = &app.items[&Surface::Backlog];
+        assert!(backlog.show_closed);
+        assert_eq!(backlog.cursor.as_deref(), Some("B-2"));
     }
 
     #[test]

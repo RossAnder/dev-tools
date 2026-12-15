@@ -55,7 +55,7 @@ fn failure_stderr(root: &Path, args: &[&str]) -> String {
 }
 
 #[test]
-fn context_is_replaced_from_a_file_with_backticks_and_quotes() {
+fn problem_is_replaced_from_a_file_with_backticks_and_quotes() {
     let (_tmp, root) = sandbox();
     let id = mint(&root, "first discovery");
     let text = "run `cargo test` and say \"done\" -- it's 'fine'";
@@ -68,7 +68,7 @@ fn context_is_replaced_from_a_file_with_backticks_and_quotes() {
     );
     assert_eq!(out["ok"], json!(true));
     assert_eq!(out["rows"], json!([{"id": id, "changed": true}]));
-    assert_eq!(row(&root, &id)["context"].as_str(), Some(text));
+    assert_eq!(row(&root, &id)["problem"].as_str(), Some(text));
     assert_sidecar_matches(&store_path(&root));
 }
 
@@ -108,7 +108,7 @@ fn ndjson_edits_two_rows_without_a_positional_id() {
         format!(
             "{}\n{}\n",
             json!({"id": a, "origin": "review", "tags": ["t1"]}),
-            json!({"id": b, "context": "why", "evidence": ["x.log"]}),
+            json!({"id": b, "problem": "why", "evidence": ["x.log"]}),
         ),
     )
     .unwrap();
@@ -122,7 +122,7 @@ fn ndjson_edits_two_rows_without_a_positional_id() {
     assert_eq!(ra["origin"].as_str(), Some("review"));
     assert_eq!(strs(&ra, "tags"), ["t1"]);
     let rb = row(&root, &b);
-    assert_eq!(rb["context"].as_str(), Some("why"));
+    assert_eq!(rb["problem"].as_str(), Some("why"));
     assert_eq!(strs(&rb, "evidence"), ["x.log"]);
 }
 
@@ -139,26 +139,195 @@ fn a_toml_record_file_is_read() {
 
     backlog(&root, &["edit", "--ndjson", record.to_str().unwrap()]);
     assert_eq!(
-        row(&root, &id)["context"].as_str(),
+        row(&root, &id)["problem"].as_str(),
         Some("use `a` and \"b\"")
     );
 }
 
+/// Capture `summary` again and return the action and the id it landed on.
+fn recapture(root: &Path, summary: &str, area: &str) -> (String, String) {
+    let out = backlog(root, &["add", "--summary", summary, "--area", area]);
+    let text = |key: &str| out[key].as_str().unwrap().to_string();
+    (text("action"), text("id"))
+}
+
 #[test]
-fn summary_is_refused_naming_backlog_add() {
+fn a_corrected_summary_keeps_the_id_and_both_wordings() {
     let (_tmp, root) = sandbox();
     let id = mint(&root, "gamma discovery");
-    let before = fs::read(store_path(&root)).unwrap();
-    let ndjson = root.join("bad.ndjson");
+    let other = mint(&root, "a neighbour");
+    backlog(
+        &root,
+        &["relate", &id, "--to", &other, "--as", "relates-to"],
+    );
+    let dir = backlog(&root, &["evidence", "dir", &id]);
     fs::write(
-        &ndjson,
-        format!("{}\n", json!({"id": id, "summary": "renamed"})),
+        root.join(dir["dir"].as_str().unwrap()).join("trace.log"),
+        "x",
     )
     .unwrap();
 
-    let stderr = failure_stderr(&root, &["edit", "--ndjson", ndjson.to_str().unwrap()]);
-    assert!(stderr.contains("backlog add"), "{stderr}");
-    assert_eq!(fs::read(store_path(&root)).unwrap(), before);
+    let out = backlog(&root, &["edit", &id, "--set", "summary=gamma, corrected"]);
+    assert_eq!(out["rows"], json!([{"id": id, "changed": true}]));
+    let edited = row(&root, &id);
+    assert_eq!(edited["summary"].as_str(), Some("gamma, corrected"));
+    assert_eq!(strs(&edited, "related"), [other.as_str()]);
+    assert_eq!(strs(&row(&root, &other), "related"), [id.as_str()]);
+    let held = backlog(&root, &["list", "--has-evidence", "--count"]);
+    assert_eq!(held["count"], json!(1));
+
+    for wording in ["gamma discovery", "gamma, corrected"] {
+        let found = recapture(&root, wording, "");
+        assert_eq!(found, ("bumped".to_string(), id.clone()), "{wording}");
+    }
+    assert_sidecar_matches(&store_path(&root));
+}
+
+#[test]
+fn a_wording_another_item_holds_is_refused() {
+    let (_tmp, root) = sandbox();
+    let id = mint(&root, "gamma discovery");
+    let other = mint(&root, "taken wording");
+    backlog(&root, &["edit", &other, "--set", "summary=moved on"]);
+    let before = fs::read(store_path(&root)).unwrap();
+
+    // The other item is known by its earlier wording as well as its present one.
+    for wording in ["Taken wording!", "moved on"] {
+        let stderr = failure_stderr(
+            &root,
+            &["edit", &id, "--set", &format!("summary={wording}")],
+        );
+        assert!(stderr.contains(&other), "{stderr}");
+        assert_eq!(fs::read(store_path(&root)).unwrap(), before);
+    }
+}
+
+#[test]
+fn sorting_and_detail_fields_are_set_and_cleared() {
+    let (_tmp, root) = sandbox();
+    let a = mint(&root, "alpha discovery");
+    let b = mint(&root, "beta discovery");
+    let detail = root.join("detail.md");
+    fs::write(&detail, "run `cargo test`, then \"stop\"\n").unwrap();
+
+    backlog(
+        &root,
+        &[
+            "edit",
+            &a,
+            "--set",
+            "kind=defect",
+            "--set",
+            "area=src/io.rs",
+            "--set",
+            "need=waiting",
+            "--set",
+            "waits_on=the next release",
+            "--set-file",
+            &format!("problem={}", detail.display()),
+            "--set",
+            "proposal=do this, then that",
+            "--set",
+            "value=saves=time",
+            "--set",
+            "settled_by=a probe",
+            "--set",
+            "tags=one,two",
+        ],
+    );
+    let set = row(&root, &a);
+    for (field, want) in [
+        ("kind", "defect"),
+        ("area", "src/io.rs"),
+        ("need", "waiting"),
+        ("waits_on", "the next release"),
+        ("problem", "run `cargo test`, then \"stop\""),
+        ("proposal", "do this, then that"),
+        ("value", "saves=time"),
+        ("settled_by", "a probe"),
+    ] {
+        assert_eq!(set[field].as_str(), Some(want), "{field}");
+    }
+    assert_eq!(strs(&set, "tags"), ["one", "two"]);
+    assert_eq!(strs(&set, "fingerprints").len(), 2);
+    for area in ["", "src/io.rs"] {
+        let found = recapture(&root, "alpha discovery", area);
+        assert_eq!(found, ("bumped".to_string(), a.clone()), "{area}");
+    }
+
+    let prose = ["problem", "proposal", "value", "settled_by"];
+    let mut args = vec!["edit", &a, "--set", "need=ready"];
+    for field in prose {
+        args.extend(["--clear", field]);
+    }
+    backlog(&root, &args);
+    let cleared = row(&root, &a);
+    assert_eq!(cleared["need"].as_str(), Some("ready"));
+    for field in prose.iter().chain(&["waits_on"]) {
+        assert!(cleared.get(field).is_none(), "{field}");
+    }
+
+    let batch = root.join("sort.ndjson");
+    fs::write(
+        &batch,
+        format!(
+            "{}\n{}\n",
+            json!({"id": a, "need": null, "kind": "debt", "proposal": "again"}),
+            json!({"id": b, "need": "waiting", "waits_on": "alpha", "value": "much",
+                   "area": "docs", "settled_by": null}),
+        ),
+    )
+    .unwrap();
+    let out = backlog(&root, &["edit", "--ndjson", batch.to_str().unwrap()]);
+    assert_eq!(
+        out["rows"],
+        json!([{"id": a, "changed": true}, {"id": b, "changed": true}])
+    );
+    let first = row(&root, &a);
+    assert!(first.get("need").is_none());
+    assert_eq!(first["kind"].as_str(), Some("debt"));
+    assert_eq!(first["proposal"].as_str(), Some("again"));
+    let second = row(&root, &b);
+    assert_eq!(second["waits_on"].as_str(), Some("alpha"));
+    assert_eq!(second["value"].as_str(), Some("much"));
+    assert_eq!(second["area"].as_str(), Some("docs"));
+}
+
+#[test]
+fn a_flag_edit_refuses_a_field_given_twice_or_owned_elsewhere() {
+    let (_tmp, root) = sandbox();
+    let id = mint(&root, "gamma discovery");
+    let before = fs::read(store_path(&root)).unwrap();
+    for (flags, named) in [
+        (
+            ["--tags", "a", "--set", "tags=b"],
+            "`tags` is given more than once",
+        ),
+        (
+            ["--set", "value=a", "--clear", "value"],
+            "`value` is given more than once",
+        ),
+        (
+            ["--context", "a", "--set", "problem=b"],
+            "`problem` is given more than once",
+        ),
+        (
+            ["--origin", "a", "--set", "status=resolved"],
+            "backlog triage",
+        ),
+        (["--origin", "a", "--clear", "focus"], "backlog focus"),
+        (
+            ["--origin", "a", "--set", "related=B-00000001"],
+            "backlog relate",
+        ),
+        (["--origin", "a", "--set", "id=B-00000001"], "minted"),
+    ] {
+        let mut args = vec!["edit", &id];
+        args.extend(flags);
+        let stderr = failure_stderr(&root, &args);
+        assert!(stderr.contains(named), "{stderr}");
+        assert_eq!(fs::read(store_path(&root)).unwrap(), before);
+    }
 }
 
 #[test]
@@ -305,10 +474,15 @@ fn a_machine_local_path_raises_an_advisory_but_still_writes() {
     // read from the envelope, which is the copy a piped caller sees.
     let envelope = backlog(&root, &["edit", &id, "--context", local]);
     let lines = envelope["advisories"].as_array().unwrap();
-    assert_eq!(lines.len(), 1, "{envelope}");
-    let line = lines[0].as_str().unwrap();
+    assert_eq!(lines.len(), 2, "{envelope}");
+    let respelled = lines[0].as_str().unwrap();
     assert!(
-        line.starts_with(&id) && line.contains("`context`"),
+        respelled.contains("`context` is now `problem`"),
+        "{respelled}"
+    );
+    let line = lines[1].as_str().unwrap();
+    assert!(
+        line.starts_with(&id) && line.contains("`problem`"),
         "{line}"
     );
     assert!(line.contains("machine-local path"), "{line}");
@@ -316,9 +490,9 @@ fn a_machine_local_path_raises_an_advisory_but_still_writes() {
         !line.contains("someone"),
         "the value is never echoed: {line}"
     );
-    assert_eq!(row(&root, &id)["context"].as_str(), Some(local));
+    assert_eq!(row(&root, &id)["problem"].as_str(), Some(local));
 
-    let clean = backlog(&root, &["edit", &id, "--context", "plain prose"]);
+    let clean = backlog(&root, &["edit", &id, "--origin", "review"]);
     assert_eq!(clean["advisories"], json!([]));
 }
 

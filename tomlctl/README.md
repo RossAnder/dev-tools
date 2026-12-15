@@ -43,15 +43,16 @@ tomlctl backlog check  --summary <s> [--area PATH] [--kind K] [--tag T]...  # is
 tomlctl backlog check  --ndjson <src>                  # one {summary,kind?,area?,tags?} probe per line; one verdict row per probe
 tomlctl backlog add    --summary <s> [--kind K] [--area PATH] [--evidence path:line]... [--context <how-to-work-around>]
 tomlctl backlog add-many --ndjson <src> [--auto-base-sha] [--on-duplicate bump|skip|fail]   # one `add --json` payload per line; one lock, one write, all-or-nothing
-tomlctl backlog list   [--open|--live] [--kind K] [--tag T]... [--area-prefix PATH]... [--has-evidence] [--count]   # --live is open or promoted; plus the full --where-* query surface
+tomlctl backlog list   [--open|--live] [--kind K] [--tag T]... [--area-prefix PATH]... [--touching PATH]... [--need N|--unsorted] [--has-evidence] [--count]   # --live is open or promoted; --touching matches whole path components; plus the full --where-* query surface
 tomlctl backlog show   <id>[,<id>...]                  # one item + its one-hop relations + its evidence listing; several ids print an array
 tomlctl backlog get    <id>[,<id>...]                  # the stored row only, with no relations or evidence listing; several ids print an array
 tomlctl backlog edit   <id> [--context <t>|--context-file <p>] [--tags T,...|--add-tag T|--remove-tag T] [--evidence R|--add-evidence R] [--origin O] [--flow S] [--base-sha SHA] [--tier T|--clear-tier] [--dry-run]   # free-form fields and tier only
 tomlctl backlog edit   --ndjson <src> [--dry-run]      # one {id, context?, tags?, evidence?, origin?, flow?, base_sha?, tier?} edit per line; all rows apply in one write, or none
 tomlctl backlog next   [--tier lite|deep|human] [--fill]   # ranked open rows in queue order; --fill appends unranked open rows oldest-first
 tomlctl backlog focus  <id>... [--at K|--remove|--up|--down] [--dry-run]   # add rows to the focus queue (bottom by default), drop them, or move one row a step
+tomlctl backlog seen   <id> [--summary <s>] [--evidence R]...   # a known item met again: bump seen_count, refresh last_seen
 tomlctl backlog relate B7 --to B3 --as relates-to|duplicates|supersedes   # duplicates dismisses B7, supersedes dismisses B3
-tomlctl backlog triage --promote --to <flow-slug> B7   # --to must name a flow (see --external / --allow-closed); or --dismiss --reason / --resolve --resolution / --reopen --rationale
+tomlctl backlog triage --promote --to <flow-slug> B7   # --to must name a flow (see --external / --allow-closed); or --take / --park --reason / --dismiss --reason / --resolve --resolution / --reopen --rationale
 tomlctl backlog triage --dismiss --reason <r> --expect-status open B7 B9   # move only ids still at that status; the rest land in skipped_stale
 tomlctl backlog triage --ndjson <src> [--dry-run]      # one {id, resolve|dismiss|promote|reopen: <companion>, expect_status?} transition per line; all rows apply in one write, or none
 tomlctl backlog reconcile [--flow <s>] [--adopt] [--apply]   # bucket promoted items by their closing tasks; --adopt links by id mention, --apply resolves the ready ones; emits a counts map with all seven bucket keys
@@ -152,18 +153,19 @@ tomlctl json unset .claude/settings.json tomlctl.flowStoresTracked             #
 
 ### Dedup fingerprint
 
-`backlog add` and `backlog add-many` stamp each new row with a `dedup_id`: the
-SHA-256 of `kind|area|summary`, truncated to 16 hex chars. `summary` is
-normalised first, so a rephrasing that differs only in case, punctuation or
-stopwords gives the same digest; `kind` and `area` are hashed verbatim.
+`backlog add` and `backlog add-many` give each new row a fingerprint: the
+SHA-256 of `area|summary`, truncated to 16 hex chars. `summary` is normalised
+first, so a rephrasing that differs only in case, punctuation or stopwords
+gives the same digest; `area` is hashed verbatim and `kind` is left out, so
+re-sorting a row never changes what it is known by. `backlog seen` indexes a
+further wording a row was met under.
 
 - The row's `B-<hex>` id is the first 8 digits of the digest, widened to 10 and
   then 12 when another row's digest shares the prefix. A stored row keeps the id
   it was written with.
 - A capture whose digest is already stored follows `--on-duplicate`: `bump` (the
   default), `skip` or `fail`.
-- `backlog edit` changes none of the three fields, so a row's digest never goes
-  stale.
+- `backlog edit` changes neither field, so a row's digest never goes stale.
 
 ### File state contract
 
@@ -210,7 +212,7 @@ downstream flow-command templates can feature-gate at boot without parsing
 
 ```json
 {
-  "version": "0.31.0",
+  "version": "0.32.0",
   "features": ["count_distinct", "raw", "lines", "capabilities",
                "error_format_json", "strict_read", "dry_run", "agent_context",
                "flow_resolve", "flow_active", "flow_doctor", "flow_list",
@@ -279,7 +281,10 @@ downstream flow-command templates can feature-gate at boot without parsing
                "gate_progress", "transient_scope", "rerun_budget",
                "dotnet_proofs", "wrapper_runners", "narrow_owned",
                "closing_run", "task_expected_s", "plan_progress", "plan_drain",
-               "review_flow_bounds", "report_kept_transcripts"],
+               "review_flow_bounds", "report_kept_transcripts", "backlog_rows",
+               "backlog_seen", "backlog_directions", "backlog_touching",
+               "milestone_serves", "milestone_drop", "review_unreviewed",
+               "plan_checkpoint"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "sweep",
@@ -543,3 +548,11 @@ Feature meanings:
 | `plan_drain` | a running milestone can be asked to drain without killing tasks mid-edit |
 | `review_flow_bounds` | a review run can be bounded by a flow's range |
 | `report_kept_transcripts` | `plan run report --include audit` reads each implement run's transcript directory from the file its launch kept in the git-ignored run directory |
+| `backlog_rows` | backlog rows in the `defect`, `debt`, `direction`, `question` and `unsorted` kinds, with `problem`, `proposal` and `value` fields, a `need` of `ready`, `decision`, `investigation` or `waiting`, and the `parked` status |
+| `backlog_seen` | `backlog seen <ID>` (or `--ndjson`) — record that a known item was met again: raises `seen_count`, refreshes `last_seen`, adds evidence and tags, and indexes the wording it was met under |
+| `backlog_directions` | `backlog triage --take` and `--park`: take an open or parked item, park an open one, `--reopen` returns any other; `backlog check --kind direction` also lists the open, parked and dismissed directions on the same ground |
+| `backlog_touching` | `backlog list --touching <PATH>` (repeatable, whole path components), `--need <N>` and `--unsorted` |
+| `milestone_serves` | `serves` on a milestone naming the success criteria it meets; `plan check` reports a milestone that serves none and `plan gate` prints each with its goal, support, state and defer reason |
+| `milestone_drop` | `plan milestone drop` removes a milestone |
+| `review_unreviewed` | the review store reports the work no review run has yet covered |
+| `plan_checkpoint` | `plan checkpoint` prints what a checkpoint between milestones would rest on, computed from the stores and git with no threshold; `plan next` prints it under `checkpoint` |

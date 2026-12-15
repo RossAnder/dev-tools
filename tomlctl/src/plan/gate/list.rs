@@ -605,6 +605,7 @@ pub(crate) fn gate_passed(
 
 const STATE_DONE: &str = "done";
 const STATE_EMPTY: &str = "empty";
+const STATE_DROPPED: &str = "dropped";
 
 /// The closing-run rule's facts for a narrow run R, read against F, the
 /// milestone's latest full run before it.
@@ -622,7 +623,7 @@ pub(crate) struct Closing {
     pub(crate) commands: bool,
     /// Every row added after F is one of F's fix rows, and none came after R.
     pub(crate) rows: bool,
-    /// Another milestone follows this one in schedule order.
+    /// Another milestone, not finished, follows this one in schedule order.
     pub(crate) later: bool,
     /// The gates config sets `close = "full"`.
     pub(crate) close_full: bool,
@@ -706,7 +707,7 @@ pub(crate) fn closing_run(
         .iter()
         .any(|other| {
             other.id != milestone
-                && !matches!(other.state, STATE_DONE | STATE_EMPTY)
+                && !matches!(other.state, STATE_DONE | STATE_EMPTY | STATE_DROPPED)
                 && !before.is_some_and(|ups| ups.contains(&other.id))
         });
     Ok(closing)
@@ -1731,6 +1732,18 @@ reason = "replan: a new row"
         assert!(!facts.later && !facts.closes(), "{facts:?}");
         assert!(facts.accepts(), "{facts:?}");
         assert!(!gate_passed(&plan, &tasks, "A", root.path()).unwrap());
+    }
+
+    #[test]
+    fn closing_run_before_only_a_dropped_milestone_keeps_the_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let mut tasks = tasks(&[GATE], true, "");
+        tasks.items.retain(|row| row.milestone != "B");
+        for spec in tasks.milestones.iter_mut().filter(|spec| spec.id == "B") {
+            spec.elaboration = crate::tasks::schema::ELABORATION_DROPPED.to_string();
+        }
+        let facts = closing(&failed_then_narrow_pass(), &tasks, root.path());
+        assert!(!facts.later && !facts.closes(), "{facts:?}");
     }
 
     #[test]

@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use crate::app::{FLASH, Scroll};
 use crate::config::ItemColumn;
-use crate::ledger::{Anchor, InputRow, ItemRow, Kind, Seen, StatusClass};
+use crate::ledger::{Anchor, InputRow, ItemRow, Kind, Seen, UNSORTED};
 use crate::model::{Snapshot, TaskStatus};
 use crate::nav::Target;
 use crate::scroll;
@@ -95,6 +95,7 @@ impl Surface {
             Self::Backlog => &[
                 Group::None,
                 Group::Kind,
+                Group::Need,
                 Group::Area,
                 Group::Status,
                 Group::Tags,
@@ -114,6 +115,7 @@ impl Surface {
                 Sort::Id,
                 Sort::Newest,
                 Sort::Kind,
+                Sort::Need,
                 Sort::Status,
                 Sort::Summary,
                 Sort::Area,
@@ -133,6 +135,7 @@ impl Surface {
             ItemColumn::Status => Sort::Status,
             ItemColumn::Id => Sort::Id,
             ItemColumn::Kind => Sort::Kind,
+            ItemColumn::Need => Sort::Need,
             ItemColumn::Summary => Sort::Summary,
             ItemColumn::Area => Sort::Area,
             ItemColumn::Tier => Sort::Tier,
@@ -148,6 +151,8 @@ pub(crate) enum Group {
     None,
     Status,
     Kind,
+    /// What an item needs next, with the unsorted items in one group at the end.
+    Need,
     Area,
     /// A row's tags, sorted and joined: a row with several sits in one group.
     Tags,
@@ -162,6 +167,7 @@ impl Group {
             Self::None => "none",
             Self::Status => "status",
             Self::Kind => "kind",
+            Self::Need => "need",
             Self::Area => "area",
             Self::Tags => "tags",
             Self::Origin => "origin",
@@ -176,6 +182,7 @@ impl Group {
             Self::None => "none",
             Self::Status => "status",
             Self::Kind => "kind",
+            Self::Need => "need",
             Self::Area => "area",
             Self::Tags => "tags",
             Self::Origin => "origin",
@@ -191,6 +198,8 @@ pub(crate) enum Sort {
     Id,
     Newest,
     Kind,
+    /// By what an item needs next, with the unsorted items last.
+    Need,
     Status,
     Summary,
     Area,
@@ -210,6 +219,7 @@ impl Sort {
             Self::Id => "id",
             Self::Newest => "newest",
             Self::Kind => "kind",
+            Self::Need => "need",
             Self::Status => "status",
             Self::Summary => "summary",
             Self::Area => "area",
@@ -227,6 +237,7 @@ impl Sort {
             Self::Id => "id",
             Self::Newest => "newest",
             Self::Kind => "kind",
+            Self::Need => "need",
             Self::Status => "status",
             Self::Summary => "summary",
             Self::Area => "area",
@@ -706,9 +717,7 @@ impl ItemsState {
     /// A closed row the toggle hides still shows when the query is id-shaped and its id
     /// holds the query, so a resolved id can be looked up.
     fn shows(&self, row: &ItemRow, query: &Query) -> bool {
-        let hidden =
-            !self.show_closed && matches!(row.class, StatusClass::Done | StatusClass::Declined);
-        if hidden {
+        if !self.show_closed && row.class.is_closed() {
             return query
                 .id
                 .as_ref()
@@ -1219,6 +1228,10 @@ fn group_key(group: Group, row: &ItemRow) -> (GroupRank, Cow<'_, str>) {
         Group::None => (0, Cow::Borrowed("")),
         Group::Status => (row.class as u8, row.status.as_str().into()),
         Group::Kind => (0, row.kind.as_str().into()),
+        Group::Need => match row.sorted_need() {
+            Some(need) => (need_rank(need), need.into()),
+            None => (u8::MAX, UNSORTED.into()),
+        },
         Group::Area => (0, area.into()),
         Group::Tags => (0, Cow::Owned(tag_set(&row.tags))),
         Group::Origin => (0, row.origin.as_str().into()),
@@ -1264,6 +1277,13 @@ fn tier_rank(tier: &str) -> u8 {
     rank_in(tomlctl::BACKLOG_TIERS, tier)
 }
 
+/// The needs an item can have, from the one to act on now to the one that has to wait.
+const NEEDS: [&str; 4] = ["ready", "decision", "investigation", "waiting"];
+
+fn need_rank(need: &str) -> u8 {
+    rank_in(&NEEDS, need)
+}
+
 /// A row with its index in the ledger.
 type Placed<'a> = (usize, &'a ItemRow);
 
@@ -1276,6 +1296,11 @@ fn compare(sort: Sort, dir: SortDir, (ia, a): Placed<'_>, (ib, b): Placed<'_>) -
         Sort::LastSeen => dir.apply((&b.last_seen, ib).cmp(&(&a.last_seen, ia))),
         Sort::Status => dir.apply((a.class as u8, &a.status).cmp(&(b.class as u8, &b.status))),
         Sort::Kind => compare_text(&a.kind, &b.kind, dir),
+        Sort::Need => compare_present(
+            a.sorted_need().map(|n| (need_rank(n), n)),
+            b.sorted_need().map(|n| (need_rank(n), n)),
+            dir,
+        ),
         Sort::Summary => compare_text(&a.summary, &b.summary, dir),
         Sort::Area => compare_text(place(&a.anchor), place(&b.anchor), dir),
         Sort::SeenCount => {
@@ -1370,8 +1395,8 @@ impl Query {
         Query { terms, id }
     }
 
-    /// Whether every term is a substring of the row's id, summary, place, description,
-    /// a tag, kind, origin or flow.
+    /// Whether every term is a substring of the row's id, summary, place, problem,
+    /// proposal, value, what would settle it, a tag, kind, origin or flow.
     fn matches(&self, row: &ItemRow) -> bool {
         if self.terms.is_empty() {
             return true;
@@ -1380,7 +1405,10 @@ impl Query {
             row.id.as_str(),
             row.summary.as_str(),
             place(&row.anchor),
-            row.description.as_str(),
+            row.problem.as_str(),
+            row.proposal.as_str(),
+            row.value.as_str(),
+            row.settled_by.as_str(),
             row.kind.as_str(),
             row.origin.as_str(),
             row.flow.as_str(),
@@ -1438,6 +1466,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::ledger::StatusClass;
 
     fn item(id: &str, status: &str, kind: &str) -> ItemRow {
         ItemRow {
@@ -1709,10 +1738,11 @@ mod tests {
             item("R2", "resolved", "warning"),
             item("R3", "promoted", "warning"),
             item("R4", "dismissed", "warning"),
+            item("R5", "parked", "warning"),
         ]);
         assert_eq!(items(&state), ["R1", "R3"]);
         state.show_closed = true;
-        assert_eq!(items(&state), ["R1", "R2", "R3", "R4"]);
+        assert_eq!(items(&state), ["R1", "R2", "R3", "R4", "R5"]);
     }
 
     #[test]
@@ -1780,10 +1810,13 @@ mod tests {
     }
 
     #[test]
-    fn the_query_matches_context_tags_kind_origin_and_flow() {
+    fn the_query_matches_the_detail_tags_kind_origin_and_flow() {
         let mut state = loaded(vec![
             ItemRow {
-                description: "Seen while the poller re-stats".into(),
+                problem: "Seen while the poller re-stats".into(),
+                proposal: "Cache the stamp".into(),
+                value: "Fewer reads".into(),
+                settled_by: "A measured scan".into(),
                 tags: vec!["Windows".into()],
                 ..item("R1", "open", "warning")
             },
@@ -1796,6 +1829,9 @@ mod tests {
         ]);
         for (query, want) in [
             ("poller", "R1"),
+            ("cache stamp", "R1"),
+            ("fewer", "R1"),
+            ("measured", "R1"),
             ("windows", "R1"),
             ("flaky", "R2"),
             ("implement ux", "R2"),
@@ -2111,7 +2147,7 @@ mod tests {
     fn group_and_sort_cycle_through_the_surface_options() {
         let mut state = ItemsState::new(Surface::Backlog);
         let mut seen = Vec::new();
-        for _ in 0..8 {
+        for _ in 0..9 {
             state.cycle_group();
             seen.push(state.group);
         }
@@ -2119,6 +2155,7 @@ mod tests {
             seen,
             [
                 Group::Kind,
+                Group::Need,
                 Group::Area,
                 Group::Status,
                 Group::Tags,
@@ -2129,7 +2166,7 @@ mod tests {
             ]
         );
         let mut sorts = Vec::new();
-        for _ in 0..11 {
+        for _ in 0..12 {
             state.cycle_sort();
             sorts.push(state.sort);
         }
@@ -2138,6 +2175,7 @@ mod tests {
             [
                 Sort::Newest,
                 Sort::Kind,
+                Sort::Need,
                 Sort::Status,
                 Sort::Summary,
                 Sort::Area,
@@ -2443,6 +2481,55 @@ mod tests {
             "no live row is queued"
         );
         assert!(state.queue_positions().is_empty());
+    }
+
+    #[test]
+    fn items_group_by_need() {
+        let needing = |id: &str, kind: &str, need: &str| ItemRow {
+            kind: kind.to_owned(),
+            need: need.to_owned(),
+            ..entry(id, "open")
+        };
+        let mut state = backlog(vec![
+            needing("B-1", "debt", ""),
+            needing("B-2", "defect", "waiting"),
+            needing("B-3", "direction", "decision"),
+            needing("B-4", "defect", "ready"),
+            needing("B-5", "unsorted", "ready"),
+            needing("B-6", "question", "investigation"),
+            needing("B-7", "debt", "ready"),
+        ]);
+        assert_eq!((state.group, state.sort), (Group::None, Sort::Id));
+        state.group = Group::Need;
+        assert_eq!(
+            state.visible(),
+            [
+                header("ready", 2),
+                row("B-4"),
+                row("B-7"),
+                header("decision", 1),
+                row("B-3"),
+                header("investigation", 1),
+                row("B-6"),
+                header("waiting", 1),
+                row("B-2"),
+                header("unsorted", 2),
+                row("B-1"),
+                row("B-5"),
+            ]
+        );
+        state.group = Group::None;
+        state.sort = Sort::Need;
+        assert_eq!(
+            items(&state),
+            ["B-4", "B-7", "B-3", "B-6", "B-2", "B-1", "B-5"]
+        );
+        state.flip_dir();
+        assert_eq!(
+            items(&state),
+            ["B-2", "B-6", "B-3", "B-4", "B-7", "B-1", "B-5"],
+            "the unsorted stay last"
+        );
     }
 
     #[test]

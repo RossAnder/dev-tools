@@ -18,7 +18,7 @@ mod store;
 mod add;
 mod anchor;
 mod apply;
-mod bounds;
+pub(crate) mod bounds;
 mod catalogue_cmd;
 mod cells;
 mod cover;
@@ -56,7 +56,10 @@ pub(crate) use stats::AXES as STATS_AXES;
 pub(crate) use triage::CONVERT_KINDS;
 // The entry points for readers outside the review group, so that no field
 // name of the store is spelled outside it.
-pub(crate) use store::{from_toml, implementer_findings, plan_family, reproduce_state, to_toml};
+pub(crate) use store::{
+    from_toml, implementer_findings, load as load_review_store, plan_family, reproduce_state,
+    resolve as resolve_review_store, to_toml,
+};
 pub(crate) use tier::Tier;
 
 /// `review` subcommand cluster. Every verb but `catalogue` and `schema`

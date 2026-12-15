@@ -1,8 +1,9 @@
 //! `backlog next` — the rows an agent may pick up, in pickup order.
 //!
 //! Ranked `open` rows come first in queue order, each carrying its
-//! `position` over the whole live queue. With `fill`, unranked `open` rows
-//! follow oldest-first by `created`.
+//! `position` over the whole live queue. With `fill`, the unranked `open` rows
+//! that are `ready` or have no `need` yet follow oldest-first by `created`. A
+//! `waiting` row is never offered, queued or not.
 
 use std::collections::HashMap;
 
@@ -12,7 +13,10 @@ use toml::Value as TomlValue;
 use toml::value::Datetime;
 
 use super::focus::queue_order;
-use super::schema::{self, FIELD_CREATED, FIELD_FOCUS, FIELD_STATUS, FIELD_TIER, STATUS_OPEN};
+use super::schema::{
+    self, FIELD_CREATED, FIELD_FOCUS, FIELD_NEED, FIELD_STATUS, FIELD_TIER, NEED_READY,
+    NEED_WAITING, STATUS_OPEN,
+};
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::toml_to_json;
 use crate::io::{item_id, items_array};
@@ -39,6 +43,10 @@ fn is_open(row: &TomlValue) -> bool {
     row.get(FIELD_STATUS).and_then(|v| v.as_str()) == Some(STATUS_OPEN)
 }
 
+fn need_of(row: &TomlValue) -> Option<&str> {
+    row.get(FIELD_NEED).and_then(|v| v.as_str())
+}
+
 /// Rows whose `tier` is set to something other than `tier` are dropped;
 /// untiered rows pass.
 fn tier_allows(row: &TomlValue, tier: Option<&str>) -> bool {
@@ -60,7 +68,7 @@ pub(crate) fn select(doc: &TomlValue, tier: Option<&str>, fill: bool) -> Vec<Jso
         let Some(row) = by_id.get(id.as_str()) else {
             continue;
         };
-        if !is_open(row) || !tier_allows(row, tier) {
+        if !is_open(row) || need_of(row) == Some(NEED_WAITING) || !tier_allows(row, tier) {
             continue;
         }
         let mut report = toml_to_json(row);
@@ -74,6 +82,7 @@ pub(crate) fn select(doc: &TomlValue, tier: Option<&str>, fill: bool) -> Vec<Jso
         let mut unranked: Vec<&TomlValue> = rows
             .iter()
             .filter(|row| is_open(row) && row.get(FIELD_FOCUS).is_none() && tier_allows(row, tier))
+            .filter(|row| need_of(row).is_none_or(|need| need == NEED_READY))
             .collect();
         unranked.sort_by_key(|row| created_of(row));
         out.extend(unranked.into_iter().map(toml_to_json));

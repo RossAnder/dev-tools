@@ -10,8 +10,9 @@ the files and commits its records link to.
 
 glimpse writes two things and nothing else (see [Writing](#writing)):
 
-- **Control fields** of backlog items, through forms: status dispositions with their
-  companion text, the pickup `tier` and the focus-queue `focus`. Each write is
+- **Control fields** of backlog items, through the action menu, forms and queue keys:
+  status dispositions with their companion text, taking an item, which also sets what
+  it needs next, the pickup `tier` and the focus-queue `focus`. Each write is
   compare-and-set guarded on the values glimpse showed, so one that changed
   underneath is skipped and reported, never overwritten.
 - **Input records** in `.claude/inputs.toml`: new-item captures, requests, notes and
@@ -123,12 +124,14 @@ then a header row naming the columns, the sorted one marked `▲` or `▼`, then
 row per item:
 
 ```
-▸● ○ B-1a2b3c4d bug Lock held across await…  ↻ ✉ src/a.rs lite #1
+▸● ○ B-1a2b3c4d defect ready Lock held across await…  ↻ ✉ src/a.rs lite #1
 ```
 
-cursor, mark, status glyph, id, kind and summary, then the saving mark and the
-pending-input mark, then the item's area in a column of its own, aligned down the
-list, its pickup tier and its place in the focus queue. A long
+cursor, mark, status glyph, id, kind, what the item needs next and summary, then the
+saving mark and the pending-input mark, then the item's area in a column of its own,
+aligned down the list, its pickup tier and its place in the focus queue. The need is
+`ready`, `decision`, `investigation` or `waiting`, and reads `unsorted` while an item
+has none or its kind is `unsorted`. A long
 path keeps its end, as `…apply-engine/SKILL.md`; the column narrows, then drops,
 before the summary falls under 20 cells. `item_columns` picks which columns show
 and their order, and `C` changes them and the choice is saved: previously chosen columns
@@ -136,23 +139,27 @@ keep their order and newly ticked ones go on the end. `✉` means an
 input record not yet handled names the item, in the `input_new` colour while the
 newest such record is `new` and `input_acknowledged` once an agent has read it;
 the item's details list those records under **Inputs**. The status glyph is `○` open, `⏸`
-promoted, `✓` resolved and `✗` dismissed. An item that appears or changes
+promoted, `◌` parked, `✓` resolved and `✗` dismissed. An item that appears or changes
 status flashes, and the cursor stays where it was.
 
-`j`/`k` move the cursor and `Enter` opens the item's details. `Space` marks the
+`j`/`k` move the cursor and `Enter` opens the item's details: its status with the
+reason or rationale that goes with it, its kind and need with what it waits on, then
+**Problem**, **Proposal**, **Value** and **Would settle it**, each only when the item
+has it, and the rest of its stored fields. `Space` marks the
 cursor row and moves on, `V` marks every visible row, and `Esc` clears the marks
 before it closes anything. `g` cycles the grouping, each group under a
-`▾ <label> (n)` header: none, kind, area, status, tags, origin, flow and tier. `S`
-cycles the sort: id, newest, kind, status, summary, area, last-seen, seen-count,
-closed, tier and focus. Queued open and promoted rows are
+`▾ <label> (n)` header: none, kind, need, area, status, tags, origin, flow and tier. `S`
+cycles the sort: id, newest, kind, need, status, summary, area, last-seen, seen-count,
+closed, tier and focus. Grouped or sorted by need, the unsorted items come last. Queued open and promoted rows are
 pinned in queue order under a `focus` header above every group and sort. `D`
 flips the direction. A click on a column header sorts by that column ascending,
 a second click descending, a third returns to id ascending; the status glyph's
 column has a blank title but sorts by status all the same. `c` shows or
-hides the closed (resolved and dismissed) items. `/`
+hides the closed (parked, resolved and dismissed) items. `/`
 opens a search prompt in the facet row that narrows the list as you type. The query
 splits on whitespace and every word must appear, without regard to case, in the id,
-summary, area, context, a tag, the kind, origin or flow. A query that reads as an id
+summary, area, problem, proposal, value, what would settle it, a tag, the kind, origin
+or flow. A query that reads as an id
 (`B-…`, a letter followed by digits, or four or more
 hex digits) also finds closed rows whose id holds it, while `c` hides them. `Enter`
 on a query that starts exactly one row's id, or the part after its `-`, closed rows
@@ -171,7 +178,11 @@ marked:
 
 - `m` opens the action menu: the status moves glimpse offers, limited to those
   every target shares, then a form for the move's companion text. An open item can
-  be dismissed or resolved, and a dismissed or resolved one reopened.
+  be dismissed or resolved, and a dismissed or resolved one reopened. An open
+  direction can also be taken or parked, and a parked item of any kind taken,
+  reopened, dismissed or resolved. `taken` accepts the item: it stays or returns to
+  open with its need set to `ready`, what it waited on is dropped, and no form is
+  shown. `parked` sets it aside with a reason and hides it with the closed items.
 - `e` sets the pickup tier, `lite`, `deep`, `human` or `none`, prefilled with the
   value every target shares, else `(unchanged)`.
 - `P`, `<`, `>` edit the focus queue: `P` adds the targets at the
@@ -526,7 +537,7 @@ optional:
 | `panel_percent` | `40` | the docked panel's share of the body, 20 to 70 |
 | `column_max` | `40` | widest a horizontal layers column grows to fit its titles, 18 to 120 |
 | `mouse` | `true` | capture the mouse for wheel scrolling, click-to-select and dragging the divider |
-| `item_columns` | `["status", "id", "kind", "summary", "area", "tier", "rank"]` | the columns of an item surface's rows, in order: any of those names, each at most once. The retired names `category` and `effort` are accepted and dropped; `summary` takes the width the others leave; `tier` and `rank` are the pickup tier and queue place, and a saved list from before they existed hides them until `C` adds them |
+| `item_columns` | `["status", "id", "kind", "need", "summary", "area", "tier", "rank"]` | the columns of an item surface's rows, in order: any of those names, each at most once. The retired names `category` and `effort` are accepted and dropped; `summary` takes the width the others leave; `need` is what an item needs next, and `tier` and `rank` are the pickup tier and queue place; a saved list from before one of these existed hides it until `C` adds it |
 | `hints` | `"short"` | `short`, `full` or `hidden`: how much of the footer's key hints shows at start, until `H` picks another |
 | `[theme]` | | colour tokens and `base`, below |
 

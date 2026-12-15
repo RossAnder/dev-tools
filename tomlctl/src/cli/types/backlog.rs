@@ -18,12 +18,12 @@ pub(crate) enum BacklogOp {
     Add {
         /// Hashed, after normalisation, into the item's content-derived id —
         /// a rephrasing that survives normalisation mints a second item.
-        #[arg(long, required_unless_present = "json")]
+        #[arg(long, required_unless_present_any = ["json", "set", "set_file"])]
         summary: Option<String>,
-        /// bug|flaky-test|debt|direction|annoyance|question|other. Free-form
-        /// rather than a `value_enum`: the store coerces an unrecognised
-        /// kind to `other` with a warning, and a parser-level enum would
-        /// turn that fail-soft rule into a hard error.
+        /// defect|debt|direction|question|unsorted. Free-form rather than a
+        /// `value_enum`: an unrecognised kind is stored as `unsorted` with an
+        /// advisory, and a parser-level enum would turn that fail-soft rule
+        /// into a hard error.
         #[arg(long)]
         kind: Option<String>,
         /// Repo-relative file or directory prefix the discovery sits under.
@@ -65,11 +65,21 @@ pub(crate) enum BacklogOp {
             help = "Resolve the base commit from `git rev-parse HEAD`"
         )]
         auto_base_sha: bool,
+        /// Set any content field: `problem`, `proposal`, `value`,
+        /// `settled_by`, `need`, `waits_on` and those with a flag of their
+        /// own. A list field takes a comma-separated list. Repeatable, each
+        /// field once.
+        #[arg(long = "set", value_name = "FIELD=VALUE")]
+        set: Vec<String>,
+        /// Set a content field to a file's text (`-` reads stdin), read as
+        /// `--set` reads its value. Repeatable.
+        #[arg(long = "set-file", value_name = "FIELD=PATH")]
+        set_file: Vec<String>,
         #[arg(
             long = "on-duplicate",
             value_enum,
             default_value_t = OnDuplicate::Bump,
-            help = "Behaviour when the computed dedup_id already exists"
+            help = "Behaviour when an item already carries the computed fingerprint"
         )]
         on_duplicate: OnDuplicate,
         #[arg(
@@ -105,7 +115,7 @@ pub(crate) enum BacklogOp {
             long = "on-duplicate",
             value_enum,
             default_value_t = OnDuplicate::Bump,
-            help = "Behaviour when a row's computed dedup_id already exists, including one an earlier row minted"
+            help = "Behaviour when an item already carries a row's computed fingerprint, including one an earlier row minted"
         )]
         on_duplicate: OnDuplicate,
         #[arg(
@@ -118,9 +128,11 @@ pub(crate) enum BacklogOp {
     },
 
     /// Ask whether a discovery is already known, before minting it.
-    /// Read-only; emits a graded verdict plus the matching items' stored
-    /// context, at most `--limit` candidates (default 5). With `--ndjson`,
-    /// one verdict row per probe line under `results`, each capped at 5.
+    /// Read-only; emits one verdict, plus at most `--limit` candidates
+    /// (default 5), each with its problem and why it was parked, dismissed or
+    /// resolved. Only an identical wording is called the same item. With
+    /// `--ndjson`, one verdict row per probe line under `results`, each
+    /// capped at 5.
     Check {
         #[arg(
             long,
@@ -129,7 +141,8 @@ pub(crate) enum BacklogOp {
             help = "The discovery being weighed; pass `-` to read it from stdin"
         )]
         summary: Option<String>,
-        /// Each line is `{"summary":…,"kind":…,"area":…,"tags":[…]}`, only
+        /// Each line is
+        /// `{"summary":…,"kind":…,"area":…,"evidence":[…],"tags":[…]}`, only
         /// `summary` required; the store is read once for the whole batch.
         #[arg(
             long = "ndjson",
@@ -139,6 +152,8 @@ pub(crate) enum BacklogOp {
         ndjson: Option<String>,
         #[arg(long, conflicts_with = "ndjson")]
         area: Option<String>,
+        /// Decides no verdict; `direction` also lists the open, parked and
+        /// dismissed directions on the same ground.
         #[arg(long, conflicts_with = "ndjson")]
         kind: Option<String>,
         #[arg(
@@ -148,15 +163,13 @@ pub(crate) enum BacklogOp {
             help = "Free-form tag (repeatable)"
         )]
         tag: Vec<String>,
-        /// Char-trigram Jaccard at or above which a candidate is reported as
-        /// `likely-duplicate`. Omit to use the pinned default.
-        #[arg(long = "similarity-strong", value_name = "0.0-1.0")]
-        similarity_strong: Option<f64>,
-        /// Word Jaccard at or above which a candidate is reported as
-        /// `related`. Named for the threshold, not for `add --related`,
-        /// which is an id list.
-        #[arg(long = "similarity-related", value_name = "0.0-1.0")]
-        similarity_related: Option<f64>,
+        #[arg(
+            long = "evidence",
+            value_name = "REF",
+            conflicts_with = "ndjson",
+            help = "`path` or `path:line` the discovery rests on, compared with each item's by file (repeatable)"
+        )]
+        evidence: Vec<String>,
         #[command(flatten)]
         integrity: ReadIntegrityArgs,
     },
@@ -194,6 +207,27 @@ pub(crate) enum BacklogOp {
             help = "Keep only items whose evidence directory holds files"
         )]
         has_evidence: bool,
+        /// Whole path components, so `src/gate` never matches `src/gateway`.
+        /// Repeatable, OR across repeats; an item with no area matches nothing.
+        #[arg(
+            long,
+            value_name = "PATH",
+            help = "Keep items whose area or evidence is, contains or lies under PATH"
+        )]
+        touching: Vec<String>,
+        #[arg(
+            long,
+            value_name = "NEED",
+            value_parser = ["ready", "decision", "investigation", "waiting"],
+            help = "Exact match on the item's `need`"
+        )]
+        need: Option<String>,
+        #[arg(
+            long,
+            conflicts_with = "need",
+            help = "Keep only items with no `need` set"
+        )]
+        unsorted: bool,
         #[arg(long, help = "Exact match on the item's `flow` field")]
         flow: Option<String>,
         #[arg(long, help = "Emit only the row count")]
@@ -240,6 +274,8 @@ pub(crate) enum BacklogOp {
 
     /// Transition one or more items out of (or back into) `open`, either one
     /// mode flag for every id or, with `--ndjson`, a transition per row.
+    /// `--take` starts from `open` or `parked` and `--park` from `open`; an
+    /// item at any other status is refused until `--reopen` returns it.
     #[command(
         mut_args(ids_help("Item ids to transition, comma- or space-separated")),
         mut_args(ids_optional_under("ndjson")),
@@ -270,14 +306,14 @@ pub(crate) enum BacklogOp {
             long,
             conflicts_with = "reason_file",
             value_name = "TEXT",
-            help = "Companion to --dismiss"
+            help = "Companion to --dismiss and --park"
         )]
         reason: Option<String>,
         #[arg(
             long = "reason-file",
             conflicts_with = "reason",
             value_name = "PATH",
-            help = "Read the --dismiss companion from a file"
+            help = "Read the --dismiss or --park companion from a file"
         )]
         reason_file: Option<PathBuf>,
         #[arg(
@@ -317,15 +353,15 @@ pub(crate) enum BacklogOp {
         expect_status: Option<String>,
         /// Each row is `{"id", <mode>: <companion>, "expect_status"?}` with
         /// exactly one mode key: `resolve` (resolution), `dismiss` (reason),
-        /// `promote` (flow slug or `external:` reference) or `reopen`
-        /// (rationale). All
-        /// rows apply in one write, or none do.
+        /// `promote` (flow slug or `external:` reference), `reopen`
+        /// (rationale), `park` (reason) or `take` (`true`). All rows apply in
+        /// one write, or none do.
         #[arg(
             long = "ndjson",
             value_name = "SRC",
             conflicts_with_all = [
-                "ids", "id", "promote", "dismiss", "resolve", "reopen", "to",
-                "reason", "reason_file", "resolution", "resolution_file",
+                "ids", "id", "promote", "dismiss", "resolve", "reopen", "take",
+                "park", "to", "reason", "reason_file", "resolution", "resolution_file",
                 "rationale", "rationale_file",
             ],
             help = "One transition per row: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
@@ -341,10 +377,14 @@ pub(crate) enum BacklogOp {
         integrity: WriteIntegrityArgs,
     },
 
-    /// Change the free-form fields of existing captures: `context`, `tags`,
-    /// `evidence`, `origin`, `flow`, `base_sha` and `tier`. One id with field flags,
-    /// or with `--ndjson` a row per id; all rows apply in one write, or none
-    /// do. Every other field is refused, naming the verb that owns it.
+    /// Correct what existing captures say and how they are sorted: `summary`,
+    /// `area`, `kind`, `need`, `waits_on`, `problem`, `proposal`, `value`,
+    /// `settled_by`, `tags`, `evidence`, `origin`, `flow`, `base_sha` and
+    /// `tier`. One id with field flags, or with `--ndjson` a row per id; all
+    /// rows apply in one write, or none do. The id never changes, and an
+    /// item is still found by its earlier wordings. A wording another item
+    /// holds is refused, as is every other field, naming the verb that owns
+    /// it.
     Edit {
         #[arg(
             value_name = "ID",
@@ -356,14 +396,14 @@ pub(crate) enum BacklogOp {
             long,
             value_name = "TEXT",
             conflicts_with_all = ["context_file", "ndjson"],
-            help = "Replace the item's context"
+            help = "Replace the item's `problem`, under its old name"
         )]
         context: Option<String>,
         #[arg(
             long = "context-file",
             value_name = "PATH",
             conflicts_with_all = ["context", "ndjson"],
-            help = "Replace the item's context with a file's text"
+            help = "Replace the item's `problem`, under its old name, with a file's text"
         )]
         context_file: Option<PathBuf>,
         #[arg(
@@ -427,11 +467,28 @@ pub(crate) enum BacklogOp {
             help = "Remove the pickup tier"
         )]
         clear_tier: bool,
-        /// Each row is `{"id", "context"?, "tags"?, "add_tags"?,
-        /// "remove_tags"?, "evidence"?, "add_evidence"?, "origin"?, "flow"?,
-        /// "base_sha"?, "tier"?}`; a `tags` or `evidence` array replaces the
-        /// stored one, the `add_`/`remove_` arrays amend it as the flags do,
-        /// and a null `tier` removes it.
+        /// Set any field this verb covers. A list field takes a
+        /// comma-separated list that replaces the stored one. Setting `need`
+        /// to anything but `waiting` clears `waits_on`. Repeatable; a field
+        /// given twice in one call, by whichever flags, is refused.
+        #[arg(long = "set", value_name = "FIELD=VALUE", conflicts_with = "ndjson")]
+        set: Vec<String>,
+        /// Set a field to a file's text (`-` reads stdin), read as `--set`
+        /// reads its value. Repeatable.
+        #[arg(
+            long = "set-file",
+            value_name = "FIELD=PATH",
+            conflicts_with = "ndjson"
+        )]
+        set_file: Vec<String>,
+        /// Clear a field: a cleared `kind` is `unsorted`, a cleared `area` is
+        /// empty, and `summary` cannot be cleared. Repeatable.
+        #[arg(long, value_name = "FIELD", conflicts_with = "ndjson")]
+        clear: Vec<String>,
+        /// Each row is an `id` and any of the fields this verb covers, a null
+        /// clearing one. A `tags` or `evidence` array replaces the stored
+        /// one; `add_tags`, `remove_tags` and `add_evidence` arrays amend it
+        /// as the flags do.
         #[arg(
             long = "ndjson",
             value_name = "SRC",
@@ -447,9 +504,71 @@ pub(crate) enum BacklogOp {
         integrity: WriteIntegrityArgs,
     },
 
+    /// Record that a known item was met again: raise its `seen_count`,
+    /// refresh `last_seen`, and add evidence and tags. Given the wording it
+    /// was met under, the item is found by that wording from then on; one
+    /// another item holds is refused, naming that item. Its status, summary
+    /// and area are left as they are, and a compacted item is refused. One
+    /// id with flags, or with `--ndjson` a row per repeat; all rows apply in
+    /// one write, or none do.
+    Seen {
+        #[arg(
+            value_name = "ID",
+            required_unless_present = "ndjson",
+            conflicts_with = "ndjson"
+        )]
+        id: Option<String>,
+        #[arg(
+            long,
+            value_name = "TEXT",
+            conflicts_with_all = ["summary_file", "ndjson"],
+            help = "The wording the problem was met under"
+        )]
+        summary: Option<String>,
+        #[arg(
+            long = "summary-file",
+            value_name = "PATH",
+            conflicts_with_all = ["summary", "ndjson"],
+            help = "Read that wording from a file"
+        )]
+        summary_file: Option<PathBuf>,
+        #[arg(
+            long,
+            value_name = "PATH",
+            conflicts_with = "ndjson",
+            help = "Where that wording was met, given with --summary or --summary-file; omit for the item's own area"
+        )]
+        area: Option<String>,
+        #[arg(
+            long = "evidence",
+            value_name = "REF",
+            conflicts_with = "ndjson",
+            help = "Add an evidence ref (repeatable)"
+        )]
+        evidence: Vec<String>,
+        #[arg(
+            long = "tag",
+            value_name = "TAG",
+            conflicts_with = "ndjson",
+            help = "Add a tag (repeatable)"
+        )]
+        tag: Vec<String>,
+        /// Each row is `{"id":…,"summary":…,"area":…,"evidence":[…],"tags":[…]}`,
+        /// only `id` required. Rows naming one id count as separate repeats.
+        #[arg(
+            long = "ndjson",
+            value_name = "SRC",
+            help = "One repeat per row: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        )]
+        ndjson: Option<String>,
+        #[command(flatten)]
+        integrity: WriteIntegrityArgs,
+    },
+
     /// Print the rows an agent should pick up next: open queued rows in queue
-    /// order, then with `--fill` the unqueued open rows oldest-first. Rows
-    /// whose `tier` names another tier are dropped; untiered rows pass.
+    /// order, then with `--fill` the unqueued open rows oldest-first. A row
+    /// whose `need` is `waiting` is never offered. Rows whose `tier` names
+    /// another tier are dropped; untiered rows pass.
     Next {
         #[arg(
             long,
@@ -458,7 +577,10 @@ pub(crate) enum BacklogOp {
             help = "Only rows not reserved for another tier"
         )]
         tier: Option<BacklogTier>,
-        #[arg(long, help = "Append unqueued open rows, oldest first")]
+        #[arg(
+            long,
+            help = "Append unqueued open rows whose `need` is `ready` or unset, oldest first"
+        )]
         fill: bool,
         #[command(flatten)]
         integrity: ReadIntegrityArgs,
@@ -563,8 +685,8 @@ pub(crate) enum BacklogOp {
     },
 
     /// Age resolved and dismissed items out of `[[backlog]]` into
-    /// `[[compacted]]`. `open` and `promoted` items are never touched
-    /// regardless of age.
+    /// `[[compacted]]`. `open`, `promoted` and `parked` items are never
+    /// touched regardless of age.
     Compact {
         /// `<n>{s|m|h|d|w}`: seconds, minutes, hours, days or weeks.
         #[arg(long = "older-than", default_value = "90d", value_name = "DURATION")]
@@ -662,7 +784,7 @@ impl ItemIds {
     }
 }
 
-/// The four `backlog triage` transitions, as a mutually-exclusive required
+/// The `backlog triage` transitions, as a mutually-exclusive required
 /// group. An `ArgGroup` has to hang off an `Args` struct — a Subcommand
 /// variant takes only `skip` / `flatten` / `external_subcommand` — so the
 /// mode flags live here while their companion values stay on the variant,
@@ -686,10 +808,17 @@ pub(crate) struct TriageMode {
         help = "Status → open; requires --rationale or --rationale-file"
     )]
     pub(crate) reopen: bool,
+    #[arg(
+        long,
+        help = "Accept an open or parked item: status → open, need → ready, dated in `taken`"
+    )]
+    pub(crate) take: bool,
+    #[arg(long, help = "Set an open item aside: status → parked; takes --reason")]
+    pub(crate) park: bool,
 }
 
-/// What `backlog add` does when the computed `dedup_id` is already in the
-/// store.
+/// What `backlog add` does when an item already carries the computed
+/// fingerprint.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 pub(crate) enum OnDuplicate {
     /// Increment `seen_count`, refresh `last_seen`, union `tags`, `evidence`

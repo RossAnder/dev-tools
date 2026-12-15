@@ -492,6 +492,8 @@ pub(crate) fn item_content(
         }
     };
     fact("kind", &row.kind, theme.facet);
+    fact("need", &row.need, theme.facet);
+    fact("waits on", &row.waits_on, Style::default());
     fact("tags", &row.tags.join(", "), theme.facet);
     if !facts.is_empty() {
         out.push(Line::from(facts));
@@ -504,9 +506,16 @@ pub(crate) fn item_content(
         ]));
     }
 
-    if !row.description.trim().is_empty() {
-        section(&mut out, "Description", theme);
-        out.extend(indented(markdown::to_text(&row.description, theme)));
+    for (label, text) in [
+        ("Problem", &row.problem),
+        ("Proposal", &row.proposal),
+        ("Value", &row.value),
+        ("Would settle it", &row.settled_by),
+    ] {
+        if !text.trim().is_empty() {
+            section(&mut out, label, theme);
+            out.extend(indented(markdown::to_text(text, theme)));
+        }
     }
     if !row.evidence.is_empty() {
         section(&mut out, "Evidence", theme);
@@ -564,20 +573,27 @@ pub(crate) fn item_content(
 
 /// Fields `item_content` already draws for a backlog row, so the catch-all
 /// pass skips them.
-const SHOWN_BACKLOG_KEYS: [&str; 17] = [
+const SHOWN_BACKLOG_KEYS: [&str; 24] = [
     "id",
     "summary",
-    "context",
+    "problem",
+    "proposal",
+    "value",
+    "settled_by",
     "status",
     "kind",
+    "need",
+    "waits_on",
     "area",
     "tags",
     "evidence",
     "resolution",
     "dismiss_reason",
+    "park_reason",
     "promoted_to",
     "reopen_rationale",
     "promoted",
+    "parked",
     "dismissed",
     "resolved",
     "created",
@@ -1198,7 +1214,7 @@ mod tests {
                 "B-2c3d4e5f the legend overlay hides the footer",
                 "✗ dismissed",
                 "  dismiss reason: works as intended",
-                "kind annoyance  tags ui",
+                "kind unsorted  tags ui",
                 "area glimpse",
                 "",
                 "created 2026-09-12  closed 2026-09-30",
@@ -1207,16 +1223,71 @@ mod tests {
     }
 
     #[test]
-    fn item_details_render_the_description() {
+    fn a_direction_reads_as_labelled_sections() {
+        let lines = item_lines(&backlog_app_on("B-718293a4"));
+        assert_eq!(
+            lines,
+            [
+                "B-718293a4 open the item list from any surface",
+                "○ open",
+                "kind direction  need decision  tags ui",
+                "area glimpse",
+                "",
+                "Problem",
+                "  Reading an item means leaving the task view.",
+                "",
+                "Proposal",
+                "  Draw the list as an overlay over the present surface.",
+                "",
+                "Value",
+                "  The selected task stays on screen while an item is read.",
+                "",
+                "Would settle it",
+                "  Whether the overlay fits an 80-column pane.",
+                "",
+                "created 2026-10-08T09:00:00Z",
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_detail_field_draws_no_section() {
         let lines = item_lines(&backlog_app_on("B-3d4e5f60"));
-        let at = lines
-            .iter()
-            .position(|l| l == "Description")
-            .expect("Description");
+        let at = lines.iter().position(|l| l == "Problem").expect("Problem");
         assert_eq!(
             lines[at + 1],
             "  The next run in the same tree fails on the leftover."
         );
+        for absent in ["Proposal", "Value", "Would settle it"] {
+            assert!(!lines.iter().any(|l| l == absent), "{absent}: {lines:?}");
+        }
+    }
+
+    #[test]
+    fn a_parked_item_shows_its_reason_and_what_it_waits_on_once() {
+        let app = backlog_app_on("B-8293a4b5");
+        let row = app
+            .current_items()
+            .and_then(ItemsState::cursor_row)
+            .expect("a cursor row");
+        let lines = plain(&item_content(row, &[], true, None, &app.theme));
+        assert_eq!(
+            lines[1..5],
+            [
+                "◌ parked",
+                "  park reason: not while the themes still move",
+                "kind debt  need waiting  waits on the next theme release",
+                "area glimpse/src/theme",
+            ]
+        );
+        assert!(
+            lines.contains(&"created 2026-10-08T10:00:00Z  closed 2026-10-09".to_string()),
+            "{lines:?}"
+        );
+        for once in ["need ", "waits on ", "park"] {
+            let repeats = lines[5..].iter().filter(|l| l.starts_with(once)).count();
+            assert_eq!(repeats, 0, "{once}: {lines:?}");
+        }
     }
 
     #[test]

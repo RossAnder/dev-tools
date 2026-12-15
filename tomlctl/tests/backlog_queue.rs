@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::common;
-use common::{backlog, cli, sandbox, store_path};
+use common::{age_terminal_date, backlog, cli, sandbox, store_path};
 
 fn mint(root: &Path, summary: &str) -> String {
     let added = backlog(root, &["add", "--summary", summary, "--kind", "debt"]);
@@ -203,6 +203,78 @@ fn resolve_drops_the_rank_and_promote_keeps_it() {
     );
     assert_eq!(row(&root, &b)["status"].as_str(), Some("promoted"));
     assert_eq!(row(&root, &b)["focus"].as_integer(), Some(2));
+}
+
+#[test]
+fn a_parked_item_leaves_the_queue_and_stays() {
+    let (_tmp, root) = sandbox();
+    let a = mint(&root, "alpha");
+    let b = mint(&root, "beta");
+    backlog(&root, &["focus", &a, &b]);
+
+    let out = backlog(
+        &root,
+        &["triage", &a, "--park", "--reason", "not this quarter"],
+    );
+    assert_eq!(out["transition"], json!("park"));
+    let parked = row(&root, &a);
+    assert_eq!(parked["status"].as_str(), Some("parked"));
+    assert_eq!(parked["park_reason"].as_str(), Some("not this quarter"));
+    assert!(parked["parked"].is_datetime(), "{parked}");
+    assert!(parked.get("focus").is_none());
+
+    assert_eq!(next_ids(&root, &["--fill"]), std::slice::from_ref(&b));
+    let live = backlog(&root, &["list", "--live", "--count"]);
+    assert_eq!(live["count"], json!(1), "{live}");
+
+    age_terminal_date(&store_path(&root), "parked");
+    let swept = backlog(&root, &["compact", "--older-than", "1d"]);
+    assert_eq!(swept["compacted"], json!(0));
+    assert_eq!(
+        row(&root, &a)["park_reason"].as_str(),
+        Some("not this quarter")
+    );
+}
+
+#[test]
+fn waiting_items_are_not_offered() {
+    let (_tmp, root) = sandbox();
+    let sorted = |summary: &str, set: &[&str]| {
+        let id = mint(&root, summary);
+        let mut args = vec!["edit", &id];
+        for pair in set {
+            args.extend(["--set", pair]);
+        }
+        if !set.is_empty() {
+            backlog(&root, &args);
+        }
+        id
+    };
+    let waiting = ["need=waiting", "waits_on=a release"];
+    let queued_waiting = sorted("alpha", &waiting);
+    let queued_decision = sorted("beta", &["need=decision"]);
+    sorted("gamma", &waiting);
+    sorted("delta", &["need=decision"]);
+    sorted("epsilon", &["need=investigation"]);
+    let ready = sorted("zeta", &["need=ready"]);
+    let unsorted = sorted("eta", &[]);
+    backlog(&root, &["focus", &queued_waiting, &queued_decision]);
+
+    let ranked = backlog(&root, &["next"]);
+    assert_eq!(ranked.as_array().unwrap().len(), 1, "{ranked}");
+    assert_eq!(ranked[0]["id"], json!(queued_decision));
+    assert_eq!(
+        ranked[0]["position"],
+        json!(2),
+        "a waiting row keeps its place in the queue"
+    );
+
+    let mut filled = next_ids(&root, &["--fill"]);
+    assert_eq!(filled.remove(0), queued_decision);
+    filled.sort();
+    let mut want = vec![ready, unsorted];
+    want.sort();
+    assert_eq!(filled, want);
 }
 
 #[test]

@@ -25,7 +25,8 @@ use crate::review::implementer_findings;
 use crate::tasks::finding::{ERROR, WARNING};
 use crate::tasks::markdown::FenceState;
 use crate::tasks::schema::{
-    Accept, FileKind, RUN_BY_COVERED, RUN_BY_LOOK, Status, Store, TaskRow, TaskSpec, normal_path,
+    Accept, FileKind, MilestoneSpec, RUN_BY_COVERED, RUN_BY_LOOK, Status, Store, TaskRow, TaskSpec,
+    normal_path,
 };
 use crate::tasks::slug::derive_ref;
 use crate::tasks::{load_store, resolve_store_path};
@@ -201,6 +202,8 @@ fn milestones_block(out: &mut String, tasks: &Store) {
     for spec in specs {
         out.push_str(&format!("### Milestone {}\n\n", spec.id));
         field(out, "Goal", &spec.rationale);
+        field(out, "Serves", &spec.serves.join(", "));
+        field(out, "Support", &spec.support);
         field(out, "Elaboration", &spec.elaboration);
         field(out, "Deferred because", &spec.defer_reason);
         bullets(out, "Gates", &code_all(&spec.gates));
@@ -289,13 +292,35 @@ fn changes_block(out: &mut String, tasks: &Store) {
 
 fn digest(view: &Plan<'_>, integrity: &ReadIntegrityArgs) -> Result<JsonValue> {
     let Plan { plan, tasks, .. } = view;
-    Ok(json!({
+    let mut out = json!({
         "ok": true,
         "slug": view.slug,
         "stage_inputs": stage_inputs(view, integrity)?,
         "counts": counts(plan, tasks),
         "open_items": open_items(plan, tasks),
-    }))
+    });
+    let purposes: Vec<JsonValue> = tasks
+        .milestones
+        .iter()
+        .filter(|m| !m.serves.is_empty() || !m.support.is_empty())
+        .map(|m| with_purpose(json!({"id": m.id}), m))
+        .collect();
+    if !purposes.is_empty() {
+        out["milestones"] = json!(purposes);
+    }
+    Ok(out)
+}
+
+/// `entry` with the milestone's `serves` and `support`, each only when it is
+/// recorded.
+fn with_purpose(mut entry: JsonValue, milestone: &MilestoneSpec) -> JsonValue {
+    if !milestone.serves.is_empty() {
+        entry["serves"] = json!(milestone.serves);
+    }
+    if !milestone.support.is_empty() {
+        entry["support"] = json!(milestone.support);
+    }
+    entry
 }
 
 fn stage_inputs(view: &Plan<'_>, integrity: &ReadIntegrityArgs) -> Result<JsonValue> {
@@ -471,7 +496,7 @@ fn open_items(plan: &PlanStore, tasks: &Store) -> JsonValue {
         .milestones
         .iter()
         .filter(|m| m.is_deferred())
-        .map(|m| json!({"id": m.id, "reason": m.defer_reason}))
+        .map(|m| with_purpose(json!({"id": m.id, "reason": m.defer_reason}), m))
         .collect();
     json!({
         "unanswered_decisions": unanswered,

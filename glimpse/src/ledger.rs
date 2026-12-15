@@ -64,6 +64,8 @@ pub(crate) enum StatusClass {
     #[default]
     Live,
     Promoted,
+    /// Set aside by the user, and no longer live.
+    Parked,
     Done,
     Declined,
 }
@@ -72,12 +74,25 @@ impl StatusClass {
     pub(crate) fn of(status: &str) -> StatusClass {
         match status {
             "promoted" => Self::Promoted,
+            "parked" => Self::Parked,
             "resolved" => Self::Done,
             "dismissed" => Self::Declined,
             _ => Self::Live,
         }
     }
+
+    /// Whether the closed toggle hides the row.
+    pub(crate) fn is_closed(self) -> bool {
+        match self {
+            Self::Live | Self::Promoted => false,
+            Self::Parked | Self::Done | Self::Declined => true,
+        }
+    }
 }
+
+/// The backlog kind of an item nobody has classified, and what stands in for the need of
+/// an unsorted one.
+pub(crate) const UNSORTED: &str = "unsorted";
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -90,10 +105,17 @@ struct BacklogRow {
     tags: Vec<String>,
     status: String,
     created: String,
-    context: String,
+    need: String,
+    waits_on: String,
+    problem: String,
+    proposal: String,
+    value: String,
+    settled_by: String,
     evidence: Vec<String>,
     promoted: String,
     promoted_to: String,
+    parked: String,
+    park_reason: String,
     dismissed: String,
     dismiss_reason: String,
     resolved: String,
@@ -139,11 +161,23 @@ pub(crate) struct ItemRow {
     /// Set for a row without a ledger id, which no write can address.
     pub(crate) read_only: bool,
     pub(crate) summary: String,
-    pub(crate) description: String,
+    /// What is wrong or missing.
+    pub(crate) problem: String,
+    /// What to do about it.
+    pub(crate) proposal: String,
+    /// Why it is worth doing.
+    pub(crate) value: String,
+    /// What would settle it.
+    pub(crate) settled_by: String,
     pub(crate) status: String,
     pub(crate) class: StatusClass,
     /// The backlog kind.
     pub(crate) kind: String,
+    /// What the item needs next, as stored; empty until someone sorts it. The list reads
+    /// [`ItemRow::sorted_need`] instead.
+    pub(crate) need: String,
+    /// What a `waiting` item waits for, in words.
+    pub(crate) waits_on: String,
     pub(crate) anchor: Anchor,
     /// A date or an RFC 3339 `Z` datetime.
     pub(crate) created: String,
@@ -155,7 +189,7 @@ pub(crate) struct ItemRow {
     pub(crate) seen_count: Option<i64>,
     pub(crate) origin: String,
     pub(crate) flow: String,
-    /// The date the row left `open`: `resolved`, `dismissed` or `promoted`.
+    /// The date the row left `open`: `resolved`, `dismissed`, `parked` or `promoted`.
     pub(crate) closed: String,
     /// The non-empty rationale and companion fields, by field name, in a fixed order.
     pub(crate) companions: Vec<(&'static str, String)>,
@@ -228,7 +262,7 @@ impl ItemRow {
     }
 
     fn backlog(r: BacklogRow) -> ItemRow {
-        let closed = [&r.resolved, &r.dismissed, &r.promoted]
+        let closed = [&r.resolved, &r.dismissed, &r.parked, &r.promoted]
             .into_iter()
             .find(|date| !date.is_empty())
             .cloned()
@@ -241,9 +275,14 @@ impl ItemRow {
         ItemRow {
             id: r.id,
             summary: r.summary,
-            description: r.context,
+            problem: r.problem,
+            proposal: r.proposal,
+            value: r.value,
+            settled_by: r.settled_by,
             status: r.status,
             kind: r.kind,
+            need: r.need,
+            waits_on: r.waits_on,
             anchor,
             created: r.created,
             tier: r.tier,
@@ -256,6 +295,7 @@ impl ItemRow {
             companions: companions([
                 ("resolution", r.resolution),
                 ("dismiss_reason", r.dismiss_reason),
+                ("park_reason", r.park_reason),
                 ("promoted_to", r.promoted_to),
                 ("reopen_rationale", r.reopen_rationale),
             ]),
@@ -263,6 +303,12 @@ impl ItemRow {
             evidence: r.evidence,
             ..ItemRow::default()
         }
+    }
+
+    /// The item's `need`, or `None` while it is unsorted: it has no `need`, or its kind
+    /// is [`UNSORTED`].
+    pub(crate) fn sorted_need(&self) -> Option<&str> {
+        (!self.need.is_empty() && self.kind != UNSORTED).then_some(self.need.as_str())
     }
 }
 
@@ -468,7 +514,7 @@ mod tests {
             [
                 (
                     "B-0a1b2c3d",
-                    "bug",
+                    "defect",
                     "glimpse/src/watch.rs".to_owned(),
                     StatusClass::Live
                 ),
@@ -480,19 +526,19 @@ mod tests {
                 ),
                 (
                     "B-2c3d4e5f",
-                    "annoyance",
+                    "unsorted",
                     "glimpse".to_owned(),
                     StatusClass::Declined
                 ),
                 (
                     "B-3d4e5f60",
-                    "flaky-test",
+                    "defect",
                     "tomlctl/tests".to_owned(),
                     StatusClass::Done
                 ),
                 (
                     "B-4e5f6071",
-                    "bug",
+                    "defect",
                     "glimpse/src/ledger.rs".to_owned(),
                     StatusClass::Live
                 ),
@@ -508,6 +554,18 @@ mod tests {
                     "glimpse".to_owned(),
                     StatusClass::Promoted
                 ),
+                (
+                    "B-718293a4",
+                    "direction",
+                    "glimpse".to_owned(),
+                    StatusClass::Live
+                ),
+                (
+                    "B-8293a4b5",
+                    "debt",
+                    "glimpse/src/theme".to_owned(),
+                    StatusClass::Parked
+                ),
             ]
         );
         let dismissed = row(&ledger, "B-2c3d4e5f");
@@ -517,6 +575,25 @@ mod tests {
             dismissed.companions,
             [("dismiss_reason", "works as intended".to_owned())]
         );
+        let parked = row(&ledger, "B-8293a4b5");
+        assert_eq!(parked.closed, "2026-10-09");
+        assert_eq!(
+            parked.companions,
+            [("park_reason", "not while the themes still move".to_owned())]
+        );
+    }
+
+    #[test]
+    fn a_row_without_a_need_or_a_settled_kind_is_unsorted() {
+        let ledger = fixture();
+        assert_eq!(row(&ledger, "B-718293a4").sorted_need(), Some("decision"));
+        assert_eq!(row(&ledger, "B-5f607182").sorted_need(), None);
+        let unsettled = ItemRow {
+            kind: UNSORTED.to_owned(),
+            need: "ready".to_owned(),
+            ..ItemRow::default()
+        };
+        assert_eq!(unsettled.sorted_need(), None);
     }
 
     #[test]

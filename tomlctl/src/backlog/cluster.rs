@@ -24,8 +24,8 @@ use crate::io::items_array;
 use crate::union_find::{components, root, union};
 
 use super::schema::{
-    ARRAY_BACKLOG, FIELD_AREA, FIELD_ID, FIELD_KIND, FIELD_STATUS, FIELD_TAGS, RELATION_FIELDS,
-    STATUS_OPEN, coerce_kind, read_store,
+    ARRAY_BACKLOG, FIELD_AREA, FIELD_ID, FIELD_KIND, FIELD_STATUS, FIELD_TAGS, KIND_UNSORTED,
+    RELATION_FIELDS, ROW_KINDS, STATUS_OPEN, read_store,
 };
 
 const VIEW_AREA: &str = "area";
@@ -75,7 +75,13 @@ fn parse_items(doc: &TomlValue, all_statuses: bool) -> Vec<Item> {
             .get(FIELD_KIND)
             .and_then(TomlValue::as_str)
             .filter(|k| !k.is_empty())
-            .map(coerce_kind);
+            .map(|k| {
+                ROW_KINDS
+                    .iter()
+                    .copied()
+                    .find(|known| *known == k)
+                    .unwrap_or(KIND_UNSORTED)
+            });
         let mut edges = BTreeSet::new();
         for field in RELATION_FIELDS {
             collect_strings(row.get(*field), &mut edges);
@@ -326,7 +332,7 @@ mod tests {
     fn item(id: &str, area: &str, tags: &[&str], edges: &[&str]) -> Item {
         Item {
             id: id.to_string(),
-            kind: Some(crate::backlog::schema::KIND_BUG),
+            kind: Some(crate::backlog::schema::KIND_DEFECT),
             area: area.to_string(),
             tags: tags.iter().map(|t| (*t).to_string()).collect(),
             edges: edges.iter().map(|e| (*e).to_string()).collect(),

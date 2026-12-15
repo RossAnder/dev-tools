@@ -14,15 +14,14 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value as JsonValue, json};
 use sha2::{Digest, Sha256};
-use toml::de::{DeTable, DeValue};
+use toml::Value as TomlValue;
+use toml::de::DeTable;
 
 use crate::backlog::schema as backlog_schema;
-use crate::convert::{devalue_to_json, toml_to_json};
+use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{IntegrityOpts, hex_lower};
-use crate::io::{
-    OnMissing, ensure_process_root, item_id, items_array, mutate_doc_conditional, relativise_under,
-};
+use crate::io::{ensure_process_root, item_id, items_array, parse_toml_bytes, relativise_under};
 use crate::items::{StaleOp, StalePolicy, compute_apply_mutation_with};
 
 /// One ledger file a library consumer reads and writes.
@@ -53,11 +52,28 @@ impl LedgerRef {
             Self::Backlog => backlog_schema::ARRAY_BACKLOG,
         }
     }
+
+    fn in_current_format(&self, doc: TomlValue) -> Result<TomlValue> {
+        match self {
+            Self::Backlog => backlog_schema::in_current_format(doc),
+        }
+    }
+
+    /// One facade write to the ledger at `path`: the sidecar kept current and
+    /// never verified, a missing file refused. `f` returns whether to persist.
+    fn mutate(&self, path: &Path, f: impl FnOnce(&mut TomlValue) -> Result<bool>) -> Result<()> {
+        match self {
+            Self::Backlog => {
+                backlog_schema::mutate_store(path, &crate::backlog_facade_write(), f).map(drop)
+            }
+        }
+    }
 }
 
 /// `{"path", "kind", "revision", "items"}` for one ledger, where `revision`
-/// is the hex sha256 of the bytes read. A missing file reads as no items and
-/// a null revision. Returns `None`, parsing nothing, when the bytes hash to
+/// is the hex sha256 of the bytes read and the items are in the current row
+/// format, whatever the file holds. A missing file reads as no items and a
+/// null revision. Returns `None`, parsing nothing, when the bytes hash to
 /// `known`.
 pub(crate) fn read(
     root: &Path,
@@ -84,20 +100,12 @@ pub(crate) fn read(
         return Ok(None);
     }
     let array = ledger.array();
-    let items = with_borrowed_doc(&path, bytes, |doc| {
-        match doc.get(array).map(|v| v.get_ref()) {
-            None => Ok(Vec::new()),
-            Some(DeValue::Array(rows)) => rows
-                .iter()
-                .enumerate()
-                .map(|(i, row)| {
-                    devalue_to_json(row.get_ref())
-                        .with_context(|| format!("{}: `{array}` row {i}", path.display()))
-                })
-                .collect::<Result<_>>(),
-            Some(_) => bail!("{}: `{array}` is not an array", path.display()),
-        }
-    })?;
+    let doc = ledger.in_current_format(parse_toml_bytes(&path, bytes)?)?;
+    let items: Vec<JsonValue> = match doc.get(array) {
+        None => Vec::new(),
+        Some(TomlValue::Array(rows)) => rows.iter().map(toml_to_json).collect(),
+        Some(_) => bail!("{}: `{array}` is not an array", path.display()),
+    };
     Ok(Some(
         json!({"path": shown, "kind": kind, "revision": revision, "items": items}),
     ))
@@ -141,12 +149,18 @@ fn restorable(ledger: &LedgerRef) -> (&'static [&'static str], Vec<&'static str>
         LedgerRef::Backlog => (
             &[
                 backlog_schema::STATUS_OPEN,
+                backlog_schema::STATUS_PARKED,
                 backlog_schema::STATUS_DISMISSED,
                 backlog_schema::STATUS_RESOLVED,
             ],
             {
                 let mut fields = backlog_schema::MANAGED_FIELDS.to_vec();
-                fields.extend([backlog_schema::FIELD_TIER, backlog_schema::FIELD_FOCUS]);
+                fields.extend([
+                    backlog_schema::FIELD_TIER,
+                    backlog_schema::FIELD_FOCUS,
+                    backlog_schema::FIELD_NEED,
+                    backlog_schema::FIELD_WAITS_ON,
+                ]);
                 fields
             },
         ),
@@ -189,7 +203,7 @@ fn write_guarded(
     let array = ledger.array();
     let mut applied: Vec<String> = Vec::new();
     let mut stale: Vec<StaleOp> = Vec::new();
-    mutate_doc_conditional(&path, false, FACADE_WRITE, OnMissing::Error, |doc| {
+    ledger.mutate(&path, |doc| {
         let present: BTreeSet<&str> = items_array(doc, array).iter().filter_map(item_id).collect();
         let mut ops = Vec::new();
         for edit in edits {
@@ -385,11 +399,12 @@ mod tests {
             let ledger = super::LedgerRef::Backlog;
             let path = ledger.path(root).unwrap();
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            let source = r#"schema_version = 1
+            let source = r#"schema_version = 2
 last_updated = 2026-10-02
 
 [[backlog]]
 id = "B1"
+fingerprints = ["0000000000000000"]
 first_flagged = 2026-10-02
 seen_at = 2026-10-02T08:30:00Z
 local = 2026-10-02T08:30:00.125
@@ -438,8 +453,8 @@ verdict = "kept"
             .unwrap();
             let shown = format!("{:#}", crate::ledger_read(root, &ledger).unwrap_err());
             assert!(
-                shown.contains("`backlog` row 1")
-                    && shown.contains("`99999999999999999999` at `line`"),
+                shown.starts_with(&format!("parsing {}:", path.display()))
+                    && shown.contains("line = 99999999999999999999"),
                 "{shown}"
             );
         });

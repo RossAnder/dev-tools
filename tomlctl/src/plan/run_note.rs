@@ -231,6 +231,7 @@ fn prose_tangential(lines: &[&str]) -> Vec<Tangential> {
                 area: area.to_string(),
                 summary: summary.to_string(),
                 why: why.to_string(),
+                proposal: String::new(),
             });
         }
     }
@@ -267,13 +268,17 @@ fn read_block(body: &str) -> Result<BlockFields, String> {
             }
             "tangential" => {
                 fields.tangential = tables(value, "tangential", |entry| {
-                    let [kind, area, summary, why] =
-                        strings(entry, "tangential", ["kind", "area", "summary", "why"])?;
+                    let [kind, area, summary, why, proposal] = strings(
+                        entry,
+                        "tangential",
+                        ["kind", "area", "summary", "why", "proposal"],
+                    )?;
                     Ok(Tangential {
                         kind,
                         area,
                         summary,
                         why,
+                        proposal,
                     })
                 })?;
             }
@@ -504,12 +509,14 @@ TANGENTIAL: bug | ignored.rs | prose is not read | the block wins
                     area: "tomlctl/src/plan/target.rs".into(),
                     summary: "a stale test".into(),
                     why: "the gate fails".into(),
+                    proposal: String::new(),
                 },
                 Tangential {
                     kind: "debt".into(),
                     area: "a.rs".into(),
                     summary: "summary".into(),
                     why: "why with | a pipe".into(),
+                    proposal: String::new(),
                 },
             ]
         );

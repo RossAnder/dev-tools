@@ -370,7 +370,7 @@ fn a_plan_runs_from_open_to_drift() {
         .replace("## Scope budget\n\n", "## Scope budget\n\nFour files.\n\n")
         .replace(
             "## Success criteria\n\n",
-            "## Success criteria\n\nA retry waits.\n\n",
+            "## Success criteria\n\n- S1: A retry waits.\n\n",
         );
     fs::write(flow.authored_path("brief.md"), filled).expect("the brief");
     let report = flow.assert_stage("design", "plan milestone add");
@@ -421,6 +421,8 @@ fn a_plan_runs_from_open_to_drift() {
         "A",
         "--goal",
         "The guard",
+        "--serves",
+        "S1",
         "--gate",
         "cargo test --no-fail-fast",
     ]);
@@ -432,6 +434,8 @@ fn a_plan_runs_from_open_to_drift() {
         "B",
         "--goal",
         "The extension",
+        "--serves",
+        "S1",
         "--defer",
         "--reason",
         "Depends on A.",

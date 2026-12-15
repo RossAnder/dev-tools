@@ -125,6 +125,21 @@ fn gate_report(plan: &PlanStore, tasks: &Store, review: &PlanReviewState) -> Jso
         .then(|| json!({ "kind": "review-delta", "targets": review.delta }));
     let risks: Vec<JsonValue> = skip_reasons.chain(open_findings).chain(delta).collect();
 
+    let milestones: Vec<JsonValue> = tasks
+        .milestones
+        .iter()
+        .map(|m| {
+            json!({
+                "id": m.id,
+                "goal": m.rationale,
+                "serves": m.serves,
+                "support": m.support,
+                "state": m.elaboration,
+                // Elaborating a milestone leaves its old reason stored.
+                "reason": if m.is_deferred() { m.defer_reason.as_str() } else { "" },
+            })
+        })
+        .collect();
     let deferred: Vec<JsonValue> = tasks
         .milestones
         .iter()
@@ -161,6 +176,7 @@ fn gate_report(plan: &PlanStore, tasks: &Store, review: &PlanReviewState) -> Jso
         "risks": risks,
         "task_mix": task_mix(tasks),
         "review_edits": review_edits(review),
+        "milestones": milestones,
         "deferred_milestones": deferred,
         "stops": stops,
         "handovers": handovers,

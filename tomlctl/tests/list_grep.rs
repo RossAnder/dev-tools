@@ -13,28 +13,29 @@ use std::path::Path;
 use crate::common;
 use common::{TASKS_SLUG, cli, sandbox, seed_ledger_in, seed_tasks, store_path};
 
-/// `hangar` sits only in B1's `context`, `tangerine` only in the dismissed
-/// B3's `dismiss_reason`, and `zeppelin` in B1's context, B2's summary and
-/// B3's context.
-const BACKLOG: &str = r#"schema_version = 1
+/// `hangar` sits only in B1's `problem`, `tangerine` only in the dismissed
+/// B3's `dismiss_reason`, and `zeppelin` in B1's problem, B2's summary and
+/// B3's problem. B4's `proposal`, `value` and `settled_by` hold `ballast`,
+/// `altitude` and `logbook`.
+const BACKLOG: &str = r#"schema_version = 2
 last_updated = 2026-09-01
 
 [[backlog]]
 id = "B-00000001"
-kind = "flaky-test"
+kind = "defect"
 summary = "readiness probe flakes on slow ci"
 area = "lumina/server/pty/probe.rs"
 tags = ["ci"]
 status = "open"
-context = "the zeppelin hangar gate races the first prompt write"
+problem = "the zeppelin hangar gate races the first prompt write"
 created = 2026-09-01
 last_seen = 2026-09-01
 seen_count = 1
-dedup_id = "1111111111111111"
+fingerprints = ["1111111111111111"]
 
 [[backlog]]
 id = "B-00000002"
-kind = "bug"
+kind = "defect"
 summary = "zeppelin mooring totals drift after a renormalise"
 area = "lumina/server/report.rs"
 tags = ["ci"]
@@ -42,7 +43,7 @@ status = "open"
 created = 2026-09-01
 last_seen = 2026-09-01
 seen_count = 1
-dedup_id = "2222222222222222"
+fingerprints = ["2222222222222222"]
 
 [[backlog]]
 id = "B-00000003"
@@ -51,25 +52,28 @@ summary = "route table is hand maintained"
 area = "lumina/server/http/routes.rs"
 tags = ["windows"]
 status = "dismissed"
-context = "a zeppelin of handlers"
+problem = "a zeppelin of handlers"
 dismissed = 2026-08-01
 dismiss_reason = "tangerine churn is not worth it"
 created = 2026-08-01
 last_seen = 2026-08-01
 seen_count = 1
-dedup_id = "3333333333333333"
+fingerprints = ["3333333333333333"]
 
 [[backlog]]
 id = "B-00000004"
-kind = "other"
+kind = "unsorted"
 summary = "nothing to see"
 area = "lumina/web/src/main.ts"
 tags = []
 status = "open"
+proposal = "drop the ballast"
+value = "more altitude"
+settled_by = "a page of the logbook"
 created = 2026-09-01
 last_seen = 2026-09-01
 seen_count = 1
-dedup_id = "4444444444444444"
+fingerprints = ["4444444444444444"]
 "#;
 
 /// `quokka` sits only in task 2's `detail`, `wombat` only in task 1's
@@ -174,9 +178,30 @@ fn backlog_ids(root: &Path, extra: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn backlog_grep_finds_a_word_only_in_context() {
+fn backlog_grep_reads_every_prose_field() {
     let (_dir, root) = backlog_root();
-    assert_eq!(backlog_ids(&root, &["--grep", "hangar"]), ["B-00000001"]);
+    for (word, field, id) in [
+        ("hangar", "problem", "B-00000001"),
+        ("ballast", "proposal", "B-00000004"),
+        ("altitude", "value", "B-00000004"),
+        ("logbook", "settled_by", "B-00000004"),
+    ] {
+        assert_eq!(backlog_ids(&root, &["--grep", word]), [id], "{field}");
+        assert_eq!(
+            backlog_ids(&root, &["--grep", word, "--grep-field", field]),
+            [id],
+            "{field}"
+        );
+    }
+}
+
+#[test]
+fn backlog_grep_field_reads_context_as_problem() {
+    let (_dir, root) = backlog_root();
+    assert_eq!(
+        backlog_ids(&root, &["--grep", "zeppelin", "--grep-field", "context"]),
+        ["B-00000001", "B-00000003"]
+    );
 }
 
 #[test]

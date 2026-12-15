@@ -1,11 +1,12 @@
 //! An item surface: the filtered, grouped and sorted list of ledger rows with marks, flashes and saving state.
 //!
 //! A facet row naming the group-by, sort, closed toggle and filter sits above the list.
-//! Each item row reads `▸● ○ B-1a2b bug summary… ↻ ✉  area`: cursor and mark, then the
+//! Each item row reads `▸● ○ B-1a2b debt ready summary… ↻ ✉  area`: cursor and mark, then the
 //! `item_columns` in their configured order — by default status glyph, id, backlog kind,
-//! the summary with the saving mark and pending-input mark at its right end, and the area
-//! in a fixed-width column. The summary takes the width the others leave; the area column
-//! narrows, then drops, before the summary falls under [`SUMMARY_MIN`].
+//! what the item needs next, the summary with the saving mark and pending-input mark at its
+//! right end, and the area in a fixed-width column. The summary takes the width the others
+//! leave; the area column narrows, then drops, before the summary falls under
+//! [`SUMMARY_MIN`].
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -22,7 +23,7 @@ use super::{Place, place, text_width, truncate};
 use crate::actions::Overlay;
 use crate::app::App;
 use crate::config::ItemColumn;
-use crate::ledger::{ItemRow, Seen, StatusClass};
+use crate::ledger::{ItemRow, Seen, StatusClass, UNSORTED};
 use crate::model::TaskStatus;
 use crate::surface::{HeaderKey, ItemsState, Surface, VisibleRow};
 
@@ -255,6 +256,7 @@ pub(crate) fn prompt_cursor(area: Rect, app: &App) -> Option<Position> {
 struct Columns {
     id: usize,
     class: usize,
+    need: usize,
     area: usize,
     tier: usize,
     rank: usize,
@@ -267,6 +269,7 @@ impl Columns {
         let mut columns = Columns {
             id: 0,
             class: 0,
+            need: 0,
             area: 0,
             tier: 0,
             rank: 0,
@@ -278,6 +281,7 @@ impl Columns {
         }) {
             columns.id = columns.id.max(text_width(&row.id));
             columns.class = columns.class.max(text_width(&row.kind));
+            columns.need = columns.need.max(text_width(need_text(row)));
             columns.area = columns.area.max(text_width(&row.anchor.to_string()));
             columns.tier = columns.tier.max(text_width(&row.tier));
             if let Some(at) = columns.positions.get(&row.id) {
@@ -287,6 +291,7 @@ impl Columns {
         for (width, column) in [
             (&mut columns.id, ItemColumn::Id),
             (&mut columns.class, ItemColumn::Kind),
+            (&mut columns.need, ItemColumn::Need),
             (&mut columns.area, ItemColumn::Area),
             (&mut columns.tier, ItemColumn::Tier),
             (&mut columns.rank, ItemColumn::Rank),
@@ -330,6 +335,7 @@ impl Columns {
             ItemColumn::Status => 1,
             ItemColumn::Id => self.id,
             ItemColumn::Kind => self.class,
+            ItemColumn::Need => self.need,
             ItemColumn::Area => self.area,
             ItemColumn::Tier => self.tier,
             ItemColumn::Rank => self.rank,
@@ -450,6 +456,7 @@ fn value_cell(
         }
         ItemColumn::Id => Span::styled(padded(&row.id), muted(theme.item_id)),
         ItemColumn::Kind => Span::styled(padded(&row.kind), muted(theme.item_kind)),
+        ItemColumn::Need => Span::styled(padded(need_text(row)), muted(theme.facet)),
         ItemColumn::Area => Span::styled(
             padded(&shorten_path(&row.anchor.to_string(), w)),
             muted(theme.facet),
@@ -464,6 +471,10 @@ fn value_cell(
         }
         ItemColumn::Summary => Span::raw(String::new()),
     }
+}
+
+fn need_text(row: &ItemRow) -> &str {
+    row.sorted_need().unwrap_or(UNSORTED)
 }
 
 fn rank_text(position: usize) -> String {
@@ -546,19 +557,20 @@ pub(crate) fn glyph(class: StatusClass) -> &'static str {
     match class {
         StatusClass::Live => "○",
         StatusClass::Promoted => "⏸",
+        StatusClass::Parked => "◌",
         StatusClass::Done => "✓",
         StatusClass::Declined => "✗",
     }
 }
 
 /// The key [`crate::theme::Theme::item_status`] takes; its `item_parked` token colours a
-/// promoted row.
+/// promoted row, and a parked one takes the declined colour.
 pub(crate) fn class_name(class: StatusClass) -> &'static str {
     match class {
         StatusClass::Live => "live",
         StatusClass::Promoted => "parked",
         StatusClass::Done => "done",
-        StatusClass::Declined => "declined",
+        StatusClass::Parked | StatusClass::Declined => "declined",
     }
 }
 
@@ -568,7 +580,7 @@ fn flash_status(class: StatusClass) -> TaskStatus {
         StatusClass::Live => TaskStatus::InProgress,
         StatusClass::Promoted => TaskStatus::Deferred,
         StatusClass::Done => TaskStatus::Done,
-        StatusClass::Declined => TaskStatus::Pending,
+        StatusClass::Parked | StatusClass::Declined => TaskStatus::Pending,
     }
 }
 
@@ -779,8 +791,8 @@ mod tests {
         assert_eq!(start("…ontract-task-store/SKILL.md"), writer);
         let (_, line) = row_of(&rows, "B-778163da");
         assert!(
-            line.starts_with("▸  ○ B-778163da annoyance Borrowed-parse")
-                || line.starts_with("   ○ B-778163da annoyance Borrowed-parse"),
+            line.starts_with("▸  ○ B-778163da annoyance unsorted Borrowed-parse")
+                || line.starts_with("   ○ B-778163da annoyance unsorted Borrowed-parse"),
             "{line:?}"
         );
         assert!(line.contains('…'), "the summary gives way: {line:?}");
@@ -882,6 +894,34 @@ mod tests {
         assert_eq!(columns.tier, 4, "tier title and cell are equal width");
         assert_eq!(columns.rank, 4, "the `rank` title is wider than `#1`");
         assert_eq!(columns.id, 3, "the cell is wider than the `id` title");
+    }
+
+    #[test]
+    fn the_need_column_follows_the_kind_and_names_an_unsorted_item() {
+        let mut ready = capture("B-1", "debt", "Split it", "src/a.rs");
+        ready.need = "ready".to_string();
+        let unsorted = capture("B-2", "debt", "Look at it", "src/a.rs");
+        let mut parked = capture("B-3", "debt", "Later", "src/a.rs");
+        parked.need = "waiting".to_string();
+        parked.class = StatusClass::Parked;
+        let mut app = backlog_app(vec![ready, unsorted, parked]);
+        let (rows, _) = draw(&app, 100, 6);
+        assert!(rows[1].contains("kind need     summary"), "{:?}", rows[1]);
+        assert!(
+            row_of(&rows, "B-1")
+                .1
+                .contains("○ B-1 debt ready    Split it")
+        );
+        assert!(
+            row_of(&rows, "B-2")
+                .1
+                .contains("○ B-2 debt unsorted Look at it")
+        );
+        assert!(!rows.iter().any(|line| line.contains("B-3")), "{rows:#?}");
+
+        app.apply(Action::ToggleClosed);
+        let (rows, _) = draw(&app, 100, 6);
+        assert!(row_of(&rows, "B-3").1.contains("◌ B-3 debt waiting  Later"));
     }
 
     #[test]

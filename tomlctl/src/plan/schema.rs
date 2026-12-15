@@ -527,6 +527,8 @@ pub(crate) struct Tangential {
     pub(crate) area: String,
     pub(crate) summary: String,
     pub(crate) why: String,
+    /// What would fix it, `""` when the note gave none.
+    pub(crate) proposal: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1400,6 +1402,7 @@ fn attempt_from_toml(table: &Table, context: &str) -> Result<Attempt> {
                 area: str_or(entry, "area"),
                 summary: lf(&str_or(entry, "summary")),
                 why: lf(&str_or(entry, "why")),
+                proposal: lf(&str_or(entry, "proposal")),
             })
         })?,
         checks: nested(table, "checks", &context, |entry, context| {
@@ -1484,13 +1487,18 @@ fn attempt_to_toml(attempt: &Attempt) -> TomlValue {
                          area,
                          summary,
                          why,
+                         proposal,
                      }| {
-                        text_table(&[
+                        let mut fields = vec![
                             ("kind", kind),
                             ("area", area),
                             ("summary", summary),
                             ("why", why),
-                        ])
+                        ];
+                        if !proposal.is_empty() {
+                            fields.push(("proposal", proposal));
+                        }
+                        text_table(&fields)
                     },
                 )
                 .collect(),
@@ -2196,6 +2204,7 @@ pub(crate) mod tests {
                 area: "glimpse/src/app.rs".to_string(),
                 summary: "The key map is duplicated.".to_string(),
                 why: "Two places to change.".to_string(),
+                proposal: String::new(),
             }],
             checks: vec![CheckRun {
                 command: "cargo clippy --manifest-path glimpse/Cargo.toml".to_string(),

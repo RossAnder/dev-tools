@@ -12,7 +12,7 @@ use common::{hex_digest, stage_tasks_flow, stamp_layout};
 const SLUG: &str = "plan-check";
 
 const BRIEF: &str = "## Intent\nStop the retry storm.\n\n## Non-goals\nNo new helper.\n\n\
-                     ## Scope budget\nTwo files.\n\n## Success criteria\nA retry waits.\n\n\
+                     ## Scope budget\nTwo files.\n\n## Success criteria\n- S1: A retry waits.\n\n\
                      ## Background\n\n## Unknowns\n";
 
 const DESIGN: &str = "# Store\n\n## Locking\nOuter first.\n\n## Sidecars\nLater.\n";
@@ -47,6 +47,7 @@ design = ["design/store.md#locking"]
 [[milestones]]
 id = "A"
 rationale = "the store"
+serves = ["S1"]
 gates = ["cargo nextest run --no-fail-fast"]
 elaboration = "upfront"
 defer_reason = ""
@@ -275,7 +276,7 @@ fn each_required_section_is_needed_and_the_others_are_not() {
         ("Stop the retry storm.", "## Intent"),
         ("No new helper.", "## Non-goals"),
         ("Two files.", "## Scope budget"),
-        ("A retry waits.", "## Success criteria"),
+        ("- S1: A retry waits.", "## Success criteria"),
     ] {
         let emptied = Flow::with_brief(&swap(BRIEF, body, ""));
         assert_reports_error(&emptied, "plan/brief-section-empty");
@@ -688,7 +689,7 @@ fn a_milestone_with_no_gate_only_warns() {
         .expect("the fixture has a milestone");
     let end = TASKS.find("[[items]]").expect("the fixture has a row");
     let bare = format!(
-        "{}[[milestones]]\nid = \"A\"\nrationale = \"the store\"\n\n{}",
+        "{}[[milestones]]\nid = \"A\"\nrationale = \"the store\"\nserves = [\"S1\"]\n\n{}",
         &TASKS[..start],
         &TASKS[end..]
     );
@@ -1181,6 +1182,7 @@ const LATER: &str = r#"
 [[milestones]]
 id = "B"
 rationale = "the caller"
+serves = ["S1"]
 gates = ["cargo nextest run --no-fail-fast"]
 elaboration = "upfront"
 defer_reason = ""
@@ -1237,7 +1239,7 @@ fn milestone_width_names_a_row_whose_needs_sit_two_milestones_back() {
         "milestone = \"B\"",
         "milestone = \"C\"",
     );
-    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\nserves = [\"S1\"]\n\
                   gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\n";
     let flow = Flow::with_tasks(&format!("{TASKS}{middle}{third}needs = [1]\n"));
@@ -1275,7 +1277,7 @@ fn milestone_width_is_not_raised_for_a_deferred_milestone() {
 
 /// `TASKS`, then a deferred milestone `B` with no rows, then `LATER` as `C`.
 fn deferred_between(row_needs: &str) -> String {
-    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"later\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"later\"\nserves = [\"S1\"]\n\
                   gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
                   defer_reason = \"depends on the guard\"\n";
     let third = swap(
@@ -1320,7 +1322,7 @@ fn milestone_width_moves_a_deferred_target_to_the_next_milestone() {
         "defer_reason = \"\"",
         "defer_reason = \"depends on the store\"",
     );
-    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\nserves = [\"S1\"]\n\
                   gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\n";
     let third = swap(
@@ -1434,7 +1436,7 @@ fn milestone_order_counts_after_coupling_and_distant_needs() {
         coupled.class_names()
     );
 
-    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\n\
+    let middle = "\n[[milestones]]\nid = \"B\"\nrationale = \"between\"\nserves = [\"S1\"]\n\
                   gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"upfront\"\n\
                   defer_reason = \"\"\nafter = [\"A\"]\n";
     let third = swap(
@@ -1516,7 +1518,7 @@ fn every_defect_is_reported_in_one_run_sorted_by_class() {
 /// `TASKS`, a deferred milestone `D` holding row 3 with no spec yet, then
 /// `LATER` with `row_needs` appended to its row.
 fn half_written_between(row_needs: &str) -> String {
-    let middle = "\n[[milestones]]\nid = \"D\"\nrationale = \"later\"\n\
+    let middle = "\n[[milestones]]\nid = \"D\"\nrationale = \"later\"\nserves = [\"S1\"]\n\
                   gates = [\"cargo nextest run --no-fail-fast\"]\nelaboration = \"deferred\"\n\
                   defer_reason = \"depends on the guard\"\n\n[[items]]\nid = 3\n\
                   ref = \"half-written\"\ntitle = \"Half written\"\neffort = \"S\"\n\
@@ -1999,7 +2001,7 @@ needs = [1]
     )
 }
 
-const MILESTONE_B: &str = "\n[[milestones]]\nid = \"B\"\nrationale = \"the reader\"\n\
+const MILESTONE_B: &str = "\n[[milestones]]\nid = \"B\"\nrationale = \"the reader\"\nserves = [\"S1\"]\n\
                            gates = [\"cargo nextest run --no-fail-fast\"]\n\
                            elaboration = \"upfront\"\ndefer_reason = \"\"\n";
 
@@ -2220,6 +2222,51 @@ fn an_undone_handover_blocking_a_done_task_warns() {
     assert_clean(&Flow::seeded(&done, &finished, BRIEF.as_bytes()));
 }
 
+const SERVES: &str = "serves = [\"S1\"]\n";
+
+fn unnumbered_brief() -> String {
+    swap(BRIEF, "- S1: A retry waits.", "- A retry waits.")
+}
+
+#[test]
+fn milestones_are_held_to_the_criteria() {
+    let unserved = Flow::with_tasks(&swap(TASKS, SERVES, ""));
+    assert_reports_warning(&unserved, "plan/milestone-unserved");
+    assert_eq!(finding_ids(&unserved, "plan/milestone-unserved"), vec![1]);
+
+    let unknown = Flow::with_tasks(&swap(TASKS, SERVES, "serves = [\"S1\", \"S4\", \"S9\"]\n"));
+    assert_reports_error(&unknown, "plan/serves-unknown");
+    assert_eq!(finding_ids(&unknown, "plan/serves-unknown"), vec![1]);
+    let (_, report) = unknown.run();
+    let detail = report["findings"][0]["detail"].as_str().expect("a detail");
+    assert!(detail.contains("`S4`, `S9`"), "{detail}");
+    assert!(!detail.contains("`S1`"), "{detail}");
+
+    let support = swap(TASKS, SERVES, "support = \"cleanup\"\n");
+    assert_clean(&Flow::with_tasks(&support));
+
+    let unnumbered = Flow::seeded(&support, PLAN, unnumbered_brief().as_bytes());
+    assert_reports_warning(&unnumbered, "plan/criteria-unnumbered");
+}
+
+#[test]
+fn an_approved_unnumbered_plan_is_left_alone() {
+    let approved = |brief: &str| {
+        format!(
+            "{PLAN}{}",
+            approval(&hex_digest(brief.as_bytes()), "abc1234")
+        )
+    };
+    let brief = unnumbered_brief();
+    let unserved = swap(TASKS, SERVES, "");
+    for tasks in [unserved.as_str(), TASKS] {
+        assert_clean(&Flow::seeded(tasks, &approved(&brief), brief.as_bytes()));
+    }
+
+    let numbered = Flow::seeded(&unserved, &approved(BRIEF), BRIEF.as_bytes());
+    assert_reports_warning(&numbered, "plan/milestone-unserved");
+}
+
 #[test]
 fn a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config() {
     let ui = |value: &str| {
@@ -2243,4 +2290,72 @@ fn a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config() {
         "ui_states",
         "ui = true\nui_states",
     )));
+}
+
+/// The base fixture and a deferred milestone B, holding row 2, that raises
+/// findings of its own.
+fn unwanted() -> String {
+    let milestone = "\n[[milestones]]\nid = \"B\"\nrationale = \"later\"\n\
+                     serves = [\"S9\"]\ngates = []\nelaboration = \"deferred\"\n\
+                     defer_reason = \"waits\"\nui_states = [\"list-empty\"]\n\n[[items]]\n\
+                     id = 2\nref = \"later\"\ntitle = \"Later\"\neffort = \"S\"\n\
+                     status = \"pending\"\nmilestone = \"B\"\nfiles = [\"./src/b.rs\"]\n";
+    format!("{TASKS}{milestone}")
+}
+
+fn drop_b(flow: &Flow) {
+    Command::cargo_bin("tomlctl")
+        .expect("the binary builds")
+        .env("TOMLCTL_ROOT", &flow.root)
+        .env("TOMLCTL_LOCK_TIMEOUT", "5")
+        .args(["plan", "milestone", "drop", "--slug", SLUG])
+        .args(["--id", "B", "--reason", "not wanted"])
+        .write_stdin("")
+        .assert()
+        .success();
+}
+
+#[test]
+fn a_dropped_row_still_settles_its_bindings() {
+    let binds = swap(
+        PLAN,
+        r#"binds = ["1", "src/a.rs"]"#,
+        r#"binds = ["1", "2", "src/b.rs"]"#,
+    );
+    let plan = format!(
+        "{}\n[[contract]]\nid = \"C2\"\nkind = \"invariant\"\nclaim = \"B holds.\"\n\
+         check = \"\"\ntasks = [2]\n\n{HANDOVER_HEAD}source_task = 2\ndone = false\n\
+         blocks = [1, 2]\n",
+        swap(&binds, "tasks = [1]", "tasks = [1, 2]"),
+    );
+    let flow = Flow::seeded(&unwanted(), &plan, BRIEF.as_bytes());
+    let before = flow.class_names();
+    assert!(
+        before.contains(&"plan/serves-unknown".to_string()),
+        "{before:?}"
+    );
+
+    drop_b(&flow);
+    assert_clean(&flow);
+    let (code, report) = flow.run_with(&["--milestone", "A"]);
+    assert_eq!(code, Some(0), "{report}");
+}
+
+#[test]
+fn a_dropped_row_settles_nothing_else() {
+    let never = swap(PLAN, "tasks = [1]", "tasks = [1, 2, 7]");
+    let flow = Flow::seeded(&unwanted(), &never, BRIEF.as_bytes());
+    drop_b(&flow);
+    assert_reports_error(&flow, "plan/contract-task-unknown");
+    assert_eq!(finding_ids(&flow, "plan/contract-task-unknown"), vec![7]);
+
+    let unchecked = swap(
+        &swap(PLAN, "tasks = [1]", "tasks = [1, 2]"),
+        "check = \"cargo test join\"",
+        "check = \"\"",
+    );
+    let flow = Flow::seeded(&unwanted(), &unchecked, BRIEF.as_bytes());
+    drop_b(&flow);
+    assert_reports_error(&flow, "plan/contract-no-check");
+    assert_eq!(finding_ids(&flow, "plan/contract-no-check"), vec![1]);
 }

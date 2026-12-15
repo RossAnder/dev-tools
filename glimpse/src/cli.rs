@@ -554,12 +554,12 @@ mod tests {
             "{bad_group}"
         );
         assert!(
-            bad_group.contains("none, kind, area, status, tags, origin, flow, tier"),
+            bad_group.contains("none, kind, need, area, status, tags, origin, flow, tier"),
             "{bad_group}"
         );
         let bad_sort = fails(&["--once", "--sort", "oldest"]);
         assert!(
-            bad_sort.contains("expected one of id, newest, kind, status"),
+            bad_sort.contains("expected one of id, newest, kind, need, status"),
             "{bad_sort}"
         );
         assert!(fails(&["--once", "--group"]).contains("needs a value"));
@@ -611,6 +611,7 @@ mod tests {
     fn sort_takes_every_column_key() {
         for (key, sort) in [
             ("kind", Sort::Kind),
+            ("need", Sort::Need),
             ("status", Sort::Status),
             ("summary", Sort::Summary),
             ("area", Sort::Area),

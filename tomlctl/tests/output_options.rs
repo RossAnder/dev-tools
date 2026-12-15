@@ -632,6 +632,18 @@ fn cases() -> Vec<Case> {
                 r#"{"id":"{B2}","tags":["slow"]}"#
             )),
         write(
+            &["backlog", "seen", "{B1}", "--summary", "met under other words"],
+            "seen_count",
+        )
+        .rows("rows"),
+        write(&["backlog", "seen", "--ndjson", "-"], "seen_count")
+            .rows("rows")
+            .stdin(concat!(
+                r#"{"id":"{B1}","summary":"met under other words"}"#,
+                "\n",
+                r#"{"id":"{B2}","evidence":["src/a.rs:1"]}"#
+            )),
+        write(
             &[
                 "backlog",
                 "relate",
@@ -1222,6 +1234,20 @@ fn cases() -> Vec<Case> {
             ],
             "id",
         ),
+        write(
+            &[
+                "plan",
+                "milestone",
+                "drop",
+                "--slug",
+                PLAN_SLUG,
+                "--id",
+                "A",
+                "--reason",
+                "fixture",
+            ],
+            "id",
+        ),
         read(
             &["plan", "check", "--slug", PLAN_SLUG],
             Field("findings"),
@@ -1263,6 +1289,11 @@ fn cases() -> Vec<Case> {
         ),
         read(&["plan", "stage", "--slug", PLAN_SLUG], One, "stage"),
         read(&["plan", "next", "--slug", PLAN_SLUG], One, "stage"),
+        read(
+            &["plan", "checkpoint", "--slug", PLAN_SLUG],
+            One,
+            "unreviewed",
+        ),
         read(&["plan", "progress", "--slug", PLAN_SLUG], One, "kind")
             .isolated()
             .clock(),

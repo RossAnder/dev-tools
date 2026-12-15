@@ -6,8 +6,8 @@
 //! date alongside the reason, and re-checks the row through
 //! `schema::validate` before the document is persisted.
 //!
-//! Both ids are resolved inside the `mutate_doc` closure, against the
-//! post-lock document, and a miss returns `Err` so nothing is written.
+//! Both ids are resolved inside the `schema::mutate_store` closure, against
+//! the post-lock document, and a miss returns `Err` so nothing is written.
 //! `compacted` rows do not count — an edge onto an aged-out row would be
 //! rewritten by the next `compact`.
 
@@ -20,13 +20,10 @@ use super::schema::{
     self, ARRAY_BACKLOG, FIELD_DISMISS_REASON, FIELD_DISMISSED, FIELD_DUPLICATE_OF, FIELD_ID,
     FIELD_LAST_UPDATED, FIELD_RELATED, FIELD_STATUS, FIELD_SUPERSEDES, STATUS_DISMISSED,
 };
-use crate::cli::{RelationKind, WriteIntegrityArgs, write_integrity_opts};
+use crate::cli::{RelationKind, WriteIntegrityArgs};
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{
-    items_array, items_array_mut, mutate_doc, on_missing_for, relativise, repo_or_cwd_root,
-    warn_if_created,
-};
+use crate::io::{items_array, items_array_mut, relativise, repo_or_cwd_root};
 use crate::output::print_json_compact;
 
 pub(crate) fn dispatch(
@@ -37,24 +34,23 @@ pub(crate) fn dispatch(
 ) -> Result<()> {
     let path = schema::backlog_path()?;
     let today = crate::time::today_toml_date()?;
-    let opts = write_integrity_opts(&integrity);
-    let on_missing = on_missing_for(&path, integrity.no_create)?;
 
     let mut changed = false;
-    let created = mutate_doc(&path, integrity.allow_outside, opts, on_missing, |doc| {
+    let write = schema::mutate_store(&path, &integrity, |doc| {
         changed = apply_relation(doc, &a, &to, relation, today)?;
-        Ok(())
+        Ok(changed)
     })?;
-    warn_if_created(&path, created);
 
-    print_json_compact(&json!({
+    let mut out = json!({
         "ok": true,
         "relation": relation_name(relation),
         "a": a,
         "b": to,
         "changed": changed,
         "path": relativise(&repo_or_cwd_root()?, &path),
-    }))
+    });
+    write.report_into(&mut out);
+    print_json_compact(&out)
 }
 
 fn relation_name(relation: RelationKind) -> &'static str {

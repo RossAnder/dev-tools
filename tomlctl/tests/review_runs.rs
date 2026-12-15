@@ -1051,12 +1051,48 @@ fn recheck_scope_needs_rechecks_and_a_known_value() {
 }
 
 impl Repo {
-    /// Stamps the opened flow's two rows with `second` and `third`.
-    fn stamp_flow(&self, second: &str, third: &str) {
-        let tasks = format!(
-            "{FLOW_TASKS}commit = \"{second}\"\n\n[[items]]\nid = 2\nref = \"more\"\ntitle = \"More\"\neffort = \"S\"\nstatus = \"done\"\nmilestone = \"A\"\nfiles = [\"src/b.rs\"]\naction = \"more\"\ncommit = \"{third}\"\n"
-        );
+    /// Gives the opened flow one row per stamp, the first on its own row.
+    fn stamp_flow(&self, stamps: &[&str]) {
+        let mut tasks = format!("{FLOW_TASKS}commit = \"{}\"\n", stamps[0]);
+        for (i, stamp) in stamps.iter().enumerate().skip(1) {
+            let id = i + 1;
+            tasks.push_str(&format!(
+                "\n[[items]]\nid = {id}\nref = \"more-{id}\"\ntitle = \"More\"\neffort = \"S\"\nstatus = \"done\"\nmilestone = \"A\"\nfiles = [\"src/m{id}.rs\"]\naction = \"more\"\ncommit = \"{stamp}\"\n"
+            ));
+        }
         fs::write(common::flow_tasks_path(&self.root, FLOW), tasks).unwrap();
+    }
+
+    /// Commits `body` as `file` and returns the commit's sha.
+    fn commit(&self, file: &str, body: &str) -> String {
+        fs::write(self.root.join(file), body).unwrap();
+        git(&self.root, &["add", file]);
+        git(&self.root, &["commit", "-q", "-m", file]);
+        git(&self.root, &["rev-parse", "HEAD"])
+    }
+
+    fn start_unreviewed(&self, family: &str) -> assert_cmd::assert::Assert {
+        self.tomlctl()
+            .args(self.flow_bounds_args(family))
+            .arg("--unreviewed")
+            .assert()
+    }
+
+    /// Starts a flow run on the given range and finishes it.
+    fn finish_ranged(&self, range: &[&str]) {
+        let mut args = self.flow_bounds_args("code");
+        args.retain(|a| a != "--flow-bounds");
+        let out = self.tomlctl().args(args).args(range).assert().success();
+        self.finish_on_flow(&printed(&out));
+    }
+
+    fn finish_on_flow(&self, started: &JsonValue) {
+        let run = started["run"].as_str().expect("a run id");
+        self.tomlctl()
+            .args(["review", "run", "finish", run, "--slug", FLOW])
+            .args(["--incomplete", "bounds only"])
+            .assert()
+            .success();
     }
 
     fn flow_bounds_args(&self, family: &str) -> Vec<String> {
@@ -1082,6 +1118,10 @@ impl Repo {
     }
 }
 
+fn printed(out: &assert_cmd::assert::Assert) -> JsonValue {
+    serde_json::from_slice(&out.get_output().stdout).expect("start prints JSON")
+}
+
 #[test]
 fn flow_bounds_stores_the_stamped_range_and_prints_stamps_and_follow_ups() {
     let Some(repo) = repo() else { return };
@@ -1091,7 +1131,7 @@ fn flow_bounds_stores_the_stamped_range_and_prints_stamps_and_follow_ups() {
     git(&repo.root, &["add", "src/b.rs"]);
     git(&repo.root, &["commit", "-q", "-m", "third"]);
     let third = git(&repo.root, &["rev-parse", "HEAD"]);
-    repo.stamp_flow(&second, &third);
+    repo.stamp_flow(&[&second, &third]);
 
     let out = repo
         .tomlctl()
@@ -1119,6 +1159,10 @@ fn flow_bounds_stores_the_stamped_range_and_prints_stamps_and_follow_ups() {
     let run = repo.flow_run(0);
     assert_eq!(run["base"].as_str(), Some(repo.first.as_str()));
     assert_eq!(run["head"].as_str(), Some(third.as_str()));
+    assert_eq!(
+        run["stamps"],
+        toml::Value::from(vec![second.clone(), third.clone()])
+    );
     let mut stored: Vec<&str> = run["scope"]
         .as_array()
         .unwrap()
@@ -1153,7 +1197,7 @@ fn flow_bounds_refuses_a_plan_run_a_supplied_scope_and_a_scope_store() {
     let Some(repo) = repo() else { return };
     repo.open_flow();
     let head = git(&repo.root, &["rev-parse", "HEAD"]);
-    repo.stamp_flow(&head, &head);
+    repo.stamp_flow(&[&head, &head]);
 
     let out = repo
         .tomlctl()
@@ -1194,4 +1238,114 @@ fn flow_bounds_refuses_a_plan_run_a_supplied_scope_and_a_scope_store() {
         .failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
     assert!(stderr.contains("--flow-bounds"), "{stderr}");
+}
+
+#[test]
+fn unreviewed_bounds_skip_covered_stamps() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&second]);
+
+    let one = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(one["stamps"], json!([second]), "no finished run yet");
+    assert_eq!(one["uncounted_runs"], json!([]));
+
+    let third = repo.commit("src/b.rs", "b\n");
+    repo.stamp_flow(&[&second, &third]);
+    let open = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(
+        open["stamps"],
+        json!([second, third]),
+        "an open run covers nothing"
+    );
+
+    repo.finish_on_flow(&one);
+    let later = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(later["stamps"], json!([third]));
+    assert_eq!(later["base"], second.as_str());
+    assert_eq!(later["head"], third.as_str());
+    assert_eq!(later["scope"], json!(["src/b.rs"]));
+    assert_eq!(
+        repo.flow_run(2)["stamps"],
+        toml::Value::from(vec![third.clone()])
+    );
+
+    let out = repo
+        .tomlctl()
+        .args(repo.flow_bounds_args("code"))
+        .assert()
+        .success();
+    let whole = printed(&out);
+    assert_eq!(
+        whole["stamps"],
+        json!([second, third]),
+        "--flow-bounds alone measures every stamp"
+    );
+    assert!(whole.get("uncounted_runs").is_none());
+}
+
+#[test]
+fn older_runs_count_by_head() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    let third = repo.commit("src/b.rs", "b\n");
+    // Touches the second commit's file, so it would read as a follow-up to it.
+    let fourth = repo.commit("src/a.rs", "four\n");
+    repo.stamp_flow(&[&second, &third, &fourth]);
+
+    repo.finish_ranged(&["--base", &repo.first]);
+    let none = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(none["uncounted_runs"], json!(["U1"]), "U1 holds no head");
+    assert_eq!(none["stamps"], json!([second, third, fourth]));
+
+    repo.finish_ranged(&["--base", &second, "--head", &third]);
+    let around = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(
+        around["stamps"],
+        json!([second, fourth]),
+        "the stamp at the run's base and the one past its head stay unreviewed"
+    );
+    assert_eq!(around["uncounted_runs"], json!(["U1"]));
+
+    repo.finish_ranged(&["--base", &third, "--head", &fourth]);
+    let oldest = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(oldest["stamps"], json!([second]));
+    assert_eq!(
+        oldest["follow_ups"],
+        json!([]),
+        "a covered stamp is no follow-up"
+    );
+    assert_eq!(oldest["head"], second.as_str());
+}
+
+#[test]
+fn nothing_unreviewed_is_refused() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&second]);
+    let one = printed(&repo.start_unreviewed("code").success());
+    repo.finish_on_flow(&one);
+
+    let out = repo.start_unreviewed("code").failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(stderr.contains("nothing is left to review"), "{stderr}");
+    let store = fs::read_to_string(common::flow_review_store_path(&repo.root, FLOW)).unwrap();
+    assert_eq!(store.matches("[[runs]]").count(), 1, "no run was minted");
+}
+
+#[test]
+fn another_family_covers_nothing() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&second]);
+    let perf = printed(&repo.start_unreviewed("perf").success());
+    repo.finish_on_flow(&perf);
+
+    let code = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(code["stamps"], json!([second]));
+    repo.start_unreviewed("perf").failure();
 }

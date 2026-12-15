@@ -698,6 +698,7 @@ fn two_tasks(first_status: &str) -> String {
             {
                 "id": "A",
                 "rationale": "first",
+                "serves": ["S1"],
                 "gates": ["true"],
                 "elaboration": "upfront",
                 "defer_reason": "",
@@ -705,6 +706,7 @@ fn two_tasks(first_status: &str) -> String {
             {
                 "id": "B",
                 "rationale": "second",
+                "serves": ["S1"],
                 "gates": ["true"],
                 "elaboration": "upfront",
                 "defer_reason": "",
@@ -762,7 +764,7 @@ fn re_probing_leaves_a_finished_rows_verdict_in_place_and_plan_check_clean() {
     fs::create_dir_all(&authored).unwrap();
     fs::write(
         authored.join("brief.md"),
-        "## Intent\nA.\n\n## Non-goals\nB.\n\n## Scope budget\nC.\n\n## Success criteria\nD.\n",
+        "## Intent\nA.\n\n## Non-goals\nB.\n\n## Scope budget\nC.\n\n## Success criteria\n- S1: D.\n",
     )
     .unwrap();
 

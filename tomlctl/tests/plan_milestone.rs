@@ -1,4 +1,4 @@
-//! Black-box coverage for `plan milestone add` and `plan milestone update`:
+//! Black-box coverage for `plan milestone add`, `update` and `drop`:
 //! the milestone row lands in one write, the declared id is accepted by
 //! `tasks add --milestone`, and an audited store records and demands a reason.
 
@@ -2081,6 +2081,124 @@ fn base_overlay_bad_path_is_refused_and_writes_nothing() {
     assert!(table(&read_store(&store), "milestones").is_empty());
 }
 
+fn view(root: &Path, role: &str) -> String {
+    let out = cli(root)
+        .args(["plan", "view", "--slug", TASKS_SLUG, "--for", role])
+        .assert()
+        .success();
+    String::from_utf8(out.get_output().stdout.clone()).unwrap()
+}
+
+#[test]
+fn serves_and_support_round_trip() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, FIXTURE);
+    milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
+    let without = fs::read_to_string(&store).unwrap();
+    assert!(without.starts_with(&version_line()), "{without}");
+    milestone(&root, "update", &["--id", "A", "--goal", "g"]).success();
+    assert_eq!(fs::read_to_string(&store).unwrap(), without);
+    let digest: Value = serde_json::from_str(&view(&root, "digest")).unwrap();
+    assert_eq!(digest.get("milestones"), None, "{digest}");
+
+    milestone(&root, "update", &["--id", "A", "--serves", "S1, S12"]).success();
+    milestone(&root, "update", &["--id", "A", "--support", "cleanup"]).success();
+    milestone(
+        &root,
+        "add",
+        &[
+            "--id",
+            "B",
+            "--goal",
+            "later",
+            "--serves",
+            "S3",
+            "--support",
+            "settle",
+            "--defer",
+            "--reason",
+            "depends on A",
+        ],
+    )
+    .success();
+    let doc = read_store(&store);
+    assert_eq!(names_of(&doc, 0, "serves"), strings(&["S1", "S12"]));
+    assert_eq!(text(&table(&doc, "milestones")[0], "support"), "cleanup");
+    assert_eq!(names_of(&doc, 1, "serves"), strings(&["S3"]));
+
+    let human = view(&root, "human");
+    assert!(human.contains("**Serves:** S1, S12\n"), "{human}");
+    assert!(human.contains("**Support:** cleanup\n"), "{human}");
+    let digest: Value = serde_json::from_str(&view(&root, "digest")).unwrap();
+    assert_eq!(
+        digest["milestones"],
+        json!([
+            { "id": "A", "serves": ["S1", "S12"], "support": "cleanup" },
+            { "id": "B", "serves": ["S3"], "support": "settle" },
+        ])
+    );
+    assert_eq!(
+        digest["open_items"]["deferred_milestones"],
+        json!([{ "id": "B", "reason": "depends on A", "serves": ["S3"], "support": "settle" }])
+    );
+
+    milestone(&root, "update", &["--id", "A", "--serves", ""]).success();
+    let doc = read_store(&store);
+    assert_eq!(names_of(&doc, 0, "serves"), None, "{doc}");
+    assert_eq!(text(&table(&doc, "milestones")[0], "support"), "cleanup");
+    milestone(&root, "update", &["--id", "A", "--support", ""]).success();
+    let doc = read_store(&store);
+    assert!(
+        table(&doc, "milestones")[0].get("support").is_none(),
+        "{doc}"
+    );
+}
+
+#[test]
+fn serves_refuses_a_malformed_or_doubled_id_and_writes_nothing() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, FIXTURE);
+    milestone(&root, "add", &["--id", "A", "--goal", "g"]).success();
+    let before = fs::read(&store).unwrap();
+    for bad in ["1", "S", "s1", "S1a", "S1,,S2", "S1,S1", "S-1"] {
+        let update = refused(&root, "update", &["--id", "A", "--serves", bad]);
+        assert_eq!(update["kind"], json!("validation"), "{bad}: {update}");
+        let add = refused(&root, "add", &["--id", "B", "--goal", "g", "--serves", bad]);
+        assert_eq!(add["kind"], json!("validation"), "{bad}: {add}");
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
+}
+
+#[test]
+fn serves_and_support_changes_are_audited_on_an_audited_store() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, &audited_fixture());
+    milestone(&root, "add", &["--id", "A", "--goal", "g", "--reason", "r"]).success();
+    let rows_before = table(&read_store(&store), "changes").len();
+
+    milestone(
+        &root,
+        "update",
+        &[
+            "--id",
+            "A",
+            "--serves",
+            "S2",
+            "--support",
+            "apply",
+            "--reason",
+            "the brief is numbered",
+        ],
+    )
+    .success();
+    let doc = read_store(&store);
+    let added: Vec<(&str, &str)> = table(&doc, "changes")[rows_before..]
+        .iter()
+        .map(|row| (text(row, "field"), text(row, "new")))
+        .collect();
+    assert_eq!(added, [("serves", r#"["S2"]"#), ("support", "apply")]);
+}
+
 /// Stages `rel` so `git ls-files` lists it, or returns false when git is absent.
 fn track(root: &Path, rel: &str) -> bool {
     if !common::git_available() {
@@ -2175,4 +2293,196 @@ fn base_link_tracked_check_passes_an_untracked_folder() {
         strings(&["web/node_modules"])
     );
     assert_eq!(names_of(&doc, 0, "base_overlays"), strings(&["web"]));
+}
+
+/// A committed, B deferred with row 2 and any `rows` adds, C waiting on B by its
+/// `after` alone, in an audited store.
+fn droppable(rows: &str) -> String {
+    format!(
+        r#"schema_version = 8
+last_updated = 2026-09-07
+audit = true
+
+[[backlog_links]]
+ref = "t2"
+closes = ["B-7"]
+refs = ["B-8"]
+
+[[milestones]]
+id = "A"
+rationale = "first"
+
+[[milestones]]
+id = "B"
+rationale = "second"
+gates = []
+elaboration = "deferred"
+defer_reason = "waits on what A shows"
+
+[[milestones]]
+id = "C"
+rationale = "third"
+gates = []
+after = ["B"]
+{}{}{}{rows}"#,
+        extra_row(1, "A", "status = \"done\"\ncommit = \"abc1234\""),
+        extra_row(2, "B", "status = \"pending\"\nneeds = [1]"),
+        extra_row(4, "C", "status = \"pending\""),
+    )
+}
+
+/// A row of `milestone` with `rest` as its further keys.
+fn extra_row(id: u32, milestone: &str, rest: &str) -> String {
+    format!(
+        "\n[[items]]\nid = {id}\nref = \"t{id}\"\ntitle = \"T{id}\"\neffort = \"S\"\n\
+         milestone = \"{milestone}\"\nfiles = [\"src/t{id}.rs\"]\n{rest}\n"
+    )
+}
+
+fn schedule_of(root: &Path) -> Value {
+    let out = cli(root)
+        .args(["plan", "emit", "schedule", "--slug", TASKS_SLUG])
+        .assert()
+        .success();
+    serde_json::from_slice(&out.get_output().stdout).unwrap()
+}
+
+#[test]
+fn drop_frees_what_waited_on_it_and_lets_the_flow_close() {
+    let (_tmp, root) = sandbox();
+    let parked = extra_row(3, "B", "status = \"parked\"\nneeds = [2]");
+    let store = seed_flow(&root, &droppable(&parked));
+    fs::write(
+        store.with_file_name("plan.toml"),
+        "schema_version = 8\n\n[[decision]]\nid = \"D1\"\ndecision = \"Split it.\"\n\
+         provenance = \"agent-assumed\"\ndoor = \"two-way\"\nbinds = [\"2\", \"4\"]\n",
+    )
+    .unwrap();
+    assert_eq!(schedule_of(&root)["pick"], json!(""));
+
+    let out = milestone(
+        &root,
+        "drop",
+        &["--id", "B", "--reason", "the goal no longer needs it"],
+    )
+    .success();
+    let printed: Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(
+        printed,
+        json!({
+            "ok": true,
+            "id": "B",
+            "dropped_rows": [2, 3],
+            "dropped_files": ["src/t2.rs", "src/t3.rs"],
+            "backlog": ["B-7"],
+            "plan_refs": [{"task": 2, "kind": "decision", "id": "D1", "field": "binds"}],
+        })
+    );
+
+    let doc = read_store(&store);
+    assert_eq!(ids_of(&doc, "milestones"), ["A", "B", "C"]);
+    let dropped = &table(&doc, "milestones")[1];
+    assert_eq!(text(dropped, "rationale"), "second");
+    assert_eq!(text(dropped, "elaboration"), "dropped");
+    assert_eq!(text(dropped, "defer_reason"), "waits on what A shows");
+    assert_eq!(text(dropped, "drop_reason"), "the goal no longer needs it");
+    let refs: Vec<&str> = table(&doc, "items")
+        .iter()
+        .map(|row| text(row, "ref"))
+        .collect();
+    assert_eq!(refs, ["t1", "t4"]);
+    let trail: Vec<(&str, &str)> = table(&doc, "changes")
+        .iter()
+        .map(|row| (text(row, "ref"), text(row, "field")))
+        .collect();
+    assert_eq!(
+        trail,
+        [
+            ("t2", "*"),
+            ("t2", "milestone"),
+            ("t3", "*"),
+            ("t3", "milestone"),
+            ("milestone:B", "elaboration"),
+            ("milestone:B", "drop_reason"),
+            ("milestone:B", "dropped_rows"),
+            ("milestone:B", "dropped_files"),
+        ]
+    );
+
+    let schedule = schedule_of(&root);
+    assert_eq!(schedule["pick"], json!("C"), "{schedule}");
+    assert_eq!(schedule["milestones"][1]["state"], json!("dropped"));
+
+    let committed = fs::read_to_string(&store)
+        .unwrap()
+        .replace("status = \"pending\"", "status = \"done\"")
+        .replace("commit = \"\"", "commit = \"abc1234\"");
+    fs::write(&store, committed).unwrap();
+    cli(&root)
+        .args(["plan", "close", "--slug", TASKS_SLUG])
+        .assert()
+        .success();
+}
+
+#[test]
+fn drop_refuses_started_or_needed_work_by_name() {
+    let held = "status = \"pending\"\nagent = \"plan-worker-lite\"";
+    let premise = "\n[[specs]]\nref = \"t4\"\noutcome = \"o\"\n\
+                   premises = [{ claim = \"c\", check = \"true\", at = \"after:2\" }]\n";
+    let cases = [
+        (extra_row(3, "B", "status = \"in-progress\""), "task 3"),
+        (extra_row(3, "B", "status = \"failed\""), "task 3"),
+        (extra_row(3, "B", "status = \"done\""), "task 3"),
+        (extra_row(3, "B", held), "held by `plan-worker-lite`"),
+        (
+            extra_row(5, "C", "status = \"pending\"\nneeds = [2]"),
+            "task 5 (`t5`, milestone `C`) needs task 2",
+        ),
+        (
+            extra_row(5, "C", "status = \"pending\"\ncoupling = [2]"),
+            "task 5 (`t5`, milestone `C`) needs task 2",
+        ),
+        (
+            premise.to_string(),
+            "task 4 (`t4`, milestone `C`) has a premise after task 2",
+        ),
+    ];
+    for (extra, named) in cases {
+        let (_tmp, root) = sandbox();
+        let store = seed_flow(&root, &droppable(&extra));
+        let before = fs::read(&store).unwrap();
+        let err = refused(&root, "drop", &["--id", "B", "--reason", "r"]);
+        assert_eq!(err["kind"], json!("validation"), "{err}");
+        let message = err["message"].as_str().unwrap();
+        assert!(message.contains(named), "`{named}` not in {message}");
+        assert_eq!(fs::read(&store).unwrap(), before);
+    }
+}
+
+#[test]
+fn a_dropped_milestone_is_final() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, &droppable(""));
+    let blank = refused(&root, "drop", &["--id", "B", "--reason", " "]);
+    assert_eq!(blank["kind"], json!("validation"), "{blank}");
+    let unknown = refused(&root, "drop", &["--id", "Z", "--reason", "r"]);
+    assert_eq!(unknown["kind"], json!("not_found"), "{unknown}");
+
+    milestone(&root, "drop", &["--id", "B", "--reason", "not wanted"]).success();
+    let before = fs::read(&store).unwrap();
+    let attempts: [(&str, &[&str]); 5] = [
+        ("drop", &["--id", "B", "--reason", "r"]),
+        ("update", &["--id", "B", "--defer", "--reason", "r"]),
+        ("update", &["--id", "B", "--goal", "g", "--reason", "r"]),
+        ("add", &["--id", "B", "--goal", "g", "--reason", "r"]),
+        (
+            "add",
+            &["--id", "D", "--goal", "g", "--before", "B", "--reason", "r"],
+        ),
+    ];
+    for (op, args) in attempts {
+        let err = refused(&root, op, args);
+        assert_eq!(err["kind"], json!("validation"), "{op} {args:?}: {err}");
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
 }

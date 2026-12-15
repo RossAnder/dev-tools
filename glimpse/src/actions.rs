@@ -8,72 +8,97 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 use tomlctl::{
-    BACKLOG_MANAGED_FIELDS, BACKLOG_TIERS, BacklogFocus, BacklogTriage, LedgerRef, RestoreRow,
+    BACKLOG_KINDS, BACKLOG_MANAGED_FIELDS, BACKLOG_TIERS, BacklogFocus, BacklogTriage, LedgerRef,
+    RestoreRow,
 };
 use tui_input::Input;
 
 use crate::config::ItemColumn;
 use crate::form::{Field, FieldValue, Form};
-use crate::ledger::{InputRow, ItemRow, Kind};
+use crate::ledger::{InputRow, ItemRow, Kind, UNSORTED};
 use crate::surface::Surface;
 use crate::writer::{RequestId, WriteRequest};
 
 /// One companion text field of a transition's form, as `(field, required)`.
 pub(crate) type Companion = (&'static str, bool);
 
-/// A status a row can be moved to, with the fields its form asks for.
+/// A move a row can make, with the fields its form asks for. One with no fields is made
+/// without a form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Transition {
+    /// The state the menu lists, distinct among the moves offered together.
     pub(crate) to: &'static str,
+    /// The status the move leaves the row at.
+    pub(crate) status: &'static str,
     pub(crate) fields: &'static [Companion],
 }
 
 const REOPEN: Transition = Transition {
     to: "open",
+    status: "open",
     fields: &[("reopen_rationale", true)],
 };
 const DISMISS: Transition = Transition {
     to: "dismissed",
+    status: "dismissed",
     fields: &[("dismiss_reason", true)],
 };
 const RESOLVE: Transition = Transition {
     to: "resolved",
+    status: "resolved",
     fields: &[("resolution", true)],
 };
+/// Accepts the item as work: it ends open and ready.
+const TAKE: Transition = Transition {
+    to: "taken",
+    status: "open",
+    fields: &[],
+};
+const PARK: Transition = Transition {
+    to: "parked",
+    status: "parked",
+    fields: &[("park_reason", true)],
+};
 
-/// The transitions glimpse offers away from `from` on a `kind` ledger.
-pub(crate) fn offered(kind: Kind, from: &str) -> &'static [Transition] {
-    match (kind, from) {
+/// The backlog kind whose open items can be taken or parked here.
+const DIRECTION: &str = "direction";
+/// What a taken item needs next.
+const READY: &str = "ready";
+
+/// The transitions glimpse offers on `row` of a `kind` ledger.
+pub(crate) fn offered(kind: Kind, row: &ItemRow) -> &'static [Transition] {
+    match (kind, row.status.as_str()) {
+        (Kind::Backlog, "open") if row.kind == DIRECTION => &[TAKE, PARK, DISMISS, RESOLVE],
         (Kind::Backlog, "open") => &[DISMISS, RESOLVE],
+        (Kind::Backlog, "parked") => &[TAKE, REOPEN, DISMISS, RESOLVE],
         (Kind::Backlog, "dismissed" | "resolved") => &[REOPEN],
         _ => &[],
     }
 }
 
-/// The transitions offered from every one of `statuses`, in the order the first offers them.
-pub(crate) fn common<'a>(
-    kind: Kind,
-    statuses: impl IntoIterator<Item = &'a str>,
-) -> Vec<Transition> {
-    let mut statuses = statuses.into_iter();
-    let Some(first) = statuses.next() else {
+/// The transitions offered on every one of `rows`, in the order the first offers them.
+fn common(kind: Kind, rows: &[ItemRow]) -> Vec<Transition> {
+    let Some((first, rest)) = rows.split_first() else {
         return Vec::new();
     };
     let mut shared = offered(kind, first).to_vec();
-    for status in statuses {
-        let here = offered(kind, status);
+    for row in rest {
+        let here = offered(kind, row);
         shared.retain(|t| here.contains(t));
     }
     shared
 }
 
-/// The terminal date a backlog move stamps, which glimpse cannot predict and so never guards.
-fn backlog_stamp(to: &str) -> Option<&'static str> {
-    match to {
-        "dismissed" => Some("dismissed"),
-        "resolved" => Some("resolved"),
-        _ => None,
-    }
+/// The date a backlog move stamps, which glimpse cannot predict and so never guards.
+fn backlog_stamp(transition: Transition) -> Option<&'static str> {
+    (transition != REOPEN).then_some(transition.to)
+}
+
+/// Whether taking `row` would change nothing but the date it was taken.
+fn already_taken(row: &ItemRow) -> bool {
+    row.status == TAKE.status
+        && row.need == READY
+        && row.raw.get("taken").is_some_and(|taken| !is_empty(taken))
 }
 
 /// Offered first by a tier select the targets disagree on, so submitting leaves each as it is.
@@ -102,7 +127,7 @@ impl Selection {
     }
 
     pub(crate) fn transitions(&self) -> Vec<Transition> {
-        common(self.kind, self.statuses())
+        common(self.kind, &self.rows)
     }
 }
 
@@ -282,7 +307,8 @@ pub(crate) fn companions(transition: Transition, values: &[FieldValue]) -> Map<S
 }
 
 /// One request per displayed status, each guarded on that status, since a facade call takes
-/// a single from-status.
+/// a single from-status. A take leaves out the rows already taken, which no read would show
+/// changed.
 pub(crate) fn transition_plan(
     selection: &Selection,
     transition: Transition,
@@ -291,13 +317,19 @@ pub(crate) fn transition_plan(
 ) -> Plan {
     let mut by_status: BTreeMap<&str, Vec<&ItemRow>> = BTreeMap::new();
     for row in &selection.rows {
+        if transition == TAKE && already_taken(row) {
+            continue;
+        }
         by_status.entry(row.status.as_str()).or_default().push(row);
     }
     let mut plan = Plan::default();
     for (status, rows) in by_status {
         let ids: Vec<String> = rows.iter().map(|r| r.id.clone()).collect();
         let mut written = fields.clone();
-        written.insert("status".into(), Value::String(transition.to.into()));
+        written.insert("status".into(), Value::String(transition.status.into()));
+        if transition == TAKE {
+            written.insert("need".into(), Value::String(READY.into()));
+        }
         let text = |field: &str| {
             fields
                 .get(field)
@@ -305,12 +337,16 @@ pub(crate) fn transition_plan(
                 .unwrap_or("")
                 .to_owned()
         };
-        let triage = match transition.to {
-            "dismissed" => BacklogTriage::Dismiss {
+        let triage = match transition {
+            DISMISS => BacklogTriage::Dismiss {
                 reason: text("dismiss_reason"),
             },
-            "resolved" => BacklogTriage::Resolve {
+            RESOLVE => BacklogTriage::Resolve {
                 resolution: text("resolution"),
+            },
+            TAKE => BacklogTriage::Take,
+            PARK => BacklogTriage::Park {
+                reason: text("park_reason"),
             },
             _ => BacklogTriage::Reopen {
                 rationale: text("reopen_rationale"),
@@ -323,14 +359,17 @@ pub(crate) fn transition_plan(
             expect_status: status.to_owned(),
         };
         // A backlog move rewrites every managed field, clearing those the new status does
-        // not own, so undo has to know the whole set. Resolving or dismissing also drops
-        // `focus`, which undo puts back.
+        // not own, so undo has to know the whole set. Parking, resolving or dismissing also
+        // drops `focus`, and taking replaces `need` and drops `waits_on`; undo puts them back.
         let mut touched: Vec<&str> = BACKLOG_MANAGED_FIELDS.to_vec();
         touched.push("status");
         touched.push("focus");
+        if transition == TAKE {
+            touched.extend(["need", "waits_on"]);
+        }
         // The stamped date is written but unguarded, so it counts as written for removal only.
         let mut added = written.clone();
-        if let Some(stamp) = backlog_stamp(transition.to) {
+        if let Some(stamp) = backlog_stamp(transition) {
             added.insert(stamp.into(), Value::Null);
         }
         for row in rows {
@@ -496,15 +535,9 @@ pub(crate) enum UndoKind {
 }
 
 /// The backlog kinds a capture can hint at; `/backlog` settles the real kind and area.
-const BACKLOG_KINDS: [&str; 7] = [
-    "bug",
-    "flaky-test",
-    "debt",
-    "direction",
-    "annoyance",
-    "question",
-    "other",
-];
+fn capture_kinds() -> impl Iterator<Item = &'static str> {
+    BACKLOG_KINDS.iter().copied().filter(|k| *k != UNSORTED)
+}
 /// The capture kind option that records no hint.
 const NO_HINT: &str = "(no hint)";
 const NOTE_KINDS: [&str; 2] = ["request", "note"];
@@ -527,7 +560,7 @@ impl InputForm {
         match self {
             InputForm::Capture => {
                 let mut kinds = vec![NO_HINT.to_owned()];
-                kinds.extend(BACKLOG_KINDS.iter().map(|k| (*k).to_owned()));
+                kinds.extend(capture_kinds().map(str::to_owned));
                 Form::new(
                     "capture a new item",
                     vec![
@@ -597,7 +630,7 @@ impl InputForm {
                 };
                 record.insert("text".into(), body.into());
                 let kind = one(1);
-                if BACKLOG_KINDS.contains(&kind.as_str()) {
+                if capture_kinds().any(|k| k == kind) {
                     record.insert("capture_kind".into(), kind.into());
                 }
                 let area = text(2);
@@ -930,13 +963,156 @@ mod tests {
                 json!({"id": "B-1", "status": "open", "focus": 2}),
             )],
         );
-        let dismiss = *offered(Kind::Backlog, "open")
-            .iter()
-            .find(|t| t.to == "dismissed")
-            .expect("dismiss is offered");
-        let fields = companions(dismiss, &[FieldValue::Text("dup".into())]);
-        let plan = transition_plan(&sel, dismiss, &fields, &mut 0);
+        let fields = companions(DISMISS, &[FieldValue::Text("dup".into())]);
+        let plan = transition_plan(&sel, DISMISS, &fields, &mut 0);
         assert_eq!(plan.undo[0].set["focus"], 2);
+    }
+
+    /// A backlog row as a real read builds it, its `raw` form included.
+    fn stored(raw: Value) -> ItemRow {
+        let text = |field: &str| raw[field].as_str().unwrap_or_default().to_owned();
+        ItemRow {
+            kind: text("kind"),
+            need: text("need"),
+            ..row(&text("id"), &text("status"), raw.clone())
+        }
+    }
+
+    fn backlog(rows: Vec<ItemRow>) -> Selection {
+        selection(Kind::Backlog, LedgerRef::Backlog, rows)
+    }
+
+    #[test]
+    fn directions_offer_take_and_park() {
+        let item = |id: &str, kind: &str, status: &str| {
+            stored(json!({"id": id, "kind": kind, "status": status}))
+        };
+        let direction = item("B-1", "direction", "open");
+        let defect = item("B-2", "defect", "open");
+        let parked = item("B-3", "direction", "parked");
+        let offers = |rows: &[&ItemRow]| -> Vec<&str> {
+            let rows = rows.iter().map(|r| (*r).clone()).collect();
+            backlog(rows).transitions().iter().map(|t| t.to).collect()
+        };
+        assert_eq!(
+            offers(&[&direction]),
+            ["taken", "parked", "dismissed", "resolved"]
+        );
+        assert_eq!(offers(&[&defect]), ["dismissed", "resolved"]);
+        assert_eq!(
+            offers(&[&parked]),
+            ["taken", "open", "dismissed", "resolved"]
+        );
+        assert_eq!(offers(&[&direction, &defect]), ["dismissed", "resolved"]);
+        assert_eq!(
+            offers(&[&direction, &parked]),
+            ["taken", "dismissed", "resolved"]
+        );
+        for status in ["promoted", "dismissed", "resolved"] {
+            let closed = item("B-4", "direction", status);
+            assert!(!offers(&[&closed]).contains(&"taken"), "{status}");
+        }
+    }
+
+    /// The row `undo` leaves after a move that changed `raw` into `moved`.
+    fn undone(undo: &RowUndo, moved: &Value) -> Value {
+        let mut row = moved.as_object().expect("a row").clone();
+        for (field, value) in &undo.expect {
+            assert_eq!(row.get(field), Some(value), "the guard on {field} holds");
+        }
+        row.extend(undo.set.clone());
+        undo.unset.iter().for_each(|field| {
+            row.remove(field);
+        });
+        Value::Object(row)
+    }
+
+    #[test]
+    fn take_and_park_undo_to_the_displayed_row() {
+        let open = json!({
+            "id": "B-1", "kind": "direction", "status": "open",
+            "need": "waiting", "waits_on": "a release", "focus": 2,
+        });
+        let unsorted = json!({"id": "B-2", "kind": "direction", "status": "open"});
+        let parked = json!({
+            "id": "B-3", "kind": "direction", "status": "parked",
+            "parked": "2026-10-09", "park_reason": "later",
+        });
+        let sel = backlog(vec![
+            stored(open.clone()),
+            stored(unsorted.clone()),
+            stored(parked.clone()),
+        ]);
+        let mut next = 0;
+        let plan = transition_plan(&sel, TAKE, &companions(TAKE, &[]), &mut next);
+        let sent: Vec<_> = plan
+            .requests
+            .iter()
+            .map(|(request, ids)| match request {
+                WriteRequest::BacklogTriage {
+                    triage: BacklogTriage::Take,
+                    expect_status,
+                    ..
+                } => (expect_status.as_str(), ids.len()),
+                other => panic!("expected a take, got {other:?}"),
+            })
+            .collect();
+        assert_eq!(sent, [("open", 2), ("parked", 1)]);
+        let taken = |id: &str| {
+            json!({
+                "id": id, "kind": "direction", "status": "open",
+                "need": "ready", "taken": "2026-10-10",
+            })
+        };
+        let mut queued = taken("B-1");
+        queued["focus"] = json!(2);
+        assert_eq!(undone(&plan.undo[0], &queued), open);
+        assert_eq!(undone(&plan.undo[1], &taken("B-2")), unsorted);
+        assert_eq!(undone(&plan.undo[2], &taken("B-3")), parked);
+
+        let sel = backlog(vec![stored(open.clone())]);
+        let fields = companions(PARK, &[FieldValue::Text("not yet".into())]);
+        let plan = transition_plan(&sel, PARK, &fields, &mut next);
+        let [(WriteRequest::BacklogTriage { triage, .. }, _)] = plan.requests.as_slice() else {
+            panic!("expected one triage, got {:?}", plan.requests);
+        };
+        let reason = "not yet".to_owned();
+        assert_eq!(triage, &BacklogTriage::Park { reason });
+        let moved = json!({
+            "id": "B-1", "kind": "direction", "status": "parked",
+            "need": "waiting", "waits_on": "a release",
+            "parked": "2026-10-10", "park_reason": "not yet",
+        });
+        assert_eq!(undone(&plan.undo[0], &moved), open);
+    }
+
+    #[test]
+    fn taking_leaves_out_a_row_already_taken() {
+        let item = |id: &str, need: &str| {
+            stored(json!({
+                "id": id, "kind": "direction", "status": "open",
+                "need": need, "taken": "2026-10-09",
+            }))
+        };
+        let sel = backlog(vec![item("B-1", "ready"), item("B-2", "decision")]);
+        let plan = transition_plan(&sel, TAKE, &Map::new(), &mut 0);
+        let [(_, ids)] = plan.requests.as_slice() else {
+            panic!("expected one request, got {:?}", plan.requests);
+        };
+        assert_eq!(ids, &["B-2"]);
+        assert_eq!(plan.undo.len(), 1);
+    }
+
+    #[test]
+    fn a_capture_hints_at_every_kind_but_unsorted() {
+        let form = InputForm::Capture.form();
+        let Field::Select { options, .. } = &form.fields[1] else {
+            panic!("expected the kind select");
+        };
+        assert_eq!(
+            options,
+            &[NO_HINT, "defect", "debt", "direction", "question"]
+        );
     }
 
     fn press(form: &mut Form, code: KeyCode) -> FormOutcome {
@@ -978,7 +1154,7 @@ mod tests {
                 record: json!({
                     "kind": "capture",
                     "text": "watch leaks a handle\n\nseen twice on Windows",
-                    "capture_kind": "bug",
+                    "capture_kind": "defect",
                     "area": "glimpse/src/watch.rs",
                 }),
             }))

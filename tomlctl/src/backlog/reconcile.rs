@@ -16,11 +16,8 @@ use toml::Value as TomlValue;
 use super::schema::{self, FIELD_LAST_UPDATED};
 use super::target::{Resolver, SkippedFlow, Target};
 use super::triage::resolve_with_link;
-use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs, write_integrity_opts};
-use crate::io::{
-    item_id, items_array, items_array_mut, mutate_doc_conditional, on_missing_for,
-    repo_or_cwd_root, warn_if_created,
-};
+use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
+use crate::io::{item_id, items_array, items_array_mut, repo_or_cwd_root};
 use crate::output::{print_json_compact, print_json_line};
 use crate::tasks::{BacklogLink, Status, Store, load_store, mutate_store, resolve_store_path};
 
@@ -112,6 +109,8 @@ struct Survey {
 struct Applied {
     applied: Vec<String>,
     skipped: Vec<(String, String)>,
+    /// `None` when no entry was ready, so the store was never opened to write.
+    write: Option<schema::StoreWrite>,
 }
 
 pub(crate) fn dispatch(
@@ -156,7 +155,7 @@ fn reconcile(
         counts.insert(bucket.name().to_string(), json!(entries.len()));
         buckets.insert(bucket.name().to_string(), JsonValue::Array(entries));
     }
-    Ok(json!({
+    let mut report = json!({
         "ok": true,
         "flow": flow,
         "buckets": buckets,
@@ -177,7 +176,11 @@ fn reconcile(
             .iter()
             .map(SkippedFlow::to_json)
             .collect::<Vec<_>>(),
-    }))
+    });
+    if let Some(write) = outcome.write {
+        write.report_into(&mut report);
+    }
+    Ok(report)
 }
 
 fn survey(flow: Option<&str>, adopt: bool, integrity: &WriteIntegrityArgs) -> Result<Survey> {
@@ -506,30 +509,22 @@ fn apply_ready(
     if ready.is_empty() {
         return Ok(outcome);
     }
-    let path = schema::backlog_path()?;
-    let on_missing = on_missing_for(&path, integrity.no_create)?;
-    let created = mutate_doc_conditional(
-        &path,
-        integrity.allow_outside,
-        write_integrity_opts(integrity),
-        on_missing,
-        |doc| {
-            for entry in &ready {
-                match resolve_entry(doc, entry, today) {
-                    Ok(()) => outcome.applied.push(entry.id.clone()),
-                    Err(reason) => outcome.skipped.push((entry.id.clone(), reason)),
-                }
+    let write = schema::mutate_store(&schema::backlog_path()?, integrity, |doc| {
+        for entry in &ready {
+            match resolve_entry(doc, entry, today) {
+                Ok(()) => outcome.applied.push(entry.id.clone()),
+                Err(reason) => outcome.skipped.push((entry.id.clone(), reason)),
             }
-            if outcome.applied.is_empty() {
-                return Ok(false);
-            }
-            if let Some(table) = doc.as_table_mut() {
-                table.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
-            }
-            Ok(true)
-        },
-    )?;
-    warn_if_created(&path, created);
+        }
+        if outcome.applied.is_empty() {
+            return Ok(false);
+        }
+        if let Some(table) = doc.as_table_mut() {
+            table.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
+        }
+        Ok(true)
+    })?;
+    outcome.write = Some(write);
     Ok(outcome)
 }
 

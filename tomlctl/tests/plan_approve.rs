@@ -1372,6 +1372,7 @@ fn gate_reports_each_item_in_the_screens_order() {
             "risks",
             "task_mix",
             "review_edits",
+            "milestones",
             "deferred_milestones",
             "stops",
             "handovers",
@@ -1430,6 +1431,43 @@ fn gate_reports_each_item_in_the_screens_order() {
             "done_when": "The new command is listed.",
             "source_task": 1
         }])
+    );
+}
+
+#[test]
+fn the_gate_shows_what_milestones_serve() {
+    let tasks = format!(
+        "{}\n{}",
+        TASKS.replace(
+            "rationale = \"the store\"",
+            "rationale = \"the store\"\nserves = [\"S1\", \"S3\"]"
+        ),
+        r#"
+[[milestones]]
+id = "B"
+rationale = "the sweep"
+support = "cleanup"
+elaboration = "deferred"
+defer_reason = "Depends on A."
+
+[[milestones]]
+id = "C"
+rationale = "the reader"
+elaboration = "elaborated"
+defer_reason = "Waited on A."
+"#
+    );
+    let flow = Flow::staged(BINDING, &tasks, BRIEF.as_bytes());
+    assert_eq!(
+        flow.gate()["milestones"],
+        serde_json::json!([
+            { "id": "A", "goal": "the store", "serves": ["S1", "S3"], "support": "",
+              "state": "upfront", "reason": "" },
+            { "id": "B", "goal": "the sweep", "serves": [], "support": "cleanup",
+              "state": "deferred", "reason": "Depends on A." },
+            { "id": "C", "goal": "the reader", "serves": [], "support": "",
+              "state": "elaborated", "reason": "" },
+        ])
     );
 }
 

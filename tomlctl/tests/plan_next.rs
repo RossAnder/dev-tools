@@ -291,6 +291,38 @@ fn settle_lists_unstamped_and_request_entries_but_not_a_milestone_scoped_run() {
 }
 
 #[test]
+fn an_open_checkpoint_blocks_nothing() {
+    let flow = Flow::new();
+    let mut later = row(2, "pending");
+    later["milestone"] = json!("B");
+    let mut doc = tasks(vec![committed(1), later], json!({}));
+    doc["milestones"] = json!([
+        { "id": MILESTONE, "rationale": "the one", "gates": [GATE] },
+        { "id": "B", "rationale": "the other", "gates": [GATE] },
+    ]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({})));
+    let before = flow.next();
+    assert!(before["checkpoint"].is_null(), "{before}");
+
+    flow.plan(&approved(json!({ "run": [{
+        "step": "checkpoint:A",
+        "session": "s-1",
+        "started": "2026-11-06T10:00:00Z",
+    }]})));
+    let open = flow.next();
+    assert_eq!(
+        open["checkpoint"],
+        json!({ "milestone": "A", "step": "checkpoint:A", "session": "s-1" }),
+        "{open}"
+    );
+    assert_eq!(open["settle"], json!([]), "{open}");
+    assert_eq!(open["milestone"].as_str(), Some("B"), "{open}");
+    assert_eq!(open["step"].as_str(), Some("launch"), "{open}");
+    assert_eq!(open["next"], before["next"], "{open}");
+}
+
+#[test]
 fn a_pending_row_after_a_finished_run_gives_launch() {
     let flow = Flow::new();
     flow.tasks(&tasks(vec![row(1, "done"), row(2, "pending")], json!({})));

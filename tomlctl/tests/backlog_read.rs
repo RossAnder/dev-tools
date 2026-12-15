@@ -5,7 +5,7 @@
 //! they assert is a projection over a known row set rather than anything
 //! `add` derives. The `check` cases go through `add` instead: a verdict is a
 //! claim about the fingerprint `add` would land on, so a hand-written
-//! `dedup_id` would prove nothing.
+//! one would prove nothing.
 
 use serde_json::{Value, json};
 use std::fs;
@@ -152,9 +152,8 @@ fn check_on_an_absent_store_is_novel() {
     let v = backlog(&root, &["check", "--summary", FLAKE_SUMMARY]);
     assert_eq!(v["verdict"], json!("novel"));
     assert_eq!(v["candidates"], json!([]));
-    assert_eq!(v["dedup_id"].as_str().unwrap().len(), 16);
-    assert_eq!(v["thresholds"]["strong"].as_f64(), Some(0.75));
-    assert_eq!(v["thresholds"]["related"].as_f64(), Some(0.35));
+    assert_eq!(v["fingerprint"].as_str().unwrap().len(), 16);
+    assert_eq!(v["thresholds"]["read_first"].as_f64(), Some(0.15));
 }
 
 #[test]
@@ -175,7 +174,8 @@ fn check_reports_duplicate_on_the_fingerprint_add_minted() {
         ],
     );
 
-    // The fingerprint spans kind and area, so the probe has to carry both.
+    // The fingerprint spans the area and not the kind, so a probe under
+    // another kind still lands on the row.
     let v = backlog(
         &root,
         &[
@@ -183,18 +183,18 @@ fn check_reports_duplicate_on_the_fingerprint_add_minted() {
             "--summary",
             FLAKE_SUMMARY,
             "--kind",
-            "flaky-test",
+            "debt",
             "--area",
             FLAKE_AREA,
         ],
     );
     assert_eq!(v["verdict"], json!("duplicate"));
-    assert_eq!(v["dedup_id"], added["dedup_id"]);
+    assert_eq!(v["fingerprint"], added["fingerprint"]);
     let hit = &v["candidates"][0];
     assert_eq!(hit["id"], added["id"]);
-    assert_eq!(hit["reason"], json!("dedup_id"));
+    assert_eq!(hit["reason"], json!("fingerprint"));
     assert_eq!(hit["status"], json!("open"));
-    assert_eq!(hit["context"], json!(FLAKE_CONTEXT));
+    assert_eq!(hit["problem"], json!(FLAKE_CONTEXT));
     assert_eq!(hit["evidence_files"], json!(0));
 }
 
@@ -238,13 +238,13 @@ fn check_reads_the_summary_from_stdin_under_the_dash_sentinel() {
 
     let v: Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
     assert_eq!(v["verdict"], json!("duplicate"));
-    assert_eq!(v["dedup_id"], added["dedup_id"]);
+    assert_eq!(v["fingerprint"], added["fingerprint"]);
     assert_eq!(v["candidates"][0]["id"], added["id"]);
-    assert_eq!(v["candidates"][0]["context"], json!(FLAKE_CONTEXT));
+    assert_eq!(v["candidates"][0]["problem"], json!(FLAKE_CONTEXT));
 }
 
 #[test]
-fn check_reports_likely_duplicate_for_a_near_paraphrase() {
+fn check_says_read_first_for_a_near_paraphrase() {
     let (_tmp, root) = sandbox();
     let added = backlog(
         &root,
@@ -271,22 +271,23 @@ fn check_reports_likely_duplicate_for_a_near_paraphrase() {
             TOTAL_AREA,
         ],
     );
-    assert_eq!(v["verdict"], json!("likely-duplicate"));
+    assert_eq!(v["verdict"], json!("read-first"));
     assert_ne!(
-        v["dedup_id"], added["dedup_id"],
+        v["fingerprint"], added["fingerprint"],
         "a paraphrase that survives normalisation is a distinct fingerprint"
     );
     let hit = &v["candidates"][0];
     assert_eq!(hit["id"], added["id"]);
     assert_eq!(hit["reason"], json!("trigram"));
+    assert_eq!(hit["shares"], json!(["area"]));
     let score = hit["score"].as_f64().unwrap();
     assert!((0.75..1.0).contains(&score), "score out of band: {score}");
 }
 
 #[test]
-fn check_reports_related_by_area_for_an_unrelated_summary() {
+fn check_is_novel_for_an_unrelated_summary_under_the_same_area() {
     let (_tmp, root) = sandbox();
-    let added = backlog(
+    backlog(
         &root,
         &[
             "add",
@@ -308,13 +309,11 @@ fn check_reports_related_by_area_for_an_unrelated_summary() {
             "--kind",
             "bug",
             "--area",
-            "tomlctl/src/backlog/check.rs",
+            "tomlctl/src/backlog/add.rs",
         ],
     );
-    assert_eq!(v["verdict"], json!("related"));
-    let hit = &v["candidates"][0];
-    assert_eq!(hit["id"], added["id"]);
-    assert_eq!(hit["reason"], json!("area"));
+    assert_eq!(v["verdict"], json!("novel"));
+    assert_eq!(v["candidates"], json!([]));
 }
 
 #[test]
@@ -358,9 +357,11 @@ fn check_reports_previously_resolved_against_a_compacted_row() {
     assert_eq!(v["verdict"], json!("previously-resolved"));
     let hit = &v["candidates"][0];
     assert_eq!(hit["id"].as_str(), Some(id.as_str()));
-    assert_eq!(hit["reason"], json!("compacted"));
-    // The stored workaround is the reason an aged-out row is surfaced at all.
-    assert_eq!(hit["context"], json!(FLAKE_CONTEXT));
+    assert_eq!(hit["reason"], json!("fingerprint"));
+    // The stored workaround and the recorded resolution are why an aged-out
+    // row is surfaced at all.
+    assert_eq!(hit["problem"], json!(FLAKE_CONTEXT));
+    assert_eq!(hit["terminal_reason"], json!("gate now waits"));
 }
 
 #[test]
@@ -410,9 +411,54 @@ fn list_kind_selects_on_the_kind_field() {
     let (_tmp, root) = sandbox();
     seed(&root, FIXTURE);
     assert_eq!(
-        ids_from(&backlog_stdout(&root, &["list", "--kind", "flaky-test"])),
-        vec!["B-00000001"]
+        ids_from(&backlog_stdout(&root, &["list", "--kind", "defect"])),
+        vec!["B-00000001", "B-00000002"]
     );
+}
+
+/// An old name that became a kind and a tag selects on both, so it still
+/// finds the items filed under it and not every item of the new kind.
+#[test]
+fn old_kind_names_still_select() {
+    let (_tmp, root) = sandbox();
+    let nagging = FIXTURE
+        .replace("B-0000000", "B-0000001")
+        .replace("\"flaky-test\"", "\"annoyance\"")
+        .replace("\"bug\"", "\"other\"");
+    let (_, nagging) = nagging.split_once("[[backlog]]").unwrap();
+    seed(&root, &format!("{FIXTURE}\n[[backlog]]{nagging}"));
+
+    for (named, expected) in [
+        ("bug", &["B-00000001", "B-00000002"][..]),
+        ("flaky-test", &["B-00000001"]),
+        ("debt", &["B-00000003", "B-00000013"]),
+        ("annoyance", &["B-00000011"]),
+        ("other", &["B-00000012"]),
+        ("unsorted", &["B-00000011", "B-00000012"]),
+    ] {
+        assert_eq!(
+            ids_from(&backlog_stdout(&root, &["list", "--kind", named])),
+            expected,
+            "{named}"
+        );
+    }
+
+    for named in ["flaky-test", "defect"] {
+        let payload = json!({"kind": "capture", "text": "probe", "capture_kind": named});
+        cli(&root)
+            .args(["inputs", "add", "--json", &payload.to_string()])
+            .write_stdin("")
+            .assert()
+            .success();
+    }
+    let out = cli(&root)
+        .args(["inputs", "list"])
+        .write_stdin("")
+        .assert()
+        .success();
+    let listed: Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(listed["inputs"][0]["capture_kind"], json!("flaky-test"));
+    assert_eq!(listed["inputs"][1]["capture_kind"], json!("defect"));
 }
 
 #[test]
@@ -832,5 +878,108 @@ fn a_force_added_evidence_file_is_tracked_and_strict_still_passes() {
             .iter()
             .any(|f| { f["class"] == json!("tracked") && f["file"] == json!("shot.png") }),
         "{report}"
+    );
+}
+
+const GROUND: &str = r#"schema_version = 1
+last_updated = 2026-09-01
+
+[[backlog]]
+id = "B-00000001"
+kind = "debt"
+summary = "gate directory is hand maintained"
+area = "src/gate"
+status = "open"
+need = "ready"
+created = 2026-09-01
+last_seen = 2026-09-01
+seen_count = 1
+dedup_id = "1111111111111111"
+
+[[backlog]]
+id = "B-00000002"
+kind = "debt"
+summary = "one file is hand maintained"
+area = "src/gate/run.rs"
+status = "open"
+need = "decision"
+created = 2026-09-01
+last_seen = 2026-09-01
+seen_count = 1
+dedup_id = "2222222222222222"
+
+[[backlog]]
+id = "B-00000003"
+kind = "debt"
+summary = "sibling sharing a name prefix"
+area = "src/gateway"
+status = "open"
+need = "waiting"
+waits_on = "a release"
+created = 2026-09-01
+last_seen = 2026-09-01
+seen_count = 1
+dedup_id = "3333333333333333"
+
+[[backlog]]
+id = "B-00000004"
+kind = "debt"
+summary = "filed with no area but evidence"
+status = "open"
+evidence = ["src/other/x.rs:12"]
+created = 2026-09-01
+last_seen = 2026-09-01
+seen_count = 1
+dedup_id = "4444444444444444"
+"#;
+
+#[test]
+fn touching_matches_both_directions_and_evidence() {
+    let (_tmp, root) = sandbox();
+    seed(&root, GROUND);
+    for (path, expected) in [
+        ("src/gate/run.rs", &["B-00000001", "B-00000002"][..]),
+        ("src/gate", &["B-00000001", "B-00000002"]),
+        ("src/gateway/a.rs", &["B-00000003"]),
+        ("src/other", &["B-00000004"]),
+        ("src/other/x.rs", &["B-00000004"]),
+        ("src/gat", &[]),
+    ] {
+        assert_eq!(
+            ids_from(&backlog_stdout(&root, &["list", "--touching", path])),
+            expected,
+            "{path}"
+        );
+    }
+    assert_eq!(
+        ids_from(&backlog_stdout(
+            &root,
+            &[
+                "list",
+                "--touching",
+                "src/gateway",
+                "--touching",
+                "src/other"
+            ]
+        )),
+        vec!["B-00000003", "B-00000004"]
+    );
+}
+
+#[test]
+fn need_and_unsorted_filters() {
+    let (_tmp, root) = sandbox();
+    seed(&root, GROUND);
+    assert_eq!(
+        ids_from(&backlog_stdout(&root, &["list", "--need", "decision"])),
+        vec!["B-00000002"]
+    );
+    assert_eq!(
+        ids_from(&backlog_stdout(&root, &["list", "--need", "waiting"])),
+        vec!["B-00000003"]
+    );
+    assert_eq!(
+        ids_from(&backlog_stdout(&root, &["list", "--unsorted"])),
+        vec!["B-00000004"]
     );
 }

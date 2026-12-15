@@ -410,6 +410,7 @@ tomlctl plan gate --slug <slug>
 | `risks` | `kind`, then `detail`, or `id`, `severity`, `target`, `summary` | `kind = "skip-reason"` for each `[[run]]` of step `review` with a skip reason, then `kind = "review-finding"` for each open critical or major defect and each open re-check finding, then one `kind = "review-delta"` row with `targets`, the records changed since the last finished review run that covered them, when there are any. A missing `severity` or `target` reads `""`. |
 | `task_mix` | `files`, `executor`, `tasks` | Row counts by file-count bucket (`1`, `2-3`, `4+`) and spec `executor`. A row with no files counts as `1`, and one with no spec under an empty executor. |
 | `review_edits` | `id`, `target`, `tier`, `by`, `summary` | Each plan finding review applied: decisions first, then user, cited and mechanical. |
+| `milestones` | `id`, `goal`, `serves`, `support`, `state`, `reason` | Every milestone in store order, with the success criteria it serves and what kind of support work it is, `[]` and `""` when unset. `state` is its `elaboration`: `upfront`, `deferred` or `elaborated`. `reason` is why a deferred one waits, `""` for any other. |
 | `deferred_milestones` | `id`, `reason` | Milestones with `elaboration = "deferred"`. |
 | `stops` | `kind`, `milestone`, `command` | Each milestone gate (`kind = "gate"`). |
 | `handovers` | `id`, `reason`, `action`, `when`, `done_when`, `source_task` | Each undone handover. An unset `reason` reads `null`. |
@@ -549,6 +550,9 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 | `plan/means-required-no-reason` | error | A `means` entry with `binding = "required"` has a blank `detail`. |
 | `plan/design-anchor-dead` | error | A spec's `design` citation resolves to no section. |
 | `plan/deferred-no-reason` | error | A deferred milestone has a blank `defer_reason`. |
+| `plan/criteria-unnumbered` | warning | Before the first approval only: the brief's Success criteria section has content but no bullet opening with an id, as in `- S1: <criterion>`. Names no task. |
+| `plan/milestone-unserved` | warning | A milestone, deferred or not, has neither `serves` nor `support`. `plan milestone update --id <id>` with `--serves S1,S3`, or `--support '<what it is>'`, clears it. Not raised on an approved plan whose brief numbers no criterion, nor when the Success criteria section is empty. `ids` names the milestone's rows. |
+| `plan/serves-unknown` | error | A milestone's `serves` names an id no Success criteria bullet opens with; one finding per milestone naming the ids. Not raised where `plan/milestone-unserved` is not. `ids` names the milestone's rows. |
 | `plan/milestone-after-unknown` | error | A milestone's `after` names an id no milestone carries. `plan milestone update --after <id>` with a real id, or `--clear-after`, clears it. |
 | `plan/milestone-after-forward` | error | A milestone's `after` names itself or a milestone not stored before it in `[[milestones]]`. `plan milestone update --after <id>` with an earlier id, or `--clear-after`, clears it. |
 | `plan/probe-unhealthy` | error | An `accept` entry's recorded verdict is anything but `healthy`. |

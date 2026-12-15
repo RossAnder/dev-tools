@@ -574,7 +574,7 @@ fn backlog_row(projected: &Row) -> Row {
     let kind = match (text("kind"), text("angle")) {
         (Some("advisory"), Some("risk" | "probe")) => "question",
         (Some("advisory"), _) => "direction",
-        (Some("defect"), _) => "bug",
+        (Some("defect"), _) => "defect",
         _ => "debt",
     };
     let file = text("file").unwrap_or_default();
@@ -596,21 +596,21 @@ fn backlog_row(projected: &Row) -> Row {
     if let (false, Some(line)) = (file.is_empty(), line) {
         out.insert("evidence".into(), json!([format!("{file}:{line}")]));
     }
-    let mut context = Vec::new();
+    let mut problem = Vec::new();
     if let Some(rationale) = text("rationale") {
-        context.push(rationale.to_string());
+        problem.push(rationale.to_string());
     }
-    for (key, label) in [
-        ("challenges", "Challenges"),
-        ("alternative", "Alternative"),
-        ("adoption_cost", "Adoption cost"),
-    ] {
-        if let Some(value) = text(key) {
-            context.push(format!("{label}: {value}"));
-        }
+    if let Some(challenges) = text("challenges") {
+        problem.push(format!("Challenges: {challenges}"));
     }
-    if !context.is_empty() {
-        out.insert("context".into(), json!(context.join("\n")));
+    if !problem.is_empty() {
+        out.insert("problem".into(), json!(problem.join("\n")));
+    }
+    if let Some(alternative) = text("alternative") {
+        out.insert("proposal".into(), json!(alternative));
+    }
+    if let Some(cost) = text("adoption_cost") {
+        out.insert("value".into(), json!(format!("Adoption cost: {cost}")));
     }
     out.insert("origin".into(), json!("review"));
     out

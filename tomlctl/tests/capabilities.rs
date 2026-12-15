@@ -1782,6 +1782,14 @@ fn capabilities_features_contains_every_plan_feature() {
         "plan_drain",
         "review_flow_bounds",
         "report_kept_transcripts",
+        "backlog_rows",
+        "backlog_seen",
+        "backlog_directions",
+        "backlog_touching",
+        "milestone_serves",
+        "milestone_drop",
+        "review_unreviewed",
+        "plan_checkpoint",
     ];
     for name in expected {
         assert!(
@@ -1816,8 +1824,8 @@ fn capabilities_version_matches_cargo_toml() {
         .and_then(|s| s.as_str())
         .expect("`version` must be a string");
     assert_eq!(
-        version, "0.31.0",
-        "expected version `0.31.0` (the minor bump for flow tracking, the gate progress feed, the rerun budget and the milestone drain); got `{version}`"
+        version, "0.32.0",
+        "expected version `0.32.0` (the minor bump for the new backlog rows, milestone serves and drop, unreviewed review bounds and the plan checkpoint); got `{version}`"
     );
 }
 

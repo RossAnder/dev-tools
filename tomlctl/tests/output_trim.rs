@@ -254,7 +254,7 @@ fn template_optional_path_is_quiet() {
     let ledger = ledger.to_str().unwrap();
     let r = run(
         &root,
-        &["items", "list", ledger, "--template", "{id} {context}"],
+        &["items", "list", ledger, "--template", "{id} {problem}"],
     );
     assert_eq!(r.code, Some(0), "{}", r.stderr);
     assert_eq!(r.stdout, "R1 \nR2 \n");

@@ -20,12 +20,10 @@ use toml::Value as TomlValue;
 
 use super::add::preview_doc;
 use super::schema::{self, FIELD_FOCUS, FIELD_LAST_UPDATED};
-use crate::cli::{WriteIntegrityArgs, write_integrity_opts};
+use crate::cli::WriteIntegrityArgs;
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{
-    item_id, items_array, items_array_mut, mutate_doc_conditional, on_missing_for, warn_if_created,
-};
+use crate::io::{item_id, items_array, items_array_mut};
 use crate::items::StaleOp;
 use crate::output::print_json_compact;
 
@@ -431,20 +429,17 @@ pub(crate) fn apply(
 ) -> Result<JsonValue> {
     let path = root.join(".claude").join("backlog.toml");
     let today = crate::time::today_toml_date()?;
+    let mut write = None;
     let outcome = if dry_run {
         apply_doc(&mut preview_doc(&path, integrity)?, op, expect, today)?
     } else {
-        let opts = write_integrity_opts(integrity);
-        let on_missing = on_missing_for(&path, integrity.no_create)?;
         let mut outcome = None;
-        let created =
-            mutate_doc_conditional(&path, integrity.allow_outside, opts, on_missing, |doc| {
-                let result = apply_doc(doc, op, expect, today)?;
-                let wrote = !result.changed.is_empty();
-                outcome = Some(result);
-                Ok(wrote)
-            })?;
-        warn_if_created(&path, created);
+        write = Some(schema::mutate_store(&path, integrity, |doc| {
+            let result = apply_doc(doc, op, expect, today)?;
+            let wrote = !result.changed.is_empty();
+            outcome = Some(result);
+            Ok(wrote)
+        })?);
         outcome.expect("the closure runs on every success path")
     };
     let applied: Vec<&str> = outcome.changed.iter().map(|c| c.id.as_str()).collect();
@@ -457,6 +452,9 @@ pub(crate) fn apply(
     });
     if dry_run {
         out["dry_run"] = json!(true);
+    }
+    if let Some(write) = write {
+        write.report_into(&mut out);
     }
     Ok(out)
 }

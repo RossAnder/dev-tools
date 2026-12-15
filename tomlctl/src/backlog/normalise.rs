@@ -1,6 +1,6 @@
 //! Summary normalisation and set-similarity scoring.
 //!
-//! The pipeline is byte-oriented ASCII. Every `dedup_id` already on disk is
+//! The pipeline is byte-oriented ASCII. Every fingerprint already on disk is
 //! frozen on that choice, so swapping in `str::to_lowercase` would re-key the
 //! whole store.
 
@@ -9,24 +9,18 @@ use std::collections::BTreeSet;
 /// Closed-class tokens dropped after punctuation folding: they appear in
 /// nearly every English summary and so carry no discriminating signal.
 /// Negations, modals and verbs are kept — "flakes" and "does not flake" must
-/// not fold together. Editing this list re-keys every stored `dedup_id`.
+/// not fold together. Editing this list re-keys every stored fingerprint.
 pub(crate) const STOPWORDS: [&str; 24] = [
     "a", "an", "and", "are", "as", "at", "be", "but", "by", "for", "from", "has", "have", "in",
     "into", "is", "it", "of", "on", "or", "that", "the", "to", "with",
 ];
 
-/// Char-trigram Jaccard at or above which two summaries read as
-/// `likely-duplicate`. Below roughly this level, independent issues sharing a
-/// subsystem's vocabulary start scoring; the verdict only warns, so a false
-/// positive costs one extra read and never merges a row.
-pub(crate) const SIMILARITY_STRONG: f64 = 0.75;
+/// Char-trigram Jaccard at or above which a stored summary is worth reading
+/// before minting. Low on purpose: real repeats score about this low, and a
+/// false positive costs one read and never merges a row.
+pub(crate) const SIMILARITY_READ: f64 = 0.15;
 
-/// Word Jaccard at or above which two summaries read as `related`: about a
-/// third of the surviving content words shared. Lower, and every pair under
-/// one subsystem qualifies; the verdict only proposes an edge.
-pub(crate) const SIMILARITY_RELATED: f64 = 0.35;
-
-/// Folds a summary to the canonical form the `dedup_id` hash is taken over.
+/// Folds a summary to the canonical form `ids::fingerprint` hashes.
 /// Every byte that is not ASCII alphanumeric becomes a space, so a multi-byte
 /// character splits its neighbours into separate tokens rather than folding
 /// into one, and the result is ASCII by construction. Idempotent.
@@ -44,15 +38,6 @@ pub(crate) fn normalise(summary: &str) -> String {
         .filter(|token| !STOPWORDS.contains(token))
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-/// Distinct tokens of the normalised form; the argument may be raw or already
-/// normalised.
-pub(crate) fn word_tokens(summary: &str) -> BTreeSet<String> {
-    normalise(summary)
-        .split_ascii_whitespace()
-        .map(str::to_owned)
-        .collect()
 }
 
 /// Trigrams over the normalised form, its single spaces included so word
@@ -141,23 +126,21 @@ mod tests {
 
     #[test]
     fn jaccard_of_a_set_with_itself_is_one() {
-        let words = word_tokens("pty readiness probe flakes on slow ci");
-        assert_eq!(jaccard(&words, &words), 1.0);
         let grams = char_trigrams("pty readiness probe");
         assert_eq!(jaccard(&grams, &grams), 1.0);
     }
 
     #[test]
     fn jaccard_of_disjoint_sets_is_zero() {
-        let a = word_tokens("checkout total overlaps confirm button");
-        let b = word_tokens("sqlite migration checksum drifts");
+        let a = char_trigrams("checkout total");
+        let b = char_trigrams("sqlite migration");
         assert!(a.is_disjoint(&b));
         assert_eq!(jaccard(&a, &b), 0.0);
     }
 
     #[test]
     fn jaccard_of_two_empty_sets_is_zero() {
-        let empty = word_tokens("the and of");
+        let empty = char_trigrams("the and of");
         assert!(empty.is_empty());
         assert_eq!(jaccard(&empty, &empty), 0.0);
     }

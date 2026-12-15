@@ -282,6 +282,15 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_drain",
     "review_flow_bounds",
     "report_kept_transcripts",
+    // Backlog rows in the new shape, steering reads and the flow checkpoint.
+    "backlog_rows",
+    "backlog_seen",
+    "backlog_directions",
+    "backlog_touching",
+    "milestone_serves",
+    "milestone_drop",
+    "review_unreviewed",
+    "plan_checkpoint",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

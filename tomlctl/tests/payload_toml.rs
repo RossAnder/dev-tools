@@ -209,14 +209,14 @@ fn set_json_reads_one_object_from_a_toml_file() {
 }
 
 #[test]
-fn backlog_add_many_lands_context_verbatim() {
+fn backlog_add_many_lands_problem_prose_verbatim() {
     let (_tmp, root) = sandbox();
     let src = stage(
         &root,
         "adds.toml",
         &format!(
-            "[[record]]\nsummary = \"toml payload flake\"\nkind = \"flaky-test\"\n\
-             area = \"tomlctl/src/payload.rs\"\ncontext = {PROSE_BLOCK}\n"
+            "[[record]]\nsummary = \"toml payload flake\"\nkind = \"defect\"\n\
+             area = \"tomlctl/src/payload.rs\"\nproblem = {PROSE_BLOCK}\n"
         ),
     );
 
@@ -224,7 +224,7 @@ fn backlog_add_many_lands_context_verbatim() {
     let id = out["added"][0].as_str().unwrap().to_string();
     let doc = read_toml(&store_path(&root));
     assert_eq!(
-        str_field(row_by(&doc, "backlog", &id), "context"),
+        str_field(row_by(&doc, "backlog", &id), "problem"),
         Some(PROSE)
     );
     assert_sidecar_matches(&store_path(&root));
@@ -299,19 +299,19 @@ fn backlog_triage_lands_resolution_and_dismissal_prose() {
 }
 
 #[test]
-fn backlog_edit_lands_context_prose() {
+fn backlog_edit_lands_problem_prose() {
     let (_tmp, root) = sandbox();
     let id = mint(&root, "edit target");
     let src = stage(
         &root,
         "edit.toml",
-        &format!("[[record]]\nid = \"{id}\"\ncontext = {PROSE_BLOCK}\ntags = [\"x\"]\n"),
+        &format!("[[record]]\nid = \"{id}\"\nproblem = {PROSE_BLOCK}\ntags = [\"x\"]\n"),
     );
 
     backlog(&root, &["edit", "--ndjson", &src]);
     let doc = read_toml(&store_path(&root));
     assert_eq!(
-        str_field(row_by(&doc, "backlog", &id), "context"),
+        str_field(row_by(&doc, "backlog", &id), "problem"),
         Some(PROSE)
     );
 }

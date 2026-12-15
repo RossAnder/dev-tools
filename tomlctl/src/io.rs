@@ -809,7 +809,7 @@ pub(crate) enum OnMissing {
 
 /// Single source of truth for the schema-aware seed skeleton. The
 /// recognised flow-file basenames listed below all share the
-/// `schema_version = 1 / last_updated = <today>` 2-line skeleton; any other
+/// `schema_version = <n> / last_updated = <today>` 2-line skeleton; any other
 /// basename seeds an empty table. Defined once here so a future flow file
 /// joining the recognised set is a one-line edit.
 const SCHEMA_SEEDED_FLOW_FILES: &[&str] = &[
@@ -861,15 +861,18 @@ pub(crate) fn seed_doc_for(path: &Path) -> Result<TomlValue> {
     Ok(seed)
 }
 
-/// The `schema_version` a missing `path` is seeded at: the tasks store's own
-/// version for `tasks.toml`, 1 for every other schema-seeded file, and `None`
-/// for a file seeded as an empty table.
+/// The `schema_version` a missing `path` is seeded at: the store's own version
+/// for `tasks.toml` and `backlog.toml`, 1 for every other schema-seeded file,
+/// and `None` for a file seeded as an empty table.
 fn seeded_schema_version(path: &Path) -> Option<i64> {
     if !is_schema_seeded(path) {
         return None;
     }
-    if path.file_name().is_some_and(|n| n == "tasks.toml") {
+    let name = path.file_name()?;
+    if name == "tasks.toml" {
         Some(crate::tasks::schema::SCHEMA_VERSION)
+    } else if name == "backlog.toml" {
+        Some(crate::backlog::schema::SCHEMA_VERSION)
     } else {
         Some(1)
     }
@@ -3377,10 +3380,10 @@ arr = [1, 2]
             let path = std::path::Path::new(name);
             let seed = seed_doc_for(path).unwrap();
             let table = seed.as_table().unwrap();
-            let expected = if *name == "tasks.toml" {
-                crate::tasks::schema::SCHEMA_VERSION
-            } else {
-                1
+            let expected = match *name {
+                "tasks.toml" => crate::tasks::schema::SCHEMA_VERSION,
+                "backlog.toml" => crate::backlog::schema::SCHEMA_VERSION,
+                _ => 1,
             };
             assert_eq!(
                 table.get("schema_version").and_then(|v| v.as_integer()),
