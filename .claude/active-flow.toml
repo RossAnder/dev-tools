@@ -91,10 +91,3 @@ last_used = "2026-12-14T13:43:10.940067023Z"
 
 [active.binding]
 branch = "main"
-
-[[active]]
-slug = "flow-steering"
-last_used = "2026-12-15T13:13:10.732617529Z"
-
-[active.binding]
-branch = "main"

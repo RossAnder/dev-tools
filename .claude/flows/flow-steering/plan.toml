@@ -702,8 +702,9 @@ step = "checkpoint:B"
 run_id = ""
 session = "acdd700e-e00c-4a56-8883-1b24d2030792"
 started = 2026-12-15T15:35:43Z
-finished = ""
+finished = 2026-12-15T19:25:10Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:apply-1"
@@ -11780,28 +11781,209 @@ path = ""
 needs_person = false
 
 [[report]]
-at = 2026-12-15T15:35:53Z
+at = 2026-12-15T19:28:58Z
 milestone = "B"
-why = "Milestone B committed, the flow's last; the user accepted a checkpoint, to run in a new session"
+why = "The checkpoint after milestone B finished: apply-1, apply-2 and cleanup-1 committed, and the user closed the flow"
 
 [[report.entries]]
 kind = "request"
-task = 29
-text = "task 29 Q4 p1 granted: fields.rs maps the context name to problem, and the outcome needs a context key refused"
+task = 35
+text = "task 35 Q5 c1 denied: the gate-owned reproduce check stays as it is; its failure in the task's own check was expected"
 path = ""
 needs_person = false
 
 [[report.entries]]
 kind = "request"
-task = 29
-text = "task 29 Q4 p2 granted: list_grep.rs pins the search mapping the task removes"
+task = 36
+text = "task 36 Q6 p1 granted: restorable() lists the fields a restore may write"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 36
+text = "task 36 Q6 p2 granted: the Control fields only rule lists every backlog field glimpse writes"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 37
+text = "task 37 Q7 p1 granted: the gate report test compares each handover object in full"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 73
+text = "task 73 Q8 p1 granted: one fixture line, no assertion changed"
 path = ""
 needs_person = false
 
 [[report.entries]]
 kind = "reconcile"
-task = 26
-text = "task 26 escalated: finish.md step 8 read only the latest run's attempts; settled by task 27 in finish.md and task 33 in finish-reentry.md"
+task = 35
+text = "task 35: returned done with a failed check: tomlctl review reproduce-status, which only passes once every row is done; the gate ran it and it passed"
+path = "docs/flows/flow-steering/notes/run/task-35.md"
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a2a882bac8e7d16ff: ...s)::/) + test(/^ledgers::/) + test(/^plan_view::/) + test(/^backlog_edit::/)' 2>&1 | tail -40; cargo test --manifest-path glimpse/Cargo.toml actions::tests 2>&1 | tail -12; git status --porcelain | gr... — allowed"
+ref = "agent-a2a882bac8e7d16ff:b0ac39e0"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a3adc265ac7103fed: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::flow_lists_the_stores/)' 2>&1 | tail -6; git diff -- tomlctl/src/plan/commit_paths.rs; w... — allowed"
+ref = "agent-a3adc265ac7103fed:0a6182d1"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a4ecacde26355a3fa: ...ctl/Cargo.toml -E 'test(/^plan_lifecycle::/) | test(/^plan_approve::.*gate/)' 2>&1 | tail -25; cargo test --manifest-path glimpse/Cargo.toml --bins item_tokens_default_to_palette_colours 2>&1 | tail -... — allowed"
+ref = "agent-a4ecacde26355a3fa:ef1ae975"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a4ecacde26355a3fa: cd /home/ross/Dev/dev-tools; cargo nextest run --no-fail-fast --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_lifecycle::/) | test(/^plan_approve::/) | test(/^backlog_read::/)' 2>&1 | tail -25; tom... — allowed"
+ref = "agent-a4ecacde26355a3fa:6d78764c"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a50c95691da6f37e0: timeout 550 cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/backlog::convert::tests::(a_linked|repeated)/)' 2>&1 | tail -15 — allowed"
+ref = "agent-a50c95691da6f37e0:d5517245"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a50c95691da6f37e0: cd /home/ross/Dev/dev-tools && timeout 550 cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/backlog::convert::tests::(a_linked|repeated)/)' 2>&1 | tail -15 — allowed"
+ref = "agent-a50c95691da6f37e0:3d794520"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a52c5ba69fbbb79fd: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan::run_report::tests/) | test(/^agents::audit::tests/) | test(/^agents_audit::/) | test(/^plan_run_recor... — allowed"
+ref = "agent-a52c5ba69fbbb79fd:ca944452"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a7911f83907c11c56: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^backlog::(add|ids|check|convert|edit|seen)/) + test(/^backlog_convert::/)' 2>&1 | tail -40; ... — allowed"
+ref = "agent-a7911f83907c11c56:a71d58e9"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab4978315673c3e3f: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_checkpoint::/) | test(/^review_runs::/) | test(/review::bounds::/)' 2>&1 | tail -60 — allowed"
+ref = "agent-ab4978315673c3e3f:934be601"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab4978315673c3e3f: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_checkpoint::/) | test(/^review_runs::/) | test(/review::bounds::/)' 2>&1 | tail -60 — allowed"
+ref = "agent-ab4978315673c3e3f:2d2985f2"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab4978315673c3e3f: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_checkpoint::/) | test(/^review_runs::/) | test(/review::bounds::/)' 2>&1 | tail -40; tomlctl plan task-check --slug ... — allowed"
+ref = "agent-ab4978315673c3e3f:4717a22f"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab4978315673c3e3f: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_checkpoint::/) | test(/^review_runs::/) | test(/review::bounds::/)' 2>&1 | tail -40; ... — allowed"
+ref = "agent-ab4978315673c3e3f:613d33bc"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab601ee41e4c239a1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/backlog::(check|query|cluster|normalise)::/) | test(/^backlog_(read|check_batch)::/) | test(/^plan_approve::/)' 2>&1 | tai... — allowed"
+ref = "agent-ab601ee41e4c239a1:0fd8c5c1"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab601ee41e4c239a1: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/backlog::(check|query|cluster|normalise)::/) | test(/^backlog_(read|check_batch)::/) | test... — allowed"
+ref = "agent-ab601ee41e4c239a1:42ecc6a2"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab601ee41e4c239a1: tomlctl plan task-check --slug flow-steering --task 35 | cut -c1-900; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/backlog::(check|query|cluster|normalise)::/) | test(... — allowed"
+ref = "agent-ab601ee41e4c239a1:0a121362"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab601ee41e4c239a1: .../ross/Dev/dev-tools && tomlctl plan task-check --slug flow-steering --task 35 | cut -c1-900; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/backlog::(check|query|cluster... — allowed"
+ref = "agent-ab601ee41e4c239a1:51c910f6"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-acc6cfcebbe031840: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/closing_run/)' 2>&1 | tail -25; tomlctl plan task-check --slug flow-steering --task 67; git diff -- cl... — allowed"
+ref = "agent-acc6cfcebbe031840:0e9f9399"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-afc7cf1f1015b7762: cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::.*drop/) or test(/tasks::milestones::tests/)' 2>&1 | tail -40 — allowed"
+ref = "agent-afc7cf1f1015b7762:00182f71"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-afc7cf1f1015b7762: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::.*drop/) or test(/tasks::milestones::tests/)' 2>&1 | tail -40 — allowed"
+ref = "agent-afc7cf1f1015b7762:6c93ad03"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-a516f040c3f6beb08: ...t -- $F; git diff --check -- $F; git diff -- $F | grep -c $'\r'; git diff -- $F | grep '^-'; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/backlog::relate::/) + test(/^backlog_edit::.... — allowed'''
+ref = "agent-a516f040c3f6beb08:14f89c13"
 path = ""
 needs_person = false
 
@@ -11809,88 +11991,41 @@ needs_person = false
 kind = "audit"
 task = 0
 text = '''
-agent-a2ee62c5460b99676: cd /home/ross/Dev/dev-tools/claude/agents && for f in implement-lite.md implement-deep.md; do
-python3 - "$f" <<'E'
-import sys
-p=sys.argv[1]; s=open(p,newline='').read()
-s=s.replace("a flaky test, a bug in a neighbouring module","a flaky test, a defect in a neighbouring module")
-s=s.replace("TANGENTIAL: <kind> | <area> | <summary> | <why it matters>\n","TANGENTIAL: <kind> | <area> | <summary> | <why it matters> | <what would fix it>\n")
-s=s.replace("`<kind>` is one of `bug`, `flaky-test`, `debt`, `direction`, `annoyance`, `question`, `other`; `<area>` is a repo-relative path or module.","`<kind>` is one of `defect` (a flaky test is one), `debt`, `direction`, `question`; `<area>` is a repo-relative path or module. The last field says what would fix it; leave it out unless the fix is clear from what you already read.")
-s=s.replace("TANGENTIAL: flaky-test | tomlctl/tests | the evidence-audit case leaves its temp dir behind | the next run in the same tree fails on the leftover","TANGENTIAL: defect | tomlctl/tests | the evidence-audit case leaves its temp dir behind | the next run in the same tree fails on the leftover | remove the temp dir in the test's teardown")
-open(p,'w',newline='').write(s)
-E
-done
-python3 - <<'E'
-p='verification.md'; s=open(p,newline='').read()
-s=s.replace("TANGENTIAL: flaky-test |","TANGENTIAL: defect |")
-open(p,'w',newline='').write(s)
-E
-cd ../.. && ! grep -nE 'flaky-test|annoyance|`bug`' claude/agents/*.md; bash scripts/verify-shared-blocks.sh | tail -3; git diff --stat -- claude/agents — allowed'''
-ref = "agent-a2ee62c5460b99676:1c33a52c"
+agent-aac156363020a7803: ...; echo gone > .claude/p.toml; echo gone >docs/flows/x; echo ign>i.log; echo '*.log'>.gitignore; git add sub/a.rs; echo untr>u.txt
+printf 'foo\nqux\ngone\nuntr\nign\nfo\n' | git -c color.grep=always -c... — allowed'''
+ref = "agent-aac156363020a7803:25721c54"
 path = ""
 needs_person = false
 
 [[report.entries]]
 kind = "audit"
 task = 0
-text = '''
-agent-a861502503d7c1f38: cd /home/ross/Dev/dev-tools; grep -n '^#' claude/skills/apply-engine/SKILL.md; sed -n 166,210p claude/skills/apply-engine/SKILL.md | cut -c1-900; sed -n 247,256p claude/skills/apply-engine/SKILL.md; rg -n 'proposal' tomlctl/src/plan -g '*.rs' | head; rg -n '"backlog"|backlog' tomlctl/src/plan/run*/ tomlctl/src/plan/run* -g '*.rs' | rg -i 'accept|unknown|exist' | head
-S=$(mktemp -d -p /tmp/claude-1000/s/157847141188/scratchpad); cd $S; git init -q; git -c user.name=x -c user.email=x@example.invalid commit -q --allow-empty -m i
-tomlctl backlog add --summary 'the widget test fails' --kind defect --area src/w --need ready --template '{action} {id}'
-printf 'base failure in foo milestone A: cargo test w' > s.txt
-ID=$(tomlctl backlog list --get id); tomlctl backlog seen $ID --summary-file s.txt --area src/w
-tomlctl backlog list --grep 'base failure in foo milestone A' --select id,summary --lines; tomlctl backlog get $ID --text-view
-tomlctl backlog list --flow foo --tag cleanup --need ready --open --count
-printf '{"summary":"x y z","kind":"defect","area":"src/w","tags":["flaky-test"],"proposal":"p"}\n' > p.ndjson; tomlctl backlog check --ndjson p.ndjson — allowed'''
-ref = "agent-a861502503d7c1f38:20b106e8"
+text = "agent-aac156363020a7803: cd /home/ross/Dev/dev-tools; git status --porcelain -- tomlctl; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_emit::run_dir_/) | (test(/^plan_run_records::/) & te... — allowed"
+ref = "agent-aac156363020a7803:7e0f1f49"
 path = ""
 needs_person = false
 
 [[report.entries]]
 kind = "audit"
 task = 0
-text = '''
-agent-a861502503d7c1f38: cd $(mktemp -d -p /tmp/claude-1000/s/157847141188/scratchpad); git init -q; git -c user.name=x -c user.email=x@example.invalid commit -q --allow-empty -m i
-tomlctl backlog add --summary 'the widget test fails' --kind defect --area src/w --set need=ready --template '{action} {id}'
-printf 'base failure in foo milestone A: cargo test w' > s.txt
-ID=$(tomlctl backlog list --get id); echo "id $ID"; tomlctl backlog seen $ID --summary-file s.txt --area src/w
-echo GREP; tomlctl backlog list --grep 'base failure in foo milestone A' --select id,summary --lines; tomlctl backlog get $ID --text-view
-printf '{"summary":"x y z","kind":"defect","need":"ready","area":"src/w","tags":["flaky-test"],"problem":"p","proposal":"p","origin":"implement","flow":"foo"}\n' > p.ndjson; tomlctl backlog add-many --ndjson p.ndjson --auto-base-sha --template '{line} {action} {id} {advisories}'
-tomlctl backlog list --flow foo --open --select id,need,tags --lines
-printf '{"id":"%s","summary":"w3","area":"src/w","evidence":["a:1"],"tags":["t"]}\n' $ID > q.ndjson; tomlctl backlog seen --ndjson q.ndjson
-cd /home/ross/Dev/dev-tools; sed -n 129,143p claude/skills/apply-engine/SKILL.md; tomlctl backlog list --help | grep -A3 grep-field — allowed'''
-ref = "agent-a861502503d7c1f38:ffc32c11"
+text = "agent-aac156363020a7803: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_emit::(run_dir_|narrow_)/) | (test(/^plan_run_records::/) & test(/narrow|waiver|skip/))... — allowed"
+ref = "agent-aac156363020a7803:a4cf1cd1"
 path = ""
 needs_person = false
 
 [[report.entries]]
 kind = "audit"
 task = 0
-text = """
-agent-a861502503d7c1f38: cd /home/ross/Dev/dev-tools; cat > /tmp/claude-1000/s/157847141188/scratchpad/t.sh <<'E'
-cd $(mktemp -d -p /tmp/claude-1000/s/157847141188/scratchpad); git init -q; git -c user.name=x -c user.email=x@example.invalid commit -q --allow-empty -m i
-tomlctl backlog add --summary 'w' --kind defect --area src/w --tag base-foo-A.1 --template '{action} {id}'
-tomlctl backlog seen $(tomlctl backlog list --get id) --tag base-foo-B; tomlctl backlog list --tag base-foo-B --select id,tags --lines
-tomlctl backlog list --touching src/w/a.rs --touching b --where-in status=open,parked --template '{id}'
-E
-bash /tmp/claude-1000/s/157847141188/scratchpad/t.sh; cat claude/skills/implement-engine/references/gate.md | sed -n 39p; file claude/skills/implement-engine/references/*.md | grep -c CRLF — allowed"""
-ref = "agent-a861502503d7c1f38:10b5b0db"
+text = "agent-ad7ea520333db0c14: tomlctl plan task-check --slug flow-steering --task 74 --list | cut -c1-3000; cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^agents::audit::tests::/) | test(/^plan::run_report::... — allowed"
+ref = "agent-ad7ea520333db0c14:dcc60f2a"
 path = ""
 needs_person = false
 
 [[report.entries]]
 kind = "audit"
 task = 0
-text = '''agent-ac3747a1291745ab3: cd /home/ross/Dev/dev-tools; od -c claude/skills/backlog-capture/SKILL.md | grep -c '\\r'; cd /tmp/claude-1000/s/157847141188/scratchpad/bl; printf '%s\n' '{"summary":"lock file left behind by a crash","kind":"defect","need":"ready","area":"src/gate","tags":["windows"],"problem":"An antivirus scan holds it; rerun once.","proposal":"retry","value":"v","evidence":["src/gate/run.rs:120"],"origin":"implement","flow":"alpha"}' > row.json; git commit -q --allow-empty -m x; tomlctl backlog add --json '@row.json' --auto-base-sha --template '{action} {id} {advisories}'; printf '%s\n' '{"id":"B-92238236","summary":"gate a c b","area":"x","evidence":["src/a.rs:1"]}' > seen.nd; tomlctl backlog seen --ndjson seen.nd --template '{id} {seen_count}'; tomlctl backlog list --unsorted --open --count; tomlctl backlog list --status resolved --count; tomlctl backlog compact --help | head -3; tomlctl backlog edit B-92238236 --set summary="gate log rename fails with os error 5 on Windows" --set area=src/gate; cd /home/ross/Dev/dev-tools; rg -n "parked" tomlctl/src/backlog/compact.rs | head -5; rg -n "fn current_kind" -A25 tomlctl/src/backlog/schema.rs — allowed'''
-ref = "agent-ac3747a1291745ab3:ef90bc23"
-path = ""
-needs_person = false
-
-[[report.entries]]
-kind = "audit"
-task = 0
-text = 'agent-aecc2e57a2c081f5b: cd /home/ross/Dev/dev-tools; tomlctl plan task-check --slug flow-steering --task 23; echo "rc=$?"; bash scripts/verify-shared-blocks.sh | tail -3; test -f .implement-runs/flow-steering/drain.json; echo "drain=$?"; ls docs/flows/flow-steering/notes/run/task-23.md; sed -n 1,30p docs/flows/flow-steering/notes/run/task-18.md — allowed'
-ref = "agent-aecc2e57a2c081f5b:45b264a3"
+text = "agent-ad7ea520333db0c14: ...v/dev-tools && tomlctl plan task-check --slug flow-steering --task 74 --list | cut -c1-3000; cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^agents::audit::tests::/) | test(/^pla... — allowed"
+ref = "agent-ad7ea520333db0c14:e7edadd8"
 path = ""
 needs_person = false
 
