@@ -88,20 +88,19 @@ grep -rnE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20}|github_pat_|sk-ant-|AKIA
 tomlctl plan gate --slug <slug>
 ```
 
-Show one screen in the report shape of the `dialogue` skill, mapping the gate's arrays onto it. Say each item in the user's terms: a decision by what it settles, a finding by what it would change, a record by what it is, with ids only as trailing references in parentheses and no array, field or tier name in the prose.
+Show one screen, written by the `dialogue` skill's Reports section. This one is read to make a decision, so it is fuller than a debrief, but it has no fixed headings either: lead with what the plan will deliver and what deserves thought before a yes, and fold the routine into a line. Say each item in the user's terms: a decision by what it settles, a finding by what it would change, a record by what it is, with ids only as trailing references in parentheses and no array, field or tier name in the prose.
 
-1. **Opener.** One line saying the plan is ready for approval, then what the user must do: "Nothing." when **Needs you** below is empty, or a numbered list of its items.
-2. **Built.** The plan: its milestones, the task count, and each milestone's gate commands from `stops`, with the size of its gate list from `gate_lists`: how many commands the gate runs and how many accept checks a suite's results prove instead.
-3. **Needs you.** In this order, because it puts what needs thought first:
-   - each one-way door from `one_way_doors`, with how it was settled and what would reopen it (`revisit_if`);
-   - from `risks`: each skip reason; each review finding left open, a critical or major defect or an open re-check finding, by its severity, the record it targets and what it says, for the user to approve past or act on; and the records changed since the last review that covered them, from the `review-delta` row, which approving waives;
-   - each secret-scan hit, as `file:line` with the matched text, for the user to call a secret, a home path worth removing, or harmless;
-   - each undone handover from `handovers`, the step the user takes once the work lands, with when and how they will know it is done.
-4. **Decided for you.** Each assumed decision from `assumptions`, in the order given, which ranks them by how much they bind, grouped by kind of call (structure, look, UX, cost, vocabulary, architecture, compromise): what was assumed, why, what it binds and what follows if it is wrong. Then each edit the review made without asking, from `review_edits`, in the order given: decisions first, then user, cited and mechanical.
-5. **Next.** The approval question below.
-6. **For the record.** The task mix by size and executor from `task_mix`, each deferred milestone with its reason, `secret scan: clean` when the scan found nothing, and the totals: tasks, milestones, assumptions and one-way doors.
+These must be on the screen, what needs thought first:
 
-A part with nothing in it is left out, except that an empty source the user expects to see, such as no one-way doors or no open findings, is one line under **For the record**, so the user can tell an empty section from a missing one.
+- each one-way door from `one_way_doors`, with how it was settled and what would reopen it (`revisit_if`);
+- from `risks`: each skip reason; each review finding left open, a critical or major defect or an open re-check finding, by its severity, the record it targets and what it says, for the user to approve past or act on; and the records changed since the last review that covered them, from the `review-delta` row, which approving waives;
+- each secret-scan hit, as `file:line` with the matched text, for the user to call a secret, a home path worth removing, or harmless;
+- the assumed decisions from `assumptions`, which are ranked by how much they bind: what was assumed, why, and what follows if it is wrong. Give the ones the user could reasonably call differently in full; group the rest by kind of call (structure, look, UX, cost, vocabulary, architecture, compromise), one line each, so every assumption is still visible;
+- each edit the review made without asking, from `review_edits`: one that changed a decision or what the user asked for in full, the cited and mechanical ones together in a line;
+- the milestones and what each delivers, each deferred one with its reason and what it is expected to add, since approving accepts those too;
+- each undone handover from `handovers` that blocks a task, with when and how the user will know it is done. One that only follows the work is named in a line and comes back when it is due.
+
+Draw on the rest only where it says something: the task count and mix from `task_mix`, and the gate commands from `stops` with the size of each list from `gate_lists`. Where the user would take silence for an omission, say plainly that there is none: no one-way doors, no open findings, a clean secret scan. One sentence can carry all three.
 
 Ask with `AskUserQuestion`, by the `dialogue` skill's question rules, ending the question with "or pick Other and tell me what to change". The options depend on the gate:
 
@@ -216,4 +215,4 @@ State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-con
 
 ### 7. Report
 
-End with a close in the report shape of the `dialogue` skill. The opener says the plan is approved, then what the user must do: "Nothing." or a numbered list, such as running `/implement <slug>`, or committing an ignore-file edit Open named. **Built** names the approved commit and the second commit, or in a `local` clone the commit the stamp names, with a line that the plan's records stayed local and no flow file was committed; **Next** names `/implement <slug>` and the stage `plan stage` now reports; **For the record** lists any promoted backlog items and any that went stale before the plan closed them, ids as trailing references.
+End with a short close by the `dialogue` skill's Reports section: the plan is approved, what runs first and that `/implement <slug>` starts it, and anything the user must do before then, such as committing an ignore-file edit Open named. Give the approved commit as a trailing reference; in a `local` clone, say that the plan's records stayed local and no flow file was committed. Name a promoted backlog item only where the user would not expect it, and always one that went stale before the plan closed it, since the plan was counting on it.

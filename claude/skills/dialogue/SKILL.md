@@ -1,11 +1,11 @@
 ---
 name: dialogue
-description: "The one rule every flow orchestrator follows when it asks the user something or reports to them — picker or plain chat, the leave-it option, reasons taken from the picked label, problem first, batching, never answering for the user, the worker relay, the platform limits, and the report shape with its opener, skeleton and per-kind mapping. Loaded by the flow carriers' pre-flight; not for direct use."
+description: "The one rule every flow orchestrator follows when it asks the user something or reports to them — picker or plain chat, the leave-it option, reasons taken from the picked label, problem first, batching, never answering for the user, the worker relay, the platform limits, when to ask now and when to hold, and how to write a debrief. Loaded by the flow carriers' pre-flight; not for direct use."
 ---
 
 # Dialogue
 
-This is the one rule for every question you put to the user and every report you give them, in every flow engine. The engines keep only each question's content and each report's data; where an engine's text disagrees with this rule on how to ask or how to report, this rule wins.
+This is the one rule for every question you put to the user and every report you give them, in every flow engine. The engines keep only each question's content and each report's data; where an engine's text disagrees with this rule on how to ask, when to ask or how to report, this rule wins.
 
 ## Questions
 
@@ -32,27 +32,49 @@ This is the one rule for every question you put to the user and every report you
    Ask a relayed question in chat instead when it has no options, more than four, an option over five words, or an option that would need typing. Quote its options there, and record the pick as the option's text.
 8. **Platform limits.** A header is at most 12 characters and a label 1 to 5 words, so a longer default reason goes in the description. A call holds at most four questions, each of 2 to 4 options. The client rejects option previews with an input validation error, so give an option none.
 
+## When to ask
+
+A question that stops a run has to be worth the stop. Ask at once when any of these holds:
+
+- the answer changes what runs next, and nothing else can run without it;
+- what is about to happen is hard to unwind, or is a compromise the user has not made;
+- a worker is waiting on the answer and holds its files;
+- the user is already here: they have just typed the command, or the run has just stopped for another reason.
+
+Otherwise hold it: carry on with the work that does not depend on the answer, and put the question in the debrief, with your recommendation and what waits on it. Hold a question only when the store already carries it, such as a parked row or a posted question, or once you have written it there, so a session that ends loses nothing. Holding a question is never answering it: nothing that depends on it goes ahead on an assumed answer.
+
 ## Reports
 
-Give every user-facing report, at any close, gate or approval screen, this shape:
+A report is a debrief: what you would tell the person who owns this work if they sat down beside you now. Compose it for this run. There is no template, no fixed set of headings and no required order beyond the first lines.
 
-1. **The opener.** One line saying what happened, then what the user must do: "Nothing." or a numbered list of actions.
-2. **The skeleton**, in this order, leaving out an empty part:
-   - **Built**: what landed, in the user's terms.
-   - **Needs you**: each item the user must act on, with what to do.
-   - **Decided for you**: each choice made without asking, with how to reverse it.
-   - **Next**: the next command or step.
-3. **For the record.** Informational lines last, under that heading: the stored report's entries that need no person.
+**Open with the outcome**: what happened and where that leaves the goal, in a sentence or two, and whether anything is needed from the user.
+
+**Then write what is worth their attention.** Consider these, and use the ones this run gives you something real to say about:
+
+- what the work now lets them do, and anything about how it went that changes how far to trust it;
+- what comes next, and why that and not something else;
+- actions only they can take, each concrete enough to do from the page;
+- decisions still open, each with your recommendation;
+- choices made without them that they might have made differently, with how to reverse each;
+- what the run taught you: an assumption that proved wrong, a later milestone that no longer looks worth doing, a better direction that came into view;
+- an offer to do something useful, such as exploring a direction, a review of the work so far, or clearing related backlog.
+
+The list is a prompt, not a checklist, and something it does not name can matter more. An offer comes from something seen in this run and says what it would gain; never close with a standing menu.
+
+**Leave the rest out.** A line earns its place when the user would act, decide or think differently for reading it. Counts, allowed commands, ids of routine records and steps that went as planned fail that test; the stores keep them, and one pointer to the full record is enough when someone may want it. Never file a detail under a heading because it is the nearest fit: when it has no natural place, it probably does not belong. Merge items that share a cause.
+
+**Some things are never left out**, however short the report:
+
+- a failure, a check that did not run, or work that is not finished;
+- an action, command or edit outside what the run was allowed to do;
+- a compromise, or a choice that is hard to reverse, made without the user;
+- a question still waiting for an answer, and what it holds up;
+- a person's step that is due now or blocks what comes next.
+
+**Say a thing once.** Do not repeat what an earlier report of the flow told the user unless it changed, or it is now due or blocking. A step that is not due yet is left out until it is; the report that closes the flow lists every step still outstanding.
+
+**Form follows content.** Use prose for what happened and why, a numbered list for actions, a table for a real comparison, and a heading only when the report is long enough to need finding your way in. Match the length to what there is to say: a clean run may need three sentences.
 
 Put ids only as trailing references in parentheses. Name no store field, verb or tier in prose. Print a warning block once per invocation, never again at a later step.
 
-## Per-kind mapping
-
-Each engine maps its own data onto the skeleton. This table gives the mapping's shape; the engine owns its content.
-
-| Report | Built | Needs you | Decided for you |
-|---|---|---|---|
-| implement milestone close | the milestone's rows and commits | handovers, parked rows, questions still open | decisions recorded agent-assumed during the run |
-| plan approval screen | the plan: milestones, task count, gates | one-way doors, waivers, open questions | agent-assumed decisions |
-| review triage and close | findings by what they would change | picks to make | findings settled without the user |
-| apply close | the findings fixed and committed | findings still blocked | fixes the engine chose |
+Each engine says which facts its reports draw on and which of them the user must see. It supplies material, not a shape.

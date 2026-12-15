@@ -53,7 +53,7 @@ A milestone whose rows are all `done` with an empty `commit` is one whose run en
 
 ## Parked rows at the next invocation
 
-The skill's Re-entry runs this before run-milestone step 3, for each milestone the schedule reports `parked` before the pick, as well as for the milestone about to run, and for each parked row of it:
+The skill's Re-entry runs this before run-milestone step 3, for each milestone the schedule reports `parked` before the invocation's first pick, as well as for the milestone about to run, and for each parked row of it. Between milestones of one invocation, [run-milestone.md](run-milestone.md), section 2, "Parked milestones", says when a row is held instead:
 
 ```bash
 tomlctl tasks list --slug <slug> --where milestone=<id> --where status=parked --select id,title --lines

@@ -236,14 +236,13 @@ After the execution engine's report, read where each selected finding stands:
 tomlctl review show <selected-ids> --slug <slug> --for orchestrator --template '{id} {status}: {summary}'
 ```
 
-`<selected-ids>` are the selection's ids; with `--all`, they are those step 6 scheduled or linked. Print the close in the `dialogue` report shape, as its apply close row maps it:
+`<selected-ids>` are the selection's ids; with `--all`, they are those step 6 scheduled or linked. Print the close by the `dialogue` skill's Reports section. It follows the execution engine's own report, so it repeats nothing that report said. Draw on:
 
-- **The opener**: how many of the selected findings are fixed and committed, then what the user must do: "Nothing." or a numbered list.
-- **Built**: each finding now `resolved`, as what got fixed in the user's terms, from its summary, with its id trailing.
-- **Needs you**: each finding still `scheduled`, whose fix is not yet committed, with `/implement <flow>` as what carries it on; each one step 2 or step 6 held or refused, with its reason. What the execution engine's report already asked of the user is not repeated.
-- **Decided for you**: the fix milestone's gates as step 3 resolved them, and, for a no-ids invocation, that the selection was the last triage's picks, with `/apply <store> <ids>` as how to apply another.
-- **Next**: the next command, or none.
-- **For the record**: the new flow's name and the milestone ids, when step 4 opened one.
+- each finding now `resolved`, as what got fixed in the user's terms, from its summary, with its id trailing; a long list is grouped by what the fixes change;
+- each finding still `scheduled`, whose fix is not yet committed, with `/implement <flow>` as what carries it on, and each one step 2 or step 6 held or refused, with its reason. These are always said;
+- for a no-ids invocation, that the selection was the last triage's picks, with `/apply <store> <ids>` as how to apply another;
+- the fix milestone's gates, only when step 3 had to choose them in a way the user might question;
+- the new flow's name, when step 4 opened one.
 
 ## Re-entry
 

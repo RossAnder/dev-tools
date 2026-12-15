@@ -85,14 +85,15 @@ tomlctl plan run finish --slug <slug> --step review --outcome <outcome>
 
 Then `/plan` goes on to its gate, which shows `review_edits` and `risks`, and approves with `--review ran`; after a re-check opened from approval, it starts its Approve step again from step 1, which reads `review_delta` afresh. The one re-check is then spent, so a delta still left goes to the gate, where the user approves with **Approve, waive the delta**, whose label is the waiver reason; no further re-check opens. `plan approve` refuses while a plan-family run is unfinished, a user-tier or question-tier finding is open, or an edited `spec.accept` entry has no probe; `plan stage` applies the same rule, so `next` names what is left.
 
-**Close summary.** Print it in the report shape of the `dialogue` skill, each finding said by what it would change, with its id as a trailing reference, and no tier, field or verb name in the prose:
+**Close summary.** Print it by the `dialogue` skill's Reports section, each finding said by what it would change, with its id as a trailing reference, and no tier, field or verb name in the prose. Open with what the review means for the plan: whether it stands, and what changed in it that matters. It must hold:
 
-1. **Opener.** One line saying the plan review finished, with or without a re-check, then what the user must do: "Nothing." or a numbered list of the **Needs you** items.
-2. **Built.** The plan edits the review made: those applied without asking, those the user accepted, the advisory edits the user accepted, and the questions the user revised or kept; then the findings recorded as fixed by hand, revised questions among them.
-3. **Needs you.** Each question still unanswered, said as pending; each edit the apply refused, with its reason; each changed test entry left without a probe, which blocks approval; each open finding the re-check left, for the gate; and each unhandled escalation, from the index's `escalations` and from the lead's `<run-dir>/payloads/escalations-w*.md` by cell and text, each offered as a backlog capture. Capture only the ones the user accepts, through `backlog-capture`'s check-then-add gate; the rest are dropped with the run.
-4. **Decided for you.** The coverage map, when the lead wrote it at `deep` without asking: say it was not confirmed. A fallback, when one fired, said as the review having finished on the engine's own stages from stage `<n>`.
-5. **Next.** Under `/plan`, its Approve step; under `/review-plan`, what the plan's stage now names.
-6. **For the record.** Each run with its report path and counts line; the edits that lost a race with an earlier edit and were left for the next review; the re-check's yield; the backlog ids; and the outcome read for this plan, `tomlctl review stats --slug <slug> --plan-outcomes`.
+- each question still unanswered, said as pending; each edit the apply refused, with its reason; each changed test entry left without a probe, which blocks approval; and each open finding the re-check left, for the gate;
+- each unhandled escalation, from the index's `escalations` and from the lead's `<run-dir>/payloads/escalations-w*.md` by cell and text, each offered as a backlog capture. Capture only the ones the user accepts, through `backlog-capture`'s check-then-add gate; the rest are dropped with the run;
+- each edit that lost a race with an earlier edit and was left for the next review;
+- the coverage map, when the lead wrote it at `deep` without asking: say it was not confirmed. A fallback, when one fired, said as the review having finished on the engine's own stages from stage `<n>`;
+- what comes next: under `/plan`, its Approve step; under `/review-plan`, what the plan's stage now names.
+
+Draw on the rest where it says something: the edits made without asking and those the user accepted, the findings fixed by hand, the re-check's yield, the backlog ids, each run's report path, and the outcome read for this plan, `tomlctl review stats --slug <slug> --plan-outcomes`.
 
 ## 12. An approved flow
 

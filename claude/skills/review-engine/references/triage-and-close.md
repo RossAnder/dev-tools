@@ -66,17 +66,16 @@ tomlctl review report --run <run> --slug <slug> --out <run-dir>/report.md
 
 It prints the path and a counts line. Do not read the report back; it is for the user.
 
-**What to present.** One message in the report shape of the `dialogue` skill, then the triage pickers below, back to back. Ids go only as trailing references in parentheses, and no store field, verb or tier is named in the prose.
+**What to present.** One message by the `dialogue` skill's Reports section, then the triage pickers below, back to back. Ids go only as trailing references in parentheses, and no store field, verb or tier is named in the prose. Open with what the run found and what it says about the work as a whole: where the problems cluster, what is sound, and what you would do. The user picks from this message, so it must hold:
 
-1. **The opener.** One line saying what the run found, in the user's terms (how many changes it would make, how many it settled on its own), then what the user must do: a numbered list naming the picks below, or "Nothing." when there is nothing to pick.
-2. **Built.** The standing defects and cleanup, grouped by what they would change (a file, a behaviour, a plan record), each by its summary with its id trailing. These are the findings offered for apply.
-3. **Needs you.** Each item the pickers will ask about, one line each:
-   - the blocked findings, grouped by what they lack in the order of the handling below, each by summary and what it lacks (its `blocked_*` detail), with the handling its group gets;
-   - the deferred proposals, each with its age, the overdue ones marked as needing a disposition before the run can close;
-   - the advisory items from the digest, each with your recommendation and a one-line reason;
-   - the run's open escalations, each by its text with its id (`<cell>:<n>`) trailing, from the digest or the report, with whether you recommend fixing it.
-4. **Decided for you.** The findings the run settled without the user: the refuted ones in a count, and each contested finding with your audit outcome, saying how to reverse it (reopen it by picking Other).
-5. **For the record.** The counts line, the report path, and what happens to anything the user leaves untriaged (stage 8 parks untriaged advisory).
+- the standing defects and cleanup, the findings offered for apply, grouped by what they would change (a file, a behaviour, a plan record), each by its summary with its id trailing; minor cleanup of one kind can share a line that carries all its ids;
+- each item the pickers will ask about, so no picker meets the user cold:
+  - the blocked findings, grouped by what they lack in the order of the handling below, each by summary and what it lacks (its `blocked_*` detail), with the handling its group gets;
+  - the deferred proposals, each with its age, the overdue ones marked as needing a disposition before the run can close;
+  - the advisory items from the digest, each with your recommendation and a one-line reason;
+  - the run's open escalations, each by its text with its id (`<cell>:<n>`) trailing, from the digest or the report, with whether you recommend fixing it;
+- each contested finding the run settled without the user, with your audit outcome and how to reverse it (reopen it by picking Other). Refuted findings need no more than a count;
+- the report path, and that advisory left untriaged is parked at the close (stage 8).
 
 Read the blocked findings from the store rather than the run, since a block an earlier run left open is still the user's to answer:
 
@@ -112,7 +111,7 @@ A `challenge` item names the decision it challenges; recommend parking it unless
 
 **The pickers.** Ask the triage through `AskUserQuestion`, by the `dialogue` skill's question rule: up to four questions per call, the calls back to back right after the presentation, each option's label short and its description carrying the reason you would stage for it, so the pick is the reason and no reason is asked for a second time. The staged reason is the picked label, or its description when the reason sits there, or the user's note when they wrote one. Ask, in this order:
 
-1. **Apply.** One question over the findings offered for apply under Built: "Apply all offered (Recommended)", "Apply the defects only" when the run has both defects and cleanup, and "Leave them for now", ending "or pick Other and name the ids". Settle-task findings blocked on `evidence` count as offered. Ask it after the decision questions when any decision finding could become fixable.
+1. **Apply.** One question over the findings offered for apply: "Apply all offered (Recommended)", "Apply the defects only" when the run has both defects and cleanup, and "Leave them for now", ending "or pick Other and name the ids". Settle-task findings blocked on `evidence` count as offered. Ask it after the decision questions when any decision finding could become fixable.
 2. **Decision findings**, one question each, as the handling above says.
 3. **Deferred proposals**, one question each: "Accept the fix" with the proposal's fix shown in chat before the question, "Refute it" with the proposal's own citation in its description, and "Leave it for now", the recommended one first. An overdue proposal's leave-it keeps the run open, as the gate below says.
 4. **Advisory**, one question each: "Park it", "Send to backlog", "Convert to a fix" and "Dismiss it", your recommendation first and only the ones that apply to the item, each description the one-line reason for that disposition, and the edit or fix for convert shown in chat before the question. When more than four items are recommended for parking, ask them as one question instead, "Park all N (Recommended)" against "Decide each", and ask each item only on "Decide each".
@@ -216,13 +215,14 @@ It stamps `finished` and computes `counts`. It refuses while any finding is `unv
 
 **6. Refresh the report.** Re-run `review report --out` to the same path so the file carries the dispositions and counts.
 
-**7. Close summary.** Print it in the `dialogue` skill's report shape, ids only as trailing references and no store field, verb or tier named in the prose:
+**7. Close summary.** Print it by the `dialogue` skill's Reports section, ids only as trailing references and no store field, verb or tier named in the prose. The user has just made the picks, so do not read them back in full: say what they add up to and what happens now. It must hold:
 
-1. **The opener.** One line saying what the triage settled, then what the user must do: "Nothing." or a numbered list — run the `/apply` command, commit the paths step 4 named first, answer what is still pending.
-2. **Built.** What the triage recorded, in the user's terms: the findings picked for apply, the decisions answered, the deferred proposals accepted or refuted, the escalations turned into findings, and what went to the backlog.
-3. **Needs you.** The `/apply` command and any pick the schedule rule will refuse, with why; the `/plan` command for each plan pick; the overdue proposals still to answer; and, when the answers were dismissed or empty, that triage is pending.
-4. **Decided for you.** The untriaged advisory parked at this close, audit overturns, a deep map launched without confirmation, and a substrate fallback if one happened, each with how to reverse it.
-5. **Next.** The one command to run next.
-6. **For the record.** The run id, the report path, the counts line, the backlog ids, and any `skipped_stale` rows.
+- the one command to run next, `/apply` or `/plan`, with the paths step 4 named that must be committed first;
+- any pick the schedule rule will refuse, with why;
+- what is still unanswered: overdue proposals, and that triage is pending when the answers were dismissed or empty;
+- what was settled without the user and how to reverse it: untriaged advisory parked at this close, audit overturns, a deep map launched without confirmation, and a substrate fallback if one happened;
+- any `skipped_stale` row, since a decision the user made did not land.
+
+Draw on the rest where it helps: decisions answered, proposals settled, what went to the backlog, the report path.
 
 Then ask about each unhandled escalation: every entry of a wave index's `escalations` that you did not turn into a follow-up cell and the triage did not ask about — out of budget, or anchored outside the scope and not a `ripple` row — named by its text with cell trailing. Ask them as one question, "Capture them to backlog" against "Drop them", ending "or pick Other and name the ones to keep". Capture only the ones the user picks, through `backlog-capture`'s check-then-add gate as in step 2; the rest are dropped with the run.
