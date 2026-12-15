@@ -18121,7 +18121,7 @@ kind = "debt"
 summary = "The research-read-only shared block still tells the agent to leave builds to the orchestrator's verification agent, in research-deep, research-lite and plan-investigator"
 area = "claude/agents/research-deep.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T18:14:00Z
 last_seen = 2026-12-14T18:14:00Z
 seen_count = 1
@@ -18130,6 +18130,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "harness-consolidation milestone C made the research agents read as general investigators a person can call ad hoc, replacing 'orchestrator' with 'caller' elsewhere, but left this block unchanged because the survey listed it as surviving. An ad hoc caller may have no verification agent. A fix rewords the block once and keeps the three carriers in parity through scripts/verify-shared-blocks.sh."
 base_sha = "9dc628c5f7646e2b107d93d165599e3d9c539d01"
+resolved = 2026-12-15
+resolution = "f4aa5885: the research-read-only block now leaves a full build or suite to the caller, in all three carriers."
 
 [[backlog]]
 id = "B-61a69b9e"
@@ -18171,7 +18173,7 @@ kind = "debt"
 summary = "glimpse theme keeps tokens no view draws after the v1 surfaces were cut: Theme::severity with severity_critical/warning/suggestion, commit, deferral_badge and effort_warning, plus a deferral doc naming the execution record"
 area = "glimpse/src/theme.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18180,6 +18182,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Only the removed finding surfaces, the checkpoint commits and the execution-record badges drew them. Removing them retires user-facing theme keys, so it needs one change across theme.rs, theme/sets.rs and the README token table. Theme::severity also raises a dead_code warning."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: severity_critical/warning/suggestion and effort_warning removed from theme.rs, sets.rs and the README token table; Theme::severity, deferral_badge and the deferral doc were already gone, and commit is still drawn by task_spec and plan_details, so it stays."
 
 [[backlog]]
 id = "B-22cf7a37"
@@ -18205,7 +18209,7 @@ kind = "debt"
 summary = "glimpse CLAUDE.md and README still describe the review, optimise and plan-review surfaces, flow-less ledger scopes, per-scope miss streaks and Wake::NewScope"
 area = "glimpse/CLAUDE.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18214,6 +18218,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The docs now misdescribe the watcher, the flow selector and the write model; glimpse keeps only the Tasks, Backlog, Inbox and Plan surfaces and wakes per flow."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: already fixed; glimpse CLAUDE.md and README were rewritten for the Tasks, Backlog, Inbox and Plan surfaces. The per-scope miss streaks they still describe are live code (source/mode.rs), not a leftover."
 
 [[backlog]]
 id = "B-4f51c4f8"
@@ -18221,7 +18227,7 @@ kind = "debt"
 summary = "glimpse ItemColumn::Category and ItemColumn::Effort can still be configured but are never filled"
 area = "glimpse/src/config.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18230,6 +18236,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The item list draws them at zero width so a configured columns list naming them still parses. Drop them, or warn when a config names them."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: ItemColumn::Category and ::Effort removed; a config naming category or effort still parses and drops them, and the README says so."
 
 [[backlog]]
 id = "B-801b6065"
@@ -18237,7 +18245,7 @@ kind = "debt"
 summary = "glimpse Snapshot.flow_status is still read and shown in the header, but the tasks snapshot no longer emits it, so the badge is always empty"
 area = "glimpse/src/model.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18246,6 +18254,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "glimpse reads with serde(default), so it degrades quietly. Remove the field and the header badge, or source flow status from the plan store."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: Snapshot.flow_status and the header badge removed, with the fixture key."
 
 [[backlog]]
 id = "B-179dd49b"
@@ -18271,7 +18281,7 @@ kind = "debt"
 summary = "review VERDICT_BY still lists sync, as do the verdict --by help and review.md, though no verb writes a sync verdict any more"
 area = "tomlctl/src/review/fields.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18280,6 +18290,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Leftover sync-v1 vocabulary. Cutting it touches fields.rs, verdict.rs, review.md and capabilities together; stored rows with by = sync should still read."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: VERDICT_BY drops sync, as do the --by help and review.md; VERDICT_BY_STORED keeps sync for reading stored rows."
 
 [[backlog]]
 id = "B-01659c49"
@@ -18287,7 +18299,7 @@ kind = "debt"
 summary = "review.md's review stats output shape still names outcomes, though --outcomes is cut"
 area = "claude/skills/tomlctl/references/review.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18296,6 +18308,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The flag-table lint does not check output keys, so this drift passes every gate. Drop the outcomes key from the documented shape."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: outcomes dropped from review stats' documented output shape."
 
 [[backlog]]
 id = "B-d0b03596"
@@ -18339,7 +18353,7 @@ kind = "debt"
 summary = "items SkippedRow's row and matched_id fields are never read; output only counts MutationPlan.skipped"
 area = "tomlctl/src/items/mod.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18348,6 +18362,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "backlog/add.rs builds them but nothing reads them, which clippy warns about. Making skipped a count needs an edit to backlog/add.rs as well."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "c541cd18: already fixed; SkippedRow is gone and MutationPlan.skipped is a Vec of ids. The leftover line-number plumbing was B-9f575686."
 
 [[backlog]]
 id = "B-fe22b9c2"
@@ -18355,7 +18371,7 @@ kind = "debt"
 summary = "doc comments on ReadIntegrityArgs, WriteIntegrityArgs and StampArgs still name cut items verbs and array-append, and --help shows part of that text"
 area = "tomlctl/src/cli/types/shared.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18364,6 +18380,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "They name items next-id, items orphans, items sweep --update, array-append and the items writers, all cut; reword them for the verbs that keep these flags."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: ReadIntegrityArgs, WriteIntegrityArgs and StampArgs docs reworded for the verbs that keep the flags (the backlog reads, inputs list, agents list, review stats; set and set-json)."
 
 [[backlog]]
 id = "B-7485fe3a"
@@ -18371,7 +18389,7 @@ kind = "debt"
 summary = "the cli module doc still lists emit_dry_run_plan, which was deleted from output.rs"
 area = "tomlctl/src/cli/mod.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18380,6 +18398,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The doc names a function that no longer exists; drop it from the list."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: emit_dry_run_plan dropped from the cli module doc."
 
 [[backlog]]
 id = "B-b01743ff"
@@ -18387,7 +18407,7 @@ kind = "debt"
 summary = "tasks check keeps plan/orphan-row, last_import_refs, minted_refs and import_overrides though nothing writes them any more; they can go once the task-store migration lands"
 area = "tomlctl/src/tasks/check.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18396,6 +18416,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "They are schema the planned task-store migration strips. After it lands, remove the orphan-row class with its docs rows in plan.md and the task-store skill, or the finding-class gate fails."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "Already fixed by the milestone E schema strip (task 69): plan/orphan-row, last_import_refs, minted_refs and import_overrides are gone from tasks/check.rs, schema.rs and the docs."
 
 [[backlog]]
 id = "B-b1ed0ffe"
@@ -18439,7 +18461,7 @@ kind = "debt"
 summary = "fields::build's base parameter is always None now; the flags-over-json merge path has no live caller and no coverage"
 area = "tomlctl/src/fields.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18448,6 +18470,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Its one live caller, review run update's flag fields, passes no JSON base since items add and update were cut. Drop the parameter and the merge path."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: fields::build takes no base and returns the flag object; the merge path and its test are gone."
 
 [[backlog]]
 id = "B-4d208e38"
@@ -18455,7 +18479,7 @@ kind = "annoyance"
 summary = "the record-file refusal in payload.rs advises --defaults-json / --set and io.rs claim_stdin lists --ops, --defaults-json and --summary -, flags no kept verb carries"
 area = "tomlctl/src/payload.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18464,6 +18488,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "User-facing errors point at flags the CLI no longer has; reword both messages for the verbs that remain."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: the record-file refusal no longer advises --defaults-json / --set, and claim_stdin lists the - sentinels that remain."
 
 [[backlog]]
 id = "B-826387fe"
@@ -18471,7 +18497,7 @@ kind = "debt"
 summary = "refuse_crlf_stamp's non-.toml and lone-CR branches lost their only test coverage with integrity refresh"
 area = "tomlctl/src/integrity.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18480,6 +18506,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The CRLF refusal itself is still covered through flow doctor --fix, but a regression in the lone-CR or non-toml handling would fail no test. Add unit tests in integrity.rs."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: unit tests in integrity.rs cover a CRLF .toml, a non-.toml file, a lone CR and an LF store."
 
 [[backlog]]
 id = "B-8cd6e4b0"
@@ -18487,7 +18515,7 @@ kind = "question"
 summary = "tasks add --slug on a flow with no tasks.toml creates the store and flow directory without complaint, so a mistyped slug silently starts a new flow"
 area = "tomlctl/src/tasks"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T20:33:45Z
 last_seen = 2026-12-14T20:33:45Z
 seen_count = 1
@@ -18496,6 +18524,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Probably intended for bootstrapping, but a typo in --slug writes a stray flow store. Consider refusing when the flow directory does not exist, or requiring --create."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+resolved = 2026-12-15
+resolution = "f4aa5885: decided to refuse. tasks add and add-many --slug refuse, kind=not_found, a flow whose directory does not exist; --file still creates its store. Documented in tasks-write.md, tested in tasks_write.rs."
 
 [[backlog]]
 id = "B-f1d9617b"
@@ -18521,7 +18551,7 @@ kind = "debt"
 summary = "A repo whose only flow data is a pre-rename .claude/review-v2/ scope store is not detected as unmigrated, since the predicate looks only at the new review scope dir"
 area = "tomlctl/src/layout.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18530,6 +18560,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "tomlctl may name no old directory, so the stamp check cannot see the old scope dir; such a repo is stamped at its first new store and its old scope stores go unseen until cargo xtask migrate runs. Run the migration before the new binary in any repo holding .claude/review-v2/."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: mitigated in xtask, since tomlctl may still name no old directory. cargo xtask migrate now discovers a repo holding only the pre-rename scope directory, and reports it as stranded in a repo tomlctl has already stamped, instead of saying 'already migrated' and nothing more."
 
 [[backlog]]
 id = "B-04f78452"
@@ -18537,7 +18569,7 @@ kind = "bug"
 summary = "agents load_flows reads every agents.toml with fs::read plus parse_toml_bytes, so the agents hook's correlation read skips the layout stamp check; only its write is refused"
 area = "tomlctl/src/agents/record.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18546,6 +18578,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Not a hole in the refusal, since the hook's write is refused anyway, but the read side differs from every other store. Route the read through the checked io readers or a layout::require_migrated call."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: agents load_flows returns no flows when layout::require_migrated refuses the root, so the hook's read follows the stamp like its write."
 
 [[backlog]]
 id = "B-7990c0e4"
@@ -18553,7 +18587,7 @@ kind = "debt"
 summary = "tasks/mod.rs declares an empty parse_policy module; remove the declaration and delete parse_policy.rs"
 area = "tomlctl/src/tasks/mod.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18562,6 +18596,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Left by the schema strip, whose row did not hold tasks/mod.rs. Delete the mod line and the empty file together."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: the mod parse_policy line and the empty file are deleted."
 
 [[backlog]]
 id = "B-38e685e4"
@@ -18569,7 +18605,7 @@ kind = "debt"
 summary = "The cargo xtask migrate instruction is written out twice, in layout::UNMIGRATED_MESSAGE and in the tasks store-shape refusal; split it into one shared constant"
 area = "tomlctl/src/layout.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18578,6 +18614,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The two refusals differ on purpose (missing stamp versus old store shape), but the run-the-migration clause is duplicated and the review store's refusal writes a third copy."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: layout::RUN_MIGRATION holds the clause; UNMIGRATED_MESSAGE, the tasks store-shape refusal and the review store refusal all use it."
 
 [[backlog]]
 id = "B-e41a4c1d"
@@ -18621,7 +18659,7 @@ kind = "annoyance"
 summary = "link-claude.sh exits 1 with 'refused 2' against a config dir whose eggshell theme links point at the separate eggshell repo, though every harness entry links"
 area = "scripts/link-claude.sh"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18630,6 +18668,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The script leaves links that point outside this repo by design. At the harness-consolidation cutover step 4 the exit 1 reads like a failure; it is not. Either relink those two themes from the eggshell repo's own deploy or accept the two refusals."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: link-claude.sh now keeps a link that resolves to an existing file outside this repo ('kept', counted apart) and exits 0. A dangling link, a real file or a link to elsewhere in this repo is still refused."
 
 [[backlog]]
 id = "B-a3f327b7"
@@ -18655,7 +18695,7 @@ kind = "debt"
 summary = "tasks group help still says it imports a plan's ## Tasks section, a verb that no longer exists"
 area = "tomlctl/src/cli/types/tasks.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18664,6 +18704,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "Help text names the removed v1 import verb."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: tasks group help no longer names the import."
 
 [[backlog]]
 id = "B-9cfa018c"
@@ -18671,7 +18713,7 @@ kind = "question"
 summary = "tasks from_toml silently drops a [[checkpoints]] table or row checkpoint key on a version-8 store instead of refusing it"
 area = "tomlctl/src/tasks/schema.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18680,6 +18722,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The schema_version refusal covers every unmigrated store; only a hand-edited version-8 store holding the old keys reaches this, and it would read with its rows' milestone membership lost. Decide whether unknown old keys should refuse."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: decided to refuse. A version-8 store holding [[checkpoints]] or a row checkpoint key is refused with the migrate instruction; other dropped pre-8 keys lose nothing and still read."
 
 [[backlog]]
 id = "B-e4fda64c"
@@ -18710,7 +18754,7 @@ kind = "bug"
 summary = "xtask migrate detects the plansDirectories setting only as the dotted text tomlctl.plansDirectories, missing the nested {tomlctl: {plansDirectories}} form tomlctl writes"
 area = "xtask/src/migrate/classify.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18719,6 +18763,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "A repo carrying only the nested key keeps it after migration. remove_settings_keys already removes the nested form given the dotted path, so classify only needs to detect it, for example by matching plansDirectories. Check .claude/settings.json of each repo before migrating it."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: classify asks migrate_support::settings_keys_present, which parses the JSON and finds each key literal or nested; remove_settings_keys removes the literal dotted form too."
 
 [[backlog]]
 id = "B-e2092aa6"
@@ -18726,7 +18772,7 @@ kind = "debt"
 summary = "clippy reports a collapsible if at the discard loop in xtask migrate classify()"
 area = "xtask/src/migrate/classify.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18735,6 +18781,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "A warning only; the workspace clippy gate passes, but it shows on every run."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "c541cd18: already fixed; the discard loop in classify() uses a let chain and workspace clippy reports nothing."
 
 [[backlog]]
 id = "B-658faeff"
@@ -18742,7 +18790,7 @@ kind = "debt"
 summary = "xtask/tests/fixtures/** has no eol pin, so its stores and .sha256 sidecars check out CRLF on a core.autocrlf=true clone"
 area = ".gitattributes"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18751,6 +18799,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The migrate test folds CRLF to LF when it lays a fixture, so it passes either way. An xtask/tests/fixtures/** text=auto eol=lf line keeps the checked-out fixtures byte-identical to their sidecars."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: .gitattributes pins xtask/tests/fixtures/** text=auto eol=lf."
 
 [[backlog]]
 id = "B-83d21827"
@@ -18758,7 +18808,7 @@ kind = "bug"
 summary = "The cargo gate runner appends --no-fail-fast to a cargo nextest run that carries --no-run, which nextest refuses, so such a check fails whatever the code"
 area = "tomlctl/src/gate/runner/cargo.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18767,6 +18817,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "--no-run is in RUN_CONTROL_BARE but does not suppress run_all in recognise. Workaround: write a compile check as cargo test --test <name> --no-run, which accepts both flags."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: recognise sees --no-run, sets no run_all and does not mark the run as stopping early; tested for nextest and cargo test."
 
 [[backlog]]
 id = "B-f0c1f345"
@@ -18792,7 +18844,7 @@ kind = "annoyance"
 summary = "io warn_if_created still prints (schema_version=1) for every seeded file, tasks.toml included, which is now seeded at the tasks store's version"
 area = "tomlctl/src/io.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18801,6 +18853,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The stderr note misstates the version for a new tasks.toml; print the seeded doc's own schema_version."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+resolved = 2026-12-15
+resolution = "f4aa5885: warn_if_created prints the seeded version (8 for tasks.toml) through the new seeded_schema_version; write.md updated."
 
 [[backlog]]
 id = "B-52d8fc26"
@@ -18808,7 +18862,7 @@ kind = "debt"
 summary = "The u3 review replay fixture's tracked.txt still lists tests/fixtures/context.toml, ledger.toml, render/* and tasks/house-plan*, which are deleted"
 area = "tomlctl/tests/fixtures/review_replay"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18818,6 +18872,8 @@ flow = "harness-consolidation"
 context = "An invented-tree fixture, so nothing fails, but it describes files the real tree no longer has; drop them at the next refresh of the fixture."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
 related = ["B-c79888d9"]
+resolved = 2026-12-15
+resolution = "f4aa5885: the ten deleted tomlctl/tests/fixtures paths dropped from u3/tracked.txt; the replay tests still pass."
 
 [[backlog]]
 id = "B-ad32aa9e"
@@ -18843,7 +18899,7 @@ kind = "debt"
 summary = "The tomlctl query reference says every read subcommand errors on a missing file, but backlog list, inputs list and agents list return an empty result unless --strict-read is given"
 area = "claude/skills/tomlctl/references/query.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T05:08:52Z
 last_seen = 2026-12-15T05:08:52Z
 seen_count = 1
@@ -18852,6 +18908,8 @@ origin = "implement"
 flow = "harness-consolidation"
 context = "The Strict reads section opens with the wrong claim, which leaves its own flag looking pointless. Say which verbs read a missing file as empty, and that --strict-read makes them error."
 base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+resolved = 2026-12-15
+resolution = "f4aa5885: query.md's Strict reads section names the verbs that read a missing store as empty and the ones that error."
 
 [[backlog]]
 id = "B-9087e519"
@@ -18859,7 +18917,7 @@ kind = "bug"
 summary = "The glimpse legend shows a running-agent chip for items that item rows no longer draw"
 area = "glimpse/src/view/legend.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T05:08:52Z
 last_seen = 2026-12-15T05:08:52Z
 seen_count = 1
@@ -18868,6 +18926,8 @@ origin = "implement"
 flow = "harness-consolidation"
 context = "The Items section lists a chip for a running agent whose dispatch names the item, but row_marks in view/items.rs draws only the saving and pending-input marks. Drop the legend entry, or draw the chip again if a findings view brings it back."
 base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+resolved = 2026-12-15
+resolution = "f4aa5885: the legend's running-agent chip entry removed; the group sample now reads 'bug (2)'."
 
 [[backlog]]
 id = "B-9f575686"
@@ -18875,7 +18935,7 @@ kind = "debt"
 summary = "backlog add-many still zips line numbers into preview_plan, which no longer reads them"
 area = "tomlctl/src/backlog/add_many.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T05:08:52Z
 last_seen = 2026-12-15T05:08:52Z
 seen_count = 1
@@ -18884,6 +18944,8 @@ origin = "implement"
 flow = "harness-consolidation"
 context = "Only the deleted SkippedRow type read the index. Drop it from preview_plan's signature in backlog/add.rs and from both callers in one edit; clippy does not report it."
 base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+resolved = 2026-12-15
+resolution = "f4aa5885: preview_plan takes outcomes alone, and both callers stopped zipping line numbers."
 
 [[backlog]]
 id = "B-778a42d1"
@@ -18891,7 +18953,7 @@ kind = "debt"
 summary = "tomlctl's --newer-than filter and DATE_KEYS still key on first_flagged, a field of the cut v1 ledgers"
 area = "tomlctl/src/query.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T05:08:52Z
 last_seen = 2026-12-15T05:08:52Z
 seen_count = 1
@@ -18900,6 +18962,8 @@ origin = "implement"
 flow = "harness-consolidation"
 context = "--newer-than expands to first_flagged > date, a field no current store writes, so use --where-gt <field>=@date:<d> meanwhile. Removing it changes a documented flag in the README and query reference, and date coercion in convert.rs, so decide whether to cut the flag or point it at created."
 base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+resolved = 2026-12-15
+resolution = "f4aa5885: decided to cut. --newer-than removed from items list, the README and query.md; first_flagged leaves DATE_KEYS and is_date_key."
 
 [[backlog]]
 id = "B-46d92449"
@@ -18907,7 +18971,7 @@ kind = "debt"
 summary = "No glimpse form can offer the free-text other choice: Select's free field is only ever None outside tests"
 area = "glimpse/src/form.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T05:08:52Z
 last_seen = 2026-12-15T05:08:52Z
 seen_count = 1
@@ -18916,6 +18980,8 @@ origin = "implement"
 flow = "harness-consolidation"
 context = "The free field, Field::on_other and the drawing in glimpse/src/view/form.rs are unreachable now that the builder is gone, and rustc cannot report it. Delete them with the two tests that build the choice through a helper, unless a planned form needs it."
 base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+resolved = 2026-12-15
+resolution = "f4aa5885: Select's free field, Field::on_other, the 'other…' drawing and the two tests deleted."
 
 [[backlog]]
 id = "B-a3f18b4e"
@@ -18923,7 +18989,7 @@ kind = "debt"
 summary = "The review system design doc still describes the v1_category binding key, which no code reads or writes"
 area = "docs/design/review-system.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T05:08:52Z
 last_seen = 2026-12-15T05:08:52Z
 seen_count = 1
@@ -18932,3 +18998,5 @@ origin = "implement"
 flow = "harness-consolidation"
 context = "The sample cell row, the category rule, the lens table column and the bind_cell task detail all still name it. Drop the key from each when the doc is next edited."
 base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
+resolved = 2026-12-15
+resolution = "f4aa5885: v1_category dropped from the sample cell row, the category rule, the lens table column, the validation and binding prose and the bind_cell detail."
