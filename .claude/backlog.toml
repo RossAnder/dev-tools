@@ -18313,12 +18313,16 @@ area = "tomlctl/src/plan"
 tags = []
 status = "open"
 created = 2026-12-14T19:26:16Z
-last_seen = 2026-12-14T19:26:16Z
-seen_count = 1
-fingerprints = ["7561c1f4b45efa6e"]
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 2
+fingerprints = [
+    "7561c1f4b45efa6e",
+    "815aadc67f9794cf",
+]
 origin = "implement-v2"
 problem = "Seen in a Rust workspace with nextest: a full gate run failed one test, the fix row's spec renamed that test (its name stated a count the fix changed), and the next narrow list held 'cargo nextest run --no-fail-fast -- --exact <old name>'. nextest exits non-zero when a filter matches no test, so running it would have failed the round for no reason. The orchestrator ran the full list with --after-round instead. The narrow list could fall back to the whole command when a failed id is absent from the round's fix rows' accept checks, or the fix row could declare the rename."
 base_sha = "9b16d608d986690a2ea7c6273c03a7e18e8faa46"
+evidence = ["tomlctl/src/plan/gate/list.rs"]
 
 [[backlog]]
 id = "B-0351c3ee"
@@ -19436,7 +19440,7 @@ kind = "question"
 summary = "dropping the middle milestone of an after chain silently loses the order of its ends"
 area = "tomlctl/src/tasks/milestones.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T14:52:15Z
 last_seen = 2026-12-15T14:52:15Z
 seen_count = 1
@@ -19445,9 +19449,17 @@ origin = "implement"
 flow = "flow-steering"
 problem = "With C after B after A, plan milestone drop B lets C run before A is done, and the verb does not say the order was lost. An empty milestone already behaves this way. Workaround: after a drop, read plan emit schedule and restate the order with plan milestone update --after."
 base_sha = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
-need = "decision"
+need = "ready"
 proposal = "Either carry the dropped milestone's after list over to the milestones that waited on it, or print the milestones the drop freed."
 settled_by = "A choice between keeping the order and only reporting that it was lost."
+taken = 2026-12-15
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks dropping-a-middle-milestone-lets-the-ones-after-it-run-before-its-unfinished-upstream-and-2-more)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["dropping-a-middle-milestone-lets-the-ones-after-it-run-before-its-unfinished-upstream-and-2-more"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
 
 [[backlog]]
 id = "B-f55471d6"
@@ -19455,7 +19467,7 @@ kind = "defect"
 summary = "tasks add and tasks update --milestone accept a dropped milestone, which makes it run again"
 area = "tomlctl/src/tasks/add.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T14:52:15Z
 last_seen = 2026-12-15T14:52:15Z
 seen_count = 1
@@ -19467,6 +19479,13 @@ base_sha = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 evidence = ["tomlctl/src/tasks/add.rs:796"]
 need = "ready"
 proposal = "Refuse a dropped milestone in reject_undeclared_milestone, the one place both verbs pass through."
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks refuse-a-task-added-to-or-moved-into-a-dropped-milestone)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["refuse-a-task-added-to-or-moved-into-a-dropped-milestone"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
 
 [[backlog]]
 id = "B-afe4277e"
@@ -19474,7 +19493,7 @@ kind = "debt"
 summary = "plan stage suggests plan check for plan/serves-unknown instead of plan milestone update"
 area = "tomlctl/src/plan/stage.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T14:52:15Z
 last_seen = 2026-12-15T14:52:15Z
 seen_count = 1
@@ -19486,13 +19505,20 @@ base_sha = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 evidence = ["tomlctl/src/plan/stage.rs:171"]
 need = "ready"
 proposal = "Map plan/serves-unknown to MILESTONE_UPDATE beside plan/deferred-no-reason."
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks name-the-milestone-update-as-the-remedy-for-an-unknown-served-criterion)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["name-the-milestone-update-as-the-remedy-for-an-unknown-served-criterion"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
 
 [[backlog]]
 id = "B-dcac8adc"
 kind = "debt"
 summary = "schedule.rs and close.rs each collect the milestones under elaboration by hand instead of through stage::elaborating"
 area = "tomlctl/src/plan"
-tags = []
+tags = ["cleanup"]
 status = "open"
 created = 2026-12-15T14:52:15Z
 last_seen = 2026-12-15T14:52:15Z
@@ -19515,7 +19541,7 @@ kind = "debt"
 summary = "glimpse holds its own copy of the backlog need vocabulary because tomlctl does not export NEEDS"
 area = "glimpse/src/surface.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T14:52:15Z
 last_seen = 2026-12-15T14:52:15Z
 seen_count = 1
@@ -19527,6 +19553,13 @@ base_sha = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 evidence = ["glimpse/src/surface.rs:1281"]
 need = "ready"
 proposal = "Export the list from tomlctl/src/lib.rs as BACKLOG_NEEDS and read it in glimpse."
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks approval-reads-a-backlog-converted-during-planning-as-someone-elses-edits-and-stops-though-s11-says-a-conversion-never-stops-a-run-and-9-more)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["approval-reads-a-backlog-converted-during-planning-as-someone-elses-edits-and-stops-though-s11-says-a-conversion-never-stops-a-run-and-9-more"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
 
 [[backlog]]
 id = "B-e8225e84"
@@ -19534,7 +19567,7 @@ kind = "defect"
 summary = "plan emit gate-list --narrow leaves out a plan-marked external gate the failed full run never reached, so the gate reads passed with the install never run"
 area = "tomlctl/src/plan/gate"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T14:52:15Z
 last_seen = 2026-12-15T14:52:15Z
 seen_count = 1
@@ -19545,6 +19578,13 @@ problem = "When a milestone's first full gate run fails, its held external gates
 base_sha = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 need = "ready"
 proposal = "Keep gate_passed false, or have plan next name the held run, while a plan-marked external gate has no recorded run in the milestone; say the same in gate-fix.md."
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks keep-a-gate-from-standing-passed-while-an-external-gate-has-never-run)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["keep-a-gate-from-standing-passed-while-an-external-gate-has-never-run"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
 
 [[backlog]]
 id = "B-40c1301c"
@@ -19552,7 +19592,7 @@ kind = "defect"
 summary = "plan run report stores each audited command whole, heredoc bodies included, so one entry can add tens of kilobytes to plan.toml"
 area = "tomlctl/src/plan"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T14:52:48Z
 last_seen = 2026-12-15T14:52:48Z
 seen_count = 1
@@ -19563,6 +19603,13 @@ problem = "A worker command that writes files through a heredoc is recorded in f
 base_sha = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 need = "ready"
 proposal = "Leave heredoc bodies out of the matching and cap the stored text, keeping the matched segment."
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks store-an-audited-command-without-its-heredoc-body-and-within-a-bound)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["store-an-audited-command-without-its-heredoc-body-and-within-a-bound"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
 
 [[backlog]]
 id = "B-d267e4fb"
@@ -19585,7 +19632,7 @@ kind = "defect"
 summary = "plan emit commit-paths --for flow never lists .claude/active-flow.toml, so a close's registry write is left out of the flow-store commit"
 area = "tomlctl/src/plan/commit_paths.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T15:35:15Z
 last_seen = 2026-12-15T15:35:15Z
 seen_count = 1
@@ -19597,13 +19644,20 @@ base_sha = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 evidence = ["tomlctl/src/plan/commit_paths.rs"]
 need = "ready"
 proposal = "List the registry and its sidecar in the flow paths when the flow's status is complete and they changed, then drop the manual step from the implement engine's finish.md."
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks list-the-flow-registry-among-the-flow-commits-paths-once-the-flow-is-closed)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["list-the-flow-registry-among-the-flow-commits-paths-once-the-flow-is-closed"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
 
 [[backlog]]
 id = "B-8077c07c"
 kind = "question"
 summary = "plan verbs still write to a closed flow, because require_open checks only that plan.toml exists"
 area = "tomlctl/src/plan/store.rs"
-tags = []
+tags = ["cleanup"]
 status = "open"
 created = 2026-12-15T15:35:15Z
 last_seen = 2026-12-15T15:35:15Z
@@ -19614,9 +19668,10 @@ flow = "flow-steering"
 problem = "The function's name and the planning design both suggest a closed flow is refused, but a flow whose status is complete still takes plan writes. Only the engines' prose stops one."
 base_sha = "5c3ce0169757901810bfccaa0a437f4ee171d29a"
 evidence = ["tomlctl/src/plan/store.rs"]
-need = "decision"
-proposal = "Either refuse plan writes when context.toml reads complete, with a way to reopen a flow, or keep the behaviour and rename the function so it claims no more than it checks."
+need = "ready"
+proposal = "Keep the behaviour, as the user decided, and rename require_open in tomlctl/src/plan/store.rs and its callers so the name claims no more than it checks: that the flow has a plan."
 settled_by = "Whether anyone needs to write to a closed flow, such as to correct a record after the close."
+taken = 2026-12-15
 
 [[backlog]]
 id = "B-19f4a0ad"
@@ -19624,7 +19679,7 @@ kind = "defect"
 summary = "plan task-check leaves out files a request granted to the task, so a worker can return with them unformatted"
 area = "tomlctl/src/plan"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-15T15:35:15Z
 last_seen = 2026-12-15T15:35:15Z
 seen_count = 1
@@ -19639,3 +19694,202 @@ evidence = [
 ]
 need = "ready"
 proposal = "Have task_check take the row's granted, unapplied request paths beside its files, as the lane check already does."
+promoted = 2026-12-15
+promoted_to = "flow-steering"
+resolved = 2026-12-15
+resolution = "resolved by flow `flow-steering` (tasks check-the-files-granted-to-a-task-along-with-its-own)"
+resolved_flow = "flow-steering"
+resolved_tasks = ["check-the-files-granted-to-a-task-along-with-its-own"]
+resolved_commits = ["bd66eebeee0774dddfa661746c77c2d302ffe063"]
+
+[[backlog]]
+id = "B-cd8a7be3"
+kind = "direction"
+summary = "backlog check answers read-first for nearly every new item, so novel hardly sorts anything and each mint costs a long read"
+area = "tomlctl/src/backlog"
+tags = []
+status = "open"
+created = 2026-12-15T17:47:21Z
+last_seen = 2026-12-15T17:47:21Z
+seen_count = 1
+fingerprints = ["cd8a7be3a0a15431"]
+origin = "review"
+flow = "flow-steering"
+problem = "Replaying the 79 newest dev-tools items against the other 794 gave 76 read-first and 3 novel, with a median best score of 0.20. The capture skill has the agent read the problem of up to five candidates each time, and a batch answer averaged 3.7 KB per item, so a run raising ten items reads about 37 KB to learn mostly that none match. A gate that always says read is likely to be skimmed, which is how a repeat gets minted. The decision that set the 0.15 line showed that ranking finds repeats (26 of 28 in the top five) but did not measure how often the line fires."
+base_sha = "07f31b32541965770e3a03e61e3c68ddc173196f"
+evidence = ["tomlctl/src/backlog/normalise.rs:21"]
+need = "decision"
+proposal = "Keep the ranking and read in two steps: show each candidate's id, score, status and summary first, with a rejected one's reason, and open the problem only for a summary that could be the same item. This is text in backlog-capture's verdict table and batch idiom, and at most a compact candidate form for the batch check. No stored data changes."
+value = "Less to read per mint, and a check that still gets read when it matters."
+settled_by = "Replay the known repeats reading summaries alone, and count how many would be missed."
+
+[[backlog]]
+id = "B-5e183449"
+kind = "defect"
+summary = "plan task-check runs the gate-owned reproduce check for the first fix task of a milestone, where it can never pass"
+area = "tomlctl/src/plan/task_check.rs"
+tags = []
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["5e183449024667b0"]
+origin = "implement"
+flow = "flow-steering"
+problem = "The gate list merges the identical `review reproduce-status --expect gone` check of every fix row onto the first one, so that row's task check exits 1 until the reproduce check that follows all rows. The worker contract forbids done on a failed check, so the worker has to ask the orchestrator. Workaround: rule the request by saying the failure is expected and leave the row done."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["tomlctl/src/plan/task_check.rs"]
+need = "ready"
+proposal = "Leave a gate-owned `review reproduce-status` check out of plan task-check, or record it deferred_to_gate."
+
+[[backlog]]
+id = "B-02eab616"
+kind = "defect"
+summary = "a circle of three or more duplicates links between backlog items can still dismiss every one of them"
+area = "tomlctl/src/backlog/relate.rs"
+tags = []
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["02eab616ffff9aed"]
+origin = "implement"
+flow = "flow-steering"
+problem = "The refusal compares only the two items named. With A a duplicate of B and B of C, marking C a duplicate of A leaves all three dismissed and the problem with no live item."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["tomlctl/src/backlog/relate.rs"]
+need = "ready"
+proposal = "Follow duplicate_of and supersedes from the surviving item and refuse a link whose chain ends at the item being dismissed."
+
+[[backlog]]
+id = "B-eeff5a36"
+kind = "debt"
+summary = "the quick-reference plan row of the tomlctl skill leaves out plan close, task-check, progress and drain"
+area = "claude/skills/tomlctl/SKILL.md"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["eeff5a369c6c93b3"]
+origin = "implement"
+flow = "flow-steering"
+problem = "A reader picking a verb from that row does not learn these exist, though the README synopsis lists them."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["claude/skills/tomlctl/SKILL.md"]
+need = "ready"
+proposal = "Add the four verbs to the row, in the order the README synopsis has."
+
+[[backlog]]
+id = "B-5f2d6d31"
+kind = "debt"
+summary = "the backlog add reference does not say that a value of the wrong type or a link to an unknown id is refused"
+area = "claude/skills/tomlctl/references/backlog.md"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["5f2d6d317b99883a"]
+origin = "implement"
+flow = "flow-steering"
+problem = "A caller staging an add-many batch learns these rules only from the error."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["claude/skills/tomlctl/references/backlog.md"]
+need = "ready"
+proposal = "Extend the `--json` row of the `backlog add` flag table with one sentence naming both refusals and their kinds, validation and not_found."
+
+[[backlog]]
+id = "B-e1c3490e"
+kind = "debt"
+summary = "the plan milestone drop reference does not say that a drop extends the after list of the milestones that waited on it"
+area = "claude/skills/tomlctl/references/plan-milestone.md"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["e1c3490e568f3406"]
+origin = "implement"
+flow = "flow-steering"
+problem = "A reader would not expect a drop to change other milestones' rows, or to see their after lists in the audit trail."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["claude/skills/tomlctl/references/plan-milestone.md"]
+need = "ready"
+proposal = "Add a sentence: each milestone whose after names the dropped one gains the milestones the dropped one waited on that are stored before it, with a changes row each on an audited store."
+
+[[backlog]]
+id = "B-91ee1e48"
+kind = "debt"
+summary = "the test module of backlog/edit.rs imports FIELD_PROBLEM and never uses it, so the test build warns"
+area = "tomlctl/src/backlog/edit.rs"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["91ee1e489408665b"]
+origin = "implement"
+flow = "flow-steering"
+problem = "The workspace clippy gate does not build test targets, so it does not show the warning."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["tomlctl/src/backlog/edit.rs:503"]
+need = "ready"
+proposal = "Remove the import."
+
+[[backlog]]
+id = "B-f956087c"
+kind = "debt"
+summary = "the held commands bullet in gate.md gives a form that, after a narrow run, prepares a held run without the external commands never run"
+area = "claude/skills/implement-engine/references/gate.md"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["f956087c5b0e34eb"]
+origin = "implement"
+flow = "flow-steering"
+problem = "It says to write the held rows with the same flags and --held. After a narrow run that carries --narrow and leaves out an install or deploy that never ran. gate-fix.md gives the right form."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["claude/skills/implement-engine/references/gate.md"]
+need = "ready"
+proposal = "Have the bullet send a narrow run's never-run external commands to the section of gate-fix.md on an external command not yet run."
+
+[[backlog]]
+id = "B-ea0aa782"
+kind = "debt"
+summary = "agents audit still reports a command whose file heredoc only mentions a build, while the run report no longer does"
+area = "tomlctl/src/agents/audit.rs"
+tags = []
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["ea0aa78299e977d1"]
+origin = "implement"
+flow = "flow-steering"
+problem = "The drain reads agents audit and the report reads its own filter, so the two can list different commands for one run, and the orchestrator sorts the false leads by hand."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["tomlctl/src/agents/audit.rs"]
+need = "ready"
+proposal = "Use the heredoc reader for the default patterns, keep a given --pattern matching the whole command, and say so in agents.md."
+
+[[backlog]]
+id = "B-5c3b7cf5"
+kind = "defect"
+summary = "the run report takes a heredoc fed to a shell behind a keyword, a bracket, exec or sudo for file content, so its commands go unreported"
+area = "tomlctl/src/plan/run_report.rs"
+tags = []
+status = "open"
+created = 2026-12-15T18:25:37Z
+last_seen = 2026-12-15T18:25:37Z
+seen_count = 1
+fingerprints = ["5c3b7cf52f3eee21"]
+origin = "implement"
+flow = "flow-steering"
+problem = "The check knows a shell only as the first word of a pipeline part, so `(bash <<EOF`, `then bash <<EOF`, `exec bash <<EOF` and `sudo bash <<EOF` are read as file content, and a build run inside one is missing from the audit."
+base_sha = "bd66eebeee0774dddfa661746c77c2d302ffe063"
+evidence = ["tomlctl/src/plan/run_report.rs"]
+need = "ready"
+proposal = "Skip leading shell keywords, grouping characters, exec and sudo before looking up the interpreter."

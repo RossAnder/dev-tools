@@ -1,0 +1,43 @@
+warning: unused import: `crate::backlog::schema::FIELD_PROBLEM`
+   --> tomlctl/src/backlog/edit.rs:503:9
+    |
+503 |     use crate::backlog::schema::FIELD_PROBLEM;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tomlctl` (lib test) generated 1 warning (run `cargo fix --lib -p tomlctl --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+────────────
+ Nextest run ID ca1f96e8-bebe-469d-91ee-f055c945d8fe with nextest profile: default
+    Starting 3731 tests across 3 binaries
+        FAIL [   0.032s] (2405/3731) tomlctl::it plan_approve::the_gate_leaves_out_a_dropped_milestone_until_a_row_joins_it
+  stdout ───
+
+    running 1 test
+    test plan_approve::the_gate_leaves_out_a_dropped_milestone_until_a_row_joins_it ... FAILED
+
+    failures:
+
+    failures:
+        plan_approve::the_gate_leaves_out_a_dropped_milestone_until_a_row_joins_it
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1999 filtered out; finished in 0.03s
+
+  stderr ───
+
+    thread 'plan_approve::the_gate_leaves_out_a_dropped_milestone_until_a_row_joins_it' (550206) panicked at tomlctl/tests/plan_approve.rs:1537:6:
+    Unexpected failure.
+    code=1
+    stderr=```"{\"error\":{\"kind\":\"validation\",\"message\":\"task `Back in B`: milestone `B` was dropped and a dropped milestone takes no more tasks\",\"file\":null,\"arg\":null}}\n"```
+    command=`Command { cmd: env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE TOMLCTL_LOCK_TIMEOUT="5" TOMLCTL_ROOT="/tmp/.tmpCY88i0" "/home/ross/Dev/dev-tools/target/debug/tomlctl" "--error-format" "json" "tasks" "add" "--slug" "plan-approve" "--title" "Back in B" "--milestone" "B" "--effort" "S", stdin: Some(""), timeout: None } (in process)`
+    code=1
+    stdout=""
+    stderr="{\"error\":{\"kind\":\"validation\",\"message\":\"task `Back in B`: milestone `B` was dropped and a dropped milestone takes no more tasks\",\"file\":null,\"arg\":null}}\n"
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  10.011s] 3731 tests run: 3730 passed, 1 failed, 0 skipped
+        FAIL [   0.032s] (2405/3731) tomlctl::it plan_approve::the_gate_leaves_out_a_dropped_milestone_until_a_row_joins_it
+error: test run failed
