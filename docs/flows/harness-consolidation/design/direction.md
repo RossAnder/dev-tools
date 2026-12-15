@@ -120,7 +120,31 @@ landed.
 
 ## Milestone F
 
-After the cutover, from a fresh session on the new names: the old -v2 Workflow scripts E kept are
-deleted, then the docs (the glimpse and statusline CLAUDE.md files, the tomlctl and glimpse READMEs, `docs/ideas/`), the stale text the survey found, and the final
-sweep proving no v1 or `-v2` name is left. The flow closes by the closer offer at the end of the run.
-Elaborated once E has landed.
+After the cutover, run under the new names. Milestone E left v1 and `-v2` names in shipped source,
+tests and docs, so F finishes the sweep the brief's success criteria ask for:
+
+- the old -v2 Workflow scripts E kept are deleted, and their config-dir links pruned
+- tomlctl and glimpse source: a flow is called a flow, never a v2 flow; the v1 store names leave the
+  seeding list, the store guard, messages and tests; the code the v1 cut left dead goes, so clippy
+  is clean on every target
+- `tomlctl sweep` skips `docs/flows/**` by default in place of `docs/plans/**`
+- the tomlctl and glimpse READMEs, glimpse's CLAUDE.md and statusline's one line describe what the
+  installed binaries do, with every cut verb and view gone
+- `docs/`: the last lumina documents move to the archive, the finished idea docs go, and the design
+  and idea docs that stay lose `v2` from their names
+- the final sweep proves it, then the gate installs both binaries
+
+Rules for every task here:
+
+- With one harness there is nothing to tell apart, so drop the qualifier instead of swapping in
+  another: "a v2 flow" becomes "a flow", and "the v2 review store" becomes "the review store". Where
+  a sentence only made sense as a contrast with v1, rewrite or delete it. A flow with no `plan.toml`
+  is "a flow with no plan store".
+- Cut, don't deprecate, as in Overarching. No note says what a name used to be.
+- `xtask/src/migrate/` and its tests keep the old names: they are the migration's name map. So does
+  `tomlctl/tests/fixtures/review_replay/`, a recorded tree.
+- Example paths in tests, such as `lumina/server/...` or `docs/plans/x.md`, are arbitrary strings
+  and stay. Text a user reads, such as `--help`, uses a path that exists in this repo.
+- Notes under `docs/flows/` are history and are not edited, even where they cite a renamed doc.
+
+The flow closes by the closer offer at the end of the run.

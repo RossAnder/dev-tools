@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 4
-D = 38
+D = 46
 H = 3
 Q = 18
 
@@ -830,6 +830,174 @@ check = ""
 surfaced = false
 vetoed = false
 
+[[decision]]
+id = "D39"
+decision = "Copy the three remaining lumina documents (docs/design/lumina-epic-focus-concepts.md, docs/design_handoff_lumina_control/ and docs/ideas/lumina-sprint-manager-worktree-merge-queue.md) into ~/Dev/lumina-archive under archive/docs/ in one commit there, then delete them here."
+why = "The brief says lumina exists only in its archive, and milestone B's archive snapshot covered the crate, plugin, flows, plans and ADRs but not these documents."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = [
+    "docs/design/lumina-epic-focus-concepts.md",
+    "docs/design_handoff_lumina_control",
+    "docs/ideas/lumina-sprint-manager-worktree-merge-queue.md",
+    "117",
+]
+rejected = []
+evidence = "git ls-files docs lists nine lumina files; git -C ~/Dev/lumina-archive ls-files shows archive/{adr,flows,plans} only; survey-5 section 4 lists all three under Archive with lumina"
+if_false = "the documents are deleted with only this repo's history holding them, or stay here"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D40"
+decision = "Drop v2 from the names of the design and idea docs that stay: docs/design/v2-planning.md becomes planning.md, docs/design/review-system-v2.md becomes review-system.md, docs/ideas/v2-pipeline.md becomes pipeline.md with its state brought up to date, and docs/ideas/v2-usage-audit-2026-12.md becomes usage-audit-2026-12.md. Delete docs/ideas/plan-v2-probes.md, claude-doctor-findings-2026-10-21.md and plan-flow-mechanical-verification.md."
+why = "The design docs and the paused pipeline direction are still current; the probes runbook is finished and drives a script this milestone deletes, and the other two are about the deleted v1 commands."
+provenance = "user-confirmed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "docs/design/v2-planning.md",
+    "docs/design/review-system-v2.md",
+    "docs/ideas/v2-pipeline.md",
+    "docs/ideas/v2-usage-audit-2026-12.md",
+    "docs/ideas/plan-v2-probes.md",
+    "86",
+]
+rejected = []
+evidence = "survey-5 section 2.3 kept the probes doc only because the root CLAUDE.md cited it, which it no longer does; backlog item B-e4fda64c asks for the planning doc's rename; the old names are cited by historical flow notes and by one source comment, tomlctl/src/tasks/check.rs closure_findings, which row 112 corrects"
+if_false = "the docs keep their v2 names, or the probes runbook is kept"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D41"
+decision = "tomlctl sweep's default excludes become .claude/** and docs/flows/**, in place of .claude/** and docs/plans/**."
+why = "The default exists to skip flow documents that quote patterns verbatim; those now live in docs/flows, and docs/plans holds only ordinary user documents in the repos that still have it."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/sweep.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "claude/skills/review-lenses/methods/sweep.md",
+    "113",
+    "85",
+]
+rejected = []
+evidence = "tomlctl/src/sweep.rs SweepOptions::default and its comment; the plan engine's own scope sweep passes --exclude 'docs/flows/**' by hand"
+if_false = "docs/plans stays excluded, or neither docs directory is"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D42"
+decision = "Milestone F's gate ends with cargo xtask install, as milestone D's did, so the installed tomlctl and glimpse carry F's source changes."
+why = "F changes messages, one sweep default and dead code in both binaries; without the install the machine keeps running the build from the cutover."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/Cargo.toml",
+    "glimpse/Cargo.toml",
+    "87",
+]
+rejected = []
+evidence = "milestones A and D list cargo xtask install as an external gate; the installed binaries date from 2026-12-15 01:06, after milestone E's commit"
+if_false = "the user installs both by hand after the flow closes"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D43"
+decision = "Widen milestone F from docs to the whole sweep the brief's success criteria name: add rows for the v1 and v2 names left in tomlctl and glimpse source and tests, for the code the v1 cut left dead, and for the stale repo config lines."
+why = "E renamed stores, verbs and skills but left prose, messages, the seeding list and tests naming v1 and v2, and clippy reports dead code on every target."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "docs/flows/harness-consolidation/design/direction.md",
+    "87",
+    "111",
+    "112",
+    "114",
+    "115",
+    "116",
+]
+rejected = []
+evidence = "an rg sweep of the criterion's trees at 41d12aaf finds about 45 files; cargo clippy --workspace --all-targets lists 16 sites"
+if_false = "the final sweep fails and the brief's success criteria are not met"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D44"
+decision = "Milestone F is not a UI milestone: glimpse changes only the wording of one empty-state line and loses unused code, adding or re-laying no surface, so F gets no layout round, capture states or visual pass."
+why = "A label change inside an arrangement that stays as it is does not count as UI."
+provenance = "user-confirmed"
+door = "two-way"
+class = "look"
+binds = [
+    "glimpse/src/plan_state.rs",
+    "115",
+]
+rejected = []
+evidence = "glimpse/src/plan_state.rs NOT_V2 is the only user-visible glimpse string the sweep finds; D15 made the same call for F"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D45"
+decision = "Rows that make one mechanical wording change across many files are one row each, exempt from the three-file size as D14 and D37 are."
+why = "The edits are one rule applied at sites the sweep lists, and splitting them would add rows without making them independent."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/src/review/mod.rs",
+    "112",
+    "115",
+]
+rejected = []
+evidence = "tomlctl's v2-flow wording sits in 18 source files with one to four hits each"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D46"
+decision = "scripts/doc-diff-gate.sh exempts docs/flows/ in place of docs/plans/, matching the sweep verb's new default."
+why = "The exemption is for harness flow output, which now lives in docs/flows."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "scripts/doc-diff-gate.sh",
+    "116",
+]
+rejected = []
+evidence = "scripts/doc-diff-gate.sh EXCLUDE_RE and its comment naming docs/plans and .claude/flows as harness flow output"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
 [[contract]]
 id = "C1"
 kind = "interface"
@@ -1455,6 +1623,26 @@ milestones = "77e0666184ce68da"
 rest = "c74dc11f3e7d0c61"
 rows = "d1ccef3eb127db4d"
 specs = "fb56d37517fd67e8"
+
+[[run]]
+step = "elaborate:F"
+run_id = ""
+session = "f9abfbdb-98dc-4c7a-a225-defacf3fad1d"
+started = 2026-12-15T04:40:12Z
+finished = 2026-12-15T04:54:01Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:F"
+workflow = "plan-prove"
+args_hash = "463a2bf2290a9d33ac739ff57739592ad98a830a1f2898c8b7e3e6826e352335"
+run_id = "wf_0be91680-053"
+session = "f9abfbdb-98dc-4c7a-a225-defacf3fad1d"
+started = 2026-12-15T04:48:32Z
+finished = 2026-12-15T04:52:08Z
+skip_reason = ""
+outcome = "ok"
 
 [[handover]]
 id = "H1"

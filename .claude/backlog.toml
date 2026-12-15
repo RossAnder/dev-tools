@@ -1,5 +1,5 @@
 schema_version = 1
-last_updated = 2026-12-14
+last_updated = 2026-12-15
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -18665,7 +18665,7 @@ kind = "debt"
 summary = "The planning design doc docs/design/v2-planning.md still carries v2 in its file name, so prose cannot cite it by path under a no-v2 sweep"
 area = "docs/design"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-14T22:50:28Z
 last_seen = 2026-12-14T22:50:28Z
 seen_count = 1
@@ -18674,6 +18674,8 @@ origin = "implement-v2"
 flow = "harness-consolidation"
 context = "The plan engine now refers to it as the planning design note under docs/design/. Renaming the file would let it be cited by path again."
 base_sha = "6cdd83da4bf996d7ab719e09ab62443914dfd840"
+promoted = 2026-12-15
+promoted_to = "harness-consolidation"
 
 [[backlog]]
 id = "B-cccc8098"
