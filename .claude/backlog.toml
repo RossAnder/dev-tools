@@ -19000,3 +19000,218 @@ context = "The sample cell row, the category rule, the lens table column and the
 base_sha = "7c6533beabb04c5f230d0ae4012a6264945a0dbf"
 resolved = 2026-12-15
 resolution = "f4aa5885: v1_category dropped from the sample cell row, the category rule, the lens table column, the validation and binding prose and the bind_cell detail."
+
+[[backlog]]
+id = "B-9072be93"
+kind = "direction"
+summary = "a long flow has no checkpoint between milestones that reviews the unreviewed work, clears related backlog and refocuses the remaining milestones"
+area = "claude/skills/implement-engine"
+tags = [
+    "flow-steering",
+    "checkpoint",
+]
+status = "open"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "9072be937d8b1503"
+origin = "user"
+context = """
+User request, 2026-12-15. Measured over the 9 flows with 4 or more milestones (apply and settle milestones not counted): none has a code or perf review recorded in its store before at least 3 milestones had launched, 5 had their first after every milestone, and 3 have none recorded, one of those with 8 milestones launched. Users already improvise the pass by hand: one flow added a milestone to close its high-value and trivial backlog rows, another added two to close rows tagged during the run. Wanted: at a milestone boundary, judged on what the run produced, offer one pass that reviews the milestones since the last review, pulls in open backlog rows on the same ground, applies the picks, then re-reads the brief against what was built and proposes keep, reshape, drop, move to backlog or add for each remaining milestone. The natural place is before a deferred milestone is elaborated, where the run already stops. Pieces that exist: the review-engine, the apply-engine, plan --add-milestone and --elaborate, plan drift.
+
+Decided by the user, 2026-12-15: the checkpoint is offered, never run by itself. Offer it particularly where the work finished so far is the base later work builds on, where the implementation has not gone smoothly, or where it raised significant tangential findings or open questions."""
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = [
+    "claude/skills/implement-engine/references/finish.md:121",
+    "claude/skills/review-engine/SKILL.md:1",
+]
+
+[[backlog]]
+id = "B-53e11e88"
+kind = "debt"
+summary = "review run start --flow-bounds always measures from the flow's oldest commit stamp, so a second review of a running flow covers the already reviewed milestones again"
+area = "tomlctl/src/review/bounds.rs"
+tags = [
+    "flow-steering",
+    "checkpoint",
+]
+status = "open"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "53e11e88c3b74e8f"
+origin = "user"
+context = "compute() takes base as the first parent of the oldest stamp and has no notion of an earlier finished run. A mid-flow checkpoint review needs the bounds to start after the last finished code or perf run of the flow, or to take a milestone list. Until then pass --base, --head and an explicit scope by hand."
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = ["tomlctl/src/review/bounds.rs:59"]
+
+[[backlog]]
+id = "B-1e7c550b"
+kind = "annoyance"
+summary = "apply on a flow with unfinished milestones recommends running the plan's remaining work before the fixes, which is backwards for a mid-flow review"
+area = "claude/skills/apply-engine"
+tags = [
+    "flow-steering",
+    "checkpoint",
+]
+status = "open"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "1e7c550b8b365af5"
+origin = "user"
+context = "Step 2, Unfinished plan work, offers 'run the plan's unfinished work first' as the recommended option and orders the fix milestone after every unfinished one. When the review was a checkpoint, the fixes should land before later milestones build on the code. Workaround: pick 'let the fixes run as soon as they can'. The question was added to settle B-3f45d7d9, where the unfinished work ran unasked; the question is right, its recommended order is what a checkpoint changes."
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = ["claude/skills/apply-engine/SKILL.md:125"]
+related = ["B-3f45d7d9"]
+
+[[backlog]]
+id = "B-cf1dc930"
+kind = "direction"
+summary = "plan authoring has no admission test for a milestone, so loosely related extension work is planned as late deferred milestones instead of backlog directions"
+area = "claude/skills/plan-engine"
+tags = [
+    "flow-steering",
+    "scope",
+]
+status = "open"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "cf1dc930f94f3765"
+origin = "user"
+context = "User request, 2026-12-15. write-and-prove.md says how many milestones to cut and when to defer, never whether the work belongs in the flow; nothing ties a milestone to a success criterion, and the approval gate lists deferred milestones only under For the record. Wanted: a goal sharp enough to refuse work, each milestone naming the success criterion it serves, work that serves none offered as a backlog direction instead, and deferred milestones shown at approval as a choice. The aim is focus, not a smaller or shorter flow: a deferred milestone that serves the goal stays."
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = [
+    "claude/skills/plan-engine/references/write-and-prove.md:62",
+    "claude/skills/plan-engine/references/write-and-prove.md:101",
+]
+
+[[backlog]]
+id = "B-cf21b41d"
+kind = "direction"
+summary = "backlog rows cannot be corrected, carry no structured detail or value signal, and hold optional directions no differently from defects"
+area = "tomlctl/src/backlog"
+tags = ["backlog-modernise"]
+status = "open"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "cf21b41da477f701"
+origin = "user"
+context = """
+User request, 2026-12-15. summary, kind and area are frozen because the id hashes them, so a correction means capturing a successor and superseding. Everything a row knows sits in one context string. kind mixes what a thing is (bug, debt) with what it needs (question, direction). tier and focus exist but are almost unused: across 7 repos, 4 of 274 open rows carry a tier and none is queued. Wanted: editable fields with the id fixed at mint, structured detail such as problem, proposal, value and what would settle it, a clearer classification, and a direction row that can be posed to the user and taken, parked or rejected in one pick with the reason kept so it is not proposed again. Includes the glimpse editing surface.
+
+Decided by the user, 2026-12-15: classify what an item is (defect, debt, direction, question) separately from what it needs next (ready, needs a decision, needs investigation). The backlog skills carry a step that migrates a repo's items when asked to triage or evaluate its backlog; a cleanup round over each repo follows this work."""
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = [
+    "tomlctl/src/backlog/edit.rs:99",
+    "claude/skills/tomlctl/references/backlog-edit.md:71",
+]
+
+[[backlog]]
+id = "B-f2991115"
+kind = "debt"
+summary = "the backlog repeat signal almost never fires because a bump needs an exact fingerprint of kind, area and summary"
+area = "tomlctl/src/backlog/check.rs"
+tags = ["backlog-modernise"]
+status = "open"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "f299111557a41476"
+origin = "user"
+context = "Across 7 repos and 2757 stored rows, 25 have a seen_count above 1, all in one repo; dev-tools has 0 of 852. backlog-capture calls a rising seen_count the store's own signal that an item deserves promoting, so that signal is effectively absent. A likely-duplicate or related verdict should be able to record another sighting on the existing row, with its own note, instead of minting beside it."
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = ["tomlctl/src/backlog/check.rs:506"]
+
+[[backlog]]
+id = "B-962b4dc8"
+kind = "direction"
+summary = "open backlog rows are triaged only when a person runs /backlog, so related rows are not pulled into new work and stale ones are not closed"
+area = "claude/skills/backlog-capture"
+tags = [
+    "backlog-modernise",
+    "flow-steering",
+]
+status = "open"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "962b4dc8095220d0"
+origin = "user"
+context = """
+User request, 2026-12-15. Plan Open reads only the ids passed with --from, and a milestone close reconciles only rows a task already closes. In dev-tools 6 of 53 open rows name an area no longer in the tree, and B-d05d1f05 asks for a self-edit rule that implement-engine now has as rule 9. /backlog forbids applying any disposition the user did not give. Wanted: at plan open, milestone close, checkpoint and flow close, look up open rows on the touched paths; pull in the ones the work covers, close with cited evidence the ones the code has already settled, and offer the rest. Needs a rule for what an agent may close unasked: proven fixed or subject gone yes, a judgement of value no.
+
+Decided by the user, 2026-12-15: old open items are considered for appropriate treatment during planning. New items raised by a run are channelled into an automatic cleanup round, or raised for the user's decision with the options to address them there and then with the direction discussed, or to defer them to a later milestone or a later flow."""
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = [
+    "claude/commands/backlog.md:82",
+    "claude/skills/implement-engine/references/finish.md:65",
+]
+
+[[backlog]]
+id = "B-84299e53"
+kind = "annoyance"
+summary = "the fixed report skeleton fills run debriefs with detail that only vaguely fits a heading and gives no insight into what to do next"
+area = "claude/skills/dialogue"
+tags = ["debrief"]
+status = "resolved"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "84299e531287e722"
+origin = "user"
+context = "User request, 2026-12-15. dialogue fixes Built, Needs you, Decided for you, Next and For the record, and report.md maps each stored entry kind onto a part. Over 111 stored reports there are 2195 entries, 1213 of them audit lines, and 1577 need no person. Wanted: a debrief the agent composes for the reader, covering what was done, what it means, what comes next, actions, open decisions and offers such as a direction to explore or a backlog cleanup, with none of those a required heading. The stored entries can stay as they are, since glimpse reads them; only the printed form changes. The same skeleton is mapped in approve.md, triage-and-close.md, plan-flow-after.md and the apply-engine."
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = [
+    "claude/skills/dialogue/SKILL.md:40",
+    "claude/skills/implement-engine/references/report.md:18",
+]
+resolved = 2026-12-15
+resolution = "715e73ab: the dialogue skill's Reports section replaces the fixed skeleton with a debrief composed for the reader, and every engine lists facts to draw on rather than headings."
+
+[[backlog]]
+id = "B-95d495a0"
+kind = "annoyance"
+summary = "every milestone report repeats each undone handover, including ones whose time has not come"
+area = "claude/skills/implement-engine/references/report.md"
+tags = [
+    "debrief",
+    "handover",
+]
+status = "resolved"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "95d495a0716530ca"
+origin = "user"
+context = "plan run report --include handovers adds an entry per undone handover whatever its when says. Over 111 reports, 188 handover lines carry 111 distinct texts, and one handover was printed in 10 reports of its flow. Wanted: show a handover when it becomes due or blocks the next milestone, and the full list once at the flow's close; before that, at most a count."
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = ["claude/skills/implement-engine/references/report.md:71"]
+resolved = 2026-12-15
+resolution = "715e73ab: a handover is printed only once due, when it blocks runnable work, or when the flow ends; the store still records every one."
+
+[[backlog]]
+id = "B-72d8a900"
+kind = "annoyance"
+summary = "a run stops on questions that do not block the next step instead of carrying on and asking them together at a natural stop"
+area = "claude/skills/implement-engine"
+tags = [
+    "flow-steering",
+    "dialogue",
+]
+status = "resolved"
+created = 2026-12-15T11:51:32Z
+last_seen = 2026-12-15T11:51:32Z
+seen_count = 1
+dedup_id = "72d8a9008c396086"
+origin = "user"
+context = "User request, 2026-12-15. Found so far: at the start of every invocation the parked rows of every parked milestone are asked about before the pick, not only those that hold the milestone about to run. A worker's question also holds its pool slot and files for up to 30 minutes while it waits. The other stops need an inventory, engine by engine. Wanted: ask at once only when the answer changes what runs next or is hard to unwind, and otherwise continue, hold the question and put it in the debrief. A checkpoint offer must follow the same rule. Never answering for the user still holds."
+base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
+evidence = [
+    "claude/skills/implement-engine/references/reentry.md:69",
+    "claude/skills/implement-engine/references/questions.md:17",
+]
+resolved = 2026-12-15
+resolution = "715e73ab: the dialogue skill says when a question may stop a run; parked rows and blocking handovers are asked at the first pick of an invocation and held for the debrief at later picks while other work can run."
