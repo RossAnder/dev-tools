@@ -130,7 +130,7 @@ check = "grep -q 'BACKLOG_FINGERPRINT_FIELDS' tomlctl/src/backlog/ids.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -195,7 +195,7 @@ check = "grep -q 'pub(crate) fn read_store' tomlctl/src/backlog/schema.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -246,7 +246,7 @@ check = "grep -q 'feeds the item' tomlctl/src/backlog/edit.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -301,7 +301,7 @@ check = "grep -q 'SHARED_STRUCTURE_MIN' tomlctl/src/backlog/check.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -433,7 +433,7 @@ check = "grep -q 'Adoption cost' tomlctl/src/review/query.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -459,7 +459,7 @@ check = """grep -q '"kind", "area", "summary", "why"' tomlctl/src/plan/run_note.
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -488,7 +488,7 @@ check = "! grep -q 'serves' tomlctl/src/tasks/schema.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -565,7 +565,7 @@ check = "! grep -q 'Drop(' tomlctl/src/cli/types/plan.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -615,7 +615,7 @@ check = '''grep -q 'out\["stamps"\]' tomlctl/src/review/runs.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -749,7 +749,7 @@ check = "grep -q 'const BACKLOG_KINDS' glimpse/src/actions.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -792,7 +792,7 @@ check = """grep -q '^version = "0.31.0"' tomlctl/Cargo.toml"""
 at = "base"
 
 [specs.premises.probe]
-at = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
+at = "c4070cdb7fad4ecb12b2ad8fbd07734514ec537c"
 neg_rc = 0
 verdict = "holds"
 
@@ -870,7 +870,11 @@ verdict = "healthy"
 [[specs]]
 ref = "update-the-backlog-reference-pages"
 outcome = "The tomlctl reference pages describe the backlog group as installed: the row, conversion, identity, verdicts, seen, take, park and the ground filters."
-constraints = ["Touch no file outside this task's files."]
+constraints = [
+    "Touch no file outside this task's files.",
+    "backlog.md stands at 599 lines and skill_references_under_line_ceiling allows 600: make room by moving existing detail to backlog-edit.md, backlog-queue.md or backlog-recipes.md before adding the new verbs, and keep backlog.md naming each of them.",
+    "Name the fingerprint and converted keys of the add and add-many envelopes, and replace dedup_id and context wherever these pages still show them, the backlog get template in backlog-recipes.md and the backlog check header in output-options.md among them.",
+]
 premises = []
 means = []
 design = [
@@ -1330,6 +1334,8 @@ outcome = "The backlog group takes only the new flags, keys and kinds; a context
 constraints = [
     "Touch no file outside this task's files.",
     "Write no code path that reads the old format outside convert.rs.",
+    "Move the version and message in capabilities::capabilities_version_matches_cargo_toml (tomlctl/tests/capabilities.rs) to 0.33.0 with the bump; that test pins the crate version and the full suite gates it.",
+    "In tomlctl/README.md, also correct the text that says a backlog row carries dedup_id over kind, area and summary and that backlog edit changes none of them: rows hold fingerprints over area and summary, and edit changes every content field.",
 ]
 means = []
 design = [
@@ -1414,6 +1420,49 @@ claim = "the store holds new-format rows"
 check = "grep -q 'fingerprints' tomlctl/src/backlog/schema.rs"
 at = "after:2"
 
+[[specs]]
+ref = "move-the-version-test-to-0320"
+outcome = "capabilities_version_matches_cargo_toml expects version 0.32.0, and its message says what that minor bump was for: the new backlog rows, milestone serves and drop, unreviewed review bounds and the plan checkpoint."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only that test's expected version and its message.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The version test passes at 0.32.0"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::capabilities_version_matches_cargo_toml/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "test-the-quiet-template-path-with-a-field-that-is-still-optional"
+outcome = "template_optional_path_is_quiet proves a template naming an optional field no row holds prints no warning, using problem, which replaced context in the optional list of tomlctl/src/output/template.rs."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only the field the template names; keep all three assertions as they are.",
+    "Do not put context back on the optional list.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The quiet template test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^output_trim::template_optional_path_is_quiet/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "The tools: the new backlog format with its conversion, matching and directions, criterion links and drops for milestones, reviews bounded to unreviewed work, the checkpoint facts, and glimpse showing and settling directions, all installed"
@@ -1453,12 +1502,84 @@ external_gates = [
 ]
 ui = false
 
+[[changes]]
+at = 2026-12-15T14:35:47Z
+ref = "move-the-backlog-readers-to-the-new-rows"
+field = "files"
+old = '["tomlctl/src/backlog/check.rs","tomlctl/src/backlog/query.rs","tomlctl/src/backlog/cluster.rs","tomlctl/src/backlog/evidence.rs","tomlctl/src/backlog/evidence_ops.rs","tomlctl/src/backlog/normalise.rs","tomlctl/src/inputs.rs","tomlctl/src/plan/open.rs","tomlctl/src/output/template.rs","tomlctl/src/capabilities.rs","tomlctl/tests/backlog_read.rs","tomlctl/tests/backlog_check_batch.rs","tomlctl/tests/plan_open.rs","tomlctl/tests/plan_lifecycle.rs","tomlctl/tests/plan_approve.rs","tomlctl/tests/list_grep.rs","tomlctl/tests/list_limited.rs","tomlctl/tests/inputs.rs","tomlctl/src/backlog/schema.rs","tomlctl/src/backlog/ids.rs"]'
+new = '["tomlctl/src/backlog/check.rs","tomlctl/src/backlog/query.rs","tomlctl/src/backlog/cluster.rs","tomlctl/src/backlog/evidence.rs","tomlctl/src/backlog/evidence_ops.rs","tomlctl/src/backlog/normalise.rs","tomlctl/src/inputs.rs","tomlctl/src/plan/open.rs","tomlctl/src/output/template.rs","tomlctl/src/capabilities.rs","tomlctl/tests/backlog_read.rs","tomlctl/tests/backlog_check_batch.rs","tomlctl/tests/plan_open.rs","tomlctl/tests/plan_lifecycle.rs","tomlctl/tests/plan_approve.rs","tomlctl/tests/list_grep.rs","tomlctl/tests/list_limited.rs","tomlctl/tests/inputs.rs","tomlctl/src/backlog/schema.rs","tomlctl/src/backlog/ids.rs","tomlctl/src/convert.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q1: delete str_field_json and its line in the module header, dead once ids::dedup_id went"
+
+[[changes]]
+at = 2026-12-15T14:35:47Z
+ref = "report-milestones-that-serve-no-criterion"
+field = "files"
+old = '["tomlctl/src/plan/check/serves.rs","tomlctl/src/plan/check.rs","tomlctl/src/plan/approve.rs","claude/skills/tomlctl/references/plan.md","tomlctl/tests/plan_check.rs","tomlctl/tests/plan_approve.rs"]'
+new = '["tomlctl/src/plan/check/serves.rs","tomlctl/src/plan/check.rs","tomlctl/src/plan/approve.rs","claude/skills/tomlctl/references/plan.md","tomlctl/tests/plan_check.rs","tomlctl/tests/plan_approve.rs","tomlctl/tests/plan_lifecycle.rs","tomlctl/tests/plan_probes.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q2: one test in each file asserts the exact plan check findings, so its fixture numbers a criterion and its milestones name it"
+
+[[changes]]
+at = 2026-12-15T14:35:47Z
+ref = "add-backlog-seen-for-a-repeat-under-other-words"
+field = "files"
+old = '["tomlctl/src/backlog/seen.rs","tomlctl/src/backlog/mod.rs","tomlctl/src/backlog/dispatch.rs","tomlctl/src/cli/types/backlog.rs","tomlctl/tests/backlog_write.rs","tomlctl/tests/output_options.rs"]'
+new = '["tomlctl/src/backlog/seen.rs","tomlctl/src/backlog/mod.rs","tomlctl/src/backlog/dispatch.rs","tomlctl/src/cli/types/backlog.rs","tomlctl/tests/backlog_write.rs","tomlctl/tests/output_options.rs","tomlctl/src/backlog/add.rs","tomlctl/src/backlog/edit.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q3: seen shares the bump and the fingerprint append, both private in these files"
+
+[[changes]]
+at = 2026-12-15T14:41:54Z
+ref = "move-the-version-test-to-0320"
+field = "*"
+old = ""
+new = "Move the version test to 0.32.0"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast: capabilities::capabilities_version_matches_cargo_toml fails, it still pins 0.31.0 and task 17 bumped the crate to 0.32.0"
+
+[[changes]]
+at = 2026-12-15T14:41:54Z
+ref = "test-the-quiet-template-path-with-a-field-that-is-still-optional"
+field = "*"
+old = ""
+new = "Test the quiet template path with a field that is still optional"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast: output_trim::template_optional_path_is_quiet fails, it names {context}, which task 30 took off the optional template fields"
+
+[[changes]]
+at = 2026-12-15T14:41:55Z
+ref = "remove-the-old-backlog-spellings"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Write no code path that reads the old format outside convert.rs."]"""
+new = """["Touch no file outside this task's files.","Write no code path that reads the old format outside convert.rs.","Move the version and message in capabilities::capabilities_version_matches_cargo_toml (tomlctl/tests/capabilities.rs) to 0.33.0 with the bump; that test pins the crate version and the full suite gates it."]"""
+actor = "orchestrator"
+reason = "carried from gate A round 0: the version bump left capabilities_version_matches_cargo_toml pinned to the old version"
+
+[[changes]]
+at = 2026-12-15T14:52:25Z
+ref = "update-the-backlog-reference-pages"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files."]"""
+new = """["Touch no file outside this task's files.","backlog.md stands at 599 lines and skill_references_under_line_ceiling allows 600: make room by moving existing detail to backlog-edit.md, backlog-queue.md or backlog-recipes.md before adding the new verbs, and keep backlog.md naming each of them.","Name the fingerprint and converted keys of the add and add-many envelopes, and replace dedup_id and context wherever these pages still show them, the backlog get template in backlog-recipes.md and the backlog check header in output-options.md among them."]"""
+actor = "orchestrator"
+reason = "carried from milestone A run notes (tasks 2, 5 and 30): what the new binary changed on these pages, and a page at its line ceiling"
+
+[[changes]]
+at = 2026-12-15T14:52:25Z
+ref = "remove-the-old-backlog-spellings"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Write no code path that reads the old format outside convert.rs.","Move the version and message in capabilities::capabilities_version_matches_cargo_toml (tomlctl/tests/capabilities.rs) to 0.33.0 with the bump; that test pins the crate version and the full suite gates it."]"""
+new = """["Touch no file outside this task's files.","Write no code path that reads the old format outside convert.rs.","Move the version and message in capabilities::capabilities_version_matches_cargo_toml (tomlctl/tests/capabilities.rs) to 0.33.0 with the bump; that test pins the crate version and the full suite gates it.","In tomlctl/README.md, also correct the text that says a backlog row carries dedup_id over kind, area and summary and that backlog edit changes none of them: rows hold fingerprints over area and summary, and edit changes every content field."]"""
+actor = "orchestrator"
+reason = "carried from milestone A run note of task 3: the README still describes the old row beside the flags this task removes"
+
 [[items]]
 id = 1
 ref = "add-the-backlog-field-table-and-the-conversion-function"
 title = "Add the backlog field table and the conversion function"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/fields.rs",
@@ -1471,15 +1592,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Add the vocabularies (kinds, needs, the parked status and its two fields), the field table and the fingerprint over area and normalised summary, beside what is there. The old constants stay until the next task switches over. Code nothing uses yet carries a narrow expect(dead_code) that the next task removes. The conversion takes and returns a document and touches no file; it refuses a schema_version above 2 and returns a version 2 document with no old-shape row unchanged. Its tests cover a version 2 document holding one old-shape row."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 2
 ref = "switch-the-backlog-store-to-the-new-rows"
 title = "Switch the backlog store to the new rows"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/schema.rs",
@@ -1514,15 +1635,15 @@ needs = [1]
 coupling = []
 action = ""
 detail = "Give the backlog one write wrapper around the io mutate helpers that converts, backs up and reports `converted`, and send every backlog writer through it, the facade's write_guarded and the focus and triage facades and compaction included. Give ledgers::read the converted rows too, and the dry-run previews, which read the file past read_store: preview_doc in add.rs, shared by add-many, edit, focus and triage, and the dry run in compact.rs. Follow the Identity section for minting, folding and id widening. `--context`, `--context-file`, a payload `context` and the old kind names stay accepted on capture and edit, by the last section of the design file. Validation covers the new fields: waits_on exactly with waiting, parked's pair, taken only on open, promoted or resolved rows. io.rs seeds a new backlog store at version 2. The modules that only read rows (check, query, cluster, the evidence audit, plan open, the inputs store) are the next task's: keep the old constants they name so the crate compiles, and leave their behaviour alone."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 3
 ref = "let-backlog-edit-correct-any-content-field"
 title = "Let backlog edit correct any content field"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/edit.rs",
@@ -1538,15 +1659,15 @@ needs = [2]
 coupling = []
 action = ""
 detail = "Drive edit from the field table: an edit is an id, values to set, fields to clear, and additions to or removals from list fields. Add --set <field>=<value>, --set-file <field>=<path> and --clear <field> beside the flags that exist, and the same fields as --ndjson keys, null clearing one. On a list field --set takes a comma-separated list that replaces the stored one, as --tags does. A field given twice in one call, by --set, --set-file, --clear or its own flag, is refused, naming the field. Setting need to anything but waiting clears waits_on. Fields owned by triage, focus, relate or the mint are still refused, naming the owning verb. The store guard's message names what edit covers now. Give backlog add the same --set and --set-file, through the same code; add no flag per new field."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 4
 ref = "rank-backlog-check-candidates-by-text-and-show-decided-reasons"
 title = "Rank backlog check candidates by text and show decided reasons"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/check.rs",
@@ -1564,15 +1685,15 @@ needs = [
 coupling = []
 action = ""
 detail = "Replace the likely-duplicate and related rungs by the verdict table. Retire --similarity-strong and --similarity-related; the dispatch tests refuse a reference row naming an absent flag, so drop those rows from references/backlog.md and replace its verdict and rung tables here, leaving the rest of that page to milestone B. The single and batch forms give the same verdicts. A probe names its evidence with a repeatable --evidence, or an `evidence` list in a batch line, compared with a row's by file path without the line number; `shares` lists which of `area`, `evidence` and `tags` the candidate has in common with the probe. A candidate's `reason` stays the rule that matched it; why the row was decided is printed under its stored field name, park_reason, dismiss_reason, resolution or, on a compacted row, terminal_reason. A direction probe also returns `directions`, each row with its id, summary, status, problem and that same decision field. The check tests in backlog_read.rs assert the old rungs; change them to the new verdicts. Through milestone A, check also says on stderr what each verdict the old engine text does not know asks of the caller."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 5
 ref = "add-backlog-seen-for-a-repeat-under-other-words"
 title = "Add backlog seen for a repeat under other words"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/seen.rs",
@@ -1581,20 +1702,22 @@ files = [
     "tomlctl/src/cli/types/backlog.rs",
     "tomlctl/tests/backlog_write.rs",
     "tomlctl/tests/output_options.rs",
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/edit.rs",
 ]
 needs = [4]
 coupling = []
 action = ""
 detail = "backlog seen <id> with --summary or --summary-file, --area, --evidence, --tag and --ndjson for several. --area defaults to the item's own. It shares the bump and the fingerprint append with add and edit rather than copying them. A wording another item already holds is refused, naming that item. It prints the id and the new seen_count."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 6
 ref = "let-a-direction-be-taken-or-parked"
 title = "Let a direction be taken or parked"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/triage.rs",
@@ -1616,15 +1739,15 @@ needs = [5]
 coupling = []
 action = ""
 detail = """Add --take and --park to triage and its --ndjson rows (`take = true`, `park = "<reason>"`), and Take and Park to the facade's BacklogTriage. Extend what the facade may restore so each new move can be undone, the need, waits_on, taken and focus it changed included. Parked rows leave the queue, are never compacted and are no longer live. next skips waiting rows, and --fill adds only ready or unsorted ones. Export the backlog kind list from lib.rs beside BACKLOG_TIERS, for glimpse's capture form. In tomlctl/src/convert.rs add `parked` and `taken` to DATE_KEYS and is_date_key, with their test, so an undo restores them as dates, and add both names to the `DATE_KEYS` list in claude/skills/tomlctl/references/write.md, which a dispatch test holds equal to the constant."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 7
 ref = "find-backlog-items-by-the-ground-they-touch"
 title = "Find backlog items by the ground they touch"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/query.rs",
@@ -1636,15 +1759,15 @@ needs = [6]
 coupling = []
 action = ""
 detail = "Add --touching (repeatable), --need and --unsorted to backlog list, combining with the filters that exist. Compare whole path components, so src/gate does not match src/gateway."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 8
 ref = "hand-review-findings-to-the-backlog-in-the-new-fields"
 title = "Hand review findings to the backlog in the new fields"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/review/query.rs",
@@ -1654,15 +1777,15 @@ needs = [2]
 coupling = []
 action = ""
 detail = "In backlog_row: the rationale and what it challenges go to problem, the alternative to proposal, and the adoption cost to value as a line saying it is the cost. The kind stays question for an advisory whose angle is risk or probe, and is direction for any other advisory, defect for a defect and debt for a cleanup. Emit no context key."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 9
 ref = "let-a-workers-side-finding-carry-its-proposed-fix"
 title = "Let a worker's side finding carry its proposed fix"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/run_note.rs",
@@ -1673,15 +1796,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Accept an optional proposal string on a tangential entry, store it on the attempt and print it wherever tangential entries are printed. An entry without one stays valid, as does every attempt already stored."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 10
 ref = "record-what-a-milestone-serves"
 title = "Record what a milestone serves"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/tasks/schema.rs",
@@ -1696,15 +1819,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Add serves and support to the milestone row, optional, so existing stores read and write unchanged. milestone add and update take --serves (comma-separated S ids) and --support; giving one on update leaves the other, and an empty value clears. Refuse an id that is not S and a number. Show both in the snapshot, the human and digest views and the deferred list."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 11
 ref = "report-milestones-that-serve-no-criterion"
 title = "Report milestones that serve no criterion"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/check/serves.rs",
@@ -1713,6 +1836,8 @@ files = [
     "claude/skills/tomlctl/references/plan.md",
     "tomlctl/tests/plan_check.rs",
     "tomlctl/tests/plan_approve.rs",
+    "tomlctl/tests/plan_lifecycle.rs",
+    "tomlctl/tests/plan_probes.rs",
 ]
 needs = [
     10,
@@ -1721,15 +1846,15 @@ needs = [
 coupling = []
 action = ""
 detail = "Parse criterion ids from the Success criteria bullets. Add the three classes as string literals with their rows in references/plan.md. Apply the already-approved exemption. Add the milestones, with goal, serves, support, state and defer reason, to what plan gate prints."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 12
 ref = "add-plan-milestone-drop"
 title = "Add plan milestone drop"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/drop.rs",
@@ -1757,15 +1882,15 @@ needs = [
 coupling = []
 action = ""
 detail = """Follow the section's refusals and printed keys. Keep the dropped milestone's row, so its id is never reused and its goal and reason stay readable. A milestone named in another's after list may be dropped, and stops holding it. Store the state as elaboration = "dropped" and the reason as drop_reason. glimpse holds elaboration as plain text and needs no change."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 13
 ref = "bound-a-review-to-the-milestones-not-yet-reviewed"
 title = "Bound a review to the milestones not yet reviewed"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/review/bounds.rs",
@@ -1778,15 +1903,15 @@ needs = []
 coupling = []
 action = ""
 detail = "Store stamps on every flow-bound run and add --unreviewed, by the section. Keep the covered-stamps computation as a function of the review store and the flow's stamps that plan checkpoint can call. Plain --flow-bounds still measures every stamp."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 14
 ref = "add-plan-checkpoint"
 title = "Add plan checkpoint"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/checkpoint.rs",
@@ -1809,15 +1934,15 @@ needs = [
 coupling = []
 action = ""
 detail = "Compute every key of the table from the stores and git, with no threshold and no recommendation. Reuse the schedule, the covered-stamps function and the gate and attempt records rather than re-deriving them. `answered` is the state of the newest such run, `skipped`, `open` or `finished`, since a skipped run stores no outcome; it is null when there is no run or the newest was abandoned. Treat checkpoint:<id> as milestone-scoped in stage, and have plan next print it under its own `checkpoint` key. A flow with no review store or no backlog gets empty values, not an error. Read the unanswered questions from both places the table names. In cli/types/plan.rs, also change the help of `plan open --from`, which says an item's context seeds the brief, to name its problem, proposal, value and what would settle it."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 15
 ref = "show-the-new-backlog-fields-in-glimpse"
 title = "Show the new backlog fields in glimpse"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "glimpse/src/ledger.rs",
@@ -1835,15 +1960,15 @@ needs = [6]
 coupling = []
 action = ""
 detail = "Details: a Problem, Proposal, Value and Would settle it section, each only when filled, in that order where Description was; need beside kind, with what it waits on; the parked reason with the other companions. List: a need column after kind, shown by default like the others, reading `unsorted` for an item nobody has sorted; need is also a grouping and a sort, neither the default. Parked rows have their own status class, drawn with the glyph ◌ in the declined style, listed in the legend as parked, hidden with the closed rows and revealed with them by a jump (nav.rs lists the closed classes by name). Promoted rows keep their glyph, class key and colour. The filter searches the four prose fields."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 16
 ref = "take-and-park-directions-in-glimpse"
 title = "Take and park directions in glimpse"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "glimpse/src/actions.rs",
@@ -1857,15 +1982,15 @@ needs = [15]
 coupling = []
 action = ""
 detail = "Offer take and park on an open direction and take and reopen on a parked item, beside dismiss and resolve; other kinds keep their present moves. A mixed selection offers what its rows share. Park asks for its reason in the form dismiss uses; take asks nothing. The capture form reads the kind list from tomlctl, leaving out unsorted. CLAUDE.md's write-model and control-field lines say what glimpse may now write, and that item text is still not among it. The menu goes on listing states: the new entries read `taken` and `parked` beside `dismissed` and `resolved`."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 17
 ref = "advertise-the-new-features-and-bump-tomlctl"
 title = "Advertise the new features and bump tomlctl"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
@@ -1888,8 +2013,8 @@ needs = [
 coupling = []
 action = ""
 detail = "Add the features backlog_rows, backlog_seen, backlog_directions, backlog_touching, milestone_serves, milestone_drop, review_unreviewed and plan_checkpoint, with their README and reference rows. Update the README's backlog synopsis and fingerprint paragraphs. Where capabilities.rs still holds its own copy of the kinds, use the schema's list."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
 
 [[items]]
 id = 18
@@ -2173,7 +2298,7 @@ id = 30
 ref = "move-the-backlog-readers-to-the-new-rows"
 title = "Move the backlog readers to the new rows"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/backlog/check.rs",
@@ -2196,10 +2321,41 @@ files = [
     "tomlctl/tests/inputs.rs",
     "tomlctl/src/backlog/schema.rs",
     "tomlctl/src/backlog/ids.rs",
+    "tomlctl/src/convert.rs",
 ]
 needs = [2]
 coupling = []
 action = ""
 detail = "The modules that read rows move to the field table: check matches on any fingerprint, the default grep, the evidence audit and cluster read the four prose fields, and plan open's Background labels each one it copies. backlog list --kind reads an old name as its new one and --grep-field reads context as problem, by the window section. The inputs store's capture_kind takes the old and the new names, stored as written, so no existing record or fixture is refused. In output/template.rs, OPTIONAL_FIELDS takes the new prose and sorting fields in place of `context`, with its unit test. capabilities.rs lists the new kinds. Then delete the old constants from schema.rs that the previous task kept for these modules."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
+
+[[items]]
+id = 31
+ref = "move-the-version-test-to-0320"
+title = "Move the version test to 0.32.0"
+effort = "S"
+status = "done"
+milestone = "A"
+files = ["tomlctl/tests/capabilities.rs"]
+needs = [17]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"
+
+[[items]]
+id = 32
+ref = "test-the-quiet-template-path-with-a-field-that-is-still-optional"
+title = "Test the quiet template path with a field that is still optional"
+effort = "S"
+status = "done"
+milestone = "A"
+files = ["tomlctl/tests/output_trim.rs"]
+needs = [30]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "d7423a136c727ffa17f3eec6f8758d43946ecafe"

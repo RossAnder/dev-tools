@@ -1,0 +1,50 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+────────────
+ Nextest run ID b4f22329-ff54-4b4f-9b70-61bfe857ef35 with nextest profile: default
+    Starting 3688 tests across 3 binaries
+        FAIL [   0.148s] (1914/3688) tomlctl::it capabilities::capabilities_version_matches_cargo_toml
+  stdout ───
+
+    running 1 test
+    test capabilities::capabilities_version_matches_cargo_toml ... FAILED
+
+    failures:
+
+    failures:
+        capabilities::capabilities_version_matches_cargo_toml
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1977 filtered out; finished in 0.13s
+
+  stderr ───
+
+    thread 'capabilities::capabilities_version_matches_cargo_toml' (612312) panicked at tomlctl/tests/capabilities.rs:1826:5:
+    assertion `left == right` failed: expected version `0.31.0` (the minor bump for flow tracking, the gate progress feed, the rerun budget and the milestone drain); got `0.32.0`
+      left: "0.32.0"
+     right: "0.31.0"
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.064s] (2317/3688) tomlctl::it output_trim::template_optional_path_is_quiet
+  stdout ───
+
+    running 1 test
+    test output_trim::template_optional_path_is_quiet ... FAILED
+
+    failures:
+
+    failures:
+        output_trim::template_optional_path_is_quiet
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1977 filtered out; finished in 0.04s
+
+  stderr ───
+
+    thread 'output_trim::template_optional_path_is_quiet' (616487) panicked at tomlctl/tests/output_trim.rs:261:5:
+    tomlctl: --template path context matched nothing
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  20.806s] 3688 tests run: 3686 passed, 2 failed, 0 skipped
+        FAIL [   0.148s] (1914/3688) tomlctl::it capabilities::capabilities_version_matches_cargo_toml
+        FAIL [   0.064s] (2317/3688) tomlctl::it output_trim::template_optional_path_is_quiet
+error: test run failed
