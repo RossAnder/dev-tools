@@ -19215,3 +19215,18 @@ evidence = [
 ]
 resolved = 2026-12-15
 resolution = "715e73ab: the dialogue skill says when a question may stop a run; parked rows and blocking handovers are asked at the first pick of an invocation and held for the debrief at later picks while other work can run."
+
+[[backlog]]
+id = "B-dbaa5fb9"
+kind = "debt"
+summary = "Visual inspectors learn which capture state is the planted control from the capture script's comments and from earlier rounds' notes"
+area = "claude/agents/ui-inspector.md"
+tags = ["visual-pass"]
+status = "open"
+created = 2026-12-15T14:48:29Z
+last_seen = 2026-12-15T14:48:29Z
+seen_count = 1
+dedup_id = "dbaa5fb9b1a35076"
+origin = "implement"
+context = "Seen over three visual rounds of one UI milestone in a Rust and Svelte repo: inspectors opened the project's capture script to check its fixtures, where a comment named the planted state, and round 2 and 3 inspectors read the earlier rounds' notes, whose coverage lines name it too. Every control was still failed on what the picture showed, but a control only proves an inspector that is blind to it. Options: forbid reading the capture script and earlier notes in the agent file, and forbid an inspector's note from saying which state is planted."
+base_sha = "b9b4ef9fde8f5deb500336fa1b63a0d0d4df05ee"
