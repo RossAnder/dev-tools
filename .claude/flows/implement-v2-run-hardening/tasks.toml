@@ -1,23 +1,6 @@
-schema_version = 2
+schema_version = 8
 last_updated = 2026-11-20
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "Every tomlctl change, gated and installed: plan emit commit-paths, the external-effect mark with held gate commands and its checks, plan run gate --blocks, the audit pattern, plan run visual --accept, the ui-accept-structural exemption and the feature strings"
-
-[[checkpoints]]
-id = "B"
-rationale = "Engine, worker and carrier prose, written against the installed binary: the drain rewrite, the authoring rules, the accepted-visual-failure path, the fix-task capture and the pre-flight feature list"
 
 [[file_notes]]
 ref = "add-the-plan-emit-commit-paths-leaf"
@@ -1132,6 +1115,7 @@ writes_build = false
 
 [[milestones]]
 id = "A"
+rationale = "Every tomlctl change, gated and installed: plan emit commit-paths, the external-effect mark with held gate commands and its checks, plan run gate --blocks, the audit pattern, plan run visual --accept, the ui-accept-structural exemption and the feature strings"
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --workspace --locked --all-targets",
@@ -1144,6 +1128,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "B"
+rationale = "Engine, worker and carrier prose, written against the installed binary: the drain rewrite, the authoring rules, the accepted-visual-failure path, the fix-task capture and the pre-flight feature list"
 gates = [
     "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests",
     "bash scripts/verify-shared-blocks.sh",
@@ -1203,10 +1188,7 @@ ref = "add-the-plan-emit-commit-paths-leaf"
 title = "Add the plan emit commit-paths leaf"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/commit_paths.rs",
     "tomlctl/src/plan/mod.rs",
@@ -1221,10 +1203,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add `tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work|flow`, which prints the paths one of the drain's two commits stages."
 detail = "Each call does its own `git status` read (porcelain v1, -z, --no-renames, --untracked-files=all, as `uncommitted_files` in drift.rs does) with NO flow-directory skip; give `uncommitted_files` a skip parameter or add a second caller of `parse_status`, and leave what `plan drift` and `plan emit lane-check` print unchanged. `--for work` prints `{paths, ignored, unmatched}`: `paths` is every changed path, in git's spelling, that a row with `checkpoint = <id>` names in `files` (matched through `normal_path`, deletions included); `unmatched` is the row files that matched no changed path; `ignored` is `[{path, rule}]` for row files the ignore rules hide, `rule` being what `git check-ignore -v` prints. `--for flow` prints `{paths, ignored}`: every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, plus `.claude/backlog.toml` and `.claude/inputs.toml` with their `.sha256` sidecars when changed, plus each review store that the `[[finding_links]]` entry of a row of this milestone (matched by `ref`) names outside the flow directory with its sidecar when changed, less any path `--for work` would print; `ignored` for this form comes from a second status read with `--ignored=matching` over the same pathspecs (the flow store directory, `docs/flows/<slug>/notes/run/`, the backlog and inputs pairs, the linked review stores), since a plain status read omits ignored files: each `!!` path is listed with its `git check-ignore -v` rule. Every list is a JSON array so `--get paths` prints one unquoted path per line. Register like `lane-check`: a `CommitPaths` variant and args struct in `PlanEmitOp` (cli/types/plan.rs), an arm in `emit::dispatch`, the `mod` line, loading through `load_milestone_store` so an unknown milestone is refused. Add the case in tests/output_options.rs beside the other emit leaves (it needs `.git()`), the new test module's `mod` line in tests/it.rs, and a `## plan emit commit-paths` section with flag table and output keys in references/plan-engine.md plus its synopsis and contents entries, and the `plan emit` routing row and reference blurb in the tomlctl SKILL.md. Tests in tests/plan_commit_paths.rs cover: a changed row file under `docs/flows/<slug>/notes/` appears in `--for work`; a row file with no change is `unmatched`; `--for flow` lists the store, a run note and the backlog pair and omits a path the work list holds; an unknown milestone is refused; `--for flow` lists a changed review store that a row's `[[finding_links]]` entry names outside the flow directory, with its sidecar, and a changed `.claude/inputs.toml` pair; a changed row file the ignore rules hide is in `ignored` with its rule and in no `paths`; a deleted row file is in `--for work`'s `paths`. Run your own narrow check with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'`. Add a test where a gate log under the flow directory, hidden by an ignore rule, appears in `--for flow`'s `ignored` with its rule."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1234,10 +1214,7 @@ ref = "store-the-external-effect-mark-on-accept-entries-and-milestones"
 title = "Store the external-effect mark on accept entries and milestones"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/tasks/schema.rs",
     "tomlctl/src/tasks/add.rs",
@@ -1254,10 +1231,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add an optional `effect` key to an accept entry and an `external_gates` list to a milestone, and stamp a store that holds either at schema_version 4."
 detail = """`Accept` gains `effect` (empty or `external`), wired wherever `covered_by` is: the `ACCEPT_FIELDS` whitelist and `accept_entry` in tasks/add.rs, `accept_from_toml` and `accept_to_toml` (written only when set), the `accept_json` projection in tasks/show.rs, tasks/snapshot.rs, and `entry_matches` in plan/store.rs. An unknown `effect` value is refused naming the vocabulary. `Accept::owner_problem` gains an arm refusing `effect = "external"` unless the entry's owner is `gate`, so the parser and `plan check` both enforce it and `plan probes` can never run a marked command. `MilestoneSpec` gains `external_gates: Vec<String>`, read and written by `milestone_from_toml` and `milestone_to_toml` only when non-empty; no CLI flag sets it in this task. Every `Accept` and `MilestoneSpec` struct literal in this task's files gains the new field (plan/milestone.rs holds two more `MilestoneSpec` literals: give each the empty list and change nothing else in that file, which the next task extends). Raise `SCHEMA_VERSION` to 4 and add a `holds_v4_keys` predicate beside `holds_v3_keys` so only a store holding an `effect` or a non-empty `external_gates` is stamped 4; a store holding neither keeps the stamp it has today. Document the `effect` key in the `spec` row of references/tasks-write.md and the accept-owner section of references/tasks-store.md, and `external_gates` and the version-4 stamp in tasks-store.md's store shape. Tests: an `effect = "external"` entry with `run_by = "gate"` round-trips and stamps 4; the same mark on a worker-owned, `covered` or `look` entry is refused; a store with no mark keeps its stamp. Keep a separate constant for the version-3 stamp that `holds_v3_keys` selects, so raising `SCHEMA_VERSION` (the newest version read) to 4 does not restamp a version-3 store."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1267,10 +1242,7 @@ ref = "add-external-gate-to-plan-milestone-add-and-update"
 title = "Add --external-gate to plan milestone add and update"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/types/plan.rs",
     "tomlctl/src/plan/milestone.rs",
@@ -1282,10 +1254,8 @@ needs = [
     2,
 ]
 coupling = []
-deps_note = ""
 action = "Add a repeatable `--external-gate '<command>'` flag to `plan milestone add` and `plan milestone update` that stores the command as a gate and marks it in `external_gates`."
 detail = """On `add`, each `--external-gate` command is appended to the milestone's `gates` after the `--gate` commands, in the order given, and recorded in `external_gates`; a command given as both `--gate` and `--external-gate` is stored once, marked. On `update`, passing `--gate`, `--external-gate` or both replaces the whole gate list and the whole mark list with what the call gives, so `--gate` alone leaves no gate marked; `--clear-gate` empties both and is refused alongside `--external-gate`; an update that passes neither keeps both. A `--gate-probe` may name an external gate. On an audited store an update that changes the marks appends a `[[changes]]` row with `field = "external_gates"`, `old` and `new` as compact JSON, as `gate_probes` does. Fill the two `MilestoneSpec` literals in plan/milestone.rs. Add the flag to both flag tables and synopsis lines in references/plan.md, name `external_gates` in the update section's list of changed fields, and correct the `## plan emit` pointer there so it names every emit leaf including `commit-paths`. Tests in tests/plan_milestone.rs: add stores the gate once and marks it; update replaces both lists; `--clear-gate` with `--external-gate` is refused."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1295,10 +1265,7 @@ ref = "print-held-commands-from-plan-emit-gate-list"
 title = "Print held commands from plan emit gate-list"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/emit.rs",
     "tomlctl/tests/plan_emit.rs",
@@ -1309,10 +1276,8 @@ needs = [
     2,
 ]
 coupling = []
-deps_note = ""
 action = "Make `plan emit gate-list` print each marked command under a `held` key instead of `commands`."
 detail = "In `gate_list`, a milestone gate listed in `external_gates`, and a gate-owned accept check whose `effect` is `external`, goes to `held: [{command, source}]` with the `source` value it would have had in `commands`, in the same order. Test the mark before the duplicate test, so a command that is marked anywhere is held and never also listed under `commands`. Print `held` only when it is not empty, as `visual` is, so the output of a milestone with no mark is unchanged and the existing key-set test stands. Rewrite the function's doc comment, which says no hold is printed. In references/plan-engine.md, add `held` to the gate-list output keys and replace the sentence saying holds stay the orchestrator's with one saying the held commands are the `held` rows. Tests in tests/plan_emit.rs: an external gate and an external gate-run accept check both land in `held` and not in `commands`; an unmarked milestone still prints exactly `commands` and `skipped`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1322,10 +1287,7 @@ ref = "add-the-needs-gate-effect-and-external-gate-unknown-plan-checks"
 title = "Add the needs-gate-effect and external-gate-unknown plan checks"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/check.rs",
     "tomlctl/tests/plan_check.rs",
@@ -1336,10 +1298,8 @@ needs = [
     3,
 ]
 coupling = []
-deps_note = ""
 action = "Add two `plan check` classes: `plan/needs-gate-effect` (warning) and `plan/external-gate-unknown` (error)."
 detail = """`plan/needs-gate-effect`: for each pending row R, walk `needs` transitively with a visited set; report R once, as a warning, when a reached row E other than R has the same `checkpoint` as R and holds an accept entry with `effect = "external"` whose owner is `gate`. The detail names R, E and the check command, and says the effect exists only after the milestone's gate, so R cannot observe it while it runs. Rows reached in another milestone are not reported. `plan/external-gate-unknown`: an `external_gates` entry that equals none of the milestone's `gates` is an error, beside `plan/gate-probe-unknown` and worded like it. Add both rows to the check-class table in references/plan.md. Tests in tests/plan_check.rs: a same-milestone need on a row with a gate-run external accept warns; the same need across milestones does not; a row with no such need does not; a hand-edited `external_gates` entry naming no gate errors."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1349,10 +1309,7 @@ ref = "let-plan-run-gate-read-the-verification-agents-blocks"
 title = "Let plan run gate read the verification agent's blocks"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/gate_blocks.rs",
     "tomlctl/src/plan/mod.rs",
@@ -1363,10 +1320,8 @@ files = [
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Add `--blocks <path>` to `plan run gate`, which parses the `verification` agent's returned text into the rows `--ndjson` takes."
 detail = "`--blocks` takes a file path or `-` for stdin and excludes `--ndjson`; exactly one of the two is required. The parser lives in the new plan/gate_blocks.rs and yields the same row shape `parse_row` reads, so everything after parsing (the `--rerun` merge, the kept log tail) is unchanged. The format is fixed by claude/agents/verification.md, which this task does not edit. A pass is one line `outcome: pass | command: <command> | duration: <n> | summary: <text> | log: <path>` with an optional ` | retried: transient` tail; read `command` from after `command: ` up to the last ` | duration: ` that is followed by an integer and ` | summary: `, and `summary` up to the last ` | log: `, because a command may hold a shell pipe and a vitest summary holds ` | `. A pass row gets `exit = 0`; `summary: none` is the empty summary. A fail, timeout or flaky result is a block opening with a `command: <command>` line directly followed by a line starting `outcome: `, then `exit:` (`none` means absent), `duration_s:`, `log:`, `summary:` and optional `failed_ids:`, `retried:`, `rerun:` and a final `tail:` followed by raw log lines. A tail runs until a `command: ` line directly followed by an `outcome: ` line, a line starting `outcome: pass | command: `, a line starting `not_run:`, or the end; `retried:`, `rerun:`, `tail:`, `TANGENTIAL:` and `not_run:` lines produce no row key. For `failed_ids`, when `<log>.ids` exists beside the block's log (read through the same temp-directory allowance `read_temp_log` uses), take its lines, one id each; otherwise split the block's `failed_ids:` value on spaces and drop a trailing `(+<n> more)`. A refused-command block carrying only `command`, `outcome`, `exit: none` and `tail:` parses with the verb's defaults. Text that yields no row is refused. Document the flag in the `plan run gate` flag table and synopsis of references/plan-run.md, with the failed-ids rule. Tests in tests/plan_run_records.rs: a pass line whose command holds a pipe and whose summary holds ` | `; a fail block whose tail contains a line starting `command:`; a command with both quote kinds and a backslash stored byte for byte and replaced, not duplicated, under `--rerun`; ids read from a `.ids` file with a space inside an id; `--blocks` with `--ndjson` refused. Also test: a flaky block (its `rerun:` and `TANGENTIAL:` lines produce no key); a pass line stores `exit = 0`; a pass line ending ` | retried: transient` keeps its log path clean."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1376,10 +1331,7 @@ ref = "report-scripts-run-through-bun-e-or-node-e-in-agents-audit"
 title = "Report scripts run through bun -e or node -e in agents audit"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/agents/audit.rs",
     "claude/skills/tomlctl/references/agents.md",
@@ -1387,10 +1339,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add a default `agents audit` pattern matching a `bun -e`, `bun --eval`, `node -e` or `node --eval` command that names a file under `scripts/`."
 detail = """Add one regex to the default pattern list in audit.rs, matching `bun` or `node`, then `-e` or `--eval`, then, later in the same command, a path segment `scripts/` followed by a file name. It must match `bun -e "await import('./scripts/preview-deploy.ts')"` and `node --eval "require('./scripts/x.js')"`, and must not match `bun run scripts/x.ts`, `bun -e "console.log(1)"` or `rg -n foo scripts/`. Extend the two unit tests of the default patterns in the same file with those five commands. In references/agents.md, add the pattern to the description of the defaults."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1400,10 +1350,7 @@ ref = "advertise-the-milestone-a-features-and-bump-tomlctl-to-0260"
 title = "Advertise the milestone A features and bump tomlctl to 0.26.0"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -1413,10 +1360,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add the feature strings `plan_emit_commit_paths`, `effect_mark` and `plan_run_gate_blocks`, and bump the crate to 0.26.0."
 detail = """Targets, each edited once: (1) tomlctl/src/cli/types/mod.rs: append the three strings to `FEATURES`, after `plan_emit_lane_check`'s neighbours in the plan block. (2) tomlctl/tests/capabilities.rs: add the three strings to the list in `capabilities_features_contains_every_plan_feature`, and change the version literal `capabilities_version_matches_cargo_toml` pins, and its message, from 0.25.0 to 0.26.0. (3) tomlctl/README.md: add the three to the sample capabilities block and the feature table, change that sample block's `"version"` to 0.26.0 (`readme_sample_version_matches_cargo_toml` compares it with Cargo.toml), and name `commit-paths` wherever the `plan emit` leaves are listed. (4) tomlctl/Cargo.toml: `version = "0.26.0"`. (5) Cargo.lock: the tomlctl package entry's version to 0.26.0, by running `cargo update --manifest-path tomlctl/Cargo.toml -p tomlctl --offline` from the repo root, or by editing that one line. The verbs themselves are other tasks' work; this task adds only the strings."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1426,10 +1371,7 @@ ref = "rewrite-the-drain-to-use-commit-paths-held-commands-and-gate-blocks"
 title = "Rewrite the drain to use commit-paths, held commands and gate blocks"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/implement-v2-engine/references/drain.md",
     "claude/skills/implement-v2-engine/references/apply-rows.md",
@@ -1442,10 +1384,8 @@ needs = [
     6,
 ]
 coupling = []
-deps_note = ""
 action = "Rewrite drain.md steps 3, 7 and 10 so the orchestrator stages from `plan emit commit-paths`, holds the commands `gate-list` prints under `held`, and records a gate run with `plan run gate --blocks`."
 detail = "Step 10 (Commit): the milestone commit stages exactly `tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths`; say what `unmatched` and `ignored` mean and that an ignored row file is reported, never force-added. The flow-store commit, after the stamp, the backlog reconcile and the report, stages `--for flow --get paths`, replacing the hand-written `git status --porcelain --ignored` pathspec and its `!!` handling with the `ignored` rows. Remove the `plan drift --uncommitted --get uncommitted_files` staging recipe and the byte-for-byte comparison from step 10; `plan drift` stays wherever the drain uses it for drift. Update `Stamping on re-entry` to test with the same verb. Keep the rules against `git add -A`, `git add .` and `commit -a`. Step 7 (Gate): replace the sentence that the verb holds nothing back; the held commands are `gate-list`'s `held` rows, dispatched in a second verification call only once every command of the first call passed, and are always held. A gate command the plan did not mark that installs, links or deploys is still held by the orchestrator's judgement, exactly as today: `held` adds to that judgement and never replaces it. Timeouts and the `rerun:` and `transient:` options stay the orchestrator's. Replace the hand-staged `[[record]]` block and its field-mapping paragraph with: write the verification agent's returned text unchanged to a file under `<scratch>` and pass it as `--blocks <path>`. Step 3 (What the run's agents ran): pass a `--gate` to `agents audit` for each `held` command as well as each `commands` entry. In apply-rows.md, questions.md and run-milestone.md, replace each paragraph that restates which paths a commit stages (the external review stores, the inputs store, the pre-flight's clean-tree pathspec where it repeats the list) with a pointer to the two `commit-paths` calls; leave every other paragraph as it is. After editing, run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "df04166aa98a5b89db29a04db337dc28b0ca2ab7"
 
@@ -1455,20 +1395,15 @@ ref = "teach-plan-authoring-the-external-effect-mark"
 title = "Teach plan authoring the external-effect mark"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["claude/skills/plan-v2-engine/references/write-and-prove.md"]
 needs = [
     3,
     5,
 ]
 coupling = []
-deps_note = ""
 action = "Add the external-effect mark to the plan-v2 engine's Design and Write rules and the `plan/needs-gate-effect` warning to its store-check list."
 detail = """Three edits to write-and-prove.md. (1) Section 1, Milestones, after the gate-probe paragraph: a gate that changes something outside the build, such as an install, a link or a deploy, is added with `--external-gate '<command>'` instead of `--gate`, so the drain holds it until the other gate commands pass. (2) Section 3, the spec rules, in the `run_by` bullet: a gate-run accept check that deploys or installs carries `effect = "external"`; the mark is refused on any entry the gate does not run. (3) Section 4a, in the paragraph listing how each finding is handled: a `plan/needs-gate-effect` warning names a row that needs a same-milestone row whose external check only the gate runs; the effect will not exist while the row runs, so move the dependent row to a later milestone, or have it produce the effect itself and say so in its `detail`, unless the need is for file order alone. After editing, run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "df04166aa98a5b89db29a04db337dc28b0ca2ab7"
 
@@ -1478,10 +1413,7 @@ ref = "add-plan-run-visual-accept-and-its-plan-store-record"
 title = "Add plan run visual --accept and its plan-store record"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/run_visual.rs",
     "tomlctl/src/plan/schema.rs",
@@ -1496,10 +1428,8 @@ files = [
 ]
 needs = [6]
 coupling = []
-deps_note = ""
 action = "Add `tomlctl plan run visual --slug <slug> --milestone <id> --round <n> --accept --json '@<path>'`, which records the user's acceptance of a failed visual round in a new `[[visual_accept]]` array of plan.toml."
 detail = """The record holds `milestone`, `round`, `at` (stamped by the verb), `why`, `states`, `looks` (`[{task, accept}]`), `defects` (`[{state, class, location, detail, note}]`, `state` required and one of the record's `states`, the other four strings that may be empty) and `backlog`. The payload carries `why`, `states`, `looks`, `defects` and `backlog`; an unknown key is refused naming the accepted set. `--accept` is a required bare flag, leaving room for another mode. Refuse: a blank `why`; an empty `states`; a state that is not in the milestone's `ui_states` (a control is not a state); a `looks` entry that is not a `run_by = "look"` accept entry, by the 0-based index `gate-list`'s `visual.looks` prints as `accept`, on a row whose `checkpoint` is the milestone; a `backlog` that is not a non-blank id; an unknown milestone. The verb cannot know which states failed and does not try. A second call for the same milestone and round replaces that record. Add the array to `PlanStore`, its `from_toml` and `to_toml` and its `Default`, written only when non-empty, and give `write_version` a tier above the current highest that applies only when the array is non-empty, so a store without an acceptance keeps its stamp; fill every `PlanStore` literal in this task's files. Register the leaf in `PlanRunOp` and the plan run dispatch, with its `mod` line. Prints `{"ok":true,"milestone":"<id>","round":<n>}`. Add the case to tests/output_options.rs, a `## plan run visual` section with flag table, payload keys and output to references/plan-run.md, and the array with its keys and the new stamp to references/plan-store.md. Tests in tests/plan_run_records.rs: a valid acceptance is stored and round-trips, and a later unrelated plan write keeps it; a control named as a state, a non-look entry and a blank why are each refused; a second call for the same round replaces the first; a store without the array keeps its version. `SCHEMA_VERSION` in plan/schema.rs is both the newest stamp read and the request tier: raise the read ceiling by one for the acceptance tier and keep the request tier at its present number under its own name."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1509,10 +1439,7 @@ ref = "exempt-rows-off-the-capture-paths-from-planui-accept-structural"
 title = "Exempt rows off the capture paths from plan/ui-accept-structural"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/check.rs",
     "tomlctl/tests/plan_check.rs",
@@ -1520,10 +1447,8 @@ files = [
 ]
 needs = [5]
 coupling = []
-deps_note = ""
 action = "Make `plan/ui-accept-structural` skip a row whose `files` match none of `.claude/ui-capture.toml`'s `paths`."
 detail = "`ui_capture::load_paths` already returns the `paths` globs and `ui_scope_findings` already matches a row's `files` against them through `normal_path`. Load the globs once in `findings`, pass them to `ui_findings` as well, and add to the `plan/ui-accept-structural` condition that at least one of the row's files matches a glob. When the glob set is empty, because the file or its `paths` key is absent, apply no filter, so the warning fires as today. A malformed config still yields the one warning `ui_scope_findings` already reports for it, not a second one, and applies no filter. Reword the class's row in references/plan.md to say a row touching no capture path is exempt when the project declares `paths`. Tests in tests/plan_check.rs beside the existing ui-accept-structural test, using `write_capture_config`: a row whose files match no path draws no warning; a row whose file matches still does; with no config the existing test's result stands. Name the first of those tests `ui_accept_structural_skips_a_row_off_the_capture_paths`, and use the word `exempt` in the reworded class row."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1533,10 +1458,7 @@ ref = "advertise-the-plan_run_visual-feature"
 title = "Advertise the plan_run_visual feature"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -1544,10 +1466,8 @@ files = [
 ]
 needs = [8]
 coupling = []
-deps_note = ""
 action = "Add the feature string `plan_run_visual`."
 detail = "Targets, each edited once: (1) tomlctl/src/cli/types/mod.rs: append `plan_run_visual` to `FEATURES` beside `plan_run_records`. (2) tomlctl/tests/capabilities.rs: add it to the list in `capabilities_features_contains_every_plan_feature`. (3) tomlctl/README.md: add it to the sample capabilities block and the feature table, and name `plan run visual` wherever the run-record leaves are listed."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1557,10 +1477,7 @@ ref = "let-the-engine-commit-and-report-an-accepted-visual-failure"
 title = "Let the engine commit and report an accepted visual failure"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/implement-v2-engine/references/visual.md",
     "claude/skills/implement-v2-engine/references/drain.md",
@@ -1572,10 +1489,8 @@ needs = [
     11,
 ]
 coupling = []
-deps_note = ""
 action = "Rewrite the engine's visual-pass stop so the user can accept a failed last round, and the commit, the report and re-entry all read the recorded acceptance."
 detail = """visual.md, `Two rounds at most`: when a pass still finds a defect after the last round, ask the user through `AskUserQuestion` whether to accept the look as it is or leave the milestone uncommitted; the question names each failing state, its look criterion and the defect. On acceptance, in this order: capture one backlog item for the waived defects by the `backlog-capture` skill (`backlog check`, then `backlog add`, kind `debt`, the flow as `flow`, the states and criteria in the context), then stage a payload under `<scratch>` and run `tomlctl plan run visual --slug <slug> --milestone <id> --round <r> --accept --json '@<path>'` with the user's words as `why`, the failing states, their look entries as `{task, accept}` exactly as `gate-list`'s `visual.looks` prints them, the defects and the backlog id. Each defect is `{state, class, location, detail, note}`: `class`, `location` and `detail` copied from the index entry's defect and `note` the state's inspector note path; a state the orchestrator settled from `unsure` to `fail` has no index defect and is recorded with `class = "unsure"`, an empty `location`, `detail` the one sentence saying what the note left unsettled, and the same note path; then go to the commit. An unsound run (a control that passed) and a capture failure have no verdict to waive and are never offered for acceptance. visual.md, step 2 and `Re-entry`: before capturing, read `tomlctl items list .claude/flows/<slug>/plan.toml --array visual_accept --where milestone=<id> --where round=<r> --get round`; a row for the current round means the pass is skipped and the milestone goes to the commit. drain.md, step 10's entry condition, `Stamping on re-entry` and `Next`: the commit runs once the visual pass has passed or its last round is accepted; a failed round without an acceptance still reaches the report with no commit. SKILL.md: the step table's visual and commit rows and `Unstamped milestones` say the same. report.md: add a `gate:` line template `milestone <id> visual round <r> accepted: <states>; backlog <B-id>`, recorded under kind `gate` with `needs_person = false`. After editing, run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "df04166aa98a5b89db29a04db337dc28b0ca2ab7"
 
@@ -1585,10 +1500,7 @@ ref = "let-a-visual-fix-tasks-worker-capture-its-own-states"
 title = "Let a visual fix task's worker capture its own states"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/implement-v2-engine/references/visual.md",
     "claude/agents/plan-worker-lite.md",
@@ -1597,10 +1509,8 @@ files = [
 ]
 needs = [14]
 coupling = []
-deps_note = ""
 action = "Have the visual pass write the capture details into each look-defect fix task, and permit that task's worker to run the capture for its own states and read the result before returning done."
 detail = """visual.md, `Fix tasks`: every fix task minted for a defect, a `look` defect or any other (but not a capture failure), also carries (a) in `spec.outcome`, the defect as the inspector located it: the state, the defect class, the location and the inspector note's path, since the `reason` that holds them is not shown to a worker; and (b) one `spec.means` entry, `binding = "required"`, whose `text` is the exact command `<command> --out <out>/<id>-<r>-task-<n>/ --only <state>` with one `--only` per state of the task's look entry, `<command>` and `<out>` read from `.claude/ui-capture.toml`, and whose `detail` says to run it after the edit, read each `<state>.png` or `<state>.txt` and `geometry.json` against the look criterion and the `ui-capture` skill's defect rubric, and fix what it shows before returning done. Because `<n>` is the id `add-many` prints, the mint adds the row first and sets the means with a `tasks update` naming that id. A capture-failure task carries no such entry. State that `<out>/<id>-<r>-task-<n>/` is the worker's own directory, exempt from the clean-tree and out-of-lane checks like every path under `<out>`, and that the worker's capture changes no verdict and no round count. Worker files: inside the shared `plan-worker-procedure` block, byte-identical in both files, narrow the rule that a `Run by: look` entry is never the worker's to run with one exception: a task whose spec carries a required means naming the capture command runs exactly that command, into exactly that directory, and reads the result; it runs no other capture, judges no other state, and when the capture fails naming no file of its own task it repairs nothing, names the failed capture in its run note, and returns the status its own edit and other checks earned, since the inspector's next pass still judges the state. The exception names the `ui-capture` skill as where the command's contract and the defect rubric live. Add the matching carve-out to the forbidden-operations rule about writing outside the task's files, for that directory only. ui-capture/SKILL.md: add a short note that a visual fix worker may run the command for its own states while other workers do the same, so a capture command should tolerate concurrent runs, for example by not binding a fixed port. After editing, run `bash scripts/verify-shared-blocks.sh` and `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "df04166aa98a5b89db29a04db337dc28b0ca2ab7"
 
@@ -1610,20 +1520,15 @@ ref = "require-the-new-features-in-the-implement-v2-pre-flight"
 title = "Require the new features in the /implement-v2 pre-flight"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["claude/commands/implement-v2.md"]
 needs = [
     8,
     13,
 ]
 coupling = []
-deps_note = ""
 action = "Add `plan_emit_commit_paths`, `effect_mark`, `plan_run_gate_blocks` and `plan_run_visual` to the features the /implement-v2 pre-flight refuses a binary without."
 detail = "In claude/commands/implement-v2.md, add the four strings to the feature list the pre-flight checks, and extend the sentence that says what the refusal covers with: the `plan emit commit-paths` leaf, the external-effect mark, `plan run gate --blocks` and `plan run visual`. Change nothing else. After editing, run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "df04166aa98a5b89db29a04db337dc28b0ca2ab7"
 
@@ -1633,17 +1538,12 @@ ref = "format-plancheckrs"
 title = "Format plan/check.rs"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/plan/check.rs"]
 needs = [12]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1653,17 +1553,12 @@ ref = "fix-the-agents_audit-long-command-cut-assertion"
 title = "Fix the agents_audit long-command cut assertion"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/tests/agents_audit.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1673,20 +1568,15 @@ ref = "fix-gate_list_holds_marked_gates_and_checks"
 title = "Fix gate_list_holds_marked_gates_and_checks"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/plan_emit.rs",
     "tomlctl/src/plan/emit.rs",
 ]
 needs = [4]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1696,17 +1586,12 @@ ref = "fix-the-visual-accept-state-refusal-test-payloads"
 title = "Fix the visual-accept state refusal test payloads"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/tests/plan_run_records.rs"]
 needs = [11]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"
 
@@ -1716,16 +1601,11 @@ ref = "format-testsagents_auditrs"
 title = "Format tests/agents_audit.rs"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/tests/agents_audit.rs"]
 needs = [18]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b5d333179bea1dc6585feba0d3a0a98fa8b02afc"

@@ -1,19 +1,6 @@
-schema_version = 2
+schema_version = 8
 last_updated = 2026-11-18
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "review plan --propose gives a launchable map (subsystem and kind slices, signal-evidence security, test-gaps on code and tests, a sweeper pool, context-free cells, repeats last) proven by U3 and U5 replays; append enforces the ceiling with a user-directed override on the run; escalations are stored and a triage fix mode sends them to apply via settle; multi-file cleanups verify as cleanups; schedule orders doc fixes after the code they describe; review stats splits audit classes and reports repeat and context-free yield"
 
 [[file_notes]]
 ref = "split-review-cellsrs-into-a-cells-module"
@@ -1012,6 +999,7 @@ covered_by = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fas
 
 [[milestones]]
 id = "A"
+rationale = "review plan --propose gives a launchable map (subsystem and kind slices, signal-evidence security, test-gaps on code and tests, a sweeper pool, context-free cells, repeats last) proven by U3 and U5 replays; append enforces the ceiling with a user-directed override on the run; escalations are stored and a triage fix mode sends them to apply via settle; multi-file cleanups verify as cleanups; schedule orders doc fixes after the code they describe; review stats splits audit classes and reports repeat and context-free yield"
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --workspace --locked --all-targets",
@@ -1042,10 +1030,7 @@ ref = "split-review-cellsrs-into-a-cells-module"
 title = "Split review cells.rs into a cells module"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/cells.rs",
     "tomlctl/src/review/cells/mod.rs",
@@ -1056,7 +1041,6 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Move tomlctl/src/review/cells.rs into tomlctl/src/review/cells/ as five files with no behaviour change, and lift propose's planned-cell count into one shared helper."
 detail = """
 Boundaries, by item as named in today's cells.rs:
@@ -1067,7 +1051,6 @@ Boundaries, by item as named in today's cells.rs:
 - cells/append.rs: strings, expected_agent, context_free_variant, prepare_cell, append, newest_wave, replayed_wave.
 Re-export from cells/mod.rs whatever other review modules import today (cover.rs: PathSet, find_run, read_args; digest.rs and runs.rs: coverage_accounting, Accounting; stats.rs: PathSet; mod.rs: ReviewPlanArgs) so no file outside cells/ changes. Widen visibility only as far as the split needs (pub(super) inside cells/).
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_cells::/)'`, which must pass unchanged."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1077,10 +1060,7 @@ ref = "share-the-review-cells-test-harness-and-register-new-test-modules"
 title = "Share the review cells test harness and register new test modules"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/review_cells.rs",
     "tomlctl/tests/review_harness.rs",
@@ -1093,13 +1073,11 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Move review_cells.rs's private test helpers into a shared tests/review_harness.rs module and add five empty test modules, all registered in tests/it.rs."
 detail = """
 Move to tomlctl/tests/review_harness.rs as pub(crate): the constants SCOPE, VOCABULARY and STORE, and lens, check, facet, write_catalogue, Repo (with its impl), RunSpec, concerns, strings, ceiling_cells, with_concern, ceiling_cut, flat_files. review_cells.rs imports them from crate::review_harness and keeps every test.
 Create review_propose_slices.rs, review_propose_admission.rs, review_replay.rs, review_ceiling.rs and review_escalations.rs, each holding only a `//!` line naming what it tests (kind-aware slicing; phased admission; the U3 and U5 replays; the ceiling on append; escalations), and add a `mod` line for each, and for review_harness, to tests/it.rs in its alphabetical place.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_cells::/)'`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1109,10 +1087,7 @@ ref = "register-the-ceiling-override-escalation-and-fix_files-store-fields"
 title = "Register the ceiling override, escalation and fix_files store fields"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/store.rs",
@@ -1120,14 +1095,12 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Declare the run's ceiling_overrides and the cell's escalations as computed fields, parse and write a cell's escalations in the store, and let the checker read fix_files."
 detail = """
 In fields.rs FIELDS: `field(Run, "ceiling_overrides", Ty::TableList, RECORD_STATE).computed()` beside `incomplete`; `field(Cell, "escalations", Ty::TableList, RECORD_STATE).computed()` beside `ruled_out`; and change FIX_FILES's checker column (the third, per the Role order) from N to R, updating the projection MATRIX row for fix_files to match.
 In store.rs: the Run keeps ceiling_overrides in its rest table (no struct field). The Cell struct gains `escalations: Vec<Escalation>`, parsed and written like `ruled_out`, an empty list writing nothing. `Escalation` has `n: u32` (1-based within the cell), `wave: u32`, `text: String`, `status: String` (`open` or `fixed`) and `finding: String` (empty while open).
 Add to tests/review_store_v2.rs a round-trip test: a store whose cell carries two escalations and whose run carries one ceiling_overrides entry `{wave, ceiling, planned, added, reason}` loads and writes back byte-identical through a no-op mutation.
 A review.md field-catalogue drift test may fail until the documentation task lands; do not edit review.md."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1137,10 +1110,7 @@ ref = "add-file-kinds-lens-kinds-and-two-slice-rules-to-the-review-catalogue"
 title = "Add file kinds, lens kinds and two slice rules to the review catalogue"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/catalogue.rs",
     "tomlctl/src/review/fields.rs",
@@ -1149,7 +1119,6 @@ files = [
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Teach the catalogue a lockfiles routing key, a FileKind classifier, an optional lens `kinds` key and the slice rules signal-evidence and changed-with-tests."
 detail = """
 - catalogue.rs: `str_enum!(FileKind { Code => "code", Test => "test", Lockfile => "lockfile", Other => "other" })`, pub(crate). Routing gains `lockfiles: Vec<String>`; the `[routing]` parser accepts `executable`, `tests` and `lockfiles` and merges a project layer's lists as it does the other two; Routing::compile passes all three. SliceRule gains `SignalEvidence => "signal-evidence"` and `ChangedWithTests => "changed-with-tests"`. A lens entry gains an optional `kinds` list parsed into `Entry.kinds: Vec<FileKind>`; `lockfile` is refused there with a catalogue error naming the lens; absent means empty, which the slicing code reads as `["code"]` for a judgement lens.
@@ -1157,7 +1126,6 @@ detail = """
 - vocabulary.toml `[routing]`: `lockfiles = ["**/Cargo.lock", "**/bun.lock", "**/bun.lockb", "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/packages.lock.json", "**/poetry.lock", "**/uv.lock", "**/go.sum", "**/Gemfile.lock", "**/composer.lock"]`.
 - tests/review_vocabulary.rs: the lockfiles key parses and an unknown routing key is still refused; `kinds = ["code", "other"]` parses and `kinds = ["lockfile"]` is refused; a lens with `slice = "signal-evidence"` or `"changed-with-tests"` validates.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_vocabulary::/)'`, and `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests` for the catalogue gate."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1167,10 +1135,7 @@ ref = "set-the-slice-rules-and-kinds-on-the-security-test-gaps-correctness-doc-d
 title = "Set the slice rules and kinds on the security, test-gaps, correctness, doc-drift and test-pruning lenses"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/skills/review-v2-lenses/lenses/security.md",
     "claude/skills/review-v2-lenses/lenses/test-gaps.md",
@@ -1181,7 +1146,6 @@ files = [
 ]
 needs = [4]
 coupling = []
-deps_note = ""
 action = "Change five lens frontmatters (security, test-gaps, correctness, doc-drift, test-pruning) and document the new keys in the lenses skill."
 detail = """
 Frontmatter only, no question text:
@@ -1192,7 +1156,6 @@ Frontmatter only, no question text:
 - test-pruning.md: add `kinds = ["test"]`.
 SKILL.md: add the two rules to the slice table (signal-evidence: the roots and evidence files of the lens's matched signals, per-subsystem when none carry files; changed-with-tests: changed code files plus the tracked test files under the same subsystem); document the lens `kinds` key (values code, test, other; absent means code for a per-subsystem or per-file judgement lens; mechanical and whole-scope lenses ignore it; lockfiles never reach a judgement lens's slices); and document the `[routing]` lockfiles key beside executable and tests.
 Narrow check: `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests` (catalogue_validates)."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1202,10 +1165,7 @@ ref = "slice-judgement-lenses-by-subsystem-and-file-kind"
 title = "Slice judgement lenses by subsystem and file kind"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/cells/slicing.rs",
     "tomlctl/src/review/cells/mod.rs",
@@ -1220,7 +1180,6 @@ needs = [
     8,
 ]
 coupling = []
-deps_note = ""
 action = "Make slices_for and the merge rules kind-aware and implement the signal-evidence and changed-with-tests rules."
 detail = """
 - cells/mod.rs: ScopeView classifies each scope and tracked file with the run catalogue's compiled RoutingGlobs (`catalogue.routing().compile()`), built where ScopeView::new is called (propose and coverage_accounting). When the catalogue's routing has no executable globs (an older fixture or a project catalogue without [routing]), kind matching is off: every non-lockfile file counts as code, so such catalogues slice as before. Signals keeps, per active signal, its name, roots and evidence (today only churn-hotspot evidence survives), dropping a root of "." as stack_roots already does. pick_lenses treats a per-subsystem or per-file judgement lens as unmatched when the scope holds no file of its kinds, exactly as it treats unmet `paths`, so coverage_accounting agrees.
@@ -1228,7 +1187,6 @@ detail = """
 - cells/propose.rs: only the call site of slices_for changes; the admission logic is the next task's.
 - tests/review_propose_slices.rs, on the shared harness with a catalogue carrying a `[routing]` table: a scope mixing src code, tests, a Cargo.lock and markdown gives correctness separate code and other slices and no slice holding Cargo.lock, with no `dir/**` entry covering a file of another kind; security under signal-evidence slices to the trust-boundary evidence file only, and to per-subsystem slices when the signal has no files; test-gaps under changed-with-tests holds the changed code and the subsystem's tests and no markdown; a lens with kinds = ["test"] is unmatched on a scope with no tests and absent from accounting's unselected; a catalogue with no [routing] table proposes the same cells as today; a plan-family run whose scope is markdown still proposes security and test-gaps cells over it.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_propose_slices::/) | test(/^review_cells::/) | test(/^review_digest::/)'`. With the routing-less fallback, existing review_cells and review_digest fixtures must pass unchanged; a test that breaks means the fallback is wrong, not the fixture. The admission task owns review_cells.rs's ceiling and repeat tests."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1238,10 +1196,7 @@ ref = "admit-proposal-cells-in-phases-with-a-sweeper-pool-context-free-cells-and
 title = "Admit proposal cells in phases with a sweeper pool, context-free cells and a reserve"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/cells/propose.rs",
     "tomlctl/src/review/cells/args.rs",
@@ -1253,7 +1208,6 @@ needs = [
     8,
 ]
 coupling = []
-deps_note = ""
 action = "Rework propose into phase J (judgement lenses, context-free cells, checks), phase M (a mechanical pool) and phase R (repeats from leftover room), with --context-free and --reserve."
 detail = """
 Budget = ceiling(run) - planned_cells - reserve. The phases:
@@ -1263,7 +1217,6 @@ Budget = ceiling(run) - planned_cells - reserve. The phases:
 Flags on ReviewPlanArgs, conflicting with --ndjson: `--context-free` (bool) and `--reserve <N>` (usize, default 0). The summary gains `reserve`, `mechanical_pool` (the pool size), `context_free` (the count) and keeps `over_cap`, now meaning sweeper cells the pool merged past 40 files.
 Tests in review_propose_admission.rs: at standard with ceiling 16 and a 400-file scope, mechanical cells (pass 1 and 2 alike) are at most 4, no mechanical cell has pass 2, and a matched signal lens is never cut for `ceiling` while a pass-2 repeat is present; --reserve 2 leaves 2 cells unused; --context-free emits cf cells within ceil(16/6) and is refused at quick; repeats keep hotspot cells first; a signal lens needing more new cells than the room left is merged down and admitted when one cell fits, and when even one cell cannot fit it is cut and no pass-2 cell is proposed; when a judgement lens is cut, each mechanical lens holds exactly one cell. Update review_cells.rs's ceiling, merge, repeat and sweeper-cap tests (propose_caps_sweeper_slice_by_file_count, propose_merges_small_floor_slices_before_cutting_signal_lenses, propose_adds_reverse_order_repeat_cells_at_standard, propose_reports_over_cap_cells_at_a_small_ceiling and any other the change breaks) to assert the new rules, naming each changed test in the run note.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_propose_admission::/) | test(/^review_cells::/) | test(/^review_propose_slices::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1273,10 +1226,7 @@ ref = "refuse-appended-cells-past-the-runs-ceiling-unless-the-user-overrides"
 title = "Refuse appended cells past the run's ceiling unless the user overrides"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/cells/append.rs",
     "tomlctl/src/review/cells/args.rs",
@@ -1289,14 +1239,12 @@ needs = [
     3,
 ]
 coupling = []
-deps_note = ""
 action = "Check the ceiling inside append's minting closure, all or nothing, and add --over-ceiling-file that records a ceiling_overrides entry on the run."
 detail = """
 In append's mutate_minting mint closure, after its replayed_wave check and against the re-read store: count = planned_cells(current, run) + this call's ready rows whose agent is not plan-executor (context-free and probe rows count). When count > ceiling(run) and no override was given, refuse the whole call, writing nothing, with `review plan: wave <w> would take run <run> to <count> cells, past its ceiling of <ceiling> (<planned> planned, <added> added); cut cells, or pass --over-ceiling-file <path> on the user's say-so`. A replay is never refused.
 `--over-ceiling-file <PATH>` (conflicts with --propose; read with read_prose like run finish's --incomplete-file): when the wave exceeds the ceiling, append `{wave, ceiling, planned, added, reason}` to the run's `ceiling_overrides` in the same write (the edit closure of mutate_minting); when the wave fits, record nothing. The envelope gains `ceiling` and, when an override was recorded, `ceiling_override: true`.
 Tests in review_ceiling.rs: an over-ceiling wave is refused, its error names the ceiling and the resulting count, and the store is byte-identical; the same wave with --over-ceiling-file writes and records the entry with the staged reason; a fitting wave with the flag records nothing; plan-executor rows are not counted; a review-finder-cf row is counted; a second wave counts the first; a replay of an overridden wave reports unchanged.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_ceiling::/) | test(/^review_cells::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1306,10 +1254,7 @@ ref = "add-review-escalation-record-to-store-a-waves-escalations"
 title = "Add review escalation record to store a wave's escalations"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/escalation.rs",
     "tomlctl/src/review/mod.rs",
@@ -1321,14 +1266,12 @@ needs = [
     3,
 ]
 coupling = []
-deps_note = ""
 action = "Add the `review escalation` verb group with a `record` leaf that stores escalations on their cells."
 detail = """
 `tomlctl review escalation record --slug <s>|--scope <s> --run <run> --ndjson <src>`: each line `{"cell": "C52", "text": "<escalation text>"}`. Each row appends `{n, wave, text, status = "open", finding = ""}` to that cell's `escalations` (n = the cell's next index, wave = the cell's wave). A row whose cell is not in the run, or whose text is blank, is refused; a row whose (cell, text) is already stored is skipped, so a replay writes nothing. Prints `{"ok": true, "recorded": [{"id": "C52:1", ...}], "skipped": n}`; an escalation's id is `<cell>:<n>`.
 Put the clap args, the Verb impl and the logic in tomlctl/src/review/escalation.rs; register in tomlctl/src/review/mod.rs only (mod line, a ReviewOp variant whose doc comment is the group's help, one dispatch arm), with a subcommand enum so the next task can add `fix`. Add the leaf's case to tests/output_options.rs.
 Tests in review_escalations.rs: record two escalations on a sealed sweeper cell and read them back with `review show <cell>`; a replay records nothing; an unknown cell is refused.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_escalations::/) | test(/^output_options::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1338,10 +1281,7 @@ ref = "add-review-escalation-fix-to-mint-a-blocked-finding-from-an-escalation"
 title = "Add review escalation fix to mint a blocked finding from an escalation"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/escalation.rs",
     "tomlctl/src/review/triage.rs",
@@ -1350,14 +1290,12 @@ files = [
 ]
 needs = [9]
 coupling = []
-deps_note = ""
 action = "Add a `fix` leaf that turns an open escalation into an unverified defect or cleanup blocked on evidence, minted into the escalating cell and routed to the verifier."
 detail = """
 `tomlctl review escalation fix <cell>:<n> --slug|--scope --ndjson <src>`: one JSON object, the finding row the orchestrator wrote from the escalation text (kind defect or cleanup, file, line, symbol, summary, and for a defect fix, failure_scenario, severity, effort, counter, grade, evidence; for a cleanup edit, direction, effort). The verb requires `blocked_on = "evidence"` and a non-blank `blocked_missing`, defaults `lens` to the cell's first concern (a given lens must be one of the cell's concerns), mints the row into the escalating cell and its run as `unverified` with an `orchestrator` verdict exactly as `review triage --convert` does, sets its `route` to `verifier` whatever the kind, and marks the escalation `status = "fixed"`, `finding = <new id>`. Refuse an escalation already fixed, an unknown id, or a finished run.
 Generalise triage.rs's replacement_row and finish_row so convert and this leaf share one mint path keyed on a source (an advisory finding, or an escalation's cell); convert's behaviour stays the same. Add the leaf's case to tests/output_options.rs.
 Tests in review_escalations.rs: fixing C:1 mints an unverified blocked finding in that cell with a verifier route and marks the escalation fixed; a second fix is refused; a lens outside the cell's concerns is refused; after a verifier confirms it, `review schedule <id> --dry-run` lists it under `settle` (a dry run lists an evidence-blocked finding there without --settle-checkpoint, which takes a checkpoint id).
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_escalations::/) | test(/^review_triage::/) | test(/^output_options::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1367,10 +1305,7 @@ ref = "show-ceiling-overrides-and-escalations-in-the-review-report"
 title = "Show ceiling overrides and escalations in the review report"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/digest.rs",
     "tomlctl/tests/review_digest.rs",
@@ -1381,13 +1316,11 @@ needs = [
     9,
 ]
 coupling = []
-deps_note = ""
 action = "Add `## Ceiling overrides` and `## Escalations` sections after Waivers in the report's coverage section."
 detail = """
 In digest.rs coverage(): after the Waivers section, `## Ceiling overrides` lists each entry of the run's ceiling_overrides as `wave <w>: <planned> planned + <added> added over a ceiling of <c> — <reason>`, and `## Escalations` lists each cell's escalations as `<cell>:<n> (<status>[, <finding>]) — <text>`. Omit a section that has no rows.
 Tests in review_digest.rs: a run with one override and one open and one fixed escalation renders both sections; a run with neither renders neither heading.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::/)'`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1397,10 +1330,7 @@ ref = "route-and-bound-multi-file-cleanups-by-their-fix_files"
 title = "Route and bound multi-file cleanups by their fix_files"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/add.rs",
@@ -1408,13 +1338,11 @@ files = [
 ]
 needs = [4]
 coupling = []
-deps_note = ""
 action = "Pass a finding's fix_files to route() and send a cleanup to the verifier when any fix_files path is executable non-test code."
 detail = """
 fields.rs route(): add a `fix_files: &[String]` parameter, and in the cleanup arm treat each fix_files path like an edited path (a test path needs the verifier only on a remove; an executable path needs the verifier). Update its callers (add.rs where it routes a row, and the fields.rs tests).
 Tests in review_add.rs: a change cleanup anchored in a markdown file whose fix_files name two .rs files routes to the verifier; the same row without fix_files routes to the checker; a converted cleanup carrying fix_files is accepted by `review triage --convert cleanup`.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_add::/) | test(/^review_triage::/)'`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1424,10 +1352,7 @@ ref = "order-a-doc-fix-task-after-the-code-fix-task-it-describes"
 title = "Order a doc fix task after the code fix task it describes"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/schedule.rs",
     "tomlctl/tests/review_schedule.rs",
@@ -1436,7 +1361,6 @@ files = [
 ]
 needs = [4]
 coupling = []
-deps_note = ""
 action = "In review schedule, add a needs edge from a prose-target finding's task to each chosen finding's task whose executable edited path its text names."
 detail = """
 In Compose::plan's needs loop, for each chosen finding A whose edit target (target_file or file) is not executable and each chosen finding B in another group: when A's edit, old, fix, fix_sketch, summary or failure_scenario contains one of B's executable edited paths in full, or that path's file name when no other chosen finding's executable path shares it, A's task needs B's task. Do not read evidence, citations or symbol alone. Executable means RoutingGlobs::kind is Code under the finding's run catalogue: load it lazily, once per run, and only when at least two chosen findings sit in different groups; when a run's catalogue cannot be loaded (none recorded, or drifted), add no ordering edges for that run's findings and report it in `ordering_skipped: [{"run", "reason"}]` rather than failing the schedule. Collapse edges per task, skip a pair already folded together, and skip an edge that would close a cycle, reporting it in dropped_deps with `{"finding", "interacts_with", "skipped": "cycle"}`. The output gains `ordered: [{"task", "needs", "finding", "names"}]` for each added edge.
@@ -1444,7 +1368,6 @@ Compose::row adds a constraint to the doc task naming each upstream task and its
 Tests in review_schedule.rs, each new test seeding its run with `catalogue = { builtin = ... }` and a vocabulary carrying a [routing] table: an F48/F62-shaped pair (a defect on src/request.rs::add and a cleanup on docs/generated.md whose edit names src/request.rs) yields the doc task needing the code task with the constraint; a doc cleanup naming an unrelated path gets no edge; a basename shared by two code findings gets no edge; a run with no recorded catalogue schedules as today and lists the run under ordering_skipped. Existing review_schedule tests pass unchanged.
 review-apply.md: document the rule and the `ordered` and `ordering_skipped` keys in the schedule section. claude/skills/apply-v2-engine/SKILL.md: where it lists what `review schedule` prints and where it reports the schedule to the user, add `ordered` (each as doc task needs code task, with the finding and the path it names) and `ordering_skipped` (each run and its reason, its pairs left unordered), and note a dropped_deps entry may carry `skipped: "cycle"` with `interacts_with`.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_schedule::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1454,24 +1377,19 @@ ref = "split-review-stats-audit-counts-by-class-and-count-ceiling-overrides-per-
 title = "Split review stats audit counts by class and count ceiling overrides per run"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/stats.rs",
     "tomlctl/tests/review_stats.rs",
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Classify each audited row as confirmed defect, refuted defect, checked cleanup or other in one audit tally used by every axis and by_model, and add ceiling_overrides to the by-run rows."
 detail = """
 Classify by the finding's kind, the deciding verifier's refuted call and its `by` (deciding_verifier): defect and standing is confirmed_defect; defect and refuted is refuted_defect; cleanup decided by `checker` is checked_cleanup; anything else is other. Extract one audit tally used by Tally (the --by lens, probe and run rows) and by by_model's ModelTally, and emit `audit_classes: {confirmed_defect, refuted_defect, checked_cleanup, other}`, each `{audited, overturned, rate}`, beside the existing audited, overturned and audit_overturn_rate, which keep their values.
 by_run rows gain `ceiling_overrides: {count, over}` where over sums each entry's planned + added - ceiling, read from the run's ceiling_overrides.
 Tests in review_stats.rs: a store with one audited row of each class gives per-class counts per lens and per model whose sum equals the existing audited total; a run with two overrides reports count 2 and the overflow.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_stats::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1481,23 +1399,18 @@ ref = "report-repeat-pass-and-context-free-yield-in-review-stats"
 title = "Report repeat-pass and context-free yield in review stats"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/stats.rs",
     "tomlctl/tests/review_stats.rs",
 ]
 needs = [14]
 coupling = []
-deps_note = ""
 action = "Add a --yield section reporting, per run and pooled per depth, what first-pass, repeat and context-free cells found."
 detail = """
 `review stats --yield` (with --slug, --scope or --all, like the other sections). Each finding's arm is its cell's: `cf` when the cell's agent is review-finder-cf, `repeat` when its pass is 2, else `first`. Per run: build identity clusters as the connected components of the same_as and merged_into links between findings of that run (links are undirected for clustering). A finding is verified when its verifier call stands (not refuted). For each arm report `{cells, findings, verified, unique, applied, scheduled}`: unique counts clusters holding a verified member of this arm and no verified `first` member (for `first`, clusters holding a verified first member); applied counts those unique clusters in which any member's apply_state is `resolved` (fixed by apply); scheduled counts those in which a member is `scheduled` and none is resolved (in flight). A finding whose same_as or merged_into names a finding of an earlier run is left out of the clusters and counted per arm in `cross_run: {first, repeat, cf}`. Output `{"yield": {"runs": [{store, run, depth, first, repeat, cf, cross_run}], "pooled": {"<depth>": {first, repeat, cf, cross_run}}}}`, pooled summing the runs of each depth.
 Tests in review_stats.rs: a run where a verified repeat-cell finding is same_as a verified first-pass finding adds nothing unique to repeat; one where a first-pass row is merged into a repeat row also adds nothing unique to repeat and credits first; a verified cf-only finding that apply resolved counts unique 1, applied 1, scheduled 0, and one only scheduled counts applied 0, scheduled 1; a refuted repeat finding counts in findings only; a same_as to an earlier run's finding counts in cross_run only.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_stats::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1507,10 +1420,7 @@ ref = "replay-runs-u3-and-u5-through-the-reworked-proposal"
 title = "Replay runs U3 and U5 through the reworked proposal"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/review_replay.rs",
     "tomlctl/tests/fixtures/review_replay/u3/run.toml",
@@ -1526,7 +1436,6 @@ needs = [
     7,
 ]
 coupling = []
-deps_note = ""
 action = "Build replay fixtures for U3 (verbatim) and U5 (anonymised) and assert the success criteria on review plan --propose against the live catalogue."
 detail = """
 Sources: U3 is run U3 in .claude/flows/mid-run-requests/review-v2.toml, head c7c85ae9 of this repo (`git ls-tree -r --name-only c7c85ae9`). U5 is run U5 in C:/Users/rossa/dev/reportdesignkit/.claude/flows/package-design-tools/review-v2.toml, head d1930996 there (`git -C C:/Users/rossa/dev/reportdesignkit ls-tree -r --name-only d1930996`).
@@ -1534,7 +1443,6 @@ Each run.toml holds the run record only: id, family, depth, changed_lines, scope
 Anonymise U5 with a throwaway script kept out of the repo: map each path segment to a stable token (same segment, same token, everywhere: tracked paths, scope globs, signal roots and evidence), keeping file extensions and leaving unchanged every segment or file name the routing, signal and slice globs read: src, tests, test, __tests__, docs, any *Tests or *Test segment, the .test/.spec infix, and every lockfile and manifest name (package.json, Cargo.toml, *.csproj and the vocabulary's lockfiles). Confirm before committing that an un-anonymised replay and the anonymised one propose the same cell count and the same concerns per cell.
 The test builds the harness's git sandbox from tracked.txt, loads run.toml, runs `review plan --propose --lens +intent-fidelity --context-free --reserve 1`, and expands every slice entry against tracked.txt (a glob to the tracked files it matches, by PathSet's rules re-implemented in the test with globset: literal_separator, and a plain entry also matching everything under it; PathSet is pub(super) in the crate and the harness has none), classifying each file by compiling the live vocabulary.toml [routing] lockfiles, tests and executable lists in that priority, else other, and taking a lens as signal-matched when its frontmatter activation is signal or candidate and one of its apply_when signals is active in run.toml before asserting, for each run: no cell carrying correctness or test-gaps has a lockfile among its files, and none mixes code-kind with other-kind files; every security file lies under a root or is an evidence path of one of security's matched active signals (a "." root ignored), lockfiles allowed there; test-gaps files are only code and test files; mechanical cells number at most ceil(ceiling/4) and none has pass 2; no concern in unselected with reason ceiling is a signal-matched lens while a pass-2 cell exists; total cells are at most ceiling - 1; when any judgement-mode lens appears in unselected with reason ceiling, each mechanical lens holds exactly one cell. For U5 also: security is admitted.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_replay::/)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e24d3627"
 
@@ -1544,10 +1452,7 @@ ref = "advertise-the-new-review-capabilities"
 title = "Advertise the new review capabilities"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -1560,12 +1465,10 @@ needs = [
     15,
 ]
 coupling = []
-deps_note = ""
 action = "Add review_propose_kinds, review_plan_ceiling, review_escalations and review_stats_yield to FEATURES, the capabilities test and the README feature table."
 detail = """
 FEATURES entries, each with a one-line meaning in the README table and the sample block: review_propose_kinds (kind-aware slicing, the signal-evidence and changed-with-tests rules, --context-free and --reserve on review plan --propose); review_plan_ceiling (append refuses past the ceiling, --over-ceiling-file, the run's ceiling_overrides); review_escalations (review escalation record and fix); review_stats_yield (per-class audit counts and review stats --yield). Pin them in tests/capabilities.rs as its existing cases do.
 Narrow check: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/)'`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1575,10 +1478,7 @@ ref = "update-compose-the-review-v2-carrier-and-the-engine-skill-for-the-new-pro
 title = "Update compose, the review-v2 carrier and the engine skill for the new proposal, ceiling and escalations"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/skills/review-v2-engine/references/compose.md",
     "claude/commands/review-v2.md",
@@ -1591,14 +1491,12 @@ needs = [
     17,
 ]
 coupling = []
-deps_note = ""
 action = "Rewrite the proposal, ceiling, context-free and escalation passages so the orchestrator runs the new verbs and flags as shipped."
 detail = """
 compose.md: the proposal paragraph (phases J, M, R; kind-aware slices; security on signal evidence; test-gaps on changed code with tests; the sweeper pool of ceil(ceiling/4); repeats from leftover room, hotspot first; --context-free and --reserve; over_cap's new meaning); the split guidance (re-split only by subsystem when a proposal slice is still too wide); The ceiling section (append refuses past it; to go over, ask the user with AskUserQuestion, stage their answer quoted into a reason file under payloads/, pass --over-ceiling-file; never otherwise); the carrier-added cells paragraph (the context-free cells now come from --context-free); Escalations: after each wave run `tomlctl review escalation record --run <run> --ndjson <run-dir>/payloads/escalations-w<n>.ndjson` from the index's escalations, then the dispositions, with a fourth: the user's fix at triage (see triage-and-close.md); Escalations at quick: for code and perf no probe cell, the escalations go to triage; the plan family keeps its probe (plan-review-lead reserves one cell). Follow-up: pass --reserve equal to the follow-up allowance (standard 1, deep 2) at proposal time, so a follow-up wave fits.
 review-v2.md Stage 3: pass --context-free at standard and deep and --reserve per the allowance to review plan --propose instead of appending a context-free row; keep the When and Dispatch bullets; drop the Row bullet's appended JSON row; in the Store record bullet replace the claim that review stats does not separate context-free findings with a pointer to review stats --yield, which reports them; the Ceiling bullet says the proposal reserves room.
 SKILL.md: the depth table's repeat and ceiling rows and the line after the batching paragraph (no quick escalation probe for code and perf; the ceiling is enforced on append); the stage-0 pre-flight feature list gains review_propose_kinds, review_plan_ceiling and review_escalations.
 Narrow check: `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1608,10 +1506,7 @@ ref = "add-the-escalation-fix-disposition-and-the-multi-file-convert-shape-to-tr
 title = "Add the escalation fix disposition and the multi-file convert shape to triage"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/skills/review-v2-engine/references/triage-and-close.md",
     "claude/skills/review-v2-engine/references/agent-waves.md",
@@ -1621,13 +1516,11 @@ needs = [
     12,
 ]
 coupling = []
-deps_note = ""
 action = "Document `fix <cell>:<n>` in the triage grammar and close summary, the multi-file cleanup in Convert and the audit rule, and the one-row verifier dispatch after an escalation fix."
 detail = """
 triage-and-close.md: the presentation lists the run's open escalations (from review digest or report) beside advisory; the grammar table gains `fix C52:1` (stage the finding row the escalation text supports, blocked_on evidence with blocked_missing the escalation's why; `tomlctl review escalation fix C52:1 --ndjson <path>`; then verify it with the one-row dispatch agent-waves.md describes before handing it to apply); the close summary names fixed escalations with their finding ids and offers the open ones as backlog captures as today. Convert: a cleanup's replacement may carry instances and fix_files, `old` being only the text at the anchor, so a change across several files converts as a cleanup. The audit rule at the top (a checked cleanup is overturned when its edit leaves file, target_file and instances) adds fix_files.
 agent-waves.md: add a `### One-row verify` section after Mop-up's opening rules, or as its own `##` section after Mop-up: a finding minted at triage, by `review triage --convert` or by `review escalation fix`, is `unverified` and gets one verifier (or checker, by its route) dispatched with the Verifier prompt (or Checker prompt) for that single id; its verdict lands before the finding is handed to apply, and the agent counts toward the run's agent total. triage-and-close.md's Convert already points here.
 Narrow check: `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1637,10 +1530,7 @@ ref = "bound-the-checker-and-verifier-cleanup-rules-by-fix_files"
 title = "Bound the checker and verifier cleanup rules by fix_files"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/agents/review-checker.md",
     "claude/agents/review-verifier.md",
@@ -1650,12 +1540,10 @@ needs = [
     12,
 ]
 coupling = []
-deps_note = ""
 action = "Add fix_files to the edit bound in the checker's predicate 4 and the verifier's cleanup rule."
 detail = """
 review-checker.md predicate 4: every path the edit names is file, target_file, one of instances or one of fix_files. review-verifier.md Cleanup: the edit stays within file, target_file, instances and fix_files; a change across those files that alters no observable behaviour is a cleanup to confirm, not a defect to refute.
 Narrow check: `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1665,10 +1553,7 @@ ref = "document-yield-audit-classes-and-the-reserve-in-measurement-and-the-plan-
 title = "Document yield, audit classes and the reserve in measurement and the plan review lead"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/skills/review-v2-engine/references/measurement.md",
     "claude/agents/plan-review-lead.md",
@@ -1679,13 +1564,11 @@ needs = [
     15,
 ]
 coupling = []
-deps_note = ""
 action = "Point measurement at stats' per-class audit counts and --yield, and tell plan-review-lead to reserve its probe cell and never override the ceiling."
 detail = """
 measurement.md: the Signals table gains a Yield row (`review stats --yield`: first, repeat and context-free verified-unique findings and the applied share, per run and pooled per depth) and the Audit overturns row names audit_classes; the paragraph that tells the reader to count classes by hand with review list now reads them from `review stats --all --by model` audit_classes; add a short note that the repeat and context-free share of the ceiling is tuned from --yield across runs.
 plan-review-lead.md step 6 (Follow-up) and its compose step: at quick and in recheck, propose with `--reserve 1` so the escalation probe cell fits; never pass --over-ceiling-file; on a ceiling refusal, cut a candidate or repeat cell, or return.
 Narrow check: `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"
 
@@ -1695,10 +1578,7 @@ ref = "document-the-new-review-verbs-flags-and-fields-in-the-tomlctl-skill"
 title = "Document the new review verbs, flags and fields in the tomlctl skill"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["claude/skills/tomlctl/references/review.md"]
 needs = [
     3,
@@ -1710,7 +1590,6 @@ needs = [
     15,
 ]
 coupling = []
-deps_note = ""
 action = "Update review.md's store shape, field catalogue, review plan, a new review escalation section and review stats."
 detail = """
 - Store shape and Field catalogue: the cell's escalations (n, wave, text, status, finding) and the run's ceiling_overrides (wave, ceiling, planned, added, reason), both computed.
@@ -1719,6 +1598,5 @@ detail = """
 - `tomlctl review stats`: audit_classes on the lens, probe, run and model rows, ceiling_overrides on run rows, and the --yield flag with its output shape and the arm and uniqueness rules.
 - Routing: a cleanup's fix_files count toward its route.
 Read the shipped code for every flag and key spelling. Narrow check: `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests` (the flag-table gate)."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e24d3627"

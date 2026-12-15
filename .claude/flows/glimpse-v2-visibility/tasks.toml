@@ -1,27 +1,6 @@
-schema_version = 2
+schema_version = 8
 last_updated = 2026-11-13
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "tomlctl carries every v2 record glimpse will show: the snapshot emits specs, milestones, changes and the plan store, the library lists and reads authored files and findings, agents record cumulative usage, and the plan store holds attempts, gate rounds and reports written by new plan run leaves"
-
-[[checkpoints]]
-id = "B"
-rationale = "glimpse shows a v2 flow in full: v2 task details, the Plan surface with its eleven sections, research notes with source previews, links between records with a way back, the needs-you section of the Inbox, and time and token totals"
-
-[[checkpoints]]
-id = "C"
-rationale = "runs leave structured records: workers and research agents write the note blocks, the drain records attempts, gate rounds and the report, and the carrier pre-flight requires the binary that can"
 
 [[file_notes]]
 ref = "declare-the-new-tomlctl-plan-modules"
@@ -2781,6 +2760,7 @@ detail = "Running cargo fmt without --check would rewrite any other unformatted 
 
 [[milestones]]
 id = "A"
+rationale = "tomlctl carries every v2 record glimpse will show: the snapshot emits specs, milestones, changes and the plan store, the library lists and reads authored files and findings, agents record cumulative usage, and the plan store holds attempts, gate rounds and reports written by new plan run leaves"
 gates = [
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
@@ -2792,6 +2772,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "B"
+rationale = "glimpse shows a v2 flow in full: v2 task details, the Plan surface with its eleven sections, research notes with source previews, links between records with a way back, the needs-you section of the Inbox, and time and token totals"
 gates = [
     "cargo clippy --manifest-path glimpse/Cargo.toml --all-targets --locked",
     "cargo test --manifest-path glimpse/Cargo.toml",
@@ -2802,6 +2783,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "C"
+rationale = "runs leave structured records: workers and research agents write the note blocks, the drain records attempts, gate rounds and the report, and the carrier pre-flight requires the binary that can"
 gates = [
     "bash scripts/verify-shared-blocks.sh",
     "bash scripts/gate-stamp.sh run",
@@ -2932,10 +2914,7 @@ ref = "declare-the-new-tomlctl-plan-modules"
 title = "Declare the new tomlctl plan modules"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/mod.rs",
     "tomlctl/src/plan/run_note.rs",
@@ -2947,10 +2926,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Create the six new module files, each holding only a `//!` module doc line saying what it will hold, and declare each in tomlctl/src/plan/mod.rs beside the existing private modules: `pub(crate) mod authored;`, which lib.rs calls into, and a private `mod <name>;` for the other five. Change `mod probes;` to `pub(crate) mod probes;`."
 detail = "The six modules: run_note (parses the block opening a worker's run note), note_sources (parses a research note's sources), authored (lists and reads docs/flows/<slug>/), run_notes, run_gate and run_report (the three `plan run` leaves). Later tasks fill each file and add no `mod` line. Run `rustfmt --edition 2024 --check` on each new file."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -2960,10 +2937,7 @@ ref = "emit-each-tasks-spec-notes-and-links-and-the-milestones-and-changes-in-th
 title = "Emit each task's spec, notes and links, and the milestones and changes, in the snapshot"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/tasks/snapshot.rs",
     "tomlctl/src/tasks/show.rs",
@@ -2973,10 +2947,8 @@ files = [
 ]
 needs = [1]
 coupling = []
-deps_note = ""
 action = "Extend `tasks snapshot` so each task object carries `spec`, `file_notes`, `closes`, `refs` and `finding`, and the document carries top-level `milestones` and `changes`, in the shape of design/records.md, Snapshot keys."
 detail = "`task_json` in snapshot.rs takes only the row today; it needs the store to look up the row's spec, file notes and links by `ref`. `premises_json` in show.rs emits no probe: add `probe` when one is recorded, as `accept_json` does. `probeable` comes from `probes::skip_reason` (accept) and `premise_skip_reason` (premise), which you make reachable from the tasks module. The new top-level keys go after `agents`; the `plan` key is another task's. Update the key-order assertions in snapshot.rs's own tests and in tests/tasks_snapshot.rs, and add cases for a v2 store (spec with a probed accept and a probed premise, a file note, a finding link, a milestone with a gate probe, a change row) and for a v1 store, which gains only empty keys."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -2986,10 +2958,7 @@ ref = "emit-the-plan-store-in-the-snapshot-and-document-the-new-keys"
 title = "Emit the plan store in the snapshot and document the new keys"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/tasks/snapshot.rs",
     "tomlctl/tests/tasks_snapshot.rs",
@@ -2997,10 +2966,8 @@ files = [
 ]
 needs = [2]
 coupling = []
-deps_note = ""
 action = "Add a top-level `plan` key to the snapshot, after `changes`: the parsed plan store as JSON through `convert::toml_to_json` over `plan::schema::to_toml`, or `null` when the flow has no plan.toml. Then add every key this plan added to the envelope table in tasks-store.md."
 detail = "snapshot.rs already parses the plan store to compute `running_milestone`; keep that one parse and reuse its result. Add a test with a plan.toml holding a decision and a run, and one with none. The envelope table is the one headed by the sentence 'The envelope's keys, in emission order' in tasks-store.md: add the per-task keys (`spec`, `file_notes`, `closes`, `refs`, `finding`) and the top-level `milestones`, `changes` and `plan`, each with one line saying what it holds."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3010,20 +2977,15 @@ ref = "hold-attempts-gate-rounds-and-reports-in-the-plan-store"
 title = "Hold attempts, gate rounds and reports in the plan store"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/schema.rs",
     "claude/skills/tomlctl/references/plan-store.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add three arrays to `PlanStore`, `attempt`, `gate_round` and `report`, in the shape of design/records.md, Run records, with their `from_toml` and `to_toml` arms, and document them in plan-store.md."
 detail = "Each array is omitted from the TOML while empty, like the store's other root keys. The stamp: `to_toml` writes a schema version above the present one when, and only when, one of the three arrays is non-empty, so a binary that predates them refuses the store instead of rewriting it without them; a store holding none is stamped exactly as today. Free text is LF-normalised as the module doc says for the other records. Add round-trip unit tests beside the existing ones in schema.rs: each array alone, all three together, an emptied store returning to the old stamp, and a store stamped above what this build knows being refused. In plan-store.md add the three arrays to the sample, the key order and a key table each, and say which verb writes each."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3033,17 +2995,12 @@ ref = "parse-the-block-opening-a-workers-run-note"
 title = "Parse the block opening a worker's run note"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/plan/run_note.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = "In run_note.rs, write the parser that turns a run note's text into its Status word, its one-line summary, whether its block is present, absent or malformed, and the block's files touched, deviations, tangential entries, checks and handover, by design/records.md, Run-note block."
 detail = "Expose one `pub(crate)` function taking the note text and returning a plain struct; no file or store access here. The block is the first fenced block whose info string is exactly `toml run-note`, and it must follow the Status line with only blank lines between. A note with no such block is `absent`: take its Status line and every prose line of the form `TANGENTIAL: <kind> | <area> | <summary> | <why>`, skipping `TANGENTIAL: none`. A block that fails to parse as TOML or holds a key outside the documented set is `malformed`, with a reason. A note whose first line is not a Status line returns an error value naming that. Cover each case with unit tests in the file, including CRLF line endings and a fence with trailing spaces."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3053,17 +3010,12 @@ ref = "parse-a-research-notes-sources"
 title = "Parse a research note's sources"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/plan/note_sources.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = "In note_sources.rs, write the parser that turns a research note's text into its list of sources, from the `toml sources` block when it has one and from `path:line` references in its prose when it has none, by design/records.md, Sources block."
 detail = '''Expose one `pub(crate)` function taking the note text and a predicate that says whether a repo-relative path exists, and returning the sources as `{path, line, claim, url, read_at, dirty, origin}`; the function itself touches no file. From a block, `read_at` is the block's and `dirty` is whether the block's `dirty` list holds the path. With no block, match `path:line` and `path:line-line` where the path has at least one `/` and an extension, normalise `\` to `/`, keep the first line of a range, drop a path the predicate rejects, and list each (path, line) once in first-seen order. A malformed block yields the inline sources and a reason. Unit-test a block with path and url sources, a note with inline references inside backticks and tables, duplicates, a Windows-style path, and a path the predicate rejects.'''
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3073,10 +3025,7 @@ ref = "list-and-read-a-flows-authored-files-through-the-library"
 title = "List and read a flow's authored files through the library"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/authored.rs",
     "tomlctl/src/lib.rs",
@@ -3087,10 +3036,8 @@ needs = [
     6,
 ]
 coupling = []
-deps_note = ""
 action = "Write `authored_list(root, slug)` and `authored_read(root, slug, path)` in authored.rs and expose both as `pub fn` in lib.rs, by design/records.md, Authored files."
 detail = "Both build `<root>/docs/flows/<slug>` from their `root` argument, never from the process root: `plan::store::authored_dir` joins onto the process root and cannot be used. Refuse a slug `flow::validate_slug` refuses. Canonicalise each file and leave out, or refuse on read, any whose canonical path leaves the flow's directory, as `store::locate_brief` does for the brief. Walk `brief.md`, `design/*.md`, `notes/*.md` and `notes/run/*.md` only. `headline` and `state` come from the first line by kind; a run note's come from the run-note parser and a research note's sources from the sources parser, with a predicate that checks the path exists under `root`. `sources` is `[]` for `brief`, `design`, `backlog` and `run-note` files; only `note`, `challenge` and `cold-read` files carry sources. A missing directory lists no files. `authored_read` LF-normalises the text. Like the other facade reads, call `io::silence_advisories()`. Add library_facade.rs cases over a temp root: every kind listed and sorted, a run note's `task` and `state`, sources from a block and inline, a symlink or `..` path refused where the platform allows the test, a bad slug refused, and a read of an unlisted path refused."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3100,10 +3047,7 @@ ref = "add-plan-run-notes-to-record-a-runs-attempts"
 title = "Add `plan run notes` to record a run's attempts"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/run_notes.rs",
     "tomlctl/src/cli/types/plan.rs",
@@ -3117,10 +3061,8 @@ needs = [
     5,
 ]
 coupling = []
-deps_note = ""
 action = "Add the leaf verb `tomlctl plan run notes --slug <slug> --milestone <id>`: it reads the run note of every task the milestone's latest `implement:<id>` run dispatched, upserts one `[[attempt]]` per task keyed on (task, run id), and prints one row per task."
 detail = '''Register it as a `PlanRunOp` variant in cli/types/plan.rs, whose doc comment is its help, with a one-line arm in plan/dispatch.rs; the work lives in run_notes.rs. The run is the last `[[run]]` row whose step is `implement:<id>`; its `tasks` are the dispatched ids and its `run_id` keys the attempts. No such run is an error naming the milestone. Each note is `docs/flows/<slug>/notes/run/task-<n>.md`, read through the plan store's own path helpers and parsed by `run_note`. Output is a row report, one row per task: `task`, `status`, `block`, `deviations` and `tangential` (counts), `handover` (bool) and `problem`, which is empty or one line: the note is missing, the block is malformed and why, or the Status word differs from the task row's status. A missing note still records an attempt with `block = "absent"` and the row's status. Running it twice writes the same store. Honour the write verbs' shared flags as `plan run start` does. Add its case to tests/output_options.rs, tests in the new tests/plan_run_records.rs (a run with a block note, an old-style note with TANGENTIAL lines, a missing note, a status disagreement, and idempotence), and a `## \`plan run notes\`` section with its flag table and output keys in plan.md, after `plan run skip`. Fenced commands in the doc take single-token placeholders.'''
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3130,10 +3072,7 @@ ref = "add-plan-run-gate-to-record-a-gate-round"
 title = "Add `plan run gate` to record a gate round"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/run_gate.rs",
     "tomlctl/src/cli/types/plan.rs",
@@ -3144,10 +3083,8 @@ files = [
 ]
 needs = [8]
 coupling = []
-deps_note = ""
 action = "Add the leaf verb `tomlctl plan run gate --slug <slug> --milestone <id> --round <n> --ndjson <path>`: it upserts the `[[gate_round]]` for (milestone, round) from one row per command, and keeps the tail of each non-pass command's log under the flow directory."
 detail = """Register it as `plan run notes` was. A row's keys are exactly `command`, `outcome` (`pass`, `flaky`, `fail` or `timeout`), `exit`, `duration_s`, `summary`, `failed_ids` and `log`; an unknown key or outcome refuses the batch before any write, naming the line. `--ndjson` takes the forms the other batch verbs take, a `.toml` record file included. For a row whose outcome is not `pass` and whose `log` names a readable file, write its last 200 lines, cut to the last 64 KiB, to `.claude/flows/<slug>/gates/<milestone>-r<round>-s<seq>-c<n>.log`, `n` being the command's position in the run, and store that repo-relative path as `log`; an unreadable log stores `""` and is named in the output's `unread` list. A `pass` row stores `log = ""`. Without `--rerun` a call records a new run of the round; with `--rerun` it merges into the latest run, replacing the commands it names by `command` and keeping the others. The round's `outcome` is computed as design/records.md says, and `at` is the time of the call. Output: `{ok, milestone, round, outcome, commands, unread}`. Add the output_options case, tests in tests/plan_run_records.rs (a failing round with a log tail kept and cut, a pass round, a re-record that replaces one command, a refused row), and the plan.md section after `plan run notes`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3157,10 +3094,7 @@ ref = "add-plan-run-report-to-store-the-needs-human-report"
 title = "Add `plan run report` to store the needs-human report"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/run_report.rs",
     "tomlctl/src/cli/types/plan.rs",
@@ -3173,10 +3107,8 @@ files = [
 ]
 needs = [9]
 coupling = []
-deps_note = ""
 action = "Add the leaf verb `tomlctl plan run report --slug <slug> --milestone <id> --why <text> [--ndjson <path>]`: it appends one `[[report]]` with the entries the rows give."
 detail = "Register it as the two leaves before it. A row's keys are exactly `kind`, `task`, `text` and `path`; `kind` is one of the ten values in design/records.md, `task` defaults to 0 and `path` to empty, and `path` must be repo-relative with no `..`. An unknown key or kind refuses the batch before any write. With no `--ndjson` the report has no entries. `at` is the time of the call. Output: `{ok, milestone, entries}`, `entries` being the count. Add the output_options case, tests in tests/plan_run_records.rs (a report with entries, an empty report, two reports kept in order, a refused kind), and the plan.md section after `plan run gate`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3186,10 +3118,7 @@ ref = "record-each-agents-cumulative-token-usage"
 title = "Record each agent's cumulative token usage"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/agents/schema.rs",
     "tomlctl/src/agents/correlate.rs",
@@ -3199,10 +3128,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add a `usage` table to the agent record, `{input, cache_write, cache_read, output, turns}`, summed over the transcript's distinct assistant messages and written when the agent stops, by design/records.md, Agent usage."
 detail = "`tokens_in` in correlate.rs reads the transcript's tail for the last assistant turn; cumulative usage needs every assistant line, so read the whole transcript on the stop path only. A message can span several transcript lines that repeat its `usage`: key on the message's id (`message.id`) and count each id once, taking the last line seen for it; a line with no id counts on its own. Map `input_tokens` to `input`, `cache_creation_input_tokens` to `cache_write`, `cache_read_input_tokens` to `cache_read` and `output_tokens` to `output`. Confirm that shape against a real transcript under the Claude config dir's projects directory before relying on it, and say in your note what you saw. Omit the table from the TOML while every field is zero; a Codex agent records none. `context_tokens` keeps its meaning and code path. The snapshot's agent objects come from `toml_to_json` over the store, so the key reaches the snapshot with no change there. Add agents_record.rs cases: a transcript with repeated lines for one message id, several messages, no usage at all, and a second stop that does not double the totals. Document the table in agents.md beside `context_tokens`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3212,10 +3139,7 @@ ref = "read-one-review-finding-through-the-library"
 title = "Read one review finding through the library"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/facade.rs",
     "tomlctl/src/review/mod.rs",
@@ -3224,10 +3148,8 @@ files = [
 ]
 needs = [7]
 coupling = []
-deps_note = ""
 action = "Add `pub fn review_finding(root, store, id)` to lib.rs, implemented in a new tomlctl/src/review/facade.rs declared as `pub(crate) mod facade;` in review/mod.rs: it returns one finding of a v2 review store as the object `review show --for report` prints for it."
 detail = "`store` is a repo-relative path such as `.claude/flows/<slug>/review-v2.toml`; resolve it against `root`, refuse one that is absolute, contains `..` or resolves outside `<root>/.claude`, and read it without integrity checks and with advisories silenced, as the other facade reads do. Reuse the projection `review show` builds for the `report` role rather than writing a second one; add the one `pub(crate) mod facade;` line to review/mod.rs and change nothing else there. An unknown store or id is an error naming it. Add library_facade.rs cases: a finding read back with its summary and status, an unknown id, and a store path outside `.claude` refused."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3237,10 +3159,7 @@ ref = "advertise-the-new-tomlctl-capabilities"
 title = "Advertise the new tomlctl capabilities"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -3253,10 +3172,8 @@ needs = [
     12,
 ]
 coupling = []
-deps_note = ""
 action = "Add five names to the `FEATURES` list in cli/types/mod.rs: `snapshot_plan_records`, `plan_run_records`, `authored_files`, `agent_usage` and `review_finding_read`, and update the places pinned to that list."
 detail = "tests/capabilities.rs asserts the list; add the five names there in the same order. tomlctl/README.md holds a sample capabilities block and a feature table; add the names to both, each table row saying in one line what it enables: the snapshot's spec, milestone, change and plan keys; the `plan run notes`, `gate` and `report` leaves; `authored_list` and `authored_read`; the agent record's `usage` table; `review_finding`. Do not edit claude/commands/implement-v2.md: its pre-flight list changes in a later milestone."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3266,10 +3183,7 @@ ref = "declare-the-new-glimpse-modules"
 title = "Declare the new glimpse modules"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "glimpse/src/main.rs",
     "glimpse/src/view/mod.rs",
@@ -3290,10 +3204,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Create the twelve new module files of design/glimpse.md, Modules, each holding only a `//!` doc line saying what it will hold, and declare each where its parent declares modules."
 detail = "main.rs declares `nav`, `authored`, `plan_state` and `rollup` in its alphabetical `mod` list. view/mod.rs declares `doc`, `doc_view`, `links`, `plan`, `plan_details` and `task_spec` as `pub(crate) mod`, as it does `details`. source.rs declares `doc` beside `mod mode;` and `mod scan;`. model.rs declares `pub(crate) mod plan;`, whose file is glimpse/src/model/plan.rs. Later tasks fill each file and add no `mod` line. Run `rustfmt --edition 2024 --check` on each new file."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3303,10 +3215,7 @@ ref = "model-the-snapshots-v2-records-in-glimpse"
 title = "Model the snapshot's v2 records in glimpse"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/model.rs",
     "glimpse/src/model/plan.rs",
@@ -3322,10 +3231,8 @@ needs = [
     24,
 ]
 coupling = []
-deps_note = ""
 action = "Give glimpse's model the snapshot keys tomlctl now emits: on `Task` the `spec`, `file_notes`, `closes`, `refs` and `finding`; on `Snapshot` the `milestones`, `changes` and `plan`; on `Agent` the `usage`. Put the new types and a `PlanIndex` in model/plan.rs."
 detail = "Every new field is `#[serde(default)]`, so a snapshot from an older tomlctl still loads, as model.rs's module doc requires. `plan` is an `Option`; its types mirror the plan store's keys as plan-store.md documents them, the three run-record arrays included (`attempt`, `gate_round`, `report`). `PlanIndex` gives the lookups the views need without scanning: decisions and contracts by task id (a `binds` or `tasks` entry that is all digits names a task), handovers by source task, attempts by task, gate rounds by milestone, changes by ref, and the spec's health entries. Build it where `Index` is built. Add the new keys to tests/fixtures/snapshot.json with a small but complete v2 example (two milestones, a decision with a rejected option, a contract, a handover, runs, an attempt with a deviation, a gate round with a failing command, a report, a change, a task with a probed accept and an unprobed premise, an agent with usage), so the round-trip test still guards misspelt keys."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3335,20 +3242,15 @@ ref = "give-the-list-surfaces-one-cursor-list-trait"
 title = "Give the list surfaces one cursor-list trait"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/surface.rs",
     "glimpse/src/app.rs",
 ]
 needs = [14]
 coupling = []
-deps_note = ""
 action = "Add a `CursorList` trait in surface.rs over the list operations `App::apply` uses, implement it for `ItemsState` and `InboxState`, add `App::list_mut()`, and replace each Inbox-versus-items guard pair in `App::apply` with one call through it, by design/glimpse.md, Cursor lists."
 detail = "The pairs to fold are the arms for `Page`, `ScrollView`, `SwitchSurface`'s viewed mark, `ItemMove` and `SelectItem`, plus `has_cursor_row` and the non-Tasks half of `copy_target`; sweep `App::apply` for any other arm that tests `self.surface == Surface::Inbox` and then falls back to `self.items`, and fold it the same way. `list_mut()` returns the current surface's list as `&mut dyn CursorList`, `None` on Tasks. Arms that only an item surface has (marks, menus, classify, request, queue, the sort and closed toggles where the two states differ in more than name) keep their own guard; say in your note which you left and why. The edits must go through whatever `edit_items` and `edit_inbox` do around a cursor move, so the behaviour of every existing key is unchanged; the existing tests in app.rs and surface.rs are the proof and must pass unedited."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3358,10 +3260,7 @@ ref = "add-the-target-type-appopen-and-the-back-stack"
 title = "Add the Target type, App::open and the back stack"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/nav.rs",
     "glimpse/src/app.rs",
@@ -3369,10 +3268,8 @@ files = [
 ]
 needs = [16]
 coupling = []
-deps_note = ""
 action = "In nav.rs define `Target` and `Location` as design/glimpse.md, Target, gives them, add `App::back` and `App::open(target)`, and map `Backspace` to a new back action that pops the stack."
 detail = "This task resolves the targets whose rows exist today: `Task` (through `App::select`, so the trail rule in glimpse/CLAUDE.md holds), `Backlog` (the Backlog surface's row) and `Input` (the Inbox's row). A row hidden by a surface's filter or closed toggle is revealed before the cursor moves. Leave the other variants resolving to a footer notice that the target cannot be shown yet; later tasks fill them in nav.rs. `open` pushes the present `Location` before moving, and pushes nothing when the target resolves to nothing. The back action restores surface and cursor, does nothing on an empty stack, and the stack is cleared wherever the flow changes. `Esc`'s chain is untouched. Add tests in nav.rs or app.rs: open a task from a ledger surface and come back; open a hidden backlog row; an unknown id leaves state and stack unchanged; a flow switch empties the stack; Backspace maps to the new action and `Esc` still walks its chain."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3382,20 +3279,15 @@ ref = "hold-the-authored-files-listing-in-the-app"
 title = "Hold the authored-files listing in the app"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/authored.rs",
     "glimpse/src/app.rs",
 ]
 needs = [17]
 coupling = []
-deps_note = ""
 action = "In authored.rs define the listing glimpse holds, deserialised from `tomlctl::authored_list`'s JSON (`AuthoredFile` with `path`, `kind`, `id`, `headline`, `state`, `task` and `sources`), and give `App` a field for it with an `apply_authored` method that swaps in a fresh listing."
 detail = "Every field is `#[serde(default)]`; `kind` is an enum with an unknown-value fallback, as `TaskStatus` has in model.rs. `apply_authored` takes the listing and its revision and does nothing when the revision is the one already held. Clear the listing where the flow changes. Add a lookup by path and one for a task's run note. Unit-test deserialising the shape in design/records.md, Authored files, an unknown kind, and the revision short-circuit."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3405,10 +3297,7 @@ ref = "feed-the-authored-files-listing-from-the-poller"
 title = "Feed the authored-files listing from the poller"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/source.rs",
     "glimpse/src/source/scan.rs",
@@ -3421,10 +3310,8 @@ needs = [
     18,
 ]
 coupling = []
-deps_note = ""
 action = "Add `Feed::Authored { slug }`, its change detector, a `WatchScope::Authored` over `<root>/docs/flows`, and the event that carries a fresh listing to `App::apply_authored`, by design/glimpse.md, Authored feed."
 detail = "The detector lives in scan.rs: on each scan, stat every `.md` file under `<root>/docs/flows/<slug>/` (the brief, `design/`, `notes/`, `notes/run/`) and call `tomlctl::authored_list` only when a stat moved, a file came or went, or a wake named the scope; glimpse/CLAUDE.md, 'The watch only wakes; the fingerprints decide', states the rule a new detector must follow. In watch.rs, add a recursive watch on `<root>/docs/flows` when it exists, classify its events into a wake for the flow whose directory changed, and ignore non-`.md` paths; when the directory appears later, add the watch the way `Wake::NewScope` adds a flow-less ledger directory, never watching a path twice. In mode.rs the new scope keeps its own miss streak. In runtime.rs, subscribe the feed for the viewed flow beside the existing feeds, resubscribe when the flow changes, and apply the event. A failed read is reported once, as the other feeds do. Add tests beside the existing poller tests: a new note is listed after a wake; an in-place edit is seen by the re-stat with no wake; an unrelated file under docs/flows wakes nothing; a missing docs/flows costs no error."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3434,17 +3321,12 @@ ref = "total-time-and-tokens-by-task-milestone-and-executor"
 title = "Total time and tokens by task, milestone and executor"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["glimpse/src/rollup.rs"]
 needs = [15]
 coupling = []
-deps_note = ""
 action = "In rollup.rs write the pure function that totals time and tokens from a snapshot, by design/glimpse.md, Rollups, returning rows by milestone, by executor and the `other` remainder by agent type."
 detail = "Inputs are the snapshot and the present time; the function reads nothing else. Each row carries the agents counted, seconds, the four usage fields and `turns`, gate seconds for a milestone row, and whether its tokens are partial or not recorded. Parse the agents' RFC 3339 times with `hook::parse_utc`, which view/activity.rs already uses for elapsed time. Unit-test: a worker on one task; a segment naming two tasks in different milestones, split evenly; an open segment running to now; an agent with no usage making a total partial; a flow whose agents all lack usage reporting not recorded rather than zero; a non-worker agent landing in `other`; gate rounds adding gate time; and a snapshot with no agents giving no rows."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3454,10 +3336,7 @@ ref = "build-the-plan-surfaces-rows"
 title = "Build the Plan surface's rows"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/plan_state.rs",
     "glimpse/src/surface.rs",
@@ -3468,10 +3347,8 @@ needs = [
     20,
 ]
 coupling = []
-deps_note = ""
 action = "In plan_state.rs define `PlanRow`, the eleven sections and `PlanState { tracking: Tracking<PlanRow>, .. }`, and the function that builds the rows from the snapshot, the authored listing and the rollups, by design/glimpse.md, Plan surface."
 detail = "A row has an id `<section>:<key>`, its section, the cells the table shows, and its `Target` where it has one (a decision, contract, handover, milestone, run, or authored file; a change, departure, cost or health row targets the task it names, or nothing). Implement `Tracked` for `PlanRow`, with the row's state as its status (a handover's done or open, a run's outcome, a health row's verdict, empty otherwise). `PlanState` keeps the cursor across a rebuild because ids are stable, exposes the visible order with its section headings, moves the cursor to the next or previous section's first row, and implements `CursorList`. The Changes section starts at the latest approval's time and is empty before any approval. The Health section follows the rule in the design exactly, using each entry's `probeable`. The surface's count is the Health rows plus open handovers. With no plan store the state holds no rows and says so. Unit-test the builder against the fixture's v2 example: every section's rows and ids, an empty section, the health rule (unprobed but not probeable is left out), changes before approval left out, cursor kept across a rebuild, and section jumps at both ends."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3481,10 +3358,7 @@ ref = "wire-the-plan-surface-into-the-app"
 title = "Wire the Plan surface into the app"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/surface.rs",
     "glimpse/src/app.rs",
@@ -3499,10 +3373,8 @@ needs = [
     21,
 ]
 coupling = []
-deps_note = ""
 action = "Add `Surface::Plan` as the seventh surface (key `7`, state name `plan`, label `Plan`), give each surface a two-letter `short` label, hold a `PlanState` on `App` rebuilt when the snapshot, the authored listing or the rollups change, route the list keys to it, and resolve the plan targets in `App::open`."
 detail = "surface.rs: the variant, its place last in `ALL`, and an arm in every exhaustive match; `ledger_kind`, `groups` and `sorts` give it none. keys.rs: the digit range `'1'..='6'` becomes `'1'..='7'`, and its tests that assert `7` maps to nothing change with it. app.rs: `list_mut()` returns the plan state on this surface; `Tab` and `Shift-Tab` move by section here and keep their meaning elsewhere; the item-only actions (marks, menus, classify, request, queue, filter prompts) do nothing here. Then sweep app.rs for every `!= Surface::Tasks`, `== Surface::Tasks` and catch-all `_ =>` arm over a surface and give Plan an explicit case where falling through would treat it as a ledger surface; `copy_target` copies the row's key, `needs_tick` needs nothing new. state.rs saves and restores `plan` as the last surface like any other. nav.rs: `Milestone`, `Decision`, `Contract`, `Handover`, `Run` and `Authored` targets switch to Plan and put the cursor on the row. Tests: `7` reaches the surface and `1` to `6` still reach theirs; cursor, page and section keys move the plan cursor; an item-only key does nothing; `--surface plan` and a saved `plan` restore it; opening a decision target lands on its row and back returns."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3512,10 +3384,7 @@ ref = "draw-the-plan-surface-its-tab-and-its-key-hints"
 title = "Draw the Plan surface, its tab and its key hints"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/view/plan.rs",
     "glimpse/src/view/mod.rs",
@@ -3526,10 +3395,8 @@ files = [
 ]
 needs = [22]
 coupling = []
-deps_note = ""
 action = "Draw the Plan surface's list in view/plan.rs through the shared table drawing, add its arm to `draw_surface`, and give the header, footer, legend and empty text an explicit case for it."
 detail = "view/plan.rs draws section headings and rows with `view/table.rs`, as view/inbox.rs does for the Inbox's sections, and returns the same `Drawn` so `draw_surface` records the row rects, scroll and page; a click selects a row. An empty section shows its heading and `none`; a flow with no plan store shows one line saying it is not a v2 flow. header.rs: the tab shows the surface's count, never an arrival flash, and the compact tabs label every surface by `Surface::short`; update the tests and doc comment that show single letters. footer.rs: on Plan list only the keys that work there (move, page, section, details, links, back, surfaces), not the item hints, and change the `1-6` hints to `1-7`. legend.rs: `1-7`, plus rows for the section keys, `b` and Backspace. items.rs: `empty_text` must not answer for Plan. Colours come only from existing theme tokens. Add view tests rendering the fixture at two widths: the sections and a row of each appear; an empty section reads `none`; the compact header shows distinct labels for Plan and Plan-review."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3539,20 +3406,15 @@ ref = "make-details-builders-return-their-links"
 title = "Make details builders return their links"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/view/doc.rs",
     "glimpse/src/view/details.rs",
 ]
 needs = [17]
 coupling = []
-deps_note = ""
 action = "Define `Doc { text, links }` and `Link { label, target }` in view/doc.rs, and change the details builders in details.rs (`content` for a task, `item_content` for a ledger row) to return a `Doc`, filling `links` for the relations they already draw."
 detail = "For a task: its needs, coupled tasks, dependents and the tasks it shares files with, each a `Target::Task`, labelled by id and title. For a ledger row: the pending input records drawn under Inputs, each a `Target::Input`. `render` keeps drawing the text exactly as today and additionally hands the links to the app, so the links of the record whose details are showing are available to the links list; add the smallest accessor that does that, a pure function from `&App` to the current `Doc`'s links, in details.rs. Existing details tests keep passing unedited apart from the builder's return type; add tests that a task's links name its needs and dependents in the order the text shows them, and that a row with none has an empty list."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3562,10 +3424,7 @@ ref = "show-a-v2-tasks-spec-changes-attempts-and-links-in-its-details"
 title = "Show a v2 task's spec, changes, attempts and links in its details"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/view/task_spec.rs",
     "glimpse/src/view/details.rs",
@@ -3576,10 +3435,8 @@ needs = [
     24,
 ]
 coupling = []
-deps_note = ""
 action = "In view/task_spec.rs build the sections a task with a `spec` gains, by design/glimpse.md, Task details, and call it from the task builder in details.rs after the action and detail."
 detail = "The sections, in order: Outcome, Constraints, Means, Executor, Design, Precedent, Accept, Premises, Changes, Attempts, Links. An accept entry shows its behaviour, check, kind, owner and one of its probe verdict, `unprobed` (probeable, none recorded) or `not probed` (not probeable); a premise shows claim, check, when and verdict the same way. File notes are drawn beside the files they annotate in the existing Files section. The builder also returns links: the milestone, each binding decision and contract, each design entry (an `Authored` target for the file before the `#`), each precedent (a `Source` target with no line), the run note when the authored listing has one, the commit when stamped, the finding or backlog rows, and each attempt's proposed handover. A task with no `spec` gets nothing from this module and draws exactly as today. Bodies that are prose go through the existing markdown and indent helpers. Colours come only from existing theme tokens. Add tests over the fixture: each section appears with its content; an unprobed and a not-probeable check read differently; the links are in section order; a v1 task's details are byte for byte what they were."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3589,10 +3446,7 @@ ref = "show-a-plan-rows-whole-record-in-the-details-panel"
 title = "Show a Plan row's whole record in the details panel"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/view/plan_details.rs",
     "glimpse/src/view/details.rs",
@@ -3602,10 +3456,8 @@ needs = [
     25,
 ]
 coupling = []
-deps_note = ""
 action = "In view/plan_details.rs build the details `Doc` for each kind of Plan row, by design/glimpse.md, Plan row details and Links, and give `details::render` an arm that shows it on the Plan surface."
 detail = "One builder per row kind: decision, contract, handover, milestone (with every gate round and each command's outcome, duration, summary, failed ids and kept log path), run, change, departure, cost row and health row. An authored-file row's details are the fetched document, which another task draws; here it shows the file's kind, headline and source count, and its links are its sources (`Source` targets, or `Url`), plus its task for a run note. Each builder fills `links` by the table in the design: a decision's bound tasks and paths and the notes its evidence names as `notes/<id>.md`; a contract's tasks; a handover's source task; a milestone's tasks and kept logs; a run's dispatched tasks; a change's or departure's task. With no cursor row the panel reads as the other surfaces do when nothing is selected. Add tests over the fixture for each kind's text and links, including a milestone with a failed gate round and a decision whose evidence names a note."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3615,10 +3467,7 @@ ref = "add-the-links-list"
 title = "Add the links list"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/view/links.rs",
     "glimpse/src/app.rs",
@@ -3631,10 +3480,8 @@ needs = [
     26,
 ]
 coupling = []
-deps_note = ""
 action = "Add the links list of design/glimpse.md, Links: `b` opens a modal list of the links of the record whose details are showing, the cursor keys move it, `Enter` or a click on a row opens that link through `App::open`, and `Esc` closes it."
 detail = "Model it on the existing overlays: app.rs holds its state (the links and a cursor) the way it holds the selector's, and while it is up it takes every key. It works on every surface, Tasks included. With no links `b` opens nothing and the footer says so. Opening a link closes the list first, so the back stack holds the place the user was. view/links.rs draws it with the shared panel and row helpers and records row rects for the mouse; view/mod.rs draws it above the body like the other modals; footer.rs shows its keys while it is up and adds `b` to the hints of surfaces whose details can have links. Tests: `b` on a task with needs lists them; Enter opens the first and Backspace returns to the task with the list closed; `b` with no links says so; Esc closes without moving; a click on a row opens it; on the Plan surface a decision's links open its bound task."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3644,10 +3491,7 @@ ref = "fetch-documents-on-the-poller-thread"
 title = "Fetch documents on the poller thread"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/source/doc.rs",
     "glimpse/src/source.rs",
@@ -3658,10 +3502,8 @@ needs = [
     19,
 ]
 coupling = []
-deps_note = ""
 action = "Add the document lane of design/glimpse.md, Document lane: a `DocRequest` the runtime sends the poller, read on the poller thread in source/doc.rs, answered with an event carrying the document or a one-line reason."
 detail = "source.rs gains a `Control` variant carrying `Option<DocRequest>` and an `Event` variant carrying the request and its result, beside `Control::Tail` and `Event::Tail`; runtime.rs gains a `Host` method to send it, as `set_tail` is sent, and applies the event to the app through a method the next task defines the state for: for now, hold the latest document on the screen state the way the tail view is held. source/doc.rs does the reads: `Authored` through `tomlctl::authored_read`; `Finding` through `tomlctl::review_finding`, rendered as `key: value` lines; `Commit` through `git show --stat --format=fuller <sha>`; `Source` by the rule in the design, comparing the shown text with the working tree's to set `changed since`. Run git as flows.rs already does, with the repo root as its working directory and arguments passed as separate values, never through a shell. Pass a sha only when it is 7 to 64 hex digits and a path only after it resolves inside the repo root; refuse a file over 2 MiB or not UTF-8. A new request replaces the old one and a stale answer is dropped. Tests in source/doc.rs over a temp git repo: a clean source at an older commit shows the old text and `changed since`; a dirty one shows the working tree and `read uncommitted`; no `read_at` shows `commit not recorded`; a path outside the root, a non-hex sha and an oversized file are each a one-line reason; a commit shows its stat."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3671,10 +3513,7 @@ ref = "show-a-fetched-document-in-the-details-panel"
 title = "Show a fetched document in the details panel"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/view/doc_view.rs",
     "glimpse/src/view/details.rs",
@@ -3688,10 +3527,8 @@ needs = [
     30,
 ]
 coupling = []
-deps_note = ""
 action = "Make `App::open` ask for a document when a target has no row (`Source`, `Commit`, `Finding`) and when the cursor rests on an authored-file row, hold the open document on `App`, and draw it in the details panel in place of the row's details."
 detail = "app.rs holds the open document's target, its state (loading, text or reason) and its scroll; nav.rs sets it from `open` and includes it in `Location`, so Backspace leaves a document and returns to what was under it. runtime.rs sends the request whenever the wanted document differs from the one last sent, as `follow_tail` does for the transcript, and clears it when none is wanted; move the document the previous task held on the screen state onto `App`. An authored-file row on the Plan surface wants its file while it is the cursor row and details are open. view/doc_view.rs draws the document: the title names the target and any notice (`read uncommitted`, `commit not recorded`, `changed since`); a `Source` starts scrolled so its line is in view and marks that line; an authored file is rendered through the markdown renderer, everything else as plain text; loading and a failure each show one line. The document's links are its sources (authored file), the tasks stamped with it (commit) or the task that fixes it (finding), so `b` works on a document too. `Url` copies the address through the existing copy path and says so in the footer. Opening the details panel is implied by opening a document. Tests: opening a source target requests it and shows loading, then its text at the line; Backspace returns to the note; an authored row's details show its rendered text; a failure shows its reason; a commit document links to its tasks."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3701,17 +3538,12 @@ ref = "render-markdown-tables"
 title = "Render markdown tables"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["glimpse/src/view/markdown.rs"]
 needs = [14]
 coupling = []
-deps_note = ""
 action = "Make the markdown renderer handle tables: parse with tables enabled and draw a header row, a rule and body rows, with columns sized to their content and cells wrapped when the table is wider than the panel."
 detail = "The renderer builds its parser with `Parser::new`; tables need pulldown-cmark's table option through `Parser::new_ext`. Check the crate's `Options` at the version in glimpse/Cargo.toml before relying on the flag's name. The renderer's entry point has no width today; where a width is needed, take it as a parameter with a default the existing callers keep, so their output is unchanged for text without tables. Inline code, emphasis and links inside a cell keep their styles. Tests: a simple table; a table wider than the width, which wraps inside cells rather than overflowing; inline code in a cell; a document with no table rendering exactly as before."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3721,10 +3553,7 @@ ref = "add-the-needs-you-section-to-the-inbox"
 title = "Add the needs-you section to the Inbox"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/surface.rs",
     "glimpse/src/view/inbox.rs",
@@ -3734,10 +3563,8 @@ files = [
 ]
 needs = [29]
 coupling = []
-deps_note = ""
 action = "Give the Inbox a first section, `needs you`, for the viewed flow: each parked task, each open handover and each entry of the plan store's latest report whose kind is not `parked` or `handover`, by design/glimpse.md, Needs you."
 detail = "The rows are read-only and built from the snapshot whenever it changes; they are not input records and never reach the input store. Give each a stable id (`need:task:<id>`, `need:handover:<id>`, `need:report:<n>`) so the cursor survives a refresh, and a `Target`: the task, the handover, or for a report entry its `path` as a `Source` when non-empty, else its `task` when non-zero; an entry with neither opens nothing and the footer says so. `Enter` on one opens its target through `App::open`. The answer, acknowledge, handle, withdraw and request actions skip these rows: with the cursor on one they do nothing and the footer says the row is read-only, and a marked set never includes one. The Inbox tab's count includes them; they do not flash as arrivals when the snapshot merely refreshes. The section is drawn first, with its heading, and is omitted when it has no rows or the flow has no plan store. Tests: a fixture with a parked task, an open and a done handover and a report yields the right rows in order; Enter opens the task and Backspace returns to the Inbox row; a write action on a row does nothing; the count includes them; a flow with no plan store shows the Inbox exactly as before."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3747,10 +3574,7 @@ ref = "cover-the-v2-views-with-a-headless-render-test"
 title = "Cover the v2 views with a headless render test"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["glimpse/tests/cli.rs"]
 needs = [
     23,
@@ -3759,10 +3583,8 @@ needs = [
     31,
 ]
 coupling = []
-deps_note = ""
 action = "Add cases to glimpse/tests/cli.rs that render the fixture headlessly with `--once --snapshot glimpse/tests/fixtures/snapshot.json` and assert what a user sees on the Plan surface, in a v2 task's details and in the Inbox's needs-you section."
 detail = "Use the file's existing helpers and sandbox; every case stays inside it, as glimpse/CLAUDE.md requires. Cases: `--surface plan --size 140x60` prints the section headings Decisions, Milestones, Notes and Health and the fixture decision's id; the same at `--size 80x30` still prints the tab's short label; the Tasks surface with details open on the fixture's v2 task prints `Outcome` and `Premises`, if `--once` has a way to open details from the command line, and otherwise assert this in the nearest existing way and say so in your note; `--surface inbox` prints `needs you` when the fixture holds a parked task. Assert on plain substrings of the rendered frame."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3772,20 +3594,15 @@ ref = "document-the-v2-views-in-glimpses-readme-and-claudemd"
 title = "Document the v2 views in glimpse's README and CLAUDE.md"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/README.md",
     "glimpse/CLAUDE.md",
 ]
 needs = [31]
 coupling = []
-deps_note = ""
 action = "Update glimpse/README.md and glimpse/CLAUDE.md for what this milestone added: the Plan surface and its sections, v2 task details, the links list and back key, the document view, the needs-you section, the authored feed and the document lane."
 detail = "README.md: the Surfaces section's 'Six surfaces, switched with `1`–`6`' becomes seven and `1`–`7`, and the keys table's `1`–`6` row gains Plan; describe the Plan surface and its sections in one line each; add `7`, `b`, Backspace and the Plan surface's `Tab` and `Shift-Tab` to the keys table; add a short section on following links and reading documents, and one line that the Inbox opens with what waits on the user; add the authored-files feed and the document lane to the data-flow description. CLAUDE.md: add the new files to the Structure paragraph in the place their kind belongs; state in the write model that the Plan surface, the links list and the needs-you rows write nothing; add to the gotchas that the document lane runs git and file reads on the poller thread with hex-checked shas and root-contained paths, and that `docs/flows` is a watch scope with its own miss streak whose files are re-statted on every scan. Follow the files' existing style, and state what the code does, not how it came to be."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3795,20 +3612,15 @@ ref = "have-workers-open-their-run-note-with-the-structured-block"
 title = "Have workers open their run note with the structured block"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/agents/plan-worker-deep.md",
     "claude/agents/plan-worker-lite.md",
 ]
 needs = [5]
 coupling = []
-deps_note = ""
 action = "In the shared `plan-worker-procedure` block of both worker agents, rewrite the section 'The note' so the note opens with its Status line, then the `toml run-note` block of design/records.md, Run-note block, then the prose."
 detail = "The block must be byte-identical in both files; `bash scripts/verify-shared-blocks.sh` checks it. Keep the Status first line and its wording. Say that the block follows it after one blank line, show the block once as a fenced example with every table it can hold, and say what goes where: `files_touched`; a `[[deviations]]` entry per departure from a `suggested` means with `what`, `why` and the `means` departed from; a `[[tangential]]` entry per tangential discovery with `kind`, `area`, `summary` and `why`, replacing the `TANGENTIAL:` line form, which is no longer written; a `[[checks]]` entry per check run with its `command` and `result`; `[handover]` only when one is proposed, with `reason`, `action`, `when` and `done_when`. Say every key is optional and an empty block is valid. The prose that follows still says what changed file by file and, for `failed` or `parked`, the reason and what would unblock it. Keep the sentences about a tangential discovery being left unfixed and about the note being public text. Leave the 'Return' section as it is. The example fence holds no `tomlctl` command."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "7838eb2be7923aa49deb305c005ca567cfd68077"
 
@@ -3818,10 +3630,7 @@ ref = "have-research-agents-record-their-sources-in-a-block"
 title = "Have research agents record their sources in a block"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/agents/plan-investigator.md",
     "claude/agents/plan-challenger.md",
@@ -3829,10 +3638,8 @@ files = [
 ]
 needs = [6]
 coupling = []
-deps_note = ""
 action = "In the shared `plan-v2-note-writer` block of the three plan agents, add the `toml sources` block of design/records.md, Sources block: where it goes, what each key holds, and how to fill `read_at` and `dirty`."
 detail = "The block must be byte-identical in all three files; `bash scripts/verify-shared-blocks.sh` checks it. Add a paragraph and one fenced example after the sentence about writing the note in one call: the note's first line stays as the agent's own section says; after one blank line comes a fenced block with the info string `toml sources`, listing every file or page the note's claims rest on. `read_at` is the output of `git rev-parse HEAD`; `dirty` is the cited paths that `git status --porcelain -- <paths>` lists; both commands only read. Each `[[source]]` has a repo-relative `path` with `/` separators and an optional `line`, or a `url`, and a one-line `claim` saying what it supports. A note that cites nothing writes the block with no `[[source]]`. Do not edit the `research-finding-record` block, which the v1 research agents share. The example fence holds no `tomlctl` command."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "7838eb2be7923aa49deb305c005ca567cfd68077"
 
@@ -3842,10 +3649,7 @@ ref = "record-attempts-gate-rounds-and-the-report-in-the-drain"
 title = "Record attempts, gate rounds and the report in the drain"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/implement-v2-engine/references/drain.md",
     "claude/commands/implement-v2.md",
@@ -3859,10 +3663,8 @@ needs = [
     13,
 ]
 coupling = []
-deps_note = ""
 action = "Edit the implement engine's drain so it records each run's attempts, each gate round and the closing report through the three `plan run` leaves, by design/engine.md, Drain changes; add `plan_run_records` to the carrier's pre-flight list; and name it in CLAUDE.md's Implement v2 deploy sentence."
 detail = "drain.md, three edits. (1) After the lane check in step 3, add the `tomlctl plan run notes --slug <slug> --milestone <id>` call and say what its rows mean. In step 2, 'Which notes you read', replace the two things taken from every note with the Grep tool (the `TANGENTIAL:` lines and the `Status:` line) with that output: `problem` reports a Status disagreement or a missing or malformed note, and tangential entries, deviations and handover proposals are read from the recorded attempts with `tomlctl plan view --slug <slug> --for digest` or `tomlctl items list .claude/flows/<slug>/plan.toml --array attempt`; pick whichever read exists and works, and state the exact command. Since step 2 comes before step 3, say there that these are read once step 3 has recorded them, and keep the rule for which notes are read in full. Step 8 takes its candidates from the attempts' tangential entries; keep its `backlog check` and `backlog add` procedure, and keep reading `TANGENTIAL: flaky-test` lines from verification blocks, which are not notes. (2) In step 7, after the outcome table, add the `plan run gate` call with its row keys and say `<n>` is 0 for the first gate run and the fix round's number after it, that a held-command dispatch or a timeout re-dispatch records under the same round, and that the count of rounds spent still comes from the `gate <id> round` reasons. (3) In step 11, before the report is printed, add the `plan run report` call, one row per report line with its `kind`, `task`, `text` and `path`, made even when there is nothing to report. Every fenced `tomlctl` command takes single-token placeholders. implement-v2.md: add `plan_run_records` to the feature list in pre-flight step 2 and extend the sentence after it to say the binary must be able to record a run's attempts, gate rounds and report. CLAUDE.md: in the Implement v2 section's Deploy bullet, add the three `plan run` leaves to what the pre-flight refuses a binary without."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7838eb2be7923aa49deb305c005ca567cfd68077"
 
@@ -3872,17 +3674,12 @@ ref = "mark-flow-state-and-glimpse-as-built-in-the-design-record"
 title = "Mark flow state and glimpse as built in the design record"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["docs/ideas/v2-pipeline.md"]
 needs = [36]
 coupling = []
-deps_note = ""
 action = "Update docs/ideas/v2-pipeline.md to say topic 6 is built: the status line, the 'Where things stand' list, the topic table row and the 'Flow state and glimpse' section."
 detail = "The status line near the top stops listing topic 6 as agreed and says topics 4, 7 and 8 remain open. Add a bullet to 'Where things stand' saying glimpse shows a v2 flow in full and runs leave attempts, gate rounds and reports in the plan store, naming `docs/flows/glimpse-v2-visibility/` as the record. Topic 6's table row reads built, pointing at that directory. In the 'Flow state and glimpse' section, replace the opening paragraph's statement that glimpse reads only the v1 row fields with one sentence saying the section records the agreed design and where it was built, and correct the three bullets the plan departed from: the rollups are computed from the tracked agents.toml with no stamped totals; the run's records live in plan.toml, not the task store; and a source is pinned by the commit read at and the paths dirty then. In the 'Smaller fixes' list, the Glimpse bullet stays."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "7838eb2be7923aa49deb305c005ca567cfd68077"
 
@@ -3892,17 +3689,12 @@ ref = "make-the-output-options-plan-case-independent-of-the-launch-args-digest-t
 title = "Make the output-options plan case independent of the launch-args digest time"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/tests/output_options.rs"]
 needs = [10]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "7bae12e1ff4364748df30fb2c5f217e110ee3157"
 
@@ -3912,20 +3704,15 @@ ref = "make-the-plan-indexs-attempt-lookup-and-its-fixture-test-agree"
 title = "Make the plan index's attempt lookup and its fixture test agree"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "glimpse/src/model/plan.rs",
     "glimpse/tests/fixtures/snapshot.json",
 ]
 needs = [15]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"
 
@@ -3935,16 +3722,11 @@ ref = "format-the-needs-you-assertion-in-the-view-tests"
 title = "Format the needs-you assertion in the view tests"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["glimpse/src/view/mod.rs"]
 needs = [31]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "e1379104558672fc25c9d2f5256a6fadfffc74ed"

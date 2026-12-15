@@ -1,31 +1,6 @@
-schema_version = 2
+schema_version = 8
 last_updated = 2026-11-11
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "Apply core: findings become linked task rows through review schedule and resolve at the stamped commit through review reconcile, with the /apply-v2 carrier and the engine reconcile step"
-
-[[checkpoints]]
-id = "B"
-rationale = "Reproduce check: after a fix milestone drains, each fixed finding gets a recorded reproduce verdict, one that still reproduces blocks the milestone, and triage hands off to /apply-v2"
-
-[[checkpoints]]
-id = "C"
-rationale = "Blocked findings: blocked_on with its burden of proof replaces fix_shape, verifiers can unblock, decisions are answered at triage, evidence is settled then fixed, and blocked use is measured"
-
-[[checkpoints]]
-id = "apply-1"
-rationale = "Fix F87,F88,F89,F90,F91,F92,F94,F95,F96,F97,F98,F99,F103,F104,F105,F106,F107,F108,F117,F118,F119,F120,F121,F122,F123,F124,F126,F127,F130,F131,F132,F133 from .claude/flows/v2-apply/review-v2.toml"
 
 [[file_notes]]
 ref = "link-task-rows-to-review-findings-in-the-task-store"
@@ -109,7 +84,7 @@ note = "(new)"
 
 [[finding_links]]
 ref = "export-v1-builds-the-v1-description-without-fix_sketch-or-decision_answer-so-an-unblocked-finding-exports-with-its-unblocking-answer-dropped-and-11-more"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = [
     "F87",
     "F92",
@@ -128,43 +103,43 @@ settles = []
 
 [[finding_links]]
 ref = "the-v2-review-verb-list-in-the-quick-reference-table-omits-apply-though-it-follows-the-reviewop-enum-order-and-every-other-store-verb-is-listed"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F88"]
 settles = []
 
 [[finding_links]]
 ref = "status-says-review-v2-and-review-plan-v2-have-no-run-recorded-in-this-repo-but-both-stores-committed-on-2026-11-10-hold-runs-of-each"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F89"]
 settles = []
 
 [[finding_links]]
 ref = "both-link-scripts-header-says-they-link-the-review-plan-and-implement-entries-they-now-also-link-apply-v2s-command-and-skill"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F90"]
 settles = []
 
 [[finding_links]]
 ref = "readme-cheat-sheet-line-for-review-schedule-omits-dry-run-which-the-verb-now-takes-and-its-siblings-apply-and-export-v1-show"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F91"]
 settles = []
 
 [[finding_links]]
 ref = "no-test-pins-that-an-orchestrator-verdict-on-a-panel-routed-finding-is-refused-unless-it-is-a-refute-of-an-evidence-blocked-finding"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F94"]
 settles = []
 
 [[finding_links]]
 ref = "no-test-pins-that-answer-file-is-refused-on-a-decision-blocked-finding-that-is-not-open"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F95"]
 settles = []
 
 [[finding_links]]
 ref = "no-test-drives-folds-group-merge-where-one-findings-files-bridge-two-existing-groups-and-1-more"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = [
     "F98",
     "F99",
@@ -173,7 +148,7 @@ settles = []
 
 [[finding_links]]
 ref = "apply-v2-engine-steps-7-8-hand-copy-approvemds-commitapproverecord-procedure-and-drop-its-mandatory-v1-carrier-warning-and-3-more"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = [
     "F103",
     "F107",
@@ -184,7 +159,7 @@ settles = []
 
 [[finding_links]]
 ref = "the-schedule-selection-rule-review-applymd-owns-is-hand-copied-into-triage-step-3-and-both-carriers-review-v2mds-copy-already-disagrees-and-1-more"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = [
     "F104",
     "F126",
@@ -193,7 +168,7 @@ settles = []
 
 [[finding_links]]
 ref = "findingsmd-reconcile-restates-reconciles-task-state-table-and-output-shape-that-review-applymd-owns-and-1-more"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = [
     "F105",
     "F108",
@@ -202,31 +177,31 @@ settles = []
 
 [[finding_links]]
 ref = "measurementmds-native-apply-row-restates-the-stats-apply-output-shape-reviewmd-owns-and-reviewmd-restates-measurements-misclassification-reading"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F106"]
 settles = []
 
 [[finding_links]]
 ref = "to_toml-re-derives-storeholds_v2_keys-inline-and-the-change-had-to-add-finding_links-to-both-copies"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F124"]
 settles = []
 
 [[finding_links]]
 ref = "the-agent-wave-fallback-verifier-prompt-stated-as-the-workflows-lacks-the-blocked-claim-and-unblock-instruction-review-v2js-now-sends"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F127"]
 settles = []
 
 [[finding_links]]
 ref = "re-entry-on-an-unstamped-apply-milestone-reruns-the-gate-from-step-7-skipping-the-reproduce-check-the-settle-drain-and-the-findings-reconcile"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F131"]
 settles = []
 
 [[finding_links]]
 ref = "align-the-engine-skillmds-unstamped-milestones-sentence-with-drainmds-apply-milestone-re-entry-routing"
-store = ".claude/flows/v2-apply/review-v2.toml"
+store = ".claude/flows/v2-apply/review.toml"
 fixes = ["F131"]
 settles = []
 
@@ -3054,6 +3029,7 @@ writes_build = false
 
 [[milestones]]
 id = "A"
+rationale = "Apply core: findings become linked task rows through review schedule and resolve at the stamped commit through review reconcile, with the /apply-v2 carrier and the engine reconcile step"
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets -- -D warnings",
@@ -3067,6 +3043,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "B"
+rationale = "Reproduce check: after a fix milestone drains, each fixed finding gets a recorded reproduce verdict, one that still reproduces blocks the milestone, and triage hands off to /apply-v2"
 gates = [
     "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests",
     "bash scripts/verify-shared-blocks.sh",
@@ -3076,6 +3053,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "C"
+rationale = "Blocked findings: blocked_on with its burden of proof replaces fix_shape, verifiers can unblock, decisions are answered at triage, evidence is settled then fixed, and blocked use is measured"
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets -- -D warnings",
@@ -3090,6 +3068,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "apply-1"
+rationale = "Fix F87,F88,F89,F90,F91,F92,F94,F95,F96,F97,F98,F99,F103,F104,F105,F106,F107,F108,F117,F118,F119,F120,F121,F122,F123,F124,F126,F127,F130,F131,F132,F133 from .claude/flows/v2-apply/review-v2.toml"
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets -- -D warnings",
@@ -3522,10 +3501,7 @@ ref = "link-task-rows-to-review-findings-in-the-task-store"
 title = "Link task rows to review findings in the task store"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/tasks/schema.rs",
     "tomlctl/src/tasks/add.rs",
@@ -3536,10 +3512,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add the `[[finding_links]]` array to the task store and the `fixes`, `settles` and `review_store` row keys to `tasks add-many`, mirroring how `[[backlog_links]]` and `closes` work."
 detail = "Document the array in tasks-store.md beside `[[backlog_links]]` and the row keys in tasks-write.md under `tasks add-many`. A title change through `tasks update` re-derives the row's ref and carries its backlog link to the new ref; carry the finding link the same way."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3549,10 +3523,7 @@ ref = "add-the-scheduled-status-apply-link-fields-and-reproductions-array-to-the
 title = "Add the scheduled status, apply link fields and reproductions array to the review store"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/store.rs",
@@ -3561,10 +3532,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add the `scheduled` finding status with the `apply_flow` and `apply_task` link fields, type the top-level `[[reproductions]]` array, and let the review store read and write schema version 2."
 detail = "No verb writes the status or the array yet; this task makes the store able to hold them and makes every existing reader treat `scheduled` correctly."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3574,10 +3543,7 @@ ref = "lift-export-v1s-finding-selection-into-a-shared-module"
 title = "Lift export-v1's finding selection into a shared module"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/select.rs",
     "tomlctl/src/review/export.rs",
@@ -3585,10 +3551,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Move the selection and refusal rules `review export-v1` applies (which findings may leave triage, what `--all` holds back, why an id is refused) into `tomlctl/src/review/select.rs`, and have `export-v1` call it."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3598,10 +3562,7 @@ ref = "add-the-review-anchor-read-verb"
 title = "Add the review anchor read verb"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/anchor.rs",
     "tomlctl/src/review/add.rs",
@@ -3613,10 +3574,8 @@ files = [
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Add `tomlctl review anchor <id> [--gone]`, which exits 0 when a finding's anchor holds in the working tree and 1 when it does not."
 detail = "Reuse the `old`-text matching `review add` already applies when it accepts a cleanup row, so the verb and the write-time check cannot disagree. For a defect, take the symbol's text after its last `::`, `.` or `/` and test it with `crate::anchor::symbol_regex` (whole-word), as items sweep and orphans do."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3626,10 +3585,7 @@ ref = "add-the-review-reproduce-and-reproduce-status-verbs"
 title = "Add the review reproduce and reproduce-status verbs"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/reproduce.rs",
     "tomlctl/src/cli/types/review/verdicts.rs",
@@ -3643,10 +3599,8 @@ needs = [
     4,
 ]
 coupling = []
-deps_note = ""
 action = "Add `tomlctl review reproduce --ndjson <path>`, which writes `[[reproductions]]` rows, and `tomlctl review reproduce-status <ids> --expect <verdict>`, which answers by exit code whether each finding's current reproduction has that verdict."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3656,10 +3610,7 @@ ref = "add-the-review-schedule-verb"
 title = "Add the review schedule verb"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/schedule.rs",
     "tomlctl/src/review/export.rs",
@@ -3678,10 +3629,8 @@ needs = [
     5,
 ]
 coupling = []
-deps_note = ""
 action = "Add `tomlctl review schedule`, which mints fix task rows in a v2 flow's task store from selected findings and marks each finding `scheduled` with its link."
 detail = """In this milestone a blocked finding is one with `fix_shape = "needs-plan"`, and the verb refuses it; settle tasks and `--settle-checkpoint` come in a later task. No finding carries `decision_answer` or `fix_sketch` yet; a later task adds both, so leave them out. Mint rows through the same path `tasks add-many` uses, so the store's own validation and audit apply. A defect's accept entry carries no `writes_build` key, so the gate runs it."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3691,10 +3640,7 @@ ref = "add-the-review-reconcile-verb"
 title = "Add the review reconcile verb"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/reconcile.rs",
     "tomlctl/src/cli/types/review/export.rs",
@@ -3705,10 +3651,8 @@ files = [
 ]
 needs = [6]
 coupling = []
-deps_note = ""
 action = "Add `tomlctl review reconcile <store flag> --flow <slug>`, which finds the store's scheduled findings whose `apply_flow` is that flow, looks each one's task up by `apply_task` in the flow's task store, and moves the finding by the transition table."
 detail = "Start from the review store's findings, not from the flow's links: a removed task row has no link entry left, and its finding must still return to open. A return to open writes a `reopen_reason` opening `apply: `."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3718,10 +3662,7 @@ ref = "show-a-tasks-findings-in-the-worker-view"
 title = "Show a task's findings in the worker view"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/view.rs",
     "tomlctl/src/review/mod.rs",
@@ -3730,10 +3671,8 @@ files = [
 ]
 needs = [7]
 coupling = []
-deps_note = ""
 action = "Make `tomlctl plan view --for worker --task <n>` print a block for each finding the task fixes or settles, read from the linked review store in the implementer projection."
 detail = "The review group's store and field modules are private to it. Add one crate-visible entry point in the review group that loads a store by path and returns named findings in the implementer projection, and call it from the view; do not re-implement the projection in the plan module."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3743,10 +3682,7 @@ ref = "add-review-stats-apply"
 title = "Add review stats --apply"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/stats.rs",
     "tomlctl/src/cli/types/review/read.rs",
@@ -3758,10 +3694,8 @@ needs = [
     8,
 ]
 coupling = []
-deps_note = ""
 action = "Add `tomlctl review stats --apply`: apply outcomes (scheduled, resolved, reopened) and reproductions by verdict, read from the store alone."
 detail = "Describe the measure in measurement.md beside `--outcomes`, saying it is the native counterpart and that `--outcomes` still reads only v1 exports."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3771,10 +3705,7 @@ ref = "bump-tomlctl-to-0230-and-document-the-apply-verbs"
 title = "Bump tomlctl to 0.23.0 and document the apply verbs"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/Cargo.toml",
     "tomlctl/Cargo.lock",
@@ -3791,10 +3722,8 @@ needs = [
     9,
 ]
 coupling = []
-deps_note = ""
 action = "Set the version to 0.23.0, add the milestone A features to the capability list and its tests, refresh both lock files, and document the new verbs and fields."
 detail = "`cargo tree --manifest-path tomlctl/Cargo.toml >/dev/null` and the same for glimpse rewrite the lock files without building. In review.md add a flag table and output shape for `review anchor`, `review reproduce`, `review reproduce-status`, `review schedule`, `review reconcile` and `review stats --apply`, the `scheduled` status with its link fields, and the `[[reproductions]]` array; add the verbs to the review row of the Quick Reference in SKILL.md and the features to README.md."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3804,10 +3733,7 @@ ref = "add-the-apply-v2-carrier-and-the-apply-v2-engine-skill"
 title = "Add the /apply-v2 carrier and the apply-v2-engine skill"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/commands/apply-v2.md",
     "claude/skills/apply-v2-engine/SKILL.md",
@@ -3817,10 +3743,8 @@ files = [
 ]
 needs = [10]
 coupling = []
-deps_note = ""
 action = "Write the thin `/apply-v2` carrier and the `apply-v2-engine` skill it invokes, register the carrier's required skills in the carrier gate, and add both entries to the two link scripts."
 detail = "The skill covers pre-flight, resolving the home, opening and approving a new flow for a flow-less review, the milestones, scheduling, the commit, invoking `implement-v2-engine`, and the close summary. In this milestone it adds one fix milestone and no settle milestone. Model the carrier on `claude/commands/implement-v2.md` and the skill's voice on `claude/skills/implement-v2-engine/SKILL.md`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3830,10 +3754,7 @@ ref = "give-the-execution-engine-its-findings-reference-and-the-reconcile-step"
 title = "Give the execution engine its findings reference and the reconcile step"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/skills/implement-v2-engine/references/findings.md",
     "claude/skills/implement-v2-engine/SKILL.md",
@@ -3842,10 +3763,8 @@ files = [
 ]
 needs = [10]
 coupling = []
-deps_note = ""
 action = "Create `references/findings.md` holding the engine's rules for apply rows, with the reconcile step; add its row to the step table in SKILL.md; point to it from drain.md's commit step; add the milestone A features to the carrier's pre-flight."
 detail = "This milestone writes what an apply row is, how the worker sees its findings, the rule for an anchor premise on a started row, the exemption of the linked review stores from the clean-tree check and the out-of-lane rule, and the Reconcile section. Later tasks add the reproduce check, the settle drain and the failure rules to the same file. In SKILL.md, change the out-of-scope line that lists apply so it no longer says apply is out of scope. The features to add to the carrier's pre-flight are `tasks_finding_links`, `review_schedule`, `review_reconcile`, `review_anchor`, `review_reproduce` and `review_stats_apply`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -3855,10 +3774,7 @@ ref = "hand-triage-off-to-apply-v2-in-the-review-engine"
 title = "Hand triage off to /apply-v2 in the review engine"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-engine/SKILL.md",
     "claude/skills/review-v2-engine/references/triage-and-close.md",
@@ -3869,10 +3785,8 @@ files = [
 ]
 needs = [11]
 coupling = []
-deps_note = ""
 action = "Replace the `export-v1` step and the v1 apply hand-off in the review engine's triage and close with a hand-off to `/apply-v2`, and reword every site that describes the old path."
 detail = "The triage grammar's `export F1,F4` / `export all` row becomes `apply F1,F4` / `apply all`. The close summary reports what was handed to apply. Stage 0 keeps `review sync-v1`, reworded as a read-back for stores that still hold exported findings. Add `review_schedule`, `review_reconcile`, `review_anchor`, `review_reproduce` and `review_stats_apply` to the stage 0 capability check. In CLAUDE.md, rewrite the Review v2 Store bullet's last sentence and add `/apply-v2` where the v2 entries are listed. Leave the `plan F5` row and the needs-plan group as they are; a later task replaces them."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "a3df45235ade34080e512e540ff776b520eb785e"
 
@@ -3882,17 +3796,12 @@ ref = "add-a-reproduce-mode-to-the-review-v2-pipeline-workflow"
 title = "Add a reproduce mode to the review-v2 pipeline Workflow"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["claude/workflows/review-v2.js"]
 needs = [5]
 coupling = []
-deps_note = ""
 action = 'Give `claude/workflows/review-v2.js` a reproduce mode, selected by `mode: "reproduce"` in its args, that runs one `review-verifier` per unit and no finder cells.'
 detail = """The args and the return are fixed in the design section cited below: `mode`, `run_dir`, `store`, `flow`, `milestone`, `round` and `units` in; `{mode, units: [{task, status, reproductions, error}], errors, script_version}` out. The script holds the unit return schema itself, `{task, reproductions: [{finding, verdict}]}`, and takes no pack and no `schemas` in this mode. Each verifier's prompt names its unit, tells it to read the findings with `tomlctl review show <ids> <store flag> --for implementer`, to judge against the working tree whether each still reproduces, to write its rows with `tomlctl review reproduce --ndjson <path under run_dir>/payloads/`, and to change no other file. A unit whose agent returns nothing is `no-return`. The plan-review wrapper's `mode: "recheck"` launch is the precedent for a mode key with its own `run_dir`. Raise `SCRIPT_VERSION`. `node --check` cannot parse a Workflow script, whose body has a top-level `return`; the harness gate below is the syntax-independent check."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "a3df45235ade34080e512e540ff776b520eb785e"
 
@@ -3902,10 +3811,7 @@ ref = "teach-the-verifier-the-reproduce-check"
 title = "Teach the verifier the reproduce check"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/agents/review-verifier.md",
     "claude/agents/review-finder.md",
@@ -3918,10 +3824,8 @@ files = [
 ]
 needs = [5]
 coupling = []
-deps_note = ""
 action = "Add the reproduce check to the verifier: a section in `review-verifier.md` and its method in `verifying.md`, and admit the `reproduce` write in the store-writer contract the seven review agents share."
 detail = "The check asks one question per finding: does it still reproduce in the working tree as it stands, with the milestone's uncommitted edits in place. The answer is `gone`, `reproduces` or `unsettled`, each with a file:line or command-output citation, written with `tomlctl review reproduce --ndjson <path>`; read the verb's row shape from its `--help` in a debug build or from its clap type. It is not refute-first, it records no `review verdict`, and the verifier changes no file. Two contracts in the agent file change to admit it. The `review-v2-store-writer` shared block lists the verbs a review agent may write as `add`, `cover` and `verdict`: add `reproduce` there, with the same bytes in all seven carriers. The Fetch section says never to read another role's projection: the reproduce section states its one exception, that a reproduce check reads `--for implementer`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "a3df45235ade34080e512e540ff776b520eb785e"
 
@@ -3931,10 +3835,7 @@ ref = "add-the-reproduce-check-step-to-the-execution-engine"
 title = "Add the reproduce check step to the execution engine"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/implement-v2-engine/references/findings.md",
     "claude/skills/implement-v2-engine/SKILL.md",
@@ -3946,10 +3847,8 @@ needs = [
     15,
 ]
 coupling = []
-deps_note = ""
 action = "Add the Reproduce check section to `references/findings.md`, its row to the step table between the drain and the gate, and a pointer from drain.md's step 6 to step 7 hand-over."
 detail = "Cover the round number, the reproduce-mode launch with its args file and `plan run start` under `reproduce:<id>`, relaunching a unit that did not return, reading the store with one `review reproduce-status` call per finding and verdict, closing the run with `plan run finish --step reproduce:<id>` once the store is read, what each verdict leads to, the fix task's reason prefix, the two-round cap, and which findings a later pass checks again. In SKILL.md four places change to admit the step: rule 3, which names `implement-v2-milestone` as the Workflow workers run through, gains the reproduce launch as the engine's second Workflow launch, under the same no-fallback and no-resume rules; the out-of-scope line saying there is no vet pass over a worker's return now names the reproduce check as the one such pass; the Re-entry open-run rule treats an open `reproduce:<id>` run as it treats `implement:<id>`, abandoning it with `plan run abandon --step reproduce:<id>` and relaunching its round; and the step table gains the row. Rule 4 and the out-of-scope line on an Agent-tool fallback stay as they are, since the reproduce check has no Agent fallback."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "a3df45235ade34080e512e540ff776b520eb785e"
 
@@ -3959,10 +3858,7 @@ ref = "replace-fix_shape-with-blocked_on-in-the-finding-catalogue"
 title = "Replace fix_shape with blocked_on in the finding catalogue"
 effort = "L"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/schema_out.rs",
@@ -3986,10 +3882,8 @@ needs = [
     33,
 ]
 coupling = []
-deps_note = ""
 action = "Remove `fix_shape` from the field catalogue and add `blocked_on` with its detail fields for defect and cleanup findings, with the conditional requirements enforced at write time and stated in the agent schema."
 detail = 'The existing conditional-requirement idiom (the variant that requires `challenges` when `angle = challenge`) is the pattern; a minimum item count is new. Add a helper other modules can call to ask whether a stored finding is blocked and on what, which answers `design` for a legacy row with `fix_shape = "needs-plan"` and no `blocked_on`. The listed test files write rows with `fix_shape`; move them to the new field. Leave the `FIX_SHAPES` constant in place: `review list --fix-shape` in query.rs still reads it, and the next task removes both together, so the crate keeps compiling.'
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -3999,10 +3893,7 @@ ref = "move-every-fix_shape-reader-to-blocked_on"
 title = "Move every fix_shape reader to blocked_on"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/review/query.rs",
     "tomlctl/src/review/digest.rs",
@@ -4020,10 +3911,8 @@ needs = [
     17,
 ]
 coupling = []
-deps_note = ""
 action = "Replace `review list --fix-shape` with `--blocked-on <value>|any|none`, group the report's blocked findings by `blocked_on` in place of the Needs-a-plan group, and make selection refuse a blocked finding with its `blocked_on` as the reason."
 detail = "Every reader asks whether a finding is blocked through the catalogue's helper, so a legacy needs-plan row lists, reports and is refused as blocked on design. With `--fix-shape` gone, delete the `FIX_SHAPES` constant from fields.rs; that is this task's only edit there. The help text of `review export-v1 --all` says it leaves out needs-plan findings: reword it to say it leaves out blocked ones."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4033,10 +3922,7 @@ ref = "let-a-verifier-verdict-unblock-a-finding"
 title = "Let a verifier verdict unblock a finding"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/review/verdict.rs",
     "tomlctl/src/review/fields.rs",
@@ -4046,10 +3932,8 @@ files = [
 ]
 needs = [18]
 coupling = []
-deps_note = ""
 action = "Add `unblocks` and `fix_sketch` to the verdict row and the verdict-return schema, and make `review verdict` clear a finding's block when a verifier's verdict carries them."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4059,10 +3943,7 @@ ref = "add-decision-answers-review-settle-and-proposal-ageing"
 title = "Add decision answers, review settle and proposal ageing"
 effort = "L"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/review/settle.rs",
     "tomlctl/src/review/triage.rs",
@@ -4083,10 +3964,8 @@ needs = [
     19,
 ]
 coupling = []
-deps_note = ""
 action = "Add `review triage --answer-file` for decision-blocked findings and the `review settle` verb with its three outcomes, list deferred proposals with their age in the digest, and make `review run finish` refuse while a proposal of its family is overdue."
 detail = "`proposal_at` is a UTC datetime, not a date, so a run started later the same day counts toward the proposal's age: the age is the number of runs of the finding's family whose `started` is later than it."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4096,10 +3975,7 @@ ref = "mint-settle-tasks-and-carry-decision-answers-in-review-schedule"
 title = "Mint settle tasks and carry decision answers in review schedule"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/review/schedule.rs",
     "tomlctl/src/cli/types/review/export.rs",
@@ -4108,10 +3984,8 @@ files = [
 ]
 needs = [20]
 coupling = []
-deps_note = ""
 action = "Add `--settle-checkpoint` to `review schedule`: a finding blocked on evidence with no proposal becomes a settle task there; a finding with a `decision_answer` carries it as a constraint on its fix task; a finding with `fix_sketch` shows it in the task's detail."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4121,10 +3995,7 @@ ref = "report-blocked-rates-and-settle-tiers-in-review-stats-apply"
 title = "Report blocked rates and settle tiers in review stats --apply"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/review/stats.rs",
     "tomlctl/tests/review_stats.rs",
@@ -4135,10 +4006,8 @@ needs = [
     20,
 ]
 coupling = []
-deps_note = ""
 action = "Extend `review stats --apply` with, per lens and per agent, the findings written, the blocked ones by `blocked_on` and those a verifier unblocked, and with settle outcomes by tier, refuted and deferred."
 detail = "A settle outcome at the `mechanical` tier is a finding that was marked blocked though its fix was provable by a command; say in measurement.md that this count and the verifier-unblocked count are the misclassification signals."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4148,10 +4017,7 @@ ref = "bump-tomlctl-to-0240-and-document-the-blocked-finding-surface"
 title = "Bump tomlctl to 0.24.0 and document the blocked-finding surface"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/Cargo.toml",
     "tomlctl/Cargo.lock",
@@ -4171,10 +4037,8 @@ needs = [
     32,
 ]
 coupling = []
-deps_note = ""
 action = "Set the version to 0.24.0, add the milestone C features and remove `review_list_fix_shape`, refresh both lock files, and bring the reference in line with the blocked-finding surface."
 detail = "In review.md replace every `fix_shape` and `--fix-shape` mention, document `blocked_on` with its detail fields and conditions, `unblocks` and `fix_sketch` on a verdict, `review triage --answer-file`, `review settle`, `review schedule --settle-checkpoint`, the proposal fields and ageing, and the extended `review stats --apply`. The `review report` section says the report writes a Needs-a-plan group: it now groups blocked findings by `blocked_on`. Do the same in README.md."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4184,10 +4048,7 @@ ref = "rewrite-the-review-method-for-blocked-findings-and-the-verifiers-unblock"
 title = "Rewrite the review method for blocked findings and the verifier's unblock"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/review-v2-method/SKILL.md",
     "claude/skills/review-v2-method/references/finding-kinds.md",
@@ -4202,10 +4063,8 @@ needs = [
     19,
 ]
 coupling = []
-deps_note = ""
 action = "Replace every `fix_shape` and `needs-plan` instruction in the review method with `blocked_on` and its burden of proof, and add the verifier's challenge of a blocked claim to its method, its agent file and its prompt in the pipeline script."
 detail = "State the rule as the method's own: a finding is fixable by default; blocked is a claim that must name what is missing, in the fields its kind requires; a decision where one option is plainly dominated is not a decision. For the verifier: refute-first extends to the classification, so it tries to write the fix, and when it can it returns `unblocks` with a `fix_sketch` and edits nothing. Update the finding examples in finding-kinds.md. Raise the script's `SCRIPT_VERSION`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4215,10 +4074,7 @@ ref = "reword-the-plan-family-catalogue-entries-from-needs-plan-to-blocked_on"
 title = "Reword the plan-family catalogue entries from needs-plan to blocked_on"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/review-v2-lenses/lenses/feasibility.md",
     "claude/skills/review-v2-lenses/lenses/plan-executor.md",
@@ -4232,10 +4088,8 @@ files = [
 ]
 needs = [17]
 coupling = []
-deps_note = ""
 action = 'In each of the nine entries, rewrite the sentence that tells a finder to set `fix_shape = "needs-plan"` so it tells the finder to set `blocked_on` to `decision` or `design` with the detail that value requires.'
 detail = """A plan finding whose fix turns on a choice is blocked on `decision` and names its options; one that needs the plan's structure reworked is blocked on `design` and names the contract change. Change only that sentence in each file. In the three `checks/` entries the same sentence also names `fix_shape = "edits"`: drop that too, since a fixable finding now carries no such field."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4245,10 +4099,7 @@ ref = "rewrite-review-triage-for-blocked-findings"
 title = "Rewrite review triage for blocked findings"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/review-v2-engine/SKILL.md",
     "claude/skills/review-v2-engine/references/triage-and-close.md",
@@ -4261,10 +4112,8 @@ needs = [
     35,
 ]
 coupling = []
-deps_note = ""
 action = "Replace the Needs-a-plan group and the `--fix-shape` listing in the review engine with blocked findings grouped by `blocked_on`, and write the triage handling for each kind."
 detail = "Decision findings are asked together and each answer recorded with `--answer-file`. Evidence findings are offered for apply. Measurement and alternatives are listed as waiting for trials. Design is offered the `plan` route, which names `/plan-v2` with the finding as intent and which only the user picks. Deferred proposals are listed with their age, and an overdue one must be given a disposition before `review run finish`. The convert payload loses `fix_shape`. Both capability checks (SKILL.md stage 0 and plan-flow.md section 1) swap `review_list_fix_shape` for `review_blocked_on`, `review_settle` and `review_triage_answer`. plan-flow.md also names needs-plan findings in its pre-flight listing step; reword that too. No `needs-plan` wording is left in any of the four files."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4274,10 +4123,7 @@ ref = "add-the-settle-drain-and-the-apply-row-failure-rules-to-the-engines"
 title = "Add the settle drain and the apply-row failure rules to the engines"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/implement-v2-engine/references/findings.md",
     "claude/skills/implement-v2-engine/SKILL.md",
@@ -4297,10 +4143,8 @@ needs = [
     36,
 ]
 coupling = []
-deps_note = ""
 action = "Add the Settle drain and Failure on an apply row sections to `references/findings.md` with their step-table row and drain.md pointers; add the settle note's form and the no-reclassification rule to the shared worker procedure in both worker files; add the settle milestone and its checkpoint flag to the apply skill; add the milestone C features to the capability checks of the apply skill and the `/implement-v2` carrier."
 detail = "The worker procedure is the `plan-worker-procedure` shared block: both files must carry the same bytes. A settle task writes two files: its run note, which opens `Status:` like any other, and the proposal file its `files` names. The proposal file opens `Proposal:` or `Refuted:`, answers the finding's `blocked_missing`, cites what it read, and proposes an edit-level fix; one that asks for more investigation is a failed task. drain.md's Never-up-a-tier rule stays for plan rows and gains one pointer to the apply-row rule. The apply skill adds a settle milestone before the fix milestone when a selected finding is blocked on evidence and passes `--settle-checkpoint`. Both carriers' pre-flights gain `review_blocked_on`, `review_settle` and `review_triage_answer`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4310,10 +4154,7 @@ ref = "record-apply-as-built-in-claudemd-and-the-pipeline-idea-doc"
 title = "Record apply as built in CLAUDE.md and the pipeline idea doc"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "CLAUDE.md",
     "docs/ideas/v2-pipeline.md",
@@ -4324,10 +4165,8 @@ needs = [
     27,
 ]
 coupling = []
-deps_note = ""
 action = "Add an Apply v2 section to CLAUDE.md after Implement v2, and update the status lines of `docs/ideas/v2-pipeline.md` to say apply is built."
 detail = "The CLAUDE.md section follows the shape of the Implement v2 section: one opening paragraph, then bullets for the verbs and stores, blocked findings, the reproduce check, and deploy (the link scripts and the `cargo install` rerun). In the idea doc change Where things stand and the topic table's Apply row; under the Apply decisions add a short Built list naming what departs from them: milestone order, the `scheduled` status, reproductions keyed by flow and milestone, the user gate inside the settle drain."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4337,17 +4176,12 @@ ref = "make-the-worker-views-finding-block-pass-the-plan-finding-class-gate"
 title = "Make the worker view's finding block pass the plan finding-class gate"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/plan/view.rs"]
 needs = [8]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -4357,17 +4191,12 @@ ref = "make-the-apply-v2-engines-earlier-milestone-listing-parse"
 title = "Make the apply-v2 engine's earlier-milestone listing parse"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["claude/skills/apply-v2-engine/SKILL.md"]
 needs = [11]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -4377,17 +4206,12 @@ ref = "settle-the-schema-test-that-expects-an-entry-less-store-to-stay-at-versio
 title = "Settle the schema test that expects an entry-less store to stay at version 1"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/tasks/schema.rs"]
 needs = [1]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -4397,10 +4221,7 @@ ref = "split-the-apply-verbs-out-of-reviewmd-into-their-own-reference"
 title = "Split the apply verbs out of review.md into their own reference"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/skills/tomlctl/references/review.md",
     "claude/skills/tomlctl/references/review-apply.md",
@@ -4408,10 +4229,8 @@ files = [
 ]
 needs = [10]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -4421,10 +4240,7 @@ ref = "give-the-five-apply-verbs-their-output-options-cases"
 title = "Give the five apply verbs their output-options cases"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/output_options.rs",
     "tomlctl/src/review/anchor.rs",
@@ -4436,10 +4252,8 @@ needs = [
     5,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -4449,20 +4263,15 @@ ref = "re-point-the-apply-v2-engine-at-review-applymd-and-close-its-listing-fenc
 title = "Re-point the apply-v2 engine at review-apply.md and close its listing fence"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["claude/skills/apply-v2-engine/SKILL.md"]
 needs = [
     30,
     32,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "9257466010baf02cacbf3a60be9c869dcd116849"
 
@@ -4472,17 +4281,12 @@ ref = "name-the-apply-grammar-row-in-the-plan-flow-reference"
 title = "Name the apply grammar row in the plan-flow reference"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["claude/skills/review-v2-engine/references/plan-flow.md"]
 needs = [13]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "a3df45235ade34080e512e540ff776b520eb785e"
 
@@ -4492,17 +4296,12 @@ ref = "make-the-findings-references-orchestrator-reproduce-command-parse"
 title = "Make the findings reference's orchestrator reproduce command parse"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["claude/skills/implement-v2-engine/references/findings.md"]
 needs = [16]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "a3df45235ade34080e512e540ff776b520eb785e"
 
@@ -4512,17 +4311,12 @@ ref = "state-the-overdue-proposal-refusal-in-the-run-verb-reference"
 title = "State the overdue-proposal refusal in the run-verb reference"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/skills/tomlctl/references/review-runs.md"]
 needs = [23]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4532,17 +4326,12 @@ ref = "make-the-findings-references-settle-and-show-commands-parse"
 title = "Make the findings reference's settle and show commands parse"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/skills/implement-v2-engine/references/findings.md"]
 needs = [27]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4552,10 +4341,7 @@ ref = "give-review-settle-its-output-options-case"
 title = "Give review settle its output-options case"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/tests/output_options.rs",
     "tomlctl/src/review/settle.rs",
@@ -4565,10 +4351,8 @@ needs = [
     17,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4578,10 +4362,7 @@ ref = "advertise-review-settles-tier-vocabulary-in-capabilities"
 title = "Advertise review settle's tier vocabulary in capabilities"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/capabilities.rs",
     "tomlctl/src/review/mod.rs",
@@ -4591,10 +4372,8 @@ needs = [
     20,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "be21122c9cba89adabcce5737f815733ccd877d1"
 
@@ -4604,10 +4383,7 @@ ref = "export-v1-builds-the-v1-description-without-fix_sketch-or-decision_answer
 title = "export-v1 builds the v1 description without fix_sketch or decision_answer, so an unblocked finding exports with its unblocking answer dropped (and 11 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/review/export.rs",
     "tomlctl/src/review/verdict.rs",
@@ -4627,7 +4403,6 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F87: export-v1 builds the v1 description without fix_sketch or decision_answer, so an unblocked finding exports with its unblocking answer dropped
 F92: A verdict never decides the status of a regression row, so a settle refute on one reports refuted but leaves it open and blocked
@@ -4708,7 +4483,6 @@ Instances: tomlctl/src/review/triage.rs, tomlctl/src/review/cover.rs, tomlctl/sr
 F130:
 Fix: In parse_row's text closure, let the optional case also accept a blank string: match `None | Some(JsonValue::Null)` and `Some(JsonValue::String(s)) if s.trim().is_empty()` to String::new() when !needed, keeping the `is required` reason for needed keys only.
 Failure scenario: A reproduce batch row with "task": "" (a finding fixed with no task ref to name) hits the closure's third arm, since the !needed arm matches only None/Null; the row is refused with the reason "`task` is required" although task is optional, and the reproduction is not recorded.'''
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4718,20 +4492,15 @@ ref = "the-v2-review-verb-list-in-the-quick-reference-table-omits-apply-though-i
 title = "The v2 review verb list in the quick-reference table omits `apply`, though it follows the ReviewOp enum order and every other store verb is listed"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/tomlctl/SKILL.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F88: The v2 review verb list in the quick-reference table omits `apply`, though it follows the ReviewOp enum order and every other store verb is listed"
 detail = '''
 F88:
 Edit (change): Insert `apply` between `settle` and `stats`: replace `triage\|settle\|stats` with `triage\|settle\|apply\|stats`. Checked against ReviewOp in tomlctl/src/cli/types/review/mod.rs (Triage, Settle, Apply, Stats, ExportV1, Schedule, Reconcile), where `apply` takes --slug/--scope like its neighbours.
 Old text: triage\|settle\|stats'''
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4741,20 +4510,15 @@ ref = "status-says-review-v2-and-review-plan-v2-have-no-run-recorded-in-this-rep
 title = "Status says /review-v2 and /review-plan-v2 have no run recorded in this repo, but both stores committed on 2026-11-10 hold runs of each"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["docs/ideas/v2-pipeline.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F89: Status says /review-v2 and /review-plan-v2 have no run recorded in this repo, but both stores committed on 2026-11-10 hold runs of each"
 detail = """
 F89:
 Edit (change): Replace the opening `Built and linked, with no run recorded in this repo: ` with `Built and linked: ` and append after the list of entries: `/review-v2 has run on jiggly-exploring-robin and v2-apply, and /review-plan-v2 on v2-apply (see each flow's review-v2.toml); /optimise-v2 has no run recorded.` Checked with `tomlctl review run list --slug jiggly-exploring-robin` (U1, review-v2) and `--slug v2-apply` (U1, U2 review-plan-v2; U3 review-v2).
 Old text: - Built and linked, with no run recorded in this repo: `/review-v2`, `/optimise-v2`, `/review-plan-v2`, the `tomlctl review` group, the lens catalogue and `claude/workflows/review-v2.js`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4764,24 +4528,19 @@ ref = "both-link-scripts-header-says-they-link-the-review-plan-and-implement-ent
 title = "Both link scripts' header says they link the review, plan and implement entries; they now also link apply-v2's command and skill"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "scripts/link-v2-review.sh",
     "scripts/link-v2-review.ps1",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F90: Both link scripts' header says they link the review, plan and implement entries; they now also link apply-v2's command and skill"
 detail = """
 F90:
 Edit (change): In both script headers change `(review, plan and implement)` to `(review, plan, implement and apply)`, matching the entries list that now carries commands/apply-v2.md and skills/apply-v2-engine.
 Old text: # Links every v2 command, agent, skill and Workflow (review, plan and implement) into the
 Instances: scripts/link-v2-review.ps1"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4791,20 +4550,15 @@ ref = "readme-cheat-sheet-line-for-review-schedule-omits-dry-run-which-the-verb-
 title = "README cheat-sheet line for review schedule omits --dry-run, which the verb now takes and its siblings apply and export-v1 show"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/README.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F91: README cheat-sheet line for review schedule omits --dry-run, which the verb now takes and its siblings apply and export-v1 show"
 detail = """
 F91:
 Edit (change): Change the line to `tomlctl review schedule <ids> --slug <s> --flow <apply-slug> --checkpoint <id> [--settle-checkpoint <id>] [--dry-run]   # or --all: mint fix and settle tasks in a v2 flow's tasks.toml and mark each finding scheduled; --dry-run writes nothing and may omit --flow and --checkpoint`. Checked against ReviewScheduleArgs in tomlctl/src/cli/types/review/export.rs (dry_run; flow and checkpoint required_unless_present = dry_run).
 Old text: tomlctl review schedule <ids> --slug <s> --flow <apply-slug> --checkpoint <id> [--settle-checkpoint <id>]   # or --all: mint fix and settle tasks in a v2 flow's tasks.toml and mark each finding scheduled"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4814,20 +4568,15 @@ ref = "no-test-pins-that-an-orchestrator-verdict-on-a-panel-routed-finding-is-re
 title = "No test pins that an orchestrator verdict on a panel-routed finding is refused unless it is a refute of an evidence-blocked finding"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/tests/review_verdict.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F94: No test pins that an orchestrator verdict on a panel-routed finding is refused unless it is a refute of an evidence-blocked finding"
 detail = """
 F94:
 Edit (add): Add a test that seeds a panel-routed finding blocked on evidence and another panel-routed finding with no block, then submits by = orchestrator rows: confirmed on the blocked one and refuted on the unblocked one. Assert both fail with "is routed to the panel" and that no verdict is written. Dropping the settle_refute guard from the route match in apply_one would then fail it.
 Old text: assert!(stderr.contains("both read stdin"), "{stderr}");"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4837,20 +4586,15 @@ ref = "no-test-pins-that-answer-file-is-refused-on-a-decision-blocked-finding-th
 title = "No test pins that --answer-file is refused on a decision-blocked finding that is not open"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/tests/review_triage.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F95: No test pins that --answer-file is refused on a decision-blocked finding that is not open"
 detail = """
 F95:
 Edit (add): Add a test that blocks F3 on decision with block_f3, sets its status to refuted (or unverified) with repo.rewrite, runs `--answer-file`, and asserts failure with "--answer-file answers an open finding", the block still in place and the store bytes unchanged.
 Old text: repo.triage("F3", &["--answer-file", &empty]).failure();"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4860,14 +4604,10 @@ ref = "no-test-drives-folds-group-merge-where-one-findings-files-bridge-two-exis
 title = "No test drives fold's group merge, where one finding's files bridge two existing groups (and 1 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/tests/review_schedule.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F98: No test drives fold's group merge, where one finding's files bridge two existing groups
 F99: depends_on resolution outside the batch is untested: a dep on an earlier call's live task, and a dropped dep reported in dropped_deps"""
@@ -4880,7 +4620,6 @@ Target file: tomlctl/tests/review_schedule.rs
 F99:
 Edit (add): Add a test after depends_on_becomes_needs: schedule F1 alone; then schedule F2 (depends_on ["F1"]) and F3 (depends_on ["F9"], F9 never scheduled) in a second call. Assert F2's row needs = [F1's task id] (the live_task fallback in Compose::plan) and out["dropped_deps"] == [{"finding":"F3","depends_on":"F9"}].
 Old text: fn depends_on_becomes_needs() {"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4890,14 +4629,10 @@ ref = "apply-v2-engine-steps-7-8-hand-copy-approvemds-commitapproverecord-proced
 title = "apply-v2-engine steps 7-8 hand-copy approve.md's commit/approve/record procedure and drop its mandatory v1-carrier warning (and 3 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/apply-v2-engine/SKILL.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F103: apply-v2-engine steps 7-8 hand-copy approve.md's commit/approve/record procedure and drop its mandatory v1-carrier warning
 F107: Re-entry reuses an empty apply-<n> with no settle-<n>, so an evidence-blocked pick in the rerun is refused for lack of --settle-checkpoint
@@ -4919,7 +4654,6 @@ Failure scenario: /apply-v2 --scope S --all opens S-apply and schedules every fi
 F133:
 Edit (change): Replace the clause with a reason that holds: 'and the review store, which sits outside the flow, holds the `scheduled` marks those rows answer, so the two land in one commit. Commit both first.' The engine's pre-flight exempts every store the flow's [[finding_links]] name (run-milestone.md step 1, findings.md 'Linked review stores in the clean-tree and lane checks'), so the stated reason is false once step 6 has linked the store.
 Old text: and the execution engine's clean-tree check refuses the review store, which sits outside the flow. Commit both first."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4929,10 +4663,7 @@ ref = "the-schedule-selection-rule-review-applymd-owns-is-hand-copied-into-triag
 title = "The schedule selection rule review-apply.md owns is hand-copied into triage step 3 and both carriers; review-v2.md's copy already disagrees (and 1 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "claude/skills/review-v2-engine/references/triage-and-close.md",
     "claude/commands/review-v2.md",
@@ -4940,7 +4671,6 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F104: The schedule selection rule review-apply.md owns is hand-copied into triage step 3 and both carriers; review-v2.md's copy already disagrees
 F126: optimise-v2 says apply-v2 --all takes open perf findings, but schedule --all takes open code findings too, so unseen code fixes get scheduled"""
@@ -4954,7 +4684,6 @@ Instances: claude/commands/review-v2.md, claude/commands/optimise-v2.md
 F126:
 Fix: Reword the sentence: `--all` takes every open code and perf defect and cleanup in the store that is not blocked, earlier runs' and other families' included (a /review-v2 run on the same store too), so list them with `review list --status open --kind defect` and `--kind cleanup`, show the user that whole list before naming it, and offer the perf ids explicitly when the user meant only this run's perf findings.
 Failure scenario: Flow X's shared store .claude/flows/X/review-v2.toml holds open code defects a /review-v2 triage left unpicked. /optimise-v2 on X: user says `apply all`; the carrier lists only open perf rows and names `/apply-v2 X --all`. review schedule --all selects every open code or perf defect and cleanup, so the untriaged code defects are minted as fix tasks and run, with no confirmation step in apply-v2."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4964,14 +4693,10 @@ ref = "findingsmd-reconcile-restates-reconciles-task-state-table-and-output-shap
 title = "findings.md Reconcile restates reconcile's task-state table and output shape that review-apply.md owns (and 1 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/implement-v2-engine/references/findings.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F105: findings.md Reconcile restates reconcile's task-state table and output shape that review-apply.md owns
 F108: The <n> in a reproduce fix task's reason is undefined, and reading it as the check's round makes the two-round cap count re-checks, not fix rounds"""
@@ -4983,7 +4708,6 @@ Old text: It moves each finding scheduled into `<slug>` by the state of its task
 F108:
 Edit (change): Replace the bullet with: "- `reason` opens `reproduce <id> round <n>: `, then the finding and the verifier's citation, where `<n>` is one more than the highest `<n>` the count under **Two rounds at most** prints, or 1 when it prints none: the fix rounds spent, never the check's `round`, which also rises on a relaunch and after a gate fix round. That prefix is how a later invocation counts the rounds already spent."
 Old text: - `reason` opens `reproduce <id> round <n>: `, then the finding and the verifier's citation. That prefix is how a later invocation counts the rounds already spent."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -4993,17 +4717,13 @@ ref = "measurementmds-native-apply-row-restates-the-stats-apply-output-shape-rev
 title = "measurement.md's Native apply row restates the stats --apply output shape review.md owns, and review.md restates measurement's misclassification reading"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "claude/skills/review-v2-engine/references/measurement.md",
     "claude/skills/tomlctl/references/review.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F106: measurement.md's Native apply row restates the stats --apply output shape review.md owns, and review.md restates measurement's misclassification reading"
 detail = """
 F106:
@@ -5011,7 +4731,6 @@ Edit (change): measurement.md: cut the Native apply outcomes row's third cell to
 Old text: Findings applied through an apply flow, per lens and kind: `scheduled` (held by a live task), `resolved` (resolved with its apply link kept), `reopened` (`open` with a `reopen_reason` opening `apply: `); and reproductions by verdict (`gone`, `reproduces`, `unsettled`), every row and each finding's last row.
 Target file: claude/skills/review-v2-engine/references/measurement.md
 Instances: claude/skills/tomlctl/references/review.md"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -5021,17 +4740,13 @@ ref = "to_toml-re-derives-storeholds_v2_keys-inline-and-the-change-had-to-add-fi
 title = "to_toml re-derives Store::holds_v2_keys inline, and the change had to add finding_links to both copies"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/tasks/schema.rs",
     "tomlctl/src/tasks/remove.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F124: to_toml re-derives Store::holds_v2_keys inline, and the change had to add finding_links to both copies"
 detail = """
 F124:
@@ -5043,7 +4758,6 @@ Old text: let holds_v2_keys = *audit
         || !changes.is_empty()
         || !finding_links.is_empty();
 Instances: tomlctl/src/tasks/remove.rs"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -5053,20 +4767,15 @@ ref = "the-agent-wave-fallback-verifier-prompt-stated-as-the-workflows-lacks-the
 title = "The Agent-wave fallback verifier prompt, stated as the Workflow's, lacks the blocked-claim and unblock instruction review-v2.js now sends"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/review-v2-engine/references/agent-waves.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F127: The Agent-wave fallback verifier prompt, stated as the Workflow's, lacks the blocked-claim and unblock instruction review-v2.js now sends"
 detail = """
 F127:
 Edit (change): Append to the instruction line, after `using `--by verifier`.`: `A finding with `blocked_on` claims its fix cannot be written; refute that claim too by trying to write the fix. When you can, record a confirmed or plausible verdict that unblocks it: `--unblocks --fix-sketch-file <run dir>/payloads/<finding>.sketch.md` on a single verdict, or `"unblocks": true` with a `"fix_sketch"` on its batch line. Edit no code to do it.` In the Panel seat bullet, add: replace that unblock sentence with `A panel seat cannot unblock: when you could write the fix, say so in the rationale.`
 Old text: Fetch each finding with `tomlctl review show <ids, comma-separated> --for verifier <store flag>`, verify it refute-first, and record each verdict with `tomlctl review verdict` using `--by verifier`. Return the verdict-return object."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -5076,20 +4785,15 @@ ref = "re-entry-on-an-unstamped-apply-milestone-reruns-the-gate-from-step-7-skip
 title = "Re-entry on an unstamped apply milestone reruns the gate from step 7, skipping the reproduce check, the settle drain and the findings reconcile"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/implement-v2-engine/references/drain.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F131: Re-entry on an unstamped apply milestone reruns the gate from step 7, skipping the reproduce check, the settle drain and the findings reconcile"
 detail = """
 F131:
 Fix: In drain.md 'Stamping on re-entry', and the matching 'Unstamped milestones' sentence in SKILL.md Re-entry, send a milestone holding an apply row back through step 6's tail instead of straight to step 7: findings.md 'Reproduce check' when a row fixes a finding, then 'Settle drain' when a row settles one, then the gate. On the stamp-from-HEAD branch, run findings.md 'Reconcile' between the stamp and the flow-store commit. Re-running the settle drain is safe: it already skips a finding an earlier pass recorded (findings.md, the paragraph after its listing).
 Failure scenario: A settle milestone's rows are all done and the session ends at the settle drain's AskUserQuestion, before any review settle call. The next invocation finds the milestone unstamped and, by SKILL.md Re-entry and this paragraph, reruns the gate from step 7: no gate, so it commits, and Reconcile reopens each settles finding with no recorded proposal. Accepted proposals never reach apply-<n> and the user is never asked. A fix milestone ended before its reproduce launch fails the gate on reproduce-status with no reproduction, spending a fix round."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"
 
@@ -5099,19 +4803,14 @@ ref = "align-the-engine-skillmds-unstamped-milestones-sentence-with-drainmds-app
 title = "Align the engine SKILL.md's Unstamped milestones sentence with drain.md's apply-milestone re-entry routing"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/implement-v2-engine/SKILL.md"]
 needs = [
     27,
     55,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ae684d1dfa08e02e97decc5ba9816ba60d8c68b1"

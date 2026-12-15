@@ -1,40 +1,7 @@
-schema_version = 5
+schema_version = 8
 last_updated = 2026-12-14
-plan_path = ""
-last_import_refs = []
 audit = true
 id_high_water = 43
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "tomlctl foundations, non-breaking and installed: plan close, closed flows skipped by implicit resolve, the registry in the flow-store commit, no review status, no execution-record seeding, the layout module with today names, and the skills.rs and items.rs splits"
-
-[[checkpoints]]
-id = "B"
-rationale = "v2 stops calling, reading or writing anything v1 while v1 stays in place, and lumina is archived and removed"
-
-[[checkpoints]]
-id = "C"
-rationale = "the v1 harness is deleted and the kept generic agents read standalone"
-
-[[checkpoints]]
-id = "D"
-rationale = "tomlctl and glimpse lose every v1 verb, module, field and view, docs/plans goes with its corpus gate, and both binaries are installed"
-
-[[checkpoints]]
-id = "E"
-rationale = "the breaking rename: plain names in tomlctl, glimpse and claude, one required store version, the layout stamp and refusal, the D3 schema strip with milestone vocabulary, and cargo xtask migrate"
-
-[[checkpoints]]
-id = "F"
-rationale = "after the cutover, the docs name only the plain harness and a sweep proves no v1 or -v2 name is left"
 
 [[file_notes]]
 ref = "split-the-dispatch-skills-tests-into-blocks-contracts-and-carriers-modules"
@@ -3738,6 +3705,7 @@ detail = "a_stamped_repo_opens and a_stamp_of_another_version_is_refused write t
 
 [[milestones]]
 id = "A"
+rationale = "tomlctl foundations, non-breaking and installed: plan close, closed flows skipped by implicit resolve, the registry in the flow-store commit, no review status, no execution-record seeding, the layout module with today names, and the skills.rs and items.rs splits"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -3754,6 +3722,7 @@ ui = false
 
 [[milestones]]
 id = "B"
+rationale = "v2 stops calling, reading or writing anything v1 while v1 stays in place, and lumina is archived and removed"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run dispatch-tests",
@@ -3768,6 +3737,7 @@ ui = false
 
 [[milestones]]
 id = "C"
+rationale = "the v1 harness is deleted and the kept generic agents read standalone"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run dispatch-tests",
@@ -3781,6 +3751,7 @@ ui = false
 
 [[milestones]]
 id = "D"
+rationale = "tomlctl and glimpse lose every v1 verb, module, field and view, docs/plans goes with its corpus gate, and both binaries are installed"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -3799,6 +3770,7 @@ ui = false
 
 [[milestones]]
 id = "E"
+rationale = "the breaking rename: plain names in tomlctl, glimpse and claude, one required store version, the layout stamp and refusal, the D3 schema strip with milestone vocabulary, and cargo xtask migrate"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -3817,6 +3789,7 @@ ui = false
 
 [[milestones]]
 id = "F"
+rationale = "after the cutover, the docs name only the plain harness and a sweep proves no v1 or -v2 name is left"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run dispatch-tests",
@@ -6849,10 +6822,7 @@ ref = "split-the-dispatch-skills-tests-into-blocks-contracts-and-carriers-module
 title = "Split the dispatch skills tests into blocks, contracts and carriers modules"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/dispatch/tests/skills.rs",
     "tomlctl/src/cli/dispatch/tests/blocks.rs",
@@ -6861,10 +6831,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Move the shared-block hash test and its helpers into blocks.rs and carrier_invokes_required_skills with its table into carriers.rs; skills.rs keeps the rest."
 detail = "notes/hot-files.md finding 1 gives the line ranges: the block tests around blocks_verify_reproduces_shell_hashes (about :12-558), and the carrier test (about :1509-1800) together with invokes_skill and its helpers (about :1357-1507) and the test invokes_skill_requires_an_invocation_phrase (about :1761-1920), which the carrier test depends on. The contract tests (skill_states_the_enforced_contract and the description and link tests) stay in skills.rs. Register the two new modules in tests/mod.rs. Move code verbatim; change no assertion."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -6874,10 +6842,7 @@ ref = "split-itemsrs-into-kept-and-ledger-modules"
 title = "Split items.rs into kept and ledger modules"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/items.rs",
     "tomlctl/src/items/mod.rs",
@@ -6886,10 +6851,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Turn items.rs into an items/ module: the parsers and mutation plumbing other modules import stay reachable at their current paths, and the ledger-only code moves to items/ledger.rs."
 detail = "Partition (survey-3 section 2 is the background; where it disagrees, this detail wins, since README decision D6 cuts array-append). items/ndjson.rs: parse_ndjson*, numbered_lines, the NDJSON_* constants and the row_* helpers (about items.rs:1380-1570). items/mod.rs: the shared mutation plumbing other groups import (MutationPlan, StaleOp, compute_apply_mutation_with, items_append_minted, record_id_high_water) and list/get, plus pub use re-exports of everything callers reach today. items/ledger.rs: the ledger verbs and their helpers: add, add-many, update, remove, apply's minting path (compute_apply_mutation_minting, next_id_number, prefix inference), backfill, find_dedupe_match, the dedup_id helpers (apply_dedup_id_on_add and _on_update), status_companions, STATUS_COMPANIONS, is_terminal_status, array_append and compute_array_append_mutation, and any type only they use. Where kept plumbing in mod.rs calls a ledger helper today (the dedup_id calls on the apply path), keep the call, now into ledger.rs; milestone D deletes ledger.rs and trims those call sites. Split the unit tests along the same line. Every crate::items:: path and lib.rs re-export keeps compiling unchanged."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -6899,10 +6862,7 @@ ref = "add-the-layout-module-holding-todays-store-and-run-dir-names"
 title = "Add the layout module holding today's store and run-dir names"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/layout.rs",
     "tomlctl/src/lib.rs",
@@ -6910,10 +6870,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Create tomlctl/src/layout.rs with pub constants for every harness name and point review/store.rs's STORE_FILE, SCOPE_DIR and RUNS_DIR at them."
 detail = """Constants, with today's values: REVIEW_STORE_FILE = "review-v2.toml", REVIEW_SCOPE_DIR = "review-v2" (under .claude/), REVIEW_RUNS_DIR = ".review-v2-runs", IMPLEMENT_RUNS_DIR = ".implement-v2-runs", REVIEW_COMMANDS = ["review-v2", "optimise-v2", "review-plan-v2"], LENS_SKILL_DIR = "review-v2-lenses". Declare `pub mod layout;` in lib.rs so glimpse can read the names, and update lib.rs's header comment, which says modules stay private, to name layout as the one public module of names. A module doc of at most fifteen lines says this module is the one place these names live."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -6923,10 +6881,7 @@ ref = "route-the-plan-modules-review-store-names-through-the-layout-module"
 title = "Route the plan module's review-store names through the layout module"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/store.rs",
     "tomlctl/src/plan/lane.rs",
@@ -6935,10 +6890,8 @@ files = [
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Replace plan/store.rs REVIEW_STORE_FILE, plan/lane.rs REVIEW_STORE, plan/emit.rs REVIEW_RUNS_DIR, FLOW_REVIEW_SUFFIX and SCOPE_REVIEW_PREFIX, and the literal in plan/claims.rs FlowPaths with values built from crate::layout."
 detail = "Composed names such as FLOW_REVIEW_SUFFIX and SCOPE_REVIEW_PREFIX cannot be concatenated from consts in a const context on stable Rust and the crate has no const_format: turn them into small functions or LazyLock values built from the layout constants, whichever reads best at each use."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -6948,10 +6901,7 @@ ref = "route-the-store-guard-review-stats-and-flow-tracking-names-through-the-la
 title = "Route the store guard, review stats and flow tracking names through the layout module"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/store_guard.rs",
     "tomlctl/src/review/stats.rs",
@@ -6959,10 +6909,8 @@ files = [
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Replace the inline review-v2 store and scope-dir literals in store_guard.rs (the owned-store classifier) and review/stats.rs (the store walk), and the implement run-dir constant and tracked-path patterns in flow/tracking.rs, with crate::layout values."
 detail = "tracking.rs's PATTERNS is a const array of composed literals; build it at runtime (a function or LazyLock) from the layout constants, since stable Rust cannot concatenate &str consts in a const context."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -6972,10 +6920,7 @@ ref = "route-the-review-commands-catalogue-root-and-ledger-line-regex-through-th
 title = "Route the review commands, catalogue root and ledger-line regex through the layout module"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/catalogue.rs",
@@ -6983,10 +6928,8 @@ files = [
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Make review/fields.rs COMMANDS the layout module's REVIEW_COMMANDS, build the catalogue's default root from LENS_SKILL_DIR, and build correlate.rs's ledger-line regex with the review store name from the layout module."
 detail = '''correlate.rs's ledger-line regex today spells review-v2 as one alternative among the v1 ledger names: build the pattern at runtime (format! into the existing lazy regex) with regex::escape of the layout module's REVIEW_STORE_FILE stripped of its .toml suffix, keeping the alternation's other members and the (?:\.toml) suffix exactly as they are.'''
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -6996,10 +6939,7 @@ ref = "add-the-plan-close-verb"
 title = "Add the plan close verb"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/close.rs",
     "tomlctl/src/plan/mod.rs",
@@ -7010,10 +6950,8 @@ files = [
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = "Add `tomlctl plan close --slug <s>`, which closes a v2 flow whose milestones are all committed and reports what is still open on it."
 detail = "Behaviour: refuse a flow with no plan.toml (kind=validation). Refuse while any milestone is neither done nor empty by the same test plan emit schedule applies (tasks::milestones::schedule), naming the first such milestone; schedule counts a milestone done only when every row carries a commit stamp. Then, before writing anything, collect the warnings: findings, the flow's review store rows (path from crate::layout) whose status is unverified, open or scheduled, with their ids; backlog, the promoted backlog rows that claim the flow and that backlog reconcile --flow would bucket as unlinked, stalled or in-progress, with their ids. Collect them while the flow is still in-progress, because classify buckets a complete flow's claims as orphaned. backlog/reconcile.rs keeps its survey, promoted_claims and classify private today: add one read-only pub(crate) entry point there that returns the classified claims of a flow without adopting (never call the adopt path, which writes stores). Only then set context.toml status to complete with updated (as plan approve's activate does) and remove the flow's registry entry through flow::init::deregister. A flow already complete is not an error: report already_closed = true, collect no backlog warnings, and still deregister. Print {ok, slug, status, already_closed, deregistered, warnings}. Warnings never block the close. Help text on the PlanOp variant is the verb's help."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7023,10 +6961,7 @@ ref = "register-the-plan-close-capability-and-its-output-case"
 title = "Register the plan close capability and its output case"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -7035,10 +6970,8 @@ files = [
 ]
 needs = [7]
 coupling = []
-deps_note = ""
 action = "Add the feature name plan_close to FEATURES, its copy in tests/capabilities.rs, the README feature table and sample block, and a plan close case in tests/output_options.rs cases()."
 detail = "The output_options case needs a flow plan close accepts: a fixture whose every row is done with a commit stamp and whose milestones are all done (the existing plan fixtures have a pending row in milestone A, so add or adapt one in the case itself)."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7048,20 +6981,15 @@ ref = "test-the-plan-close-verb-end-to-end"
 title = "Test the plan close verb end to end"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/plan_close.rs",
     "tomlctl/tests/it.rs",
 ]
 needs = [7]
 coupling = []
-deps_note = ""
 action = "Add integration tests for plan close and its mod line in tests/it.rs."
 detail = "Cases: refuses a flow without plan.toml; refuses while a milestone has a row not done, naming it; refuses a done row with no commit stamp (schedule reads it as unstamped); closes a flow whose rows are all done and commit-stamped (status complete, registry entry gone, both sidecars verify); warns with ids on an open finding in the flow's review store and on a promoted backlog claim, and still closes; a second close reports already_closed and succeeds."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7071,20 +6999,15 @@ ref = "skip-complete-flows-in-flow-resolves-registry-steps"
 title = "Skip complete flows in flow resolve's registry steps"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/flow/resolve.rs",
     "tomlctl/tests/flow_resolve.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "In the active-binding and active-latest steps, drop registry entries whose flow context reads status complete before best_binding_match and pick_active_latest score them, so the next registry entry can win; an explicit --flow still resolves a complete flow."
 detail = "notes/flow-closer.md finding 1: those two functions score ActiveEntry rows with no context read; enumerate_flows rows already carry is_complete(). The existing tests at flow_resolve.rs around :318 and :597 already pin complete-flow exclusion in the scope-glob and branch-match steps and need no change. Add cases: with no --branch, a complete flow newest in the registry is skipped and the in-progress flow resolves with source active-latest; and the same for active-binding; and --flow naming the complete flow still resolves it."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7094,20 +7017,15 @@ ref = "carry-the-registry-in-the-flow-store-commit"
 title = "Carry the registry in the flow-store commit"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/claims.rs",
     "tomlctl/tests/plan_commit_paths.rs",
 ]
 needs = [4]
 coupling = []
-deps_note = ""
 action = "Add .claude/active-flow.toml and its sidecar to FlowPaths' exempt stores, so plan emit commit-paths --for flow lists them, and pin it with a case."
 detail = "plan/lane.rs also reads exempt_stores, so the registry becomes lane-exempt too; that is intended, since the orchestrator, not a worker, writes it."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7117,10 +7035,7 @@ ref = "treat-only-complete-as-a-closed-flow-status"
 title = "Treat only complete as a closed flow status"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/backlog/target.rs",
     "tomlctl/src/backlog/triage.rs",
@@ -7131,10 +7046,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make Target::is_closed true for complete only, and update the tests that seed a review-status flow (target.rs around :308, triage.rs around :1444, glimpse/src/flows.rs around :214 and :234) to use complete or in-progress as each test intends."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7144,10 +7057,7 @@ ref = "stop-seeding-the-execution-record-when-a-flow-is-opened"
 title = "Stop seeding the execution record when a flow is opened"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/flow/init.rs",
     "tomlctl/tests/flow_init.rs",
@@ -7155,10 +7065,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove the execution-record bootstrap from init_flow, so plan open (and flow init) create no execution-record.toml, and update the tests that expect it in the created list."
 detail = "bootstrap_execution_record and execution_record_path may stay if another caller still uses them; flow record keeps auto-creating a missing record until it is cut. Also drop would_change.execution_record_bootstrap from init's dry-run envelope, and stop seeding [artifacts].execution_record in the context a new flow gets; row 14 drops doctor's check of that artifact. Update tests/flow_init.rs and tests/plan_open.rs for all three. README decision D1."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7168,20 +7076,15 @@ ref = "drop-the-execution-record-checks-from-flow-doctor"
 title = "Drop the execution-record checks from flow doctor"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/flow/doctor.rs",
     "tomlctl/tests/flow_doctor.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove the execution-record-exists and execution-record-sidecar checks, the [artifacts].execution_record check and any check joining the record from flow doctor, update its tests and their seeded contexts, and add the test record_less_flow_is_healthy: a flow with no execution-record.toml and no [artifacts].execution_record passes doctor."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -7191,10 +7094,7 @@ ref = "resolve-the-review-flow-with-one-flow-resolve-call-at-stage-0"
 title = "Resolve the review flow with one flow resolve call at stage 0"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-engine/SKILL.md",
     "claude/skills/review-v2-engine/references/plan-flow.md",
@@ -7204,10 +7104,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Replace stage 0's envelope, sync-v1 and task-store import steps with one `tomlctl flow resolve` call, and state the flow-less scope rule in the engine itself."
 detail = """Work list: survey-1 section 2 for review-v2-engine/SKILL.md, plan-flow.md, review-v2.md and optimise-v2.md, and R1 and R9 in section 3. Stage 0 runs `tomlctl flow resolve [--flow <slug>] [--path <p>]... --branch "$(git branch --show-current)"`: with no argument it passes only --branch; a --flow argument passes --flow; path arguments pass one --path each. Its output has a boolean resolved and a top-level slug: bind slug when resolved is true, else no flow. A non-zero exit (an explicit --flow naming no flow) stops the run with the error it printed; it never falls back to a flow-less scope. Write out the flow-less <scope> rule where SKILL.md says 'as v1 derives it': take the first of a path argument's last component, a feature-name argument, the current branch, or recent, and slug it to the review store's rule ^[a-z0-9][a-z0-9-]{0,63}$ (lowercase, every other character to '-', runs collapsed, ends trimmed, cut to 64; empty becomes recent). Implicit resolution already skips complete flows (milestone A); an explicit --flow on a closed flow still binds it, and say so in one line. Remove the sync-v1 step, the import step, the bootstrap summary line, the flow-bootstrap count in the agent total and the markdown-mode family delta. Drop optimise-v2.md's plan bench: key rung outright (decision D19). The engine's depth envelopes are unrelated and stay. In the same task drop flow-contract-flow-context from the review-v2 and optimise-v2 rows of carrier_invokes_required_skills in carriers.rs, so this task's own check passes."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7217,10 +7115,7 @@ ref = "make-review-plan-v2-a-flow-only-carrier"
 title = "Make review-plan-v2 a flow-only carrier"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/commands/review-plan-v2.md",
     "tomlctl/src/cli/dispatch/tests/carriers.rs",
@@ -7228,10 +7123,8 @@ files = [
 ]
 needs = [15]
 coupling = []
-deps_note = ""
 action = "Remove markdown mode from /review-plan-v2, moving the floor lenses, plan-checks cell and plan-executor rules into the flow-mode body first."
 detail = """Work list: survey-1 section 2, claude/commands/review-plan-v2.md (line refs as of 2026-12-14). The argument is a flow slug; one naming no flow with plan.toml stops with 'no plan flow <x>'. Stage 0 runs one `tomlctl flow resolve --flow <slug>` when a slug is given, else `tomlctl flow resolve --branch "$(git branch --show-current)"`, and binds the top-level slug when resolved is true; with no resolved flow that has plan.toml it stops with 'no plan flow'. The floor lens list drops plan-structure and names no new lens: goal-coverage moves into plan-grounding, already a floor lens (row 18). In the same task drop flow-contract-flow-context, the plansdirectory-prompt, task-store and plan-output-format skills from review-plan-v2's row of carrier_invokes_required_skills in carriers.rs, so this task's own check passes."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7241,10 +7134,7 @@ ref = "run-the-plan-family-survey-and-store-check-in-flow-terms-only"
 title = "Run the plan-family survey and store check in flow terms only"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-engine/references/survey.md",
     "claude/skills/review-v2-lenses/checks/store-check.md",
@@ -7252,10 +7142,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make store-check's flow section the check, drop the format-contract and break-set-baseline rows from survey.md, and remove the surveyor's import-plan and check --plan paths."
 detail = "Work list: survey-1 section 2 (survey.md, store-check.md) and survey-2 'claude/agents/review-surveyor.md'. The check files format-contract.md and break-set-baseline.md themselves are deleted in milestone C."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7265,10 +7153,7 @@ ref = "fold-plan-structures-goal-coverage-into-plan-grounding-and-cut-the-lens"
 title = "Fold plan-structure's goal coverage into plan-grounding and cut the lens"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-lenses/lenses/plan-structure.md",
     "claude/skills/review-v2-lenses/lenses/plan-grounding.md",
@@ -7276,10 +7161,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete plan-structure.md, move the goal-coverage concern and its Owns paragraph into plan-grounding.md, and in vocabulary.toml cut approver-sections, format-conformance and execution-policy and re-own goal-coverage to plan-grounding."
 detail = "Decision D10 with the user's pick of plan-grounding, a stable floor lens, so goal coverage keeps running on every plan review. plan-grounding.md is also rewritten in record vocabulary here (survey-1 section 2, plan family): goals are the brief's Intent and Success criteria, and the edit form names record targets. The catalogue validator ties owns to Owns paragraphs, so the lens and the vocabulary change together. Reword rollback-adequacy's 'declared checkpoint policy' as milestone commits in vocabulary.toml (about :652); the same phrase in plan-risk.md is row 19's. If the lens skill requires a version bump when a hashed section changes, bump plan-grounding's version."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7289,10 +7172,7 @@ ref = "rewrite-plan-risk-plan-executor-and-plan-premortem-in-record-terms"
 title = "Rewrite plan-risk, plan-executor and plan-premortem in record terms"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-lenses/lenses/plan-risk.md",
     "claude/skills/review-v2-lenses/lenses/plan-executor.md",
@@ -7300,10 +7180,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Rewrite the three plan lenses for a flow's records: milestones instead of checkpoint policy and Execution Policy, the brief's Intent and Success criteria instead of Summary and Success Criteria, handover rows instead of After Merge, record targets instead of plan_section/anchor edit forms."
 detail = "Work list: survey-1 section 2, 'claude/skills/review-v2-lenses/lenses — plan family'. The record vocabulary is claude/skills/review-v2-method/references/plan-records.md. In plan-risk.md, reword 'declared checkpoint policy' (rollback-adequacy) as milestone commits, matching row 18's vocabulary.toml edit."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7313,10 +7191,7 @@ ref = "rewrite-plan-dependencies-feasibility-and-the-dry-run-method-in-record-te
 title = "Rewrite plan-dependencies, feasibility and the dry-run method in record terms"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-lenses/lenses/plan-dependencies.md",
     "claude/skills/review-v2-lenses/lenses/feasibility.md",
@@ -7324,10 +7199,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Rewrite plan-dependencies (milestones are the commit unit, no Depends-on line), feasibility's edit form, and dry-run's preamble list (what plan view --for worker shows) for a flow's records."
 detail = "Work list: survey-1 section 2, plan family and methods/dry-run.md."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7337,10 +7210,7 @@ ref = "make-the-review-methods-plan-findings-record-only"
 title = "Make the review method's plan findings record-only"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-method/SKILL.md",
     "claude/skills/review-v2-method/references/finding-kinds.md",
@@ -7348,10 +7218,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Cut the markdown-mode plan finding rules and example, and make plan-records.md the native plan vocabulary rather than a translation from markdown sections."
 detail = "Work list: survey-1 section 2 for these three files."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7361,20 +7229,15 @@ ref = "remove-the-markdown-plan-paths-from-the-plan-executor-and-sweeper-agents"
 title = "Remove the markdown plan paths from the plan-executor and sweeper agents"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/agents/plan-executor.md",
     "claude/agents/review-sweeper.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Drop the plan-executor's and review-sweeper's markdown-plan branches so both work only on a flow's records."
 detail = "Work list: survey-2 sections 'claude/agents/plan-executor.md' and 'claude/agents/review-sweeper.md'."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7384,10 +7247,7 @@ ref = "collapse-the-acceptance-checks-onto-their-flow-sections"
 title = "Collapse the acceptance checks onto their flow sections"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-lenses/checks/two-control-probe.md",
     "claude/skills/review-v2-lenses/checks/falsifiability.md",
@@ -7395,10 +7255,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make each check's '## v2 flow' section its body, drop the markdown body, and inline into two-control-probe the verdict table and pitfalls it still needs from flow-contract-plan-output-format's references/acceptance-probing.md."
 detail = "Work list: survey-1 section 2 for the three checks; notes/v2-uses-of-cuts.md finding on two-control-probe. Read claude/skills/flow-contract-plan-output-format/references/acceptance-probing.md as the source of what to inline; that skill is deleted in milestone C. falsifiability's step 3 judges statically against milestone gates now that break-set-baseline is gone."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7408,10 +7266,7 @@ ref = "drop-the-lint-and-profile-baselines-plan-rung-and-the-tokio-provenance-li
 title = "Drop the lint and profile baselines' plan rung and the tokio provenance line"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-lenses/checks/lint-baseline.md",
     "claude/skills/review-v2-lenses/checks/profile-baseline.md",
@@ -7419,10 +7274,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete each baseline check's plan rung (a plan's ## Verification Commands lint:/bench: key), leaving its other discovery rungs; delete tokio.md's 'v1 async and concurrency agent' provenance sentence."
 detail = "R7, decided as dropping the rung (decision D19): neither the flow's milestone gates nor .claude/gates.toml holds a runnable lint or bench command to read. profile-baseline.md also names 'the plan's bench: key' as its first source (about :24): delete that too."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7432,10 +7285,7 @@ ref = "drop-the-v1-form-framing-from-the-sweep-trace-and-history-idiom-methods"
 title = "Drop the v1-form framing from the sweep, trace and history-idiom methods"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-lenses/methods/sweep.md",
     "claude/skills/review-v2-lenses/methods/trace.md",
@@ -7443,10 +7293,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Replace each method's 'holds the v1 form of this procedure; this entry is the one a v2 cell follows' line with a neutral statement that this entry is the cell's procedure."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7456,10 +7304,7 @@ ref = "strip-v1_category-from-the-lens-files"
 title = "Strip v1_category from the lens files"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-lenses/lenses/algorithm.md",
     "claude/skills/review-v2-lenses/lenses/architecture.md",
@@ -7490,10 +7335,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete the v1_category frontmatter line from each of the 26 lens files; also rewrite ripple.md's and test-gaps.md's plan-family edit forms as record targets and intent-fidelity.md's 'bound to a v2 flow' as 'bound to a flow with plan.toml'."
 detail = "survey-1 section 2, 'the 26 v1_category carriers'. The installed binary treats the key as optional, so dropping it from the files is safe now; milestone D removes it from the catalogue schema."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7503,10 +7346,7 @@ ref = "cut-the-v1-baselines-from-measurement-and-the-v1-lines-from-compose-and-t
 title = "Cut the v1 baselines from measurement and the v1 lines from compose and the lens skill"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-engine/references/measurement.md",
     "claude/skills/review-v2-engine/references/compose.md",
@@ -7514,10 +7354,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove measurement's v1 baselines, sync-v1, outcomes and v1_category keys, re-basing the seeded checks on resolved and dismissed v2 findings; drop v1_category and the checkpoint-marker wording from compose.md; drop the v1_category field, v1 rejection-cluster wording and the lumina mapping section from the lens skill."
 detail = "README decision D9: cut the baselines; thresholds are re-derived once five v2 runs exist, so say that in one line in place of the thresholds that used them. The Cost signal points at the baselines section for its orchestrator-context method of record: keep that method, moved into the Cost signal itself, before deleting the section. Work list: survey-1 section 2 for the three files and R9."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7527,20 +7365,15 @@ ref = "drop-the-merge-offer-and-v1-flow-refusal-from-triage-and-the-markdown-pla
 title = "Drop the merge offer and v1-flow refusal from triage and the markdown plan line from agent waves"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-engine/references/triage-and-close.md",
     "claude/skills/review-v2-engine/references/agent-waves.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "In triage-and-close.md the plan family always closes through plan-flow's tiered apply, with no merge offer and no v1-flow refusal; in agent-waves.md delete the 'plan: <plan path>' markdown line."
 detail = "survey-1 section 2 for both files."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7550,20 +7383,15 @@ ref = "remove-the-apply-engines-v1-branches-and-write-out-the-schedule-selection
 title = "Remove the apply engine's v1 branches and write out the schedule selection rule"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/apply-v2-engine/SKILL.md",
     "claude/skills/tomlctl/references/review-apply.md",
 ]
 needs = [33]
 coupling = []
-deps_note = ""
 action = "Drop the apply engine's v1-flow refusal route, v1-carrier warning, export-v1 mentions and the stale verification-agent gate claim; write review schedule's selection rule out in full in review-apply.md instead of by reference to export-v1; mark the engine's approval commits with the engine marker."
 detail = "survey-1 section 2 for both files, R10. Read tomlctl/src/review/schedule.rs and export.rs to state the rule exactly: the refused classes, --all holding back test removals and plausible cleanups, effort = large. Gates run through tomlctl gate run-list, never the verification agent. The flow-closing note says the implement engine's report offers to close the flow once every milestone is committed. Row 33 removes approve.md's step 6 (the record) first: update this engine's cross-references to approve.md (around :223, 'the plan check, the stamp, the record and the second commit. Skip approve.md's section 8') to match approve.md as row 33 left it. When the engine invokes commit-conventions for a commit, it states the line ENGINE-AUTOCOMMIT: apply in the context it hands the skill, never in the message (design/direction.md#overarching). The pointer to the tomlctl skill's references/review-apply.md stays."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7573,10 +7401,7 @@ ref = "offer-to-close-the-flow-at-the-end-of-every-implement-run"
 title = "Offer to close the flow at the end of every implement run"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/implement-v2-engine/SKILL.md",
     "claude/skills/implement-v2-engine/references/finish.md",
@@ -7585,10 +7410,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "When an implement run (apply milestones included) leaves every milestone of the flow done or empty, ask the user through a question whether to close the flow, leaving it open as the alternative; on close, run tomlctl plan close before the flow-store commit and show its warnings in the report."
 detail = "Decision D2 as the user stated it: offered, never run unasked, because a review round may or may not follow. Sites (notes/flow-closer.md): finish.md step 10 after the stamp and reconciles and before the flow-store commit, gated by the same all-done-or-empty schedule test that removes the base tree; run-milestone.md's stage-done re-entry, where a close is committed as its own commit of context.toml, the registry and their sidecars; report.md's 'status still to be moved' line and SKILL.md's 'Closing the flow' paragraph become the close result with its warnings. Amend SKILL.md rule 8, which allows only a handover's commit outside a milestone's two, to allow that re-entry close commit too. Ask by the v2-dialogue rule: 'Close the flow' and 'Leave it open' (recommended when warnings exist). Also delete SKILL.md's 'never touches /implement, the v1 implementer agents or a v1 plan' line. Wherever the engine invokes commit-conventions for a commit, it states the line ENGINE-AUTOCOMMIT: implement in the context it hands the skill, never in the commit message (design/direction.md#overarching)."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7598,20 +7421,15 @@ ref = "drop-the-v1-lines-from-the-implement-and-apply-carriers-and-require-verif
 title = "Drop the v1 lines from the implement and apply carriers and require verification only where used"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/commands/implement-v2.md",
     "claude/commands/apply-v2.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete the v1 contrast lines (/implement unchanged, v1 plans, /review-apply and /optimise-apply unchanged, 'builds no flow envelope' paragraph). In both carriers' worker-type step, require plan-worker-lite and plan-worker-deep always, and check verification together with ui-inspector once the engine has picked a UI milestone (one with capture states or controls), worded as implement-v2.md words the ui-inspector check today."
 detail = "survey-1 section 2 for both carriers. The verification agent is only dispatched by the visual pass's capture (implement-v2-engine references/visual.md)."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7621,20 +7439,15 @@ ref = "fold-the-research-vet-steps-into-test-bootstrap"
 title = "Fold the research vet steps into test-bootstrap"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/commands/test-bootstrap.md",
     "tomlctl/src/cli/dispatch/tests/carriers.rs",
 ]
 needs = [16]
 coupling = []
-deps_note = ""
 action = "Inline the vet steps test-bootstrap uses from flow-contract-vet-research, without the [[vet_events]] write and without items sweep, and drop the lifecycle sentence naming /plan-new, /implement and /review."
 detail = "README decision D11, R2. Read claude/skills/flow-contract-vet-research/SKILL.md for the steps and inline steps 1-5, 7 and 8 into Phase 2.5; keep the console vet line. Drop step 6 ([[vet_events]]) whole, step 3's clause about deferred/wontfix/wontapply ledger items, and step 4's pattern-finding sweep paragraph (tomlctl sweep, items sweep); test-bootstrap binds no ledger and its candidates carry no sweep strings. Drop the command/agent_index wording of the sample-size paragraph. The skill is deleted in milestone C. survey-1 section 2, test-bootstrap.md. In the same task drop flow-contract-vet-research from test-bootstrap's row of carrier_invokes_required_skills in carriers.rs, so this task's own check passes."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7644,10 +7457,7 @@ ref = "drop-the-execution-record-and-v1-warning-from-plan-approval"
 title = "Drop the execution record and v1 warning from plan approval"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/plan-v2-engine/references/approve.md",
     "claude/skills/plan-v2-engine/SKILL.md",
@@ -7658,10 +7468,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete approve's step 6 (flow record, render-progress-log), the v1-carrier warning and every reference to both; reword plan-v2-engine SKILL.md's v1 discriminators, write-and-prove's 'the v1 fields' and fanout-check.sh's v1-flow comment; mark approval commits with the engine marker."
 detail = "survey-1 section 2 for the four files, README decision D1. Delete approve.md's step 6 and renumber the steps after it; row 29 updates the apply engine's cross-references afterwards. The SKILL.md discriminator 'a plan_path under docs/flows/' becomes 'a flow with plan.toml'. Every plan-engine commit is marked: approve.md's two commits, elaborate.md's elaboration commit (the 'Commit once, with the message from the commit-conventions skill' paragraph) and open-and-challenge.md's untrack commit each state the line ENGINE-AUTOCOMMIT: plan in the context handed to commit-conventions, never in the message (design/direction.md#overarching)."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7671,10 +7479,7 @@ ref = "key-the-commit-conventions-carve-out-on-the-engine-marker"
 title = "Key the commit-conventions carve-out on the engine marker"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/commit-conventions/SKILL.md",
     "claude/skills/commit-conventions/references/generation-runbook.md",
@@ -7682,10 +7487,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Replace the IMPLEMENT-AUTOCOMMIT: phase-2-step-5 carve-out with ENGINE-AUTOCOMMIT: <engine>, detected in the surrounding invocation context, under which the atomicity split offer is skipped and the line is never written into the message; reword the /implement Phase 2 triggers as the engines' milestone, flow-store and approval commits; drop /commit's execution-record warning and the flow resolve that feeds it."
 detail = "README decision D13 (this plan's decision D18); survey-1 section 2 for the three files and R5. The marker's exact form is in design/direction.md#overarching."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7695,20 +7498,15 @@ ref = "promote-backlog-items-to-flows-only"
 title = "Promote backlog items to flows only"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/commands/backlog.md",
     "claude/skills/backlog-capture/SKILL.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Cut seed flows and promotion to a plan path: --to takes a flow slug or external:, and 'plan it now' stops and names /plan-v2 --from <ids>; the unlinked adopt arm writes backlog links straight into tasks.toml with no render or drift guard; drop plansDirectory, flow-bootstrap and lumina examples."
 detail = "README decision D8, R3; survey-1 section 2 for /backlog and backlog-capture. Milestone A made only `complete` a closed status (task 12), so wherever either file calls a flow at `review` closed or refused (backlog.md's 'Pick an existing flow' filter and its `validation` arm, backlog-capture's promote paragraph), name `complete` alone. Leave backlog-capture's cheap-in-file mentions for milestone C, which edits them with the implement agents."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7718,10 +7516,7 @@ ref = "archive-lumina-to-devlumina-archive-and-delete-it-here"
 title = "Archive lumina to ~/Dev/lumina-archive and delete it here"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "lumina",
     "claude/plugins/lumina-story-blocks",
@@ -7729,10 +7524,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Build ~/Dev/lumina-archive with the history of lumina/ and claude/plugins/lumina-story-blocks/ under those paths, add one snapshot commit there copying the lumina flow dirs, the lumina plans and docs/adr under archive/, then delete lumina/, the plugin and docs/adr from this working tree."
 detail = "Decisions D4 and D13. Do the history work in a scratch clone so this repo's refs and index are untouched: `git clone --no-local <repo root> <scratch>/dt`, then in that clone `git subtree split --prefix=lumina -b crate` and `git subtree split --prefix=claude/plugins/lumina-story-blocks -b plugin`. Create the archive with `git init ~/Dev/lumina-archive` and an initial commit (git subtree add refuses an empty repo), then bring each split branch in under its original prefix (for example `git subtree add --prefix=lumina <scratch>/dt crate`), keeping its commits. Snapshot: copy the 29 lumina flow dirs to archive/flows/<slug>/, the lumina plans named in docs/ideas/consolidation/survey-5-docs-data.md section 4 to archive/plans/, and the six docs/adr records to archive/adr/, and commit them there. The archive must hold no .claude/flows/ directory, so cargo xtask migrate never takes it for a flow-using repo. Then remove lumina/, claude/plugins/lumina-story-blocks/ and docs/adr/ from this working tree with rm -r; the orchestrator stages the deletions. The lumina flow dirs and plans are not deleted here; the migration and milestone D remove them. Do not push the archive anywhere."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7742,10 +7535,7 @@ ref = "remove-lumina-and-plansdirectory-from-settings-the-marketplace-and-the-mc
 title = "Remove lumina and plansDirectory from settings, the marketplace and the MCP config"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     ".claude/settings.json",
     "claude/plugins/.claude-plugin/marketplace.json",
@@ -7753,10 +7543,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete the SessionEnd lumina ingest hook, the lumina@dev-tools-local plugin entry and plansDirectory from .claude/settings.json, the lumina entry from the marketplace, and .mcp.json when lumina is its only server (else its lumina entry)."
 detail = "survey-5 section 4 'Archive with lumina' and section 5; survey-2 'Hooks and settings'. tomlctl's only other plansDirectory reader is find_plans, which defaults to docs/plans/ without it."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7766,10 +7554,7 @@ ref = "remove-lumina-from-the-ignore-attribute-and-workspace-files"
 title = "Remove lumina from the ignore, attribute and workspace files"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     ".gitignore",
     ".gitattributes",
@@ -7779,10 +7564,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete the lumina lines and comments from .gitignore, .gitattributes, the root Cargo.toml (its exclude entry and the comment naming it), tomlctl/Cargo.toml's dependency-graph comment and the root .cargo/config.toml comment."
 detail = "survey-5 sections 4 and 5."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7792,10 +7575,7 @@ ref = "remove-the-lumina-verifier-from-the-hook-and-gates-and-fix-the-doc-gates-
 title = "Remove the lumina verifier from the hook and gates and fix the doc gate's id prefixes"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     ".githooks/pre-commit",
     "scripts/verify-plan-story-blocks.sh",
@@ -7805,10 +7585,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete scripts/verify-plan-story-blocks.sh and the hook line that runs it, narrow gates.toml's verifier match to verify-shared-blocks.sh and fix its header comment, drop doc-diff-gate.sh's lumina exclusions and comments and make its id-prefix rule block the v2 finding and task id forms rather than the v1 [OWTP] prefixes, and drop the lumina scopes from commit-conventions.toml."
 detail = "notes/gate-pins.md item 4; survey-2 'scripts/verify-plan-story-blocks.sh', '.githooks/pre-commit', '.claude/gates.toml', 'scripts/doc-diff-gate.sh'; survey-1 '.claude/commit-conventions.toml'. The id rule becomes LEDGER_DENY='[FU]' (decision D20: v2 finding F<n> and unit U<n> ids); v2 task ids are bare numbers or refs and are not matched. doc-diff-gate.sh --self-test carries specimens (G4, G4b and the tab case) built on O22 and T7 ids: rewrite them on F and U ids so the self-test still passes. Leave the plan-corpus wiring alone; milestone D removes it with docs/plans."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -7818,10 +7596,7 @@ ref = "delete-the-nine-v1-commands"
 title = "Delete the nine v1 commands"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/commands/plan-new.md",
     "claude/commands/plan-update.md",
@@ -7840,10 +7615,8 @@ needs = [
     91,
 ]
 coupling = []
-deps_note = ""
 action = "Delete the nine v1 command files from the working tree (rm), and in the same task remove their rows (implement.md, review.md, plan-new.md, review-plan.md, tdd.md, optimise.md, optimise-apply.md, review-apply.md, plan-update.md) from carrier_invokes_required_skills in carriers.rs and claude/commands/review-plan.md from finding_classes.rs's PROSE list, so this task's own check passes; the orchestrator stages the deletions."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -7853,10 +7626,7 @@ ref = "delete-the-cut-skills-checks-and-the-flow-bootstrap-agent"
 title = "Delete the cut skills, checks and the flow-bootstrap agent"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/flow-contract-apply-constraints",
     "claude/skills/flow-contract-apply-dependency-sort",
@@ -7886,10 +7656,8 @@ needs = [
     16,
 ]
 coupling = []
-deps_note = ""
 action = "Delete from the working tree (rm -r) the fourteen cut flow-contract skill directories, the two markdown-only checks, the adopt-flow-registry and testing-discipline project skills and the flow-bootstrap agent; in the same task remove the cut skills from finding_classes.rs's PROSE list (the plan-restructure and plan-output-format skills) and delete skill_states_the_enforced_contract from skills.rs with the helpers only it uses (quoted, without_spans, field_name, documented_types, documented_caps, or whichever of them nothing else calls). It runs after task 52 has removed the tomlctl skill's link to the flow-bootstrap agent, which skill_markdown_links_resolve would otherwise fail on. The orchestrator stages the deletions."
 detail = "README decisions D5, D11, D12 and W4. Kept flow-contract skills: showcase-bundle, task-store and user-inputs (revised or renamed later)."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -7899,10 +7667,7 @@ ref = "make-the-implement-agents-standalone"
 title = "Make the implement agents standalone"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/agents/implement-deep.md",
     "claude/agents/implement-lite.md",
@@ -7911,10 +7676,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Rewrite both implement agents' descriptions and bodies for ad hoc use and edit the four blocks only they carry (forbidden-working-tree-ops, backlog-candidates, implementer-verification, implementer-report-lines), repinning the forbidden-working-tree-ops hash in blocks.rs; in backlog-capture's SKILL.md drop every mention of cheap-in-file: the optional fifth field on the TANGENTIAL line, the paragraph defining it, and the two orchestrator-policy paragraphs that begin 'A `cheap-in-file` line is a fix candidate', so `rg -q cheap-in-file claude/skills/backlog-capture/SKILL.md` finds nothing."
 detail = "Work list: survey-2 sections 'claude/agents/implement-deep.md' and 'claude/agents/implement-lite.md' (description, ledger ids, FILE-BUDGET/DISPATCH, vet step, tasks show fetch, Acceptance, execution record, cluster output). The forbidden-working-tree-ops block's store rule becomes: never write a flow store (tasks.toml, plan.toml, a review store, backlog.toml) through a tomlctl write verb; read verbs are fine. Keep blocks byte-identical across the two agents; recompute the hash the way blocks_verify_reproduces_shell_hashes does. Leave the tomlctl-for-agents and file-edits blocks for row 46."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -7924,10 +7687,7 @@ ref = "make-the-research-agents-standalone"
 title = "Make the research agents standalone"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/agents/research-deep.md",
     "claude/agents/research-lite.md",
@@ -7935,10 +7695,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Rewrite both research agents' descriptions for ad hoc use, drop the v1 caller caps, and edit the research-method and research-finding-record blocks (ledger and apply-budget wording) in all three carriers."
 detail = "Work list: survey-2 sections 'claude/agents/research-deep.md' and 'research-lite.md'. plan-investigator carries the same two blocks and changes only inside them."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -7948,10 +7706,7 @@ ref = "edit-the-blocks-shared-across-implement-research-and-worker-agents"
 title = "Edit the blocks shared across implement, research and worker agents"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/agents/implement-deep.md",
     "claude/agents/implement-lite.md",
@@ -7967,10 +7722,8 @@ needs = [
     45,
 ]
 coupling = []
-deps_note = ""
 action = "In tomlctl-for-agents swap the ledger items get example for `tomlctl review show <ids> --for implementer --slug <slug>`; make the file-edits block platform-neutral (files may be CRLF; scripted rewrites can flip line endings); drop import-plan from plan-worker-forbidden-ops; delete shared-blocks.toml's migration-history header and reword its v2-worker comment."
 detail = "survey-2 'scripts/shared-blocks.toml: block-by-block'. Each block stays byte-identical across its carriers."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -7980,17 +7733,12 @@ ref = "describe-the-verification-agent-by-its-real-users"
 title = "Describe the verification agent by its real users"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/agents/verification.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Rewrite the description around its users (review baselines, the plan review's baseline step, implement's visual capture, ad hoc budgeted command runs), say a milestone gate runs through tomlctl gate run-list, and drop the cosmetic implement-agents cross-reference."
 detail = "survey-2 'claude/agents/verification.md'."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -8000,10 +7748,7 @@ ref = "drop-the-importer-from-the-review-store-writer-block-across-the-review-ag
 title = "Drop the importer from the review store-writer block across the review agents"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/agents/review-finder.md",
     "claude/agents/review-finder-cf.md",
@@ -8015,10 +7760,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove 'tomlctl tasks import-plan' from the review-v2-store-writer block in its seven carriers, and remove the remaining v1 mentions survey-2 lists for review-finder (and its cf twin through the review-finder-body block), review-verifier and review-checker."
 detail = "survey-2 sections for each of these agents. Keep the block's -v2 name and every -v2 skill name (review-v2-method included); milestone E renames them, so skip the survey's rename items. plan-review-lead.md needs no edit in this milestone: its survey-2 items are renames, left to E, and its ledger: line is the agent-correlation key, which stays."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -8028,10 +7771,7 @@ ref = "drop-ledger-and-lumina-wording-from-research-methods-and-backlog-clear"
 title = "Drop ledger and lumina wording from research-methods and backlog-clear"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/research-methods/SKILL.md",
     "claude/skills/research-methods/references/codebase-review.md",
@@ -8039,10 +7779,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Re-base research-methods' dedupe wording on the review store and backlog (tomlctl review list, backlog list) instead of a ledger, including codebase-review.md's 'its own ledger or plan record' line (about :38); drop backlog-clear's lumina worktree analogy."
 detail = "survey-1 section 2 for the three files."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -8052,20 +7790,15 @@ ref = "drop-tdd-plan-new-and-the-execution-record-from-test-author-and-fact-owne
 title = "Drop /tdd, /plan-new and the execution record from test-author and fact-ownership"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/test-author/SKILL.md",
     "claude/skills/documentation-conventions/references/fact-ownership.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make test-author standalone: drop /tdd, and drop the plan-file Verification Commands precedence step (step 2) outright, renumbering steps 3-5 and removing 'no plan-file Verification Commands' from the halt step and the bootstrap-missing fallback; point the /implement verification-phase mentions at the milestone gate. Make fact-ownership's task and run state row name the flow's task and plan stores."
 detail = "survey-1 section 2 for both files."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -8075,20 +7808,15 @@ ref = "point-documentation-conventions-away-from-the-cut-plan-format"
 title = "Point documentation-conventions away from the cut plan format"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/documentation-conventions/SKILL.md",
     "claude/skills/documentation-conventions/templates/documentation-conventions.toml.example",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Change the description's 'plan documents (use `flow-contract-plan-output-format`)' to 'plans (use `/plan-v2`)' (milestone E renames it with its callers), and the template's docs/plans/** opt-out example to docs/flows/**."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -8098,17 +7826,12 @@ ref = "drop-the-flow-bootstrap-rows-from-the-tomlctl-skill"
 title = "Drop the flow-bootstrap rows from the tomlctl skill"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/skills/tomlctl/SKILL.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete the quick-reference row dispatching the flow-bootstrap agent and the flow-bootstrap agent entrypoint paragraph, whose link points at the agent row 42 deletes."
 detail = "Leave the flow envelope build row and every other verb row: those verbs exist until milestone D, which edits this file with their cut."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -8118,10 +7841,7 @@ ref = "remove-glimpses-v1-ledger-surfaces"
 title = "Remove glimpse's v1 ledger surfaces"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "glimpse/src/actions.rs",
     "glimpse/src/app.rs",
@@ -8148,10 +7868,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove the Review, Optimise and Plan-review surfaces and everything only they use: the finding row model, the ledger-scope selector rows, scope streaks, watch targets, the classify and transition writes and their actions, STATUS_COMPANIONS, and every use of LedgerKind and of LedgerRef's Flow and Scope variants. Renumber the surface keys to Tasks 1, Backlog 2, Inbox 3, Plan 4 (D23); carry each kept surface's saved arrangement with it and drop those of removed surfaces (D11); rename StatusClass::Parked to Promoted, labelled promoted, so parked names only the v2 task status (D30)."
 detail = "Sites: survey-4 R1, R7 and its 'tomlctl coupling' table; re-anchor by content. The Backlog surface keeps reading and writing through LedgerRef::Backlog, ledger_read_if_changed, ledger_restore_many, RestoreRow and the backlog_* calls (D27). ledger.rs keeps what the backlog and inbox use (StatusClass, the input rows). --once --ledger, LedgerRef::File and the review-ledger fixture are row 54's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8161,10 +7879,7 @@ ref = "remove-glimpses-execution-record-checkpoint-verdicts-policy-display-and-v
 title = "Remove glimpse's execution record, checkpoint verdicts, policy display and v1 inputs targets"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "glimpse/src/model.rs",
     "glimpse/src/diff.rs",
@@ -8191,10 +7906,8 @@ files = [
 ]
 needs = [53]
 coupling = []
-deps_note = ""
 action = "Drop the execution-record model and header row, checkpoint verdict and commit display, the [policy] chip, plan_path display, request and note targets naming the review, optimise or plan-review ledgers, agent chips keyed by v1 ledger item ids, and --once --ledger with LedgerRef::File, its CLI tests and its fixture."
 detail = "Sites: survey-4 R2, R4 and R5, README D1 and D23 (--once --ledger); re-anchor by content. source.rs's Feed::Ledger(LedgerRef::File(_)) arms go, and ledger.rs's test helpers fixture() and by_path() stop reading through LedgerRef::File: load the backlog fixtures through LedgerRef::Backlog from a temporary repo root holding .claude/backlog.toml. Delete tests/fixtures/review-ledger.toml. The checkpoint row keeps the gate standing it reads from the plan model; it becomes a milestone row in Plan B. Flow status stays: plan close still writes it. The snapshot keeps emitting record, policy and plan_path until row 57, so glimpse simply stops reading them."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8204,10 +7917,7 @@ ref = "cut-the-items-ledger-verbs-the-ledger-facade-and-the-dedup-fingerprint"
 title = "Cut the items ledger verbs, the ledger facade and the dedup fingerprint"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/items/ledger.rs",
     "tomlctl/src/items/mod.rs",
@@ -8247,10 +7957,8 @@ needs = [
     65,
 ]
 coupling = []
-deps_note = ""
 action = "Delete items add, add-many, update, remove, apply, next-id, find-duplicates, fingerprint, orphans, sweep, clusters and backfill-dedup-id, array-append and integrity refresh, with their modules, arguments and dispatch arms; cut the ledger facade to its backlog half (D27); move fingerprint_hex into backlog/ids.rs and delete dedup.rs (README D6); drop the facade's v1 cases from tests/library_facade.rs."
 detail = "survey-3 sections 1 and 2 (top level, items, items.rs, ledgers.rs, dedup.rs, anchor.rs). Deleting dedup.rs also removes DupTier's row from capabilities.rs's ENUM_VALUES and the use in its enum_values_match_value_enum_variants test, or the lib test target stops compiling. items list and items get stay, with the ndjson parsers, row_err, compute_apply_mutation_with and every helper another group imports. The field flags stay where backlog add uses them. FEATURES, SUBCOMMANDS, tests/capabilities.rs, tests/output_options.rs and the README are row 63's; every other integration test is row 93's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8260,10 +7968,7 @@ ref = "cut-the-v1-flow-verbs"
 title = "Cut the v1 flow verbs"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/flow/envelope.rs",
     "tomlctl/src/flow/find_plans.rs",
@@ -8296,10 +8001,8 @@ files = [
 ]
 needs = [65]
 coupling = []
-deps_note = ""
 action = "Delete flow envelope, find-plans, stale, ensure-artifact, render-progress-log, record and init as CLI verbs, with the modules only they use; trim doctor to the slug, context, registry and v2 store checks, resolve to --flow, --branch and --path with no plan_path, markdown or staleness logic, and init to plan open's internal with no execution-record seeding."
 detail = "survey-3 sections 1 and 2 (flow rows, io.rs, time.rs). Keep flow/record_path.rs and its re-export in flow/mod.rs: tasks/import_plan.rs and tasks/snapshot.rs still call it, and row 57 deletes it with them. resolve stops calling tasks::markdown::sections; row 57 then removes it. FEATURES, SUBCOMMANDS and their tests are row 63's; the integration test files of the cut verbs are row 93's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8309,10 +8012,7 @@ ref = "cut-the-v1-tasks-verbs-and-the-snapshots-execution-record-join"
 title = "Cut the v1 tasks verbs and the snapshot's execution-record join"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/tasks/import_plan.rs",
     "tomlctl/src/tasks/render.rs",
@@ -8358,10 +8058,8 @@ needs = [
     66,
 ]
 coupling = []
-deps_note = ""
 action = "Delete tasks import-plan, render, batches, train and check --plan with their modules, flow/record_path.rs and its re-export, the snapshot's record, policy and plan_path outputs and its execution-record and context reads, the is_v2_flow branches in update and remove and refuse_v2_flow with the plan_refusals cases that test it; in the same change remove each finding class the deleted code raised from tasks.md, the task-store skill and store-check.md."
 detail = "survey-3 sections 1 and 2 (tasks rows, markdown.rs, snapshot.rs, lib.rs SNAPSHOT_INPUTS). markdown.rs keeps FenceState for plan check, view and target and loses sections, replace_section and insert_section_*. parse_policy.rs and the [policy] and [[checkpoints]] schema stay until milestone E's migration. The finding-class gate compares those three docs with the source both ways, which is why their class rows land here and not in row 66 (D26)."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8371,10 +8069,7 @@ ref = "cut-review-sync-v1-export-v1-the-exported-status-and-stats-outcomes"
 title = "Cut review sync-v1, export-v1, the exported status and stats outcomes"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/review/sync.rs",
     "tomlctl/src/review/export.rs",
@@ -8398,10 +8093,8 @@ needs = [
     67,
 ]
 coupling = []
-deps_note = ""
 action = "Delete review sync-v1 and export-v1 with their modules, the exported status with exported_as, export_ledger and v2_ref, and stats --outcomes; delete the jiggly-exploring-robin flow dir, the only store holding exported rows."
 detail = "notes/v2-uses-of-cuts.md (Exported is a read error); README D15 and D16; survey-3 section 2 (review/fields.rs, store.rs, resolve.rs, matching.rs, query.rs, digest.rs, stats.rs, schedule.rs). Its F8 and F30 are already backlogged and the flow is already out of the registry (D29). Delete the directory with rm -r; the milestone commit stages it."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8411,10 +8104,7 @@ ref = "cut-the-markdown-plan-finding-fields-and-v1_category-from-the-review-code
 title = "Cut the markdown plan finding fields and v1_category from the review code"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/review/catalogue.rs",
     "tomlctl/src/review/store.rs",
@@ -8442,10 +8132,8 @@ needs = [
     67,
 ]
 coupling = []
-deps_note = ""
 action = "Remove plan_section, anchor_old and anchor_new with markdown-mode plan rows, and v1_category from LENS_KEYS, the entry binding, its validation against LedgerKind and the BadV1Category error."
 detail = "survey-3 section 3.2; notes/v2-uses-of-cuts.md (LENS_KEYS after the lens files, which milestone B stripped). This row removes catalogue.rs's last use of LedgerKind, which row 55 then deletes."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8455,10 +8143,7 @@ ref = "drop-the-review-optimise-and-plan-review-inputs-ledgers"
 title = "Drop the review, optimise and plan-review inputs ledgers"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/inputs.rs",
     "claude/skills/flow-contract-user-inputs/SKILL.md",
@@ -8469,10 +8154,8 @@ files = [
 ]
 needs = [54]
 coupling = []
-deps_note = ""
 action = "Remove the review, optimise and plan-review kinds from the inputs ledger vocabulary, refusing a new record that names one, and from the user-inputs skill and reference; the skill's request handling maps only onto backlog triage and the plan ledger's questions."
 detail = "README D7. inputs.rs keeps borrowing ledgers::with_borrowed_doc, which row 55 keeps."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8482,10 +8165,7 @@ ref = "make-backlog-promotion-and-reconcile-flow-only"
 title = "Make backlog promotion and reconcile flow-only"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/backlog/triage.rs",
     "tomlctl/src/backlog/target.rs",
@@ -8503,10 +8183,8 @@ files = [
 ]
 needs = [89]
 coupling = []
-deps_note = ""
 action = "Drop backlog triage --to <plan path> and reconcile's render_needed duty, the lumina examples in the backlog references (README decision D8), and the backlog references' prose naming items add, update or apply and flow stale."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8516,10 +8194,7 @@ ref = "drop-the-v1-ledgers-from-transcript-attribution"
 title = "Drop the v1 ledgers from transcript attribution"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/agents/correlate.rs",
     "claude/skills/tomlctl/references/agents.md",
@@ -8527,10 +8202,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove the v1 ledger names and the items: suffix from the ledger-line regex and its reference section, and the agents.md store-shape prose naming the items writers."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8540,10 +8213,7 @@ ref = "update-the-capability-output-case-and-test-registries-for-the-d-cuts"
 title = "Update the capability, output-case and test registries for the D cuts"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -8561,10 +8231,8 @@ needs = [
     62,
 ]
 coupling = []
-deps_note = ""
 action = "Remove every cut verb's capability from FEATURES and its subcommand from SUBCOMMANDS, with their rows in the README's feature table and capabilities sample, their --help snapshots in tests/capabilities.rs, and every cut leaf's case in tests/output_options.rs."
 detail = "notes/gate-pins.md item 5; survey-3 section 4, plus integrity_refresh (D24). Also weigh fingerprint, next_id_bare, id_prefix, items_apply_expect, orphans_instances, flow_init, flow_record_row_task, update_ref, agent_context and reconcile_counts: cut a feature only when its verb or flag is gone from the CLI. Drop the README's render_needed mention with reconcile's render duty. No carrier's --require list names a cut feature (notes/v2-uses-of-cuts.md)."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8574,10 +8242,7 @@ ref = "delete-docsplans-with-its-corpus-gate-and-move-the-two-design-keepers"
 title = "Delete docs/plans with its corpus gate and move the two design keepers"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "docs/plans",
     "docs/design/v2-planning.md",
@@ -8597,10 +8262,8 @@ needs = [
     93,
 ]
 coupling = []
-deps_note = ""
 action = "Move docs/plans/v2-planning.md and review-system-v2.md to docs/design/ (README D19), delete docs/plans/, and in the same change remove the plan-corpus hook trigger, gate-stamp step, gates.toml entry, tasks_corpus.rs and its [[test]] target, and CLAUDE.md's plan-corpus lines."
 detail = "notes/gate-pins.md item 3. D's gates name no plan-corpus step. Update the one live citation of docs/plans/v2-planning.md, in plan-v2-engine's open-and-challenge.md, to the moved path; docs/ideas and flow notes are milestone F's. Drop the sentence in tests/it.rs's header naming tasks_corpus."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8610,10 +8273,7 @@ ref = "rewrite-the-tomlctl-skill-and-its-flow-write-query-and-output-references-
 title = "Rewrite the tomlctl skill and its flow, write, query and output references for the D cuts"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/skills/tomlctl/SKILL.md",
     "claude/skills/tomlctl/references/flow.md",
@@ -8625,10 +8285,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove every row, section, recipe, canon line and example naming a verb milestone D cuts: the items writers and ledger verbs, array-append, integrity refresh and the cut flow verbs; describe the surface as it stands once D lands."
 detail = "survey-1 section 2. Remove every verb milestone D cuts wherever these files name it: items add, add-many, update, remove, apply, next-id, find-duplicates, fingerprint, orphans, sweep, clusters and backfill-dedup-id; array-append; integrity refresh; flow envelope, find-plans, stale, ensure-artifact, render-progress-log, record and init; tasks import-plan, render, batches, train and check --plan; review sync-v1, export-v1 and stats --outcomes; and backlog reconcile's render_needed duty. Field flags stay documented where backlog add takes them. This row runs before the code cuts because the dispatch tests refuse a documented verb the CLI lacks but not a live verb left undocumented (D26)."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8638,10 +8296,7 @@ ref = "rewrite-the-tasks-references-and-the-task-store-skill-for-a-store-only-pl
 title = "Rewrite the tasks references and the task-store skill for a store-only plan"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/skills/tomlctl/references/tasks.md",
     "claude/skills/tomlctl/references/tasks-write.md",
@@ -8650,10 +8305,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove import-plan, render, train, batches and check --plan, the import-only fields, the ensure-artifact and flow init lines and the integrity refresh recovery recipe, recovering a damaged store from git instead (R11), per survey-1 section 2; document the task store as canonical and verb-written with no plan document."
 detail = "Leave every finding-class row and class name in place: the finding-class gate compares them with the source both ways, so row 57 removes them with the code (D26). This row runs before the code cuts."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8663,10 +8316,7 @@ ref = "rewrite-the-review-and-plan-references-for-the-d-cuts"
 title = "Rewrite the review and plan references for the D cuts"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/skills/tomlctl/references/review.md",
     "claude/skills/tomlctl/references/review-dispositions.md",
@@ -8674,10 +8324,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove sync-v1, export-v1, the exported status and links, markdown-mode plan fields, --outcomes and v1_category, and plan open's execution-record and v1-flow lines; add a plan close section with its flags and output."
 detail = "plan close landed in milestone A with no reference section (backlog B-19a4001d); document it from tomlctl/src/plan/close.rs and tests/plan_close.rs. This row runs before the code cuts (D26)."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -8687,10 +8335,7 @@ ref = "flip-the-layout-module-add-the-layout-stamp-and-refuse-an-unmigrated-repo
 title = "Flip the layout module, add the layout stamp and refuse an unmigrated repo"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/src/layout.rs",
     "tomlctl/src/io.rs",
@@ -8706,10 +8351,8 @@ files = [
 ]
 needs = [55]
 coupling = []
-deps_note = ""
 action = "Flip tomlctl::layout to the plain names, add the .claude/layout.toml stamp with its check, and refuse verb-owned store access in a repo that holds flow data and no stamp, naming cargo xtask migrate."
 detail = """Set the layout values: REVIEW_STORE_FILE "review.toml", REVIEW_SCOPE_DIR "review", REVIEW_RUNS_DIR ".review-runs", IMPLEMENT_RUNS_DIR ".implement-runs", REVIEW_COMMANDS ["review", "optimise", "review-plan"], LENS_SKILL_DIR "review-lenses", and add METHOD_SKILL_DIR "review-method" (row 71 points review/query.rs at it). Add to layout.rs the stamp's name (LAYOUT_STAMP, ".claude/layout.toml"), its content (version = 1), the one refusal message, which names `cargo xtask migrate <folder>`, a path predicate naming flow data (a path under <root>/.claude/flows/ or <root>/.claude/<REVIEW_SCOPE_DIR>/, or <root>/.claude/backlog.toml, inputs.toml or active-flow.toml), and pub fn require_migrated(root) -> Result<()>: Ok when the stamp exists and holds version 1; Ok when the repo holds no flow data; otherwise the refusal. The check sits in io.rs alone: io's store read and mutate entry points (read_toml, read_toml_with_source, read_doc, read_doc_borrowed, read_doc_owned, read_doc_either, mutate_doc, mutate_doc_conditional) call require_migrated for the repo a path lies in when the predicate names that path, caching the verdict per root for the process; and the mutate path, creating a store file the predicate names, writes the stamp first when it is missing and the repo held no flow data. The low-level atomic_write, write_toml_with_sidecar and parse_toml_bytes never check, so row 72's migration entry points write below the refusal. Each pub lib.rs wrapper that takes an explicit root reaches a store through those io functions and so refuses too. Per decision D36, config reads (.claude/gates.toml, .claude/review-lenses/, .claude/generated.toml, settings) and capabilities, sweep, gate, json, get on a named file never refuse, since the predicate never names them. Add "/.claude/layout.toml" to flow::tracking::patterns(). Make test_support's sandbox root write the stamp so in-crate tests that seed stores keep running. tests/layout_stamp.rs, with its mod line in tests/it.rs, covers: an unmigrated repo (a flow dir, no stamp) refused for tasks, plan, review, backlog and registry verbs with the message; a repo with no flow data stamped at its first store creation; a stamped repo opening; and capabilities plus a read of .claude/gates.toml succeeding in an unmigrated repo. A store module that reads its file without these io functions is a gap: post a files request rather than leaving it unchecked."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8719,10 +8362,7 @@ ref = "strip-the-v1-task-store-fields-and-merge-checkpoints-into-milestones"
 title = "Strip the v1 task-store fields and merge checkpoints into milestones"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/src/tasks/schema.rs",
     "tomlctl/src/tasks/parse_policy.rs",
@@ -8754,10 +8394,8 @@ files = [
 ]
 needs = [57]
 coupling = []
-deps_note = ""
 action = "Strip the v1 task-store fields, store [[checkpoints]] merged into [[milestones]] with the row key milestone, and write and require schema_version 8."
 detail = "Drop plan_path, last_import_refs, minted_refs (and prune_minted_refs), import_overrides (and ImportOverride), the [policy] table (Policy, parse_policy.rs's values, the policy/* finding classes in tasks/check.rs and plan/stage.rs's class list) and the row fields phase, phase_depth, heading_depth, deps_note and acceptance from TaskRow, with the tasks add/update flags, --set and --where fields and JSON keys that carry them (tasks/add.rs, update.rs, remove.rs, ready.rs, backlog_refs.rs, dispatch.rs, snapshot.rs, show.rs, cli/types/tasks.rs, backlog/reconcile.rs, output/template.rs's test), every production read of them (plan/request.rs's text list, plan/view.rs's Dependency note and Acceptance fields) and every test constructor that sets them (plan/drift.rs, plan/holders.rs, plan/lane.rs, tasks/closure.rs, tasks/edges.rs, tasks/list.rs, tasks/milestones.rs). On disk the store holds one [[milestones]] array, each row its id, the rationale [[checkpoints]] held and the milestone fields, in milestone order; each task row's key is milestone. from_toml refuses a schema_version other than 8, or a store holding a checkpoints or checkpoint key, with the layout refusal message (tomlctl::layout, row 68) naming cargo xtask migrate; to_toml always writes 8. The in-memory Checkpoint list and the checkpoint field keep their Rust names here; row 70 renames them. Rewrite the inline TOML fixtures of these files' own tests to the new shape. Expected red: the task check's dispatch-tests run will fail finding_classes on the policy/* classes and command_lint on the removed tasks flags, because their documentation rows move in rows 83 and 107, which run later; when those are the only failures, record the task done and name them in the run note."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8767,10 +8405,7 @@ ref = "rename-checkpoint-to-milestone-across-tomlctl"
 title = "Rename checkpoint to milestone across tomlctl"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
     "tomlctl/src/cli/types/cmd.rs",
@@ -8823,10 +8458,8 @@ files = [
 ]
 needs = [69]
 coupling = []
-deps_note = ""
 action = "Rename every checkpoint name in tomlctl to milestone: the Checkpoint type merged into the milestone row type, store.checkpoints, every row.checkpoint field, every --checkpoint flag, the checkpoint/* finding classes, output keys, the snapshot's checkpoints list, the tasks_ready_checkpoint capability, help text and messages; and write the plain review store names in cli/types/cmd.rs's review doc lines."
 detail = """A compile-coupled rename (decision D14's exemption). Merge Checkpoint's rationale into MilestoneSpec (one milestone row type holding id, rationale and the milestone fields) and drop the separate checkpoints list, so the in-memory store matches row 69's disk shape. Flags: tasks ready --checkpoint and tasks closure --checkpoint become --milestone; review schedule --checkpoint becomes --milestone with its output key; help strings in cli/types/plan.rs that say "The checkpoint whose..." say milestone. Classes: checkpoint/invalid-cut and checkpoint/orphan-task become milestone/invalid-cut and milestone/orphan-task in tasks/check.rs, plan/check.rs, plan/stage.rs and finding_classes.rs's fixtures (their doc rows move in rows that sweep claude/skills/tomlctl and the task-store skill). snapshot.rs: the per-task key becomes milestone and the checkpoints group list becomes milestone groups under a milestone name (glimpse follows in row 82). FEATURES: tasks_ready_checkpoint becomes tasks_ready_milestone, with its two rows in tomlctl/README.md (the feature table and the capabilities sample, which tests/capabilities.rs checks against FEATURES). While in cli/types/plan.rs and plan/check.rs, write the plain run-dir and command names (/implement, .implement-runs) in help and messages. Rewrite the inline TOML fixtures of these files' own tests to row 69's shape. Expected red: the task check's dispatch-tests run will fail finding_classes on the renamed classes, command_lint on --checkpoint still named in claude/ text, and carrier_capabilities on tasks_ready_checkpoint in the carriers' --require lists, because those texts move in rows 77, 83 and 104 to 107, which need this row; when those are the only failures, record the task done and name them in the run note."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8836,10 +8469,7 @@ ref = "give-the-review-store-one-required-version-and-plain-help-strings"
 title = "Give the review store one required version and plain help strings"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/src/review/store.rs",
     "tomlctl/src/review/fields.rs",
@@ -8864,10 +8494,8 @@ needs = [
     69,
 ]
 coupling = []
-deps_note = ""
 action = "Collapse the review store's version ladder to one required version 3, and write the plain names in every help string, doc comment, path and test of the review modules."
 detail = """review/store.rs: SCHEMA_VERSION 3 always written; a store at any other version is refused with tomlctl::layout's refusal message naming cargo xtask migrate; holds_v2_rows and BASE_SCHEMA_VERSION go, with the version_two_is_stamped_only_while_needed test replaced by one for the required version. review/query.rs reads the worked examples under tomlctl::layout::METHOD_SKILL_DIR (row 68) instead of the review-v2-method literal. Help strings in cli/types/review.rs, cli/types/shared.rs ("review-v2" in the --raw-store help), review/stats.rs, review/runs.rs (the --command values come from layout::REVIEW_COMMANDS), review/digest.rs and review/catalogue_cmd.rs, and the doc comments of review/mod.rs, review/bounds.rs and review/catalogue.rs, say review.toml, .claude/review/, .review-runs, review|optimise|review-plan and review-lenses, or name the layout const. Unit-test literals in review/store.rs, review/stats.rs and review/apply.rs use the plain names or the layout consts. cli/types/cmd.rs's review doc lines are row 70's."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8877,10 +8505,7 @@ ref = "expose-the-store-transform-and-open-run-probe-to-the-migration"
 title = "Expose the store transform and open-run probe to the migration"
 effort = "S"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/src/lib.rs",
     "tomlctl/src/migrate_support.rs",
@@ -8893,10 +8518,8 @@ needs = [
     71,
 ]
 coupling = []
-deps_note = ""
 action = "Add a pub migrate_support module: entry points that parse a transformed tasks or review store value with the new schema, write it canonically with its sidecar and re-read it with integrity verified; report a flow's open plan runs; abandon one with a given reason; and write the layout stamp."
 detail = "notes/structure-challenge.md section 1, 'Tie to the new schema'. They take the repo root explicitly and stay below the layout-stamp refusal row 68 adds, since the migration calls them before the stamp exists: compose them from the schema modules' from_toml and to_toml, io's atomic_write and write_toml_with_sidecar and the integrity verify, which never check, never from io's read_doc, read_toml or mutate_doc. Abandoning a run writes plan.toml the same way (plan::records' abandon is pub(super); reproduce its effect through the plan schema). The migration writes the stamp last, once every store verifies. Unit tests in the module cover a round trip of each store kind, a refused malformed value, and open-run reporting and abandoning."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8906,10 +8529,7 @@ ref = "add-cargo-xtask-migrate-discovery-blockers-and-the-report"
 title = "Add cargo xtask migrate: discovery, blockers and the report"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "xtask/src/main.rs",
     "xtask/Cargo.toml",
@@ -8921,10 +8541,8 @@ files = [
 ]
 needs = [72]
 coupling = []
-deps_note = ""
 action = "cargo xtask migrate <folder> finds every git work tree under the folder holding .claude/flows, sorts flows into v1 and v2, finds blockers (an open plan run, an unfinished review run, a dirty path it would touch, an integrity failure) and prints the per-repo report."
 detail = "notes/migration-inventory.md; decisions D5, D7 and D35. xtask gains tomlctl as a path dependency (and toml), refreshing the root Cargo.lock. A repo is flow-using when it is a git work tree holding .claude/flows/. A flow is v2 when its directory holds plan.toml and v1 otherwise (the rule at tomlctl/src/tasks/store.rs is_v2_flow). Discard set, reported here and applied by row 74 (README D25 and decision D5): each v1 flow directory, its registry entry and plansDirectory entry; the plan documents a v1 flow names (its context's plan_path and that file's .premerge.md and .revised.md siblings), with the rest of docs/plans/ listed but kept; the repo-level v1 ledgers; every execution-record.toml and PROGRESS-LOG.md. Blockers: an open plan run (reported with its flow and step; --apply --abandon-open-runs abandons each through migrate_support with the reason 'abandoned by cargo xtask migrate' before migrating that repo, since once the new binary is installed no verb can clear a run in an unmigrated repo), an unfinished review run, a dirty path it would touch, and an integrity failure. A repo already stamped is reported as migrated and left alone. Unit tests in discover.rs and classify.rs cover each rule over temp directories."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8934,10 +8552,7 @@ ref = "make-cargo-xtask-migrate-apply-discard-rename-and-rewrite"
 title = "Make cargo xtask migrate --apply discard, rename and rewrite"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "xtask/src/migrate/discard.rs",
     "xtask/src/migrate/rewrite.rs",
@@ -8949,10 +8564,8 @@ files = [
 ]
 needs = [73]
 coupling = []
-deps_note = ""
 action = "With --apply, per unblocked repo: first copy the repo's flow data (.claude/flows/, the registry, backlog and inputs stores and their sidecars) to a timestamped backup and name it in the report; then discard v1 flows and data by README D25 and decision D5, rename stores and run dirs, rewrite runs.command and finding_links.store, apply the README D3 strip and milestone merge, delete execution records and PROGRESS-LOG.md, rewrite the exclude block, prune the registry and plansDirectory, write the layout stamp, and verify every store."
 detail = """Rename: .claude/flows/<slug>/review-v2.toml to review.toml, .claude/review-v2/ to .claude/review/, .review-v2-runs/ to .review-runs/, .implement-v2-runs/ to .implement-runs/, each with its sidecar re-written by tomlctl. Rewrite: [[runs]].command review-v2, optimise-v2 and review-plan-v2 to review, optimise and review-plan; [[finding_links]].store paths; the tasks store to row 69's shape and version 8 ([[checkpoints]] merged into [[milestones]], row key milestone, every [[changes]] row whose field is "checkpoint" rewritten to "milestone", the v1 fields dropped); the review store to version 3. Discard by README D25 and decision D5 (v1 flow dirs, the plan documents they name, v1 ledgers, execution records, PROGRESS-LOG.md). Rewrite the .git/info/exclude block to tomlctl's patterns, prune the registry and plansDirectory of discarded flows, write the stamp last through migrate_support, and verify every store. A blocked repo gets neither backup nor rewrite. Running it twice changes nothing the second time."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8962,20 +8575,15 @@ ref = "test-cargo-xtask-migrate-over-fixture-repos"
 title = "Test cargo xtask migrate over fixture repos"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "xtask/tests/migrate.rs",
     "xtask/tests/fixtures",
 ]
 needs = [74]
 coupling = []
-deps_note = ""
 action = "Fixture repos covering v1 discard, the docs/plans rule, v2 rename, the milestone merge, each blocker, idempotence, the refusal before migration, and the backup: after --apply the report names a timestamped backup holding the pre-run .claude/flows/, registry, backlog and inputs stores with their sidecars byte-identical to the fixture, and a blocked repo gets neither backup nor rewrite."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -8985,10 +8593,7 @@ ref = "give-the-tomlctl-test-helpers-the-layout-stamp-and-the-new-store-shape"
 title = "Give the tomlctl test helpers the layout stamp and the new store shape"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["tomlctl/tests/common/mod.rs"]
 needs = [
     68,
@@ -8999,10 +8604,8 @@ needs = [
     94,
 ]
 coupling = []
-deps_note = ""
 action = "Make every sandbox constructor in tests/common write the layout stamp, add helpers for the store and run-dir paths read from tomlctl::layout, and move the helpers' seeded tasks stores to schema_version 8 with [[milestones]] and the milestone key."
 detail = "Keep every existing helper's signature, so the family rows and their siblings compile throughout; add new helpers beside them. Leave the shipped-gitignore shared block byte-identical."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9012,10 +8615,7 @@ ref = "rename-the-commands-and-their-carrier-gate-rows"
 title = "Rename the commands and their carrier gate rows"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/commands/plan-v2.md",
     "claude/commands/implement-v2.md",
@@ -9040,10 +8640,8 @@ needs = [
     78,
 ]
 coupling = []
-deps_note = ""
 action = "Move (mv) the six carriers to plan.md, implement.md, review.md, optimise.md, review-plan.md and apply.md, sweep their text and backlog.md's, and rename their rows and fixtures in the carrier gate tests; the orchestrator stages the moves."
 detail = "Sweep by survey-1 section 0's map: command, skill (plan-engine, implement-engine, review-engine, apply-engine, review-method, review-lenses, dialogue) and Workflow names (implement-milestone, implement-visual, plan-investigate, plan-prove, plan-review, review-pipeline), store and run-dir names, 'v2' prose, scripts/link-claude.sh for the link scripts, and tasks_ready_milestone for tasks_ready_checkpoint in each --require list (decision D32). carriers.rs's table and fixture text, and carrier_capabilities.rs's paths and messages, use the new names."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9053,10 +8651,7 @@ ref = "move-the-seven-v2-skill-directories-and-their-pinned-test-paths"
 title = "Move the seven v2 skill directories and their pinned test paths"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/skills/plan-v2-engine",
     "claude/skills/implement-v2-engine",
@@ -9082,10 +8677,8 @@ needs = [
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Move (mv) plan-v2-engine, implement-v2-engine, review-v2-engine, apply-v2-engine, review-v2-method, review-v2-lenses and v2-dialogue to plan-engine, implement-engine, review-engine, apply-engine, review-method, review-lenses and dialogue, set each SKILL.md's name: line, and point the dispatch tests' skill paths at the new directories; the orchestrator stages the moves."
 detail = "lint.rs's catalogue joins (two sites), catalogue.rs's catalogue path and doc comment, and finding_classes.rs's PROSE path name the new directories. Text inside the moved directories is swept by the family rows that follow; change only the name: lines here."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9095,10 +8688,7 @@ ref = "rename-the-workflows-and-the-ledger-line"
 title = "Rename the Workflows and the ledger line"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/workflows/implement-milestone.js",
     "claude/workflows/implement-visual.js",
@@ -9115,10 +8705,8 @@ needs = [
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Create the renamed Workflow scripts as copies of the -v2 ones with plain meta names (plan-review per decision D1, review-pipeline, the rest drop -v2) and plain names inside (skills, stores, run dirs, the ledger line ledger: .claude/flows/<slug>/review.toml), repoint the node tests at them, and rename correlate.rs's test literals."
 detail = "Keep the six -v2 script files in place, unchanged: this milestone's own run relaunches implement-v2-milestone.js through its config-dir link, and milestone F deletes them. correlate.rs already builds the ledger pattern from tomlctl::layout; only its test literals and the ledger_line_attributes_review_v2_store test name change. harness.test.mjs and visual.test.mjs load only the new files, their header comments and test titles included. Markdown callers are swept by the command and skill rows."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9128,10 +8716,7 @@ ref = "rename-every-v2-name-in-the-agent-files-and-the-shared-block-manifest"
 title = "Rename every v2 name in the agent files and the shared-block manifest"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "scripts/shared-blocks.toml",
     "claude/agents",
@@ -9141,10 +8726,8 @@ needs = [
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Rename plan-v2-note-writer and review-v2-store-writer in the manifest and every marker, and sweep every agent file for v2 skill preloads, commands, Workflows, stores, run dirs, checkpoint wording and 'v2' prose, block bodies included, keeping each block byte-identical across its carriers."
 detail = "The blocks become plan-note-writer and review-store-writer. Preloads become review-method and the other plain skill names; .review-v2-runs and .implement-v2-runs become .review-runs and .implement-runs, inside plan-worker-procedure too. Leave forbidden-working-tree-ops byte-identical: its hash is pinned in tomlctl/src/cli/dispatch/tests/blocks.rs."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9154,10 +8737,7 @@ ref = "replace-the-link-scripts-with-link-claudesh-and-move-the-theme"
 title = "Replace the link scripts with link-claude.sh and move the theme"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "scripts/link-claude.sh",
     "scripts/link-v2-review.sh",
@@ -9168,10 +8748,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "One scripts/link-claude.sh built from the repo tree that links every entry and prunes dangling links into this repo while leaving outside links (README D20); delete both old link scripts; move the theme (README D22)."
 detail = "scripts/link-claude.sh is POSIX sh (#!/bin/sh), like link-v2-review.sh. It walks claude/{commands,agents,skills,workflows} and themes/claude/ and links each entry into the config dir ($CLAUDE_CONFIG_DIR, else ~/.claude), skipping an entry already linked to its source, refusing a real file or a link pointing elsewhere, and pruning dangling links whose target lay in this repo while leaving links into other places (README D20); --dry-run reports and writes nothing. Delete both link-v2-review scripts. Move (mv) the theme into themes/claude/ (README D22); the orchestrator stages the moves. In .gitignore, the run-dir comment and pattern become /implement and /.implement-runs/."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9181,10 +8759,7 @@ ref = "move-glimpse-onto-the-plain-names"
 title = "Move glimpse onto the plain names"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "glimpse/src",
     "glimpse/tests",
@@ -9194,10 +8769,8 @@ needs = [
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Read store and run-dir names from tomlctl::layout, follow tomlctl's renamed snapshot keys (milestone, the milestone groups list), rename every checkpoint identifier and the checkpoint theme key to milestone, drop the stripped deps_note and acceptance fields and their detail rows, and stamp every test repo that seeds flow data."
 detail = "survey-4 R8 lists the -v2 hits (source/doc.rs, view/doc_view.rs, view/task_spec.rs, view/plan_details.rs and tests/fixtures/snapshot.json). The theme key rename breaks a user glimpse config naming checkpoint (decision D32): the error names the unknown key, as today. Tests that seed .claude/ in a temp dir write the stamp through tomlctl::layout's names before calling the library."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9207,10 +8780,7 @@ ref = "sweep-the-tomlctl-references-for-the-new-flags-and-names"
 title = "Sweep the tomlctl references for the new flags and names"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/skills/tomlctl",
     "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
@@ -9221,10 +8791,8 @@ needs = [
     78,
 ]
 coupling = []
-deps_note = ""
 action = "Sweep the tomlctl skill and its references: --checkpoint to --milestone, the milestone row key and [[milestones]] shape, the milestone/* class rows, tasks_ready_milestone, schema versions 8 and 3, the stripped fields and flags removed, and the plain store, scope-dir, run-dir, command, skill and Workflow names."
 detail = "tasks.md's class table must match the classes in tomlctl/src (finding_classes gate), and every flag a reference names must exist (command_lint). tasks-store.md and tasks-write.md lose [policy], plan_path, deps_note, acceptance and the markdown row fields."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9234,10 +8802,7 @@ ref = "rewrite-the-root-claudemd-for-the-plain-harness"
 title = "Rewrite the root CLAUDE.md for the plain harness"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["CLAUDE.md"]
 needs = [
     77,
@@ -9251,10 +8816,8 @@ needs = [
     107,
 ]
 coupling = []
-deps_note = ""
 action = "Rewrite the root CLAUDE.md paragraph by paragraph per survey-5 section 3.1: one section per command family under plain names, no v1, lumina, /tdd or task-store render text, and the stale claims the survey found fixed."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9264,10 +8827,7 @@ ref = "rewrite-the-crate-claudemd-files-and-readmes"
 title = "Rewrite the crate CLAUDE.md files and READMEs"
 effort = "M"
 status = "pending"
-checkpoint = "F"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "F"
 files = [
     "tomlctl/CLAUDE.md",
     "tomlctl/README.md",
@@ -9277,10 +8837,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Per survey-5 sections 3.2 and 3.3."
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -9290,17 +8848,12 @@ ref = "prune-docsideas"
 title = "Prune docs/ideas"
 effort = "S"
 status = "pending"
-checkpoint = "F"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "F"
 files = ["docs/ideas"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete the idea docs survey-5 section 2.3 marks as gone and fix the stale text in the rest."
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -9310,10 +8863,7 @@ ref = "mark-the-consolidation-input-landed-and-prove-the-sweep"
 title = "Mark the consolidation input landed and prove the sweep"
 effort = "S"
 status = "pending"
-checkpoint = "F"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "F"
 files = ["docs/ideas/consolidation/README.md"]
 needs = [
     84,
@@ -9322,10 +8872,8 @@ needs = [
     88,
 ]
 coupling = []
-deps_note = ""
 action = "Add a one-line status at the top of the consolidation README naming the flow that landed it."
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -9335,10 +8883,7 @@ ref = "delete-the-old-named-workflow-scripts-milestone-e-kept-for-its-own-run"
 title = "Delete the old-named Workflow scripts milestone E kept for its own run"
 effort = "S"
 status = "pending"
-checkpoint = "F"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "F"
 files = [
     "claude/workflows/implement-v2-milestone.js",
     "claude/workflows/implement-v2-visual.js",
@@ -9349,10 +8894,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Delete the -v2 Workflow script files milestone E left in place beside their renamed copies, then run bash scripts/link-claude.sh so it prunes the six config-dir links the deletion leaves dangling; the cutover's run kept them, since their targets still existed then."
 detail = ""
-acceptance = ""
 agent = ""
 commit = ""
 
@@ -9362,17 +8905,12 @@ ref = "seed-a-complete-flow-in-the-closed-flow-promote-test"
 title = "Seed a complete flow in the closed-flow promote test"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/tests/backlog_write.rs"]
 needs = [12]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "1b23a823146f2007e075d1ebbfb1c85ccb27f812"
 
@@ -9382,20 +8920,15 @@ ref = "align-the-review-engine-skills-index-and-envelope-row-with-measurement-an
 title = "Align the review engine skill's index and envelope row with measurement and compose"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["claude/skills/review-v2-engine/SKILL.md"]
 needs = [
     15,
     27,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -9405,17 +8938,12 @@ ref = "format-the-carriers-test-table-after-the-test-bootstrap-entry-edit"
 title = "Format the carriers test table after the test-bootstrap entry edit"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["tomlctl/src/cli/dispatch/tests/carriers.rs"]
 needs = [32]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0db4f59afb5161b39779eb90544236e5240701d4"
 
@@ -9425,17 +8953,12 @@ ref = "drop-the-deleted-apply-constraints-reference-from-backlog-capture"
 title = "Drop the deleted apply-constraints reference from backlog-capture"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/skills/backlog-capture/SKILL.md"]
 needs = [44]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "429ee750a5c2c6dfac02ec321d46792ffedf1f33"
 
@@ -9445,10 +8968,7 @@ ref = "delete-the-integration-tests-of-the-cut-verbs-and-reseed-those-that-set-u
 title = "Delete the integration tests of the cut verbs and reseed those that set up through them"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "tomlctl/tests/it.rs",
     "tomlctl/tests/common/mod.rs",
@@ -9492,10 +9012,8 @@ needs = [
     58,
 ]
 coupling = []
-deps_note = ""
 action = "Delete each tomlctl integration test file whose subject is a cut verb, with its mod line in tests/it.rs; in each remaining test that only sets up or probes through a cut verb, seed the fixture by writing the file directly or through a kept verb, and drop the cases whose only subject is a cut verb."
 detail = "Expected deletions: clusters.rs, flow_ensure_artifact.rs, flow_envelope.rs, flow_find_plans.rs, flow_init.rs, flow_record.rs, flow_stale.rs, render_progress_log.rs, review_export.rs, review_sync.rs, tasks_import.rs, tasks_render.rs, tasks_train.rs, items_dedupe.rs, id_minting.rs and items_id_prefix.rs. Expected edits: agent_contract.rs, doc_writes.rs, field_flags.rs, in_process.rs, integration.rs, integrity_guards.rs, items_dry_run.rs, last_updated_stamp.rs, payload_toml.rs, store_guard.rs, sweep.rs (the top-level sweep verb stays), updated_stamp.rs, output_trim.rs, flow_list.rs, review_runs.rs, review_stats.rs and common/mod.rs. A file listed for edit whose every case drives a cut verb is deleted instead. The cut verbs: items add, add-many, update, remove, apply, next-id, find-duplicates, fingerprint, orphans, sweep, clusters and backfill-dedup-id; array-append; integrity refresh; flow envelope, find-plans, stale, ensure-artifact, render-progress-log, record and init; tasks import-plan, render, batches, train and check --plan; review sync-v1, export-v1 and stats --outcomes. tests/capabilities.rs and tests/output_options.rs are row 63's, tasks_corpus.rs is row 64's, and the test files a code-cut row lists are that row's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -9505,17 +9023,12 @@ ref = "stop-plan_approve-asserting-the-context-tables-plan-open-no-longer-writes
 title = "Stop plan_approve asserting the context tables plan open no longer writes"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = ["tomlctl/tests/plan_approve.rs"]
 needs = [56]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -9525,20 +9038,15 @@ ref = "point-glimpses-refetch-tests-at-a-file-the-snapshot-still-reads"
 title = "Point glimpse's refetch tests at a file the snapshot still reads"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = ["glimpse/src/source.rs"]
 needs = [
     54,
     57,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "c689ce215efad4b35d83d08797c9ca9ab38f7ea7"
 
@@ -9548,10 +9056,7 @@ ref = "move-the-remaining-in-crate-tests-and-messages-onto-the-plain-names"
 title = "Move the remaining in-crate tests and messages onto the plain names"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/src/plan/gate/run_dir.rs",
     "tomlctl/src/plan/gate/record.rs",
@@ -9576,10 +9081,8 @@ needs = [
     71,
 ]
 coupling = []
-deps_note = ""
 action = "Replace every -v2 literal left in these files with the plain name or the tomlctl::layout const: run-dir paths in tests (.implement-v2-runs to .implement-runs), review store paths (review-v2.toml, .claude/review-v2/), the plan stage message's /plan-v2 Review step and plan check's /implement-v2, Workflow names in test fixtures (plan-v2-investigate to plan-investigate), doc comments, and note_sources.rs's docs/ideas/v2-pipeline.md fixture path (any path without v2)."
 detail = "Mechanical: the name map is survey-1 section 0's. Production code reads names from tomlctl::layout; a test literal that stands for a store or run-dir path uses the const where the test builds a path."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9589,10 +9092,7 @@ ref = "move-the-review-tests-onto-the-plain-names-and-the-new-store-shape-part-o
 title = "Move the review tests onto the plain names and the new store shape, part one"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/tests/review_add.rs",
     "tomlctl/tests/review_anchor.rs",
@@ -9614,10 +9114,8 @@ needs = [
     108,
 ]
 coupling = []
-deps_note = ""
 action = "Point these tests at the plain store, scope-dir, run-dir and command names (through tests/common's helpers where a test builds a path), move their seeded tasks and review stores to schema_version 8 with [[milestones]] and the milestone key and to review version 3, stamp every temp repo that seeds flow data, and rename --checkpoint and checkpoint keys; rewrite the review_replay fixture's paths and stores the same way."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9627,10 +9125,7 @@ ref = "move-the-review-tests-onto-the-plain-names-and-the-new-store-shape-part-t
 title = "Move the review tests onto the plain names and the new store shape, part two"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/tests/review_reproduce.rs",
     "tomlctl/tests/review_resolve.rs",
@@ -9647,10 +9142,8 @@ files = [
 ]
 needs = [76]
 coupling = []
-deps_note = ""
 action = "Point these tests at the plain store, scope-dir, run-dir and command names (through tests/common's helpers where a test builds a path), move their seeded tasks and review stores to schema_version 8 with [[milestones]] and the milestone key and to review version 3 (review_store_v2.rs's version-ladder cases become required-version cases), stamp every temp repo that seeds flow data, and rename --checkpoint and checkpoint keys."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9660,10 +9153,7 @@ ref = "move-the-plan-tests-onto-the-plain-names-and-the-new-store-shape-part-one
 title = "Move the plan tests onto the plain names and the new store shape, part one"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/tests/plan_approve.rs",
     "tomlctl/tests/plan_check.rs",
@@ -9681,10 +9171,8 @@ needs = [
     108,
 ]
 coupling = []
-deps_note = ""
 action = "Point these tests at the plain store, run-dir, command and Workflow names (through tests/common's helpers where a test builds a path), move their seeded tasks stores to schema_version 8 with [[milestones]] and the milestone key, and review stores to version 3, rename checkpoint flags, keys and classes to milestone, and stamp every temp repo that seeds flow data."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9694,10 +9182,7 @@ ref = "move-the-plan-tests-onto-the-plain-names-and-the-new-store-shape-part-two
 title = "Move the plan tests onto the plain names and the new store shape, part two"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/tests/plan_probes.rs",
     "tomlctl/tests/plan_progress.rs",
@@ -9714,10 +9199,8 @@ needs = [
     108,
 ]
 coupling = []
-deps_note = ""
 action = "Point these tests at the plain store, run-dir, command and Workflow names (through tests/common's helpers where a test builds a path), move their seeded tasks stores to schema_version 8 with [[milestones]] and the milestone key, and review stores to version 3, rename checkpoint flags, keys and classes to milestone, and stamp every temp repo that seeds flow data."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9727,10 +9210,7 @@ ref = "move-the-tasks-and-gate-tests-and-fixtures-onto-the-new-store-shape"
 title = "Move the tasks and gate tests and fixtures onto the new store shape"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/tests/tasks_audit.rs",
     "tomlctl/tests/tasks_finding_links.rs",
@@ -9749,10 +9229,8 @@ files = [
 ]
 needs = [76]
 coupling = []
-deps_note = ""
 action = "Move these tests' seeded and fixture tasks stores to schema_version 8 with [[milestones]], the milestone key and no v1 field, rename --checkpoint, checkpoint keys, classes and snapshot keys to milestone, point paths at the plain run-dir and store names, and stamp every temp repo that seeds flow data. Delete a fixture under fixtures/ that no test reads any more."
 detail = "Mechanical sweep by survey-1 section 0's map and decisions D3 and D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9762,10 +9240,7 @@ ref = "move-the-flow-backlog-inputs-and-agents-tests-onto-the-plain-names-and-th
 title = "Move the flow, backlog, inputs and agents tests onto the plain names and the stamp"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/tests/agent_contract.rs",
     "tomlctl/tests/agents_audit.rs",
@@ -9789,10 +9264,8 @@ needs = [
     108,
 ]
 coupling = []
-deps_note = ""
 action = "Stamp every temp repo these tests seed with flow data, point them at the plain store and run-dir names (flow_tracking's exclude-block patterns gain /.claude/layout.toml), move any seeded tasks store to schema_version 8 with [[milestones]] and the milestone key, and rename checkpoint keys."
 detail = "Mechanical sweep by survey-1 section 0's map and decisions D32 and D35; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9802,10 +9275,7 @@ ref = "move-the-output-query-and-library-tests-onto-the-plain-names-and-the-stam
 title = "Move the output, query and library tests onto the plain names and the stamp"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "tomlctl/tests/array_predicates.rs",
     "tomlctl/tests/capabilities.rs",
@@ -9829,10 +9299,8 @@ files = [
 ]
 needs = [76]
 coupling = []
-deps_note = ""
 action = "Stamp every temp repo these tests seed with flow data, point them at the plain names, move any seeded tasks store to schema_version 8 with [[milestones]] and the milestone key, rename --checkpoint to --milestone in output_options.rs's leaf-command cases, and tasks_ready_checkpoint to tasks_ready_milestone in capabilities.rs's FEATURES copy."
 detail = "Mechanical sweep by survey-1 section 0's map and decision D32; run this row's own modules until they pass. A failure whose cause is the code under test, not a test's old name or shape, is reported, never patched in the test."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9842,10 +9310,7 @@ ref = "sweep-the-plan-engine-and-dialogue-skills-for-the-plain-names"
 title = "Sweep the plan engine and dialogue skills for the plain names"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/skills/plan-engine",
     "claude/skills/dialogue",
@@ -9855,10 +9320,8 @@ needs = [
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Sweep the plan engine and dialogue skills by survey-1 section 0's map: command, skill, Workflow, store, scope-dir and run-dir names, relative links between skills, 'v2' prose, and checkpoint to milestone (--milestone, [[milestones]], the milestone key, milestone/* classes, tasks_ready_milestone) where it means the task-store milestone."
 detail = "elaborate.md and write-and-prove.md name the classes checkpoint/invalid-cut and the --where checkpoint= key; the engine text must name what the renamed binary takes."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9868,20 +9331,15 @@ ref = "sweep-the-implement-engine-skill-for-the-plain-names"
 title = "Sweep the implement engine skill for the plain names"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["claude/skills/implement-engine"]
 needs = [
     78,
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Sweep the implement engine skill by survey-1 section 0's map: command, skill, Workflow, store and run-dir names (.implement-runs), the self-edit rule's skill-name list, relative links, 'v2' prose, and checkpoint to milestone (--milestone, [[milestones]], the milestone key, milestone/* classes) where it means the task-store milestone."
 detail = "run-milestone.md's snapshot loop names the four engines and v2-dialogue; it names plan-engine, implement-engine, review-engine, apply-engine and dialogue after this row. The running engine reads its snapshot taken at the milestone's first launch, so these edits reach only the next session."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9891,10 +9349,7 @@ ref = "sweep-the-review-engine-method-and-lens-skills-for-the-plain-names"
 title = "Sweep the review engine, method and lens skills for the plain names"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/skills/review-engine",
     "claude/skills/review-method",
@@ -9905,10 +9360,8 @@ needs = [
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Sweep the review engine, method and lens skills by survey-1 section 0's map: command, skill, Workflow (review-pipeline, plan-review), store, scope-dir and run-dir names, relative links, 'v2' prose (every '## v2 flow' heading in the lens checks becomes the body), and task-store checkpoint vocabulary to milestone, including store-check.md's class rows."
 detail = "Leave a checkpoint that means something else, such as a database checkpoint in a facet. store-check.md's class rows must match the classes in tomlctl/src (finding_classes gate)."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9918,10 +9371,7 @@ ref = "sweep-the-apply-engine-and-the-remaining-skills-for-the-plain-names"
 title = "Sweep the apply engine and the remaining skills for the plain names"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/skills/apply-engine",
     "claude/skills/flow-contract-task-store",
@@ -9937,10 +9387,8 @@ needs = [
     70,
 ]
 coupling = []
-deps_note = ""
 action = "Sweep the apply engine, the three flow-contract skills, backlog-capture, documentation-conventions and commit-conventions by survey-1 section 0's map, and the task-store skill for decisions D3 and D32: [[milestones]] and the milestone key, milestone/* class rows, no [policy], plan_path, deps_note, acceptance or markdown row fields."
 detail = "The task-store skill's class rows must match the classes in tomlctl/src (finding_classes gate). commit-conventions' examples name a checkpoint only where it means the task-store milestone."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9950,17 +9398,12 @@ ref = "seed-a-new-tasks-store-at-its-required-version"
 title = "Seed a new tasks store at its required version"
 effort = "S"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["tomlctl/src/io.rs"]
 needs = [68]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"
 
@@ -9970,19 +9413,14 @@ ref = "build-the-layout_stamp-tests-on-an-unstamped-sandbox"
 title = "Build the layout_stamp tests on an unstamped sandbox"
 effort = "S"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["tomlctl/tests/layout_stamp.rs"]
 needs = [
     68,
     76,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ab1160f4cab9e05c1128ff56485d030a0e557a7a"

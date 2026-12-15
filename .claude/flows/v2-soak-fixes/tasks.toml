@@ -1,31 +1,6 @@
-schema_version = 6
+schema_version = 8
 last_updated = 2026-12-10
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "The four seams (gate run-directory contract, task-check result file, runner path scope, flow tracking module) and the tomlctl quick wins land, gated, so feature work builds on them"
-
-[[checkpoints]]
-id = "B"
-rationale = "Every tomlctl gate, runner, proof, attribution, progress, drain and untracked-mode feature lands on the seams, and tomlctl and glimpse are installed"
-
-[[checkpoints]]
-id = "C"
-rationale = "The engines, Workflow scripts, agents and dialogue rule use the installed features and carry the procedures the soak improvised"
-
-[[checkpoints]]
-id = "apply-1"
-rationale = "Fix 48 findings (F78,F79,F85,F86,F87,F88,F89,F93,F96,F97,F100,F101,F103,F106,F107,F108,F113,F114,F125,F77,F80,F81,F83,F84,F91,F98,F99,F104,F109,F110,F111,F112,F115,F116,F117,F118,F119,F120,F121,F122,F123,F127,F128,F129,F130,F131,F132,F133) from .claude/flows/v2-soak-fixes/review-v2.toml"
 
 [[file_notes]]
 ref = "give-the-gate-run-directory-one-typed-contract-in-gaterun_dir"
@@ -346,7 +321,7 @@ refs = []
 
 [[finding_links]]
 ref = "other-slugs-open-run-exclusions-are-recomputed-at-check-time-so-snapshot-and-check-can-diff-different-pathspecs-and-2-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F78",
     "F81",
@@ -356,7 +331,7 @@ settles = []
 
 [[finding_links]]
 ref = "bin_dir-skips-cargos-installroot-config-so-a-configured-install-root-gets-the-binary-installed-into-cargobin-instead-and-2-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F79",
     "F80",
@@ -366,19 +341,19 @@ settles = []
 
 [[finding_links]]
 ref = "worker-drain-check-sits-only-in-step-11-so-the-early-returns-at-steps-3-and-5-and-the-unanswered-question-park-never-report-drain-true"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F85"]
 settles = []
 
 [[finding_links]]
 ref = "backlog-capture-now-runs-tomlctl-flow-tracking-new-in-0310-before-a-first-add-but-backlog-still-gates-on-017-and-the-skill-has-no-fallback"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F86"]
 settles = []
 
 [[finding_links]]
 ref = "a-wrappers-log-read-runner-pytest-no-format-is-dropped-from-listtoml-so-once-any-report-is-fresh-its-failed-ids-vanish-from-the-commands-ids-and-3-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F87",
     "F89",
@@ -389,31 +364,31 @@ settles = []
 
 [[finding_links]]
 ref = "cargo-path_scope-takes-the-nearest-ancestor-workspace-as-the-root-even-for-a-package-that-workspace-excludes-so-log-paths-resolve-wrongly"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F88"]
 settles = []
 
 [[finding_links]]
 ref = "verify_commit-accepts-any-revision-git-resolves-so-commit-head-or-a-branch-name-is-stored-verbatim-as-a-moving-stamp-instead-of-a-sha"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F93"]
 settles = []
 
 [[finding_links]]
 ref = "agents-audits-git-index-patterns-miss-git-commit-incl-commit-a-and-any-global-option-but-c-c-which-plan-checks-spec-git-index-rule-covers"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F96"]
 settles = []
 
 [[finding_links]]
 ref = "review-listshow-count-and-count-by-refuse-any-where-and-tell-the-user-to-use-rows-which-cannot-help-a-filtered-count-is-impossible"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F97"]
 settles = []
 
 [[finding_links]]
 ref = "gate_passed-counts-a-run-whose-failures-are-all-routed-base-failures-as-passed-even-when-other-commands-were-left-not_run-eg-a-tier-the-failure-stopped-and-2-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F101",
     "F107",
@@ -423,13 +398,13 @@ settles = []
 
 [[finding_links]]
 ref = "flow_record-exempts-claudebacklogtoml-but-not-its-sha256-sidecar-or-claudeinputstoml-so-a-records-only-commit-still-carries-flow-bounds-head-to-head"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F103"]
 settles = []
 
 [[finding_links]]
 ref = "gatemds-n-rule-takes-the-highest-round-the-new-gate_round-count-prints-which-is-the-failed-round-not-the-fix-round-it-gates-one-too-low-and-3-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F106",
     "F108",
@@ -440,19 +415,19 @@ settles = []
 
 [[finding_links]]
 ref = "planspec-git-index-fires-on-any-prose-that-names-a-git-write-verb-so-every-hit-on-the-flow-that-added-it-is-a-false-positive"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F113"]
 settles = []
 
 [[finding_links]]
 ref = "in-local-tracking-mode-a-still-tracked-flow-file-makes-plan-approve-say-to-commit-the-flows-files-the-opposite-of-local-mode"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F114"]
 settles = []
 
 [[finding_links]]
 ref = "claudemd-omits-xtask-from-the-workspace-clippy-gate-the-hook-now-triggers-on-xtaskcargotoml-and-xtasksrcrs-and-the-stamp-roots-include-xtask-and-2-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F77",
     "F104",
@@ -462,13 +437,13 @@ settles = []
 
 [[finding_links]]
 ref = "header-still-claims-a-twelve-state-index-stays-under-8000-chars-escalations-included-at-the-2000-char-cap-three-escalations-give-11832"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F83"]
 settles = []
 
 [[finding_links]]
 ref = "an-accepts-expected_s-renders-as-raw-ns-900s-while-every-other-glimpse-duration-goes-through-viewfmtduration-15m00s-and-1-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F84",
     "F123",
@@ -477,13 +452,13 @@ settles = []
 
 [[finding_links]]
 ref = "is_noise-compares-the-outcomes-spelling-to-the-literal-fail-instead-of-the-outcome-enum-it-already-has"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F91"]
 settles = []
 
 [[finding_links]]
 ref = "expected_s-refusal-says-got-number-for-5-or-15-naming-no-value-and-a-u64-above-i64max-is-accepted-then-saturated-on-write-and-1-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F98",
     "F119",
@@ -492,55 +467,55 @@ settles = []
 
 [[finding_links]]
 ref = "agents-audit-pattern-help-lists-only-builds-suite-runs-and-bunnode-script-evals-it-omits-the-by-name-process-kills-and-the-new-git-index-patterns"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F99"]
 settles = []
 
 [[finding_links]]
 ref = "reentrymd-still-counts-spent-gate-rounds-from-gate-id-round-reasons-gatemd-and-gate-fixmd-now-count-them-from-gate_round-records"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F110"]
 settles = []
 
 [[finding_links]]
 ref = "gates-configmds-loader-rules-list-the-accepted-top-level-keys-without-close-which-the-table-documents-and-gates_configrs-accepts"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F111"]
 settles = []
 
 [[finding_links]]
 ref = "run-milestonemds-index-shape-and-workflow-status-table-omit-drained-and-the-held-status-the-milestone-workflow-now-sets-on-a-drain"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F112"]
 settles = []
 
 [[finding_links]]
 ref = "checkrs-module-doc-omits-the-new-warning-planspec-git-index-and-its-catch-all-line-then-calls-it-an-error"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F115"]
 settles = []
 
 [[finding_links]]
 ref = "no-test-drives-plan-next-over-a-narrow-pass-the-closing-run-rule-lets-stand-reverting-stands-would-still-pass-every-plan_next-test"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F117"]
 settles = []
 
 [[finding_links]]
 ref = "tasks-snapshot-never-asserts-a-milestones-gate_passed-true-or-an-accept-entrys-expected_s-the-two-keys-glimpse-now-reads-from-it"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F118"]
 settles = []
 
 [[finding_links]]
 ref = "review-run-start-flow-bounds-has-unit-tests-for-compute-but-none-for-the-verb-its-refusals-the-stored-scope-and-the-printed-stamps-and-follow_ups"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F122"]
 settles = []
 
 [[finding_links]]
 ref = "readme-says-audit_ref-means-agents-audit-takes-a-git-ref-it-is-the-ref-an-audit-entry-of-plan-run-report-carries-and-an-ndjson-override-names-and-2-more"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = [
     "F128",
     "F129",
@@ -550,19 +525,19 @@ settles = []
 
 [[finding_links]]
 ref = "per-feature-capability-names-now-cost-about-six-hand-edits-per-verb-and-apply-v2s-superset-of-implement-v2s-list-is-kept-by-hand-with-no-check"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F132"]
 settles = []
 
 [[finding_links]]
 ref = "gatestomls-workspace-clippy-paths-omit-xtaskrs-so-a-v2-task-editing-only-xtask-runs-no-clippy-in-its-task-check"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F133"]
 settles = []
 
 [[finding_links]]
 ref = "stop-planspec-git-index-treating-a-colon-as-a-clause-start-in-prose"
-store = ".claude/flows/v2-soak-fixes/review-v2.toml"
+store = ".claude/flows/v2-soak-fixes/review.toml"
 fixes = ["F113"]
 settles = []
 
@@ -3323,6 +3298,7 @@ detail = "A colon usually introduces an explanation of what precedes it, not an 
 
 [[milestones]]
 id = "A"
+rationale = "The four seams (gate run-directory contract, task-check result file, runner path scope, flow tracking module) and the tomlctl quick wins land, gated, so feature work builds on them"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run dispatch-tests",
@@ -3343,6 +3319,7 @@ rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
 
 [[milestones]]
 id = "B"
+rationale = "Every tomlctl gate, runner, proof, attribution, progress, drain and untracked-mode feature lands on the seams, and tomlctl and glimpse are installed"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -3371,6 +3348,7 @@ rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
 
 [[milestones]]
 id = "C"
+rationale = "The engines, Workflow scripts, agents and dialogue rule use the installed features and carry the procedures the soak improvised"
 gates = [
     "bash scripts/gate-stamp.sh run dispatch-tests",
     "bash scripts/verify-shared-blocks.sh",
@@ -3386,6 +3364,7 @@ rerun = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- --exact {ids}"
 
 [[milestones]]
 id = "apply-1"
+rationale = "Fix 48 findings (F78,F79,F85,F86,F87,F88,F89,F93,F96,F97,F100,F101,F103,F106,F107,F108,F113,F114,F125,F77,F80,F81,F83,F84,F91,F98,F99,F104,F109,F110,F111,F112,F115,F116,F117,F118,F119,F120,F121,F122,F123,F127,F128,F129,F130,F131,F132,F133) from .claude/flows/v2-soak-fixes/review-v2.toml"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -4016,10 +3995,7 @@ ref = "give-the-gate-run-directory-one-typed-contract-in-gaterun_dir"
 title = "Give the gate run directory one typed contract in gate::run_dir"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/gate/run_dir.rs",
     "tomlctl/src/gate/mod.rs",
@@ -4029,10 +4005,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Move the list.toml entry type with its read and write, the outcome vocabulary and the result types out of run_list.rs into a new gate::run_dir module, and make plan/gate/run_dir.rs and plan/gate/record.rs read and write through it."
 detail = "Today list.toml has three hand-rolled codecs (written in plan/gate/run_dir.rs, parsed in gate/run_list.rs and again in plan/gate/record.rs RunDir) and record.rs matches outcome and not_run reason strings by literal. The new module reads no flow store, which keeps gate/mod.rs's rule. Behaviour stays identical: the existing suite is the proof."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4042,10 +4016,7 @@ ref = "give-plan-task-check-its-own-result-file-and-type"
 title = "Give plan task-check its own result file and type"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/task_check.rs",
     "tomlctl/src/plan/gate/list.rs",
@@ -4062,10 +4033,8 @@ files = [
 ]
 needs = [1]
 coupling = []
-deps_note = ""
 action = "Write task-check's record to task-result.json as a TaskResult type with one reader, used by the gate list's pending-check credit and by run notes, and map outcomes through the shared Outcome instead of string lists. Also update the doc comments in task_check.rs and run_notes.rs that name task-check's result.json."
 detail = "task-check runs the list runner into its dir, which writes result.json, and then overwrites that same path with {task, digest, checks}. Once milestone B writes result.json after every command, a task-check stopped mid-run would leave the runner's schema there and both readers would silently lose credit. TaskResult gains a field outcome with values pass, fail and no_checks; an empty check list records no_checks, task-check exits 0 for it, and the gate list's pending-check credit and run notes treat no_checks as a record holding no checks (nothing to credit, nothing failed). The integration tests in plan_run_records.rs, plan_emit.rs and plan_task_check.rs that seed or read task-check's result.json move to task-result.json. Update every mention of task-check's result.json in the tomlctl references (plan-task-check.md, plan-run.md's attempt checks, plan.md's task-check entry, plan-engine.md's gate-list pending checks, the tomlctl SKILL.md reference line) to task-result.json; mentions of the runner's own result.json stay."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4075,10 +4044,7 @@ ref = "move-command-path-scoping-into-gaterunner-as-path_scope"
 title = "Move command path scoping into gate::runner as path_scope"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/gate/runner/mod.rs",
     "tomlctl/src/gate/runner/js.rs",
@@ -4091,10 +4057,8 @@ needs = [
     2,
 ]
 coupling = []
-deps_note = ""
 action = "Replace the two copies of scope_dir, workspace_root and join_rel (in plan/gate/record.rs and plan/task_check.rs) with one runner::path_scope(command, config, root), whose workspace root comes from an adapter hook: cargo [workspace] and package.json workspaces."
 detail = "The copies have diverged: only task-check handles an unrecognised command's cd. Keep the union of both behaviours. A cargo command's member is its --manifest-path package directory, as today. A JS command's member is its cd or --cwd directory; its scope stays that directory exactly as today (base marking joins log paths under it), and its workspace root is the nearest ancestor up to the repo root whose package.json declares workspaces, or that holds pnpm-workspace.yaml, or the member itself when none does."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4104,10 +4068,7 @@ ref = "add-the-flow-tracking-module-and-its-verb"
 title = "Add the flow tracking module and its verb"
 effort = "L"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/flow/tracking.rs",
     "tomlctl/src/flow/mod.rs",
@@ -4122,10 +4083,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add flow::tracking with the tri-state Mode (read by mode(root)), runs_root(root) and the self-ignoring lock and runs directories, and the verb tomlctl flow tracking [--set tracked|local [--untrack]] as design/tracking.md specifies."
 detail = "io.rs creates .claude/.locks with no ignore at all; route that creation and every use of the directory through the module so it gets a .gitignore holding * whenever the module finds none there, including a directory an older tomlctl created; test that a pre-existing lock directory gains one. Never overwrite an existing .gitignore. The exclude block lives in the common git dir's info/exclude, so a linked worktree shares it. --untrack runs git rm --cached -r --quiet on the still-tracked paths and commits nothing. tests/common/mod.rs notes that fixture lock files travel with the cached .git, which tracks them: adjust the fixture setup there if the new .gitignore changes what a fixture repo commits or lists."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4135,10 +4094,7 @@ ref = "route-every-runs-root-literal-through-flowtracking"
 title = "Route every runs-root literal through flow::tracking"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/gate/run_list.rs",
     "tomlctl/src/plan/gate/list.rs",
@@ -4156,10 +4112,8 @@ needs = [
     4,
 ]
 coupling = []
-deps_note = ""
 action = "Replace each non-test .implement-v2-runs literal (the RUNS_DIR and GATE_RUNS_DIR consts, the BUILD_LOCK path and holders.rs's format!) with flow::tracking::runs_root, and create the directory through the module so it carries its self-ignoring .gitignore."
 detail = "A run directory a caller names under the runs root (plan emit gate-list --run-dir in plan/gate/run_dir.rs prepare, gate run --run-dir in gate/run.rs launch) is created only after runs_root has made the root with its .gitignore; test that a gate list into a fresh repo leaves the root ignoring itself."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4169,10 +4123,7 @@ ref = "make-commit-paths-list-only-paths-git-add-and-git-commit-accept"
 title = "Make commit-paths list only paths git add and git commit accept"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/commit_paths.rs",
     "tomlctl/src/plan/worktree.rs",
@@ -4181,10 +4132,8 @@ files = [
 ]
 needs = [2]
 coupling = []
-deps_note = ""
 action = "Split --for work's output into stage (paths git add can take: present in the worktree, or in the index and deleted but not yet staged) and paths (the commit pathspec: paths that will be in the index or HEAD once stage is added), and report a path absent from the worktree and from HEAD under gone, leaving it out of paths; a gone path the index still holds (status AD) stays in stage, so git add removes its index entry."
 detail = "git status runs with --no-renames, so a rename staged in an earlier session reads as a staged deletion of the old path: git add on it fails 'pathspec did not match any files'. A path created and deleted within the milestone that was once staged reads as AD and is in neither index nor HEAD after git add, so git commit's pathspec refuses it. Both appeared in four consumer repos. paths is the set that will be in the index or HEAD once stage is added: stage, plus paths already staged, plus tracked changed paths, less gone; a new untracked file the milestone created is therefore in both stage and paths. The unmatched key stays."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4194,10 +4143,7 @@ ref = "stop-the-audit-flagging-compile-checks-and-wrapped-narrow-runs-and-flag-i
 title = "Stop the audit flagging compile checks and wrapped narrow runs, and flag index-changing git"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/agents/audit.rs",
     "tomlctl/tests/agents_audit.rs",
@@ -4205,10 +4151,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Before judging a command, strip leading time, timeout <n>, nice and env/VAR=value prefixes; treat a dotnet build naming exactly one .csproj or .fsproj as a compile check; treat a command matching a gate the runner module tiers cheap as the worker's own check; and add default patterns for git rm, git add, git mv, git stage and git restore --staged, which change the index workers never touch."
 detail = "A whole-solution dotnet build (a .sln or .slnx, or no target) stays a breach. Soak evidence: 'time bunx vitest --run <file>' was a breach while 'timeout 300 bunx vitest --run <file>' passed; single-project dotnet builds and bun run check (the gate's svelte-check) went to the user. A spec once told a worker to git rm a file and the deletion leaked into an orchestrator commit."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4218,10 +4162,7 @@ ref = "key-audit-overrides-by-a-short-ref-and-record-transcript-directories-on-t
 title = "Key audit overrides by a short ref and record transcript directories on the run row"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/agents/audit.rs",
     "tomlctl/src/plan/run_report.rs",
@@ -4238,10 +4179,8 @@ needs = [
     10,
 ]
 coupling = []
-deps_note = ""
 action = "Give each audit row a ref (agent id, a colon, the first 8 hex of the sha256 of the collapsed command) and let a plan run report override row name ref instead of the command text; add plan run start --transcript-dir <dir> (repeatable) stored on the run row, which report --include audit reads when --transcripts is absent."
 detail = "Overriding needed the built line's command byte for byte, and a mismatch silently added a second entry. Every report rebuilt --transcripts flags from side files with a shell loop. An override row carries the ref in a new key ref, beside the existing text key, and names one or the other. --transcript-dir is accepted only on an implement:<milestone> step, as --store-digest is; report --include audit reads it from the latest non-skipped implement:<milestone> run row of the milestone."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4251,10 +4190,7 @@ ref = "fix-three-tasks-verb-gaps-list-with-spec-a-verified-commit-a-dotted-key-r
 title = "Fix three tasks verb gaps: list --with spec, a verified --commit, a dotted-key refusal"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/tasks/list.rs",
     "tomlctl/src/tasks/update.rs",
@@ -4269,10 +4205,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Accept --with (the same parts as tasks show) on tasks list; make tasks update refuse a commit value that git rev-parse --verify <value>^{commit} does not resolve, naming it; and make tasks update --ndjson name a dotted key such as spec.outcome and the nested form it should take, instead of telling the caller to use the verb already in use."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4282,10 +4216,7 @@ ref = "add-flow-to-backlog-list"
 title = "Add --flow to backlog list"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/backlog/query.rs",
     "tomlctl/src/cli/types/backlog.rs",
@@ -4294,10 +4225,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add --flow <slug> to backlog list as an exact match on the row's flow field, beside the other convenience filters."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4307,10 +4236,7 @@ ref = "apply-output-shaping-to-text-output-let-a-template-imply-its-selection-an
 title = "Apply output shaping to text output, let a template imply its selection, and alias rows"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/output.rs",
     "tomlctl/src/output/text.rs",
@@ -4322,10 +4248,8 @@ files = [
 ]
 needs = [10]
 coupling = []
-deps_note = ""
 action = "Make --max-chars truncate a command's text output instead of refusing; make a --template path outside --select extend the selection rather than refuse; and let rows in a --select, --get or --template path name the command's row-set field whatever it is called (tasks for commit-notes and run notes)."
 detail = "About 100 refusals across the soak sessions came from these three, the commonest being '--max-chars does not apply to this command's text output', '--template path X is not under a --select path' and 'available fields: tasks'. --select on text output stays refused; its message names a JSON form of the command from a table in output.rs keyed by the command's subcommand path (plan view text -> plan view --for digest or tasks show <id> --with spec; plan check has none), and names none for a command the table lacks."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4335,20 +4259,15 @@ ref = "give-review-list-and-review-show-count-and-count-by"
 title = "Give review list and review show --count and --count-by"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/query.rs",
     "claude/skills/tomlctl/references/review.md",
 ]
 needs = [10]
 coupling = []
-deps_note = ""
 action = "Accept the shared --count and --count-by aggregation flags on review list and review show, as items list does."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4358,10 +4277,7 @@ ref = "make-plan-check-flag-a-spec-that-tells-a-worker-to-change-the-git-index"
 title = "Make plan check flag a spec that tells a worker to change the git index"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/check.rs",
     "tomlctl/src/plan/check/git_index.rs",
@@ -4372,10 +4288,8 @@ needs = [
     10,
 ]
 coupling = []
-deps_note = ""
 action = "Add a finding class plan/spec-git-index that reports a row whose action, detail, means or accept checks hold git rm, git add, git mv, git stage, git commit or git restore --staged; register the class in plan.md's class table."
 detail = "Finding classes are string literals on the class: field or a helper's first argument, never a const, and need their row in references/plan.md: the dispatch tests check both."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4385,10 +4299,7 @@ ref = "make-plan-drift-flag-an-approval-or-commit-stamp-that-is-not-an-ancestor-
 title = "Make plan drift flag an approval or commit stamp that is not an ancestor of HEAD"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/drift.rs",
     "tomlctl/tests/plan_drift.rs",
@@ -4399,10 +4310,8 @@ needs = [
     10,
 ]
 coupling = []
-deps_note = ""
 action = "Report under stale_stamps each approval commit and task commit stamp that resolves but is not an ancestor of HEAD (git merge-base --is-ancestor), with a candidate replacement: the commit on HEAD's first-parent history whose patch-id matches, when one does; ok is false while any is listed."
 detail = "After a rebase the approved_commit and the milestone's stamps pointed at commits no longer on the branch, yet drift printed ok."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4412,10 +4321,7 @@ ref = "add-before-to-plan-milestone-add"
 title = "Add --before to plan milestone add"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/milestone.rs",
     "tomlctl/src/cli/types/plan.rs",
@@ -4427,10 +4333,8 @@ needs = [
     10,
 ]
 coupling = []
-deps_note = ""
 action = "Add --before <id> to plan milestone add: insert the new checkpoint and milestone rows directly before that milestone, and add the new id to the named milestone's after list, so the schedule runs it first; refuse a deferred named milestone's approval-time rules exactly as --after does."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4440,17 +4344,12 @@ ref = "normalise-the-base-trees-at-path-before-mklink"
 title = "Normalise the base tree's --at path before mklink"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/gate/base.rs"]
 needs = [10]
 coupling = []
-deps_note = ""
 action = "Convert the --at path's forward slashes to backslashes on Windows before it reaches mklink, as the other link paths already are."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -4460,10 +4359,7 @@ ref = "write-gate-results-and-progress-as-each-command-finishes"
 title = "Write gate results and progress as each command finishes"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/run_list.rs",
     "tomlctl/src/gate/run_dir.rs",
@@ -4480,10 +4376,8 @@ needs = [
     55,
 ]
 coupling = []
-deps_note = ""
 action = "Before the first launch, write result.json and blocks.txt with every row not_run/stopped and state running; after each command ends, rewrite both atomically; add state (running, done, stopped) and a per-row tree digest (sha256 of HEAD plus the dirty-files map) to result.json; publish progress.json on every transition and on a 5 s heartbeat from the launch poll closure and from the build-lock wait loop (current.phase lock); read each list.toml entry's optional expected_s into commands[].expected_s and current.expected_s, with overrun true once elapsed_s exceeds 1.5 x expected_s."
 detail = "On Windows a stopped runner runs no handler (stop::install is a no-op), so only files written as the run goes survive. Use the retrying persist helper in io.rs for every rename. Take a row's tree digest when its outcome is final, after any fix attempt, over HEAD plus the dirty-files map with the run directory and every path under the roots design/tracking.md's exclude block lists removed, whatever the tracking mode (design/gate-rules.md#resume), so a relaunch on an unchanged tree reproduces it and a flow-store write between the runs does not change it. Compute it in one function that task 18 reuses for the current tree."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4493,10 +4387,7 @@ ref = "resume-a-stopped-gate-run-from-its-prior-directory"
 title = "Resume a stopped gate run from its prior directory"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/run_list.rs",
     "tomlctl/src/gate/run_dir.rs",
@@ -4507,10 +4398,8 @@ files = [
 ]
 needs = [17]
 coupling = []
-deps_note = ""
 action = "Add gate run-list --resume <prior dir>: credit each command whose prior row matches by command, runner and fix text, passed (pass, fixed or flaky), with an equal tree digest; copy its log and id files under the new id, keep outcome and duration_s, add credited_from, spend no budget."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4520,10 +4409,7 @@ ref = "scope-transient-retries-add-network-defaults-and-a-retry-once-key"
 title = "Scope transient retries, add network defaults and a retry-once key"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/run_list.rs",
     "tomlctl/src/gate/run_dir.rs",
@@ -4534,10 +4420,8 @@ files = [
 ]
 needs = [18]
 coupling = []
-deps_note = ""
 action = "Apply transient patterns only when the failing attempt parsed no failed test ids; prepend the built-in network patterns unless transient_defaults = false; add [[gate]] keys transient (extra patterns for that entry) and retry = 1 (retry a failing attempt once whatever its log says, a pass recorded flaky), carried through list.toml."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4547,10 +4431,7 @@ ref = "budget-the-in-runner-rerun-of-a-long-failure"
 title = "Budget the in-runner rerun of a long failure"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/run_list.rs",
     "tomlctl/src/gate/run_dir.rs",
@@ -4564,10 +4445,8 @@ files = [
 ]
 needs = [19]
 coupling = []
-deps_note = ""
 action = "Add duration_s to ReportCase from TRX duration and JUnit time; add rerun_max_s per [[gate]] with a list default of 300; skip the rerun with rerun.skipped = long and estimate_s when the failed cases' summed duration exceeds it, else cap its timeout; record rerun.duration_s and a row total_s over every launch."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4577,10 +4456,7 @@ ref = "read-every-dotnet-projects-report-and-judge-a-rerun-flaky-per-test"
 title = "Read every dotnet project's report and judge a rerun flaky per test"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/runner/dotnet.rs",
     "tomlctl/src/gate/runner/report.rs",
@@ -4592,10 +4468,8 @@ needs = [
     53,
 ]
 coupling = []
-deps_note = ""
 action = "Give each command a report directory <D>/<id>.reports cleared per attempt; inject VSTest --results-directory with LogFilePrefix and no fixed MTP report filename; read and union every *.trx there; take failed ids as the report's plus the log's; append --ignore-exit-code 8 to the MTP rerun and inject the report arguments into the rerun; call a rerun flaky only when every originally failed id passed in it; drop TreatNoTestsAsError on solution or multi-project VSTest reruns."
 detail = 'The report path is fixed when the list is written, in plan/gate/run_dir.rs (dir.join(format!("{id}.report"))), and fills list.toml report.path and the {report_dir}/{report_name} template words; move it to a directory there.'
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4605,10 +4479,7 @@ ref = "prove-dotnet-accept-checks-from-the-suites-fully-qualified-names"
 title = "Prove dotnet accept checks from the suite's fully qualified names"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/runner/dotnet.rs",
     "tomlctl/src/gate/runner/mod.rs",
@@ -4619,10 +4490,8 @@ files = [
 ]
 needs = [21]
 coupling = []
-deps_note = ""
 action = "Join TRX UnitTestResult/@testId to UnitTest/TestMethod @className and @name, write the FQNs beside .log.passed as .log.passed.fqn, give Pattern a qualified-name field, and implement Dotnet::narrows for FullyQualifiedName=, FullyQualifiedName~, a bare value, --filter-class and --filter-method under the scope rule."
 detail = "Dotnet::narrows returns None today because a log's ids are display names. The soak's .NET milestone spent 1157 s on per-class accept checks against a 286 s solution suite that had already run them. Proof ids are read in record.rs ids() and judged in its proof judge(); make that path read .log.passed.fqn for a dotnet gate and enforce the --project-under---solution storage rule there. Write the failed tests' FQNs beside .log.ids as .log.ids.fqn too, and have ids() read both for a dotnet gate: judge() matches failed ids before passed ones, and a failed id with no FQN makes the proof not_run, never pass. A gate that runs several test projects proves only when the number of distinct TRX storage assemblies in its reports directory equals the number of per-assembly summary lines its log holds (VSTest's per-assembly result lines, or MTP's per-module summary); otherwise the proof falls back to running the check. The unit test narrows_no_dotnet_selection asserts None for forms this task makes provable: rewrite it to the new behaviour."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4632,10 +4501,7 @@ ref = "prove-accept-checks-through-a-multi-runner-wrapper-gate"
 title = "Prove accept checks through a multi-runner wrapper gate"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gates_config.rs",
     "tomlctl/src/gate/runner/mod.rs",
@@ -4648,10 +4514,8 @@ files = [
 ]
 needs = [22]
 coupling = []
-deps_note = ""
 action = "Accept runners = [{runner, report, match}] on a [[gate]] entry; have run-list read each inner runner's report and write ids per runner (<id>.<runner>.log.passed and .log.ids); prove an accept check only through the inner runner whose match recognises it."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4661,10 +4525,7 @@ ref = "run-and-list-each-distinct-filled-rerun-once"
 title = "Run and list each distinct filled rerun once"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/run_list.rs",
     "tomlctl/src/plan/gate/list.rs",
@@ -4683,10 +4544,8 @@ needs = [
     54,
 ]
 coupling = []
-deps_note = ""
 action = "In run-list, memoise reruns by filled text within a run directory so a later entry reuses the first's rerun log and facts; in narrow_list emit one entry per distinct filled text whose narrows lists every full command it stands for, with stands_for, full_command, base_list and the record's row mapping following the text-to-commands map."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4696,10 +4555,7 @@ ref = "keep-a-narrow-list-to-the-milestones-current-commands-and-carry-its-build
 title = "Keep a narrow list to the milestone's current commands and carry its build gates"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/plan/gate/list.rs",
     "tomlctl/src/gate/runner/dotnet.rs",
@@ -4714,10 +4570,8 @@ files = [
 ]
 needs = [24]
 coupling = []
-deps_note = ""
 action = "Drop from narrow_list every entry whose full command the milestone no longer owns and print it under dropped; add needs_build to a recognised command (dotnet --no-build from preceding dotnet build or msbuild gates, otherwise a [[gate]] needs key); put those build gates first in a narrow list as ordinary entries and in a base list as a setup tier that writes no block, recording later entries not_run when setup fails."
 detail = "plan-engine.md's narrow-list section gains dropped, and its line saying a source reads round:<n> when the full list no longer names the command goes, since such a command is now dropped."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4727,20 +4581,15 @@ ref = "leave-a-base-failure-with-no-ids-unchecked-and-skip-a-command-whose-targe
 title = "Leave a base failure with no ids unchecked and skip a command whose target is new"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["tomlctl/src/plan/gate/record.rs"]
 needs = [
     24,
     3,
 ]
 coupling = []
-deps_note = ""
 action = "In apply_base, a base Fail with no parsed ids where the milestone run had ids leaves the command unchecked with the base summary kept; base_whole_failed only when the milestone run also failed whole. In mark, set base = skip when the recognised command has at least one target path (scope paths, manifest path, cd, via runner::path_scope) and every one of them exists in the working tree but not at HEAD; a command with no target path keeps today's rule on the paths its log names. Test that a command with one old and one new target path, and one with no target path, do not read base skip."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4750,10 +4599,7 @@ ref = "close-a-milestone-on-a-covering-narrow-pass-and-accept-a-narrow-run"
 title = "Close a milestone on a covering narrow pass and accept a narrow run"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/plan/gate/list.rs",
     "tomlctl/src/plan/gate/record.rs",
@@ -4772,10 +4618,8 @@ needs = [
     8,
 ]
 coupling = []
-deps_note = ""
 action = "Implement the closing-run predicate as one public function of tomlctl's library, called by gate_passed, plan next and glimpse's gate_standing; honour a top-level close = full in .claude/gates.toml; keep the closing full run owed on the flow's last milestone (the last in schedule order, deferred milestones counted); let plan run gate --accept of kind accept take a narrow run when (a), (c), (d) and (e) hold."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4785,20 +4629,15 @@ ref = "relink-workspace-packages-into-a-base-tree"
 title = "Relink workspace packages into a base tree"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/gate/base.rs",
     "tomlctl/tests/gate_base.rs",
 ]
 needs = [16]
 coupling = []
-deps_note = ""
 action = "For a linked node_modules (and an overlaid packages/*/node_modules), make a real directory and link each entry from the main tree, except entries that are links resolving inside the main worktree (workspace packages), which point to the same path in the base tree. An @scope directory is treated the same way one level down: made a real directory, its workspace links repointed into the base tree and its other entries linked from the main tree. The accept test covers a scoped workspace link."
 detail = "Linking node_modules whole made a bun monorepo resolve workspace packages from both trees: at base 580 tests failed with a plugin already registered."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4808,10 +4647,7 @@ ref = "size-gate-entries-from-recorded-durations-and-let-a-long-accept-check-go-
 title = "Size gate entries from recorded durations and let a long accept check go to the gate"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/plan/gate/list.rs",
     "tomlctl/src/plan/gate/run_dir.rs",
@@ -4830,10 +4666,8 @@ needs = [
     17,
 ]
 coupling = []
-deps_note = ""
 action = "Write expected_s into each list.toml entry from the duration_s of the latest passing run of that command text in the plan store; accept an expected_s key on an accept entry; have task-check skip an entry whose expected_s exceeds its budget, recording deferred_to_gate, and have gate-list set that entry's timeout from expected_s."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4843,10 +4677,7 @@ ref = "report-an-empty-task-check-and-warn-on-a-cheap-gate-with-no-files-form"
 title = "Report an empty task-check and warn on a cheap gate with no files form"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/plan/task_check.rs",
     "tomlctl/src/plan/check.rs",
@@ -4859,10 +4690,8 @@ needs = [
     13,
 ]
 coupling = []
-deps_note = ""
 action = "Task-check's empty list already records the outcome no_checks (task 2); add a `message` key to task-check's printed line for that outcome, naming .claude/gates.toml as where files forms are declared; add a plan check warning class plan/gate-no-files-form for a milestone format, lint or type-check gate the runner tiers cheap that has no files form, and register it in plan.md."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4872,10 +4701,7 @@ ref = "run-the-test-classes-of-a-dotnet-tasks-own-test-files-in-task-check"
 title = "Run the test classes of a dotnet task's own test files in task-check"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/plan/task_check.rs",
     "tomlctl/src/gate/runner/dotnet.rs",
@@ -4885,10 +4711,8 @@ needs = [
     25,
 ]
 coupling = []
-deps_note = ""
 action = "For a dotnet milestone, derive the test classes declared in the task's own .cs or .fs test files (namespace plus class) and add one --filter-class (MTP) or FullyQualifiedName~ (VSTest) check over them to the task's list, in the project the files belong to."
 detail = "A test file is a .cs or .fs file of the task whose nearest enclosing .csproj or .fsproj is a test project (IsTestProject, or a Microsoft.NET.Test.Sdk or Microsoft.Testing.Platform runner reference); other files add nothing. A milestone is dotnet when one of its gates is a recognised dotnet test command. The check is that gate's command with its target replaced by the test project (under MTP the --solution or --project value becomes --project <the test project>; under VSTest the positional project, solution or directory path becomes the test project's path, positionally), any --filter and --no-build removed, and the class filter added in the gate's platform form."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4898,10 +4722,7 @@ ref = "add-the-milestone-progress-feed-and-the-drain-request"
 title = "Add the milestone progress feed and the drain request"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/plan/progress.rs",
     "tomlctl/src/plan/mod.rs",
@@ -4929,10 +4750,8 @@ needs = [
     55,
 ]
 coupling = []
-deps_note = ""
 action = "Add plan progress --slug (print and refresh .implement-v2-runs/<slug>/progress.json) and plan drain --slug [--request | --clear] (drain.json); refresh the progress file as a side effect of every task-store status write, every implement: run start or finish and every drain request, warning on stderr on a failed refresh; list the new reference under the tomlctl skill's References."
 detail = "The gate field of the milestone feed reads the newest list.toml under .implement-v2-runs/<slug>/ whose directory is not a -base- run: plan emit gate-list --run-dir writes milestone, round and scope keys at the top of list.toml for this (plan/gate/run_dir.rs prepare is task 1's file; add the three keys there through the gate::run_dir list writer, which this task may extend only by those keys)."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4942,10 +4761,7 @@ ref = "run-plan-approve-the-flow-store-commit-the-report-stage-and-the-gates-con
 title = "Run plan approve, the flow-store commit, the report, stage and the gates config in local mode"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/plan/approve.rs",
     "tomlctl/src/plan/commit_paths.rs",
@@ -4970,10 +4786,8 @@ needs = [
     14,
 ]
 coupling = []
-deps_note = ""
 action = "Read flow::tracking::mode in each consumer design/tracking.md lists: approve skips the ignored-file refusal for the plan's own files in local mode; commit-paths --for flow prints empty paths with mode local; run_report replaces flow_stores_tracked with the mode; stage reports an unrecoverable brief rather than failing; the gates config is read from the working tree when ignored."
 detail = "run_report.rs's private flow_stores_tracked reads the tracked settings key and returns false for both unset and untracked; its tests in tests/plan_run_records.rs and the reconcile-line wording in references/plan-run.md change with it."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -4983,10 +4797,7 @@ ref = "compute-a-flow-reviews-bounds-and-take-workflow-wave-results-as-written"
 title = "Compute a flow review's bounds and take Workflow wave results as written"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/runs.rs",
     "tomlctl/src/review/escalation.rs",
@@ -4997,10 +4808,8 @@ files = [
 ]
 needs = [12]
 coupling = []
-deps_note = ""
 action = "Add review run start --flow-bounds: compute base, head and scope from the flow's task commit stamps and their follow-up commits up to HEAD by the rule in review-v2-engine SKILL.md's Bounds and scope, refusing stamps not on one ancestry line; let review escalation record take --index <path>, the Workflow index JSON as written, reading its escalations array."
 detail = "An orchestrator followed the stamps but missed a later commit touching 19 of the flow's files, wasting a run; others wrote node -e glue to reshape wave results into NDJSON 16 times in one session."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -5010,10 +4819,7 @@ ref = "bump-the-version-and-register-the-new-capabilities"
 title = "Bump the version and register the new capabilities"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/Cargo.toml",
     "Cargo.lock",
@@ -5041,10 +4847,8 @@ needs = [
     34,
 ]
 coupling = []
-deps_note = ""
 action = "Bump tomlctl's minor version and add capability names flow_tracking, commit_paths_stage, audit_ref, drift_stale_stamps, milestone_before, gate_resume, gate_progress, transient_scope, rerun_budget, dotnet_proofs, wrapper_runners, narrow_owned, closing_run, task_expected_s, plan_progress, plan_drain, review_flow_bounds to FEATURES, the capabilities test and the README feature table."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -5054,10 +4858,7 @@ ref = "drop-option-previews-from-the-dialogue-rule-and-state-the-problem-first"
 title = "Drop option previews from the dialogue rule and state the problem first"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/v2-dialogue/SKILL.md",
     "claude/skills/plan-v2-engine/references/ui-layout.md",
@@ -5069,10 +4870,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Remove rule 3's preview instruction and every instruction elsewhere to give an AskUserQuestion option a preview; put content that differs between options into the option description or into the chat text before the question; record under Platform limits that the client rejects option previews; add a rule that a question states the problem in plain terms before its options and a handover's action is numbered concrete steps."
 detail = "Since 2026-12-08 the client rejects previews with an input validation error; nine sessions lost a call each. Leave every other meaning of preview (apply-v2's selection preview, a dry-run preview) untouched. Where visual.md says an escalation is cut to 300 characters, say 2000. Keep v2-dialogue's rule numbers: the new problem-first rule takes rule 3's slot, since implement-v2-engine's questions.md cites rule 7 and report.md cites rule 5 by number."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5082,17 +4881,12 @@ ref = "rewrite-the-gate-step-for-resume-progress-and-a-stop-to-fix"
 title = "Rewrite the gate step for resume, progress and a stop to fix"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/skills/implement-v2-engine/references/gate.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "After a stopped or timed-out run, relaunch with gate run-list --resume <prior dir> instead of the whole list; arm a Monitor on the run's progress.json that reports an overrun (elapsed past 1.5 x expected) and tell the user the current command, its elapsed and expected time when they ask; add a 'Stop to fix' section: stop the background runner task, then on POSIX end what it left with gate reap as 'A stopped runner' says, leave the stopped run unrecorded, mint the fix row with reason 'gate <id> stopped: <why>' outside the round count, then resume."
 detail = "Rounds are counted from the milestone's recorded gate_round rows (D11), not from changes-row reasons: rewrite step 3's sentence that the rounds already spent come from the `gate <id> round` reasons to say so, and describe the stop-to-fix run as unrecorded, adding no gate_round row."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5102,17 +4896,12 @@ ref = "rewrite-the-fix-rounds-for-the-closing-rule-base-attribution-round-counti
 title = "Rewrite the fix rounds for the closing rule, base attribution, round counting and re-scoping at the gate"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/skills/implement-v2-engine/references/gate-fix.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Replace the closing full run with plan next's verdict on a covering narrow pass (and the close = full opt-out); say a narrow run can be accepted on the user's say-so; describe the unchecked base verdict and base skip for a new target and the setup tier; count rounds from the milestone's gate_round rows; add 'Re-scope at the gate': on the user's say-so record the decision, plan milestone add --defer or --before for the moved proof, plan milestone update restating the remaining gates, tasks update dropping the moved accept checks, then gate-list --after-round."
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5122,10 +4911,7 @@ ref = "bring-the-commits-run-start-and-report-in-line-with-local-mode-staging-an
 title = "Bring the commits, run start and report in line with local mode, staging and audit refs"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/implement-v2-engine/references/finish.md",
     "claude/skills/implement-v2-engine/references/report.md",
@@ -5133,10 +4919,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Stage with commit-paths' stage list and commit with its paths list; skip the flow-store commit when commit-paths --for flow prints mode local and say so in the close; pass --transcript-dir on the implement run start and drop report.md's --transcripts loop, keeping the launch step's <runs>/transcripts-<runId>.txt that drain.md step 3 and requests.md read for agents audit; override audit verdicts by ref."
 detail = "finish.md and report.md read the tracked settings key flowStoresTracked to decide the flow-store commit and the reconcile lines; replace those reads with tomlctl flow tracking. Where run-milestone.md says an escalation is cut to 300 characters, say 2000."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5146,10 +4930,7 @@ ref = "add-the-drain-request-and-progress-feed-to-the-drain-and-re-entry-steps"
 title = "Add the drain request and progress feed to the drain and re-entry steps"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/implement-v2-engine/references/drain.md",
     "claude/skills/implement-v2-engine/references/reentry.md",
@@ -5157,10 +4938,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "When the user asks to pause, run plan drain --request, wait for the Workflow's drained index, relaunch nothing, and report the held rows; at re-entry clear the request with plan drain --clear before the next launch; tell the user progress.json and plan progress exist for a display."
 detail = "drain.md names task-check's record as result.json in <runs>/checks/task-<n>/ in two places; it is task-result.json now. Where drain.md says an escalation is cut to 300 characters, say 2000. In implement-v2-engine SKILL.md, the step table's drain row names the drain request, and one line says progress.json and plan progress exist for a display."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5170,10 +4949,7 @@ ref = "stop-starting-tasks-on-a-workers-drain-return-and-replace-the-build-slot-
 title = "Stop starting tasks on a worker's drain return and replace the build slot with a cap"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/workflows/implement-v2-milestone.js",
     "claude/workflows/tests/harness.test.mjs",
@@ -5183,10 +4959,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "In the pool, stop starting tasks after the first return carrying drain: true, report unstarted rows as held and set drained: true on the index; drop the exclusive builds slot and count builds tasks against a build cap (args max_build_parallel, default 2); in both worker bodies, read .implement-v2-runs/<slug>/drain.json as the last act and return drain: true when present, and read a noise or not_run reproducer result as inconclusive; keep the shared blocks byte-identical."
 detail = "A row owning a reproducer (a worker-run accept check whose Writes build line reads yes) keeps its exclusive start, because the worker's confirm-it-fails-first step makes two build calls and relies on the build being its alone; only plain writes_build rows move to the shared cap. The shared worker procedure's reproducer paragraph keeps that rule; update its wording to say only reproducer rows run alone. The harness tests asserting the exclusive slot for plain build rows are rewritten."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5196,10 +4970,7 @@ ref = "stop-cutting-escalation-text-at-300-characters"
 title = "Stop cutting escalation text at 300 characters"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/workflows/review-v2.js",
     "claude/workflows/plan-v2-investigate.js",
@@ -5216,10 +4987,8 @@ files = [
 ]
 needs = [41]
 coupling = []
-deps_note = ""
 action = "Raise ESCALATION_CHARS to 2000 in every saved Workflow script."
 detail = "harness.test.mjs asserts the 300-character cut in five tests (review-v2, plan-v2-review, plan-v2-investigate, plan-v2-prove, implement-v2-milestone); move each to the new cap. The agents' 'Keep it to 300 characters; the Workflow cuts a longer one' lines become 'Keep it short; the Workflow cuts past 2000 characters', byte-identical across the two worker bodies."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5229,10 +4998,7 @@ ref = "ask-the-tracking-choice-through-the-verb-and-approve-in-local-mode"
 title = "Ask the tracking choice through the verb and approve in local mode"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/plan-v2-engine/references/open-and-challenge.md",
     "claude/skills/plan-v2-engine/references/approve.md",
@@ -5241,10 +5007,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Replace Open's ignored-paths check and the never-record-false rule with tomlctl flow tracking: when the mode is unset, ask tracked or local (local recommended only when the user says the repo must carry no flow files), set it, and on local with still-tracked paths offer --untrack in one commit the user confirms; skip the approval's plan commit and flow-store commit in local mode; ask the same at a flow-less review's first store write and at a first backlog capture; add backlog-capture's routing rule that a tomlctl or v2 engine defect found in another repo is captured in the dev-tools backlog; update the escalation cut wording; drop the instruction to give options a preview, as the dialogue rule now does."
 detail = "open-and-challenge.md and approve.md read the tracked settings key tomlctl.flowStoresTracked; replace those reads with the verb. Where open-and-challenge.md and the review SKILL.md say an escalation is cut to 300 characters, say 2000."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5254,10 +5018,7 @@ ref = "add-follow-up-milestones-and-insertion-to-elaboration"
 title = "Add follow-up milestones and insertion to elaboration"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/plan-v2-engine/references/elaborate.md",
     "claude/skills/plan-v2-engine/SKILL.md",
@@ -5265,10 +5026,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add a 'Follow-up milestone' entry path: /plan-v2 <slug> --add-milestone on an approved or running plan records the decision, runs plan milestone add (--before <id> when it must run earlier, --defer otherwise) and elaborates it by the existing procedure; show the exact record shapes that the soak's three refusals tripped on (no id on --new, rejected entries as {option, because}, a reason on every task add)."
 detail = "--add-milestone takes no value: the orchestrator asks for the milestone's goal in plain chat. Add it to the engine's Arguments section and to the carrier's flag table."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5278,20 +5037,15 @@ ref = "let-two-plan-sessions-run-at-once-without-asking-about-each-others-notes"
 title = "Let two plan sessions run at once without asking about each other's notes"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/plan-v2-engine/scripts/fanout-check.sh",
     "claude/skills/plan-v2-engine/references/cold-read.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make fanout-check.sh exclude docs/flows/<other>/ and .claude/flows/<other>/ for every other slug with an open plan run (tomlctl flow list, then plan stage open_runs), and .claude/backlog.toml with its sidecar, and print the excluded slugs; say so in the cold read."
 detail = "Where cold-read.md says an escalation is cut to 300 characters, say 2000. tomlctl flow list includes v1 flows, for which plan stage fails: treat that failure as no open run."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5301,17 +5055,12 @@ ref = "make-the-planner-propose-a-complete-gates-config"
 title = "Make the planner propose a complete gates config"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["claude/skills/plan-v2-engine/references/write-and-prove.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "In the gates.toml proposal, cover for each gate: runner, or runners for a wrapper; files, fix and paths for each format, lint and type-check gate; needs for a --no-build test; transient patterns for a network command; retry for a timing-sensitive one; rerun_max_s for a long suite; and expected_s on a long accept check; with one example entry per key; and drop every instruction to give an AskUserQuestion option a preview, putting the differing content in the option description or the chat text before the question."
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5321,10 +5070,7 @@ ref = "point-the-review-engine-at-computed-bounds-and-index-fed-escalations"
 title = "Point the review engine at computed bounds and index-fed escalations"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/review-v2-engine/SKILL.md",
     "claude/skills/review-v2-engine/references/survey.md",
@@ -5336,10 +5082,8 @@ needs = [
     43,
 ]
 coupling = []
-deps_note = ""
 action = "Use review run start --flow-bounds for a flow-bound run in place of the hand rule, keeping the rule's text as what the verb computes; record a wave's escalations with review escalation record --index <file>."
 detail = "The hand rule lives in review-v2-engine SKILL.md, Stage 1, Bounds and scope: the 'flow-bound run whose task rows carry commit stamps' case and its Follow-up commits paragraph. Replace that case with the --flow-bounds call, keeping a one-line statement of what the verb computes. Where agent-waves.md and compose.md say an escalation is cut to 300 characters, say 2000."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5349,10 +5093,7 @@ ref = "move-the-engines-conditional-sections-behind-triggers"
 title = "Move the engines' conditional sections behind triggers"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/implement-v2-engine/references/drain.md",
     "claude/skills/implement-v2-engine/references/finish.md",
@@ -5370,10 +5111,8 @@ needs = [
     44,
 ]
 coupling = []
-deps_note = ""
 action = "Gate the read of requests.md on plan request list showing a request for the run; move finish.md's tangential, handovers, re-entry stamping and parked re-ask sections into finish-reentry.md, drain.md's attempts, done-rows-whose-check-failed, required-checks-left-not-run and rows-left-in-progress sections into drain-leftovers.md, and plan-flow.md sections 10-13 into plan-flow-after.md, each read only when its trigger fires; delete drain.md's step 7-11 stubs; keep every rule; in plan-flow.md drop the instruction to give options a preview, as the dialogue rule now does."
 detail = "Where plan-flow.md says an escalation is cut to 300 characters, say 2000. The unconditional read of requests.md is in implement-v2-engine SKILL.md's step table; gate it there too, and update that file's reference index for the moved sections. Each moved section leaves a stub heading with its old number linking to the new file, so pointers from review-plan-v2.md and approve.md to plan-flow.md sections 10-12 keep working."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5383,10 +5122,7 @@ ref = "require-the-new-capabilities-in-the-carriers-and-record-the-soak-changes-
 title = "Require the new capabilities in the carriers and record the soak changes in CLAUDE.md"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/commands/implement-v2.md",
     "claude/commands/apply-v2.md",
@@ -5399,10 +5135,8 @@ needs = [
     47,
 ]
 coupling = []
-deps_note = ""
 action = "Add the capability names milestone B registered that each carrier's engine now depends on to its pre-flight --require list; in CLAUDE.md name flow tracking under Planning v2, progress and drain under Implement v2, and keep both lists in step."
 detail = "review-v2.md has no --require list; the review engine's capability list is in review-v2-engine SKILL.md's pre-flight, which takes review_flow_bounds."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5412,10 +5146,7 @@ ref = "prove-a-flow-leaves-git-status-clean-in-local-and-tracked-mode"
 title = "Prove a flow leaves git status clean in local and tracked mode"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/tests/flow_tracking_e2e.rs",
     "tomlctl/tests/it.rs",
@@ -5428,10 +5159,8 @@ needs = [
     34,
 ]
 coupling = []
-deps_note = ""
 action = "Add an integration test that, in a temp git repo set first to local and then to tracked mode, runs the verbs a flow writes through (flow tracking --set, plan open, plan decide, plan milestone add, tasks add-many, plan approve, plan task-check, plan emit gate-list --run-dir, gate run-list over a trivial passing command, plan run gate, plan progress, backlog add, review run start) and asserts, with git status --porcelain --ignored=no --untracked-files=all so an untracked directory is listed file by file rather than collapsed into one line: in local mode it lists no path under .claude/ or docs/flows/ or .implement-v2-runs/ or .review-v2-runs/; in tracked mode it lists no .claude/.locks/ or .implement-v2-runs/ path."
 detail = "This is the brief's success criterion for untracked records, which no per-verb test proves on its own. Register the file in tests/it.rs. Use the existing fixture helpers in tests/common for the temp repo."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -5441,17 +5170,12 @@ ref = "update-the-template-after-select-unit-test-to-the-template-that-extends-i
 title = "Update the template-after-select unit test to the template that extends its selection"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/output.rs"]
 needs = [11]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -5461,10 +5185,7 @@ ref = "make-a-failed-get-on-gate-run-leave-the-same-files-as-the-plain-run"
 title = "Make a failed --get on gate run leave the same files as the plain run"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/output_options.rs",
     "tomlctl/src/gate/run.rs",
@@ -5474,10 +5195,8 @@ needs = [
     5,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -5487,17 +5206,12 @@ ref = "make-the-dotnet-runners-unit-tests-pass-on-windows"
 title = "Make the dotnet runner's unit tests pass on Windows"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/gate/runner/dotnet.rs"]
 needs = [3]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -5507,20 +5221,15 @@ ref = "make-the-run-dir-report-path-test-pass-on-windows"
 title = "Make the run-dir report path test pass on Windows"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/plan_emit.rs",
     "tomlctl/src/gate/runner/js.rs",
 ]
 needs = [3]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -5530,20 +5239,15 @@ ref = "make-the-output-options-snapshot-of-gate-run-list-deterministic"
 title = "Make the output-options snapshot of gate run-list deterministic"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/tests/output_options.rs",
     "tomlctl/src/gate/run_list.rs",
 ]
 needs = [52]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "ef8c5c57ddcb2cc9176925962d662b1a2ca758b4"
 
@@ -5553,17 +5257,12 @@ ref = "expect-the-per-project-trx-logger-prefix-in-the-report-argument-unit-test
 title = "Expect the per-project TRX logger prefix in the report-argument unit test"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["tomlctl/src/gate/runner/mod.rs"]
 needs = [25]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -5573,17 +5272,12 @@ ref = "mask-the-timing-in-gate-run-lists-progress-and-result-files-in-the-output
 title = "Mask the timing in gate run-list's progress and result files in the output-options snapshot"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["tomlctl/tests/output_options.rs"]
 needs = [32]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -5593,20 +5287,15 @@ ref = "keep-the-probe-tests-plan-check-clean-beside-the-new-no-files-form-warnin
 title = "Keep the probe test's plan check clean beside the new no-files-form warning"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/tests/plan_probes.rs",
     "tomlctl/src/plan/check.rs",
 ]
 needs = [30]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "85d502c4874624297f9531a4e64c5d76031ffa67"
 
@@ -5616,10 +5305,7 @@ ref = "describe-the-shared-build-cap-in-gate-fixmd-and-run-milestonemd"
 title = "Describe the shared build cap in gate-fix.md and run-milestone.md"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "claude/skills/implement-v2-engine/references/gate-fix.md",
     "claude/skills/implement-v2-engine/references/run-milestone.md",
@@ -5629,10 +5315,8 @@ needs = [
     48,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "203dd839dc390dc2a61a530d2596078419034226"
 
@@ -5642,17 +5326,13 @@ ref = "other-slugs-open-run-exclusions-are-recomputed-at-check-time-so-snapshot-
 title = "Other slugs' open-run exclusions are recomputed at check time, so snapshot and check can diff different pathspecs (and 2 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "claude/skills/plan-v2-engine/scripts/fanout-check.sh",
     "claude/skills/plan-v2-engine/scripts/fanout-check.test.sh",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F78: Other slugs' open-run exclusions are recomputed at check time, so snapshot and check can diff different pathspecs
 F81: Header says the backlog store is excluded only with --exclude; the diff now excludes it unconditionally
@@ -5669,7 +5349,6 @@ Old text: # With any --exclude, the backlog store is excluded too, and HEAD may 
 F121:
 Edit (add): Add cases to fanout-check.test.sh: (a) with no --exclude, editing .claude/backlog.toml between snapshot and check exits 0; (b) with a stub tomlctl first on PATH that prints `other` for `flow list` and a run id for `plan stage --slug other`, an untracked file written under docs/flows/other/ between snapshot and check exits 0 and stderr names `excluded open_runs of other slugs: other`; (c) the same stub printing nothing for plan stage leaves that file reported as `untracked changed`, exit 1.
 Old text: other_open=()"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5679,14 +5358,10 @@ ref = "bin_dir-skips-cargos-installroot-config-so-a-configured-install-root-gets
 title = "bin_dir skips cargo's install.root config, so a configured install root gets the binary installed into ~/.cargo/bin instead (and 2 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["xtask/src/main.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F79: bin_dir skips cargo's install.root config, so a configured install root gets the binary installed into ~/.cargo/bin instead
 F80: Failed-move error always says 'the old one is back', even when none existed or the restore rename failed
@@ -5703,7 +5378,6 @@ Old text: "cannot move the new {name} into place: {e}; the old one is back"
 F120:
 Edit (add): Add tests to xtask/src/main.rs's tests module using a temp bin dir: (1) with an existing <name><EXE_SUFFIX> holding "old", place a built file holding "new" and assert dest reads "new", no .<name>.new-* staged file remains and no <name>.old-* file remains (it was deletable); (2) with no existing dest, place succeeds and dest reads "new". version() on a non-executable file only prints the fallback text, so the test runs no binary.
 Old text: fn place(built: &Path, bin_dir: &Path, name: &str) -> Result<(), String> {"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5713,23 +5387,18 @@ ref = "worker-drain-check-sits-only-in-step-11-so-the-early-returns-at-steps-3-a
 title = "Worker drain check sits only in step 11, so the early returns at steps 3 and 5 and the unanswered-question park never report drain: true"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "claude/agents/plan-worker-lite.md",
     "claude/agents/plan-worker-deep.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F85: Worker drain check sits only in step 11, so the early returns at steps 3 and 5 and the unanswered-question park never report drain: true"
 detail = """
 F85:
 Fix: In the plan-worker-procedure shared block, make the drain check apply to every return rather than only the step-11 path: reword step 11 to 'Before every return, this one and each early return in steps 3 and 5 and under Asking the user, check for a drain request: test -f .implement-v2-runs/<slug>/drain.json from the root, and add drain: true when it is present.' (step 1's wrong-root error return can stay exempt, since the path is relative to the root). Keep the `drain` paragraph under the return object in line ('when the drain check found ...'). Apply byte-identically to plan-worker-deep.md, since the block is parity-checked by scripts/verify-shared-blocks.sh.
 Failure scenario: A run is live; worker A is waiting on a question under Asking the user. The user asks to pause, the orchestrator writes drain.json and does not answer. A's wait ends unanswered, so by Asking the user step 4 it parks the row and returns at once, skipping step 11, with no drain key. That is the first return after the request, so implement-v2-milestone.js (ret.drain === true at line 252) never sets drained, the freed slot starts the next ready task, and that task runs to completion although the user paused. The same happens for a step 3 already-done return and a step 5 premise-failure return."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5739,23 +5408,18 @@ ref = "backlog-capture-now-runs-tomlctl-flow-tracking-new-in-0310-before-a-first
 title = "backlog-capture now runs `tomlctl flow tracking` (new in 0.31.0) before a first add, but /backlog still gates on 0.17 and the skill has no fallback"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "claude/skills/backlog-capture/SKILL.md",
     "claude/commands/backlog.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F86: backlog-capture now runs `tomlctl flow tracking` (new in 0.31.0) before a first add, but /backlog still gates on 0.17 and the skill has no fallback"
 detail = """
 F86:
 Fix: Raise /backlog's minimum to 0.31 in claude/commands/backlog.md:32 (adding 'and `flow tracking` in 0.31' to its version list), and in backlog-capture SKILL.md after 'read the mode with `tomlctl flow tracking --get mode`' add: 'On a binary without the verb (a clap usage error naming `tracking`), mint without asking, leave the mode unset, and tell the user to run `cargo xtask install tomlctl`.' so every other carrier that mints through this skill degrades the same way.
 Failure scenario: A user on tomlctl 0.17 to 0.30 runs /backlog. Its version gate (backlog.md:32, 'needs 0.17 or later') passes; on the first capture to mint, the backlog-capture skill says to read `tomlctl flow tracking --get mode` first. That binary has no `flow tracking` verb (added in this change with the 0.30.0 -> 0.31.0 bump), so it fails with a clap unrecognised-subcommand error, and the skill gives no handling: the orchestrator improvises, either halting a backlog sweep mid-drain or treating the error as unset and asking the tracking question whose `--set` then fails the same way."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5765,10 +5429,7 @@ ref = "a-wrappers-log-read-runner-pytest-no-format-is-dropped-from-listtoml-so-o
 title = "A wrapper's log-read runner (pytest, no format) is dropped from list.toml, so once any report is fresh its failed ids vanish from the command's ids (and 3 more)"
 effort = "M"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/gate/run_list.rs",
     "tomlctl/src/plan/gate/run_dir.rs",
@@ -5778,7 +5439,6 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F87: A wrapper's log-read runner (pytest, no format) is dropped from list.toml, so once any report is fresh its failed ids vanish from the command's ids
 F89: A command whose run already failed is recorded not_run budget/stopped when its retry, narrow rerun or fix is cut, dropping the failure and its ids
@@ -5800,7 +5460,6 @@ Failure scenario: Run 1 of a gate list runs with every edit staged (worktree == 
 F127:
 Edit (change): Replace 'held to exactly the narrow list and never passing the gate.' with 'held to exactly the narrow list; it passes the gate only when the closing-run rule lets it stand ([`list::Closing::closes`]).' Checked against list.rs gate_passed, whose GateScope::Narrow arm returns closing_run(..).closes().
 Old text: held to exactly the narrow list and never passing the gate."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5810,23 +5469,18 @@ ref = "cargo-path_scope-takes-the-nearest-ancestor-workspace-as-the-root-even-fo
 title = "Cargo path_scope takes the nearest ancestor `[workspace]` as the root even for a package that workspace excludes, so log paths resolve wrongly"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/gate/runner/cargo.rs",
     "tomlctl/src/gate/runner/mod.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F88: Cargo path_scope takes the nearest ancestor `[workspace]` as the root even for a package that workspace excludes, so log paths resolve wrongly"
 detail = """
 F88:
 Fix: In workspace_root, parse each candidate Cargo.toml as TOML rather than matching a `[workspace]` line, and accept an ancestor only when it actually owns the member: the member is not under any `workspace.exclude` entry and is matched by `workspace.members` (or is the root itself); otherwise the member's own directory is its workspace root. Parsing also accepts a workspace declared through a dotted `[workspace.package]` header or a `[workspace] # comment` line. Add a path_scope test with an excluded member in runner/mod.rs tests.
 Failure scenario: In this repo statusline/ is excluded from the root workspace. For `cargo clippy --manifest-path statusline/Cargo.toml`, workspace_root("statusline") climbs to the root Cargo.toml and returns "", but cargo's workspace root is statusline/ (cargo metadata says so) and its diagnostics print `src/x.rs`. task_check::is_noise then resolves `src/x.rs` at the repo root, finds it outside the task's statusline/src/x.rs, and records the task's own failing lint as noise, a pass."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5836,10 +5490,7 @@ ref = "verify_commit-accepts-any-revision-git-resolves-so-commit-head-or-a-branc
 title = "verify_commit accepts any revision git resolves, so `--commit HEAD` or a branch name is stored verbatim as a moving stamp instead of a sha"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/tasks/update.rs",
     "tomlctl/tests/tasks_write.rs",
@@ -5847,13 +5498,11 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F93: verify_commit accepts any revision git resolves, so `--commit HEAD` or a branch name is stored verbatim as a moving stamp instead of a sha"
 detail = """
 F93:
 Fix: In verify_commit, before running git, refuse a value that is not 4 to 64 ASCII hex digits (this also covers the leading `-` case), naming the value and asking for the sha `git rev-parse HEAD` prints; keep the rev-parse check so an abbreviated hex sha that resolves still lands, as commit_unresolved_check_passes_a_real_commit_and_an_empty_one pins. Add `HEAD` and a branch name to update_refuses_a_commit_unresolved_by_git's cases, and say 'a hex sha' in the --commit row of tasks-write.md.
 Failure scenario: `tomlctl tasks update 3 --slug s --commit HEAD` (or `main`, `HEAD~1`, `@{-1}`): `git rev-parse --verify --quiet HEAD^{commit}` succeeds, so the row's commit is stamped literally `HEAD`. The stamp then names whatever HEAD later is: `tasks train` treats the row as committed, and plan drift's stale_stamps resolves `HEAD` to the current tip, always an ancestor of HEAD, so a rebased-away task commit is never reported stale."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5863,23 +5512,18 @@ ref = "agents-audits-git-index-patterns-miss-git-commit-incl-commit-a-and-any-gl
 title = "agents audit's git-index patterns miss `git commit` (incl. `commit -a`) and any global option but -c/-C, which plan check's spec-git-index rule covers"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/agents/audit.rs",
     "claude/skills/tomlctl/references/agents.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F96: agents audit's git-index patterns miss `git commit` (incl. `commit -a`) and any global option but -c/-C, which plan check's spec-git-index rule covers"
 detail = '''
 F96:
 Fix: Bring the two git defaults in line with plan/check/git_index.rs: allow any global option before the verb (`\bgit(?:\s+-[A-Za-z-]+(?:[= ]\S+)?)*\s+`) and add `commit` (and `stash`, which also rewrites the index) to the verb set. Extend `git_index_breach_patterns_flag_index_changes_only` with `git commit -am x`, `git --no-pager add .` and `git stash` as flagged, and update the `--pattern` default list in references/agents.md.
 Failure scenario: A worker transcript holding `git commit -am wip` or `git --no-pager add .` is audited with the default patterns: neither command matches `\bgit(?:\s+-[cC]\s+\S+)*\s+(?:rm|add|mv|stage)\b` nor the restore pattern, so the drain's audit reports no breach although the worker staged and committed, the exact B-5fd53bac hazard; only a bare `git add .` is reported.'''
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5889,20 +5533,15 @@ ref = "review-listshow-count-and-count-by-refuse-any-where-and-tell-the-user-to-
 title = "review list/show --count and --count-by refuse any --where* and tell the user to use --rows, which cannot help: a filtered count is impossible"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/review/query.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F97: review list/show --count and --count-by refuse any --where* and tell the user to use --rows, which cannot help: a filtered count is impossible"
 detail = """
 F97:
 Fix: In `aggregate`'s two callers, apply the output filters to the rows before counting: `crate::query::json_rows::filter(&mut rows, &output::opts().filters.predicates()?)?`, then print the aggregate with the filters cleared (an `OutputOpts { filters: Default::default(), ..opts().clone() }` as `print_filtered_rows` builds), so `--count --where` counts the matching rows. Add a unit or output_options case for `--count --where`.
 Failure scenario: `tomlctl review list --slug s --count --where kind=defect` (or `--count-by kind --where severity=major`) aggregates the unfiltered rows into `{"count":N}`, then emit_one refuses the global filter with "`--where` applies to row reports; this command prints a single object (use --rows <PATH> to filter one of its arrays)"; the count object has no array, so the stated remedy fails and the user cannot count the filtered set."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5912,10 +5551,7 @@ ref = "gate_passed-counts-a-run-whose-failures-are-all-routed-base-failures-as-p
 title = "gate_passed counts a run whose failures are all routed base failures as passed even when other commands were left not_run, e.g. a tier the failure stopped (and 2 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/plan/gate/list.rs",
     "claude/skills/implement-v2-engine/references/gate-fix.md",
@@ -5925,7 +5561,6 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F101: gate_passed counts a run whose failures are all routed base failures as passed even when other commands were left not_run, e.g. a tier the failure stopped
 F107: Re-scope leaves a moved gate's gate_probe behind: milestone update drops reruns and locks of removed gates but not probes, so plan check errors
@@ -5942,7 +5577,6 @@ Failure scenario: A gate with a stored gate probe (the likeliest kind to be re-s
 F125:
 Fix: In closing_run's coverage, treat a command F recorded as `timeout` as covered only when R ran that full command whole: an R command whose text equals `failed.command`, not just one whose `narrows` maps to it. A narrowed timeout then leaves the closing full run owed, and `fail` commands keep today's rule. Add a closing_run_tests case: F `(GATE, timeout)` with failed_ids, then a narrow R holding the filled rerun text as pass, giving coverage false and gate_passed false. In plan-run.md (c) and gate-fix.md's passing-narrow-run paragraph, say that a timed-out command counts as covered only when it was rerun whole.
 Failure scenario: Full run F (round 0) records suite gate `cargo nextest run ...` as `timeout` with failed_ids [a, b], the failures its log showed before the budget ran out. The fix round's narrow list fills the gate's rerun template with [a, b] (list.rs:983). Narrow run R runs only a and b and passes, and another milestone follows. closing_run sets order, outcome, coverage (F holds no not_run, and R has an entry for the timed-out command), commands and rows, so closes() is true, gate_passed is true and plan next names commit. Every test the timeout never reached is credited as passed without ever running."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5952,20 +5586,15 @@ ref = "flow_record-exempts-claudebacklogtoml-but-not-its-sha256-sidecar-or-claud
 title = "flow_record exempts .claude/backlog.toml but not its .sha256 sidecar or .claude/inputs.toml*, so a records-only commit still carries --flow-bounds head to HEAD"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/review/bounds.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F103: flow_record exempts .claude/backlog.toml but not its .sha256 sidecar or .claude/inputs.toml*, so a records-only commit still carries --flow-bounds head to HEAD"
 detail = """
 F103:
 Fix: Widen flow_record to the store roots the tracking exclude block already names, e.g. `crate::flow::tracking::excluded(path)` (which covers /.claude/backlog.toml*, /.claude/inputs.toml*, /.claude/active-flow.toml*, /.claude/flows/, /docs/flows/), or at least match `.claude/backlog.toml` by prefix to take its sidecar.
 Failure scenario: A stamped task commit touches .claude/backlog.toml (or a flow store under .claude/flows/<slug>/). A later `chore(flow): record ... run` commit touches that file plus .claude/backlog.toml.sha256 and .claude/inputs.toml(.sha256), as this repo's record commits do. The sidecar is not a flow_record, so the commit passes the second filter, becomes a follow-up, head becomes HEAD and the sidecars join the review scope."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -5975,17 +5604,13 @@ ref = "gatemds-n-rule-takes-the-highest-round-the-new-gate_round-count-prints-wh
 title = "gate.md's <n> rule takes the highest round the new gate_round count prints, which is the failed round, not the fix round it gates: one too low (and 3 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "claude/skills/implement-v2-engine/references/gate.md",
     "tomlctl/src/cli/types/plan.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F106: gate.md's <n> rule takes the highest round the new gate_round count prints, which is the failed round, not the fix round it gates: one too low
 F108: The gate overrun Monitor loops forever when the runner is killed or never writes progress.json, since it exits only on state != running
@@ -6008,7 +5633,6 @@ F116:
 Edit (change): In the `--narrow` help of `plan run gate`, replace '; a narrow run never passes the gate' with '; a narrow run passes the gate only when the closing-run rule lets it stand'. In claude/skills/implement-v2-engine/references/gate.md, replace 'A narrow run never passes the gate: when it passes, the full list runs next' with 'A narrow run passes the gate only when the closing-run rule in gate-fix.md lets it stand; otherwise, when it passes, the full list runs next'.
 Old text: help = "Record a fix round's narrow run, checked against exactly `plan emit gate-list --narrow <round - 1>`; a narrow run never passes the gate"
 Instances: claude/skills/implement-v2-engine/references/gate.md'''
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6018,20 +5642,15 @@ ref = "planspec-git-index-fires-on-any-prose-that-names-a-git-write-verb-so-ever
 title = "plan/spec-git-index fires on any prose that names a git write verb, so every hit on the flow that added it is a false positive"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/plan/check/git_index.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F113: plan/spec-git-index fires on any prose that names a git write verb, so every hit on the flow that added it is a false positive"
 detail = """
 F113:
 Fix: Narrow what counts as an instruction. Accept checks (`check`, `positive`) are commands and stay scanned verbatim; for prose (action, detail, means, accept behaviour) report only a hit inside a backtick code span or at the start of a clause after an imperative such as run/then, or give the row a way to waive it. The choice between these is the blocker; whichever is picked, add a unit test with task 7's action text as a non-hit beside spec_git_index_reports_a_write.
 Failure scenario: A row whose action describes work about git verbs rather than telling the worker to run one: task 7's action 'add default patterns for git rm, git add, git mv...', task 13's 'reports a row whose action ... hold git rm', task 4's detail '--untrack runs git rm --cached'. `tomlctl plan check --slug v2-soak-fixes` reports plan/spec-git-index on tasks 4, 6, 7 and 13, all four describing code or output, none instructing a worker. The warning's text claims each 'tells a worker to run' the command."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6041,20 +5660,15 @@ ref = "in-local-tracking-mode-a-still-tracked-flow-file-makes-plan-approve-say-t
 title = "In local tracking mode a still-tracked flow file makes plan approve say to commit the flow's files, the opposite of local mode"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/plan/approve.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F114: In local tracking mode a still-tracked flow file makes plan approve say to commit the flow's files, the opposite of local mode"
 detail = """
 F114:
 Fix: When `local` is true and `dirty` is non-empty, refuse with a local-mode message: name the still-tracked flow paths and say to run `tomlctl flow tracking --set local --untrack` and commit that removal, since a local-mode approval never holds the plan. Keep the current message for tracked and unset modes.
 Failure scenario: A clone set to local with `flow tracking --set local` but without `--untrack` (flow.md reports such files as still_tracked), or with `--untrack` not yet committed. `git status --ignored` lists ` M .claude/flows/<slug>/plan.toml` or `D  ...plan.toml`; only `!! ` lines are filtered in local mode, so approve refuses with 'commit the flow's files first, since the approval names a commit that holds the plan' — false in local mode, where the stamp names the code base, and committing puts the flow store into history."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6064,10 +5678,7 @@ ref = "claudemd-omits-xtask-from-the-workspace-clippy-gate-the-hook-now-triggers
 title = "CLAUDE.md omits xtask from the workspace-clippy gate: the hook now triggers on xtask/Cargo.toml and xtask/src/**/*.rs and the stamp roots include xtask/ (and 2 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "CLAUDE.md",
     ".githooks/pre-commit",
@@ -6075,7 +5686,6 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F77: CLAUDE.md omits xtask from the workspace-clippy gate: the hook now triggers on xtask/Cargo.toml and xtask/src/**/*.rs and the stamp roots include xtask/
 F104: CLAUDE.md hand-copies part of the implement-v2 and plan-v2 carriers' capability --require lists; the copy already omits about 40 of the 85 names
@@ -6093,7 +5703,6 @@ F131:
 Edit (add): Add a fmt-xtask gate step. scripts/gate-stamp.sh: append fmt-xtask to STEPS after fmt-glimpse, with COMMAND[fmt-xtask]='cargo fmt --manifest-path xtask/Cargo.toml -- --check' and ROOTS[fmt-xtask]='xtask'. .githooks/pre-commit: after the fmt-glimpse block, add `if grep -Eq '^xtask/.*\.rs$' <<<"$STAGED"; then gate fmt-xtask; fi` with a one-line comment that xtask is a separate package the other fmt steps never cover. CLAUDE.md Developer setup: name the fmt-xtask step beside fmt-glimpse in the hook paragraph and in the gate-stamp step table.
 Old text: # glimpse is a separate crate, so the tomlctl fmt check above never covers it.
 Instances: .githooks/pre-commit, scripts/gate-stamp.sh, CLAUDE.md'''
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6103,17 +5712,13 @@ ref = "header-still-claims-a-twelve-state-index-stays-under-8000-chars-escalatio
 title = "Header still claims a twelve-state index stays under 8,000 chars escalations included; at the 2000-char cap three escalations give 11,832"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "claude/workflows/implement-v2-visual.js",
     "claude/workflows/tests/visual.test.mjs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F83: Header still claims a twelve-state index stays under 8,000 chars escalations included; at the 2000-char cap three escalations give 11,832"
 detail = """
 F83:
@@ -6122,7 +5727,6 @@ Old text: // lengths ending in CUT_MARK; the full list stays in the inspector's 
 // keeps a twelve-state index, escalations included, under the 8,000-character
 // result limit, as the twelve-state test in tests/visual.test.mjs checks. `escalations` come
 // last, each capped, so a truncated result loses those texts first."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6132,17 +5736,13 @@ ref = "an-accepts-expected_s-renders-as-raw-ns-900s-while-every-other-glimpse-du
 title = "An accept's expected_s renders as raw '{n}s' (900s) while every other glimpse duration goes through view::fmt::duration (15m00s) (and 1 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "glimpse/src/view/task_spec.rs",
     "glimpse/tests/fixtures/snapshot.json",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F84: An accept's expected_s renders as raw '{n}s' (900s) while every other glimpse duration goes through view::fmt::duration (15m00s)
 F123: The task spec's new `expected Ns` fact on an accept entry is drawn by no test, and the glimpse fixture has no expected_s"""
@@ -6154,7 +5754,6 @@ Old text: facts.push(Span::styled(format!("{expected_s}s"), theme.facet));
 F123:
 Edit (add): Add `"expected_s": 1800` to one accept entry of a v2 task in glimpse/tests/fixtures/snapshot.json, and in task_spec.rs's tests assert that entry's facts line in after(&lines, "Accept") contains `expected 1800s` before `probe`, while an entry without the key shows no `expected` label.
 Old text: if let Some(expected_s) = entry.expected_s {"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6164,20 +5763,15 @@ ref = "is_noise-compares-the-outcomes-spelling-to-the-literal-fail-instead-of-th
 title = """is_noise compares the outcome's spelling to the literal "fail" instead of the Outcome enum it already has"""
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/plan/task_check.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = """F91: is_noise compares the outcome's spelling to the literal "fail" instead of the Outcome enum it already has"""
 detail = """
 F91:
 Edit (change): Compare the enum: `if result.outcome != Outcome::Fail || !result.failed_ids.is_empty() || result.paths.is_empty()` (Outcome is already imported in task_check.rs), so a renamed spelling cannot silently stop noise detection.
 Old text: if result.outcome.as_str() != "fail" || !result.failed_ids.is_empty() || result.paths.is_empty()"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6187,17 +5781,13 @@ ref = "expected_s-refusal-says-got-number-for-5-or-15-naming-no-value-and-a-u64-
 title = "expected_s refusal says `got number` for -5 or 1.5, naming no value, and a u64 above i64::MAX is accepted then saturated on write (and 1 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/tasks/add.rs",
     "tomlctl/tests/tasks_spec_add.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = """
 F98: expected_s refusal says `got number` for -5 or 1.5, naming no value, and a u64 above i64::MAX is accepted then saturated on write
 F119: tasks add's new expected_s parsing (keep a whole number, refuse -1 or a string) and tasks show's expected_s output have no test"""
@@ -6211,7 +5801,6 @@ Old text: "`{}` must be a non-negative whole number of seconds, got {}",
 F119:
 Edit (add): Add a test in tomlctl/tests/tasks_spec_add.rs: add a spec whose accept entry carries "expected_s": 1800, then assert `tasks show <id> --with spec` prints spec.accept[0].expected_s == 1800; and assert a second add with "expected_s": -1 and one with "expected_s": "long" each fail naming `expected_s`, leaving the store unchanged.
 Old text: let expected_s = match entry.get("expected_s") {"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6221,14 +5810,10 @@ ref = "agents-audit-pattern-help-lists-only-builds-suite-runs-and-bunnode-script
 title = "agents audit --pattern help lists only builds, suite runs and bun/node script evals; it omits the by-name process kills and the new git index patterns"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/cli/types/cmd.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F99: agents audit --pattern help lists only builds, suite runs and bun/node script evals; it omits the by-name process kills and the new git index patterns"
 detail = """
 F99:
@@ -6236,7 +5821,6 @@ Edit (change): Rewrite the default list in the doc comment to match DEFAULT_PATT
 Old text: /// Regex a command must match; repeatable. Without one, the build and
         /// test-suite runs of the common toolchains, and a `bun`/`node` eval
         /// command naming a file under `scripts/`, are reported."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6246,20 +5830,15 @@ ref = "reentrymd-still-counts-spent-gate-rounds-from-gate-id-round-reasons-gatem
 title = "reentry.md still counts spent gate rounds from `gate <id> round ` reasons; gate.md and gate-fix.md now count them from gate_round records"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/implement-v2-engine/references/reentry.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F110: reentry.md still counts spent gate rounds from `gate <id> round ` reasons; gate.md and gate-fix.md now count them from gate_round records"
 detail = '''
 F110:
 Edit (change): Change to: "A gate run here still counts the fix rounds already spent from the milestone's recorded `[[gate_round]]` runs, by [gate-fix.md](gate-fix.md), \"Two rounds at most\", so a milestone stopped after round 2 stops again, ..." keeping the rest of the sentence.
 Old text: A gate run here still counts the fix rounds already spent from the `gate <id> round ` reasons'''
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6269,20 +5848,15 @@ ref = "gates-configmds-loader-rules-list-the-accepted-top-level-keys-without-clo
 title = "gates-config.md's loader rules list the accepted top-level keys without `close`, which the table documents and gates_config.rs accepts"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/tomlctl/references/gates-config.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F111: gates-config.md's loader rules list the accepted top-level keys without `close`, which the table documents and gates_config.rs accepts"
 detail = """
 F111:
 Edit (change): Change the bullet to "A top-level key other than `transient`, `transient_defaults`, `close` and `gate`, or a `[[gate]]` key" and add to the value rules that `close` must be "covered" or "full". Checked against tomlctl/src/gates_config.rs TOP_KEYS and the `close` match.
 Old text: - A top-level key other than `transient`, `transient_defaults` and `gate`, or a `[[gate]]` key"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6292,20 +5866,15 @@ ref = "run-milestonemds-index-shape-and-workflow-status-table-omit-drained-and-t
 title = "run-milestone.md's index shape and Workflow status table omit `drained` and the `held` status the milestone Workflow now sets on a drain"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["claude/skills/implement-v2-engine/references/run-milestone.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F112: run-milestone.md's index shape and Workflow status table omit `drained` and the `held` status the milestone Workflow now sets on a drain"
 detail = """
 F112:
 Edit (add): Add a row after `mismatch`: "| `held` | The Workflow | A drain request stopped the pool before it started the task; its row reads `pending` |", and in the index shape at line 293 add ", with `drained: true` when a worker's `drain: true` return stopped the pool", as drain.md step 2 states.
 Old text: | `mismatch` | The Workflow | The worker returned another task's id |"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6315,20 +5884,15 @@ ref = "checkrs-module-doc-omits-the-new-warning-planspec-git-index-and-its-catch
 title = "check.rs module doc omits the new warning plan/spec-git-index, and its catch-all line then calls it an error"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/plan/check.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "F115: check.rs module doc omits the new warning plan/spec-git-index, and its catch-all line then calls it an error"
 detail = """
 F115:
 Edit (change): Add `plan/spec-git-index` to the module doc's warning list, after `plan/proof-unreadable`, so the line reads `plan/proof-unreadable`, `plan/spec-git-index`, `plan/ui-accept-structural`, ...; the closing 'every other class raised here ... is an error' then stays true.
 Old text: //! `plan/proof-unreadable`, `plan/ui-accept-structural`, `plan/ui-capture-missing` and"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6338,23 +5902,18 @@ ref = "no-test-drives-plan-next-over-a-narrow-pass-the-closing-run-rule-lets-sta
 title = "No test drives plan next over a narrow pass the closing-run rule lets stand; reverting `&& !stands` would still pass every plan_next test"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/plan/next.rs",
     "tomlctl/tests/plan_run_records.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F117: No test drives plan next over a narrow pass the closing-run rule lets stand; reverting `&& !stands` would still pass every plan_next test"
 detail = """
 F117:
 Edit (add): Add a test in tomlctl/tests/plan_run_records.rs: a narrow_flow variant whose tasks store has a second milestone B after A (so Closing.later holds), record round 1 with narrow_gate passing NARROW_RERUN and NARROW_CHECK, assert the printed gate_passed is true, approve, and assert next_step(&root)["step"] == "commit" (not "gate"). Pair it with the existing single-milestone case, which must still give "gate".
 Old text: && !stands)"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6364,23 +5923,18 @@ ref = "tasks-snapshot-never-asserts-a-milestones-gate_passed-true-or-an-accept-e
 title = "tasks snapshot never asserts a milestone's gate_passed true or an accept entry's expected_s, the two keys glimpse now reads from it"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/tasks/snapshot.rs",
     "tomlctl/tests/tasks_snapshot.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F118: tasks snapshot never asserts a milestone's gate_passed true or an accept entry's expected_s, the two keys glimpse now reads from it"
 detail = """
 F118:
 Edit (add): Add a test in tomlctl/tests/tasks_snapshot.rs: seed a v2 store whose milestone A has a full gate round recorded as pass in plan.toml (and one accept entry with expected_s = 1800), then assert snap["milestones"][0]["gate_passed"] == true and the spec's accept[0]["expected_s"] == 1800; keep a_v2_store_carries_its_milestones_and_change_trail as the absent-when-false case. A wrong ancestors().nth(4) root or a dropped key would then fail.
 Old text: if gate_passed(plan_store.as_ref(), &store, &milestone.id, root) {"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6390,23 +5944,18 @@ ref = "review-run-start-flow-bounds-has-unit-tests-for-compute-but-none-for-the-
 title = "review run start --flow-bounds has unit tests for compute() but none for the verb: its refusals, the stored scope and the printed stamps and follow_ups"
 effort = "M"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/review/runs.rs",
     "tomlctl/tests/review_runs.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F122: review run start --flow-bounds has unit tests for compute() but none for the verb: its refusals, the stored scope and the printed stamps and follow_ups"
 detail = """
 F122:
 Edit (add): Add tests in tomlctl/tests/review_runs.rs using repo(): commit two files, stamp a flow's tasks.toml rows with those shas, run `review run start --slug <s> --flow-bounds` and assert the run's stored base is the oldest stamp's parent, its scope is the stamped files, and the output carries stamps and follow_ups; then assert refusal for a plan-family run, for a row supplying scope, and for --flow-bounds with --scope instead of --slug.
 Old text: let flow_bounds = if args.flow_bounds {"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6416,14 +5965,10 @@ ref = "readme-says-audit_ref-means-agents-audit-takes-a-git-ref-it-is-the-ref-an
 title = "README says audit_ref means agents audit takes a git ref; it is the `ref` an audit entry of plan run report carries and an --ndjson override names (and 2 more)"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/README.md"]
 needs = [69]
 coupling = []
-deps_note = ""
 action = """
 F128: README says audit_ref means agents audit takes a git ref; it is the `ref` an audit entry of plan run report carries and an --ndjson override names
 F129: README says a transient retry fires for a scope a pattern declares; none declares one; it judges only failures with no parsed ids, plus per-gate patterns
@@ -6440,7 +5985,6 @@ Old text: | `transient_scope` | a transient retry fires only for the scope a tra
 F130:
 Edit (change): Replace the row with: | `task_expected_s` | an `accept` entry of a task's spec can carry `expected_s`, the whole seconds its check is expected to take, which `plan emit gate-list` carries as the entry's `expected_s` |. Checked against tasks/schema.rs:328 (Accept.expected_s), whose refusal names 'an `accept` entry's `expected_s`' (schema.rs:1383), and list.rs:382-384.
 Old text: | `task_expected_s` | a task carries the expected seconds its check takes |"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6450,24 +5994,19 @@ ref = "per-feature-capability-names-now-cost-about-six-hand-edits-per-verb-and-a
 title = "Per-feature capability names now cost about six hand edits per verb, and apply-v2's superset of implement-v2's list is kept by hand with no check"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs",
     "tomlctl/src/cli/dispatch/tests/mod.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "F132: Per-feature capability names now cost about six hand edits per verb, and apply-v2's superset of implement-v2's list is kept by hand with no check"
 detail = """
 F132:
 Edit (add): New test module carrier_capabilities.rs, registered with `mod carrier_capabilities;` in tomlctl/src/cli/dispatch/tests/mod.rs after `mod store_guard_gate;`. One test reads the `tomlctl capabilities --require <list>` names from claude/commands/implement-v2.md and claude/commands/apply-v2.md, asserts every implement-v2 name is in apply-v2's list (apply-v2 hands its milestones to the implement-v2 engine), and asserts every name in either list is in the FEATURES table the capabilities verb reports, failing with the missing names.
 Target file: tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs
 Instances: tomlctl/src/cli/dispatch/tests/mod.rs"""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6477,21 +6016,16 @@ ref = "gatestomls-workspace-clippy-paths-omit-xtaskrs-so-a-v2-task-editing-only-
 title = "gates.toml's workspace-clippy paths omit xtask/**/*.rs, so a v2 task editing only xtask runs no clippy in its task check"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [".claude/gates.toml"]
 needs = [74]
 coupling = []
-deps_note = ""
 action = "F133: gates.toml's workspace-clippy paths omit xtask/**/*.rs, so a v2 task editing only xtask runs no clippy in its task check"
 detail = """
 F133:
 Edit (change): Add "xtask/**/*.rs" (and "xtask/Cargo.toml") to the workspace-clippy gate's paths, matching the pre-commit trigger and gate-stamp.sh ROOTS; once the fmt-xtask step exists, add its [[gate]] entry beside fmt-glimpse's.
 Old text: paths = ["tomlctl/**/*.rs", "glimpse/**/*.rs", "Cargo.toml", "Cargo.lock"]
 Fix sketch: In .claude/gates.toml, workspace-clippy [[gate]] (line 28), change paths to ["tomlctl/**/*.rs", "glimpse/**/*.rs", "xtask/**/*.rs", "xtask/Cargo.toml", "Cargo.toml", "Cargo.lock"]. GatesConfig::covers (tomlctl/src/gates_config.rs:126) globs repo-relative paths, so task_check's files_forms then runs the clippy for an xtask-only task. Leave out any fmt-xtask entry: no such gate-stamp step exists (scripts/gate-stamp.sh:23), and a [[gate]] matching a missing step would never be recognised. The edit applies from the next milestone, as CLAUDE.md says of gates.toml."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6501,20 +6035,15 @@ ref = "make-plan-next-name-gate-for-a-full-run-with-waived-base-failures-that-le
 title = "Make plan next name gate for a full run with waived base failures that left commands not run"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = [
     "tomlctl/src/plan/next.rs",
     "tomlctl/tests/plan_run_records.rs",
 ]
 needs = [84]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"
 
@@ -6524,16 +6053,11 @@ ref = "stop-planspec-git-index-treating-a-colon-as-a-clause-start-in-prose"
 title = "Stop plan/spec-git-index treating a colon as a clause start in prose"
 effort = "S"
 status = "done"
-checkpoint = "apply-1"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "apply-1"
 files = ["tomlctl/src/plan/check/git_index.rs"]
 needs = [72]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "b1548bad50a11644a0e95ade960db8565390cb82"

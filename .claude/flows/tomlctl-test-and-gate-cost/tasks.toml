@@ -1,27 +1,6 @@
-schema_version = 2
+schema_version = 8
 last_updated = 2026-11-13
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "Cheap cuts and the entry point: a sandbox without git init, a one-pass shell verifier, per-step gate stamps, and tomlctl::run_with with its per-run context."
-
-[[checkpoints]]
-id = "B"
-rationale = "Tests run tomlctl in-process through one builder, and tomlctl and glimpse are one cargo workspace with one clippy."
-
-[[checkpoints]]
-id = "C"
-rationale = "The suite passes in under 200 s: cut what still dominates after the in-process swap."
 
 [[file_notes]]
 ref = "add-the-per-run-invocation-context"
@@ -1213,6 +1192,7 @@ covered_by = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fas
 
 [[milestones]]
 id = "A"
+rationale = "Cheap cuts and the entry point: a sandbox without git init, a one-pass shell verifier, per-step gate stamps, and tomlctl::run_with with its per-run context."
 gates = [
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
@@ -1223,6 +1203,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "B"
+rationale = "Tests run tomlctl in-process through one builder, and tomlctl and glimpse are one cargo workspace with one clippy."
 gates = [
     "cargo clippy --workspace --all-targets --locked",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
@@ -1233,6 +1214,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "C"
+rationale = "The suite passes in under 200 s: cut what still dominates after the in-process swap."
 gates = [
     "cargo clippy --workspace --all-targets --locked",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
@@ -1418,17 +1400,12 @@ ref = "copy-a-git-init-template-in-the-test-sandbox"
 title = "Copy a git init template in the test sandbox"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/tests/common/mod.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make sandbox() copy a cached `git init` template into the new temp directory in place of running `git init` there."
 detail = """Build the template once per machine under `env!("CARGO_TARGET_TMPDIR")`: run `git init -q .` through git_command in a uniquely named sibling directory, then rename it to the fixed template name; when the rename fails and the template directory now exists, another test process won: delete the loser and use the winner. When it fails and no template exists, something such as an antivirus scan holds the new directory: retry the rename a few times with a short pause before failing the test. Copy the template's `.git` tree directory by directory, creating every directory including empty ones: `git init` leaves `objects/info`, `objects/pack`, `refs/heads` and `refs/tags` empty, and git does not recognise a `.git` without `objects/` and `refs/`. Keep today's tolerance: when git cannot be started at all, sandbox() creates no `.git`, and when `git init` runs and fails the test fails with the same message. Each test is its own process under nextest, so the per-process cost left is the copy. Name the template directory after a hash of the git executable's path, size and modified time and of the modified time of the user's global git config file when one exists, found without starting a process (search PATH for the executable; the config is `.gitconfig` in the home directory), so a git upgrade or a config change builds a new template."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1438,20 +1415,15 @@ ref = "verify-shared-blocks-in-one-gawk-pass"
 title = "Verify shared blocks in one gawk pass"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "scripts/verify-shared-blocks.sh",
     "tomlctl/src/cli/dispatch/tests/skills.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Replace the loop over (block, file) pairs with one gawk program, as design/gates.md#one-pass-verifier sets out."
 detail = "notes/shell-gate-cost.md has the measurements and the eight fixture shapes a prototype was compared on (ok, a CR-CR-LF marker, an empty span, drift, a missing START, a CRLF carrier, two spans against one, a missing file). Build those fixtures in a scratch directory outside the repo, each a `git init` directory with its own manifest passed as `MANIFEST=manifest.toml`, and compare exit code and stderr with the script as it is at HEAD before finishing. Today a missing file is reported in pair order, between the marker and drift errors of the pairs around it: to keep that order, pass the result of each bash `-f` test into the gawk program and print the missing-file message there, in sequence. In tomlctl/src/cli/dispatch/tests/skills.rs add a test beside both_gates_reject_a_cr_marker_and_an_empty_span that builds a drift fixture (two carriers with different spans) and a missing-START fixture the same way and asserts that both blocks_verify and run_shell_gate reject each, so the string comparison that replaces the hash comparison stays pinned. Run `bash scripts/verify-shared-blocks.sh` yourself; it builds nothing."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1461,10 +1433,7 @@ ref = "stamp-each-commit-gate-step-on-its-own-inputs"
 title = "Stamp each commit gate step on its own inputs"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "scripts/gate-stamp.sh",
     ".githooks/pre-commit",
@@ -1472,10 +1441,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Give scripts/gate-stamp.sh the step table and per-step stamps of design/gates.md, and make the hook's gate take a step id."
 detail = "The table, the stamp files, the `run`, `check` and `command` forms and the hook's behaviour are in design/gates.md#step-table, #stamps and #hook. Compute one file listing and one hash pass for all steps, then fold each step's digest from its own subset, so `check` does not scan five times. In the hook, read the words `gate-stamp.sh command <id>` prints into an array with `read -ra` and run that array; no command has a space inside a word, and the commands use paths relative to the repo root, where git runs the hook. In CLAUDE.md rewrite only the two paragraphs under Developer setup that describe the hook's cargo steps and scripts/gate-stamp.sh, so they state the per-step behaviour. Both scripts are run by every commit, unsandboxed: change nothing beyond what the design asks."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1485,20 +1452,15 @@ ref = "add-the-per-run-invocation-context"
 title = "Add the per-run invocation context"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/invocation.rs",
     "tomlctl/src/lib.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Create tomlctl/src/invocation.rs with the thread-local context, its accessors and the ExitWith marker, and declare the module in lib.rs."
 detail = "The context's contents are in design/invocation.md#context, the accessors and their no-context fallbacks in #accessors, and ExitWith in #exit-marker. Provide an install guard that removes the context on drop, and a way to take the stdout and stderr buffers out when the run ends. An accessor whose fallback is private to another file returns an Option and leaves the fallback to its caller: `opts() -> Option<Option<&'static crate::output::OutputOpts>>` and `set_opts(&'static OutputOpts) -> bool`, `claim_stdin() -> Option<bool>` giving the previous claimed flag, and `with_stdout_buffer` returning None, each None or false with no context. Add `is_active() -> bool`, true while a context is installed. Nothing calls the accessors yet; unit-test them in this file with a context installed and without one. In lib.rs add only the `mod invocation;` line. `std::io::stdout()` may not appear in this file: the `output_gate` test under src/cli/dispatch/tests allows it in output.rs only."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1508,10 +1470,7 @@ ref = "return-an-exit-marker-in-place-of-process-exit"
 title = "Return an exit marker in place of process exit"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/cli/dispatch.rs",
     "tomlctl/src/plan/check.rs",
@@ -1522,10 +1481,8 @@ files = [
 ]
 needs = [4]
 coupling = []
-deps_note = ""
 action = "Replace each of the six `std::process::exit(code)` calls in verb code with `return Err(invocation::ExitWith(code).into())`, and map the marker to its exit code in run()."
 detail = "The sites: blocks verify in cli/dispatch.rs, plan check in plan/check.rs, tasks check and tasks render --check in tasks/dispatch.rs, review anchor in review/anchor.rs, review reproduce-status in review/reproduce.rs. Each already flushes its output before exiting. In lib.rs, run() returns the marker's code and does not call emit_error for it, the way it already skips a closed stdout; `ExitCode::from(code as u8)` carries it. design/invocation.md#exit-marker has the rule."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1535,20 +1492,15 @@ ref = "send-output-and-the-output-options-through-the-context"
 title = "Send output and the output options through the context"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/output.rs",
     "tomlctl/src/lib.rs",
 ]
 needs = [5]
 coupling = []
-deps_note = ""
 action = "Make output.rs write stdout and its stderr notices through the invocation accessors and keep its options in the context when one is installed; make emit_error in lib.rs write through the stderr accessor."
 detail = "design/invocation.md#accessors lists each site. with_stdout asks `invocation::with_stdout_buffer` first and keeps its own `std::io::stdout().lock()` for the no-context case. `opts()` keeps returning `&'static OutputOpts`, because callers in cli/dispatch/items.rs, backlog/query.rs and tasks/list.rs pass it straight into a `&OutputOpts` parameter: with a context installed, `configure` leaks one boxed `OutputOpts` for that run (`Box::leak`) and stores the reference in the context, and `opts()` returns it; a context with no options configured yet gives the same unconfigured default `opts()` gives today. So a second command in one process neither trips the `debug_assert` in configure nor sees the first command's options. The four `eprintln!` sites in output.rs and the two stderr writes in lib.rs emit_error go through the stderr accessor."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1558,10 +1510,7 @@ ref = "read-stdin-and-the-environment-through-the-context"
 title = "Read stdin and the environment through the context"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/io.rs",
     "tomlctl/src/items.rs",
@@ -1569,10 +1518,8 @@ files = [
 ]
 needs = [4]
 coupling = []
-deps_note = ""
 action = "Route the three stdin readers, the stdin claim, the advisory writer and the four environment reads through the invocation accessors."
 detail = "design/invocation.md#accessors lists each site. In io.rs: read_json_arg, read_text_arg and read_json_value_from_arg read from `invocation::stdin_reader` and ask `invocation::stdin_is_terminal`; claim_stdin uses `invocation::claim_stdin`; advise_fmt returns early when `invocation::is_active()`; the `TOMLCTL_ROOT` reads in repo_or_cwd_root and in ensure_process_root, and the `TOMLCTL_LOCK_TIMEOUT` read in resolve_lock_timeout, go through `invocation::env_var_os`. The other `TOMLCTL_LOCK_TIMEOUT` read in io.rs is inside `mod tests` and stays as it is. In items.rs the `TOMLCTL_NO_DEDUP_ID` read does the same. In review/catalogue.rs, claude_dir reads `CLAUDE_CONFIG_DIR` through the accessor and skips its `OnceLock` cache when `invocation::is_active()`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1582,10 +1529,7 @@ ref = "add-the-run_with-entry-point"
 title = "Add the run_with entry point"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/lib.rs",
     "tomlctl/src/cli/dispatch.rs",
@@ -1599,10 +1543,8 @@ needs = [
     7,
 ]
 coupling = []
-deps_note = ""
 action = "Add `pub fn run_with` and `pub struct Outcome` to lib.rs as design/invocation.md#entry-point gives them, pass the arguments into cli::run, and cover it with tomlctl/tests/in_process.rs."
 detail = """cli::run in cli/dispatch.rs takes the argument list as a parameter for check_where_placement in place of reading `std::env::args_os`; run() passes the process arguments. In cli/mod.rs change only the module doc's sentence that says the library root's `run` calls `cli::run(cli)`, so it names both callers, `run` and `run_with`, and the arguments they pass. The new test file is a module of tests/it.rs, so add its `mod in_process;` line there in alphabetical order. Its tests pass `env!("CARGO_BIN_EXE_tomlctl")` as run_with's program name, since clap takes the usage line's bin_name from it and the binary prints `tomlctl.exe` on Windows. Its tests, each comparing run_with against the built binary started with `Command::cargo_bin`: a read verb's stdout, stderr and code; `--help` (code 0, stdout) and an unknown flag (code 2, stderr); a verb that exits 1 through the marker, such as `tasks check` on a store with a cycle; a command reading stdin through `-`; two commands with different output options run one after the other in one test; and `TOMLCTL_NO_DEDUP_ID` set for one run only."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "2f22029e98b50ed348db70cd78562f78a6252e1a"
 
@@ -1612,10 +1554,7 @@ ref = "run-the-tests-commands-through-an-in-process-builder"
 title = "Run the tests' commands through an in-process builder"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/tests/common/mod.rs",
     "tomlctl/tests/agents_record.rs",
@@ -1638,10 +1577,8 @@ needs = [
     8,
 ]
 coupling = []
-deps_note = ""
 action = "Add the `Command` builder of design/invocation.md#child-tier to tests/common/mod.rs, make cli() and the other helpers there return it, and make the fourteen listed test files name the builder where they name assert_cmd's Command."
 detail = "The builder, its child-tier rule and the `Output` it builds are in design/invocation.md#child-tier. Add `pub fn tomlctl_process() -> assert_cmd::Command` for a test that must start the binary. The fourteen other files call cli() and also name `assert_cmd::Command`, so they stop compiling when cli() returns the builder. Four import it (agents_record.rs, capabilities.rs, tasks_import.rs, tasks_render.rs): change `use assert_cmd::Command;` to `use crate::common::Command;`. Nine review_* files name it fully qualified as a helper's return type, such as `fn tomlctl(&self) -> assert_cmd::Command`: change that to `common::Command`. tasks_write.rs calls `assert_cmd::Command::cargo_bin` fully qualified in its test that races several writers, which must keep real processes: build those commands with `common::tomlctl_process()`. Change nothing else in those files unless one fails to compile, and then only that; where a file names `std::process::Command` for git, leave it. Give `common::Command` a `pub fn runs_in_process(&self) -> bool` that reports the tier the builder would choose, and add a `#[cfg(test)] mod tests` at the end of tests/common/mod.rs with four tests, `current_dir_runs_a_child`, `foreign_env_runs_a_child`, `tomlctl_process_runs_a_child` and `overlay_keys_run_in_process`, which the `test(/^common::/)` accept runs. Compile with `cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "69e4adbfcf632a0cbc7dea866877f5f5493d9846"
 
@@ -1651,10 +1588,7 @@ ref = "move-the-items-and-integration-tests-to-the-shared-builder"
 title = "Move the items and integration tests to the shared builder"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/tests/integration.rs",
     "tomlctl/tests/items_dedupe.rs",
@@ -1668,10 +1602,8 @@ files = [
 ]
 needs = [9]
 coupling = []
-deps_note = ""
 action = "In each listed file change `use assert_cmd::Command;` to `use crate::common::Command;`."
 detail = "Nothing else in a file changes unless it fails to compile, and then only that. integration.rs `items_add_lock_contention_smoke` builds a `std::process::Command` from `assert_cmd::cargo::cargo_bin` and spawns two children at once; it already uses real processes and stays exactly as it is. Compile with `cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "69e4adbfcf632a0cbc7dea866877f5f5493d9846"
 
@@ -1681,10 +1613,7 @@ ref = "move-the-flow-tests-to-the-shared-builder"
 title = "Move the flow tests to the shared builder"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/tests/flow_stale.rs",
     "tomlctl/tests/flow_active.rs",
@@ -1699,10 +1628,8 @@ files = [
 ]
 needs = [9]
 coupling = []
-deps_note = ""
 action = "In each listed file change `use assert_cmd::Command;` to `use crate::common::Command;`."
 detail = "Nothing else in a file changes unless it fails to compile, and then only that. One exception: flow_active.rs `concurrent_add_invocations_serialise_no_entry_loss` races several writers and must keep real processes; build its commands with `common::tomlctl_process()`. Compile with `cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "69e4adbfcf632a0cbc7dea866877f5f5493d9846"
 
@@ -1712,10 +1639,7 @@ ref = "move-the-plan-tests-to-the-shared-builder"
 title = "Move the plan tests to the shared builder"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/tests/plan_check.rs",
     "tomlctl/tests/plan_stage.rs",
@@ -1729,10 +1653,8 @@ files = [
 ]
 needs = [9]
 coupling = []
-deps_note = ""
 action = "In each listed file change `use assert_cmd::Command;` to `use crate::common::Command;`, adding `use crate::common;` only where the file has no common import."
 detail = "Nothing else in a file changes unless it fails to compile, and then only that. Compile with `cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "69e4adbfcf632a0cbc7dea866877f5f5493d9846"
 
@@ -1742,17 +1664,12 @@ ref = "keep-the-writer-races-on-real-processes"
 title = "Keep the writer races on real processes"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["tomlctl/tests/items_id_prefix.rs"]
 needs = [9]
 coupling = []
-deps_note = ""
 action = "Build the commands of the concurrent-writer test in items_id_prefix.rs with `common::tomlctl_process()`, setting the same environment cli() sets."
 detail = "The test is `concurrent_id_prefix_adds_mint_distinct_ids`. It asserts that separate processes exclude each other on the store's lock, which an in-process run would no longer show. cli() sets `TOMLCTL_ROOT` to the sandbox root and `TOMLCTL_LOCK_TIMEOUT` to `5`. The matching race in review_add.rs sets a working directory on its commands, so the builder already gives it real processes and it needs no edit."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "69e4adbfcf632a0cbc7dea866877f5f5493d9846"
 
@@ -1762,10 +1679,7 @@ ref = "make-tomlctl-and-glimpse-one-cargo-workspace"
 title = "Make tomlctl and glimpse one cargo workspace"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "Cargo.toml",
     "Cargo.lock",
@@ -1777,10 +1691,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add a root virtual workspace over tomlctl and glimpse with one root lockfile, and move the release profiles to the root."
 detail = """Root Cargo.toml: `[workspace]` with `members = ["tomlctl", "glimpse"]`, `exclude = ["statusline", "lumina"]` and `resolver = "3"`, then the `[profile.release]` both crates share and tomlctl's `[profile.dev.package."*"]`; delete those profile tables from the two member manifests. Seed the root lock so shared versions do not move: copy glimpse/Cargo.lock to Cargo.lock, run `cargo tree --manifest-path tomlctl/Cargo.toml` once so cargo adds tomlctl's dev and optional dependencies, then delete both member lockfiles from the working tree with `rm`; the milestone commit stages the deletions. Keep the `/tomlctl/target/` and `/glimpse/target/` lines in .gitignore: the old directories stay on disk, glimpse has no .gitignore of its own, and `/target/` covers only the new root directory. In tomlctl/.cargo/config.toml fix only the comment that says the file is scoped to the crate and not the workspace root. notes/workspace-impact.md has the probes behind each step. Do not delete the old tomlctl/target or glimpse/target directories."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "69e4adbfcf632a0cbc7dea866877f5f5493d9846"
 
@@ -1790,10 +1702,7 @@ ref = "point-the-hook-the-gate-stamp-and-the-docs-at-the-workspace"
 title = "Point the hook, the gate stamp and the docs at the workspace"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     ".githooks/pre-commit",
     "scripts/gate-stamp.sh",
@@ -1806,10 +1715,8 @@ needs = [
     14,
 ]
 coupling = []
-deps_note = ""
 action = "Replace the glimpse clippy step with one workspace clippy, add the root manifest and lockfile to the steps that read them, and correct the prose that names the old lockfiles and target directories."
 detail = "In scripts/gate-stamp.sh rename the step `glimpse-clippy` to `workspace-clippy` with the command `cargo clippy --workspace --locked`, and add `Cargo.toml` and `Cargo.lock` to the roots of `dispatch-tests`, `plan-corpus` and `workspace-clippy` (design/gates.md#step-table). In the hook, call the renamed step, let a staged root `Cargo.toml` or `Cargo.lock` trigger it too, and replace the comment about refreshing glimpse/Cargo.lock: a dependency change now needs the root Cargo.lock staged in the same commit. In CLAUDE.md fix every sentence under Developer setup that names the glimpse clippy or glimpse/Cargo.lock (the hook paragraph and the gate-stamp paragraph), `cargo audit --file tomlctl/Cargo.lock` (now `Cargo.lock`), and the two mentions of `tomlctl/target` under Build discipline (the shared directory is now `target/` at the repo root); add one sentence that a build started inside a crate directory uses that crate's rustflags and rebuilds the shared artifacts. In glimpse/CLAUDE.md fix the sentence that says glimpse has its own Cargo.lock and target directory. In backlog-clear/SKILL.md fix the one mention of `tomlctl/target`. After editing a claude/**/*.md file run `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "69e4adbfcf632a0cbc7dea866877f5f5493d9846"
 
@@ -1819,10 +1726,7 @@ ref = "cut-the-process-starts-that-still-dominate-the-suite"
 title = "Cut the process starts that still dominate the suite"
 effort = "L"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/tests/common/mod.rs",
     "tomlctl/tests/output_options.rs",
@@ -1835,10 +1739,8 @@ needs = [
     13,
 ]
 coupling = []
-deps_note = ""
 action = "Let a command that removes a variable the test process does not have stay in-process, run the output_options cases without a working directory, and make copy_tree skip a file that vanished."
 detail = "Three changes. (1) In tests/common/mod.rs, `Command::env_remove` of a variable outside OVERLAY_KEYS marks the command foreign only when `std::env::var_os` shows the test process has that variable; removing an absent variable changes nothing, so the command may run in-process. Setting a foreign variable still sends it to a child. Add a test beside the existing builder tests in that file for both cases. (2) In tests/output_options.rs, the five `cli(..)` commands call `.current_dir(..)` on the fixture root, which sends every one to a child process. Drop each call where the command still gives the same result: a case's argv then needs any path it names relative to the fixture root made absolute, by joining it to the run's root when the case is built for a run (the fixture root, or the isolated copy's root). The checks compare runs of one case with each other, so an absolute path is consistent between them; where a report echoes the path, mask the root as snapshot() already does. A case that cannot work without a working directory keeps its `.current_dir(..)` and is named in your note. (3) copy_tree's `fs::copy(..).unwrap()` panics when another worker thread's command removed a short-lived file between the directory listing and the copy: skip a source file that is NotFound at copy time, and keep panicking on any other error. Compile with `cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets`, and run your own module with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(output_options|common)::/)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8ee2bffc36906054358dc27e955373b2da781536"
 
@@ -1848,10 +1750,7 @@ ref = "run-the-review-tests-commands-without-a-working-directory"
 title = "Run the review tests' commands without a working directory"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/tests/review_add.rs",
     "tomlctl/tests/review_anchor.rs",
@@ -1879,10 +1778,8 @@ files = [
 ]
 needs = [16]
 coupling = []
-deps_note = ""
 action = "In each listed file, drop the `.current_dir(..)` call from a tomlctl command wherever that file's tests still pass without it."
 detail = "A tomlctl command built through `common::cli` or `common::Command` runs inside the test process unless it sets a working directory, so each `.current_dir(..)` on one sends it to a child process. tomlctl takes its root from `TOMLCTL_ROOT`, which cli() sets, and needs the working directory only for a path argument given relative to it and for the few verbs that start git without `-C`. For each file: remove the call from the helper or test that builds a tomlctl command; where the command passes a path relative to the old working directory, pass it joined to that directory; then run that file's tests with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^<file>::/)'`. Keep the removal when every test passes and put the call back when one fails, naming the file and the test in your note. Leave `.current_dir(..)` on a `git` command, and on a test that asserts what a real process does (the writer race in review_add.rs builds its commands so on purpose). Work through the files in the order listed; the heaviest are review_runs, review_survey, review_cells, review_apply and review_vocabulary. Two test runs at a time at most."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8ee2bffc36906054358dc27e955373b2da781536"
 
@@ -1892,10 +1789,7 @@ ref = "run-the-plan-and-field-tests-commands-without-a-working-directory"
 title = "Run the plan and field tests' commands without a working directory"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/tests/plan_lifecycle.rs",
     "tomlctl/tests/plan_stage.rs",
@@ -1905,10 +1799,8 @@ files = [
 ]
 needs = [16]
 coupling = []
-deps_note = ""
 action = "In each listed file, drop the `.current_dir(..)` call from a tomlctl command wherever that file's tests still pass without it."
 detail = "A tomlctl command built through `common::cli` or `common::Command` runs inside the test process unless it sets a working directory. tomlctl takes its root from `TOMLCTL_ROOT`, which cli() sets, and needs the working directory only for a path argument given relative to it and for the few verbs that start git without `-C`. For each file: remove the call from the helper or test that builds a tomlctl command; where the command passes a path relative to the old working directory, pass it joined to that directory; then run that file's tests with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^<file>::/)'`. Keep the removal when every test passes and put the call back when one fails, naming the file and the test in your note. Leave `.current_dir(..)` on a `git` or `bash` command. One test run at a time."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "8ee2bffc36906054358dc27e955373b2da781536"
 
@@ -1918,20 +1810,15 @@ ref = "build-the-plan-approval-and-drift-fixtures-with-fewer-git-starts"
 title = "Build the plan approval and drift fixtures with fewer git starts"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/tests/plan_approve.rs",
     "tomlctl/tests/plan_drift.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Cut the git processes each plan_approve and plan_drift test starts to build its committed fixture, without changing what any test asserts."
 detail = """Each test is its own process under nextest, and a git start costs about 100 ms here against a few for a file copy. Read how each file builds its repository and commits, then take the cheapest of these that keeps every assertion: (a) combine separate `git add` and `git commit` calls into one `git commit -a` or one `git add` over all paths where the result is the same commit content; (b) drop a git call whose result no assertion or later step reads, such as a repeated `git --version` probe or a `rev-parse` whose output is unused; (c) where many tests build the same starting repository, build it once under `env!("CARGO_TARGET_TMPDIR")` and copy it into each test's sandbox, as `sandbox()` in tests/common/mod.rs does for its `git init` template: a uniquely named directory renamed into place, keyed on a hash of what the fixture writes. Commit hashes may differ from today's only where no test compares one to a literal. Run each file's tests with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_approve::/)'` and the same for plan_drift, one run at a time, and say in your note how many git starts a test makes before and after."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8ee2bffc36906054358dc27e955373b2da781536"
 
@@ -1941,17 +1828,12 @@ ref = "profile-the-output_options-group-tests-and-cut-what-the-profile-finds"
 title = "Profile the output_options group tests and cut what the profile finds"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["tomlctl/tests/output_options.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Measure where each every_case_honours_the_output_options group spends its time, then cut the largest costs without dropping a check."
 detail = "A sampled full run shows almost no child processes left under these tests, so the time is inside the test process. Measure before changing anything: add temporary timing (std::time::Instant, printed with eprintln!) around copy_tree, each in-process command, snapshot() and the fixture's setup, and run one group alone with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=output_options::every_case_honours_the_output_options::plan)' --no-capture`. Report the split in your note. Then cut, largest first, whatever the numbers show. Candidates to judge against the profile, none of them required: a read-only case needs no isolated copy of the fixture; a copy need not carry `.git` objects when the case's command reads no git state, or can carry them as hard links; snapshots of an unchanged tree can be taken once and reused; cases of one group can run on several threads (std::thread::scope) since each in-process command carries its own root. Files created on this machine are scanned by an antivirus filter, so the number of files created and copied matters more than their bytes. Remove the timing code before you finish. Run the whole module with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^output_options::/)'` before and after, one run at a time, and give both wall times and the per-group times in your note under a line containing the words `seconds before`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8ee2bffc36906054358dc27e955373b2da781536"
 
@@ -1961,19 +1843,14 @@ ref = "profile-an-in-process-plan_approve-test-and-cut-what-the-profile-finds"
 title = "Profile an in-process plan_approve test and cut what the profile finds"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/tests/plan_approve.rs",
     "tomlctl/tests/plan_drift.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Find what a plan_approve test spends its seconds on inside the test process, alone and in a full-module run, and cut it where these two files can."
 detail = "Task 19 removed most git starts from these fixtures and the per-test time did not move, so the cost is elsewhere. Measure first: add temporary timing (std::time::Instant with eprintln!) around each step of `plan_approve::a_second_approval_needs_amend_and_keeps_the_first_stamp` and of the Flow builders it uses (sandbox copy, the committed_fixture hash and copy, each tomlctl command, each git call), and run it alone with `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_approve::a_second_approval_needs_amend_and_keeps_the_first_stamp)' --no-capture`, then again as part of `-E 'test(/^plan_approve::/)'`, where 34 tests run at once. Put both splits in your note under a line containing the words `seconds before`. A step that is fast alone and slow in the module run is waiting on a shared resource: say which (process starts, file creation under the antivirus filter, a lock under target/tmp, a retry sleep). Then cut what these two files control: fewer files written or copied per test, a cache lookup that hashes less, a fixture step repeated per test that could be shared, a git call that a file read can answer. If the largest cost is inside tomlctl/src (a sleep, a retry loop, a git call the verb makes), do not edit it: name the file, the function and the measured seconds in your note and set needs_files. Remove the timing code before you finish. One test run at a time."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8ee2bffc36906054358dc27e955373b2da781536"

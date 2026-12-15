@@ -1,35 +1,6 @@
-schema_version = 2
+schema_version = 8
 last_updated = 2026-11-11
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "Standalone tomlctl and prose fixes: the verdict-return schema, replayed review add, plan drift own work, unreachable-claim noise, template path warnings, the apply-v2 role rule and the verification hand-back."
-
-[[checkpoints]]
-id = "B"
-rationale = "Review store and plan-review outcomes: fix files, citations and advisory apply, the addressed disposition, digest counts, cap handling and the reproduce checker record."
-
-[[checkpoints]]
-id = "C"
-rationale = "Accept owners, the milestone reproduce check, gate probes, the three plan emit verbs and the worker audit verb."
-
-[[checkpoints]]
-id = "D"
-rationale = "Workflow scripts and agents: the rolling pool with in-launch after: release, reproduce checker routing, plan review batching, and a test of the review scripts logic."
-
-[[checkpoints]]
-id = "E"
-rationale = "The engines adopt the new verbs, the pre-commit hook honours a gate stamp, and the findings reference is renamed."
 
 [[file_notes]]
 ref = "record-an-addressed-finding-and-emit-re-check-targets"
@@ -2389,6 +2360,7 @@ detail = "The verifier's reproducePrompt also uses `--for implementer`; leave th
 
 [[milestones]]
 id = "A"
+rationale = "Standalone tomlctl and prose fixes: the verdict-return schema, replayed review add, plan drift own work, unreachable-claim noise, template path warnings, the apply-v2 role rule and the verification hand-back."
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets",
@@ -2401,6 +2373,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "B"
+rationale = "Review store and plan-review outcomes: fix files, citations and advisory apply, the addressed disposition, digest counts, cap handling and the reproduce checker record."
 gates = [
     "bash scripts/verify-shared-blocks.sh",
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
@@ -2414,6 +2387,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "C"
+rationale = "Accept owners, the milestone reproduce check, gate probes, the three plan emit verbs and the worker audit verb."
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets",
@@ -2426,6 +2400,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "D"
+rationale = "Workflow scripts and agents: the rolling pool with in-launch after: release, reproduce checker routing, plan review batching, and a test of the review scripts logic."
 gates = [
     "bash scripts/verify-shared-blocks.sh",
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
@@ -2437,6 +2412,7 @@ defer_reason = ""
 
 [[milestones]]
 id = "E"
+rationale = "The engines adopt the new verbs, the pre-commit hook honours a gate stamp, and the findings reference is renamed."
 gates = [
     "bash scripts/verify-shared-blocks.sh",
     "bash scripts/verify-plan-story-blocks.sh",
@@ -2524,17 +2500,12 @@ ref = "drop-the-top-level-allof-from-the-verdict-return-schema"
 title = "Drop the top-level allOf from the verdict-return schema"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/review/schema_out.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = 'In `verdict_return()`, stop emitting the top-level `allOf` that pairs `unblocks` with `fix_sketch`, and rewrite the tests in the same file that read `schema["allOf"]`.'
 detail = "The pairing stays enforced by `review verdict` at write; keep the tests that assert that refusal. Add a test named `verdict_return_has_no_top_level_combinator` asserting the emitted schema object has none of the keys `allOf`, `anyOf`, `oneOf`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(verdict_return)'`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0b87a8a30332bcabee9e9ca58376f418bfbf8ab6"
 
@@ -2544,20 +2515,15 @@ ref = "supersede-a-cells-open-advisory-rows-on-a-replayed-review-add"
 title = "Supersede a cell's open advisory rows on a replayed review add"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/review/add.rs",
     "tomlctl/tests/review_add.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Widen the `superseded` filter in `review add` so a replay also supersedes the same cell and run's advisory-kind rows whose status is `open`."
 detail = "The filter today keeps only rows whose status is `Unverified`; an advisory row is born `open`, survives the replay and is minted again. Add an integration test named `replayed_add_supersedes_open_advisory` in `tomlctl/tests/review_add.rs`: add a cell's set holding one advisory row, add the same set again, and assert the first advisory id is in `superseded` and one non-superseded copy remains. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(replayed_add_supersedes_open_advisory)'`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0b87a8a30332bcabee9e9ca58376f418bfbf8ab6"
 
@@ -2567,17 +2533,12 @@ ref = "read-plan-drifts-own-work-from-a-set-agent"
 title = "Read plan drift's own work from a set agent"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/src/plan/drift.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make `own_work` also count the files of any row with a non-empty `agent` and an empty `commit`, whatever its status."
 detail = "Keep the present status rule beside it, so a row past `pending` with no agent still counts. Add a unit test named `started_row_reset_to_pending_is_own_work` in the file's test module: a `pending` row with `agent` set and an uncommitted edit to one of its files yields no `uncommitted` hit for that row. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(started_row_reset_to_pending_is_own_work)'`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0b87a8a30332bcabee9e9ca58376f418bfbf8ab6"
 
@@ -2587,20 +2548,15 @@ ref = "skip-unreachable-claim-pairs-that-hold-a-done-committed-row"
 title = "Skip unreachable-claim pairs that hold a done, committed row"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/tasks/check.rs",
     "tomlctl/tests/tasks_graph.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "In `overlap_findings`, drop a pair from the `dag/unreachable-claim` warnings when either row is `done` with a non-empty `commit`."
 detail = "Filter in `overlap_findings`, not in `Graph::overlap_pairs`, which other callers use. Add a test named `unreachable_claim_skips_done_committed_rows` in `tomlctl/tests/tasks_graph.rs`: a done row with a commit and a pending row sharing a file with no path between them produce no warning, and two pending rows in the same position still do. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(unreachable_claim)'`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0b87a8a30332bcabee9e9ca58376f418bfbf8ab6"
 
@@ -2610,10 +2566,7 @@ ref = "warn-when-a-template-path-matches-nothing"
 title = "Warn when a template path matches nothing"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/convert.rs",
     "tomlctl/src/output.rs",
@@ -2623,10 +2576,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Print a stderr warning for each `--template` path that resolves on no row, unless its first segment is in a new table of optional fields, as `design/shapes.md#template-paths` states."
 detail = "`validate_row_paths` returns Ok as soon as one path matches any row, which is why `tasks list --template '{id} [{message}]'` prints blanks with exit 0. Keep that function's refusals as they are and add the warning for `--template` only. Seed the optional-field table from every `--template` placeholder in a fenced or backticked `tomlctl` command under `claude/skills/` and `claude/commands/` that names a field its verb can omit, `advisories` and `promoted_to` among them. Add tests named `template_unknown_path_warns` and `template_optional_path_is_quiet` in `tomlctl/tests/output_trim.rs`. Add one sentence to the Unknown paths paragraph of `claude/skills/tomlctl/SKILL.md`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(template_)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0b87a8a30332bcabee9e9ca58376f418bfbf8ab6"
 
@@ -2636,17 +2587,12 @@ ref = "name-the-one-question-in-the-apply-v2-role-rule"
 title = "Name the one question in the apply-v2 role rule"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["claude/skills/apply-v2-engine/SKILL.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Reword the role rule that opens `**Triage decided the selection.**` so it names its one exception: the question about unfinished plan work that step 2 asks."
 detail = "The rule says to ask the user nothing about whether to go on and that every condition the skill cannot settle is a stop, never a question; the `**Unfinished plan work.**` bullet of step 2 asks with AskUserQuestion. Keep the rule on one bullet, and keep step 2 as it is. Check the edit with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "0b87a8a30332bcabee9e9ca58376f418bfbf8ab6"
 
@@ -2656,17 +2602,12 @@ ref = "report-a-passing-verification-command-on-one-line"
 title = "Report a passing verification command on one line"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["claude/agents/verification.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Change the verification agent's Output section and its hard rules so a `pass` command is reported on one line, while `fail`, `timeout` and `flaky` keep their full blocks."
 detail = "The one line is `outcome: pass | command: <command> | duration: <duration> | summary: <the SUMMARY value>`. It still appears for every passing command, in list order, so the rule that no command is elided holds; reword the two places that demand a block per pass. Rewrite the worked example to show the line form above a full fail block. Check the edit with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "0b87a8a30332bcabee9e9ca58376f418bfbf8ab6"
 
@@ -2676,10 +2617,7 @@ ref = "add-fix_files-to-findings-and-widen-scheduled-rows-by-it"
 title = "Add fix_files to findings and widen scheduled rows by it"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/schedule.rs",
@@ -2687,10 +2625,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add the `fix_files` finding field and have `review schedule` add it to the files of the row it mints, as `design/shapes.md#fix-files` states."
 detail = "Catalogue the field beside `instances` and `target_file` in `fields.rs`, as a path list allowed on defect and cleanup rows, capped at 8, with a row in the role-projection matrix for finder, verifier and implementer. In `schedule.rs`, union it in `edited()` so `fold` groups by the widened set and `Compose::row` writes it to `files`; write `(new)` to the row's `file_notes` for a `fix_files` path that does not exist. Do not read it in `Finding::edited_paths`. Add tests named `fix_files_widen_the_minted_row` and `fix_files_new_path_is_noted_new` in `tomlctl/tests/review_schedule.rs`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(fix_files)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2700,17 +2636,12 @@ ref = "widen-the-cited-test-for-plan-findings"
 title = "Widen the cited test for plan findings"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = ["tomlctl/src/review/tier.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Make `citation_holds` accept a compound citation, a path named in the finding's `new`, and any file under the flow's `docs/flows/<slug>/`, as the first paragraph of `design/shapes.md#cited-and-apply` states."
 detail = "Split the citation on `;`, trim each part, and hold when any part parses and holds; do the split in `tier.rs` and leave `parse_citation` alone. `named_paths` today returns the target's file plus the paths its current value names; add the paths the finding's `new` value names and accept any path under `docs/flows/<slug>/`. `cited` will need the row's `new` passed down. Add unit tests named `compound_citation_holds`, `citation_of_a_path_in_new_holds` and `citation_of_a_flow_document_holds` in the file's test module. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(citation)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2720,20 +2651,15 @@ ref = "apply-an-advisory-tier-edit-under-user-accepted"
 title = "Apply an advisory-tier edit under --user-accepted"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/apply.rs",
     "tomlctl/tests/review_apply.rs",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Let `review apply --user-accepted` write an advisory-tier defect or cleanup finding that carries `new`, as the second paragraph of `design/shapes.md#cited-and-apply` states."
 detail = """Today the tier match refuses `Tier::Advisory` with `is advisory tier, which is never applied`. Under `--user-accepted`, a defect or cleanup row with a non-empty `new` goes through the same compare-and-set on `expect` and is stamped `applied.by = "user"`; keep the refusal otherwise, and reword its message to name `--user-accepted` when the row carries `new`. Add tests named `user_accepted_applies_advisory_tier_edit` and `advisory_tier_edit_refused_without_user_accepted` in `tomlctl/tests/review_apply.rs`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(advisory_tier)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2743,10 +2669,7 @@ ref = "record-an-addressed-finding-and-emit-re-check-targets"
 title = "Record an addressed finding and emit re-check targets"
 effort = "L"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/triage.rs",
@@ -2762,10 +2685,8 @@ files = [
 ]
 needs = [8]
 coupling = []
-deps_note = ""
 action = "Add the `addressed` companion field, the `review triage --addressed` mode, the `author-addressed` outcome in `review stats --plan-outcomes`, and the read verb `review recheck-targets`, as `design/shapes.md#addressed` states."
 detail = "`addressed` is a list of target strings, each checked by the plan target parser, plan-only, added to the companions of the `Resolved` status so `set_status` clears it on reopen; the hard-coded companion list in the `fields.rs` tests gains it. The mode follows the verb's twin convention: the ids stay the positional argument, `--addressed <TEXT>` carries the reason with `--addressed-file <PATH>` as its twin, and the reason is stored as the finding's `resolution`. `--targets` is optional and defaults to each finding's own `target`. There is no `--reason-file` flag. `review recheck-targets --run <id>` prints `{run, targets}` where `targets` is the sorted distinct union of `applied.target` and `addressed` over the run's findings; put it in the new `recheck.rs`. Add tests named `triage_addressed_records_targets` and `reopen_clears_addressed` in `tomlctl/tests/review_triage.rs`, `recheck_targets_union_applied_and_addressed` there too, and `plan_outcomes_count_author_addressed` in `tomlctl/tests/review_stats.rs`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(addressed)'`. The feature token, the output-options case and the reference pages are another task's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2775,10 +2696,7 @@ ref = "print-the-digests-candidate-arrays-as-counts-by-default"
 title = "Print the digest's candidate arrays as counts by default"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/digest.rs",
     "tomlctl/src/cli/types/review/read.rs",
@@ -2786,10 +2704,8 @@ files = [
 ]
 needs = [11]
 coupling = []
-deps_note = ""
 action = "Make `review digest` print `duplicate_candidates` and `ruled_out_hits` as counts, and add `--with duplicates,ruled-out` to print the named arrays in full, as `design/shapes.md#digest` states."
 detail = "Update the existing tests in `tomlctl/tests/review_digest.rs` that read the arrays to pass `--with`, and add tests named `digest_candidates_are_counts_by_default` and `digest_with_prints_named_arrays`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(digest)'`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2799,10 +2715,7 @@ ref = "cut-an-over-cap-cover-note-and-add-a-dry-run-to-review-add"
 title = "Cut an over-cap cover note and add a dry run to review add"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/cover.rs",
     "tomlctl/src/review/add.rs",
@@ -2816,10 +2729,8 @@ needs = [
     2,
 ]
 coupling = []
-deps_note = ""
 action = "Make `review cover` cut a note over its cap and say so, and add `--dry-run` to `review add`, as `design/shapes.md#caps` states."
 detail = "`cover` today refuses a note over the cap after the cell's work is done. Cut at the cap on a character boundary, end with `…(+K)` so the stored note is within the cap including that marker, and add `note_truncated: K` to the envelope only when it cut. `add --dry-run` runs `prepare` and `finish_row` for every row against the current store, prints `findings` with no `id` and the `refused` list, and takes no write lock. Add tests named `cover_cuts_an_over_cap_note` in `tomlctl/tests/review_cover.rs` and `add_dry_run_writes_nothing` in `tomlctl/tests/review_add.rs`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(cover_cuts_an_over_cap_note) | test(add_dry_run_writes_nothing)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2829,10 +2740,7 @@ ref = "let-a-checker-record-a-reproduction"
 title = "Let a checker record a reproduction"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/store.rs",
@@ -2841,10 +2749,8 @@ files = [
 ]
 needs = [11]
 coupling = []
-deps_note = ""
 action = "Add `checker` to the `ReproduceBy` values beside `verifier` and `orchestrator`, and accept it wherever a reproduction's `by` is parsed or validated."
 detail = "The enum is in `fields.rs`; the store loader in `store.rs` and `review reproduce` in `reproduce.rs` parse it. A checker's row upserts on the same key as any other, `(finding, flow, milestone, round, by)`. Add a test named `reproduce_accepts_by_checker` in `tomlctl/tests/review_reproduce.rs`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reproduce_accepts_by_checker)'`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2854,10 +2760,7 @@ ref = "tell-review-agents-about-fix_files-the-add-dry-run-the-cut-note-and-plan-
 title = "Tell review agents about fix_files, the add dry run, the cut note and plan-review names"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-method/SKILL.md",
     "claude/agents/review-finder.md",
@@ -2867,10 +2770,8 @@ files = [
 ]
 needs = [8]
 coupling = []
-deps_note = ""
 action = "Update the review method skill and four agents for milestone B's review surface: fill `fix_files`, dry-run a set before `review add`, a cover note is cut not refused, and the sweeper's names on a plan review."
 detail = "(1) `review-v2-method/SKILL.md`: add `fix_files` to the field table with the meaning in `design/shapes.md#fix-files`; in the write idiom tell a finder to run `tomlctl review add` with `--dry-run` first and fix every refused row before the real write; in Length, say `review cover` cuts a note over 600 to the cap and reports it, while a verdict `rationale` is still refused. (2) `review-finder.md` and `review-finder-cf.md`, whose bodies below the frontmatter are held byte-identical: one sentence telling the finder to list in `fix_files` every file its `fix` edits or creates beyond the anchor, tests included. (3) `review-verifier.md`: when a verdict's fix sketch names a file the finding lacks, say so in the rationale. (4) `review-sweeper.md` step 6: on a plan review whose slice diff is empty because the flow's files are untracked, take `NAMES` from the plan's records, read with `tomlctl plan view --slug <slug> --for human`, and from the slice files read whole; and in step 12 replace the hard-limit wording with the cut. Every fenced `tomlctl` command takes single-token placeholders. Check with `bash scripts/verify-shared-blocks.sh` and `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`; the second fails on `--dry-run` until the task adding that flag lands, which names no file of this task."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2880,10 +2781,7 @@ ref = "plan-flow-prose-for-advisory-apply-the-addressed-disposition-and-digest-a
 title = "Plan-flow prose for advisory apply, the addressed disposition and digest arrays"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "claude/skills/review-v2-engine/references/plan-flow.md",
     "claude/skills/review-v2-engine/references/triage-and-close.md",
@@ -2893,10 +2791,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Update the review engine's prose for milestone B: an advisory-tier edit is applied with the user's acceptance, a hand-fixed finding is recorded as addressed, the re-check takes its targets from `review recheck-targets`, and the digest's two arrays are asked for with `--with`."
 detail = "(1) `plan-flow.md`: add `review_addressed` to the capability pre-flight list; in section 7, the Advisory bullet offers `tomlctl review apply` with `--user-accepted` for a defect or cleanup row carrying `new`, and a finding the author fixed by hand is recorded with `tomlctl review triage --addressed`, never dismissed; a Revise answer on a question-tier row records the revised target the same way; in section 10 the re-check runs when a row was applied or addressed and takes `targets` from `tomlctl review recheck-targets --run <run>`; section 11's close summary counts `author-addressed`. (2) `triage-and-close.md`: a grammar row for `--addressed`. (3) `compose.md` sections on duplicates and rule-out hits, `review-v2-engine/SKILL.md` where it reads `duplicate_candidates` and `ruled_out_hits`, and `plan-review-lead.md` settle steps 3 and 4: read the arrays with `tomlctl review digest` plus `--with duplicates,ruled-out`. Shapes are in `design/shapes.md#addressed`, `design/shapes.md#cited-and-apply` and `design/shapes.md#digest`. Every fenced `tomlctl` command takes single-token placeholders. `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests` fails on the new flags until the tasks adding them land, which names no file of this task."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2906,10 +2802,7 @@ ref = "register-and-document-milestone-bs-review-surface"
 title = "Register and document milestone B's review surface"
 effort = "M"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -2930,10 +2823,8 @@ needs = [
     14,
 ]
 coupling = []
-deps_note = ""
 action = "Add the feature tokens `review_fix_files`, `review_addressed`, `review_digest_with`, `review_add_dry_run` and `review_reproduce_checker`, an output-options case for the new leaf verb `review recheck-targets`, and the reference text for everything milestone B added to the `review` group."
 detail = "Feature tokens go in the list in `tomlctl/src/cli/types/mod.rs`, in the expected list in `tomlctl/tests/capabilities.rs`, and in `tomlctl/README.md`'s feature list and table; add a row for them to the feature table of `claude/skills/tomlctl/SKILL.md`. `tomlctl/tests/output_options.rs` needs a case for `review recheck-targets`, or `every_leaf_command_has_a_case` fails. In `references/review.md`: `fix_files` in the store shape and field summary, `review add --dry-run`, the cut `cover` note with `note_truncated`, `review digest --with`, `review triage --addressed`, `review recheck-targets`, the widened cited rule, and `review apply --user-accepted` on an advisory-tier edit. In `references/review-apply.md`: `fix_files` in what `schedule` reads, and `by = checker` on a reproduction. Read each verb's flags from the code the earlier tasks landed; the shapes are `design/shapes.md#fix-files`, `#cited-and-apply`, `#addressed`, `#digest` and `#caps`. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -2943,10 +2834,7 @@ ref = "give-each-accept-entry-an-owner"
 title = "Give each accept entry an owner"
 effort = "L"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/tasks/schema.rs",
     "tomlctl/src/tasks/add.rs",
@@ -2965,10 +2853,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add `run_by` and `covered_by` to an accept entry and make every reader of `writes_build` follow the owner rules of `design/shapes.md#accept-owner`."
 detail = "`Accept` and its TOML codec are in `tasks/schema.rs`; destructure the struct in full there so the compiler lists every site that must carry the new keys. Known sites: `ACCEPT_FIELDS` and `accept_entry` in `tasks/add.rs`, `accept_json` in `tasks/show.rs`, `keep_probes` and the review-spec projection in `tasks/update.rs`, `spec_block` in `plan/view.rs`, `skip_reason` in `plan/probes.rs`, the accept loop in `plan/check.rs`, and `entry_matches` in `plan/store.rs`. Add one function for the effective owner and call it from the view, the probes skip rule and the `plan/probe-absent` check. New check classes: `plan/accept-owner-invalid` and `plan/accept-cover-unknown`, both errors. `review/tier.rs` holds an allowlist of keys a probe fix may change; it is not in this task's files and stays as it is, so a probe fix cannot move an owner. Tests: `accept_run_by_round_trips` and `accept_worker_owner_refuses_a_building_check` in `tomlctl/tests/tasks_spec_add.rs`; `worker_view_prints_run_by` in `tomlctl/tests/plan_view.rs`; `gate_owned_check_is_not_probed` in `tomlctl/tests/plan_probes.rs`; `check_reports_unknown_cover` in `tomlctl/tests/plan_check.rs`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(run_by) | test(owner) | test(cover)'`. The feature token and reference pages are another task's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -2978,10 +2864,7 @@ ref = "select-reproduce-status-by-milestone-and-mint-one-gate-owned-check"
 title = "Select reproduce-status by milestone and mint one gate-owned check"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/review/reproduce.rs",
     "tomlctl/src/review/dispatch.rs",
@@ -2996,10 +2879,8 @@ needs = [
     18,
 ]
 coupling = []
-deps_note = ""
 action = "Add the `--flow` and `--milestone` selector to `review reproduce-status`, and have `review schedule` mint the one milestone-wide, gate-owned accept entry, as `design/shapes.md#reproduce-status-by-milestone` states."
 detail = "`status` in `reproduce.rs` takes an id list today and reads each finding's latest reproduction; the selector resolves the ids from the flow's task store. In `schedule.rs`, `Compose::accept` builds the per-finding entry: replace the non-`remove` arm with the design's entry, using the checkpoint the call schedules into and `self.store_flag`, and collapse a row's identical entries to one. Tests: `reproduce_status_selects_by_milestone` and `reproduce_status_milestone_excludes_positional_ids` in `tomlctl/tests/review_reproduce.rs`; `scheduled_fix_row_carries_one_gate_owned_check` in `tomlctl/tests/review_schedule.rs`, and update the existing tests there that assert the per-finding string. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reproduce_status) | test(scheduled_fix_row)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3009,10 +2890,7 @@ ref = "store-and-probe-a-gates-probe-command"
 title = "Store and probe a gate's probe command"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/tasks/schema.rs",
     "tomlctl/src/plan/milestone.rs",
@@ -3024,10 +2902,8 @@ files = [
 ]
 needs = [18]
 coupling = []
-deps_note = ""
 action = "Add `gate_probes` to a milestone, the `--gate-probe` flag on `plan milestone add` and `update`, the `--gates` mode of `plan probes`, and the `plan/gate-probe-unknown` check, as `design/shapes.md#gate-probes` states."
 detail = "`MilestoneSpec` is in `tasks/schema.rs` and its `gates` is a list of strings; add `gate_probes` beside it with its TOML codec. `plan probes --emit --gates` reuses the `p` helper and the capture row shape with a control column of `gate` and a row key of `<milestone>:<index>`; `--record --gates` reuses the premise verdict rules. tomlctl still never runs a stored command. Tests: `milestone_gate_probe_round_trips` and `gate_probe_must_name_a_gate` in `tomlctl/tests/plan_milestone.rs`; `gate_probes_emit_and_record` in `tomlctl/tests/plan_probes.rs`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(gate_probe)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3037,10 +2913,7 @@ ref = "emit-a-milestones-launch-args"
 title = "Emit a milestone's launch args"
 effort = "L"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/plan/emit.rs",
     "tomlctl/src/plan/mod.rs",
@@ -3051,10 +2924,8 @@ files = [
 ]
 needs = [20]
 coupling = []
-deps_note = ""
 action = "Add the `plan emit` group and its `launch-args` verb, as `design/shapes.md#launch-args` states."
 detail = "Create `tomlctl/src/plan/emit.rs` and register a `PlanOp::Emit` with a nested subcommand enum in `cli/types/plan.rs` and `plan/dispatch.rs`. The six dispatch rules are in `claude/skills/implement-v2-engine/references/run-milestone.md`, section 4, and the premise table in its section 3; the started-row exception is in `references/findings.md`, section Anchor premises on a started row. Reuse the downward closure the `tasks closure --down` verb computes for transitive drops. `root` is the repository top level. Read the current HEAD as `plan/approve.rs` does, with `git rev-parse --verify HEAD^{commit}`. Tests in the new `tomlctl/tests/plan_emit.rs`: `launch_args_apply_the_dispatch_rules`, `launch_args_keep_an_after_task_whose_target_is_dispatched`, `launch_args_refuse_a_stale_premise_verdict`, `launch_args_hash_matches_the_args`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(launch_args)'`. The feature token, the output-options case and the reference pages are another task's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3064,10 +2935,7 @@ ref = "emit-a-milestones-gate-command-list"
 title = "Emit a milestone's gate command list"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/plan/emit.rs",
     "tomlctl/src/cli/types/plan.rs",
@@ -3076,10 +2944,8 @@ files = [
 ]
 needs = [21]
 coupling = []
-deps_note = ""
 action = "Add `plan emit gate-list`, as `design/shapes.md#gate-list` states."
 detail = "Use the effective-owner function the accept-owner task added. Tests in `tomlctl/tests/plan_emit.rs`: `gate_list_orders_gates_then_gate_owned_checks`, `gate_list_skips_a_covered_check`, `gate_list_skips_a_duplicate_command`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(gate_list)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3089,10 +2955,7 @@ ref = "emit-a-milestones-reproduce-units-and-store-a-runs-dispatched-tasks"
 title = "Emit a milestone's reproduce units and store a run's dispatched tasks"
 effort = "L"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/plan/emit.rs",
     "tomlctl/src/plan/dispatch.rs",
@@ -3105,10 +2968,8 @@ files = [
 ]
 needs = [22]
 coupling = []
-deps_note = ""
 action = "Add `plan emit reproduce-units` and the `--tasks` flag of `plan run start`, as `design/shapes.md#reproduce-units` states."
 detail = "`Run` is in `plan/schema.rs` and holds `step`, `workflow`, `args_hash`, `run_id`, `session`, timestamps and `outcome`; add an optional `tasks` list with its codec, written by `plan run start --tasks`. The unit rules today are prose in `claude/skills/implement-v2-engine/references/findings.md`, section Reproduce check, The units. Load each linked review store read-only through the review module's loader; a finding's stored `route` and `direction` decide the unit's `route`. Tests in `tomlctl/tests/plan_emit.rs`: `reproduce_units_give_a_shared_finding_to_the_highest_row`, `reproduce_units_one_launch_per_store`, `reproduce_units_round_follows_the_store`, `reproduce_units_route_checker_only_for_grep_decidable_units`, `reproduce_units_relaunch_gets_its_own_run_dir`, `reproduce_units_since_launch_filters`; in `tomlctl/tests/plan_records.rs`: `run_start_stores_tasks`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reproduce_units) | test(run_start_stores_tasks)'`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3118,10 +2979,7 @@ ref = "audit-the-bash-commands-of-a-launchs-agents"
 title = "Audit the Bash commands of a launch's agents"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/agents/audit.rs",
     "tomlctl/src/agents/mod.rs",
@@ -3132,10 +2990,8 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add the read-only verb `tomlctl agents audit`, as `design/shapes.md#worker-audit` states."
 detail = "A transcript is JSON lines; a Bash call is a `tool_use` content entry whose `name` is `Bash`, with the command at `input.command`, nested inside the line's `message.content` array. Skip a line that does not parse. `agent` is the file stem. `AgentsOp` is in `cli/types/cmd.rs`. Build the test's transcripts as fixture strings inside `tomlctl/tests/agents_audit.rs`. Tests: `audit_reports_gate_owned_commands`, `audit_reports_recursive_grep`, `audit_is_quiet_on_narrow_checks` (a `cargo clippy` and an `rg` call yield no row), `audit_takes_custom_patterns`. Narrow run: `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(audit_)'`. The feature token, the output-options case and the reference page are another task's."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3145,10 +3001,7 @@ ref = "register-and-document-milestone-cs-plan-review-and-agents-surface"
 title = "Register and document milestone C's plan, review and agents surface"
 effort = "M"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = [
     "tomlctl/src/cli/types/mod.rs",
     "tomlctl/tests/capabilities.rs",
@@ -3171,10 +3024,8 @@ needs = [
     41,
 ]
 coupling = []
-deps_note = ""
 action = "Add the feature tokens `accept_run_by`, `reproduce_status_milestone`, `gate_probes`, `plan_emit` and `agents_audit`, output-options cases for the four new leaf verbs, and the reference text for everything milestone C added."
 detail = "Feature tokens go in `tomlctl/src/cli/types/mod.rs`, the expected list in `tomlctl/tests/capabilities.rs`, `tomlctl/README.md` and the feature table of `claude/skills/tomlctl/SKILL.md`, which also gains the `plan emit` and `agents audit` rows of its Quick Reference. `tomlctl/tests/output_options.rs` needs a case each for `plan emit launch-args`, `plan emit gate-list`, `plan emit reproduce-units` and `agents audit`. References: `plan.md` gets the `plan emit` verbs with their flags and output, `--gate-probe`, `plan run start --tasks`, and the check classes `plan/accept-owner-invalid`, `plan/accept-cover-unknown` and `plan/gate-probe-unknown`, and its worker-view section the `Run by:` line; `plan-probes.md` the `--gates` mode and the owner rule for which accept entries are probed; `plan-store.md` the run row's `tasks`; `tasks-store.md` the accept keys `run_by` and `covered_by` and the milestone's `gate_probes`; `tasks-write.md` the two accept keys under `tasks add-many`; `review-apply.md` the `--flow` and `--milestone` selector of `reproduce-status` and the entry `schedule` now mints; `agents.md` the `audit` verb. Read flags from the code the earlier tasks landed; shapes are `design/shapes.md#accept-owner`, `#reproduce-status-by-milestone`, `#emit-verbs`, `#gate-probes` and `#worker-audit`. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3184,17 +3035,12 @@ ref = "run-a-milestones-tasks-through-a-rolling-pool"
 title = "Run a milestone's tasks through a rolling pool"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = ["claude/workflows/implement-v2-milestone.js"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Replace the barrier waves of `implement-v2-milestone.js` with a rolling pool, gate a task on its `after` list, and carry `needs_files` through the return and the index, as `design/shapes.md#worker-return` states."
 detail = "Today `nextWave` picks a wave and the main loop awaits `parallel()` over it, so every wave lasts as long as its slowest worker. Keep `results`, `pending`, `settleBlocked` and `toEntry`. Hold in-flight tasks in a Map from id to a promise of `{t, ret}` and the file keys they own in a Set; fill free slots, in args order and up to `max_parallel`, with tasks whose `needs` and `after` ids all have a `done` result and whose file keys are free; await `Promise.race` over the in-flight promises; record the entry, release its keys, run `settleBlocked`, repeat. The nothing-could-start failure fires only when nothing is in flight and nothing can start. A task behind an `after` id that did not return `done` settles as `blocked`, like one behind a failed need. Validate `after` with `needs`: ids must be in `tasks`, and the two together must not cycle. `siblings:` becomes the files of every other task that has not yet returned. A task with a non-empty `after` gets one more prompt line: `after-premises: check yours before editing`. Drop `wave N` from the labels and say pool, not waves, in the meta description, phase detail and header comment. Add optional `needs_files` to `RETURN_SCHEMA` and copy it to the index entry. Bump `SCRIPT_VERSION`. `agent()` promises started outside `parallel()` have a precedent in the checker pool of `claude/workflows/review-v2.js`. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"
 
@@ -3204,20 +3050,15 @@ ref = "plan-workers-check-after-premises-and-name-the-files-they-lack"
 title = "Plan workers check after: premises and name the files they lack"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/agents/plan-worker-lite.md",
     "claude/agents/plan-worker-deep.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add two steps to the shared plan-worker procedure in both worker agents: check your own `after:` premises first when the assignment says so, and return `needs_files` when the task cannot be done inside its files; and replace the `Writes build` rule with the `Run by:` rule."
 detail = "The procedure is the `plan-worker-procedure` shared block, byte-identical in both files, so make the same edit in each. (1) When the assignment carries `after-premises: check yours before editing`, the check comes before the step that sets the row `in-progress`, because the emit covers pending rows only: make a file with `mktemp`, run `tomlctl plan probes --slug <slug> --emit --premises --task <id>` with stdout to it, read the script, run it with `timeout 300 bash <file>`, and record nothing. When a premise line exits non-zero, edit nothing, set your row `failed`, and name the premise and its output in your note. A worker that finds its row already `in-progress` on entry is a restart: it skips this check, which its first attempt ran. (2) When the task cannot be completed inside its `files`, do not edit the other file: set `failed` and return `needs_files` listing each repo-relative path the task would also need, with one line per path in the note saying why. (3) Where the procedure tells the worker which accept checks to run by `Writes build`, say instead: run the checks the view marks `Run by: worker`, and never one marked `Run by: gate`; where a view has no `Run by:` line, a `Writes build: no` check is the worker's. Add `needs_files` to the return object the agent describes. The shape is `design/shapes.md#worker-return`. Check with `bash scripts/verify-shared-blocks.sh` and `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"
 
@@ -3227,17 +3068,12 @@ ref = "route-reproduce-units-to-the-checker-and-batch-plan-defects-in-review-v2j
 title = "Route reproduce units to the checker and batch plan defects in review-v2.js"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = ["claude/workflows/review-v2.js"]
 needs = [13]
 coupling = []
-deps_note = ""
 action = """In `review-v2.js`, pool `route: "checker"` reproduce units into `review-checker` batches with a verifier fallback, and batch a cell's single-verifier defects under the `batch_defects` arg, as `design/shapes.md#reproduce-checker` and `design/shapes.md#plan-batching` state."""
 detail = "Reproduce mode is the early-return block that validates `units` and runs `runUnit` per unit under `parallel`. Accept an optional `route` on a unit, `verifier` when absent. Pool the findings of checker units into batches of `CHECKER_BATCH` and dispatch `review-checker` for each with the prompt lines, payload name and return schema of `design/shapes.md#reproduce-checker`: the prompt carries the run directory and a batch number, and the agent's schema is `{reproductions: [{finding, verdict}]}` with `verdict` one of `gone` and `unsettled`. Run `runUnit` for each unit holding a finding the checker returned `unsettled` or did not return, beside every verifier unit. The mode's index keeps one entry per unit and gains `agents`, the number of agents launched. In the wave mode, `routeCell` sends each verifier-routed non-minor defect to `verifyOne`: when `args.batch_defects` is true, a cell's such singles whose cell-return entry has no true `same_as` go through `verifyBatch` as one batch of kind `defect` when there are two or more, and an entry with `same_as` true stays on `verifyOne`. The cell return carries that key once the tomlctl task that adds it lands; an entry without it counts as not carrying one. Panels are unchanged. Bump `SCRIPT_VERSION`. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"
 
@@ -3247,20 +3083,15 @@ ref = "pass-batch_defects-from-the-plan-review-wrapper-and-batch-its-reverify"
 title = "Pass batch_defects from the plan review wrapper and batch its reverify"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/workflows/plan-v2-review.js",
     "claude/agents/plan-review-lead.md",
 ]
 needs = [16]
 coupling = []
-deps_note = ""
 action = "In `plan-v2-review.js`, pass `batch_defects: true` in the args of each `review-v2-pipeline` launch, and send the reverify ids as one batch instead of one agent per id."
 detail = "The pipeline launch is the `workflow(...)` call that passes the wave's cells and schemas. `reverify` today is one agent per id run under `parallel`, each returning the bare verdict-return schema. Add an optional `reverify_single` list of finding ids to the settle return schema; send each id in it to a `review-verifier` of its own, as today, and every other reverify id in one `review-verifier` dispatch returning `{verdicts: [...]}` with the verdict-return schema as the items schema. An id the batch does not return counts as unverified, as a failed single does today. In `claude/agents/plan-review-lead.md`, settle phase: tell the lead to read each reverify id's `same_as` through the audit projection it already uses for rule-out hits, and to list under `reverify_single` the ids that carry one, so a verdict can still strike the link; add the key to the return object the agent describes. The shape is `design/shapes.md#plan-batching`. Bump `SCRIPT_VERSION`. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"
 
@@ -3270,10 +3101,7 @@ ref = "teach-the-checker-to-record-a-reproduction"
 title = "Teach the checker to record a reproduction"
 effort = "M"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/agents/review-checker.md",
     "claude/agents/review-finder.md",
@@ -3285,10 +3113,8 @@ files = [
 ]
 needs = [15]
 coupling = []
-deps_note = ""
 action = "Add a reproduce section to `review-checker.md`, and reword the `review-v2-store-writer` shared block in all seven agents where it says `reproduce` is a verifier's verb."
 detail = """The checker's reproduce section follows `design/shapes.md#reproduce-checker`: the assignment names `mode: reproduce`, the store, flow, milestone, round, run directory, a batch number and the finding ids. For each finding, read it with `tomlctl review show` for the checker role; when it is a `change` or `remove` row with `old` text, its verdict is `gone` only when that text is absent at the anchor, with the grep as its citation; in every other case, an `add` row among them, write no row and return the finding as `unsettled`. It never records `reproduces`. Write the `gone` rows with the Write tool to `payloads/reproduce-checker-<batch>.ndjson` in the run directory, each carrying `"by": "checker"` beside the keys `claude/skills/tomlctl/references/review-apply.md` lists for a reproduction, and load the file with `tomlctl review reproduce` and its `--ndjson` flag; the verb has no `--by` flag. Return `{"reproductions": [{"finding", "verdict"}]}` with one entry per finding given. The shared block `review-v2-store-writer` is byte-identical across the seven files; change the one sentence that names who writes `reproduce` so it reads a verifier or, in reproduce mode, a checker, and make the identical edit in each. `review-finder.md` and `review-finder-cf.md` stay byte-identical below the frontmatter. Check with `bash scripts/verify-shared-blocks.sh` and `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"
 
@@ -3298,20 +3124,15 @@ ref = "state-the-plan-familys-batched-verification-in-the-review-engine"
 title = "State the plan family's batched verification in the review engine"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/skills/review-v2-engine/SKILL.md",
     "claude/skills/review-v2-engine/references/agent-waves.md",
 ]
 needs = [16]
 coupling = []
-deps_note = ""
 action = "Revise the depth envelope in `review-v2-engine/SKILL.md` and the verifier rules in `agent-waves.md` so the plan family verifies a cell's critical and major defects in one batch, a row with `same_as` excepted."
 detail = "The envelope today gives one verifier per critical or major defect. State the plan family's rule beside it: under the `plan-v2-review` Workflow the pipeline runs with `batch_defects`, so a cell's single-verifier defects go to one batch when there are two or more, a row carrying `same_as` stays single so `--strike-same-as` still works, and reverify is one batch. Code and perf families keep the present rule. In `agent-waves.md`, the Agent-wave fallback for a plan run follows the same batching. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"
 
@@ -3321,10 +3142,7 @@ ref = "test-the-workflow-scripts-logic-under-stubbed-globals"
 title = "Test the Workflow scripts' logic under stubbed globals"
 effort = "L"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = [
     "claude/workflows/tests/harness.test.mjs",
     "tomlctl/src/cli/dispatch/tests/lint.rs",
@@ -3335,10 +3153,8 @@ needs = [
     29,
 ]
 coupling = []
-deps_note = ""
 action = "Write one `node:test` file that runs `review-v2.js`, `plan-v2-review.js` and `implement-v2-milestone.js` under stubbed runtime globals, and a Rust test in `cli::dispatch::tests` that runs it with `node --test` and fails when node is absent."
 detail = "Loading: read a script's source, rewrite `export const meta` to `const meta`, and build an AsyncFunction whose parameters are the stubbed globals `args`, `agent`, `parallel`, `pipeline`, `phase`, `log`, `workflow`; the script's top-level `return` becomes the resolved value. Stub semantics, which the tests state in comments: `agent(prompt, opts)` returns a canned object chosen by `opts.agentType` or `opts.label`, or null for a dead agent; `parallel(thunks)` resolves each thunk and turns one that throws into null, never rejecting; `pipeline(items, ...stages)` passes `(previous, item, index)` to each stage and turns an item whose stage throws into null; `workflow(name, args)` runs the loaded child script with the same stubs and throws on an unknown name; `phase` and `log` record. Cases for `review-v2.js`: the agent count of a wave with a cell, a panel, a minor batch and a checker pool with one reroute; the 300-character escalation cap; `batch_defects` sending two singles of one cell to one batch and keeping a `same_as` row single; reproduce mode sending a checker unit to the checker and its unsettled finding to a verifier; a null agent filling the error row. For `plan-v2-review.js`: baseline key matching, with an unknown key an error and a `none` line passed through; reverify skipping an id already unverified; the agent total adding the child's `agents`. For `implement-v2-milestone.js`: a short task starting while a long file-disjoint task is in flight; an `after` task starting only once its target is done, and blocked when the target fails; two tasks sharing a file never in flight together; `needs_files` reaching the index. The Rust test, named `workflow_scripts_logic_passes_under_node`, goes beside `command_lint_workflow_scripts` in `lint.rs`, runs `node --test claude/workflows/tests/` from the repo root, and fails with a message naming node when the binary is missing or the run exits non-zero. Run the suite yourself with `node --test claude/workflows/tests/`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"
 
@@ -3348,17 +3164,12 @@ ref = "run-milestonemd-builds-its-launch-from-plan-emit-and-probes-gates-at-pre-
 title = "run-milestone.md builds its launch from plan emit and probes gates at pre-flight"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["claude/skills/implement-v2-engine/references/run-milestone.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Rewrite the launch steps of `run-milestone.md` around `tomlctl plan emit launch-args`, release `after:` tasks inside the launch, and add the gate probe to the pre-flight."
 detail = "(1) Section 2, after the milestone is picked, since the pre-flight runs before `<id>` is known: emit the milestone's gate probes with `tomlctl plan probes --slug <slug> --emit --gates --milestone <id>` to a file in scratch, read it, run it under `timeout 540 bash`, record it with `--record <capture> --gates`, and stop before any launch on a `fails` or `broken` verdict, naming the gate and its probe output. A milestone with no stored probe skips this. (2) Section 3: an `after:<m>` premise whose task `m` is in this milestone and pending no longer withholds its task; the task is released inside the launch and its worker checks the premise. Keep every other row of the skip table. (3) Section 4, Build the args: replace the closure and show reads and the six hand rules with one call, `tomlctl plan emit launch-args --slug <slug> --milestone <id>`; say what each `dropped` reason means and where the row goes (the drain replan, `needs_human`), keeping the present destinations. Read every `after_checks` command before launch, as the premise script is read. One that does anything but read, or that builds, is not launched around: stop, replan that premise as section 3 already does for a premise line that writes, and emit again; never edit `args` by hand. Write `args` to `<scratch>` for the record, pass it to the Workflow, and record the launch with `plan run start` using `args_sha256` as `--args-hash` and the dispatched ids as `--tasks`. (4) What comes back: the index entry's `needs_files`, and that the script runs a rolling pool, not waves. Shapes: `design/shapes.md#launch-args`, `#gate-probes`, `#worker-return`. Every fenced `tomlctl` command takes single-token placeholders. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "affff3d40052af6e2ef4e35e561e7f2d01f27df8"
 
@@ -3368,17 +3179,12 @@ ref = "drainmd-adopts-the-gate-list-the-audit-file-widening-and-unquoted-path-re
 title = "drain.md adopts the gate list, the audit, file widening and unquoted path reads"
 effort = "L"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["claude/skills/implement-v2-engine/references/drain.md"]
 needs = [18]
 coupling = []
-deps_note = ""
 action = "Update `drain.md` for the new surface: the gate's command list from `plan emit gate-list`, an audit of what the launch's agents ran, a `needs_files` return widening its row, the changed own-work rule of `plan drift`, and path reads that survive spaces and non-ASCII names."
 detail = "(1) After the notes are read, in the drift step: run `tomlctl agents audit --transcripts <dir>` with the transcript directory the launch reported, and list each row in the drain's report to the user; a narrow test a task's own accept names is allowed by the build discipline, anything else is named as a breach, and no row changes a task's status. (2) Out-of-lane edits: delete the sentence saying `plan drift` counts only rows past `pending` as own work and that a started row back at `pending` shows its own partial edits; a row with a set agent and no commit is now own work. (3) Step 6 replan: a `failed` entry with a non-empty `needs_files` is widened mechanically. When no other pending or started row holds a named path, add the paths to the row's `files` with an audited `tasks update` whose `reason` quotes the note, and reset the row for relaunch; when another row holds one, order the two with `needs` and widen; a path the note does not justify goes to the user. (4) Edits follow their files, step 10's staging read and the unstamped-milestone paragraph: replace each `git status --porcelain -- <paths>` read that is compared with rows' `files` by `tomlctl plan drift --slug <slug> --uncommitted --get uncommitted_files`, which prints one unquoted path per line, and keep the rule of staging only listed paths; the flow-store commit's own status read over `.claude/flows/<slug>/` stays. (5) Step 7: build the command list with `tomlctl plan emit gate-list --slug <slug> --milestone <id>`, replacing the milestones and accept reads and the by-hand filter and de-duplication; a `skipped` entry is not run, and its `covered_by` reason is reported in the gate summary; the held-command rule and the `timeout:`, `rerun:` and `transient:` options stay the orchestrator's. Say the run is a rolling pool where the text says waves. Shapes: `design/shapes.md#gate-list`, `#worker-audit`, `#worker-return`. Every fenced `tomlctl` command takes single-token placeholders. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "affff3d40052af6e2ef4e35e561e7f2d01f27df8"
 
@@ -3388,17 +3194,12 @@ ref = "findingsmd-builds-the-reproduce-check-from-plan-emit-reproduce-units"
 title = "findings.md builds the reproduce check from plan emit reproduce-units"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["claude/skills/implement-v2-engine/references/findings.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Rewrite the Reproduce check section of `findings.md` around `tomlctl plan emit reproduce-units` and the milestone-wide reproduce-status check."
 detail = "(1) The units: replace the task and finding_links reads, the highest-id-owner rule, the per-store split, the round computation and the per-finding later-pass loop with one call, `tomlctl plan emit reproduce-units --slug <slug> --milestone <id>`, adding `--since-launch` on a later pass; launch `review-v2-pipeline` once per `launches` entry with that entry as args. (2) A relaunch of a round whose run was cut short passes `--relaunch <n>`, n counting from 1, so it gets its own run directory. (3) Say that a unit the verb routes to `checker` is settled by a pooled `review-checker`, and that a finding it leaves unsettled reaches a verifier in the same launch. (4) Read the store and act: read every finding's verdict with one `tomlctl review reproduce-status --flow <slug> --milestone <id>` call plus the store flag and `--expect gone`, in place of the per-finding calls. (5) The fix rows a reproduce round mints carry the milestone-wide gate-owned accept entry of `design/shapes.md#reproduce-status-by-milestone`, not a per-finding check; reword the guarantee that a milestone cannot commit with a finding outstanding to rest on that one check. Shapes: `design/shapes.md#reproduce-units`, `#reproduce-checker`. Every fenced `tomlctl` command takes single-token placeholders. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "affff3d40052af6e2ef4e35e561e7f2d01f27df8"
 
@@ -3408,10 +3209,7 @@ ref = "engine-skills-carriers-and-claudemd-name-the-new-surface"
 title = "Engine skills, carriers and CLAUDE.md name the new surface"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/skills/implement-v2-engine/SKILL.md",
     "claude/skills/apply-v2-engine/SKILL.md",
@@ -3425,10 +3223,8 @@ needs = [
     20,
 ]
 coupling = []
-deps_note = ""
 action = "Update the two engine skills, the two carriers' pre-flights and CLAUDE.md for the pool, the emit verbs, the owner field and the audit."
 detail = "(1) `claude/commands/implement-v2.md` pre-flight: add `plan_emit`, `accept_run_by`, `gate_probes` and `agents_audit` to the features the installed binary must advertise; `claude/commands/apply-v2.md`: add `plan_emit`, `accept_run_by`, `reproduce_status_milestone` and `review_fix_files`. (2) `implement-v2-engine/SKILL.md`: the step table rows for Premises, Launch, Reproduce check and Gate name the emit verbs and the gate probe; where it describes the Workflow, say it runs a rolling pool that starts a ready file-disjoint task as a slot frees and releases an `after:` task once its target is done; in the Vetting and harvest bullet, add the drain's `tomlctl agents audit` read, saying the verb reads the transcripts and prints only matching commands, so the rule that the orchestrator never reads a worker's transcript stands. (3) `apply-v2-engine/SKILL.md` has no instruction about a fix's other files today. In the preview, beside the read of the findings a dry run would schedule, add one bullet: a would-mint row's files include its finding's `fix_files`; for a finding with no `fix_files` whose fix text names a file outside the row, widen the row's `files` through an audited `tasks update` after scheduling and before launch. (4) `CLAUDE.md`, section Implement v2: the Workflow bullet says a rolling pool, not waves, and the Gate and commit bullet says the gate's commands come from `tomlctl plan emit gate-list`; the Deploy bullet's list of what the pre-flight refuses gains the four features. Every fenced `tomlctl` command takes single-token placeholders. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "affff3d40052af6e2ef4e35e561e7f2d01f27df8"
 
@@ -3438,17 +3234,12 @@ ref = "plan-authoring-writes-owners-covers-and-gate-probes"
 title = "Plan authoring writes owners, covers and gate probes"
 effort = "S"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = ["claude/skills/plan-v2-engine/references/write-and-prove.md"]
 needs = [18]
 coupling = []
-deps_note = ""
 action = "Update `write-and-prove.md` so Write sets an accept entry's owner and cover, Design stores a gate probe, and Prove runs the gate probes."
 detail = "(1) Section 1, Milestones: a gate that can fail for reasons of this environment, such as a link or install script, gets a probe with `--gate-probe '<gate> :: <probe>'`, the probe being a cheap command such as the gate's own dry run. (2) Section 3, the spec rules: beside the `writes_build` rule, say `run_by` is set only where the default is wrong: `gate` for a read-only check that only the gate can pass, and `covered` with `covered_by` naming the exact gate command for a narrow test the milestone's suite gate already runs, so it is not run twice; a worker's own narrow run of such a test is named in `detail`. Add both keys to the example row's comment-free TOML only if the example needs them; otherwise leave the example. (3) Section 4d: after the accept probes, emit, read, run and record the gate probes with `tomlctl plan probes --slug <slug> --emit --gates` and `--record <capture> --gates`, and treat a `fails` or `broken` verdict as a gate that cannot pass here: fix the environment, change the gate, or record a handover. Shapes: `design/shapes.md#accept-owner`, `#gate-probes`. Every fenced `tomlctl` command takes single-token placeholders. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "affff3d40052af6e2ef4e35e561e7f2d01f27df8"
 
@@ -3458,10 +3249,7 @@ ref = "honour-a-gate-stamp-in-the-pre-commit-hook"
 title = "Honour a gate stamp in the pre-commit hook"
 effort = "M"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "scripts/gate-stamp.sh",
     ".githooks/pre-commit",
@@ -3469,10 +3257,8 @@ files = [
 ]
 needs = [36]
 coupling = []
-deps_note = ""
 action = "Add `scripts/gate-stamp.sh` with its `run` and `check` modes, make the hook skip its cargo steps while the stamp matches, and document it in CLAUDE.md, as `design/shapes.md#gate-stamp` states."
 detail = "`run` executes, in the hook's order and whatever is staged: `cargo fmt --manifest-path tomlctl/Cargo.toml -- --check`, `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, `cargo test --manifest-path tomlctl/Cargo.toml --test tasks_corpus -- --ignored`, `cargo fmt --manifest-path glimpse/Cargo.toml -- --check`, `cargo clippy --manifest-path glimpse/Cargo.toml --locked`; it stops at the first failure, removes any stamp, and exits non-zero. On a full pass it writes the digest to `$(git rev-parse --git-dir)/gate-stamp`. The digest: list files with `git ls-files -z --cached --others --exclude-standard` over the five roots, sort, and hash each path with its content hash into one SHA-256; a deleted tracked file contributes its path with a fixed marker. `check` recomputes and compares, exiting 1 when the stamp is absent or differs. In `.githooks/pre-commit`, compute once whether `check` passes, before the first cargo `gate` call, and when it does print one line, `pre-commit: cargo steps skipped, the gate stamp matches this working tree`, and skip the five cargo steps; the two verifiers, the documentation gate and the sidecar comparison run regardless. Both scripts are Bash under `set -euo pipefail`, use no tool the hook does not already use beyond `sha256sum`, `sort` and `git`, and work under Git Bash. In CLAUDE.md, Developer setup: one paragraph on the stamp after the description of the hook's steps, saying what `run` executes, that the stamp is void once any file under the five roots changes, that a commit train over a gated tree runs `bash scripts/gate-stamp.sh run` once, and that `--no-verify` is still never the answer; and add the script to the Supply chain gotcha's scrutiny. Check the scripts with `bash -n scripts/gate-stamp.sh` and `bash -n .githooks/pre-commit`."
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "affff3d40052af6e2ef4e35e561e7f2d01f27df8"
 
@@ -3482,10 +3268,7 @@ ref = "rename-the-engines-findings-reference-to-apply-rowsmd"
 title = "Rename the engine's findings reference to apply-rows.md"
 effort = "S"
 status = "done"
-checkpoint = "E"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "E"
 files = [
     "claude/skills/implement-v2-engine/references/findings.md",
     "claude/skills/implement-v2-engine/references/apply-rows.md",
@@ -3500,10 +3283,8 @@ needs = [
     36,
 ]
 coupling = []
-deps_note = ""
 action = "Move `references/findings.md` to `references/apply-rows.md` with `git mv`-equivalent content, and repoint every link and mention in the engine's `SKILL.md`, `drain.md` and `run-milestone.md`."
 detail = "The harness refuses a subagent Write to a file named `findings.md`, which is why the reference could only be created by touch and Edit. Create `apply-rows.md` with the file's full content, delete `findings.md` with `rm`, and replace every `findings.md` in the three referring files, link text and link target both, with `apply-rows.md`; section names after the link stay as they are. The file's own heading stays. Check with `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`."
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "affff3d40052af6e2ef4e35e561e7f2d01f27df8"
 
@@ -3513,10 +3294,7 @@ ref = "share-the-ruled-out-reason-cap-between-fields-and-cover"
 title = "Share the ruled-out reason cap between fields and cover"
 effort = "S"
 status = "done"
-checkpoint = "B"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "B"
 files = [
     "tomlctl/src/review/fields.rs",
     "tomlctl/src/review/cover.rs",
@@ -3526,10 +3304,8 @@ needs = [
     14,
 ]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "d82269124762c6dcd864a32633d856aa04264a88"
 
@@ -3539,17 +3315,12 @@ ref = "print-the-plan-emit-leaves-through-the-read-printer"
 title = "Print the plan emit leaves through the read printer"
 effort = "S"
 status = "done"
-checkpoint = "C"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "C"
 files = ["tomlctl/src/plan/emit.rs"]
 needs = [23]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "8112280301ab49605128ab370e0a88a5932f14f6"
 
@@ -3559,16 +3330,11 @@ ref = "align-the-checkers-reproduce-prompt-with-its-agent-body"
 title = "Align the checker's reproduce prompt with its agent body"
 effort = "S"
 status = "done"
-checkpoint = "D"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "D"
 files = ["claude/workflows/review-v2.js"]
 needs = [32]
 coupling = []
-deps_note = ""
 action = ""
 detail = ""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "37de55c73103fef9a07ba5c16906d8397313fe07"

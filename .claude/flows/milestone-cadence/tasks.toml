@@ -1,19 +1,6 @@
-schema_version = 2
+schema_version = 8
 last_updated = 2026-11-11
-plan_path = ""
-last_import_refs = []
 audit = true
-
-[policy]
-checkpoints = "milestones"
-max_parallel = 6
-commit_granularity = "per-task"
-origin = "plan"
-note = ""
-
-[[checkpoints]]
-id = "A"
-rationale = "plan check reports rows waiting behind a milestone boundary, and the plan-v2 carrier and engine say how to cut milestones and take --milestones"
 
 [[backlog_links]]
 ref = "say-in-the-plan-v2-design-and-prove-steps-how-to-cut-milestones"
@@ -254,6 +241,7 @@ writes_build = true
 
 [[milestones]]
 id = "A"
+rationale = "plan check reports rows waiting behind a milestone boundary, and the plan-v2 carrier and engine say how to cut milestones and take --milestones"
 gates = [
     "cargo fmt --manifest-path tomlctl/Cargo.toml -- --check",
     "cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets",
@@ -279,10 +267,7 @@ ref = "report-rows-waiting-behind-a-milestone-boundary-in-plan-check"
 title = "Report rows waiting behind a milestone boundary in plan check"
 effort = "M"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "tomlctl/src/plan/check.rs",
     "tomlctl/tests/plan_check.rs",
@@ -291,13 +276,11 @@ files = [
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add the info class plan/milestone-width to tomlctl plan check, raised before the first approval only, beside file_chain_findings."
 detail = """
 Milestone order is the store's `[[checkpoints]]` order. For a row in the milestone at index i > 0, take the highest index among the milestones holding its direct `needs` (0 when it has none; a need in the row's own milestone gives i). The row waits behind a boundary when that index is below i - 1, or when it has no needs at all. Raise one finding per milestone holding such rows: `ids` the rows, sorted; `detail` naming the milestone, for each row the earliest milestone it could join, and the count of such rows against the milestone's row count. Call it from the same `plan.approvals.is_empty()` branch as `file_chain_findings`, and update the module doc line that says which classes are info.
 
 Tests go in `tomlctl/tests/plan_check.rs`, with `milestone_width` in each test name: a two-milestone unapproved store whose second milestone holds a row with no needs is reported at info with that row's id and exit 0; a row needing a row of the milestone just before its own is not reported; an approved store gets no such finding; a one-milestone store gets none. An existing fixture in `plan_check.rs`, `plan_milestone.rs` or `plan_probes.rs` that now raises the finding is changed by giving its later row a need on the earlier milestone, or by asserting the new finding where the test is about findings. Run only `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'binary(plan_check) | binary(plan_milestone) | binary(plan_probes)'`."""
-acceptance = ""
 agent = "plan-worker-deep"
 commit = "8686bc0840a6c230713697c34258b57dac8139f2"
 
@@ -307,23 +290,18 @@ ref = "document-the-milestone-width-class-in-the-tomlctl-references"
 title = "Document the milestone-width class in the tomlctl references"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/skills/tomlctl/references/plan.md",
     "claude/skills/tomlctl/references/tasks.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add the plan/milestone-width row to the plan check class table and name it beside plan/file-only-chain in tasks.md."
 detail = """
 In `claude/skills/tomlctl/references/plan.md`, add one table row directly under the `plan/file-only-chain` row: class `plan/milestone-width`, severity info, text: "Before the first approval only: one finding per milestone, after the first, holding rows whose direct `needs` all sit in a milestone earlier than the one just before it, or that have no `needs`. `ids` names the rows; `detail` gives the earliest milestone each could join and how many of the milestone's rows wait. Moving the rows earlier, or merging the milestones, lets them run sooner."
 
 In `claude/skills/tomlctl/references/tasks.md`, the `severity` row says `plan check` adds `plan/file-only-chain`; make it say `plan check` adds `plan/file-only-chain` and `plan/milestone-width`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "8686bc0840a6c230713697c34258b57dac8139f2"
 
@@ -333,14 +311,10 @@ ref = "say-in-the-plan-v2-design-and-prove-steps-how-to-cut-milestones"
 title = "Say in the plan-v2 Design and Prove steps how to cut milestones"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["claude/skills/plan-v2-engine/references/write-and-prove.md"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add milestone-cut guidance to section 1's Milestones paragraph and the plan/milestone-width finding to section 4a."
 detail = """
 In section 1, after the `plan milestone add` command block and before the gate-probe paragraph, add a paragraph headed `**How many.**` saying, in the file's own plain style:
@@ -351,7 +325,6 @@ In section 1, after the `plan milestone add` command block and before the gate-p
 - With `--milestones few` the plan has one milestone, and a second only where one must be deferred; say at the gate when a wanted gate or replan point was given up for it.
 
 In section 4a, after the sentence about `plan/file-only-chain`, add: a `plan/milestone-width` info finding names rows that could start with an earlier milestone; move each to the milestone its `detail` names with `tasks update --ndjson`, or merge the two milestones, unless the boundary is one the `How many` rule calls for, and with `--milestones few` clear every one."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "8686bc0840a6c230713697c34258b57dac8139f2"
 
@@ -361,23 +334,18 @@ ref = "take-milestones-in-the-plan-v2-carrier-and-engine-arguments"
 title = "Take --milestones in the plan-v2 carrier and engine arguments"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = [
     "claude/commands/plan-v2.md",
     "claude/skills/plan-v2-engine/SKILL.md",
 ]
 needs = []
 coupling = []
-deps_note = ""
 action = "Bind --milestones few|default in the carrier and describe it in the engine's Arguments and Re-entry sections."
 detail = '''
 In `claude/commands/plan-v2.md`: add `[--milestones few|default]` to the frontmatter `argument-hint` after `[--depth quick|standard|deep]`, and a Bindings table row after the `--depth` row: `--milestones few\|default` with the value "Default `default`; how each value cuts the plan is the engine's Arguments section".
 
 In `claude/skills/plan-v2-engine/SKILL.md`, Arguments section, add a bullet after `--depth`: `--milestones few|default`: how the Design step cuts the plan. `default` follows the `How many` rule of `references/write-and-prove.md`; `few` asks for one milestone, with another only where one must be deferred. Default `default`. In the Re-entry section, the sentence listing the arguments that are not stored (`--depth`, `--no-review` and `--review`) gains `--milestones`.'''
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "8686bc0840a6c230713697c34258b57dac8139f2"
 
@@ -387,16 +355,11 @@ ref = "expect-the-milestone-width-finding-in-the-plan-lifecycle-test"
 title = "Expect the milestone-width finding in the plan lifecycle test"
 effort = "S"
 status = "done"
-checkpoint = "A"
-phase = ""
-phase_depth = 0
-heading_depth = 3
+milestone = "A"
 files = ["tomlctl/tests/plan_lifecycle.rs"]
 needs = []
 coupling = []
-deps_note = ""
 action = "Add plan/milestone-width to the class list a_plan_runs_from_open_to_drift expects from plan check before approval."
 detail = """In `tomlctl/tests/plan_lifecycle.rs`, test `a_plan_runs_from_open_to_drift`, the `assert_eq!` on `finding_classes(&check)` expects `["backlog/unpromoted", "plan/milestone-no-gate"]`. The fixture's milestone B rows 3 and 4 need nothing in milestone A, so plan check now also reports `plan/milestone-width` at info. Make the expected list `["backlog/unpromoted", "plan/milestone-no-gate", "plan/milestone-width"]`. Change nothing else; if a later assertion in the same test fails for the same reason, fix it the same way. Run only `cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_plan_runs_from_open_to_drift)'`."""
-acceptance = ""
 agent = "plan-worker-lite"
 commit = "8686bc0840a6c230713697c34258b57dac8139f2"
