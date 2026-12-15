@@ -968,6 +968,49 @@ fn touching_matches_both_directions_and_evidence() {
 }
 
 #[test]
+fn touching_takes_an_absolute_path_and_refuses_one_that_names_nothing() {
+    let (_tmp, root) = sandbox();
+    seed(&root, GROUND);
+    let inside = root.join("src").join("gate");
+    assert_eq!(
+        ids_from(&backlog_stdout(
+            &root,
+            &["list", "--touching", inside.to_str().unwrap()]
+        )),
+        ["B-00000001", "B-00000002"]
+    );
+
+    let outside = tempfile::tempdir().unwrap();
+    let outside = outside.path().to_str().unwrap();
+    for path in [
+        outside,
+        root.to_str().unwrap(),
+        "../src",
+        "src/../src",
+        ".",
+        "",
+    ] {
+        let out = cli(&root)
+            .args(["--error-format", "json", "backlog", "list"])
+            .args(["--touching", "src/gate", "--touching", path])
+            .write_stdin("")
+            .assert()
+            .failure()
+            .code(1);
+        assert!(out.get_output().stdout.is_empty(), "{path}");
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        let err = parse_json_error_envelope(&stderr);
+        assert_eq!(err["kind"], json!("validation"), "{path}");
+        let message = err["message"].as_str().unwrap();
+        assert!(
+            message.contains(&format!("`--touching {path}`")),
+            "{message}"
+        );
+        assert!(message.contains("repo-relative path"), "{message}");
+    }
+}
+
+#[test]
 fn need_and_unsorted_filters() {
     let (_tmp, root) = sandbox();
     seed(&root, GROUND);

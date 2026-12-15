@@ -160,6 +160,7 @@ fn restorable(ledger: &LedgerRef) -> (&'static [&'static str], Vec<&'static str>
                     backlog_schema::FIELD_FOCUS,
                     backlog_schema::FIELD_NEED,
                     backlog_schema::FIELD_WAITS_ON,
+                    backlog_schema::FIELD_DUPLICATE_OF,
                 ]);
                 fields
             },
@@ -390,6 +391,51 @@ mod tests {
 
             let other = crate::ledger_read_if_changed(root, &ledger, Some("0000")).unwrap();
             assert_eq!(other.unwrap(), full);
+        });
+    }
+
+    #[test]
+    fn an_undone_reopen_puts_the_duplicate_edge_back() {
+        use serde_json::json;
+        with_root(|root| {
+            let ledger = super::LedgerRef::Backlog;
+            let path = ledger.path(root).unwrap();
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let source = r#"schema_version = 2
+
+[[backlog]]
+id = "B-aaaaaaaa"
+kind = "defect"
+summary = "first"
+area = ""
+status = "dismissed"
+dismissed = 2026-08-02
+dismiss_reason = "duplicate of B-bbbbbbbb"
+duplicate_of = "B-bbbbbbbb"
+created = 2026-08-01
+last_seen = 2026-08-01
+seen_count = 1
+fingerprints = ["aaaaaaaaaaaaaaaa"]
+"#;
+            std::fs::write(&path, source).unwrap();
+            let read = || crate::ledger_read(root, &ledger).unwrap()["items"][0].clone();
+            let before = read();
+            let reopen = crate::BacklogTriage::Reopen {
+                rationale: "not the same".into(),
+            };
+            crate::backlog_triage(root, &["B-aaaaaaaa".into()], reopen, "dismissed").unwrap();
+            assert!(read().get("duplicate_of").is_none());
+
+            let set = ["status", "dismissed", "dismiss_reason", "duplicate_of"]
+                .map(|field| (field.to_string(), before[field].clone()));
+            let row = super::RestoreRow {
+                id: "B-aaaaaaaa".into(),
+                set: set.into_iter().collect(),
+                unset: vec!["reopen_rationale".into()],
+                expect: json!({"status": "open"}).as_object().unwrap().clone(),
+            };
+            crate::ledger_restore_many(root, &ledger, vec![row]).unwrap();
+            assert_eq!(read(), before);
         });
     }
 

@@ -2,11 +2,12 @@
 //!
 //! Pure: the filesystem verbs live in `evidence_ops`.
 //!
-//! Every answer here is derived, because the store holds no evidence field:
-//! the path comes from `schema::backlog_path`, the file set from a directory
-//! read. `list_dir` keeps an absent directory distinct from an empty one —
-//! the only distinction that changes what a reader does, between "nothing was
-//! ever captured" and "the bytes are in another clone".
+//! Every answer here is derived, because a row's `evidence` holds refs and
+//! never a path, count or listing of this directory: the path comes from
+//! `schema::backlog_path`, the file set from a directory read. `list_dir`
+//! keeps an absent directory distinct from an empty one — the only
+//! distinction that changes what a reader does, between "nothing was ever
+//! captured" and "the bytes are in another clone".
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
@@ -110,8 +111,9 @@ pub(crate) fn resolve_id(doc: &TomlValue, id: &str) -> Result<String> {
 /// git could not be asked. `tomlctl` is installed globally, so the ignore
 /// rules are a fact of the checkout, not of this repository.
 ///
-/// Written once at directory creation and never rewritten, which is safe
-/// because `add --on-duplicate bump` leaves `summary` untouched by contract.
+/// Written once at directory creation and never rewritten, so the caption
+/// keeps the summary the item had then; `backlog edit` may correct the stored
+/// one later.
 /// Whitespace in the summary is folded so a multi-line one cannot push the
 /// prose out of the caption line.
 pub(crate) fn marker_text(id: &str, summary: &str, ignored: Option<bool>) -> String {

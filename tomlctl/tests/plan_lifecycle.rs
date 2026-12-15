@@ -451,6 +451,8 @@ fn a_plan_runs_from_open_to_drift() {
         array(&store, "backlog_links")[0]["closes"][0].as_str(),
         Some(BACKLOG_ID)
     );
+    let blocking = flow.payload("blocking.ndjson", "{\"id\":\"H1\",\"blocks\":[2]}\n");
+    flow.plan(&["handover", "set", "--ndjson", &blocking]);
     let report = flow.assert_stage("write", "tasks update --ndjson");
     assert!(blockers(&report).contains("plan/task-no-spec"), "{report}");
 
@@ -584,6 +586,7 @@ fn a_plan_runs_from_open_to_drift() {
             "when": "After the run.",
             "done_when": "The new command is listed.",
             "source_task": 1,
+            "blocks": [2],
         }])
     );
     assert_eq!(

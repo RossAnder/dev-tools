@@ -219,8 +219,8 @@ several print an array in the order given, duplicates collapsed. An unknown id f
 whole call.
 
 ```bash
-tomlctl items get .claude/backlog.toml B-1a2b3c4d
-tomlctl items get .claude/backlog.toml B-1a2b3c4d,B-2b3c4d5e B-3c4d5e6f
+tomlctl items get .claude/backlog.toml B-1a2b3c4d --array backlog
+tomlctl items get .claude/backlog.toml B-1a2b3c4d,B-2b3c4d5e B-3c4d5e6f --array backlog
 ```
 
 #### `items get`

@@ -594,6 +594,72 @@ context = "the detail"
     }
 
     #[test]
+    fn a_linked_worktree_backs_up_into_the_common_git_directory() {
+        use crate::test_support::{git, git_available};
+        if !git_available() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path().canonicalize().unwrap();
+        let main = base.join("main");
+        let linked = base.join("linked");
+        fs::create_dir_all(&main).unwrap();
+        git(&main, &["init", "-q"]);
+        git(
+            &main,
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.com",
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "init",
+            ],
+        );
+        git(
+            &main,
+            &[
+                "worktree",
+                "add",
+                "-q",
+                linked.to_str().unwrap(),
+                "-b",
+                "side",
+            ],
+        );
+        let store = linked.join("backlog.toml");
+        fs::write(&store, b"schema_version = 1\n").unwrap();
+
+        let path = back_up(&store, &linked).unwrap().canonicalize().unwrap();
+
+        let expected = main.join(".git").join(BACKUP_DIR).canonicalize().unwrap();
+        assert!(path.starts_with(&expected), "{}", path.display());
+        assert_eq!(fs::read(&path).unwrap(), b"schema_version = 1\n");
+    }
+
+    #[test]
+    fn repeated_backups_never_overwrite_an_earlier_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let store = root.join("backlog.toml");
+        let mut made = Vec::new();
+        for n in 0..3 {
+            let bytes = format!("schema_version = 1\n# {n}\n").into_bytes();
+            fs::write(&store, &bytes).unwrap();
+            made.push((back_up(&store, &root).unwrap(), bytes));
+        }
+        for (i, (path, bytes)) in made.iter().enumerate() {
+            assert_eq!(&fs::read(path).unwrap(), bytes, "{}", path.display());
+            for (other, _) in &made[i + 1..] {
+                assert_ne!(path, other);
+            }
+        }
+    }
+
+    #[test]
     fn a_version_that_names_no_format_is_refused() {
         for version in ["0", "\"1\""] {
             assert!(

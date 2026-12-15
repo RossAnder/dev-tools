@@ -1229,3 +1229,75 @@ fn an_add_to_a_slug_with_no_flow_directory_is_refused() {
         .success();
     assert!(file.is_file());
 }
+
+/// A dropped milestone takes no more rows: `add`, `add-many` and `update
+/// --milestone` refuse it as a validation error naming it, and write nothing.
+/// A milestone that is merely deferred still takes rows.
+#[test]
+fn a_dropped_milestone_takes_no_task() {
+    let (_tmp, root) = sandbox();
+    let fixture = WRITE_FIXTURE.replacen(
+        "\n[[items]]\nid = 1\n",
+        "\n[[milestones]]\nid = \"B\"\nrationale = \"no longer wanted\"\n\
+         elaboration = \"dropped\"\ndrop_reason = \"not needed\"\n\n\
+         [[milestones]]\nid = \"C\"\nrationale = \"later\"\nelaboration = \"deferred\"\n\n\
+         [[items]]\nid = 1\n",
+        1,
+    );
+    let store = seed_tasks(&root, &fixture);
+    let before = snapshot(&store);
+
+    let errors = [
+        tasks_err(
+            &root,
+            &[
+                "add",
+                "--slug",
+                TASKS_SLUG,
+                "--title",
+                "Stray",
+                "--effort",
+                "S",
+                "--milestone",
+                "B",
+            ],
+            "",
+        ),
+        tasks_err(
+            &root,
+            &["add-many", "--slug", TASKS_SLUG, "--ndjson", "-"],
+            "{\"title\":\"Stray\",\"effort\":\"S\",\"milestone\":\"B\"}\n",
+        ),
+        tasks_err(
+            &root,
+            &["update", "2", "--slug", TASKS_SLUG, "--milestone", "B"],
+            "",
+        ),
+    ];
+    for err in errors {
+        assert_eq!(err["kind"], json!("validation"), "{err}");
+        let message = err["message"].as_str().unwrap();
+        assert!(message.contains("`B`"), "{message}");
+        assert!(
+            message.contains("a dropped milestone takes no more tasks"),
+            "{message}"
+        );
+    }
+    assert_eq!(snapshot(&store), before, "a refused write changes nothing");
+
+    tasks(
+        &root,
+        &[
+            "add",
+            "--slug",
+            TASKS_SLUG,
+            "--title",
+            "Later work",
+            "--effort",
+            "S",
+            "--milestone",
+            "C",
+        ],
+        "",
+    );
+}

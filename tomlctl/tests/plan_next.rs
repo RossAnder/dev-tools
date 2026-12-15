@@ -385,6 +385,35 @@ fn a_passed_narrow_run_gives_gate() {
 }
 
 #[test]
+fn an_external_gate_never_run_holds_the_commit() {
+    let install = "cargo xtask install";
+    let mut later = row(2, "pending");
+    later["milestone"] = json!("B");
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done"), later],
+        json!({ "milestones": [
+            {
+                "id": MILESTONE, "rationale": "the first",
+                "gates": [GATE, install], "external_gates": [install],
+            },
+            { "id": "B", "rationale": "the second", "gates": [] },
+        ]}),
+    ));
+    let failed = gate_run(0, 1, "full", "fail", "2026-11-06T12:00:00Z");
+    let mut narrow = gate_run(1, 1, "narrow", "pass", "2026-11-06T13:00:00Z");
+    flow.plan(&approved(json!({ "gate_round": [failed, narrow] })));
+    assert_step(&flow.next(), "gate", None);
+
+    narrow["commands"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "command": install, "outcome": "pass", "failed_ids": [] }));
+    flow.plan(&approved(json!({ "gate_round": [failed, narrow] })));
+    assert_step(&flow.next(), "commit", None);
+}
+
+#[test]
 fn fix_rows_of_the_next_round_once_done_give_gate() {
     let flow = Flow::new();
     flow.tasks(&tasks(

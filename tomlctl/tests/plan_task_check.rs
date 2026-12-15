@@ -1,7 +1,8 @@
 //! `plan task-check` over a temporary repository whose format, lint and test
 //! tools are small shell scripts declared in `.claude/gates.toml`: the fix
 //! form, a lint failure, an own test failing, noise, the fix form's file
-//! scope, the build-lock wait and the budget. Every wait is bounded.
+//! scope, a granted path, the build-lock wait and the budget. Every wait is
+//! bounded.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -11,7 +12,10 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::common::{git_available, git_bash, implement_runs_dir, sandbox, stage_tasks_flow};
+use crate::common::{
+    cli, flow_dir, git_available, git_bash, implement_runs_dir, sandbox, stage_tasks_flow,
+    stdout_json, write_tasks_store,
+};
 
 const SLUG: &str = "task-check";
 const BOUND: Duration = Duration::from_secs(120);
@@ -207,6 +211,23 @@ impl Repo {
             stdout: fs::read_to_string(out).unwrap(),
             stderr: fs::read_to_string(err).unwrap(),
         }
+    }
+
+    /// The gate list's entries still owed for `task`.
+    fn pending(&self, task: u32) -> Vec<Value> {
+        let out = cli(&self.root)
+            .args(["plan", "emit", "gate-list", "--slug", SLUG])
+            .args(["--milestone", "A"])
+            .assert()
+            .success();
+        let prefix = format!("task:{task}:");
+        stdout_json(&out)["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|entry| entry["source"].as_str().unwrap().starts_with(&prefix))
+            .cloned()
+            .collect()
     }
 
     fn run_dir(&self, task: u32) -> PathBuf {
@@ -424,6 +445,84 @@ fn fix_scope_a_fix_form_is_given_only_the_tasks_files() {
         .collect();
     assert!(fixes.contains("src/a.txt"), "{fixes}");
     assert!(!fixes.contains("src/b.txt"), "{fixes}");
+}
+
+/// A plan whose one unapplied request, of task 1, grants `src/granted.txt`,
+/// denies `src/denied.txt` and leaves `src/open.txt` open.
+const PLAN_WITH_REQUEST: &str = r#"schema_version = 5
+
+[[request]]
+id = "Q1"
+run_id = "wf_1"
+milestone = "A"
+task = 1
+at = 2026-12-01T10:00:00Z
+status = "open"
+applied = false
+
+[[request.paths]]
+path = "src/granted.txt"
+why = "needed"
+ruling = "granted"
+by = "orchestrator"
+reason = ""
+
+[[request.paths]]
+path = "src/denied.txt"
+why = "needed"
+ruling = "denied"
+by = "orchestrator"
+reason = "not needed"
+
+[[request.paths]]
+path = "src/open.txt"
+why = "needed"
+ruling = "open"
+by = ""
+reason = ""
+"#;
+
+#[test]
+fn a_granted_path_is_checked_with_the_tasks_files() {
+    let Some(repo) = repo(NO_ACCEPT) else {
+        return;
+    };
+    let flow = flow_dir(&repo.root, SLUG);
+    put(&flow, "plan.toml", PLAN_WITH_REQUEST);
+    for name in ["granted", "denied", "open"] {
+        put(&repo.root, &format!("src/{name}.txt"), "text \n");
+    }
+
+    let done = repo.check(1, &[]);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+    assert_eq!(repo.read("src/granted.txt"), "text\n");
+    assert_eq!(repo.read("src/denied.txt"), "text \n");
+    assert_eq!(repo.read("src/open.txt"), "text \n");
+    let result = repo.result(1);
+    assert_eq!(check_of(&result, "format")["outcome"], json!("fixed"));
+    assert_eq!(
+        check_of(&result, "lint")["command"],
+        json!("sh tools/lint.sh src/a.txt src/granted.txt")
+    );
+
+    let store = flow.join("tasks.toml");
+    let widened = fs::read_to_string(&store).unwrap().replace(
+        r#"files = ["src/a.txt", "sub/c.txt"]"#,
+        r#"files = ["src/a.txt", "sub/c.txt", "src/granted.txt"]"#,
+    );
+    write_tasks_store(&store, &widened);
+    put(
+        &flow,
+        "plan.toml",
+        &PLAN_WITH_REQUEST.replace("applied = false", "applied = true"),
+    );
+    assert_eq!(
+        repo.pending(1),
+        Vec::<Value>::new(),
+        "the result recorded before the drain is credited after it"
+    );
+    put(&repo.root, "src/granted.txt", "changed\n");
+    assert_eq!(repo.pending(1).len(), 2, "the digest covers the grant");
 }
 
 #[test]

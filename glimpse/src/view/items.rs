@@ -251,8 +251,7 @@ pub(crate) fn prompt_cursor(area: Rect, app: &App) -> Option<Position> {
 }
 
 /// Widths of the aligned columns over the visible rows; a column no row fills is zero
-/// and drawn not at all. The category and effort columns no ledger row fills are always
-/// zero.
+/// and drawn not at all.
 struct Columns {
     id: usize,
     class: usize,
@@ -451,9 +450,7 @@ fn value_cell(
     let padded = |text: &str| format!("{text}{}", " ".repeat(w.saturating_sub(text_width(text))));
     let muted = |style: Style| theme.on_cursor(style, is_cursor);
     match column {
-        ItemColumn::Status => {
-            Span::styled(glyph(row.class), theme.item_status(class_name(row.class)))
-        }
+        ItemColumn::Status => Span::styled(glyph(row.class), theme.item_status(row.class)),
         ItemColumn::Id => Span::styled(padded(&row.id), muted(theme.item_id)),
         ItemColumn::Kind => Span::styled(padded(&row.kind), muted(theme.item_kind)),
         ItemColumn::Need => Span::styled(padded(need_text(row)), muted(theme.facet)),
@@ -560,17 +557,6 @@ pub(crate) fn glyph(class: StatusClass) -> &'static str {
         StatusClass::Parked => "◌",
         StatusClass::Done => "✓",
         StatusClass::Declined => "✗",
-    }
-}
-
-/// The key [`crate::theme::Theme::item_status`] takes; its `item_parked` token colours a
-/// promoted row, and a parked one takes the declined colour.
-pub(crate) fn class_name(class: StatusClass) -> &'static str {
-    match class {
-        StatusClass::Live => "live",
-        StatusClass::Promoted => "parked",
-        StatusClass::Done => "done",
-        StatusClass::Parked | StatusClass::Declined => "declined",
     }
 }
 

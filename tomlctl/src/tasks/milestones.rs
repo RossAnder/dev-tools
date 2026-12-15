@@ -51,6 +51,17 @@ pub(crate) struct MilestoneState {
     pub(crate) left: usize,
 }
 
+impl MilestoneState {
+    /// Whether no work is left in it, so nothing after it has to wait.
+    pub(crate) fn is_finished(&self) -> bool {
+        finished(self.state)
+    }
+}
+
+fn finished(state: &str) -> bool {
+    matches!(state, DONE | EMPTY | DROPPED)
+}
+
 /// Each milestone id to the ids of its upstream milestones. An `after` naming
 /// no stored milestone, a dangling edge and a cycle are refused, since any of
 /// them leaves the order unknown.
@@ -147,7 +158,7 @@ pub(crate) fn schedule(store: &Store, elaborating: &BTreeSet<String>) -> Result<
     let satisfied: BTreeSet<&str> = order
         .iter()
         .zip(&own)
-        .filter(|(_, state)| matches!(state, Some(DONE | EMPTY | DROPPED)))
+        .filter(|(_, state)| state.is_some_and(finished))
         .map(|(id, _)| *id)
         .collect();
 

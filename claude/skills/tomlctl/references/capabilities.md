@@ -56,8 +56,8 @@ Representative entries:
 | `backlog_touching` | `backlog list --touching <PATH>` (repeatable, whole path components), `--need <N>` and `--unsorted` |
 | `milestone_serves` | `serves` on a milestone naming the success criteria it meets; `plan check` reports a milestone that serves none and `plan gate` prints each with its goal, support, state and defer reason |
 | `milestone_drop` | `plan milestone drop` removes a milestone |
-| `review_unreviewed` | the review store reports the work no review run has yet covered |
-| `plan_checkpoint` | `plan checkpoint` prints what a checkpoint between milestones would rest on, computed from the stores and git with no threshold; `plan next` prints it under `checkpoint` |
+| `review_unreviewed` | `review run start --flow-bounds --unreviewed` — bound a run to the flow's commit stamps no finished run of the same family covers |
+| `plan_checkpoint` | `plan checkpoint` prints what a checkpoint between milestones would rest on, computed from the stores and git with no threshold; `plan next` names the oldest open checkpoint run under `checkpoint`, as `{milestone, step, session}`, or `null` |
 | `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
 | `tasks_ready_milestone` | `tasks ready --milestone <ID>`: every list keeps only that milestone's rows, while dependencies in other milestones still gate ([references/tasks.md](tasks.md#tasks-ready)) |
 | `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |

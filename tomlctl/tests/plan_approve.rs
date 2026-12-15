@@ -1429,7 +1429,8 @@ fn gate_reports_each_item_in_the_screens_order() {
             "action": "Restart open sessions.",
             "when": "After the run.",
             "done_when": "The new command is listed.",
-            "source_task": 1
+            "source_task": 1,
+            "blocks": []
         }])
     );
 }
@@ -1469,6 +1470,72 @@ defer_reason = "Waited on A."
               "state": "elaborated", "reason": "" },
         ])
     );
+}
+
+#[test]
+fn the_gate_leaves_out_a_dropped_milestone() {
+    let tasks = format!(
+        "{TASKS}{}",
+        r#"
+[[milestones]]
+id = "B"
+rationale = "the deploy"
+gates = ["cargo test b", "npm run deploy-b"]
+elaboration = "upfront"
+defer_reason = ""
+"#
+    );
+    let flow = Flow::staged(BINDING, &tasks, BRIEF.as_bytes());
+    let named = || -> Vec<Vec<String>> {
+        let report = flow.gate();
+        [
+            ("milestones", "id"),
+            ("stops", "milestone"),
+            ("gate_lists", "milestone"),
+        ]
+        .map(|(key, field)| {
+            let rows = report[key].as_array().expect("an array");
+            rows.iter()
+                .map(|row| row[field].as_str().expect("an id").to_string())
+                .collect()
+        })
+        .to_vec()
+    };
+    assert_eq!(
+        named(),
+        [vec!["A", "B"], vec!["A", "B", "B"], vec!["A", "B"]]
+    );
+
+    flow.tomlctl(&[
+        "plan",
+        "milestone",
+        "drop",
+        "--slug",
+        SLUG,
+        "--id",
+        "B",
+        "--reason",
+        "not wanted",
+    ])
+    .assert()
+    .success();
+    assert_eq!(named(), [["A"], ["A"], ["A"]]);
+
+    flow.tomlctl(&[
+        "tasks",
+        "add",
+        "--slug",
+        SLUG,
+        "--title",
+        "Back in B",
+        "--milestone",
+        "B",
+        "--effort",
+        "S",
+    ])
+    .assert()
+    .failure();
+    assert_eq!(named(), [["A"], ["A"], ["A"]]);
 }
 
 const CLASSED_PLAN: &str = r#"schema_version = 4

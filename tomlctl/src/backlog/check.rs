@@ -23,7 +23,9 @@ use toml::Value as TomlValue;
 
 use super::evidence;
 use super::ids::{fingerprint, fingerprints_of};
-use super::normalise::{SIMILARITY_READ, char_trigrams, jaccard, normalise};
+use super::normalise::{
+    SIMILARITY_READ, char_trigrams, evidence_components, jaccard, normalise, path_components,
+};
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_EVIDENCE, FIELD_ID, FIELD_KIND,
     FIELD_PROBLEM, FIELD_PROMOTED_TO, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS,
@@ -31,7 +33,7 @@ use super::schema::{
     STATUS_PROMOTED,
 };
 use crate::cli::ReadIntegrityArgs;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{items_array, read_ndjson_source, read_text_arg};
 use crate::output::{Rows, print_report};
 
@@ -127,8 +129,11 @@ impl Probe {
             wording: normalise(summary),
             trigrams: char_trigrams(summary),
             is_direction: kind == Some(KIND_DIRECTION),
-            area: components(area),
-            evidence: evidence.iter().map(|cite| evidence_path(cite)).collect(),
+            area: path_components(area),
+            evidence: evidence
+                .iter()
+                .map(|cite| evidence_components(cite))
+                .collect(),
             tags: tags.iter().cloned().collect(),
         }
     }
@@ -137,12 +142,12 @@ impl Probe {
     /// probe.
     fn shares(&self, row: Row<'_>) -> Vec<&'static str> {
         let mut shared = Vec::new();
-        if nested(&self.area, &components(row.text(FIELD_AREA))) {
+        if nested(&self.area, &path_components(row.text(FIELD_AREA))) {
             shared.push(FIELD_AREA);
         }
         if row
             .list(FIELD_EVIDENCE)
-            .map(evidence_path)
+            .map(evidence_components)
             .any(|path| !path.is_empty() && self.evidence.contains(&path))
         {
             shared.push(FIELD_EVIDENCE);
@@ -156,37 +161,14 @@ impl Probe {
     /// Whether the row's area, or a file its evidence names, is, contains or
     /// lies under the probe's area or a file the probe's evidence names.
     fn on_same_ground(&self, row: Row<'_>) -> bool {
-        std::iter::once(components(row.text(FIELD_AREA)))
-            .chain(row.list(FIELD_EVIDENCE).map(evidence_path))
+        std::iter::once(path_components(row.text(FIELD_AREA)))
+            .chain(row.list(FIELD_EVIDENCE).map(evidence_components))
             .any(|path| {
                 std::iter::once(&self.area)
                     .chain(&self.evidence)
                     .any(|own| nested(own, &path))
             })
     }
-}
-
-/// The whole components of a repo-relative path.
-fn components(path: &str) -> Vec<String> {
-    path.split(['/', '\\'])
-        .filter(|part| !part.is_empty() && *part != ".")
-        .map(str::to_owned)
-        .collect()
-}
-
-/// The file an evidence entry names, without its trailing line number or
-/// range.
-fn evidence_path(cite: &str) -> Vec<String> {
-    let mut path = cite.trim();
-    while let Some((head, tail)) = path.rsplit_once(':')
-        && !tail.is_empty()
-        && tail
-            .bytes()
-            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b','))
-    {
-        path = head;
-    }
-    components(path)
 }
 
 /// Whether one path is the other or contains it. An empty path names nothing,
@@ -577,6 +559,13 @@ pub(crate) fn dispatch(
     })?;
     refuse_at_file(&summary, Path::new("."))?;
     let summary = resolve_summary(summary)?;
+    if summary.trim().is_empty() {
+        return Err(tagged_arg_err(
+            ErrorKind::Validation,
+            "summary",
+            "`--summary` is blank",
+        ));
+    }
     let probe = Probe::new(&summary, kind.as_deref(), area.as_deref(), &evidence, &tag);
 
     let doc = schema::read_store(&integrity)?;
@@ -657,6 +646,9 @@ fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
         }
         let summary = batch_str(&payload, "summary", line)?
             .ok_or_else(|| batch_refusal(line, "`summary` is required"))?;
+        if summary.trim().is_empty() {
+            return Err(batch_refusal(line, "`summary` is blank"));
+        }
         let probe = Probe::new(
             &summary,
             batch_str(&payload, "kind", line)?.as_deref(),
@@ -1013,6 +1005,77 @@ mod tests {
     }
 
     #[test]
+    fn the_verdict_falls_through_the_statuses_in_precedence_order() {
+        let at = |id: &str, area: &str, status: &str| {
+            set(live_row(id, area, FLAKE_SUMMARY), FIELD_STATUS, status)
+        };
+        let mut live = vec![
+            at("B-00000001", "a", STATUS_OPEN),
+            at("B-00000002", "b", STATUS_PROMOTED),
+            at("B-00000003", "c", STATUS_PARKED),
+            at("B-00000004", "d", STATUS_DISMISSED),
+        ];
+        let aged = vec![at("B-00000005", "e", STATUS_RESOLVED)];
+        for verdict in ["duplicate", "in-flight", "parked", "rejected"] {
+            let doc = store(live.clone(), aged.clone());
+            assert_eq!(verdict_of(&doc, &probe(FLAKE_SUMMARY, "f")).0, verdict);
+            live.remove(0);
+        }
+        let doc = store(live, aged);
+        assert_eq!(
+            verdict_of(&doc, &probe(FLAKE_SUMMARY, "f")).0,
+            "previously-resolved"
+        );
+    }
+
+    #[test]
+    fn an_id_collision_outranks_a_near_wording() {
+        let doc = store(
+            vec![
+                live_row("B-11111111", "a", "an unrelated capture"),
+                live_row("B-11111111", "b", "legend overlaps footer"),
+                live_row(
+                    "B-22222222",
+                    "c",
+                    "the sidecar rename fails with access denied",
+                ),
+            ],
+            vec![],
+        );
+        let collision = ("B-11111111".to_owned(), "duplicate-id");
+        assert_eq!(
+            verdict_of(&doc, &probe(RENAME_SUMMARY, "d")),
+            (
+                "duplicate-id",
+                vec![
+                    collision.clone(),
+                    collision,
+                    ("B-22222222".to_owned(), "trigram"),
+                ]
+            )
+        );
+    }
+
+    #[test]
+    fn an_identical_wording_hides_the_near_ones() {
+        let doc = store(
+            vec![
+                live_row("B-11111111", "a", RENAME_SUMMARY),
+                live_row(
+                    "B-22222222",
+                    "b",
+                    "the sidecar rename fails with access denied",
+                ),
+            ],
+            vec![],
+        );
+        assert_eq!(
+            verdict_of(&doc, &probe(RENAME_SUMMARY, "a")),
+            ("duplicate", vec![("B-11111111".to_owned(), "fingerprint")])
+        );
+    }
+
+    #[test]
     fn near_wordings_are_read_first_closest_first_whatever_they_share() {
         let doc = store(
             vec![
@@ -1087,8 +1150,9 @@ mod tests {
             ("", "", false),
         ];
         for (a, b, expected) in cases {
-            assert_eq!(nested(&components(a), &components(b)), expected, "{a} {b}");
-            assert_eq!(nested(&components(b), &components(a)), expected, "{b} {a}");
+            let (left, right) = (path_components(a), path_components(b));
+            assert_eq!(nested(&left, &right), expected, "{a} {b}");
+            assert_eq!(nested(&right, &left), expected, "{b} {a}");
         }
     }
 
@@ -1100,9 +1164,9 @@ mod tests {
             "src/io.rs:88-120",
             "src/io.rs:88:4",
         ] {
-            assert_eq!(evidence_path(cite), ["src", "io.rs"], "{cite}");
+            assert_eq!(evidence_components(cite), ["src", "io.rs"], "{cite}");
         }
-        assert_eq!(evidence_path("src/io.rs:main"), ["src", "io.rs:main"]);
+        assert_eq!(evidence_components("src/io.rs:main"), ["src", "io.rs:main"]);
     }
 
     #[test]
@@ -1127,7 +1191,15 @@ mod tests {
 
     #[test]
     fn one_id_with_one_fingerprint_is_not_a_collision() {
-        let doc = store(vec![flake_row(), flake_row()], vec![]);
+        let reworded = set(
+            flake_row(),
+            FIELD_FINGERPRINTS,
+            vec![
+                fingerprint(FLAKE_AREA, FLAKE_SUMMARY),
+                fingerprint(FLAKE_AREA, "another wording"),
+            ],
+        );
+        let doc = store(vec![flake_row(), reworded], vec![]);
         assert_eq!(verdict_of(&doc, &probe(UNRELATED, "")).0, "novel");
     }
 
@@ -1274,6 +1346,34 @@ mod tests {
     }
 
     #[test]
+    fn a_direction_probe_lists_the_closest_wording_first() {
+        let direction = |id: &str, summary: &str| {
+            set(
+                live_row(id, "glimpse/src", summary),
+                FIELD_KIND,
+                KIND_DIRECTION,
+            )
+        };
+        let doc = store(
+            vec![
+                direction("B-00000001", "colour rows by age"),
+                direction("B-00000002", "zoom on ctrl and scroll"),
+            ],
+            vec![],
+        );
+        let probe = Probe::new(
+            "zoom with ctrl plus",
+            Some(KIND_DIRECTION),
+            Some("glimpse/src"),
+            &[],
+            &[],
+        );
+        let found = Store::new(&doc).evaluate(&probe).directions.unwrap();
+        let ids: Vec<_> = found.iter().map(|row| row.text(FIELD_ID)).collect();
+        assert_eq!(ids, ["B-00000002", "B-00000001"]);
+    }
+
+    #[test]
     fn a_batch_grades_each_probe_on_its_own_line() {
         let text = format!(
             "{}\n\n{}\n",
@@ -1326,6 +1426,10 @@ mod tests {
                 "line 1: `evidence` must hold strings",
             ),
             ("{\"summary\":3}", "line 1: `summary` must be a string"),
+            (
+                "{\"summary\":\"x\"}\n{\"summary\":\" \"}",
+                "line 2: `summary` is blank",
+            ),
             ("\n  \n", "carries no probes"),
         ];
         for (text, expected) in cases {

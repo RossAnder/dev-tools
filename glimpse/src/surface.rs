@@ -1277,11 +1277,8 @@ fn tier_rank(tier: &str) -> u8 {
     rank_in(tomlctl::BACKLOG_TIERS, tier)
 }
 
-/// The needs an item can have, from the one to act on now to the one that has to wait.
-const NEEDS: [&str; 4] = ["ready", "decision", "investigation", "waiting"];
-
 fn need_rank(need: &str) -> u8 {
-    rank_in(&NEEDS, need)
+    rank_in(tomlctl::BACKLOG_NEEDS, need)
 }
 
 /// A row with its index in the ledger.
@@ -1375,7 +1372,6 @@ fn compare_text(a: &str, b: &str, dir: SortDir) -> Ordering {
     }
 }
 
-/// The text an item's anchor shows: a file, a section or an area.
 /// An item surface's `/` query: lowercased whitespace-separated terms, every one of which
 /// must match some field of a row.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

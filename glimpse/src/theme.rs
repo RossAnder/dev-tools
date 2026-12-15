@@ -15,6 +15,7 @@ use std::str::FromStr;
 
 use ratatui::style::{Color, Modifier, Style};
 
+use crate::ledger::StatusClass;
 use crate::model::{FrontierState, TaskStatus};
 use sets::{Faint, Fill, ThemeSet};
 
@@ -394,14 +395,14 @@ impl Theme {
         }
     }
 
-    /// Keyed by status class (`live`, `parked`, `done`, `declined`); an unknown class
-    /// takes the live style.
-    pub(crate) fn item_status(&self, class: &str) -> Style {
+    /// The `item_parked` token colours a promoted row; a parked one takes the declined
+    /// colour.
+    pub(crate) fn item_status(&self, class: StatusClass) -> Style {
         match class {
-            "parked" => self.item_parked,
-            "done" => self.item_done,
-            "declined" => self.item_declined,
-            _ => self.item_live,
+            StatusClass::Live => self.item_live,
+            StatusClass::Promoted => self.item_parked,
+            StatusClass::Done => self.item_done,
+            StatusClass::Parked | StatusClass::Declined => self.item_declined,
         }
     }
 
@@ -480,10 +481,12 @@ mod tests {
     #[test]
     fn item_tokens_default_to_palette_colours() {
         let t = Theme::default();
-        assert_eq!(t.item_status("done").fg, Some(rgb("#69DB7C")));
-        assert_eq!(t.item_status("parked").fg, Some(rgb("#C5C9C7")));
-        assert_eq!(t.item_status("declined").fg, Some(rgb("#8A8F98")));
-        assert_eq!(t.item_status("live").fg, Some(Color::Reset));
+        let fg = |class| t.item_status(class).fg;
+        assert_eq!(fg(StatusClass::Done), Some(rgb("#69DB7C")));
+        assert_eq!(fg(StatusClass::Promoted), Some(rgb("#C5C9C7")));
+        assert_eq!(fg(StatusClass::Parked), Some(rgb("#8A8F98")));
+        assert_eq!(fg(StatusClass::Declined), Some(rgb("#8A8F98")));
+        assert_eq!(fg(StatusClass::Live), Some(Color::Reset));
         assert_eq!(t.question.fg, Some(rgb("#938AA9")));
     }
 

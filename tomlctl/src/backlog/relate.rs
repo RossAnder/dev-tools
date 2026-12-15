@@ -6,10 +6,11 @@
 //! date alongside the reason, and re-checks the row through
 //! `schema::validate` before the document is persisted.
 //!
-//! Both ids are resolved inside the `schema::mutate_store` closure, against
-//! the post-lock document, and a miss returns `Err` so nothing is written.
+//! Ids are resolved inside the `schema::mutate_store` closure, against the
+//! post-lock document, and a miss returns `Err` so nothing is written.
 //! `compacted` rows do not count — an edge onto an aged-out row would be
-//! rewritten by the next `compact`.
+//! rewritten by the next `compact`. Removing an edge needs only its subject,
+//! so one whose other end is gone can still be taken off.
 
 use anyhow::Result;
 use serde_json::json;
@@ -30,6 +31,7 @@ pub(crate) fn dispatch(
     a: String,
     to: String,
     relation: RelationKind,
+    remove: bool,
     integrity: WriteIntegrityArgs,
 ) -> Result<()> {
     let path = schema::backlog_path()?;
@@ -37,7 +39,11 @@ pub(crate) fn dispatch(
 
     let mut changed = false;
     let write = schema::mutate_store(&path, &integrity, |doc| {
-        changed = apply_relation(doc, &a, &to, relation, today)?;
+        changed = if remove {
+            remove_relation(doc, &a, &to, relation, today)?
+        } else {
+            apply_relation(doc, &a, &to, relation, today)?
+        };
         Ok(changed)
     })?;
 
@@ -69,7 +75,7 @@ fn not_found(id: &str) -> anyhow::Error {
     tagged_err(
         ErrorKind::NotFound,
         schema::backlog_path().ok(),
-        format!("no open backlog item with id \"{id}\""),
+        format!("no `[[backlog]]` item with id \"{id}\"; a compacted item cannot be related"),
     )
 }
 
@@ -77,6 +83,89 @@ fn index_of(items: &[TomlValue], id: &str) -> Option<usize> {
     items
         .iter()
         .position(|item| item.get(FIELD_ID).and_then(TomlValue::as_str) == Some(id))
+}
+
+/// Refuse a directed edge that would leave both items dismissed by each other,
+/// or overwrite the one id its field already holds.
+fn refuse_conflict(
+    subject: &TomlValue,
+    object: &TomlValue,
+    a: &str,
+    b: &str,
+    relation: RelationKind,
+) -> Result<()> {
+    let text = |row: &TomlValue, field: &str| {
+        row.get(field)
+            .and_then(TomlValue::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (field, (keeper, keeper_id), (loser, loser_id)) = match relation {
+        RelationKind::RelatesTo => return Ok(()),
+        RelationKind::Duplicates => (FIELD_DUPLICATE_OF, (object, b), (subject, a)),
+        RelationKind::Supersedes => (FIELD_SUPERSEDES, (subject, a), (object, b)),
+    };
+    if text(keeper, FIELD_STATUS) == STATUS_DISMISSED {
+        let reopen = format!("`backlog triage {keeper_id} --reopen --rationale <TEXT>`");
+        if text(keeper, FIELD_DUPLICATE_OF) == loser_id {
+            return Err(validation_err(format!(
+                "\"{keeper_id}\" is dismissed as a duplicate of \"{loser_id}\", so this edge would \
+                 leave neither item live; run {reopen} first"
+            )));
+        }
+        if text(loser, FIELD_SUPERSEDES) == keeper_id {
+            return Err(validation_err(format!(
+                "\"{keeper_id}\" is dismissed because \"{loser_id}\" supersedes it, so this edge \
+                 would leave neither item live; run {reopen} first, then `backlog relate \
+                 {loser_id} --to {keeper_id} --as supersedes --remove`"
+            )));
+        }
+    }
+    let held = text(subject, field);
+    if held.is_empty() || held == b {
+        return Ok(());
+    }
+    let instead = if relation == RelationKind::Supersedes {
+        format!("record this one with `backlog relate {b} --to {a} --as duplicates`")
+    } else {
+        format!(
+            "take that edge off first with `backlog relate {a} --to {held} --as duplicates --remove`"
+        )
+    };
+    Err(validation_err(format!(
+        "\"{a}\" already has `{field}` = \"{held}\", and the field holds one id; {instead}"
+    )))
+}
+
+/// Take one edge off, reporting whether the document changed. No status moves.
+fn remove_relation(
+    doc: &mut TomlValue,
+    a: &str,
+    b: &str,
+    relation: RelationKind,
+    today: Datetime,
+) -> Result<bool> {
+    let items = items_array(doc, ARRAY_BACKLOG);
+    let ia = index_of(items, a).ok_or_else(|| not_found(a))?;
+    let ib = index_of(items, b);
+
+    let array = items_array_mut(doc, ARRAY_BACKLOG)?;
+    let changed = match relation {
+        RelationKind::RelatesTo => {
+            let forward = drop_related(&mut array[ia], b)?;
+            let back = match ib {
+                Some(ib) => drop_related(&mut array[ib], a)?,
+                None => false,
+            };
+            forward || back
+        }
+        RelationKind::Duplicates => clear_edge(&mut array[ia], FIELD_DUPLICATE_OF, b)?,
+        RelationKind::Supersedes => clear_edge(&mut array[ia], FIELD_SUPERSEDES, b)?,
+    };
+    if changed && let Some(root) = doc.as_table_mut() {
+        root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
+    }
+    Ok(changed)
 }
 
 /// Write one edge, reporting whether the document changed. Every rejection
@@ -97,6 +186,7 @@ fn apply_relation(
     let items = items_array(doc, ARRAY_BACKLOG);
     let ia = index_of(items, a).ok_or_else(|| not_found(a))?;
     let ib = index_of(items, b).ok_or_else(|| not_found(b))?;
+    refuse_conflict(&items[ia], &items[ib], a, b, relation)?;
 
     let array = items_array_mut(doc, ARRAY_BACKLOG)?;
     let changed = match relation {
@@ -148,6 +238,33 @@ fn append_related(item: &mut TomlValue, id: &str) -> Result<bool> {
         return Ok(false);
     }
     array.push(TomlValue::String(id.to_string()));
+    Ok(true)
+}
+
+/// Remove `id` from `related`, and the field with its last entry.
+fn drop_related(item: &mut TomlValue, id: &str) -> Result<bool> {
+    let table = table_of(item, FIELD_RELATED)?;
+    let Some(array) = table
+        .get_mut(FIELD_RELATED)
+        .and_then(TomlValue::as_array_mut)
+    else {
+        return Ok(false);
+    };
+    let before = array.len();
+    array.retain(|held| held.as_str() != Some(id));
+    let (changed, emptied) = (array.len() != before, array.is_empty());
+    if changed && emptied {
+        table.remove(FIELD_RELATED);
+    }
+    Ok(changed)
+}
+
+fn clear_edge(item: &mut TomlValue, field: &'static str, target: &str) -> Result<bool> {
+    let table = table_of(item, field)?;
+    if table.get(field).and_then(TomlValue::as_str) != Some(target) {
+        return Ok(false);
+    }
+    table.remove(field);
     Ok(true)
 }
 
@@ -464,6 +581,122 @@ status = "open"
         );
     }
 
+    const A: &str = "B-a1b2c3d4";
+    const B: &str = "B-7f0e2d91";
+    const C: &str = "B-cccccccc";
+
+    fn three() -> TomlValue {
+        let third =
+            format!("\n[[backlog]]\nid = \"{C}\"\nsummary = \"third\"\nstatus = \"open\"\n");
+        toml::from_str(&format!("{STORE}{third}")).unwrap()
+    }
+
+    fn held(doc: &TomlValue, id: &str, field: &str) -> Option<String> {
+        row(doc, id)
+            .get(field)
+            .and_then(TomlValue::as_str)
+            .map(str::to_string)
+    }
+
+    #[test]
+    fn an_edge_back_onto_the_item_that_dismissed_its_survivor_is_refused() {
+        use RelationKind::{Duplicates, Supersedes};
+        // Each pair of edges would dismiss one item and then the other.
+        for (first, second) in [
+            ((A, B, Duplicates), (B, A, Duplicates)),
+            ((A, B, Supersedes), (B, A, Supersedes)),
+            ((A, B, Duplicates), (A, B, Supersedes)),
+            ((A, B, Supersedes), (A, B, Duplicates)),
+        ] {
+            let mut d = doc();
+            apply_relation(&mut d, first.0, first.1, first.2, today()).unwrap();
+            let before = toml::to_string(&d).unwrap();
+            let dismissed = [A, B]
+                .into_iter()
+                .find(|id| status(&d, id) == STATUS_DISMISSED)
+                .unwrap();
+            let err = apply_relation(&mut d, second.0, second.1, second.2, today()).unwrap_err();
+            assert_eq!(kind_of(&err), "validation", "{first:?} then {second:?}");
+            let msg = format!("{err:#}");
+            assert!(
+                msg.contains(&format!("triage {dismissed} --reopen")),
+                "{msg}"
+            );
+            assert_eq!(toml::to_string(&d).unwrap(), before);
+        }
+    }
+
+    #[test]
+    fn a_second_edge_never_overwrites_the_first() {
+        for (relation, field, says) in [
+            (
+                RelationKind::Supersedes,
+                FIELD_SUPERSEDES,
+                format!("relate {C} --to {A} --as duplicates"),
+            ),
+            (
+                RelationKind::Duplicates,
+                FIELD_DUPLICATE_OF,
+                format!("relate {A} --to {B} --as duplicates --remove"),
+            ),
+        ] {
+            let mut d = three();
+            apply_relation(&mut d, A, B, relation, today()).unwrap();
+            let before = toml::to_string(&d).unwrap();
+            let err = apply_relation(&mut d, A, C, relation, today()).unwrap_err();
+            assert_eq!(kind_of(&err), "validation");
+            assert!(format!("{err:#}").contains(&says), "{err:#}");
+            assert_eq!(toml::to_string(&d).unwrap(), before);
+            assert_eq!(held(&d, A, field).as_deref(), Some(B));
+            assert!(!apply_relation(&mut d, A, B, relation, today()).unwrap());
+        }
+    }
+
+    #[test]
+    fn removing_an_edge_takes_it_off_and_moves_no_status() {
+        for relation in [
+            RelationKind::RelatesTo,
+            RelationKind::Duplicates,
+            RelationKind::Supersedes,
+        ] {
+            let mut d = three();
+            apply_relation(&mut d, A, B, relation, today()).unwrap();
+            let statuses = [A, B].map(|id| status(&d, id));
+            assert!(
+                !remove_relation(&mut d, A, C, relation, today()).unwrap(),
+                "an edge to another item is not this one"
+            );
+            assert!(remove_relation(&mut d, A, B, relation, today()).unwrap());
+            for id in [A, B] {
+                for field in schema::RELATION_FIELDS {
+                    assert_eq!(row(&d, id).get(field), None, "{relation:?} {id}");
+                }
+            }
+            assert_eq!([A, B].map(|id| status(&d, id)), statuses);
+            assert!(!remove_relation(&mut d, A, B, relation, today()).unwrap());
+        }
+    }
+
+    #[test]
+    fn an_edge_to_an_item_that_is_gone_can_be_removed() {
+        let mut d: TomlValue = toml::from_str(&STORE.replacen(
+            "status = \"open\"\n",
+            "status = \"open\"\nrelated = [\"B-0000dead\", \"B-7f0e2d91\"]\n\
+             supersedes = \"B-deadbeef\"\n",
+            1,
+        ))
+        .unwrap();
+        let relates = RelationKind::RelatesTo;
+        assert!(remove_relation(&mut d, A, "B-0000dead", relates, today()).unwrap());
+        assert_eq!(related(&d, A), [B]);
+        let supersedes = RelationKind::Supersedes;
+        assert!(remove_relation(&mut d, A, "B-deadbeef", supersedes, today()).unwrap());
+        assert_eq!(held(&d, A, FIELD_SUPERSEDES), None);
+
+        let err = remove_relation(&mut d, "B-0000dead", A, relates, today()).unwrap_err();
+        assert_eq!(kind_of(&err), "not_found");
+    }
+
     #[test]
     fn a_self_edge_is_a_validation_error() {
         let mut d = doc();
@@ -528,6 +761,7 @@ status = "open"
                 "B-a1b2c3d4".to_string(),
                 "B-7f0e2d91".to_string(),
                 RelationKind::Duplicates,
+                false,
                 args(),
             )
             .unwrap();
@@ -536,6 +770,7 @@ status = "open"
                 "B-a1b2c3d4".to_string(),
                 "B-7f0e2d91".to_string(),
                 RelationKind::Duplicates,
+                false,
                 args(),
             )
             .unwrap();
@@ -548,6 +783,7 @@ status = "open"
                 "B-a1b2c3d4".to_string(),
                 "B-deadbeef".to_string(),
                 RelationKind::RelatesTo,
+                false,
                 args(),
             )
             .unwrap_err();

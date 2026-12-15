@@ -41,13 +41,13 @@ tomlctl plan run start --slug <slug> --step checkpoint:<id> --session "$CLAUDE_C
 tomlctl plan run skip --slug <slug> --step checkpoint:<id> --reason '<why>'
 ```
 
-**An offer answered later.** When the user answers an offer the debrief made, read the facts again first, since later milestones may have landed, and record the answer under the `milestone` they name now.
+**An offer answered later.** When the user answers an offer the debrief made, read the facts again first, since later milestones may have landed, and record the answer under the `milestone` they name now. On a yes, read the schedule before the pass begins: when it reports a milestone `started`, go by section 5, which runs that one to its commit first, since no milestone of the pass could run beside it.
 
 **Which commit holds the answer.** An answer given inside finish.md's step 10 lands in that milestone's flow-store commit. One given at any other time is carried by the next flow-store commit; when the invocation would end without one, make the commit of section 4.
 
 ## 3. The pass
 
-Work through the steps in order. Each leaves its result in a store, so a pass that stops resumes at the first step the stores do not show finished. A nested milestone that stops on a parked row, a failed gate or an error stops the pass too: leave the checkpoint open, end with the report, and let the next `/implement <slug>` resume it.
+Work through the steps in order. Each leaves its result in a store, so a pass that stops resumes at the first step the stores do not show finished. A nested milestone that stops on a parked row, a failed gate or an error stops the pass too: leave the checkpoint open, end with the report, and let the next `/implement <slug>` resume it. So does a step waiting on something the user left open, such as a review run that cannot finish while they leave an overdue proposal undecided. Before ending on either, ask the user whether to leave the checkpoint open, the leave-it option, or to end it early, by section 5.
 
 **Milestones of the pass.** While the checkpoint is open, a milestone whose `support` is `settle`, `apply` or `cleanup` belongs to it. Each runs through this engine as `--milestone` would run it, and its finish returns here, by [finish.md](finish.md), "What follows the reconciles".
 
@@ -77,7 +77,7 @@ Follow the `backlog-capture` skill's [in-a-flow.md](../../backlog-capture/refere
 
 ### Step 3: fixes and the cleanup round
 
-The picks are the ids the triage handed back. In a later session they are that same run's `apply_picks`; a pick recorded under an older run and still `open` is confirmed with the user first, since a newer triage may have passed it over. See where they stand, and what applying them would do:
+The picks are the ids the triage handed back. In a later session they are that same run's `apply_picks`; a pick recorded under an older run and still `open` is confirmed with the user first, since a newer triage may have passed it over. A pick that is neither `open` nor `scheduled` is settled, one the user dismissed or deferred when they dropped its task included, so leave it out of what follows and never apply it again. See where they stand, and what applying them would do:
 
 ```bash
 tomlctl review show <ids> --slug <slug> --for orchestrator --template '{id} {status}: {summary}'
@@ -145,7 +145,7 @@ Then, in this order:
 1. **The close.** When every milestone is `done`, `empty` or `dropped`, whichever one the checkpoint was offered on, go by [finish.md](finish.md), "What follows the reconciles", items 2 and 3.
 2. **The report**, when the invocation ends here, recorded under `--milestone <id>` by [report.md](report.md) so that it lands in the commit below.
 3. **The commit** of section 4.
-4. **Go on** by [finish.md](finish.md), "Remove the base tree" and "Next". `--milestone`, when the user gave it, still ends the invocation here.
+4. **Go on** by [finish.md](finish.md), "Remove the base tree" and "Next". `--milestone`, when the user gave it, ends the invocation here only once the milestone it named has been run in it. When the offer was accepted before the first pick, that milestone has not run yet: go on to [run-milestone.md](run-milestone.md), section 2, with the same `--milestone`, which takes it when the schedule still allows and names its state otherwise.
 
 ## 4. The checkpoint's commit
 
@@ -159,4 +159,17 @@ Make no commit when it lists no path.
 
 ## 5. Resuming
 
-A later session finds the open checkpoint under `checkpoint` in `tomlctl plan next --slug <slug>`. Settle what `settle` lists first. When the schedule reports a milestone `started` that is not one of the pass's, run that one to its commit as `--milestone` would, since no other can run beside it. Then go to section 3 and take the first step that is not finished. The user's yes still stands, so do not ask again whether to run it.
+This is the way into the pass from a later session, which finds the open checkpoint under `checkpoint` in `tomlctl plan next --slug <slug>`, and from a yes given in this one while a milestone is `started`. Settle what `settle` lists first. When the schedule reports a milestone `started` that is not one of the pass's, run that one to its commit as `--milestone` would, since no other can run beside it; its finish returns here. If it stops without a commit, the pass stops with it, as section 3 says. Then go to section 3 and take the first step that is not finished. The user's yes still stands, so do not ask again whether to run it.
+
+**Ending it early.** When the user says to stop the checkpoint, at any step, end it rather than leave it to be resumed:
+
+1. A milestone of the pass already `started` runs to its commit first. When it cannot land, leave it and name it in the report; a later `/implement <slug>` picks it up as an ordinary milestone.
+2. Tell the user which milestones of the pass have not started. They stay in the flow, and the schedule runs them like any other, unless the user wants one dropped: do that by section 3, step 4, "Drop", then run the reconcile of [apply-rows.md](apply-rows.md), section "Reconcile", on the flow's review store when it held apply rows, which returns their findings to `open`.
+3. Close the checkpoint:
+
+   ```bash
+   tomlctl plan run finish --slug <slug> --step checkpoint:<id> --outcome stopped
+   ```
+
+   It then reads as answered, so the offer for this milestone is not made again.
+4. Go on by the list of step 5: the close, the report, the commit of section 4, then "Next". The report names what the pass left undone, a review run still open included.

@@ -206,7 +206,7 @@ changed since glimpse showed it is skipped, never overwritten, and the footer
 names the skipped ids, as it does any error. A write is refused with
 `root mismatch` when tomlctl's repo root differs from glimpse's, since the two
 must agree on the lock directory. Item content, ids and every backlog field but
-its triage status, `tier` and `focus` are left to agents.
+its triage status, `tier`, `focus` and, on a take, `need` and `waits_on` are left to agents.
 
 ## Inbox
 
@@ -596,7 +596,7 @@ A token's value comes from the current set's `[theme.<set>]` table, then the pla
 | Tables | `table_header` for column titles, `sort_mark` for the `▲`/`▼` on the sorted one |
 | Chips and rows | `milestone` `commit` `agent_bg` `agent_fg` `effort` `effort_danger` `code` `warning_text` |
 | Footer | `key` `key_label` `key_separator` `notice` |
-| Items | `item_live` `item_parked` `item_done` `item_declined` for the status glyphs, `item_mark` `item_saving` `facet` `group_header`, and `item_id` `item_kind` for the dimmed id and backlog kind |
+| Items | `item_live` `item_parked` `item_done` `item_declined` for the status glyphs (`item_parked` colours a promoted item, and `item_declined` both a dismissed and a parked one), `item_mark` `item_saving` `facet` `group_header`, and `item_id` `item_kind` for the dimmed id and backlog kind |
 | Surface tabs | `surface_tab` `surface_tab_active`, `surface_tab_active_bg` for the current tab's fill, `tab_empty` for a tab with no store behind it, and `badge` for the `+N` arrival count |
 | Inbox and forms | `input_new` `input_acknowledged` `input_handled` `question` `form_label` `form_focus` `form_error` |
 

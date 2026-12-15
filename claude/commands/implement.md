@@ -14,7 +14,7 @@ A plan lives in `docs/flows/<slug>/` and in `.claude/flows/<slug>/`, written thr
 
 | Binding | Value |
 |---|---|
-| `<slug>` | Required; the flow whose approved plan runs. The engine's Arguments section refuses a missing slug and a flow whose stage is not `approved` or `running` |
+| `<slug>` | Required; the flow whose approved plan runs. The engine's Arguments section refuses a missing slug and a flow whose stage is not `approved`, `running` or `done` |
 | `--milestone <id>` | Runs that milestone only, in place of the schedule's pick; the engine's Arguments section says when it is refused |
 | Anything else | Not an argument; the engine says so and stops |
 

@@ -17,7 +17,7 @@ tomlctl tasks list --slug <slug> --where milestone=<id> --select id,status --lin
 tomlctl plan milestone update --slug <slug> --id <id> --defer --reason '<what changed and what to reshape>'
 ```
 
-It keeps its rows, gates and `serves`, the schedule stops picking it, and the reason is what the elaboration starts from. Then elaborate it by sections 1 to 7 like any deferred milestone. In section 3, revise the rows that still fit, and remove one the new shape does not want with `tomlctl tasks remove <row> --slug <slug> --reason '<why>'`. Where the reshaping changes what the milestone delivers or serves, update `--goal` and `--serves` or `--support` on the same verb, testing it by "What belongs" in [write-and-prove.md, section 1](write-and-prove.md#1-design).
+It keeps its rows, gates and `serves`, the schedule stops picking it, and the reason is what the elaboration starts from. Return each row kept to `pending` with `tomlctl tasks update <ids> --slug <slug> --status pending` before section 4, since the cold read and the probes take pending rows only. Remove an unwanted `deferred` row with `--force` beside `--reason`, after re-pointing any row that needs it. Then elaborate it by sections 1 to 7 like any deferred milestone. In section 3, revise the rows that still fit, and remove one the new shape does not want with `tomlctl tasks remove <row> --slug <slug> --reason '<why>'`. Where the reshaping changes what the milestone delivers or serves, update `--goal` and `--serves` or `--support` on the same verb, testing it by "What belongs" in [write-and-prove.md, section 1](write-and-prove.md#1-design).
 
 ## Follow-up milestone
 
@@ -58,14 +58,14 @@ tomlctl plan decide --slug <slug> --ndjson <scratch>/follow-up-decide.toml --new
 tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --select id,gates,external_gates --lines
 ```
 
-Add it deferred, always: `plan emit schedule` reads a milestone with no rows and no `--defer` as `empty`, which section 1 refuses to elaborate. `--before <later>` stores it just ahead of `<later>` and adds its id to `<later>`'s `after`, so the schedule runs it first; without `--before` it is appended and runs last. The store is audited, so `--reason` is required either way, and it doubles as the defer reason:
+Add it deferred, always: `plan emit schedule` reads a milestone with no rows and no `--defer` as `empty`, which section 1 refuses to elaborate. `--before <later>` stores it just ahead of `<later>` and adds its id to `<later>`'s `after`, so the schedule runs it first; without `--before` it is stored last, and runs last only through an `--after <id>` edge for each milestone the schedule reads neither `done`, `empty` nor `dropped`. The store is audited, so `--reason` is required either way, and it doubles as the defer reason:
 
 ```bash
 tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --serves S2 --defer --reason '<why-added>' --before <later>
-tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --support '<what-it-is>' --defer --reason '<why-added>'
+tomlctl plan milestone add --slug <slug> --id <new> --goal '<goal>' --support '<what-it-is>' --defer --reason '<why-added>' --after <id>
 ```
 
-Either form takes `--serves` or `--support`, whichever the test above settled.
+The second form shows the append answer: repeat `--after <id>` for each milestone the schedule reads neither `done`, `empty` nor `dropped`. Either form takes `--serves` or `--support`, whichever the test above settled.
 
 Pass the milestone's gates on the same call with `--gate` and `--external-gate`, taken from the gates the listed milestones run over the same code, or set them in section 2 through `plan milestone update`.
 
@@ -126,10 +126,10 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 tomlctl plan run start --slug <slug> --step elaborate:<id> --session "$CLAUDE_CODE_SESSION_ID"
 ```
 
-**Read what the milestone stands on.** The defer reason, the brief, the notes and the milestone's rows as they are. Read each note verdict first, by [open-and-challenge.md, section 2](open-and-challenge.md#2-investigate): its `Verdict:` line and answer, and a finding record only when a decision this elaboration makes rests on it.
+**Read what the milestone stands on.** The goal, which may name work added since the plan was approved, the defer reason, the brief, the notes and the milestone's rows as they are. Every piece of work the goal names gets a row in section 3. Read each note verdict first, by [open-and-challenge.md, section 2](open-and-challenge.md#2-investigate): its `Verdict:` line and answer, and a finding record only when a decision this elaboration makes rests on it.
 
 ```bash
-tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --select id,elaboration,defer_reason,gates --lines
+tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --select id,rationale,serves,support,elaboration,defer_reason,gates --lines
 tomlctl tasks list --slug <slug> --where milestone=<id> --select id,title,status,files,needs --lines
 tomlctl plan view --slug <slug> --for worker --task <task>
 ```
@@ -220,6 +220,14 @@ tomlctl tasks update --slug <slug> --ndjson <scratch>/elaborate-update.toml
 tomlctl plan decide --slug <slug> --ndjson <scratch>/elaborate-bind.toml
 tomlctl plan contract --slug <slug> --ndjson <scratch>/elaborate-contract.toml
 ```
+
+**Backlog items.** A row doing work a backlog item asks for names it in `closes`. Once the rows are written, promote each such open item, since approval is past:
+
+```bash
+tomlctl backlog triage <id> --promote --to <slug> --expect-status open
+```
+
+After a `tasks remove`, reopen an item no remaining row closes, as [checkpoint.md](../../implement-engine/references/checkpoint.md) step 4 does for a drop.
 
 **Then the renamed-names sweep** of [prove.md, section 4a](prove.md#4a-check-the-store), "Renamed and removed names", for every name a revised `outcome` renames, removes or reshapes, against the rows as written now.
 
@@ -348,7 +356,7 @@ Surface each through `AskUserQuestion`, recorded by `plan decide`, before the fl
 tomlctl plan run finish --slug <slug> --step elaborate:<id> --outcome ok
 ```
 
-Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`.
+Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`, plus `.claude/backlog.toml` and its sidecar when this elaboration wrote them.
 
 ```bash
 git add -- <each-path>

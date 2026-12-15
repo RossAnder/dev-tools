@@ -44,7 +44,7 @@ Writes preserve every field the tool didn't touch, including `created`. Key orde
 
 `set` and `set-json` **create a missing target file by default** instead of erroring. On a missing file the tool seeds a starting document, then applies and persists the verb's mutation transactionally:
 
-- **The recognised flow files** (matched on basename: `backlog.toml`, `tasks.toml`, `agents.toml`) seed a skeleton `schema_version = 1` (TOML integer) + `last_updated = <today>` (bare date).
+- **The recognised flow files** (matched on basename: `backlog.toml`, `tasks.toml`, `agents.toml`) seed a skeleton `schema_version = <n>` (TOML integer, the version below) + `last_updated = <today>` (bare date).
 - **Any other path** seeds an empty document (`{}`).
 
 The seed is only the *starting* doc — the verb's mutation must still succeed against it.
@@ -53,7 +53,7 @@ The seed is only the *starting* doc — the verb's mutation must still succeed a
 
 **Stderr guidance.** When a file is created, exactly one line is written to stderr:
 
-- recognised flow file → `tomlctl: created new file <path> (schema_version=<n>)`, where `<n>` is the version it was seeded at (the tasks store's current version for `tasks.toml`, 1 otherwise)
+- recognised flow file → `tomlctl: created new file <path> (schema_version=<n>)`, where `<n>` is the version it was seeded at (the store's own current version for `tasks.toml` and `backlog.toml`, 1 for `agents.toml`)
 - any other path → `tomlctl: created new file <path>`
 
 **`--no-create`.** Pass `--no-create` (a write-side flag) to restore the strict behaviour: a missing file yields `kind=not_found` and nothing is created. Use it in typo-cautious scripts that must distinguish "mutate an existing file" from "accidentally spawn a new one".

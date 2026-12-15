@@ -311,7 +311,7 @@ never write `plan.toml`, so a worker's `tasks update` cannot drop them.
 | `block` | `present`, `absent` or `malformed`: whether the note's structured block was found and read. An unknown value is refused. |
 | `files_touched` | The paths the worker reported editing. |
 | `deviations` | Each `{what, why, means}`; `means` names the suggested means departed from, `""` when none. |
-| `tangential` | Each `{kind, area, summary, why}`, the note's `TANGENTIAL:` lines. `kind` is kept as written. |
+| `tangential` | Each `{kind, area, summary, why}`, plus `proposal`, what would fix it, when the note gave one: the note block's `[[tangential]]` entries, or the `TANGENTIAL:` lines of an older note, which carry no proposal. `kind` is kept as written. |
 | `checks` | Each `{command, result}`, `result` one of `pass`, `fail` or `not-run`. A note's check with any other `result` is left out and named in `problem`. |
 | `sources` | Each `{url, query, claim, how_verified, fetched_at, version}`, from the note block's `[[sources]]` table: an outside fact the worker verified. `claim` and one of `url` or `query` are required, `fetched_at` is a date and required, and `version` names the library, API or platform version the claim holds for, `""` when none. Absent while empty. |
 | `problem` | The one line `plan run notes` reported as the row's `problem`: a missing or malformed note with the reason, a Status that disagrees with the task row, or the checks left out. Absent when there was none. |

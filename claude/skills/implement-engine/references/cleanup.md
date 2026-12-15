@@ -19,7 +19,7 @@ tomlctl plan emit schedule --slug <slug> --rows milestones --select id,state
 - **A cleanup milestone has been committed since the newest ordinary one**: nothing is owed. One round never calls for another, so what it or the fixes beside it raised stays in the backlog and is named at the close offer.
 - **Otherwise** a round is owed for the items that still fit. Read each with `tomlctl backlog get <ids> --text-view`, against the code as it is now. One the code has settled is closed on proof, and one that no longer passes all four tests for the tag loses it and is raised with the user, both by the `backlog-capture` skill's [in-a-flow.md](../../backlog-capture/references/in-a-flow.md), sections 2 and 3. When none is left, nothing is owed.
 
-The newest ordinary milestone is the `milestone` that `plan checkpoint` prints. Store order does not say which commit came first, so compare the stamps: the cleanup milestone came since when the second command exits 0.
+The newest ordinary milestone is the `milestone` that `plan checkpoint` prints. When it prints `null`, the flow has no ordinary milestone, so any committed cleanup milestone counts as since and nothing is owed; skip the stamp comparison. Store order does not say which commit came first, so compare the stamps: the cleanup milestone came since when the second command exits 0.
 
 ```bash
 tomlctl tasks list --slug <slug> --where milestone=<milestone> --select commit --lines

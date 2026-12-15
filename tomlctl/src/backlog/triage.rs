@@ -20,14 +20,15 @@ use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use super::add::preview_doc;
+use super::add::{field_advisory, preview_doc};
+use super::fields;
 use super::schema::{self, FIELD_LAST_UPDATED};
 use super::target::{Resolver, Target};
 use crate::cli::{TriageMode, WriteIntegrityArgs};
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{
-    item_id, items_array, items_array_mut, read_ndjson_source, relativise, repo_or_cwd_root,
+    advise, item_id, items_array, items_array_mut, read_ndjson_source, relativise, repo_or_cwd_root,
 };
 use crate::items::{StaleOp, parse_ndjson_batch, row_err, row_string};
 use crate::output::print_json_compact;
@@ -138,25 +139,60 @@ impl Transition {
             take,
             park,
         } = mode;
+        let given = [
+            ("--to", "--promote", to.is_some()),
+            ("--reason", "--dismiss and --park", reason.is_some()),
+            ("--resolution", "--resolve", resolution.is_some()),
+            ("--rationale", "--reopen", rationale.is_some()),
+        ];
+        // Text the mode would drop is refused, as an `--ndjson` row refuses it.
+        let only = |mode_flag: &str, own: Option<&str>| {
+            let stray = given
+                .iter()
+                .find(|(flag, _, present)| *present && Some(*flag) != own);
+            match stray {
+                None => Ok(()),
+                Some((flag, owner, _)) => Err(tagged_err(
+                    ErrorKind::Validation,
+                    None,
+                    format!(
+                        "`backlog triage {mode_flag}` does not store `{flag}`, which belongs to \
+                         {owner}"
+                    ),
+                )),
+            }
+        };
         match (promote, dismiss, resolve, reopen, take, park) {
             (true, false, false, false, false, false) => {
+                only("--promote", Some("--to"))?;
                 Ok(Self::Promote(companion(to, "--promote", "--to")?))
             }
             (false, true, false, false, false, false) => {
+                only("--dismiss", Some("--reason"))?;
                 Ok(Self::Dismiss(companion(reason, "--dismiss", "--reason")?))
             }
-            (false, false, true, false, false, false) => Ok(Self::Resolve(companion(
-                resolution,
-                "--resolve",
-                "--resolution",
-            )?)),
-            (false, false, false, true, false, false) => Ok(Self::Reopen(companion(
-                rationale,
-                "--reopen",
-                "--rationale",
-            )?)),
-            (false, false, false, false, true, false) => Ok(Self::Take),
+            (false, false, true, false, false, false) => {
+                only("--resolve", Some("--resolution"))?;
+                Ok(Self::Resolve(companion(
+                    resolution,
+                    "--resolve",
+                    "--resolution",
+                )?))
+            }
+            (false, false, false, true, false, false) => {
+                only("--reopen", Some("--rationale"))?;
+                Ok(Self::Reopen(companion(
+                    rationale,
+                    "--reopen",
+                    "--rationale",
+                )?))
+            }
+            (false, false, false, false, true, false) => {
+                only("--take", None)?;
+                Ok(Self::Take)
+            }
             (false, false, false, false, false, true) => {
+                only("--park", Some("--reason"))?;
                 Ok(Self::Park(companion(reason, "--park", "--reason")?))
             }
             _ => Err(tagged_err(
@@ -341,8 +377,8 @@ fn promotion_target(
                 ErrorKind::NotFound,
                 "to",
                 format!(
-                    "no flow `{v}` — bootstrap a draft seed flow \
-                     (see /backlog) or pass --external"
+                    "no flow `{v}` — leave the item open and plan it with \
+                     `/plan --from <ids>`, or pass --external"
                 ),
             ));
         }
@@ -405,6 +441,28 @@ fn filter_on_status(
     (passed, stale)
 }
 
+/// The publication advisories for the text each move stores, led by its row's
+/// id and also printed to stderr.
+fn advise_on<'a>(moves: impl IntoIterator<Item = (&'a str, &'a Transition)>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (id, transition) in moves {
+        let Some((name, value)) = transition.writes().1 else {
+            continue;
+        };
+        if !fields::field(name).is_some_and(|field| field.scanned) {
+            continue;
+        }
+        if let Some(advisory) = field_advisory(name, value) {
+            let line = format!("{id}: {advisory}");
+            if !out.contains(&line) {
+                advise!("tomlctl: {line}");
+                out.push(line);
+            }
+        }
+    }
+    out
+}
+
 /// Applies `transition` to the store under `root` and returns the envelope
 /// the CLI prints. With `expect_status`, only the ids still at that status
 /// move, the envelope gains `applied` and `skipped_stale`, and nothing is
@@ -434,11 +492,18 @@ pub(crate) fn triage_value(
         applied = passed;
         Ok(true)
     })?;
+    let moved = if expect_status.is_some() {
+        applied.as_slice()
+    } else {
+        ids
+    };
+    let advisories = advise_on(moved.iter().map(|id| (id.as_str(), transition)));
     let mut out = json!({
         "ok": true,
         "transition": transition.name(),
         "ids": ids,
         "path": relativise(root, &path),
+        "advisories": advisories,
     });
     if let Transition::Promote(to) = transition {
         out["to"] = json!(to);
@@ -700,12 +765,18 @@ fn triage_batch_value(
         })
         .collect();
     let ids: Vec<&str> = rows.iter().map(|r| r.id.as_str()).collect();
+    let advisories = advise_on(
+        rows.iter()
+            .filter(|r| applied.contains(&r.id))
+            .map(|r| (r.id.as_str(), &r.transition)),
+    );
     let mut out = json!({
         "ok": true,
         "transition": transition,
         "ids": ids,
         "path": relativise(root, &path),
         "rows": per_row,
+        "advisories": advisories,
     });
     if rows.iter().any(|r| r.expect_status.is_some()) {
         out["applied"] = json!(applied);
@@ -1183,6 +1254,36 @@ compacted_on = 2026-06-01
     }
 
     #[test]
+    fn text_that_belongs_to_another_mode_is_refused() {
+        const FLAGS: [&str; 4] = ["--to", "--reason", "--resolution", "--rationale"];
+        for (name, own) in [
+            ("promote", Some("--to")),
+            ("dismiss", Some("--reason")),
+            ("resolve", Some("--resolution")),
+            ("reopen", Some("--rationale")),
+            ("take", None),
+            ("park", Some("--reason")),
+        ] {
+            let with = |stray: Option<&str>| {
+                let [to, reason, resolution, rationale] = FLAGS.map(|flag| {
+                    (Some(flag) == own || Some(flag) == stray).then(|| "text".to_string())
+                });
+                Transition::from_cli(mode(name), to, reason, resolution, rationale)
+            };
+            assert!(with(None).is_ok(), "{name}");
+            for stray in FLAGS.into_iter().filter(|flag| Some(*flag) != own) {
+                let err = with(Some(stray)).unwrap_err();
+                assert_eq!(kind_of(&err), "validation");
+                let msg = format!("{err:#}");
+                assert!(
+                    msg.contains(&format!("--{name}")) && msg.contains(stray),
+                    "{msg}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_blank_companion_counts_as_missing() {
         let err = Transition::from_cli(mode("dismiss"), None, Some("   ".into()), None, None)
             .unwrap_err();
@@ -1394,7 +1495,7 @@ compacted_on = 2026-06-01
     }
 
     #[test]
-    fn without_expect_status_the_envelope_is_unchanged() {
+    fn without_expect_status_the_envelope_names_no_stale_ids() {
         let out = with_root(|root| {
             seed(root);
             triage_value(
@@ -1413,8 +1514,52 @@ compacted_on = 2026-06-01
                 "transition": "dismiss",
                 "ids": ["B-aaaaaaaa"],
                 "path": ".claude/backlog.toml",
+                "advisories": [],
             })
         );
+    }
+
+    #[test]
+    fn stored_companion_text_is_scanned_for_what_it_would_publish() {
+        let leak = "seen under /home/someone/x";
+        let (flag_form, batch) = with_root(|root| {
+            seed(root);
+            let flag_form = triage_value(
+                root,
+                &ids(&["B-aaaaaaaa", "B-nosuchid"]),
+                &Transition::Dismiss(leak.into()),
+                Some(schema::STATUS_OPEN),
+                &write_args(),
+            )
+            .unwrap();
+            let rows = parse_batch(
+                &[
+                    json!({"id": "B-aaaaaaaa", "resolve": leak, "expect_status": "open"}),
+                    json!({"id": "B-bbbbbbbb", "park": leak}),
+                    json!({"id": "B-cccccccc", "resolve": "fixed"}),
+                ]
+                .map(|row| row.to_string())
+                .join("\n"),
+                None,
+            )
+            .unwrap();
+            let batch = triage_batch_value(root, &rows, false, &write_args()).unwrap();
+            (flag_form, batch)
+        });
+        // A row left where it was stores nothing, so it raises no line.
+        for (out, id, named) in [
+            (&flag_form, "B-aaaaaaaa", "`dismiss_reason`"),
+            (&batch, "B-bbbbbbbb", "`park_reason`"),
+        ] {
+            let lines = out["advisories"].as_array().unwrap();
+            let [line] = lines.as_slice() else {
+                panic!("expected one advisory, got {lines:?}");
+            };
+            let line = line.as_str().unwrap();
+            assert!(line.starts_with(&format!("{id}: ")), "{line}");
+            assert!(line.contains(named), "{line}");
+            assert!(!line.contains("someone"), "{line}");
+        }
     }
 
     fn seed_flow(root: &Path, slug: &str, status: &str) {

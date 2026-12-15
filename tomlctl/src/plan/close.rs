@@ -21,8 +21,6 @@ use crate::tasks::{load_store, resolve_store_path};
 const CONTEXT_FILE: &str = "context.toml";
 const STATUS_COMPLETE: &str = "complete";
 const ELABORATE_PREFIX: &str = "elaborate:";
-/// The milestone states `plan emit schedule` counts as finished.
-const CLOSED_MILESTONE_STATES: [&str; 3] = ["done", "empty", "dropped"];
 const OPEN_FINDING_STATUSES: [&str; 3] = ["unverified", "open", "scheduled"];
 /// The `backlog reconcile` buckets of a claim whose work the flow has not delivered.
 const OPEN_CLAIM_BUCKETS: [&str; 3] = ["unlinked", "stalled", "in-progress"];
@@ -85,11 +83,7 @@ fn refuse_unfinished(
         .collect();
     let tasks = load_store(&resolve_store_path(Some(slug), None)?, read_args)?;
     let schedule = crate::tasks::milestones::schedule(&tasks, &elaborating)?;
-    match schedule
-        .milestones
-        .iter()
-        .find(|m| !CLOSED_MILESTONE_STATES.contains(&m.state))
-    {
+    match schedule.milestones.iter().find(|m| !m.is_finished()) {
         Some(m) => Err(refuse(format!(
             "milestone `{}` is `{}`, with {} rows not done; `plan close` needs every \
              milestone done and committed, empty or dropped",

@@ -1,19 +1,21 @@
 //! `backlog list`, `backlog show` and `backlog get` — the read paths over the
 //! store.
 //!
-//! `list` narrows the `backlog` array by the four filters this module owns,
-//! then hands the narrowed array to the generic query engine, so the whole
-//! `--where-*` / projection / aggregation surface still applies. Those four
-//! are here because no predicate family expresses them: `--live` is an OR
-//! over statuses (`--where` only ANDs), `--tag` tests array membership,
+//! `list` narrows the `backlog` array by the filters in `Filters`, then
+//! hands the narrowed array to the generic query engine, so the whole
+//! `--where-*` / projection / aggregation surface still applies. Most are
+//! here because no predicate family expresses them: `--live` is an OR over
+//! statuses (`--where` only ANDs), `--tag` tests array membership,
 //! `--area-prefix` matches on path-component boundaries (which
-//! `--where-prefix` does not), and `--has-evidence` reads the filesystem.
+//! `--where-prefix` does not), `--touching` compares whole path components
+//! against area and evidence, and `--has-evidence` reads the filesystem.
 //!
 //! Evidence is derived from the directory on every call. The store records
 //! nothing about it, so a listing cannot be stale — and an absent directory
 //! stays distinguishable from an empty one.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::sync::LazyLock;
 
 use anyhow::Result;
@@ -22,6 +24,7 @@ use toml::Value as TomlValue;
 
 use super::evidence;
 use super::fields::FIELDS;
+use super::normalise::{evidence_components, path_components};
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_EVIDENCE, FIELD_FLOW, FIELD_ID,
     FIELD_KIND, FIELD_NEED, FIELD_RELATED, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS,
@@ -29,8 +32,8 @@ use super::schema::{
 };
 use crate::cli::{LegacyShortcuts, QueryArgs, ReadIntegrityArgs};
 use crate::convert::toml_to_json;
-use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{items_array, relativise, repo_or_cwd_root};
+use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
+use crate::io::{items_array, relativise, relativise_under, repo_or_cwd_root};
 use crate::output::{self, OutputOpts, print_one_or_rows};
 use crate::query::Query;
 
@@ -65,6 +68,11 @@ pub(crate) fn dispatch_list(
     query: QueryArgs,
     integrity: ReadIntegrityArgs,
 ) -> Result<()> {
+    let root = repo_or_cwd_root()?;
+    let touching = touching
+        .iter()
+        .map(|raw| settle_touching(&root, raw))
+        .collect::<Result<Vec<_>>>()?;
     let doc = schema::read_store(&integrity)?;
 
     let filters = Filters {
@@ -182,21 +190,39 @@ fn filter_backlog(items: &[TomlValue], f: &Filters<'_>) -> Result<Vec<TomlValue>
 /// itself, never `lumina/server-extras/y.rs`. An empty prefix selects
 /// everything.
 fn area_matches(area: &str, prefix: &str) -> bool {
-    let prefix = normalise_path(prefix);
-    if prefix.is_empty() {
-        return true;
+    path_components(area).starts_with(&path_components(prefix))
+}
+
+/// A `--touching` value as a path comparable with the stored repo-relative
+/// ones. One that can name nothing stored is refused, because the empty
+/// listing it would give reads as "nothing is known here".
+fn settle_touching(root: &Path, raw: &str) -> Result<String> {
+    let refuse = |why: &str| {
+        tagged_arg_err(
+            ErrorKind::Validation,
+            "touching",
+            format!("`--touching {raw}` {why}; a repo-relative path is expected"),
+        )
+    };
+    if path_components(raw).iter().any(|part| part == "..") {
+        return Err(refuse("holds `..`"));
     }
-    let area = normalise_path(area);
-    area == prefix
-        || area
-            .strip_prefix(&prefix)
-            .is_some_and(|rest| rest.starts_with('/'))
+    let path = Path::new(raw);
+    let settled = if path.is_absolute() {
+        relativise_under(root, path).ok_or_else(|| refuse("is outside the repo"))?
+    } else {
+        raw.to_owned()
+    };
+    if path_components(&settled).is_empty() {
+        return Err(refuse("names no path inside the repo"));
+    }
+    Ok(settled)
 }
 
 /// Whether the row's area, or a file its evidence names, is, contains or lies
 /// under `path`, comparing whole components. An empty area names nothing.
 fn touches(item: &TomlValue, path: &str) -> bool {
-    let probe = components(path);
+    let probe = path_components(path);
     let evidence = item
         .get(FIELD_EVIDENCE)
         .and_then(TomlValue::as_array)
@@ -204,36 +230,10 @@ fn touches(item: &TomlValue, path: &str) -> bool {
         .flatten()
         .filter_map(TomlValue::as_str)
         .map(evidence_components);
-    std::iter::once(components(row_str(item, FIELD_AREA).unwrap_or_default()))
-        .chain(evidence)
-        .any(|own| {
-            !own.is_empty() && !probe.is_empty() && own.iter().zip(&probe).all(|(a, b)| a == b)
-        })
-}
-
-fn components(path: &str) -> Vec<String> {
-    path.split(['/', '\\'])
-        .filter(|part| !part.is_empty() && *part != ".")
-        .map(str::to_owned)
-        .collect()
-}
-
-/// The file an evidence entry names, without a trailing line number or range.
-fn evidence_components(cite: &str) -> Vec<String> {
-    let mut path = cite.trim();
-    while let Some((head, tail)) = path.rsplit_once(':')
-        && !tail.is_empty()
-        && tail
-            .bytes()
-            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b','))
-    {
-        path = head;
-    }
-    components(path)
-}
-
-fn normalise_path(p: &str) -> String {
-    p.replace('\\', "/").trim_end_matches('/').to_string()
+    let area = path_components(row_str(item, FIELD_AREA).unwrap_or_default());
+    std::iter::once(area).chain(evidence).any(|own| {
+        !own.is_empty() && !probe.is_empty() && own.iter().zip(&probe).all(|(a, b)| a == b)
+    })
 }
 
 fn has_tag(item: &TomlValue, tag: &str) -> bool {
@@ -410,7 +410,7 @@ mod tests {
     use crate::test_support::with_root;
     use clap::Parser;
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
 
     /// `QueryArgs` is a flattened `Args` bundle, not a `Parser`, so a
     /// throwaway wrapper gives the tests the real clap surface instead of a
@@ -535,6 +535,9 @@ status = "open"
         assert!(area_matches("lumina/web/y.ts", ""));
         // A Windows-authored `area` still resolves against a repo prefix.
         assert!(area_matches("lumina\\server\\pty\\x.rs", "lumina/server"));
+        assert!(area_matches("./lumina/server/pty/", "lumina/server"));
+        assert!(area_matches("lumina/server/pty", "./lumina/server"));
+        assert!(!area_matches("./lumina/server-extras", "./lumina/server"));
     }
 
     const TAGGED: &str = r#"

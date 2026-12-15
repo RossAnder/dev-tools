@@ -60,6 +60,7 @@ use crate::ledgers::FACADE_WRITE;
 
 pub use crate::backlog::focus::{FocusChange as BacklogFocusChange, FocusOp as BacklogFocus};
 pub use crate::backlog::schema::MANAGED_FIELDS as BACKLOG_MANAGED_FIELDS;
+pub use crate::backlog::schema::NEEDS as BACKLOG_NEEDS;
 pub use crate::backlog::schema::ROW_KINDS as BACKLOG_KINDS;
 pub use crate::backlog::schema::TIERS as BACKLOG_TIERS;
 pub use crate::backlog::triage::BacklogTriage;

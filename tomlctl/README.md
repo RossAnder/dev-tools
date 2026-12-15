@@ -39,8 +39,8 @@ tomlctl flow list [--status <s>] [--branch <b>] [--active-only]     # enumerate 
 tomlctl flow resolve [--flow <s>] [--path <p>]... [--branch <b>]     # the flow a command binds; emits {resolved, slug, source, context_path, ...}
 tomlctl flow tracking [--set tracked|local] [--untrack]             # whether this clone keeps its flow stores in git
 tomlctl blocks verify  <file>... [--block <marker-name>]...  # cross-file shared-block parity
-tomlctl backlog check  --summary <s> [--area PATH] [--kind K] [--tag T]...  # is it already known? read-only graded verdict
-tomlctl backlog check  --ndjson <src>                  # one {summary,kind?,area?,tags?} probe per line; one verdict row per probe
+tomlctl backlog check  --summary <s> [--area PATH] [--kind K] [--tag T]... [--evidence REF]...  # is it already known? read-only graded verdict
+tomlctl backlog check  --ndjson <src>                  # one {summary,kind?,area?,evidence?,tags?} probe per line; one verdict row per probe
 tomlctl backlog add    --summary <s> [--kind K] [--area PATH] [--evidence path:line]... [--set problem=<what-is-wrong>]...
 tomlctl backlog add-many --ndjson <src> [--auto-base-sha] [--on-duplicate bump|skip|fail]   # one `add --json` payload per line; one lock, one write, all-or-nothing
 tomlctl backlog list   [--open|--live] [--kind K] [--tag T]... [--area-prefix PATH]... [--touching PATH]... [--need N|--unsorted] [--has-evidence] [--count]   # --live is open or promoted; --touching matches whole path components; plus the full --where-* query surface
@@ -48,18 +48,18 @@ tomlctl backlog show   <id>[,<id>...]                  # one item + its one-hop 
 tomlctl backlog get    <id>[,<id>...]                  # the stored row only, with no relations or evidence listing; several ids print an array
 tomlctl backlog edit   <id> [--set FIELD=VALUE]... [--set-file FIELD=PATH]... [--clear FIELD]... [--tags T,...|--add-tag T|--remove-tag T] [--evidence R|--add-evidence R] [--origin O] [--flow S] [--base-sha SHA] [--tier T|--clear-tier] [--dry-run]   # every content field, and tier
 tomlctl backlog edit   --ndjson <src> [--dry-run]      # one {id, summary?, area?, kind?, need?, problem?, tags?, evidence?, origin?, flow?, base_sha?, tier?, ...} edit per line; all rows apply in one write, or none
-tomlctl backlog next   [--tier lite|deep|human] [--fill]   # ranked open rows in queue order; --fill appends unranked open rows oldest-first
+tomlctl backlog next   [--tier lite|deep|human] [--fill]   # ranked open rows in queue order; --fill appends unranked open rows whose need is ready or unset, oldest-first; a waiting row is never printed
 tomlctl backlog focus  <id>... [--at K|--remove|--up|--down] [--dry-run]   # add rows to the focus queue (bottom by default), drop them, or move one row a step
 tomlctl backlog seen   <id> [--summary <s>] [--evidence R]...   # a known item met again: bump seen_count, refresh last_seen
-tomlctl backlog relate B7 --to B3 --as relates-to|duplicates|supersedes   # duplicates dismisses B7, supersedes dismisses B3
+tomlctl backlog relate B7 --to B3 --as relates-to|duplicates|supersedes [--remove]   # duplicates dismisses B7, supersedes dismisses B3; --remove takes the edge off and moves no status
 tomlctl backlog triage --promote --to <flow-slug> B7   # --to must name a flow (see --external / --allow-closed); or --take / --park --reason / --dismiss --reason / --resolve --resolution / --reopen --rationale
 tomlctl backlog triage --dismiss --reason <r> --expect-status open B7 B9   # move only ids still at that status; the rest land in skipped_stale
-tomlctl backlog triage --ndjson <src> [--dry-run]      # one {id, resolve|dismiss|promote|reopen: <companion>, expect_status?} transition per line; all rows apply in one write, or none
+tomlctl backlog triage --ndjson <src> [--dry-run]      # one {id, resolve|dismiss|promote|reopen|park: <companion>, expect_status?} or {id, take: true, expect_status?} transition per line; all rows apply in one write, or none
 tomlctl backlog reconcile [--flow <s>] [--adopt] [--apply]   # bucket promoted items by their closing tasks; --adopt links by id mention, --apply resolves the ready ones; emits a counts map with all seven bucket keys
 tomlctl backlog evidence dir <id>                      # per-item .claude/backlog-evidence/<id>/, created on demand
 tomlctl backlog evidence audit [--strict] [--max-bytes N]   # unowned dirs, policy breaches, stale references
 tomlctl backlog cluster --by all                       # group open items into candidate work scopes
-tomlctl backlog compact [--older-than 90d] [--dry-run]  # ages resolved and dismissed items into [[compacted]]; open and promoted items never move
+tomlctl backlog compact [--older-than 90d] [--dry-run]  # ages resolved and dismissed items into [[compacted]]; open, promoted and parked items never move
 tomlctl tasks update <N>... --slug <s> [--status S] [--set k=v]...   # patch one or more rows in one write
 tomlctl tasks update --ndjson <src> --slug <s>         # one {ids|id, status?, agent?, commit?, ref?, set?} patch per line, all in one write; prints {ok, results:[...]}; a .toml path is a record file
 tomlctl tasks snapshot --slug <s>                      # one consistent read of a flow: rows, graph products, agent records, plan store
@@ -73,7 +73,7 @@ tomlctl inputs ack <id>... --by <command>              # new → acknowledged
 tomlctl inputs handle <id>... --by <command> --note <text>   # new or acknowledged → handled
 tomlctl inputs withdraw <id>...                        # withdraw new records, all or none
 tomlctl inputs answer <question-id> [--pick <option>]... [--text <text>]   # answer a new question and mark it handled
-tomlctl plan open|decide|contract|handover|request|run|milestone|check|view|task-check|probes|stage|next|progress|drain|gate|approve|close|drift --slug <s>   # a flow's plan.toml, brief and task-store side tables; `plan open` creates the flow
+tomlctl plan open|decide|contract|handover|request|run|milestone|check|view|task-check|probes|stage|next|checkpoint|progress|drain|gate|approve|close|drift --slug <s>   # a flow's plan.toml, brief and task-store side tables; `plan open` creates the flow
 tomlctl plan emit launch-args|gate-list|reproduce-units|lane-check|commit-paths|commit-notes --slug <s> --milestone <id>   # what the execution engine passes on for one milestone, built from the stores; read-only
 tomlctl plan emit schedule --slug <s>                  # each milestone's state and the one /implement runs next
 tomlctl gate run --run-dir <dir> --id <id> --timeout-s <n> -- <cmd>...   # one gate command in a named job or session
@@ -160,9 +160,10 @@ gives the same digest; `area` is hashed verbatim and `kind` is left out, so
 re-sorting a row never changes what it is known by. `backlog seen` indexes a
 further wording a row was met under.
 
-- The row's `B-<hex>` id is the first 8 digits of the digest, widened to 10 and
-  then 12 when another row's digest shares the prefix. A stored row keeps the id
-  it was written with.
+- The row's `B-<hex>` id is the first 8 digits of the digest it was first
+  captured under, widened two digits at a time, up to all 16, while a smaller
+  first digest shares the prefix or another row already holds that id. A stored
+  row keeps the id it was written with.
 - A capture whose digest is already stored follows `--on-duplicate`: `bump` (the
   default), `skip` or `fail`.
 - `backlog edit` changes any content field, `area` and `summary` among them. The row keeps its id and its earlier fingerprints, so it is still found by each earlier wording, and a wording another row holds is refused.
@@ -359,18 +360,18 @@ Feature meanings:
 | `backlog_add_many` | `backlog add-many --ndjson <SRC>` — capture a batch, one `backlog add --json` payload per line, under one lock and one write; a malformed line, an unknown key or a refused row aborts the whole batch, naming its line |
 | `backlog_check` | `backlog check --summary <TEXT>` — read-only graded verdict on whether a discovery is already known, before minting it; `in-flight` when the match is a `promoted` item, with the flow it is promoted to |
 | `backlog_cluster` | `backlog cluster --by <VIEW>` — group open items into candidate work scopes |
-| `backlog_compact` | `backlog compact --older-than <DURATION>` — age resolved and dismissed items into `[[compacted]]`; `open` and `promoted` items are never touched |
+| `backlog_compact` | `backlog compact --older-than <DURATION>` — age resolved and dismissed items into `[[compacted]]`; `open`, `promoted` and `parked` items are never touched |
 | `backlog_evidence` | `backlog evidence dir` / `audit` — per-item evidence directories under `.claude/backlog-evidence/` |
 | `backlog_list` | `backlog list` — query the store, with `--open` / `--live` (open or promoted) / `--area-prefix` / `--has-evidence` on top of the shared filter and projection surface |
 | `backlog_show` | `backlog show <ID>` — one item with its one-hop relation neighbourhood and evidence listing; `backlog show <ID>,<ID>...` prints an array of those objects, and an unknown id fails the whole call |
-| `backlog_relate` | `backlog relate <A> --to <ID> --as <KIND>` — write a typed edge between two items |
+| `backlog_relate` | `backlog relate <A> --to <ID> --as <KIND>` — write a typed edge between two items, or with `--remove` take it off |
 | `backlog_triage` | `backlog triage <ID>... --promote` / `--dismiss` / `--resolve` / `--reopen` — transition items out of (or back into) `open`; `--promote --to` must name an existing flow, `--external` stores `external:<REF>` unresolved, and `--allow-closed` accepts a flow at `complete`. Resolving or dismissing a promoted item keeps its `promoted` / `promoted_to` claim |
 | `backlog_triage_expect` | `backlog triage --expect-status <STATUS>` — move only the ids still at that status; the envelope lists the moved ids under `applied` and each other id under `skipped_stale` with its expected and found status |
 | `backlog_reconcile` | `backlog reconcile [--flow <SLUG>]` — join each `promoted` item to the tasks that close it in its flow's `tasks.toml` and bucket it as `ready`, `in-progress`, `stalled`, `unlinked`, `orphaned`, `dangling` or `external`, each entry with a `reason`; read-only by default. `--adopt` links an item no task links yet to the tasks whose prose names its id; `--apply` resolves the `ready` items, recording `resolved_flow`, `resolved_tasks` and `resolved_commits` |
 | `tasks_add` | `tasks add --title <TEXT> --effort <S\|M\|L>` — append one row, refusing a dangling dependency target or a cycle before writing |
 | `tasks_add_many` | `tasks add-many --ndjson <SRC>` — append a batch of rows all-or-nothing |
 | `tasks_update` | `tasks update <N>[,<N>...] --status <STATUS>` — patch the mutable fields of one row, or of several in one locked write that prints `{"ok":true,"results":[{"id":N,"ref":"...","changed":[...]},...]}` (one id prints `{"ok":true,"id":N,"ref":"...","changed":[...]}`); an unknown id writes nothing; `ref` moves only under an explicit `--ref`, which takes a single id |
-| `tasks_remove` | `tasks remove <N>` — retire one row, the only verb that deletes; a settled row, or one other rows depend on, needs `--force`, which splices its dependencies into every dependent |
+| `tasks_remove` | `tasks remove <N>` — retire one row (only this verb and `plan milestone drop` delete rows); a settled row, or one other rows depend on, needs `--force`, which splices its dependencies into every dependent |
 | `tasks_show` | `tasks show <N>[,<N>...] --with body,files,deps` — one row, or an array of rows for several ids; the single-id call is the fetch-by-id form an orchestrator hands a dispatched agent in place of pasted prose |
 | `tasks_list` | `tasks list` — query rows with the full `items list` predicate, projection and aggregation surface |
 | `tasks_edges` | `tasks edges --kind needs\|coupling\|overlap` — the edge list, or Graphviz DOT under `--dot` |
@@ -410,13 +411,13 @@ Feature meanings:
 | `tasks_update_batch` | `tasks update --ndjson <SRC>` — one patch per row, every row in one write; the envelope is `{ok, results:[...]}` |
 | `backlog_triage_batch` | `backlog triage --ndjson <SRC>` — one transition per row, all in one write or none; `--dry-run` is accepted only with `--ndjson` |
 | `backlog_get` | `backlog get <ID>[,<ID>...]` — the stored row only, with no relations or evidence listing |
-| `backlog_edit` | `backlog edit <ID>` with field flags, or `--ndjson` for a row per id — change `context`, `tags`, `evidence`, `origin`, `flow`, `base_sha` and `tier` only; all rows apply in one write, or none |
-| `backlog_next` | `backlog next [--tier T] [--fill]` — a read verb printing the ranked open rows in queue order, each with its `position`; `--fill` appends unranked open rows oldest-first |
+| `backlog_edit` | `backlog edit <ID>` with field flags, or `--ndjson` for a row per id — change any content field (`summary`, `area`, `kind`, `need`, `waits_on`, `problem`, `proposal`, `value`, `settled_by`, `tags`, `evidence`, `origin`, `flow`, `base_sha`) and `tier`; all rows apply in one write, or none |
+| `backlog_next` | `backlog next [--tier T] [--fill]` — a read verb printing the ranked open rows in queue order, each with its `position`; `--fill` appends unranked open rows whose `need` is `ready` or unset, oldest-first; a `waiting` row is never printed |
 | `backlog_focus` | `backlog focus <ID>... [--at K\|--remove\|--up\|--down]` — add rows to the per-row `focus` queue, drop them, or move one row a step; gaps are kept except when duplicates force a renumber |
 | `backlog_tier` | `tier = lite\|deep\|human` on backlog rows, set by `backlog add` payloads and `backlog edit --tier` / `--clear-tier`, and used by `backlog next --tier` |
 | `backlog_datetime_stamps` | new `backlog add` / `add-many` captures stamp `created` and `last_seen` as UTC `Z` datetimes; date-only rows still read, and a bare-date filter matches a datetime field by its date |
 | `owned_store_guard` | the generic writers `set` and `set-json` refuse a verb-owned store (backlog, inputs, tasks, plan, review) unless `--raw-store` is given |
-| `backlog_check_batch` | `backlog check --ndjson <SRC>` — one `{summary,kind?,area?,tags?}` probe per line, read against one load of the store; one `results` row per probe with its `verdict`, `fingerprint` and up to five `candidates` |
+| `backlog_check_batch` | `backlog check --ndjson <SRC>` — one `{summary,kind?,area?,evidence?,tags?}` probe per line, read against one load of the store; one `results` row per probe with its `verdict`, `fingerprint` and up to five `candidates` |
 | `suggestions` | a mistyped subcommand or flag gets clap's `did you mean` hint; hidden aliases accept `read` for `parse`, `--as related` for `relates-to`, and `--id` / `--ids` beside the positional ids of `tasks show`, `tasks update`, `backlog show` and `backlog triage` |
 | `review_store` | the `review` group over the review store, `.claude/flows/<SLUG>/review.toml` (`--slug`) or `.claude/review/<SCOPE>.toml` (`--scope`), exactly one per verb except `catalogue` and `schema`; `review run start` / `update` / `finish` mint, patch and close a run |
 | `review_survey` | `review survey --run <U>` — evaluate the vocabulary's stack, diff and health detectors and record each true signal with the directories it matched |
@@ -467,11 +468,11 @@ Feature meanings:
 | `plan_emit_commit_paths` | `plan emit commit-paths --slug <SLUG> --milestone <ID>` prints the changed files a milestone's rows name, for its commit |
 | `effect_mark` | a gate command or accept check can carry an external-effect mark, and `plan emit gate-list` reports the marked commands under `held` |
 | `plan_run_gate_blocks` | `plan run gate --blocks` records a gate's results from the verification agent's blocks without retyping them |
-| `milestone_schedule` | `plan emit schedule --slug <SLUG>` prints each milestone's state and the milestone `/implement` runs next; `plan milestone add\|update --after <ID>` and `update --clear-after` order a milestone after an earlier one; `plan check --milestone <ID>` keeps findings on that milestone and its upstream rows; after approval `plan stage` keeps open `elaborate:<id>` and `cold-read:<id>` runs out of `blockers`; `plan emit launch-args` drops `need-not-committed:<task>`; the lane check leaves out milestones deferred when the run opened |
+| `milestone_schedule` | `plan emit schedule --slug <SLUG>` prints each milestone's state and the milestone `/implement` runs next; `plan milestone add\|update --after <ID>` and `update --clear-after` order a milestone after an earlier one; `plan check --milestone <ID>` keeps findings on that milestone and its upstream rows; after approval `plan stage` keeps open `elaborate:<id>`, `cold-read:<id>` and `checkpoint:<id>` runs out of `blockers`; `plan emit launch-args` drops `need-not-committed:<task>`; the lane check leaves out milestones deferred when the run opened |
 | `snapshot_plan_records` | `tasks snapshot` also carries each task's spec, the plan's milestones, its changes and its plan keys |
 | `plan_run_records` | `plan run notes`, `plan run gate` and `plan run report` read and record a milestone run's notes, gate result and report |
 | `plan_run_visual` | `plan run visual --accept` records the user's acceptance of a failed visual pass in the plan store |
-| `plan_close` | `plan close --slug <SLUG>` marks a flow whose milestones are all done and committed `complete`, drops it from the active-flow registry, and warns about review findings and backlog claims still open on it |
+| `plan_close` | `plan close --slug <SLUG>` marks a flow whose milestones are all done and committed, empty or dropped, `complete`, drops it from the active-flow registry, and warns about review findings and backlog claims still open on it |
 | `authored_files` | the library's `authored_list` and `authored_read` list and read the authored files under a flow's directory |
 | `agent_usage` | the agent record carries a `usage` table of the token counts a hook payload reported |
 | `review_finding_read` | the library's `review_finding` reads a single finding row from a review store |
@@ -554,5 +555,5 @@ Feature meanings:
 | `backlog_touching` | `backlog list --touching <PATH>` (repeatable, whole path components), `--need <N>` and `--unsorted` |
 | `milestone_serves` | `serves` on a milestone naming the success criteria it meets; `plan check` reports a milestone that serves none and `plan gate` prints each with its goal, support, state and defer reason |
 | `milestone_drop` | `plan milestone drop` removes a milestone |
-| `review_unreviewed` | the review store reports the work no review run has yet covered |
-| `plan_checkpoint` | `plan checkpoint` prints what a checkpoint between milestones would rest on, computed from the stores and git with no threshold; `plan next` prints it under `checkpoint` |
+| `review_unreviewed` | `review run start --flow-bounds --unreviewed` — bound a run to the flow's commit stamps no finished run of the same family covers |
+| `plan_checkpoint` | `plan checkpoint` prints what a checkpoint between milestones would rest on, computed from the stores and git with no threshold; `plan next` names the oldest open checkpoint run under `checkpoint`, as `{milestone, step, session}`, or `null` |

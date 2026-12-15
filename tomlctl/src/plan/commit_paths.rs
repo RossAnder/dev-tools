@@ -3,32 +3,37 @@
 //! takes the changed files a milestone's rows own, wherever they live, a folder
 //! entry owning every file beneath it, split into what `git add` and the commit
 //! pathspec each accept; `--for flow` takes the flow's stores, its
-//! run notes, the backlog and inputs stores and the review stores the
-//! milestone's finding links name, less the work list. Both list the paths the
-//! ignore rules hide, which a plain status read never shows, so they are not
-//! silently left out of a commit. A clone in local tracking mode has no
-//! flow-store commit, so `--for flow` there lists nothing and says so.
+//! run notes, the backlog and inputs stores, the review stores the milestone's
+//! finding links name and, once the flow is closed, the flow registry, less the
+//! work list. Both list the paths the ignore rules hide, which a plain status
+//! read never shows, so they are not silently left out of a commit. A clone in
+//! local tracking mode has no flow-store commit, so `--for flow` there lists
+//! nothing and says so.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
+use toml::Value as TomlValue;
 
 use super::claims::{self, Claims, FlowPaths};
 use super::emit::load_milestone_store;
 use super::worktree::{Presence, git_status, ignore_rules, presence, status_entries};
 use crate::cli::PlanEmitCommitPathsArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::flow::active::active_flow_path;
 use crate::flow::tracking::{self, Mode};
 use crate::generated::canonical_path;
 use crate::integrity::sidecar_path;
-use crate::io::repo_or_cwd_root;
+use crate::io::{read_toml, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::tasks::schema::{Store, normal_path};
 
 const IGNORED_CODE: &str = "!!";
 const UNTRACKED_CODE: &str = "??";
+const CONTEXT_FILE: &str = "context.toml";
+const STATUS_COMPLETE: &str = "complete";
 
 pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
     let PlanEmitCommitPathsArgs {
@@ -75,7 +80,7 @@ pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
         // flow-store commit to stage.
         json!({ "paths": [], "ignored": [], "mode": Mode::Local.as_str() })
     } else {
-        let scope = flow_scope(&tasks, &FlowPaths::new(slug), &milestone);
+        let scope = flow_scope(&tasks, &root, &FlowPaths::new(slug), &milestone)?;
         let paths: Vec<&String> = changed
             .keys()
             .filter(|path| scope.claims.holds(path) && !work.paths.contains(path))
@@ -100,7 +105,7 @@ pub(super) fn ignored(
         .collect();
     let work = Work::of(tasks, milestone, &changed);
     let mut hidden = work_ignored(root, &work)?;
-    let scope = flow_scope(tasks, &FlowPaths::new(slug), milestone);
+    let scope = flow_scope(tasks, root, &FlowPaths::new(slug), milestone)?;
     for entry in flow_ignored(root, &scope)? {
         if !hidden.iter().any(|(path, _)| *path == entry.0) {
             hidden.push(entry);
@@ -205,18 +210,32 @@ impl Split {
     }
 }
 
-/// What the flow-store commit holds: the flow's store directory and run notes,
-/// and the backlog, inputs and linked review stores with their sidecars, with
-/// the literal pathspecs of the same, so a path holding a glob character names
+/// What the flow-store commit holds, each store with its sidecar, and the
+/// literal pathspecs of the same, so a path holding a glob character names
 /// only itself.
 struct FlowCommit {
     claims: Claims,
     pathspecs: Vec<String>,
 }
 
+/// Whether the flow's `context.toml` reads complete. A flow without one is open.
+fn flow_closed(root: &Path, flow: &FlowPaths) -> Result<bool> {
+    let context = root.join(&flow.store_dir).join(CONTEXT_FILE);
+    if !context.is_file() {
+        return Ok(false);
+    }
+    let doc = read_toml(&context)?;
+    Ok(doc.get("status").and_then(TomlValue::as_str) == Some(STATUS_COMPLETE))
+}
+
 /// A store inside the flow's store directory is already held by it, so only
-/// one outside it is named on its own.
-fn flow_scope(tasks: &Store, flow: &FlowPaths, milestone: &str) -> FlowCommit {
+/// one outside it is named on its own. The registry is shared by every flow: a
+/// change to it belongs to this one only once closing has deregistered it.
+fn flow_scope(tasks: &Store, root: &Path, flow: &FlowPaths, milestone: &str) -> Result<FlowCommit> {
+    let closed = flow_closed(root, flow)?;
+    let registry = active_flow_path(Path::new(""));
+    let registry_paths =
+        [sidecar_path(&registry), registry].map(|path| canonical_path(&path.to_string_lossy()));
     let dirs = [flow.store_dir.as_str(), flow.run_notes_dir.as_str()];
     let refs: BTreeSet<&str> = tasks
         .items
@@ -239,6 +258,7 @@ fn flow_scope(tasks: &Store, flow: &FlowPaths, milestone: &str) -> FlowCommit {
     let files: BTreeSet<String> = flow
         .exempt_stores
         .iter()
+        .filter(|store| closed || !registry_paths.contains(store))
         .cloned()
         .chain(review_stores)
         .filter(|store| !claims::owns(&flow.store_dir, store))
@@ -250,7 +270,7 @@ fn flow_scope(tasks: &Store, flow: &FlowPaths, milestone: &str) -> FlowCommit {
         .map(|path| format!(":(literal){path}"))
         .collect();
     let claims = Claims::new(dirs.map(|dir| (0, dir.to_string())), files);
-    FlowCommit { claims, pathspecs }
+    Ok(FlowCommit { claims, pathspecs })
 }
 
 fn ignored_json(hidden: &[(String, String)]) -> JsonValue {

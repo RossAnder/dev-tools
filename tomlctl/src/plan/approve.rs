@@ -31,7 +31,7 @@ use crate::io::{OnMissing, mutate_doc, read_toml, relativise, repo_or_cwd_root};
 use crate::output::{print_json_compact, print_json_line};
 use crate::review::Tier;
 use crate::tasks::finding::ERROR;
-use crate::tasks::schema::Store;
+use crate::tasks::schema::{MilestoneSpec, Store};
 use crate::tasks::{load_store, mutate_store, resolve_store_path};
 
 const CONTEXT_FILE: &str = "context.toml";
@@ -62,13 +62,19 @@ pub(super) fn gate(args: PlanGateArgs) -> Result<()> {
     print_json_line(&report)
 }
 
-/// Each milestone's gate list size: how many commands it runs and how many
-/// accept checks a suite gate's results prove instead, from the list
-/// `plan emit gate-list` prints.
-fn gate_lists(plan: &PlanStore, tasks: &Store, root: &Path) -> Result<Vec<JsonValue>> {
+/// The milestones that can still run, in store order.
+fn live_milestones(tasks: &Store) -> impl Iterator<Item = &MilestoneSpec> {
     tasks
         .milestones
         .iter()
+        .filter(|milestone| !tasks.finished_by_drop(milestone))
+}
+
+/// Each live milestone's gate list size: how many commands it runs and how many
+/// accept checks a suite gate's results prove instead, from the list
+/// `plan emit gate-list` prints.
+fn gate_lists(plan: &PlanStore, tasks: &Store, root: &Path) -> Result<Vec<JsonValue>> {
+    live_milestones(tasks)
         .map(|milestone| {
             let config = milestone_config(tasks, &plan.requests, &milestone.id, root)?;
             let sets = gate_sets_with(tasks, &milestone.id, root, &config)?;
@@ -125,9 +131,7 @@ fn gate_report(plan: &PlanStore, tasks: &Store, review: &PlanReviewState) -> Jso
         .then(|| json!({ "kind": "review-delta", "targets": review.delta }));
     let risks: Vec<JsonValue> = skip_reasons.chain(open_findings).chain(delta).collect();
 
-    let milestones: Vec<JsonValue> = tasks
-        .milestones
-        .iter()
+    let milestones: Vec<JsonValue> = live_milestones(tasks)
         .map(|m| {
             json!({
                 "id": m.id,
@@ -147,7 +151,7 @@ fn gate_report(plan: &PlanStore, tasks: &Store, review: &PlanReviewState) -> Jso
         .map(|m| json!({ "id": m.id, "reason": m.defer_reason }))
         .collect();
 
-    let gates = tasks.milestones.iter().flat_map(|m| {
+    let gates = live_milestones(tasks).flat_map(|m| {
         m.gates
             .iter()
             .map(|command| json!({ "kind": "gate", "milestone": m.id, "command": command }))
@@ -164,6 +168,7 @@ fn gate_report(plan: &PlanStore, tasks: &Store, review: &PlanReviewState) -> Jso
                 "when": h.when,
                 "done_when": h.done_when,
                 "source_task": h.source_task,
+                "blocks": h.blocks,
             })
         })
         .collect();

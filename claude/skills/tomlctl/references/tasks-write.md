@@ -125,7 +125,7 @@ printf '%s\n' '{"ids":[8,9],"status":"done","commit":"<sha>"}' '{"id":14,"status
 | `--status` | text | `pending`, `in-progress`, `done`, `failed`, `deferred`, `parked`. Case-sensitive; validated after parsing. | — |
 | `--agent` | text | Agent the row was dispatched to. | — |
 | `--commit` | SHA | Commit the row landed in, as a hex sha of 4 to 64 digits: a ref or revision expression such as `HEAD`, a branch name or `HEAD~1` is refused as `kind=validation`, naming the value, since it would name a different commit once it moves. A non-empty value that `git rev-parse --verify <value>^{commit}`, run in the store's directory, does not resolve is refused as `kind=validation`, naming the value, before anything is written; the same holds for `--set commit=` and an `--ndjson` row's `commit`. An empty value clears the stamp and is not checked. | — |
-| `--milestone` | milestone id | The milestone holding the row; pass an empty value to clear it. An undeclared milestone id is refused, through this flag and through `--set milestone=` alike. | — |
+| `--milestone` | milestone id | The milestone holding the row; pass an empty value to clear it. An undeclared milestone id is refused, through this flag and through `--set milestone=` alike, and so is a dropped milestone, which takes no more tasks (`add` and `add-many` refuse it the same way); a deferred or empty one still takes rows. | — |
 | `--ref` | slug | Rewrite the `ref`. Never inferred from a retitle. Takes a single id: with several it is a `kind=validation` error. | — |
 | `--set` | `KEY=VAL`, repeatable | Any other settable field. | — |
 | `--ndjson` | `-`, an NDJSON path, or a `.toml` record file | Batch form: each row patches its own ids with its own values, every row in one write. Conflicts with the positional ids and with `--status`, `--agent`, `--commit`, `--milestone`, `--ref` and `--set`. | — |
@@ -223,7 +223,8 @@ it is not listed in `--help`, so write the ids positionally.
 
 ## `tasks remove`
 
-Hard-deletes one row — the only verb that does, so a task leaves the plan here or not at all.
+Hard-deletes one row. Only this verb and `plan milestone drop`, which removes a milestone's rows
+whole, take a task out of the plan.
 
 ```bash
 tomlctl tasks remove <id> --slug <slug>

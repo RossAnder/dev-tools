@@ -670,7 +670,7 @@ fn json_text(value: &Value) -> String {
 }
 
 fn class_style(class: StatusClass, theme: &Theme) -> Style {
-    theme.item_status(view::items::class_name(class))
+    theme.item_status(class)
 }
 
 pub(super) fn section(out: &mut Vec<Line<'static>>, label: &str, theme: &Theme) {

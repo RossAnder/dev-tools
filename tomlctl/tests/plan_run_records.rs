@@ -2125,6 +2125,55 @@ fn plan_run_start_takes_no_transcript_dir() {
 }
 
 #[test]
+fn an_audited_command_is_stored_bounded_without_its_heredoc() {
+    let (_dir, root) = report_flow();
+    let filler = "x".repeat(400);
+    let file_only = "cat > n.md <<'EOF'\nrun cargo build first\nEOF\nwc -l n.md";
+    let file_then_build = format!("cat > n.md <<'EOF'\n{filler} cargo test\nEOF\ncargo build");
+    let shell = "bash <<'EOF'\ncargo build\nEOF";
+    let late_build = format!("{WORKER_CHECK} && echo {filler} && cargo build && echo {filler}");
+    let late_gate = format!("{WORKER_CHECK} && echo {filler} && {GATE}");
+    let dir = transcripts(
+        &root,
+        &[file_only, &file_then_build, shell, &late_build, &late_gate],
+    );
+    let out = stdout_json(
+        &report_with(&root, &["--include", "audit", "--transcripts", &dir], None).success(),
+    );
+
+    let entries = recorded(&out);
+    let refs: Vec<&str> = entries.iter().filter_map(|e| e["ref"].as_str()).collect();
+    assert_eq!(
+        refs,
+        [&file_then_build, shell, &late_build, &late_gate]
+            .map(|command| audit_ref("agent-a1", command)),
+        "{out}"
+    );
+    assert_eq!(
+        entries[0]["text"],
+        json!(audit_text("cat > n.md <<'EOF'\ncargo build", "breach"))
+    );
+    assert_eq!(entries[1]["text"], json!(audit_text(shell, "breach")));
+    for (entry, kept) in [(&entries[2], "cargo build"), (&entries[3], GATE)] {
+        let text = entry["text"].as_str().unwrap();
+        assert!(text.contains(kept), "{text}");
+        assert!(text.starts_with("agent-a1: ..."), "{text}");
+        let excerpt = text
+            .strip_prefix("agent-a1: ")
+            .and_then(|text| text.strip_suffix(" — breach"))
+            .unwrap();
+        assert!(excerpt.chars().count() <= 206, "{text}");
+    }
+    let stored = reports(&root);
+    for (i, entry) in entries.iter().enumerate() {
+        assert_eq!(
+            stored[0]["entries"][i]["text"].as_str(),
+            entry["text"].as_str()
+        );
+    }
+}
+
+#[test]
 fn report_include_audit_classes_a_verbatim_gate_run_as_breach() {
     let (_dir, root) = report_flow();
     let dir = transcripts(&root, &[GATE, "cargo build"]);
@@ -2923,6 +2972,39 @@ fn a_passing_narrow_run_stands_when_a_later_milestone_follows() {
 
     let step = next_step(&root);
     assert_eq!(step["step"], json!("commit"), "{step}");
+}
+
+#[test]
+fn a_narrow_pass_waits_for_an_external_gate_never_run() {
+    let install = "cargo xtask install";
+    let (_dir, root) = narrow_flow_shaped("2000-01-01T00:00:00Z", true);
+    let store = flow_dir(&root).join("tasks.toml");
+    let mut doc: toml::Value = toml::from_str(&fs::read_to_string(&store).unwrap()).unwrap();
+    let milestone = doc["milestones"][0].as_table_mut().unwrap();
+    milestone["gates"]
+        .as_array_mut()
+        .unwrap()
+        .push(install.into());
+    milestone.insert("external_gates".into(), vec![install].into());
+    common::write_tasks_store(&store, &toml::to_string(&doc).unwrap());
+
+    let out = stdout_json(
+        &narrow_gate(&root, 1, &[passed(NARROW_RERUN), passed(NARROW_CHECK)]).success(),
+    );
+    assert_eq!(out["outcome"], json!("pass"), "{out}");
+    assert_eq!(out["gate_passed"], json!(false), "{out}");
+
+    let held = stdout_json(
+        &cli(&root)
+            .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+            .args(["--milestone", MILESTONE, "--round", "1", "--ndjson", "-"])
+            .args(["--narrow", "--rerun"])
+            .write_stdin(format!("{}\n", passed(install)))
+            .assert()
+            .success(),
+    );
+    assert_eq!(held["scope"], json!("narrow"), "{held}");
+    assert_eq!(held["gate_passed"], json!(true), "{held}");
 }
 
 #[test]

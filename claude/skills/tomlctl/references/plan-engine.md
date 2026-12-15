@@ -74,8 +74,8 @@ Each open row adds `open run: step <s>, started <at>` to `blockers`, ahead of th
 stages past approval can show blockers. `open_runs` lists the step of each open row in store order,
 with duplicates kept.
 
-After approval, an open run of step `elaborate:<id>` or `cold-read:<id>` belongs to another
-session's milestone work: it stays in `open_runs`, adds no `open run:` blocker and does not set `next`.
+After approval, an open run of step `elaborate:<id>` or `cold-read:<id>`, another session's milestone work, or of
+step `checkpoint:<id>`, which milestones may run inside, stays in `open_runs`, adds no `open run:` blocker and does not set `next`.
 
 On `approved`, `running` and `done`, when `brief.md` differs from the newest approval's digest, `stage`
 keeps its name, adds the blocker ``plan/brief-changed (1): `brief.md` differs from the brief approved at `<commit>` ``
@@ -105,7 +105,7 @@ tomlctl plan next --slug <slug>
 Prints `{stage, next, settle, checkpoint, milestone, step, round}`:
 
 ```json
-{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "milestone": "B", "step": "gate-fix", "round": 1}
+{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "checkpoint": null, "milestone": "B", "step": "gate-fix", "round": 1}
 ```
 
 | Key | Holds |
@@ -117,7 +117,7 @@ Prints `{stage, next, settle, checkpoint, milestone, step, round}`:
 | `step` | The step inside `milestone`, by the rules below, or `null` with no milestone or once it is past every rule. |
 | `round` | For `gate-fix`, the round of the gate run that failed; otherwise `null`. |
 
-On a plan not yet approved, `settle` is empty and `milestone`, `step` and `round` are `null`, so `stage`
+On a plan not yet approved, `settle` is empty and `checkpoint`, `milestone`, `step` and `round` are `null`, so `stage`
 and `next` say what to do. The verb names no reference: the implement engine's `SKILL.md` maps each
 step to the reference it needs.
 
@@ -157,7 +157,7 @@ The facts a checkpoint between milestones rests on, for the orchestrator to judg
 | `milestone`, `answered` | The newest committed milestone whose `support` is not `settle`, `apply` or `cleanup`, and the state of its `checkpoint:<id>` run: `open`, `finished` or `skipped`, `null` when none or abandoned. |
 | `unreviewed`, `base_for` | Done, committed milestones no finished code review of the flow covers, in store order, and per such milestone the unfinished milestones downstream of it. |
 | `next`, `next_builds_on` | The schedule's pick (else the first deferred milestone with nothing to wait for), and the unreviewed milestones upstream of it. |
-| `raised`, `remaining`, `rough` | `items`, the live backlog items this flow minted since the last finished checkpoint (`id`, `summary`, `kind`, `need`, `tags`), and `questions` still unanswered. `remaining` lists each unfinished milestone: state, goal, `serves`, `support`. `rough` gives per unreviewed milestone `failed_gate_rounds`, `visual_fix_rounds` and the `failed`, `parked` and `respecified` rows. |
+| `raised`, `remaining`, `rough` | `items`, the live backlog items this flow minted since the last finished checkpoint (`id`, `summary`, `kind`, `need`, `tags`), `decisions`, the plan's decisions still unanswered (`id`, `decision`), and `questions`, the flow's input-store questions still pending (`id`, `prompt`). `remaining` lists each unfinished milestone: state, goal, `serves`, `support`. `rough` gives per unreviewed milestone `failed_gate_rounds`, `visual_fix_rounds` and the `failed`, `parked` and `respecified` rows. |
 
 A checkpoint is recorded as run step `checkpoint:<id>` ([`plan run`](plan-store.md)): skipped with the reason, started, finished. An open one blocks nothing, and [`plan next`](#plan-next) names it under `checkpoint`.
 
@@ -194,22 +194,22 @@ its `agent` is `plan-worker-lite` or `plan-worker-deep` and its `commit` is empt
 
 | State | When | `on` |
 |---|---|---|
-| `elaborating` | `elaboration` is `deferred` and `plan.toml` holds an open run of step `elaborate:<id>` | the upstream milestones not `done` or `empty`, in store order |
-| `deferred` | `elaboration` is `deferred` | the upstream milestones not `done` or `empty`, in store order |
+| `dropped` | `plan milestone drop` removed the milestone and no row has joined it since | — |
+| `elaborating` | `elaboration` is `deferred` and `plan.toml` holds an open run of step `elaborate:<id>` | the upstream milestones not `done`, `empty` or `dropped`, in store order |
+| `deferred` | `elaboration` is `deferred` | the upstream milestones not `done`, `empty` or `dropped`, in store order |
 | `empty` | The milestone has no rows | — |
 | `done` | Every row is `done` with a non-empty `commit` | — |
 | `unstamped` | Every row is `done` and at least one has an empty `commit` | — |
 | `started` | A row is started and not every row is `done` | — |
 | `parked` | No row is started, and a row is `parked` or every row not `done` is `deferred` | — |
-| `waiting` | An upstream milestone is not `done` or `empty` | the upstream milestones not `done` or `empty`, in store order |
+| `waiting` | An upstream milestone is not `done`, `empty` or `dropped` | the upstream milestones not `done`, `empty` or `dropped`, in store order |
 | `runnable` | None of the above | — |
 
 The pick: when any milestone is `unstamped` it is empty, and every `started` and `runnable` milestone is
 reported `held`, `on` naming the unstamped ones. Otherwise, when any milestone is `started`, it is the
 first `started` one in store order, and every other `started` or `runnable` milestone is `held`, `on`
 naming the pick. Otherwise it is the first `runnable` milestone in store order, or empty. `held` replaces
-the state it overrides; the other states are never overridden. A `parked` milestone is never picked, and
-a milestone downstream of it stays `waiting`.
+the state it overrides; the other states are never overridden. A `parked` milestone is never picked, and a milestone downstream of it stays `waiting`.
 
 Prints `{pick, milestones}`:
 
@@ -516,7 +516,7 @@ itself.
 | Key | Holds |
 |---|---|
 | `stage` | `work` only: the stage list, each owned changed path `git add` accepts: one on disk, or one the index holds that is gone from disk, whose index entry the add removes. A staged deletion is not in it. |
-| `paths` | `work`: the commit pathspec, each changed path, deletions included and spelled as git prints it, that an entry in the `files` of a row of the milestone owns and that is in the index or `HEAD` once `stage` is added, less `gone`; a new untracked file is in both `stage` and `paths`, and a staged deletion only here. Owned paths are matched with `./`, `\` and repeated or trailing `/` folded. `flow`: every changed path under `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`, `.claude/backlog.toml`, `.claude/inputs.toml`, and each review store a `[[finding_links]]` entry of a row of the milestone names outside `.claude/flows/<slug>/`, each of those three with its `.sha256`, less any path `--for work` prints. |
+| `paths` | `work`: the commit pathspec, each changed path, deletions included and spelled as git prints it, that an entry in the `files` of a row of the milestone owns and that is in the index or `HEAD` once `stage` is added, less `gone`; a new untracked file is in both `stage` and `paths`, and a staged deletion only here. Owned paths are matched with `./`, `\` and repeated or trailing `/` folded. `flow`: every changed path under `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`, `.claude/backlog.toml`, `.claude/inputs.toml`, each review store a `[[finding_links]]` entry of a row of the milestone names outside `.claude/flows/<slug>/`, and, only when the flow's `context.toml` reads `complete`, the registry `.claude/active-flow.toml`, each of those four with its `.sha256`, less any path `--for work` prints. |
 | `ignored` | `{path, rule}` per path the ignore rules hide, which no plain status read shows and so no list above holds; `rule` is `<source>:<line>:<pattern>` as `git check-ignore -v` prints it. `work`: the row files of the milestone an ignore rule hides. `flow`: the paths a second status read with `--ignored=matching` over the same directories and stores reports ignored, such as a gate log under the flow's store directory. A tracked path is never hidden. |
 | `gone` | `work` only: the owned changed paths dropped from `paths` because they are on neither disk nor `HEAD`, such as a file created, staged and deleted again within the milestone; one the index still holds stays in `stage`. |
 | `unmatched` | `work` only: the row files, normalised, that own no changed path and match no ignore rule. A folder entry is matched when any path beneath it changed. |

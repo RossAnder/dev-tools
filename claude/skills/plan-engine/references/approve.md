@@ -156,7 +156,11 @@ Then check each file that applies:
 git status --short -- .claude/active-flow.toml [.claude/backlog.toml]
 ```
 
-A modified backlog store may hold only this planning's own writes: read `git diff -- .claude/backlog.toml`, and when every changed item is one this planning minted, settled or took, go on. Any other modification is an edit this plan did not make, and the second commit would sweep it in. Name those edits to the user and offer two options before committing anything: the user commits or stashes those edits themselves and this step runs again, or stop. Never stage edits this engine did not make into either commit, and never offer to include them.
+A modified backlog store may hold only this planning's own writes: read `git diff -- .claude/backlog.toml`, and when every changed item is one this planning minted, settled or took, go on.
+
+When the diff also moves `schema_version` from 1 to 2, this planning's first backlog write converted the store, and the conversion is its own write too. It renames keys and kinds on every row, and may add an old kind as a tag, as [`backlog add`](../../tomlctl/references/backlog.md#backlog-add) describes; those changes alone never stop this step. Judge only the items that changed in any other way, such as a new status or wording. In step 7's close, tell the user how many items were converted and where the backup is, as the `converted` key of the write that converted the store gave it.
+
+Any other modification is an edit this plan did not make, and the second commit would sweep it in. Name those edits to the user and offer two options before committing anything: the user commits or stashes those edits themselves and this step runs again, or stop. Never stage edits this engine did not make into either commit, and never offer to include them.
 
 List what the first commit holds:
 

@@ -137,6 +137,48 @@ fn a_write_converts_and_backs_up() {
     assert_eq!(backups(&root).len(), 1, "a current store is not backed up");
 }
 
+/// The old format kept `kind` in an item's identity, so one wording could be
+/// decided under one kind and open under another.
+#[test]
+fn a_capture_bumps_the_open_row_of_a_converted_pair() {
+    let (_tmp, root) = sandbox();
+    let path = store_path(&root);
+    let store = r#"schema_version = 1
+
+[[backlog]]
+id = "B-11111111"
+kind = "bug"
+summary = "lock is slow"
+area = "src"
+status = "dismissed"
+tags = []
+dedup_id = "1111111111111111"
+dismissed = 2026-01-02
+dismiss_reason = "not ours"
+
+[[backlog]]
+id = "B-22222222"
+kind = "debt"
+summary = "lock is slow"
+area = "src"
+status = "open"
+tags = []
+dedup_id = "2222222222222222"
+"#;
+    fs::write(&path, store).unwrap();
+    refresh_sidecar(&path);
+
+    let out = backlog(
+        &root,
+        &["add", "--summary", "lock is slow", "--area", "src"],
+    );
+    assert_eq!(out["action"], json!("bumped"), "{out}");
+    assert_eq!(out["id"], json!("B-22222222"), "{out}");
+    let doc = read_store(&root);
+    assert!(doc["backlog"][0].get("last_seen").is_none(), "{doc}");
+    assert_eq!(doc["backlog"][1]["seen_count"].as_integer(), Some(2));
+}
+
 #[test]
 fn every_writing_verb_converts_and_reports_it() {
     let edits = r#"{"id":"B-22222222","origin":"review"}"#;

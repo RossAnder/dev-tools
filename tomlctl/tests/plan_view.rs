@@ -724,12 +724,67 @@ fn digest_counts_every_record() {
                 "parked": 0,
             },
             "specs": 1,
-            "milestones": {"total": 2, "deferred": 1},
+            "milestones": {"total": 2, "deferred": 1, "dropped": 0},
             "runs": 3,
             "handovers": {"total": 2, "undone": 1},
             "approvals": 0,
             "changes": 0,
         })
+    );
+}
+
+#[test]
+fn a_dropped_milestone_shows_its_drop_reason_and_serves_nothing() {
+    let extras = r#"[[milestones]]
+id = "C"
+rationale = "the extras land"
+gates = []
+serves = ["S3"]
+elaboration = "deferred"
+defer_reason = "waits for A to land"
+
+[[items]]
+id = 1
+"#;
+    let tasks = TASKS
+        .replacen(
+            "elaboration = \"upfront\"",
+            "serves = [\"S1\"]\nelaboration = \"upfront\"",
+            1,
+        )
+        .replacen("[[items]]\nid = 1\n", extras, 1);
+    let flow = Flow::seeded(Some(&tasks), PLAN, Some(BRIEF.as_bytes()));
+    let waiting = flow.view(&["--for", "human"]);
+    assert!(
+        waiting.contains("**Deferred because:** waits for A to land"),
+        "{waiting}"
+    );
+    assert_eq!(flow.digest()["milestones"][1]["id"], json!("C"));
+
+    flow.command()
+        .args(["plan", "milestone", "drop", "--slug", SLUG, "--id", "C"])
+        .args(["--reason", "nobody needs it any more"])
+        .assert()
+        .success();
+
+    let human = flow.view(&["--for", "human"]);
+    assert!(
+        human.contains("**Dropped because:** nobody needs it any more"),
+        "{human}"
+    );
+    assert!(
+        !human.contains("**Deferred because:** waits for A to land"),
+        "{human}"
+    );
+    let digest = flow.digest();
+    assert_eq!(
+        digest["milestones"],
+        json!([{"id": "A", "serves": ["S1"]}]),
+        "{digest}"
+    );
+    assert_eq!(
+        digest["counts"]["milestones"],
+        json!({"total": 3, "deferred": 1, "dropped": 1})
     );
 }
 

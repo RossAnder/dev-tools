@@ -204,7 +204,8 @@ pub(crate) enum BacklogOp {
         )]
         has_evidence: bool,
         /// Whole path components, so `src/gate` never matches `src/gateway`.
-        /// Repeatable, OR across repeats; an item with no area matches nothing.
+        /// Repeatable, OR across repeats; an item with neither an area nor
+        /// evidence matches nothing.
         #[arg(
             long,
             value_name = "PATH",
@@ -214,7 +215,9 @@ pub(crate) enum BacklogOp {
         #[arg(
             long,
             value_name = "NEED",
-            value_parser = ["ready", "decision", "investigation", "waiting"],
+            value_parser = clap::builder::PossibleValuesParser::new(
+                crate::backlog::schema::NEEDS.iter().copied()
+            ),
             help = "Exact match on the item's `need`"
         )]
         need: Option<String>,
@@ -255,7 +258,7 @@ pub(crate) enum BacklogOp {
         integrity: ReadIntegrityArgs,
     },
 
-    /// Write a typed edge between two items.
+    /// Write a typed edge between two items, or take one off.
     Relate {
         /// Subject of the edge — the item that gains `related` /
         /// `duplicate_of` / `supersedes`.
@@ -264,6 +267,10 @@ pub(crate) enum BacklogOp {
         to: String,
         #[arg(long = "as", value_enum, value_name = "KIND")]
         relation: RelationKind,
+        /// Take the edge off instead of writing it. No status changes: an item
+        /// the edge dismissed stays dismissed until `backlog triage --reopen`.
+        #[arg(long)]
+        remove: bool,
         #[command(flatten)]
         integrity: WriteIntegrityArgs,
     },
@@ -602,7 +609,7 @@ pub(crate) enum BacklogOp {
         down: bool,
         #[arg(
             long = "dry-run",
-            help = "Preview the operation without writing. Emits a would_change summary; no file or sidecar touch."
+            help = "Preview the operation without writing. Emits the envelope with dry_run: true; no file or sidecar touch."
         )]
         dry_run: bool,
         #[command(flatten)]

@@ -138,7 +138,8 @@ pub(crate) const NEED_INVESTIGATION: &str = "investigation";
 /// Held by something outside the item, which `waits_on` names.
 pub(crate) const NEED_WAITING: &str = "waiting";
 
-pub(crate) const NEEDS: &[&str] = &[NEED_READY, NEED_DECISION, NEED_INVESTIGATION, NEED_WAITING];
+/// Ordered from the need to act on now to the one that has to wait.
+pub const NEEDS: &[&str] = &[NEED_READY, NEED_DECISION, NEED_INVESTIGATION, NEED_WAITING];
 
 /// Who may pick a row up: `lite` and `deep` name agent tiers, `human` keeps it
 /// for the user.
@@ -262,7 +263,8 @@ fn allows_taken(status: &str) -> bool {
 /// and `promoted` and `resolved` keep `taken`. The resolution link is always
 /// removed: a caller resolving with one writes it afterwards, so a bare
 /// resolve never inherits a stale link. A target that is not live also drops
-/// `focus`; `tier` survives every transition.
+/// `focus`, and one that is not `dismissed` drops `duplicate_of`, which says
+/// why the row was dismissed. `tier` survives every transition.
 pub(crate) fn clear_for_transition(table: &mut toml::Table, target: &str) {
     let keeps_taken = target != STATUS_OPEN && allows_taken(target);
     let owned: &[&str] = match cluster_of(target) {
@@ -281,6 +283,9 @@ pub(crate) fn clear_for_transition(table: &mut toml::Table, target: &str) {
     }
     if !is_live(target) {
         table.remove(FIELD_FOCUS);
+    }
+    if target != STATUS_DISMISSED {
+        table.remove(FIELD_DUPLICATE_OF);
     }
 }
 
@@ -1222,6 +1227,23 @@ mod tests {
                 "target={target}"
             );
             assert!(table.contains_key(FIELD_TIER), "target={target} keeps tier");
+        }
+    }
+
+    #[test]
+    fn clear_for_transition_keeps_duplicate_of_only_on_a_dismissed_row() {
+        for target in ROW_STATUSES {
+            let mut table = json_to_table(&open_item());
+            for field in [FIELD_DUPLICATE_OF, FIELD_SUPERSEDES] {
+                table.insert(field.into(), TomlValue::String("B-7f0e2d91".into()));
+            }
+            clear_for_transition(&mut table, target);
+            assert_eq!(
+                table.contains_key(FIELD_DUPLICATE_OF),
+                *target == STATUS_DISMISSED,
+                "target={target}"
+            );
+            assert!(table.contains_key(FIELD_SUPERSEDES), "target={target}");
         }
     }
 

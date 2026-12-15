@@ -13,10 +13,12 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use super::fields::Family;
+use super::cells::{PathSet, ScopeView};
+use super::fields::{CellStatus, Family};
 use super::invalid;
 use super::runs::{git, git_output, resolve_rev};
 use super::store::{Run, Store};
+use super::survey::scope_pathspecs;
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::{ErrorKind, tagged_err};
 
@@ -66,14 +68,15 @@ pub(crate) fn flow_stamps(slug: &str) -> Result<Vec<String>> {
 pub(crate) struct Coverage {
     /// The covered stamps, spelled as they were given.
     pub(crate) covered: BTreeSet<String>,
-    /// Finished runs whose range cannot be told, so they cover nothing.
+    /// Finished runs that cover nothing: those whose range cannot be told, and
+    /// those finished as incomplete with a planned part left unread.
     pub(crate) uncounted_runs: Vec<String>,
 }
 
-/// Which of `stamps` the finished `family` runs in `store` cover. A run
-/// holding `stamps` covers exactly those; any other covers the stamps that are
-/// ancestors of its `head` and not of its `base`, and is uncounted when either
-/// is absent or no longer names a commit. A stamp naming no commit is uncovered.
+/// Which of `stamps` the finished `family` runs in `store` cover. A run holding
+/// `stamps` covers exactly those; any other covers the stamps between its
+/// `base` and `head` whose every path its `scope` holds, flow records aside. A
+/// stamp naming no commit is uncovered.
 pub(crate) fn coverage(
     root: &Path,
     store: &Store,
@@ -94,6 +97,10 @@ pub(crate) fn coverage(
         .filter_map(|stamp| Some((stamp, resolve_rev(root, "commit stamp", stamp).ok()?)))
         .collect();
     for run in finished {
+        if run.rest.contains_key("incomplete") && !read_in_full(root, store, run)? {
+            out.uncounted_runs.push(run.id.clone());
+            continue;
+        }
         let held = stored_stamps(run);
         if !held.is_empty() {
             out.covered.extend(
@@ -112,12 +119,69 @@ pub(crate) fn coverage(
             if !out.covered.contains(*stamp)
                 && is_ancestor(root, sha, &head)?
                 && !is_ancestor(root, sha, &base)?
+                && scope_holds(root, &run.scope, sha)?
             {
                 out.covered.insert((*stamp).clone());
             }
         }
     }
     Ok(out)
+}
+
+/// Whether the run's cells read all it planned: it has cells, each is sealed
+/// and none `uncovered`, and every scope file is in a slice or waived.
+fn read_in_full(root: &Path, store: &Store, run: &Run) -> Result<bool> {
+    let cells: Vec<_> = store.cells.iter().filter(|c| c.run == run.id).collect();
+    if cells.is_empty()
+        || cells
+            .iter()
+            .any(|c| !c.sealed || c.status == CellStatus::Uncovered)
+    {
+        return Ok(false);
+    }
+    let Ok(head) = resolve_rev(root, "head", run.head.as_deref().unwrap_or("HEAD")) else {
+        return Ok(false);
+    };
+    let listed = git_output(
+        root,
+        git(root).args(["ls-tree", "-r", "-z", "--name-only", "--full-tree", &head]),
+        "git ls-tree",
+    )?;
+    let files = String::from_utf8_lossy(&listed)
+        .split('\0')
+        .filter(|path| !path.is_empty())
+        .map(str::to_string)
+        .collect();
+    let accounted: Vec<&String> = cells
+        .iter()
+        .flat_map(|c| &c.slice)
+        .chain(run.waivers.iter().map(|w| &w.file))
+        .filter(|entry| !entry.is_empty())
+        .collect();
+    let accounted = PathSet::new(&accounted);
+    Ok(ScopeView::new(&run.scope, files)
+        .files
+        .iter()
+        .all(|file| accounted.matches(file)))
+}
+
+/// Whether `scope` holds every path the commit touches, flow records aside. An
+/// empty scope holds them all.
+fn scope_holds(root: &Path, scope: &[String], sha: &str) -> Result<bool> {
+    if scope.is_empty() {
+        return Ok(true);
+    }
+    // Without a first-parent diff, a clean merge would list no path at all.
+    let verb = ["show", "-m", "--first-parent"];
+    let revs = [sha.to_string()];
+    let paths = |pathspecs: &[String]| -> Result<BTreeSet<String>> {
+        let commits = touched(root, &verb, &revs, pathspecs)?;
+        Ok(commits.into_iter().flat_map(|c| c.files).collect())
+    };
+    let held = paths(&scope_pathspecs(scope))?;
+    Ok(paths(&[])?
+        .iter()
+        .all(|path| held.contains(path) || any_flow_record(path)))
 }
 
 fn stored_stamps(run: &Run) -> BTreeSet<&str> {
@@ -178,9 +242,9 @@ pub(super) fn compute(
         ))
     })?;
 
-    let stamped = touched(root, &["show"], &stamps)?;
+    let stamped = touched(root, &["show"], &stamps, &[])?;
     let stamped_files: BTreeSet<String> = stamped.into_iter().flat_map(|c| c.files).collect();
-    let later = touched(root, &["log"], &[format!("{newest}..HEAD")])?;
+    let later = touched(root, &["log"], &[format!("{newest}..HEAD")], &[])?;
     let follow: Vec<Touched> = later
         .into_iter()
         .filter(|c| !reviewed.contains(&c.sha))
@@ -265,9 +329,15 @@ struct Touched {
     files: Vec<String>,
 }
 
-/// The commits `git <verb> <revs>` names, each with the paths it touches;
-/// renames are split so both sides count.
-fn touched(root: &Path, verb: &[&str], revs: &[String]) -> Result<Vec<Touched>> {
+/// The commits `git <verb> <revs>` names, each with the paths it touches that
+/// `pathspecs` match, all of them when it is empty; renames are split so both
+/// sides count.
+fn touched(
+    root: &Path,
+    verb: &[&str],
+    revs: &[String],
+    pathspecs: &[String],
+) -> Result<Vec<Touched>> {
     let out = git_output(
         root,
         git(root)
@@ -275,7 +345,8 @@ fn touched(root: &Path, verb: &[&str], revs: &[String]) -> Result<Vec<Touched>> 
             .args(verb)
             .args(["--no-renames", "--name-only", "--format=%x01%H%x02%s"])
             .args(revs)
-            .arg("--"),
+            .arg("--")
+            .args(pathspecs),
         &format!("git {}", verb.join(" ")),
     )?;
     Ok(String::from_utf8_lossy(&out)
@@ -300,10 +371,19 @@ fn touched(root: &Path, verb: &[&str], revs: &[String]) -> Result<Vec<Touched>> 
 
 /// The flow's own stores and records, which alone never carry a run to `HEAD`.
 fn flow_record(slug: &str, path: &str) -> bool {
-    path.starts_with(".claude/backlog.toml")
-        || path.starts_with(".claude/inputs.toml")
+    shared_record(path)
         || path.starts_with(&format!(".claude/flows/{slug}/"))
         || path.starts_with(&format!("docs/flows/{slug}/"))
+}
+
+/// The stores and records of every flow, whose slug [`coverage`] is not given.
+fn any_flow_record(path: &str) -> bool {
+    shared_record(path) || path.starts_with(".claude/flows/") || path.starts_with("docs/flows/")
+}
+
+/// The stores all flows of the repository write to.
+fn shared_record(path: &str) -> bool {
+    path.starts_with(".claude/backlog.toml") || path.starts_with(".claude/inputs.toml")
 }
 
 /// `path` as a glob matching only itself: scope entries are read as git

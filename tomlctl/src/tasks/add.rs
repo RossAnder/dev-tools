@@ -798,12 +798,24 @@ pub(super) fn reject_undeclared_milestone(
     milestone: &str,
     subject: &str,
 ) -> Result<()> {
-    if milestone.is_empty()
-        || store
-            .milestones
-            .iter()
-            .any(|declared| declared.id == milestone)
+    if milestone.is_empty() {
+        return Ok(());
+    }
+    if let Some(declared) = store
+        .milestones
+        .iter()
+        .find(|declared| declared.id == milestone)
     {
+        if declared.is_dropped() {
+            return Err(tagged_err(
+                ErrorKind::Validation,
+                None,
+                format!(
+                    "{subject}: milestone `{milestone}` was dropped and a dropped milestone takes \
+                     no more tasks"
+                ),
+            ));
+        }
         return Ok(());
     }
     let declared: Vec<&str> = store

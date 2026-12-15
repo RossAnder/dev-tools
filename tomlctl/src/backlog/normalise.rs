@@ -1,8 +1,9 @@
-//! Summary normalisation and set-similarity scoring.
+//! Summary normalisation, set-similarity scoring, and the one split of a
+//! stored path into components.
 //!
-//! The pipeline is byte-oriented ASCII. Every fingerprint already on disk is
-//! frozen on that choice, so swapping in `str::to_lowercase` would re-key the
-//! whole store.
+//! The summary pipeline is byte-oriented ASCII. Every fingerprint already on
+//! disk is frozen on that choice, so swapping in `str::to_lowercase` would
+//! re-key the whole store.
 
 use std::collections::BTreeSet;
 
@@ -68,6 +69,30 @@ pub(crate) fn jaccard(a: &BTreeSet<String>, b: &BTreeSet<String>) -> f64 {
         return 0.0;
     }
     intersection as f64 / union as f64
+}
+
+/// The whole components of a repo-relative path, under either separator and
+/// without `.` parts, so every spelling of one path compares equal.
+pub(crate) fn path_components(path: &str) -> Vec<String> {
+    path.split(['/', '\\'])
+        .filter(|part| !part.is_empty() && *part != ".")
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The components of the file an evidence entry names, without its trailing
+/// line number or range.
+pub(crate) fn evidence_components(cite: &str) -> Vec<String> {
+    let mut path = cite.trim();
+    while let Some((head, tail)) = path.rsplit_once(':')
+        && !tail.is_empty()
+        && tail
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b','))
+    {
+        path = head;
+    }
+    path_components(path)
 }
 
 #[cfg(test)]

@@ -19,10 +19,10 @@ use super::fields::{self, Content, Field, Given, Shape, Writer};
 use super::ids;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, BacklogError, FIELD_AREA, FIELD_BASE_SHA, FIELD_CONTEXT,
-    FIELD_CREATED, FIELD_DEDUP_ID, FIELD_EVIDENCE, FIELD_FINGERPRINTS, FIELD_FLOW, FIELD_FOCUS,
-    FIELD_ID, FIELD_KIND, FIELD_LAST_SEEN, FIELD_LAST_UPDATED, FIELD_ORIGIN, FIELD_PROBLEM,
-    FIELD_RELATED, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, KIND_UNSORTED,
-    ROW_KINDS, STATUS_OPEN,
+    FIELD_CREATED, FIELD_DEDUP_ID, FIELD_DUPLICATE_OF, FIELD_EVIDENCE, FIELD_FINGERPRINTS,
+    FIELD_FLOW, FIELD_FOCUS, FIELD_ID, FIELD_KIND, FIELD_LAST_SEEN, FIELD_LAST_UPDATED,
+    FIELD_ORIGIN, FIELD_PROBLEM, FIELD_RELATED, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY,
+    FIELD_SUPERSEDES, FIELD_TAGS, KIND_UNSORTED, ROW_KINDS, STATUS_OPEN,
 };
 use crate::cli::{OnDuplicate, WriteIntegrityArgs};
 use crate::convert::{json_to_toml, json_type_name, toml_to_json};
@@ -254,7 +254,7 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
     resolve_related(doc, req, file)?;
     let fingerprint = ids::fingerprint(&req.area, &req.summary);
 
-    if let Some(idx) = ids::position_of(doc, ARRAY_BACKLOG, &fingerprint) {
+    if let Some(idx) = ids::position_to_fold(doc, &fingerprint) {
         let id = stored_id(doc, ARRAY_BACKLOG, idx);
         return match req.on_duplicate {
             OnDuplicate::Skip => Ok(AddOutcome::Skipped { id }),
@@ -308,16 +308,19 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
     Ok(AddOutcome::Added { id, fingerprint })
 }
 
-/// `related` may only name ids that resolve, the same rule `relate` enforces
-/// on its endpoints. Compacted rows count here — an id that aged out is still
-/// a real pointer — and the check runs before any mutation, so a typo leaves
-/// the document untouched.
+/// A capture's relation fields may only name ids that resolve, the same rule
+/// `relate` enforces on its endpoints. Compacted rows count here — an id that
+/// aged out is still a real pointer — and the check runs before any mutation,
+/// so a typo leaves the document untouched.
 fn resolve_related(doc: &TomlValue, req: &AddRequest, file: &Path) -> Result<()> {
-    for wanted in &req.related {
+    let edges = [FIELD_DUPLICATE_OF, FIELD_SUPERSEDES]
+        .into_iter()
+        .filter_map(|field| req.extra.get(field)?.as_str());
+    for wanted in req.related.iter().map(String::as_str).chain(edges) {
         let known = [ARRAY_BACKLOG, ARRAY_COMPACTED].into_iter().any(|array| {
             items_array(doc, array)
                 .iter()
-                .any(|row| row.get(FIELD_ID).and_then(TomlValue::as_str) == Some(wanted.as_str()))
+                .any(|row| row.get(FIELD_ID).and_then(TomlValue::as_str) == Some(wanted))
         });
         if !known {
             return Err(tagged_err(
@@ -711,28 +714,26 @@ fn request_from_payload(
             extra.insert(field.clone(), value);
         }
     }
-    let (kind, kind_tag, advisory) = settle_kind(string_of(&map, FIELD_KIND).unwrap_or_default());
+    let text = |field| string_of(&map, field, file);
+    let list = |field| strings_of(&map, field, file);
+    let (kind, kind_tag, advisory) = settle_kind(text(FIELD_KIND)?.unwrap_or_default());
     Ok(AddRequest {
         // A --json payload's own base_sha rides in `extra`, written verbatim by
         // build_row -- so replaying a `show` preserves the original vintage.
         base_sha: None,
         kind,
         respelled: advisory.into_iter().collect(),
-        summary: string_of(&map, FIELD_SUMMARY)
-            .unwrap_or_default()
-            .to_string(),
-        area: string_of(&map, FIELD_AREA).unwrap_or_default().to_string(),
-        tags: with_tag(strings_of(&map, FIELD_TAGS), kind_tag),
-        status: string_of(&map, FIELD_STATUS)
-            .unwrap_or(STATUS_OPEN)
-            .to_string(),
-        origin: string_of(&map, FIELD_ORIGIN).map(str::to_string),
-        flow: string_of(&map, FIELD_FLOW).map(str::to_string),
-        problem: string_of(&map, FIELD_PROBLEM)
+        summary: text(FIELD_SUMMARY)?.unwrap_or_default().to_string(),
+        area: text(FIELD_AREA)?.unwrap_or_default().to_string(),
+        tags: with_tag(list(FIELD_TAGS)?, kind_tag),
+        status: text(FIELD_STATUS)?.unwrap_or(STATUS_OPEN).to_string(),
+        origin: text(FIELD_ORIGIN)?.map(str::to_string),
+        flow: text(FIELD_FLOW)?.map(str::to_string),
+        problem: text(FIELD_PROBLEM)?
             .filter(|text| !text.is_empty())
             .map(str::to_string),
-        evidence: strings_of(&map, FIELD_EVIDENCE),
-        related: strings_of(&map, FIELD_RELATED),
+        evidence: list(FIELD_EVIDENCE)?,
+        related: list(FIELD_RELATED)?,
         extra,
         on_duplicate,
         today,
@@ -747,44 +748,73 @@ fn payload_value(field: &Field, value: &JsonValue, file: &Path) -> Result<Option
     if value.is_null() || value.as_str() == Some("") {
         return Ok(None);
     }
-    match (field.shape, value) {
-        (Shape::Text | Shape::OneOf(_), JsonValue::String(_)) => {}
-        (Shape::Text | Shape::OneOf(_), other) => {
-            return Err(tagged_err(
-                ErrorKind::Validation,
-                Some(file.to_path_buf()),
-                format!(
-                    "`{}` must be a string; got {}",
-                    field.name,
-                    json_type_name(other)
-                ),
-            ));
+    let name = field.name;
+    let stored = match field.shape {
+        Shape::Text | Shape::OneOf(_) => {
+            TomlValue::String(text_value(name, value, file)?.to_string())
         }
-        (Shape::Date, JsonValue::String(text)) => {
-            if let Ok(date) = text.parse::<toml::value::Datetime>() {
-                return Ok(Some(TomlValue::Datetime(date)));
-            }
-        }
-        _ => {}
-    }
-    json_to_toml(value).map(Some)
+        Shape::List => string_array(&list_value(name, value, file)?),
+        // A bare time parses as a `Datetime` too, and names no day.
+        Shape::Date => text_value(name, value, file)?
+            .parse::<toml::value::Datetime>()
+            .ok()
+            .filter(|parsed| parsed.date.is_some())
+            .map(TomlValue::Datetime)
+            .ok_or_else(|| {
+                wrong_shape(name, "a TOML date or datetime", &value.to_string(), file)
+            })?,
+        Shape::Count => json_to_toml(value)?,
+    };
+    Ok(Some(stored))
 }
 
-fn string_of<'a>(map: &'a JsonMap<String, JsonValue>, field: &str) -> Option<&'a str> {
-    map.get(field).and_then(JsonValue::as_str)
+fn wrong_shape(field: &str, expected: &str, got: &str, file: &Path) -> anyhow::Error {
+    tagged_err(
+        ErrorKind::Validation,
+        Some(file.to_path_buf()),
+        format!("`{field}` must be {expected}; got {got}"),
+    )
 }
 
-fn strings_of(map: &JsonMap<String, JsonValue>, field: &str) -> Vec<String> {
-    map.get(field)
-        .and_then(JsonValue::as_array)
-        .map(|values| {
-            values
-                .iter()
-                .filter_map(JsonValue::as_str)
-                .map(str::to_string)
-                .collect()
+fn text_value<'a>(field: &str, value: &'a JsonValue, file: &Path) -> Result<&'a str> {
+    value
+        .as_str()
+        .ok_or_else(|| wrong_shape(field, "a string", json_type_name(value), file))
+}
+
+fn list_value(field: &str, value: &JsonValue, file: &Path) -> Result<Vec<String>> {
+    let refused = |got: &str| wrong_shape(field, "an array of strings", got, file);
+    value
+        .as_array()
+        .ok_or_else(|| refused(json_type_name(value)))?
+        .iter()
+        .map(|entry| match entry {
+            JsonValue::String(text) => Ok(text.clone()),
+            other => Err(refused(&format!(
+                "an array holding {}",
+                json_type_name(other)
+            ))),
         })
-        .unwrap_or_default()
+        .collect()
+}
+
+/// The text a payload gives `field`; `null` is absent.
+fn string_of<'a>(
+    map: &'a JsonMap<String, JsonValue>,
+    field: &str,
+    file: &Path,
+) -> Result<Option<&'a str>> {
+    map.get(field)
+        .filter(|value| !value.is_null())
+        .map(|value| text_value(field, value, file))
+        .transpose()
+}
+
+/// The entries a payload gives `field`; `null` is absent.
+fn strings_of(map: &JsonMap<String, JsonValue>, field: &str, file: &Path) -> Result<Vec<String>> {
+    map.get(field)
+        .filter(|value| !value.is_null())
+        .map_or_else(|| Ok(Vec::new()), |value| list_value(field, value, file))
 }
 
 /// The document `--dry-run` reasons over: the stored one in the current
@@ -1157,6 +1187,27 @@ mod tests {
     }
 
     #[test]
+    fn a_payload_relation_that_resolves_to_nothing_is_rejected() {
+        with_root(|root| {
+            run(capture("an item worth pointing at")).unwrap();
+            let before = fs::read(store_path(root)).unwrap();
+            for payload in [
+                r#"{"summary":"x","duplicate_of":"B-nope"}"#,
+                r#"{"summary":"x","supersedes":"B-nope"}"#,
+            ] {
+                let err = run(Capture {
+                    json: Some(payload),
+                    ..Capture::default()
+                })
+                .unwrap_err();
+                assert_eq!(kind_of(&err), "not_found", "{payload}: {err:#}");
+                assert!(format!("{err:#}").contains("B-nope"), "{err:#}");
+            }
+            assert_eq!(fs::read(store_path(root)).unwrap(), before);
+        });
+    }
+
+    #[test]
     fn a_resolvable_related_id_is_stored() {
         with_root(|root| {
             run(capture("the item being pointed at")).unwrap();
@@ -1302,18 +1353,21 @@ mod tests {
     #[test]
     fn a_json_payload_mints_and_re_derives_identity() {
         with_root(|root| {
+            run(capture("the item this one repeats")).unwrap();
+            let original = rows(root)[0][FIELD_ID].as_str().unwrap().to_string();
+            let payload = serde_json::json!({
+                "id": "B-deadbeef", "dedup_id": "0000000000000000", "seen_count": 97,
+                "kind": "defect", "summary": "json payload mints", "area": "tomlctl/src",
+                "tags": ["cli"], "problem": "pass --json - to stream it",
+                "duplicate_of": original,
+            });
             run(Capture {
-                json: Some(
-                    r#"{"id":"B-deadbeef","dedup_id":"0000000000000000","seen_count":97,
-                        "kind":"defect","summary":"json payload mints","area":"tomlctl/src",
-                        "tags":["cli"],"problem":"pass --json - to stream it",
-                        "duplicate_of":"B-7f0e2d91"}"#,
-                ),
+                json: Some(&payload.to_string()),
                 ..Capture::default()
             })
             .unwrap();
             let rows = rows(root);
-            let row = &rows[0];
+            let row = &rows[1];
             assert_ne!(row[FIELD_ID].as_str(), Some("B-deadbeef"));
             assert!(row.get(FIELD_DEDUP_ID).is_none());
             assert_eq!(
@@ -1327,8 +1381,8 @@ mod tests {
                 row[FIELD_PROBLEM].as_str(),
                 Some("pass --json - to stream it")
             );
-            assert_eq!(row["duplicate_of"].as_str(), Some("B-7f0e2d91"));
-            assert_eq!(schema::validate(&toml_to_json(&rows[0])), Ok(()));
+            assert_eq!(row["duplicate_of"].as_str(), Some(original.as_str()));
+            assert_eq!(schema::validate(&toml_to_json(row)), Ok(()));
         });
     }
 
@@ -1502,6 +1556,66 @@ mod tests {
                 assert!(format!("{err:#}").contains(named), "{payload}: {err:#}");
             }
             assert!(!store_path(root).exists());
+        });
+    }
+
+    #[test]
+    fn a_payload_value_of_the_wrong_shape_is_refused_by_field() {
+        with_root(|root| {
+            for (field, value) in [
+                ("summary", r#"5"#),
+                ("kind", r#"5"#),
+                ("area", r#"["a"]"#),
+                ("status", r#"7"#),
+                ("origin", r#"5"#),
+                ("flow", r#"{}"#),
+                ("problem", r#"["p"]"#),
+                ("tags", r#""windows""#),
+                ("tags", r#"["a", 5]"#),
+                ("evidence", r#""a.rs:1""#),
+                ("related", r#""B-1""#),
+                ("resolved", r#""yesterday""#),
+                ("resolved", r#""10:00:00""#),
+                ("resolved", r#"20260901"#),
+                ("resolved_tasks", r#""T1""#),
+                ("resolved_commits", r#"[1]"#),
+            ] {
+                let payload = match field {
+                    "summary" => format!(r#"{{"summary":{value}}}"#),
+                    _ => format!(r#"{{"summary":"x","{field}":{value}}}"#),
+                };
+                let err = run(Capture {
+                    json: Some(&payload),
+                    ..Capture::default()
+                })
+                .unwrap_err();
+                assert_eq!(kind_of(&err), "validation", "{payload}: {err:#}");
+                let named = format!("`{field}` must be");
+                assert!(format!("{err:#}").contains(&named), "{payload}: {err:#}");
+            }
+            assert!(!store_path(root).exists());
+        });
+    }
+
+    #[test]
+    fn a_null_payload_field_is_absent() {
+        with_root(|root| {
+            run(Capture {
+                json: Some(
+                    r#"{"summary":"a sparse payload","kind":null,"area":null,"tags":null,
+                        "status":null,"origin":null,"problem":null,"evidence":null,
+                        "related":null,"resolved":null,"resolved_tasks":null}"#,
+                ),
+                ..Capture::default()
+            })
+            .unwrap();
+            let rows = rows(root);
+            let row = rows[0].as_table().unwrap();
+            assert_eq!(row[FIELD_KIND].as_str(), Some("unsorted"));
+            assert_eq!(row[FIELD_STATUS].as_str(), Some(STATUS_OPEN));
+            for field in ["origin", "problem", "evidence", "related", "resolved"] {
+                assert!(!row.contains_key(field), "{field}");
+            }
         });
     }
 

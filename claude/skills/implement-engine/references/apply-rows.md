@@ -260,6 +260,32 @@ These rules replace [replan.md](replan.md)'s for a `failed` or `parked` apply ro
 
   A second failure parks the row with `tomlctl tasks update <n> --slug <slug> --status parked`, and you write its note by [replan.md](replan.md), "Parking a row yourself", carrying the worker's note forward as the evidence. A parked apply row is re-asked at the next invocation like any other.
 
+### Dropping an apply row
+
+When the user drops an apply row, `tasks remove` deletes the row and its finding link but leaves the finding `scheduled`, and a reconcile alone returns it to `open`, where the next apply would schedule the same fix again. So the drop also settles the findings, in this order:
+
+1. **Read the links first**, since the removal deletes them:
+
+   ```bash
+   tomlctl items list .claude/flows/<slug>/tasks.toml --array finding_links --where ref=<ref> --select store,fixes,settles --lines
+   ```
+
+2. **Remove the row**, by [finish-reentry.md](finish-reentry.md), "Parked rows at the next invocation".
+3. **Reconcile** each store the links named, here and below with `--scope <scope>` in place of `--slug <s>` for a flow-less one:
+
+   ```bash
+   tomlctl review reconcile --slug <s> --flow <slug>
+   ```
+
+4. **Record the pick** on each of the row's findings now `open`, the user's answer staged as the reason. Dismiss it, or defer it when the answer says later, with what should bring it back as the trigger:
+
+   ```bash
+   tomlctl review triage <ids> --slug <s> --dismiss-file <scratch>/drop-<n>.txt --expect-status open
+   tomlctl review triage <ids> --slug <s> --defer-file <scratch>/drop-<n>.txt --trigger-file <scratch>/drop-<n>-trigger.txt --expect-status open
+   ```
+
+A finding the reconcile lists under `in_flight` is still held by another row and is left to it. The writes go in the next flow-store commit. A store outside `.claude/flows/<slug>/` that no remaining link of the committing milestone names is not in that commit's list: add it and its sidecar to the path file, or name both in the report when no commit follows.
+
 ## Reconcile
 
 Runs in [finish.md](finish.md), step 10, after the milestone commit is stamped on its rows and before the flow-store commit, when the milestone holds an apply row.

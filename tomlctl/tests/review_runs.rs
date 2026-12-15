@@ -1050,6 +1050,9 @@ fn recheck_scope_needs_rechecks_and_a_known_value() {
     assert!(stderr.contains("set by tomlctl"), "{stderr}");
 }
 
+/// A cell's run id, slice, status and whether it is sealed.
+type SeedCell<'a> = (&'a str, &'a [&'a str], &'a str, bool);
+
 impl Repo {
     /// Gives the opened flow one row per stamp, the first on its own row.
     fn stamp_flow(&self, stamps: &[&str]) {
@@ -1078,7 +1081,7 @@ impl Repo {
             .assert()
     }
 
-    /// Starts a flow run on the given range and finishes it.
+    /// Starts a flow run on the given range and finishes it clean.
     fn finish_ranged(&self, range: &[&str]) {
         let mut args = self.flow_bounds_args("code");
         args.retain(|a| a != "--flow-bounds");
@@ -1086,13 +1089,41 @@ impl Repo {
         self.finish_on_flow(&printed(&out));
     }
 
+    /// Waives all the run would have to read, so it finishes clean.
     fn finish_on_flow(&self, started: &JsonValue) {
         let run = started["run"].as_str().expect("a run id");
+        let waivers = json!([
+            { "concern": "correctness", "reason": "bounds only" },
+            { "file": "**", "reason": "bounds only" },
+        ]);
         self.tomlctl()
-            .args(["review", "run", "finish", run, "--slug", FLOW])
-            .args(["--incomplete", "bounds only"])
+            .args(["review", "run", "update", run, "--slug", FLOW])
+            .args(["--set-json", &format!("waivers={waivers}")])
             .assert()
             .success();
+        self.tomlctl()
+            .args(["review", "run", "finish", run, "--slug", FLOW])
+            .assert()
+            .success();
+    }
+
+    /// Replaces the flow store's cells with `cells`.
+    fn seed_cells(&self, cells: &[SeedCell]) {
+        let path = common::flow_review_store_path(&self.root, FLOW);
+        let mut store: toml::Table = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        let rows: Vec<JsonValue> = (1..)
+            .zip(cells)
+            .map(|(n, (run, slice, status, sealed))| {
+                json!({
+                    "id": format!("C{n}"), "run": run, "wave": 1, "slice": slice,
+                    "concerns": ["correctness"], "agent": "review-finder",
+                    "status": status, "sealed": sealed,
+                })
+            })
+            .collect();
+        store.insert("cells".into(), toml::Value::try_from(rows).unwrap());
+        fs::write(&path, toml::to_string(&store).unwrap()).unwrap();
+        refresh_sidecar(&path);
     }
 
     fn flow_bounds_args(&self, family: &str) -> Vec<String> {
@@ -1334,6 +1365,113 @@ fn nothing_unreviewed_is_refused() {
     assert!(stderr.contains("nothing is left to review"), "{stderr}");
     let store = fs::read_to_string(common::flow_review_store_path(&repo.root, FLOW)).unwrap();
     assert_eq!(store.matches("[[runs]]").count(), 1, "no run was minted");
+}
+
+#[test]
+fn a_scoped_run_covers_only_commits_within_its_scope() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    // Touches `src/a.rs` and `docs/x.md`.
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    fs::write(repo.root.join("src/b.rs"), "b\n").unwrap();
+    let record = format!("docs/flows/{FLOW}/notes/run/x.md");
+    fs::create_dir_all(repo.root.join(&record).parent().unwrap()).unwrap();
+    fs::write(repo.root.join(&record), "note\n").unwrap();
+    git(&repo.root, &["add", "src/b.rs", &record]);
+    git(&repo.root, &["commit", "-q", "-m", "third"]);
+    let third = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&second, &third]);
+
+    let finish_scoped = |scope: &str| {
+        let range = ["--base", &repo.first, "--head", &third];
+        repo.finish_ranged(&[&range[..], &["--set-json", scope]].concat());
+    };
+    finish_scoped(r#"scope=["src"]"#);
+    let left = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(
+        left["stamps"],
+        json!([second]),
+        "docs/x.md was never read, and a flow record needs no reading"
+    );
+    assert_eq!(left["uncounted_runs"], json!([]));
+
+    finish_scoped(r#"scope=["src/*.rs","docs/x.md"]"#);
+    let out = repo.start_unreviewed("code").failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(stderr.contains("nothing is left to review"), "{stderr}");
+}
+
+#[test]
+fn an_incomplete_run_covers_only_when_its_cells_read_it_all() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&second]);
+    let one = printed(&repo.start_unreviewed("code").success());
+    let run = one["run"].as_str().unwrap();
+    repo.tomlctl()
+        .args(["review", "run", "finish", run, "--slug", FLOW])
+        .args(["--incomplete", "stopped early"])
+        .assert()
+        .success();
+
+    let all: &[&str] = &["src", "docs/x.md"];
+    let unread: [(&str, &[SeedCell]); 5] = [
+        ("no cell", &[]),
+        ("another run's cell", &[("U9", all, "covered", true)]),
+        ("an unsealed cell", &[(run, all, "covered", false)]),
+        (
+            "an uncovered cell",
+            &[
+                (run, all, "covered", true),
+                (run, &["src"], "uncovered", true),
+            ],
+        ),
+        ("an unsliced file", &[(run, &["src"], "covered", true)]),
+    ];
+    for (what, cells) in unread {
+        repo.seed_cells(cells);
+        let next = printed(&repo.start_unreviewed("code").success());
+        assert_eq!(next["stamps"], json!([second]), "{what}");
+        assert_eq!(next["uncounted_runs"], json!([run]), "{what}");
+    }
+
+    let nothing_left = || {
+        let out = repo.start_unreviewed("code").failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        assert!(stderr.contains("nothing is left to review"), "{stderr}");
+    };
+    repo.seed_cells(&[
+        (run, &["src"], "thin", true),
+        (run, &["docs/x.md"], "covered", true),
+    ]);
+    nothing_left();
+
+    repo.seed_cells(&[(run, &["src"], "covered", true)]);
+    repo.tomlctl()
+        .args(["review", "run", "update", run, "--slug", FLOW])
+        .arg("--set-json")
+        .arg(r#"waivers=[{"file":"docs/x.md","reason":"prose"}]"#)
+        .assert()
+        .success();
+    nothing_left();
+}
+
+#[test]
+fn an_abbreviated_stamp_is_covered() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let second = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&second[..8]]);
+    let one = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(one["stamps"], json!([second]));
+    repo.finish_on_flow(&one);
+
+    let third = repo.commit("src/b.rs", "b\n");
+    repo.stamp_flow(&[&second[..8], &third]);
+    let next = printed(&repo.start_unreviewed("code").success());
+    assert_eq!(next["stamps"], json!([third]));
+    assert_eq!(next["base"], second.as_str());
 }
 
 #[test]

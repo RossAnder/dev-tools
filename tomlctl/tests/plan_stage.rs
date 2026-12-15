@@ -581,6 +581,24 @@ fn a_deferred_milestone_with_no_reason_names_milestone_update_which_clears_it() 
 }
 
 #[test]
+fn an_unknown_served_criterion_points_at_milestone_update() {
+    let brief = swap(BRIEF, "A retry waits.", "- S1: A retry waits.");
+    let tasks = swap(
+        TASKS,
+        "elaboration = \"upfront\"",
+        "serves = [\"S9\"]\nelaboration = \"upfront\"",
+    );
+    let flow = Flow::seeded(&tasks, PLAN, Some(&brief), Some(REVIEW_STORE_FINISHED));
+    let report = assert_stage(&flow, "prove", "plan milestone update --serves <ids>");
+    assert!(
+        report["blockers"]
+            .to_string()
+            .contains("plan/serves-unknown"),
+        "{report}"
+    );
+}
+
+#[test]
 fn a_dag_error_names_tasks_check_which_reports_the_class() {
     let tasks = swap(
         TASKS,

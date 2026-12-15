@@ -2406,6 +2406,7 @@ fn drop_frees_what_waited_on_it_and_lets_the_flow_close() {
             ("milestone:B", "drop_reason"),
             ("milestone:B", "dropped_rows"),
             ("milestone:B", "dropped_files"),
+            ("milestone:C", "after"),
         ]
     );
 
@@ -2425,6 +2426,48 @@ fn drop_frees_what_waited_on_it_and_lets_the_flow_close() {
 }
 
 #[test]
+fn drop_keeps_what_waited_on_it_behind_its_unfinished_upstream() {
+    let unfinished = droppable("").replace(
+        "status = \"done\"\ncommit = \"abc1234\"",
+        "status = \"parked\"",
+    );
+    let by_after = unfinished.replace("\nneeds = [1]", "").replace(
+        "elaboration = \"deferred\"",
+        "elaboration = \"deferred\"\nafter = [\"A\"]",
+    );
+    for fixture in [unfinished, by_after] {
+        let (_tmp, root) = sandbox();
+        let store = seed_flow(&root, &fixture);
+        milestone(&root, "drop", &["--id", "B", "--reason", "not wanted"]).success();
+
+        let doc = read_store(&store);
+        assert_eq!(names_of(&doc, 2, "after"), strings(&["B", "A"]));
+        let moved = table(&doc, "changes").last().unwrap();
+        assert_eq!(text(moved, "ref"), "milestone:C");
+        assert_eq!(text(moved, "old"), r#"["B"]"#);
+        assert_eq!(text(moved, "new"), r#"["B","A"]"#);
+        assert_eq!(text(moved, "reason"), "not wanted");
+
+        let schedule = schedule_of(&root);
+        assert_eq!(schedule["pick"], json!(""), "{schedule}");
+        assert_eq!(schedule["milestones"][2]["state"], json!("waiting"));
+        assert_eq!(schedule["milestones"][2]["on"], json!(["A"]));
+    }
+}
+
+#[test]
+fn drop_removes_a_deferred_row() {
+    let (_tmp, root) = sandbox();
+    seed_flow(
+        &root,
+        &droppable(&extra_row(3, "B", "status = \"deferred\"")),
+    );
+    let out = milestone(&root, "drop", &["--id", "B", "--reason", "r"]).success();
+    let printed: Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(printed["dropped_rows"], json!([2, 3]));
+}
+
+#[test]
 fn drop_refuses_started_or_needed_work_by_name() {
     let held = "status = \"pending\"\nagent = \"plan-worker-lite\"";
     let premise = "\n[[specs]]\nref = \"t4\"\noutcome = \"o\"\n\
@@ -2434,6 +2477,10 @@ fn drop_refuses_started_or_needed_work_by_name() {
         (extra_row(3, "B", "status = \"failed\""), "task 3"),
         (extra_row(3, "B", "status = \"done\""), "task 3"),
         (extra_row(3, "B", held), "held by `plan-worker-lite`"),
+        (
+            extra_row(3, "B", "status = \"pending\"\ncommit = \"abc1234\""),
+            "task 3",
+        ),
         (
             extra_row(5, "C", "status = \"pending\"\nneeds = [2]"),
             "task 5 (`t5`, milestone `C`) needs task 2",

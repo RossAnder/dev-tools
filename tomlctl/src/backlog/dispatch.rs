@@ -244,8 +244,9 @@ pub(crate) fn dispatch(op: BacklogOp) -> Result<()> {
             a,
             to,
             relation,
+            remove,
             integrity,
-        } => crate::backlog::relate::dispatch(a, to, relation, integrity),
+        } => crate::backlog::relate::dispatch(a, to, relation, remove, integrity),
         // The parser's conflicts leave every flag-form field empty here.
         BacklogOp::Triage {
             ids: _,

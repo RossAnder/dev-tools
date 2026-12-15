@@ -602,10 +602,8 @@ fn other_flow_path(path: &str, slug: &str) -> bool {
 }
 
 /// The lane: the files of every `dispatched` row and of every started row not
-/// yet committed, whose edits are the flow's own unfinished work, plus each
-/// path and each writes target granted on one of those rows' unapplied
-/// requests, since the drain has not yet written the grant into the row's
-/// `files`.
+/// yet committed, whose edits are the flow's own unfinished work, plus those
+/// rows' [`granted_paths`].
 fn lane_paths(tasks: &Store, dispatched: &[u32], requests: &[Request]) -> Claims {
     let rows: BTreeSet<u32> = tasks
         .items
@@ -621,27 +619,25 @@ fn lane_paths(tasks: &Store, dispatched: &[u32], requests: &[Request]) -> Claims
         .iter()
         .filter(|row| rows.contains(&row.id))
         .flat_map(|row| row.files.iter().map(|file| (row.id, file.clone())));
-    let grants = requests
+    let grants = rows
         .iter()
-        .filter(|request| !request.applied && rows.contains(&request.task))
-        .flat_map(|request| {
-            request
-                .paths
-                .iter()
-                .filter(|item| item.ruling == Ruling::Granted)
-                .map(|item| (request.task, item.path.clone()))
-        });
-    let writes = requests
+        .flat_map(|id| granted_paths(requests, *id).map(|path| (*id, path.to_string())));
+    Claims::new(files.chain(grants), Vec::<String>::new())
+}
+
+/// Each path and each writes target granted to `task` on a request the drain
+/// has not yet applied, so none of them is in the row's `files` yet.
+pub(super) fn granted_paths(requests: &[Request], task: u32) -> impl Iterator<Item = &str> {
+    requests
         .iter()
-        .filter(|request| !request.applied && rows.contains(&request.task))
+        .filter(move |request| !request.applied && request.task == task)
         .flat_map(|request| {
-            request
-                .writes
-                .iter()
-                .filter(|item| item.ruling == Ruling::Granted)
-                .map(|item| (request.task, item.path.clone()))
-        });
-    Claims::new(files.chain(grants).chain(writes), Vec::<String>::new())
+            let paths = request.paths.iter().map(|item| (item.ruling, &item.path));
+            let writes = request.writes.iter().map(|item| (item.ruling, &item.path));
+            paths.chain(writes)
+        })
+        .filter(|(ruling, _)| *ruling == Ruling::Granted)
+        .map(|(_, path)| path.as_str())
 }
 
 /// Every trail row written while the run was open. The orchestrator writes none

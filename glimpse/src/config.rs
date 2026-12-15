@@ -239,14 +239,13 @@ impl ViewKind {
 pub(crate) enum ItemColumn {
     Status,
     Id,
-    /// A finding's severity, or a backlog item's kind.
+    /// A backlog item's kind.
     Kind,
     /// What a backlog item needs next, `unsorted` until someone has sorted it.
     Need,
     /// Takes the width the other columns leave.
     Summary,
-    /// A finding's `file:line`, a plan-review section or a backlog area, in a
-    /// fixed-width column.
+    /// A backlog item's area, in a fixed-width column.
     Area,
     /// A backlog item's pickup tier.
     Tier,

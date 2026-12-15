@@ -6,7 +6,9 @@
 //! so a re-record of one invocation leaves one report, and the latest report
 //! describes the latest invocation.
 
+use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 use anyhow::Result;
 use jiff::Timestamp;
@@ -314,7 +316,8 @@ fn collapse(text: &str) -> String {
 /// then transcript order, judged against the milestone's accept checks and
 /// the worker checks. A milestone gate command is never an allowed accept
 /// check, so a worker's verbatim gate run is a breach unless it is a worker
-/// check or a worker's own run.
+/// check or a worker's own run. An entry's text is an excerpt of the command
+/// less its file-content heredoc bodies; its ref is taken over the whole one.
 fn audit_entries(
     tasks: &Store,
     requests: &[Request],
@@ -327,15 +330,16 @@ fn audit_entries(
     let allowed = allowed_checks(tasks, milestone, &gates, config);
     let mut out = Vec::new();
     for dir in transcripts {
-        for row in audit::matching(dir, &[], &gates, None)? {
-            let ok = allowed.command(&row.command);
+        for row in audit::matching(dir, &[], &gates, None, without_heredoc_bodies)? {
+            let breach = allowed.breach(&row.read);
+            let ok = breach.is_none();
             out.push(ReportEntry {
                 kind: ReportKind::Audit,
                 task: 0,
                 text: format!(
                     "{}: {}{VERDICT_SEPARATOR}{}",
                     row.agent,
-                    row.command,
+                    breach.unwrap_or(row.shown),
                     if ok { ALLOWED } else { BREACH }
                 ),
                 r#ref: audit::short_ref(&row.agent, &row.command),
@@ -399,13 +403,44 @@ impl Allowed {
         }
     }
 
-    /// True when every judged segment of the command is allowed. A segment
-    /// that runs no build, test suite or gate command is not judged.
-    fn command(&self, command: &str) -> bool {
-        segments(command)
+    /// An excerpt of `text`, a command already read by
+    /// [`without_heredoc_bodies`], around its first judged segment that is not
+    /// allowed; `None` when every judged one is. A segment that runs no build,
+    /// test suite or gate command is not judged.
+    fn breach(&self, text: &str) -> Option<String> {
+        let (range, _) = split_segments(text)
+            .into_iter()
+            .find(|(_, seg)| self.judged(seg) && !self.segment(seg))?;
+        Some(self.excerpt(text, range))
+    }
+
+    /// `text` bounded by [`audit::window`] around what got the segment at
+    /// `range` judged. A gate is found only with whitespace collapsed, so its
+    /// window is cut from the collapsed text.
+    fn excerpt(&self, text: &str, range: Range<usize>) -> String {
+        let matched = self
+            .patterns
             .iter()
-            .filter(|seg| self.judged(seg))
-            .all(|seg| self.segment(seg))
+            .filter_map(|re| re.find(&text[range.clone()]))
+            .min_by_key(|m| m.start());
+        if let Some(m) = matched {
+            return audit::window(text, range.start + m.start(), range.start + m.end());
+        }
+        if text.chars().count() <= audit::COMMAND_CAP {
+            return text.to_string();
+        }
+        let collapsed = collapse(text);
+        let from = collapse(&text[..range.start]).len();
+        let (start, end) = self
+            .gates
+            .iter()
+            .filter_map(|gate| {
+                let start = from + collapsed[from..].find(gate.as_str())?;
+                Some((start, start + gate.len()))
+            })
+            .min()
+            .unwrap_or((from, from));
+        audit::window(&collapsed, start, end)
     }
 
     fn judged(&self, seg: &str) -> bool {
@@ -462,24 +497,40 @@ fn narrow_test(seg: &str, config: &GatesConfig) -> bool {
     audit::worker_run(seg, config)
 }
 
-/// The command split at `&&`, `||`, `;` and line breaks once file-content
-/// heredoc bodies are dropped, each segment with its whitespace collapsed and
-/// its leading `VAR=value` assignments and `timeout` wrapper dropped; a
-/// segment that is only a `cd <dir>` is dropped whole.
+/// The segments of a command once file-content heredoc bodies are dropped.
 fn segments(command: &str) -> Vec<String> {
-    without_heredoc_bodies(command)
-        .split(['\n', ';'])
-        .flat_map(|part| part.split("&&"))
-        .flat_map(|part| part.split("||"))
-        .filter_map(|part| {
-            let words: Vec<&str> = part.split_whitespace().collect();
+    split_segments(&without_heredoc_bodies(command))
+        .into_iter()
+        .map(|(_, seg)| seg)
+        .collect()
+}
+
+static SEPARATOR: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"&&|\|\||[;\n]").expect("segment separator compiles"));
+
+/// `text` split at `&&`, `||`, `;` and line breaks: each segment's byte range
+/// in `text`, and the segment with its whitespace collapsed and its leading
+/// `VAR=value` assignments and `timeout` wrapper dropped. A segment that is
+/// only a `cd <dir>` is dropped whole.
+fn split_segments(text: &str) -> Vec<(Range<usize>, String)> {
+    let mut ranges = Vec::new();
+    let mut from = 0;
+    for separator in SEPARATOR.find_iter(text) {
+        ranges.push(from..separator.start());
+        from = separator.end();
+    }
+    ranges.push(from..text.len());
+    ranges
+        .into_iter()
+        .filter_map(|range| {
+            let words: Vec<&str> = text[range.clone()].split_whitespace().collect();
             let start = words
                 .iter()
                 .position(|word| !is_assignment(word))
                 .unwrap_or(words.len());
             let words = without_timeout(&words[start..]);
             let is_cd = words.first() == Some(&"cd") && words.len() <= 2;
-            (!words.is_empty() && !is_cd).then(|| words.join(" "))
+            (!words.is_empty() && !is_cd).then(|| (range, words.join(" ")))
         })
         .collect()
 }
@@ -498,8 +549,12 @@ fn without_timeout<'a, 'b>(words: &'b [&'a str]) -> &'b [&'a str] {
 }
 
 /// The command with each heredoc body removed, unless the heredoc feeds a
-/// shell, whose body is commands rather than file content.
+/// shell, whose body is commands rather than file content. A command that
+/// loses no body is returned as it was written. Not to be applied to its own
+/// output, where an opening line left without its body could take a later
+/// heredoc's end for its own.
 fn without_heredoc_bodies(command: &str) -> String {
+    let mut removed = false;
     let mut out = Vec::new();
     let mut pending = std::collections::VecDeque::new();
     let mut dropped = Vec::new();
@@ -513,6 +568,7 @@ fn without_heredoc_bodies(command: &str) -> String {
             if end.trim_end_matches('\r') == delimiter {
                 pending.pop_front();
                 if pending.is_empty() {
+                    removed |= !dropped.is_empty();
                     dropped.clear();
                 }
             } else if *keep {
@@ -529,6 +585,9 @@ fn without_heredoc_bodies(command: &str) -> String {
                 .into_iter()
                 .map(|(delimiter, dash)| (delimiter, dash, keep)),
         );
+    }
+    if !removed {
+        return command.to_string();
     }
     if !pending.is_empty() {
         out.extend(dropped);
@@ -569,7 +628,8 @@ fn heredoc_delimiters(line: &str) -> Vec<(String, bool)> {
 
 fn feeds_shell(line: &str) -> bool {
     line.split(['|', ';', '&']).any(|part| {
-        part.split_whitespace()
+        audit::without_wrappers(part)
+            .split_whitespace()
             .find(|word| !is_assignment(word))
             .map(|word| word.rsplit(['/', '\\']).next().unwrap_or(word))
             .map(|word| word.strip_suffix(".exe").unwrap_or(word))
@@ -767,14 +827,18 @@ mod tests {
     const DISPATCH: &str =
         "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests";
 
+    fn allows(allowed: &Allowed, command: &str) -> bool {
+        allowed.breach(&without_heredoc_bodies(command)).is_none()
+    }
+
     fn judge(accept: &[&str], gates: &[&str], ok: &[&str], bad: &[&str]) {
         let gates: Vec<String> = gates.iter().map(|gate| (*gate).to_string()).collect();
         let allowed = Allowed::new(accept.iter().copied(), &gates, GatesConfig::default());
         for command in ok {
-            assert!(allowed.command(command), "allowed: {command}");
+            assert!(allows(&allowed, command), "allowed: {command}");
         }
         for command in bad {
-            assert!(!allowed.command(command), "breach: {command}");
+            assert!(!allows(&allowed, command), "breach: {command}");
         }
     }
 
@@ -887,6 +951,8 @@ mod tests {
                 "cat > n.md <<'EOF'\ntext\nEOF\ncargo test --manifest-path tomlctl/Cargo.toml",
                 "bash <<'EOF'\ncargo test --manifest-path tomlctl/Cargo.toml\nEOF",
                 "cat <<EOF | sh\ncargo build\nEOF",
+                "timeout 60 bash <<'EOF'\ncargo build\nEOF",
+                "cat > a <<EOF\nx\nEOF\ncargo build\ncat > b <<EOF\ny\nEOF",
                 "rg -n '1 << 20' tomlctl/src\ncargo build --manifest-path tomlctl/Cargo.toml",
                 "echo $((1<<3))\ncargo build --manifest-path tomlctl/Cargo.toml",
             ],
@@ -906,10 +972,10 @@ mod tests {
         let gates = ["bun run check".to_string(), "bun run lint".to_string()];
         let allowed = Allowed::new(["bun run check"], &gates, config);
         for command in ["bun run check", "bun run check 2>&1 | tail -5"] {
-            assert!(allowed.command(command), "allowed: {command}");
+            assert!(allows(&allowed, command), "allowed: {command}");
             assert!(audit::worker_run(command, &allowed.config), "{command}");
         }
-        assert!(!allowed.command("bun run lint"), "breach: bun run lint");
+        assert!(!allows(&allowed, "bun run lint"), "breach: bun run lint");
     }
 
     #[test]

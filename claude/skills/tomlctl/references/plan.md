@@ -2,9 +2,9 @@
 
 The `tomlctl plan` verbs over a flow's `.claude/flows/<slug>/plan.toml`, `docs/flows/<slug>/brief.md`
 and task store: each verb's flags and output, and the check classes. `plan probes`, with its scripts and
-verdicts, is [plan-probes.md](plan-probes.md), `plan stage`, `plan next`, `plan drift` and `plan emit` are
+verdicts, is [plan-probes.md](plan-probes.md), `plan stage`, `plan next`, `plan checkpoint`, `plan drift` and `plan emit` are
 [plan-engine.md](plan-engine.md), the run-record leaves `plan run notes`, `gate` and `report` are
-[plan-run.md](plan-run.md), the flag tables of `plan milestone add` and `update` are
+[plan-run.md](plan-run.md), the flag tables of `plan milestone add`, `update` and `drop` are
 [plan-milestone.md](plan-milestone.md), `plan task-check` is [plan-task-check.md](plan-task-check.md), and the
 `plan request` leaves are [plan-request.md](plan-request.md). The
 shape of `plan.toml` and what its fields mean are [plan-store.md](plan-store.md). The side tables a plan
@@ -29,6 +29,7 @@ planning is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
   [`plan run gate`](plan-run.md#plan-run-gate) and [`plan run report`](plan-run.md#plan-run-report)
 - [`plan milestone add`](plan-milestone.md#plan-milestone-add)
 - [`plan milestone update`](plan-milestone.md#plan-milestone-update)
+- [`plan milestone drop`](plan-milestone.md#plan-milestone-drop)
 - [`plan check`](#plan-check)
 - [`plan view`](#plan-view)
 - [`plan task-check`](plan-task-check.md#plan-task-check)
@@ -38,6 +39,7 @@ planning is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
 - [`plan approve`](#plan-approve)
 - [`plan close`](#plan-close)
 - [`plan next`](plan-engine.md#plan-next)
+- [`plan checkpoint`](plan-engine.md#plan-checkpoint)
 - [`plan drift`](plan-engine.md#plan-drift)
 - [`plan emit`](#plan-emit)
 - [Check classes](#check-classes)
@@ -45,10 +47,10 @@ planning is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
 Every verb takes a required `--slug`, the flow whose plan is used, held to the `flow init` slug
 rule so that it cannot reach outside `.claude/flows/` or `docs/flows/`. The writers carry the shared write bundle
 (`--allow-outside`, `--no-create`, `--no-write-integrity`, `--strict-integrity`,
-`--verify-integrity`), and `plan check`, `view`, `stage`, `gate`, `drift` and `emit` the read bundle
+`--verify-integrity`), and `plan check`, `view`, `stage`, `checkpoint`, `gate`, `drift` and `emit` the read bundle
 (`--verify-integrity`, `--strict-read`). Neither is repeated in the tables below. Only `plan open`
 creates a `plan.toml`, because its presence is what makes a directory under `.claude/flows/` a planned flow. `plan decide`, `contract`,
-`handover set|done|reopen`, `run start|finish|abandon|skip|notes|gate|report`, `milestone add|update` and `approve` refuse a flow without
+`handover set|done|reopen`, `run start|finish|abandon|skip|notes|gate|report`, `milestone add|update|drop` and `approve` refuse a flow without
 one with `kind=not_found`, naming `tomlctl plan open --slug <slug>`, and write nothing, not even a
 directory. `--no-create` is accepted on them but has no effect.
 
@@ -369,8 +371,9 @@ tomlctl plan view --slug <slug> --for worker --task <id>
 | `stage_inputs.approval` | The newest stamp's `commit`, `at` and `review`, or `null`. |
 | `stage_inputs.runs[]` | `step`, `state` (`open`, `finished`, `abandoned`, `skipped`), `workflow`, `args_hash` (`""` when unset), `run_id`, `session`, `skip_reason`, `outcome` (a string, or `null`), `reason`. |
 | `stage_inputs.check` | `errors`, `warnings` and `classes`, or `null` with no `tasks.toml`. |
-| `counts` | Totals for `decisions` (`surfaced`, `vetoed`, `agent_assumed`, `one_way`), `contracts`, `tasks` by status, `specs`, `milestones` (`deferred`), `runs`, `handovers` (`undone`), `approvals`, `changes`. |
-| `open_items` | `unanswered_decisions`, `open_runs`, `undone_handovers` (each with `id`, `reason`, `action`, `when`, `done_when`, `source_task`), `tasks_without_spec`, `failed_tasks`, `parked_tasks`, `deferred_milestones`. `open_runs` lists one step per row still open, so finished, abandoned and skipped rows are excluded. |
+| `counts` | Totals for `decisions` (`surfaced`, `vetoed`, `agent_assumed`, `one_way`), `contracts`, `tasks` by status, `specs`, `milestones` (`deferred`, and `dropped` for those dropped and holding no row), `runs`, `handovers` (`undone`), `approvals`, `changes`. |
+| `milestones[]` | `id` with `serves` and `support`, each only when recorded. Leaves out a milestone `counts` calls `dropped`; the key is absent when none is left. |
+| `open_items` | `unanswered_decisions`, `open_runs`, `undone_handovers` (each with `id`, `reason`, `action`, `when`, `done_when`, `source_task`), `tasks_without_spec`, `failed_tasks`, `parked_tasks`, `deferred_milestones`. `open_runs` lists one step per row still open, so finished, abandoned and skipped rows are excluded. `deferred_milestones` holds `{id, reason}`, plus `serves` and `support` when recorded. |
 
 The human view's run line shows `abandoned (<reason>)`, and `, outcome <value>` on a run finished with
 an outcome.
@@ -410,13 +413,14 @@ tomlctl plan gate --slug <slug>
 | `risks` | `kind`, then `detail`, or `id`, `severity`, `target`, `summary` | `kind = "skip-reason"` for each `[[run]]` of step `review` with a skip reason, then `kind = "review-finding"` for each open critical or major defect and each open re-check finding, then one `kind = "review-delta"` row with `targets`, the records changed since the last finished review run that covered them, when there are any. A missing `severity` or `target` reads `""`. |
 | `task_mix` | `files`, `executor`, `tasks` | Row counts by file-count bucket (`1`, `2-3`, `4+`) and spec `executor`. A row with no files counts as `1`, and one with no spec under an empty executor. |
 | `review_edits` | `id`, `target`, `tier`, `by`, `summary` | Each plan finding review applied: decisions first, then user, cited and mechanical. |
-| `milestones` | `id`, `goal`, `serves`, `support`, `state`, `reason` | Every milestone in store order, with the success criteria it serves and what kind of support work it is, `[]` and `""` when unset. `state` is its `elaboration`: `upfront`, `deferred` or `elaborated`. `reason` is why a deferred one waits, `""` for any other. |
+| `milestones` | `id`, `goal`, `serves`, `support`, `state`, `reason` | Every milestone in store order, with the success criteria it serves and what kind of support work it is, `[]` and `""` when unset. `state` is its `elaboration`: `upfront`, `deferred`, `elaborated` or `dropped`. `reason` is why a deferred one waits, `""` for any other. |
 | `deferred_milestones` | `id`, `reason` | Milestones with `elaboration = "deferred"`. |
 | `stops` | `kind`, `milestone`, `command` | Each milestone gate (`kind = "gate"`). |
-| `handovers` | `id`, `reason`, `action`, `when`, `done_when`, `source_task` | Each undone handover. An unset `reason` reads `null`. |
+| `handovers` | `id`, `reason`, `action`, `when`, `done_when`, `source_task`, `blocks` | Each undone handover. An unset `reason` reads `null`, and `blocks` reads `[]` when it holds no task back. |
 | `gate_lists` | `milestone`, `commands`, `proofs` | Per milestone, how many commands its [gate list](plan-engine.md#plan-emit-gate-list) runs and how many accept checks a suite gate's results prove instead, from that same list. |
 
-`ok` is always `true`.
+`ok` is always `true`. `milestones`, `stops` and `gate_lists` leave out a dropped milestone, unless a
+row has joined it since the drop.
 
 ## `plan approve`
 
@@ -478,7 +482,7 @@ run record.
 
 ## `plan close`
 
-Marks a flow whose milestones are all done and committed, or empty, `complete` in `context.toml`
+Marks a flow whose milestones are all done and committed, empty or dropped, `complete` in `context.toml`
 (refreshing its `updated`), drops it from the active-flow registry, and warns about review findings
 and backlog claims still open on it. Warnings never block the close.
 
@@ -487,7 +491,7 @@ tomlctl plan close --slug <slug>
 ```
 
 It takes only `--slug` and the write bundle. It is refused with `kind=validation` when the flow has
-no `plan.toml`, or when a milestone is neither `done` nor `empty` in `plan emit schedule`'s
+no `plan.toml`, or when a milestone is none of `done`, `empty` and `dropped` in `plan emit schedule`'s
 reading, naming that milestone, its state and how many rows are not done. A flow already `complete`
 closes again without rewriting `context.toml` or gathering backlog warnings, and reports
 `already_closed`.
@@ -516,6 +520,10 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 ## Check classes
 
 `plan check` reports these beside the [`tasks check` classes](tasks.md#the-check-finding-classes).
+A row or file that `plan milestone drop` removed is known, not unknown: a contract, handover or
+decision bind naming one raises none of the `-unknown` classes, and a contract whose every task was
+dropped is not checked at all. While a dropped milestone holds no row it raises none of the gate,
+deferral, `after`, UI, `serves` or ordering classes.
 
 | Class | Severity | Meaning |
 |---|---|---|

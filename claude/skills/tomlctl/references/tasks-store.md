@@ -28,7 +28,7 @@ a write moves only the bytes it changes.
 | `schema_version` | always `8`, the one version this binary reads and writes; a write to a missing store creates it at `8`. A store at a newer version is refused as needing a newer tomlctl, and one at any other version, or with none, is refused as a shape this tomlctl no longer reads, naming `cargo xtask migrate`. A version-8 store still holding a `[[checkpoints]]` table or a row `checkpoint` key is refused the same way. |
 | `last_updated` | a bare TOML date, restamped on every mutation |
 | `audit` | `true` once the plan is approved; omitted otherwise. A non-boolean value is an error. |
-| `id_high_water` | `tasks remove`: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
+| `id_high_water` | `tasks remove` and `plan milestone drop`: the highest id a removal retired. `tasks add` and `add-many` mint past it, so an id never names a second task. A bare integer, omitted while `0`; anything but a non-negative integer is an error. Written after `audit`. |
 
 `[[file_notes]]`: `ref`, `file` and `note` — the annotation a row carries against one of its
 `files` (`(new)` and the like), so `files` itself stays a list of bare paths for the file-claim
@@ -228,7 +228,7 @@ The envelope's keys, in emission order:
 | `edges` | the `tasks edges` list, every kind |
 | `milestone_groups` | per `[[milestones]]` row: `id`, `rationale`, `members`, `maximal`, `valid_cut` |
 | `agents` | every `[[agents]]` row of `agents.toml` verbatim, unknown keys included |
-| `milestones` | one object per `[[milestones]]` row recording more than its id and rationale, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
+| `milestones` | one object per `[[milestones]]` row recording more than its id and rationale, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `serves` and `support`, each absent while empty, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
 | `changes` | the `[[changes]]` trail in stored order: `at`, `ref`, `field`, `old`, `new`, `actor`, `reason` |
 | `plan` | the `plan.toml` store as JSON in its own shape, `null` when the flow has no `plan.toml` |
 
@@ -252,8 +252,8 @@ refactor.
 
 - **`ref` is the primary key.** Every side table joins on it, and it moves only through
   `tasks update <id> --ref <new-ref>`, which re-keys the row's side-table entries with it.
-- **Only `tasks remove` deletes a row**, and never implicitly; it drops the row's side-table
-  entries with it and raises `id_high_water`, so the id is never minted again.
+- **Only `tasks remove` and `plan milestone drop` delete rows**, and never implicitly; each drops
+  a row's side-table entries with it and raises `id_high_water`, so the id is never minted again.
 - **The store is the only copy of the plan.** No verb rebuilds it from another document, so a
   damaged store is restored from git, as the `flow-contract-task-store` skill's recovery section
   says.

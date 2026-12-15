@@ -603,10 +603,6 @@ pub(crate) fn gate_passed(
     }
 }
 
-const STATE_DONE: &str = "done";
-const STATE_EMPTY: &str = "empty";
-const STATE_DROPPED: &str = "dropped";
-
 /// The closing-run rule's facts for a narrow run R, read against F, the
 /// milestone's latest full run before it.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -623,6 +619,9 @@ pub(crate) struct Closing {
     pub(crate) commands: bool,
     /// Every row added after F is one of F's fix rows, and none came after R.
     pub(crate) rows: bool,
+    /// Every external command of the milestone passed in its latest recorded
+    /// run, up to R. A full list never owes one, so F may lack its row.
+    pub(crate) external: bool,
     /// Another milestone, not finished, follows this one in schedule order.
     pub(crate) later: bool,
     /// The gates config sets `close = "full"`.
@@ -632,7 +631,7 @@ pub(crate) struct Closing {
 impl Closing {
     /// R stands as a passing gate, so no closing full run is owed.
     pub(crate) fn closes(&self) -> bool {
-        self.accepts() && self.outcome && self.later && !self.close_full
+        self.accepts() && self.outcome && self.external && self.later && !self.close_full
     }
 
     /// A user's `accept` may settle R's failures without a full run.
@@ -692,11 +691,13 @@ pub(crate) fn closing_run(
 
     let gates = milestone_config(tasks, &plan.requests, milestone, root)?;
     closing.close_full = gates.config.close_full;
-    closing.commands = gate_sets_with(tasks, milestone, root, &gates)?
+    let sets = gate_sets_with(tasks, milestone, root, &gates)?;
+    closing.commands = sets
         .commands
         .iter()
         .filter_map(|entry| entry["command"].as_str())
         .all(|command| full.commands.iter().any(|ran| ran.command == command));
+    closing.external = held_passed(plan, tasks, &sets.held, run, root)?;
 
     closing.rows = rows_since(tasks, milestone, full, run);
 
@@ -707,10 +708,53 @@ pub(crate) fn closing_run(
         .iter()
         .any(|other| {
             other.id != milestone
-                && !matches!(other.state, STATE_DONE | STATE_EMPTY | STATE_DROPPED)
+                && !other.is_finished()
                 && !before.is_some_and(|ups| ups.contains(&other.id))
         });
     Ok(closing)
+}
+
+/// Each command of `held` passed the last time a gate run of `run`'s
+/// milestone, `run` or an earlier one, ran it whole or narrowed.
+fn held_passed(
+    plan: &PlanStore,
+    tasks: &Store,
+    held: &[JsonValue],
+    run: &GateRound,
+    root: &Path,
+) -> Result<bool> {
+    if held.is_empty() {
+        return Ok(true);
+    }
+    let mut runs: Vec<&GateRound> = plan
+        .gate_rounds
+        .iter()
+        .filter(|gate| {
+            gate.milestone == run.milestone && (gate.round, gate.seq) <= (run.round, run.seq)
+        })
+        .collect();
+    runs.sort_unstable_by_key(|gate| (gate.round, gate.seq));
+    let mut passed: BTreeSet<String> = BTreeSet::new();
+    for gate in runs {
+        let stands = stands_for(plan, tasks, gate, root)?;
+        for ran in &gate.commands {
+            for command in full_commands(&stands, &ran.command) {
+                match ran.outcome {
+                    CommandOutcome::Pass | CommandOutcome::Flaky => {
+                        passed.insert(command.to_string());
+                    }
+                    CommandOutcome::Fail | CommandOutcome::Timeout => {
+                        passed.remove(command);
+                    }
+                    CommandOutcome::NotRun => {}
+                }
+            }
+        }
+    }
+    Ok(held
+        .iter()
+        .filter_map(|entry| entry["command"].as_str())
+        .all(|command| passed.contains(command)))
 }
 
 /// Every row of the milestone added after `full` is one of its fix rows, and
@@ -1615,6 +1659,7 @@ files = ["src/three.rs"]
                 coverage: true,
                 commands: true,
                 rows: true,
+                external: true,
                 later: true,
                 close_full: false,
             }
@@ -1687,6 +1732,42 @@ files = ["src/three.rs"]
         let tasks = tasks(&[GATE, "make lint"], true, "");
         let facts = closing(&failed_then_narrow_pass(), &tasks, root.path());
         assert!(!facts.commands && !facts.closes(), "{facts:?}");
+    }
+
+    #[test]
+    fn closing_run_waits_for_the_latest_run_of_each_external_command_to_pass() {
+        let root = tempfile::tempdir().unwrap();
+        let install = "make install";
+        let mut tasks = tasks(&[GATE, install], true, "");
+        tasks
+            .milestones
+            .iter_mut()
+            .find(|spec| spec.id == "A")
+            .expect("milestone A")
+            .external_gates
+            .push(install.to_string());
+        let first = "2026-11-06T12:00:00Z";
+        let second = "2026-11-06T13:00:00Z";
+
+        let never = failed_then_narrow_pass();
+        let facts = closing(&never, &tasks, root.path());
+        assert!(!facts.external && !facts.closes(), "{facts:?}");
+        assert!(facts.accepts(), "{facts:?}");
+
+        let merged = plan(&[
+            run(0, 1, "full", first, &[(GATE, "fail")]),
+            run(1, 1, "narrow", second, &[(GATE, "pass"), (install, "pass")]),
+        ]);
+        let facts = closing(&merged, &tasks, root.path());
+        assert!(facts.external && facts.closes(), "{facts:?}");
+
+        let failed_since = plan(&[
+            run(0, 1, "full", first, &[(install, "pass")]),
+            run(0, 2, "full", first, &[(GATE, "fail"), (install, "fail")]),
+            run(1, 1, "narrow", second, &[(GATE, "pass")]),
+        ]);
+        let facts = closing(&failed_since, &tasks, root.path());
+        assert!(!facts.external && !facts.closes(), "{facts:?}");
     }
 
     #[test]

@@ -28,10 +28,10 @@ row and when not to is the `backlog-capture` skill's job
 - [Evidence directories](#evidence-directories)
 - [Frozen contracts](#frozen-contracts)
 
-Every mutating op (`add`, `add-many`, `edit`, `seen`, `relate`, `triage`, `reconcile`, `compact`) carries the shared write
+Every mutating op (`add`, `add-many`, `edit`, `seen`, `relate`, `triage`, `focus`, `reconcile`, `compact`) carries the shared write
 bundle — `--allow-outside`, `--no-create`, `--no-write-integrity`, `--strict-integrity`,
 `--verify-integrity` — `reconcile` included, although it writes only under `--adopt` or
-`--apply`. Every read op (`check`, `list`, `show`, `cluster`, `evidence audit`,
+`--apply`. Every read op (`check`, `list`, `show`, `get`, `next`, `cluster`, `evidence audit`,
 `evidence dir`) carries the read bundle, `--verify-integrity` and `--strict-read`.
 The store lives inside the `.claude/` containment guard, so none of these needs
 `--allow-outside`. `backlog evidence dir` carries the read bundle but not the write one: it
@@ -52,7 +52,7 @@ tomlctl backlog add --summary "conpty spawn intermittently fails with CreateProc
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--summary` | text | Hashed, after normalisation, with `area` into the item's first fingerprint. Required unless `--json` is given. | — |
-| `--kind` | text | `defect`, `debt`, `direction`, `question` or `unsorted`. Free-form at the parser: an unrecognised value, or an old name such as `bug`, is stored as the current kind or as `unsorted`, with an advisory in the envelope's `advisories` (echoed to stderr on a terminal). | `unsorted` |
+| `--kind` | text | `defect`, `debt`, `direction`, `question` or `unsorted`. Free-form at the parser: any other value, an old name such as `bug` included, is stored as `unsorted` with the given name kept as a tag and an advisory in the envelope's `advisories` (echoed to stderr on a terminal). Only the conversion of an old store maps `bug` to `defect`. | `unsorted` |
 | `--area` | repo-relative path | File or directory prefix the discovery sits under. Hashed verbatim. | empty |
 | `--tag` | text, repeatable | Free-form tag. | none |
 | `--evidence` | ref, repeatable | A `path:line` pointer into tracked source, or a bare filename inside the item's own evidence directory. Nothing else. | none |
@@ -121,7 +121,8 @@ batch writes nothing.
          {"line":2,"action":"bumped","id":"B-1a2b3c4d","seen_count":3,"advisories":[]}]}
 ```
 
-Each `rows` entry carries `add`'s keys for that row, `fingerprint` among them. A top-level
+Each `rows` entry carries `add`'s keys for that row, so only an `added` one holds `fingerprint`
+and only a `bumped` one `seen_count`. A top-level
 `advisories`, each entry prefixed `line N:`, appears only when some row raised one, and a
 converting write adds `converted` as `add` does.
 
@@ -178,10 +179,11 @@ the rows: filter them directly (`--where verdict=read-first`, `--template '{line
 
 ## `backlog list`
 
-`--live`, `--tag`, `--area-prefix` and `--has-evidence` narrow the `backlog` array before the
-generic query engine sees it, so the whole `items list` surface — `--where-*`, `--grep`,
-`--select` / `--exclude` / `--pluck`, `--sort-by` / `--limit` / `--offset`, `--count-by` /
-`--group-by`, `--raw` / `--lines` / `--ndjson` — applies on top. See [query.md](query.md).
+`--live`, `--tag`, `--area-prefix`, `--has-evidence`, `--touching`, `--need`, `--unsorted` and
+`--flow` narrow the `backlog` array before the generic query engine sees it, so the whole
+`items list` surface — `--where-*`, `--grep`, `--select` / `--exclude` / `--pluck`, `--sort-by` /
+`--limit` / `--offset`, `--count-by` / `--group-by`, `--raw` / `--lines` / `--ndjson` — applies on
+top. See [query.md](query.md).
 
 ```bash
 tomlctl backlog list --open --area-prefix server --has-evidence --sort-by seen_count:desc
@@ -202,7 +204,7 @@ tomlctl backlog list --live --unsorted --select id,kind,area,summary --ndjson
 | `--kind` | text | Exact match on `kind`. | none |
 | `--need` | `ready` \| `decision` \| `investigation` \| `waiting` | Exact match on `need`. | none |
 | `--unsorted` | — | Keep only items with no `need` set. | off |
-| `--touching` | repo path | Keep items whose `area` or an evidence file is, contains or lies under the path. | none |
+| `--touching` | repo path, repeatable | Keep items whose `area` or an evidence file is, contains or lies under the path. An absolute path inside the repo is taken relative to its root; one outside it, one holding `..`, and one naming no component, such as `.`, are refused. Whole path components, so `src/gate` does not match `src/gateway`; a row matching any given path is kept, once. | none |
 | `--tag` | text, repeatable | Item carries TAG; repeats are ANDed. | none |
 | `--area-prefix` | repo path | Matches on path-component boundaries, so `server` selects `server/pty/x.rs` but not `server-extras/y.rs`. Repeatable; a row matching any prefix is kept, once. | none |
 | `--has-evidence` | — | Keep only items whose evidence directory holds files. Reads the filesystem. | off |
@@ -245,6 +247,7 @@ tomlctl backlog relate B-a1b2c3d4 --to B-1a2b3c4d --as relates-to
 | *(positional)* | id | Subject of the edge — the item that gains the field. | required |
 | `--to` | id | Object of the edge. | required |
 | `--as` | `relates-to` \| `duplicates` \| `supersedes` | Edge kind. | required |
+| `--remove` | — | Take the named edge off instead of writing it. | off |
 
 `relates-to` is symmetric: both items gain the other in `related`. `duplicates` sets the
 subject's `duplicate_of` and dismisses the **subject**. `supersedes` sets the subject's
@@ -256,6 +259,16 @@ case the item that loses is the redundant one. `--as related` is accepted as `re
 ```
 
 `changed` is `false` when the edge was already present.
+
+`duplicate_of` and `supersedes` hold one id each, so a second edge of the same kind from one
+subject is refused; to record that one item replaces several, relate each of the others to it
+`--as duplicates`. When one of the pair is already dismissed in favour of the other, an edge that
+would dismiss that other is refused too, naming the `triage --reopen` to run first.
+
+`--remove` takes `relates-to` off both items, and `duplicates` or `supersedes` off the subject when
+its field names `--to`. It changes no status: reopen a dismissed item with `backlog triage`. The
+subject must be a live row, but `--to` may be compacted or gone. `changed` is `false` when there was
+no such edge.
 
 ## `backlog triage`
 
@@ -289,7 +302,8 @@ tomlctl backlog triage B-1a2b3c4d --park --reason-file <staged-file>
 The six mode flags are a required, mutually-exclusive group: exactly one per invocation, unless `--ndjson` carries the modes.
 `--rationale` (or its file form) is enforced at the parser rather than the validator because `reopen_rationale`
 is the only companion an `open` item may carry, so a bare `--reopen` would write a row the
-validator then rejects. `--take` and `--park` check the row's status: an item at any other
+validator then rejects. A companion that belongs to another mode, such as `--reason` beside
+`--take`, is refused. `--take` and `--park` check the row's status: an item at any other
 status is refused, naming `--reopen`, so a take never cuts a promoted row loose from the flow
 holding it. The other modes ignore a row's current status unless `--expect-status` guards
 them, and re-promoting a `promoted` row moves its claim.
@@ -297,8 +311,13 @@ them, and re-promoting a `promoted` row moves its claim.
 Each transition clears every managed field its target status does not own — see
 [Store shape](#store-shape). `--resolve` and `--dismiss` keep the promotion claim
 (`promoted` + `promoted_to`) as the history of where the item was sent; `--reopen` drops it,
-so name the flow in the rationale. `--dismiss`, `--park` and `--reopen` clear `taken`. Every triage transition drops the `resolved_flow` /
+so name the flow in the rationale. `--dismiss`, `--park` and `--reopen` clear `taken`. `--reopen`,
+like every mode but `--dismiss`, also drops `duplicate_of`. Every triage transition drops the `resolved_flow` /
 `resolved_tasks` / `resolved_commits` link, which only `reconcile --apply` writes.
+
+The envelope's `advisories` holds one line per moved row whose reason, resolution or rationale
+reads as a credential or a machine-local path, led by the row's id and also printed to stderr, as
+on `add` and `edit`; it never blocks the write.
 
 `--to` resolves, in order, to:
 
@@ -309,8 +328,8 @@ so name the flow in the rationale. `--dismiss`, `--park` and `--reopen` clear `t
 
 A flow whose `context.toml` does not parse is skipped with a stderr note, so its slug falls
 through to the last case. That case is refused with `kind=not_found` unless `--external` is
-given; the remedy is to bootstrap a draft seed flow (`/backlog` offers it, and the
-`backlog-capture` skill defines it) or to promote as external. A flow at `complete` is refused with `kind=validation`
+given; the remedy is to leave the item open and plan it with `/plan --from <ids>`, whose
+approval promotes it, or to promote as external. A flow at `complete` is refused with `kind=validation`
 unless `--allow-closed` is given. `--external` stores every `--to` as `external:<REF>`, even
 one that would have resolved. Both refusals come before the write, so they leave the store and
 its sidecar untouched.
@@ -416,9 +435,9 @@ TOML date, refreshed on every write) and two arrays of tables.
 | `problem`, `proposal`, `value`, `settled_by` | what is wrong, what to do about it, why it is worth doing, what would settle it; each optional, left out when empty; `add --set` and `edit` |
 | `status` | `open` at mint, then `triage`, `reconcile --apply`, and the dismissal half of `relate` |
 | `created`, `last_seen`, `seen_count` | minted from the clock; a `bump` or `seen` refreshes the last two |
-| `tags`, `origin`, `flow` | the caller, at mint; `edit` rewrites them |
+| `tags`, `origin`, `flow` | the caller, at mint; `edit` rewrites them, and a `bump` or `seen` adds tags |
 | `base_sha` | the caller, at mint, via `--base-sha` or `--auto-base-sha`, and `edit`; absent on rows minted before it existed |
-| `evidence` | the caller, at mint and via `edit` — `path:line` pointers and bare filenames, never a directory listing |
+| `evidence` | the caller, at mint and via `edit`, and added to by a `bump` or `seen` — `path:line` pointers and bare filenames, never a directory listing |
 | `related`, `duplicate_of`, `supersedes` | `add --related` and `relate` |
 | `promoted`, `promoted_to` | `triage --promote` — the promotion claim |
 | `taken` | `triage --take` — the date the user accepted the item; cleared by dismiss, park and reopen |
@@ -499,8 +518,7 @@ verdict in this order that any candidate earns is the answer:
 
 `score` is the char-trigram Jaccard of the two normalised summaries, to four decimals, and
 orders the `read-first` candidates (`reason` `trigram`), best first. `shares` changes neither
-the verdict nor the order. For `read-first`, `parked` and `rejected`, the command also says on
-stderr what the verdict asks, except under `--error-format json`.
+the verdict nor the order.
 
 ## Evidence directories
 

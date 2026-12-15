@@ -5,6 +5,11 @@
 //! is never reused and the goal and the reason stay readable. The row keeps the
 //! removed ids and files, which is how `plan check` tells a record that named
 //! them from one naming work that never existed.
+//!
+//! A dropped milestone holds nothing back, so each milestone after it takes
+//! over what it waited on.
+
+use std::collections::BTreeSet;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -15,7 +20,9 @@ use crate::cli::PlanMilestoneDropArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::output::print_json_compact;
 use crate::tasks::schema::{DEFAULT_ACTOR, ELABORATION_DROPPED, Store};
-use crate::tasks::{mutate_store, plan_records_naming, resolve_store_path, retire_milestone};
+use crate::tasks::{
+    milestones, mutate_store, plan_records_naming, resolve_store_path, retire_milestone,
+};
 
 pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
     let PlanMilestoneDropArgs {
@@ -47,6 +54,8 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
                 store.milestones[index].drop_reason
             )));
         }
+        // Read while the rows are still here: their needs are part of the order.
+        let waited_on = milestones::upstream(store)?.remove(id).unwrap_or_default();
         let retired = retire_milestone(store, id, reason)?;
         let spec = &mut store.milestones[index];
         let old = std::mem::replace(&mut spec.elaboration, ELABORATION_DROPPED.to_string());
@@ -67,6 +76,7 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
                     .push(change(id, field, old, new, DEFAULT_ACTOR, reason)?);
             }
         }
+        hand_on(store, id, &waited_on, reason)?;
         Ok(retired)
     })?;
 
@@ -89,4 +99,37 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
         "backlog": retired.closes,
         "plan_refs": plan_refs,
     }))
+}
+
+/// Adds `waited_on` to the `after` of every milestone that names `dropped`.
+/// An id not stored before the milestone is left out, since `plan check`
+/// refuses an `after` that points forward.
+fn hand_on(
+    store: &mut Store,
+    dropped: &str,
+    waited_on: &BTreeSet<String>,
+    reason: &str,
+) -> Result<()> {
+    let mut earlier: Vec<String> = Vec::new();
+    for spec in &mut store.milestones {
+        if spec.after.iter().any(|named| named == dropped) {
+            let old = json!(spec.after).to_string();
+            let gained: Vec<String> = earlier
+                .iter()
+                .filter(|id| waited_on.contains(*id) && !spec.after.contains(id))
+                .cloned()
+                .collect();
+            if !gained.is_empty() {
+                spec.after.extend(gained);
+                if store.audit {
+                    let new = json!(spec.after).to_string();
+                    store
+                        .changes
+                        .push(change(&spec.id, "after", old, new, DEFAULT_ACTOR, reason)?);
+                }
+            }
+        }
+        earlier.push(spec.id.clone());
+    }
+    Ok(())
 }

@@ -26,7 +26,7 @@ Captures stamp `created` and `last_seen` as UTC `Z` datetimes, so same-day rows 
 
 ## Queue semantics
 
-The queue is the live (`open` or `promoted`) rows carrying `focus`, ordered by `(focus, id)`. A row's position (1..N) is its index in that order, computed at read time and never stored; gaps in `focus` are allowed. `focus` is a TOML integer of at least 1, and is refused on a `dismissed` or `resolved` row. Resolving or dismissing a row drops its `focus`; promoting keeps it.
+The queue is the live (`open` or `promoted`) rows carrying `focus`, ordered by `(focus, id)`. A row's position (1..N) is its index in that order, computed at read time and never stored; gaps in `focus` are allowed. `focus` is a TOML integer of at least 1, and is refused on a `parked`, `dismissed` or `resolved` row. Parking, resolving or dismissing a row drops its `focus`; promoting keeps it.
 
 `focus` is owned by `backlog focus`: `backlog add` drops it from a payload and `backlog edit` refuses it.
 

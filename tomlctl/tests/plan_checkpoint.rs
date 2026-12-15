@@ -108,16 +108,17 @@ fn change(id: u32, at: &str, field: &str, old: &str, reason: &str) -> Value {
     })
 }
 
-fn gate(round: u32, seq: u32, outcome: &str) -> Value {
+fn gate(milestone: &str, round: u32, seq: u32, outcome: &str) -> Value {
     json!({
-        "milestone": "B", "round": round, "seq": seq, "at": "2026-11-06T12:00:00Z",
+        "milestone": milestone, "round": round, "seq": seq, "at": "2026-11-06T12:00:00Z",
         "scope": "full", "outcome": outcome, "commands": [],
     })
 }
 
-fn attempt(task: u32, status: &str) -> Value {
+fn attempt(milestone: &str, task: u32, status: &str) -> Value {
     json!({
-        "task": task, "run_id": "wf-1", "milestone": "B", "status": status, "block": "present",
+        "task": task, "run_id": "wf-1", "milestone": milestone, "status": status,
+        "block": "present",
     })
 }
 
@@ -182,11 +183,17 @@ fn facts_cover_unreviewed_work() {
     );
     flow.plan(json!({
         "run": [finished("implement:B", "2026-11-06T13:00:00Z")],
-        "attempt": [attempt(2, "failed"), attempt(2, "done"), attempt(3, "parked")],
+        "attempt": [
+            attempt("A", 1, "failed"),
+            attempt("B", 2, "failed"),
+            attempt("B", 2, "done"),
+            attempt("B", 3, "parked"),
+        ],
         "gate_round": [
-            gate(0, 1, "fail"),
-            gate(1, 1, "fail"),
-            gate(1, 2, "pass"),
+            gate("A", 2, 1, "fail"),
+            gate("B", 0, 1, "fail"),
+            gate("B", 1, 1, "fail"),
+            gate("B", 1, 2, "pass"),
         ],
     }));
     let review = json!({
@@ -305,7 +312,13 @@ fn raised_items_start_at_the_last_checkpoint() {
         "a declined checkpoint settles nothing it was shown: {out}"
     );
 
-    flow.plan(json!({ "run": [finished("checkpoint:A", "2026-11-07T12:00:00Z")] }));
+    let mut abandoned = finished("checkpoint:A", "2026-11-07T14:00:00Z");
+    abandoned["outcome"] = json!("abandoned");
+    flow.plan(json!({ "run": [
+        finished("checkpoint:A", "2026-11-06T12:00:00Z"),
+        finished("checkpoint:A", "2026-11-07T12:00:00Z"),
+        abandoned,
+    ]}));
     let out = flow.checkpoint();
     assert_eq!(
         ids(&out),
@@ -393,6 +406,110 @@ fn unanswered_questions_come_from_both_stores() {
         json!([{ "id": "I1", "prompt": "ask I1" }]),
         "{raised}"
     );
+}
+
+#[test]
+fn a_respec_counts_from_the_first_launch_of_its_row() {
+    let Some(flow) = Flow::new() else { return };
+    let (a, b) = (flow.commit("a"), flow.commit("b"));
+    let respec = |id: u32| change(id, "2026-11-06T11:00:00Z", "spec.accept", "old", "respec");
+    flow.tasks(
+        json!([
+            { "id": "A", "rationale": "the base" },
+            { "id": "B", "rationale": "the rest", "after": ["A"] },
+        ]),
+        json!([
+            row(1, "A", "done", &a),
+            row(2, "B", "done", &b),
+            row(3, "B", "done", &b),
+        ]),
+        json!([respec(2), respec(3)]),
+    );
+    let launch = |started: &str, tasks: &[u32]| {
+        json!({
+            "step": "implement:B", "started": started, "finished": "2026-11-06T13:00:00Z",
+            "outcome": "ok", "tasks": tasks,
+        })
+    };
+    flow.plan(json!({ "run": [
+        launch("2026-11-06T10:00:00Z", &[2]),
+        launch("2026-11-06T12:00:00Z", &[2, 3]),
+    ]}));
+
+    let out = flow.checkpoint();
+    assert_eq!(out["rough"][1]["milestone"], json!("B"), "{out}");
+    assert_eq!(out["rough"][1]["respecified"], json!([2]), "{out}");
+}
+
+#[test]
+fn a_runnable_milestone_is_next_and_dropped_or_empty_ones_do_not_remain() {
+    let Some(flow) = Flow::new() else { return };
+    let a = flow.commit("a");
+    flow.tasks(
+        json!([
+            { "id": "A", "rationale": "the base" },
+            {
+                "id": "B", "rationale": "unwanted", "after": ["A"], "elaboration": "dropped",
+                "drop_reason": "the goal no longer needs it",
+            },
+            { "id": "E", "rationale": "no rows" },
+            { "id": "C", "rationale": "the rest", "after": ["A"] },
+        ]),
+        json!([row(1, "A", "done", &a), row(2, "C", "pending", "")]),
+        json!([]),
+    );
+    flow.plan(json!({}));
+
+    let out = flow.checkpoint();
+    assert_eq!(out["next"], json!("C"), "{out}");
+    assert_eq!(out["next_builds_on"], json!(["A"]), "{out}");
+    assert_eq!(out["base_for"], json!({ "A": ["C"] }), "{out}");
+    let remaining: Vec<&Value> = out["remaining"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| &m["id"])
+        .collect();
+    assert_eq!(remaining, [&json!("C")], "{out}");
+}
+
+#[test]
+fn commits_git_no_longer_knows_read_as_unreviewed() {
+    let Some(flow) = Flow::new() else { return };
+    let b = flow.commit("b");
+    let gone = "0123456789abcdef0123456789abcdef01234567";
+    flow.tasks(
+        json!([
+            { "id": "A", "rationale": "the base" },
+            { "id": "B", "rationale": "the rest", "after": ["A"] },
+        ]),
+        json!([row(1, "A", "done", gone), row(2, "B", "done", &b)]),
+        json!([]),
+    );
+    flow.plan(json!({}));
+    let review = json!({
+        "schema_version": 3,
+        "runs": [
+            {
+                "id": "U1", "family": "code", "depth": "quick", "base": gone,
+                "started": "2026-11-06T08:00:00Z", "finished": "2026-11-06T09:00:00Z",
+                "stamps": [b],
+            },
+            {
+                "id": "U2", "family": "code", "depth": "quick", "base": gone, "head": gone,
+                "started": "2026-11-06T10:00:00Z", "finished": "2026-11-06T11:00:00Z",
+            },
+        ],
+    });
+    fs::write(
+        flow_review_store_path(&flow.root, SLUG),
+        toml::to_string(&review).unwrap(),
+    )
+    .unwrap();
+
+    let out = flow.checkpoint();
+    assert_eq!(out["unreviewed"], json!(["A"]), "{out}");
+    assert_eq!(out["milestone"], json!("B"), "{out}");
 }
 
 #[test]

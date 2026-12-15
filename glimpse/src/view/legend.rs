@@ -241,10 +241,7 @@ fn lines(theme: &Theme) -> Vec<Line<'static>> {
         (StatusClass::Declined, "dismissed"),
     ] {
         out.push(row(
-            Span::styled(
-                items::glyph(class),
-                theme.item_status(items::class_name(class)),
-            ),
+            Span::styled(items::glyph(class), theme.item_status(class)),
             text,
         ));
     }

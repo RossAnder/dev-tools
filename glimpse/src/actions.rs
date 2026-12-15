@@ -15,7 +15,7 @@ use tui_input::Input;
 
 use crate::config::ItemColumn;
 use crate::form::{Field, FieldValue, Form};
-use crate::ledger::{InputRow, ItemRow, Kind, UNSORTED};
+use crate::ledger::{InputRow, ItemRow, Kind, StatusClass, UNSORTED};
 use crate::surface::Surface;
 use crate::writer::{RequestId, WriteRequest};
 
@@ -361,9 +361,16 @@ pub(crate) fn transition_plan(
         // A backlog move rewrites every managed field, clearing those the new status does
         // not own, so undo has to know the whole set. Parking, resolving or dismissing also
         // drops `focus`, and taking replaces `need` and drops `waits_on`; undo puts them back.
+        // A move that keeps `focus` leaves it out, or undo would revert a later queue edit.
         let mut touched: Vec<&str> = BACKLOG_MANAGED_FIELDS.to_vec();
         touched.push("status");
-        touched.push("focus");
+        if StatusClass::of(transition.status).is_closed() {
+            touched.push("focus");
+        }
+        // Only a dismissed row keeps the item it duplicates.
+        if StatusClass::of(transition.status) != StatusClass::Declined {
+            touched.push("duplicate_of");
+        }
         if transition == TAKE {
             touched.extend(["need", "waits_on"]);
         }
@@ -771,7 +778,7 @@ mod tests {
                 row(
                     "B-1",
                     "dismissed",
-                    json!({"id": "B-1", "status": "dismissed", "dismissed": "2026-09-01", "dismiss_reason": "dup"}),
+                    json!({"id": "B-1", "status": "dismissed", "dismissed": "2026-09-01", "dismiss_reason": "dup", "duplicate_of": "B-9"}),
                 ),
                 row(
                     "B-2",
@@ -809,6 +816,7 @@ mod tests {
         let undo = &plan.undo[0];
         assert_eq!(undo.set["status"], "dismissed");
         assert_eq!(undo.set["dismiss_reason"], "dup");
+        assert_eq!(undo.set["duplicate_of"], "B-9");
         assert_eq!(undo.unset, vec!["reopen_rationale".to_string()]);
         assert_eq!(undo.expect["status"], "open");
     }
@@ -1067,6 +1075,7 @@ mod tests {
         let mut queued = taken("B-1");
         queued["focus"] = json!(2);
         assert_eq!(undone(&plan.undo[0], &queued), open);
+        assert_eq!(plan.undo[0].set.get("focus"), None);
         assert_eq!(undone(&plan.undo[1], &taken("B-2")), unsorted);
         assert_eq!(undone(&plan.undo[2], &taken("B-3")), parked);
 
@@ -1084,6 +1093,7 @@ mod tests {
             "parked": "2026-10-10", "park_reason": "not yet",
         });
         assert_eq!(undone(&plan.undo[0], &moved), open);
+        assert_eq!(plan.undo[0].set.get("focus"), Some(&json!(2)));
     }
 
     #[test]

@@ -323,7 +323,7 @@ fn a_flag_edit_refuses_a_field_given_twice_or_owned_elsewhere() {
         (["--origin", "a", "--clear", "focus"], "backlog focus"),
         (
             ["--origin", "a", "--set", "related=B-00000001"],
-            "backlog relate",
+            "`backlog relate`, whose `--remove` takes an edge off",
         ),
         (["--origin", "a", "--set", "id=B-00000001"], "minted"),
     ] {
@@ -333,6 +333,26 @@ fn a_flag_edit_refuses_a_field_given_twice_or_owned_elsewhere() {
         assert!(stderr.contains(named), "{stderr}");
         assert_eq!(fs::read(store_path(&root)).unwrap(), before);
     }
+}
+
+#[test]
+fn relate_remove_takes_a_wrong_link_off() {
+    let (_tmp, root) = sandbox();
+    let id = mint(&root, "epsilon discovery");
+    let other = mint(&root, "zeta discovery");
+    let edge = ["relate", &id, "--to", &other, "--as", "duplicates"];
+    backlog(&root, &edge);
+
+    let mut remove = edge.to_vec();
+    remove.push("--remove");
+    assert_eq!(backlog(&root, &remove)["changed"], json!(true));
+    let after = row(&root, &id);
+    assert_eq!(after.get("duplicate_of"), None);
+    assert_eq!(after["status"].as_str(), Some("dismissed"));
+
+    let before = fs::read(store_path(&root)).unwrap();
+    assert_eq!(backlog(&root, &remove)["changed"], json!(false));
+    assert_eq!(fs::read(store_path(&root)).unwrap(), before);
 }
 
 #[test]

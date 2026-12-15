@@ -38,7 +38,14 @@ file save what a fix form changes in the task's own files. Every script runs fro
 
 The gates config is the one the milestone's gate list reads, so a task of a milestone that holds
 `.claude/gates.toml` is checked against the file as committed at `HEAD`. Every entry carries tier
-`task`, so no check's failure leaves another `not_run`. In order:
+`task`, so no check's failure leaves another `not_run`.
+
+On this page the task's files are the row's `files` and each path and writes target granted to the task
+on a [request](plan-request.md) not yet `applied`. A denied, `open` or `needs-user` item adds nothing.
+The drain writes each grant into the row's `files`, so the digest recorded here still matches the gate
+list's afterwards.
+
+In order:
 
 1. The `files` form of each of the milestone's gates whose `[[gate]]` entry has one, over the task's
    files its `paths` match, a directory entry standing for the files under it git does not ignore.

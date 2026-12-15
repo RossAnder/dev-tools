@@ -23,6 +23,7 @@ use crate::cli::{ClusterBy, ReadIntegrityArgs};
 use crate::io::items_array;
 use crate::union_find::{components, root, union};
 
+use super::normalise::path_components;
 use super::schema::{
     ARRAY_BACKLOG, FIELD_AREA, FIELD_ID, FIELD_KIND, FIELD_STATUS, FIELD_TAGS, KIND_UNSORTED,
     RELATION_FIELDS, ROW_KINDS, STATUS_OPEN, read_store,
@@ -148,13 +149,6 @@ fn build_views(
         out.insert(VIEW_RELATIONS.into(), cluster_relations(items).into());
     }
     JsonValue::Object(out)
-}
-
-fn path_components(area: &str) -> Vec<String> {
-    area.split('/')
-        .filter(|c| !c.is_empty())
-        .map(str::to_owned)
-        .collect()
 }
 
 fn cluster_area(items: &[Item], min_size: usize) -> Vec<JsonValue> {
@@ -408,6 +402,18 @@ mod tests {
                 "lumina/server/wire.rs"
             ]
         );
+    }
+
+    #[test]
+    fn area_groups_every_spelling_of_one_path_together() {
+        let items = [
+            scoped("B-01", "./tomlctl/src/gate/"),
+            scoped("B-02", "tomlctl/src/gate"),
+            scoped("B-03", "tomlctl\\src\\gate"),
+        ];
+        let groups = cluster_area(&items, 2);
+        assert_eq!(keys(&groups), ["tomlctl/src/gate"]);
+        assert_eq!(ids(&groups[0]), ["B-01", "B-02", "B-03"]);
     }
 
     #[test]

@@ -75,7 +75,7 @@ A wording another item holds is refused, naming that item. Any other field is re
 | Field | Owner |
 |---|---|
 | `status` and the triage fields (`taken`, `promoted*`, `parked`, `park_reason`, `dismissed`, `dismiss_reason`, `resolved*`, `resolution`, `reopen_rationale`) | `backlog triage` |
-| `related`, `duplicate_of`, `supersedes` | `backlog relate` |
+| `related`, `duplicate_of`, `supersedes` | `backlog relate`, whose `--remove` takes an edge off |
 | `focus` | `backlog focus` |
 | `created`, `last_seen`, `seen_count`, `id`, `fingerprints` | minted; never edited |
 
@@ -140,13 +140,13 @@ untouched and reported under `skipped_stale`. All other rows apply in one write,
 `--dry-run` is accepted only with `--ndjson`. Per-row `--external` and `--allow-closed` are
 not supported. A flag-form call that names no mode is refused with `kind=validation`.
 
-The envelope is the id-list one (`ok`, `transition`, `ids`, `path`, plus `applied` and
+The envelope is the id-list one (`ok`, `transition`, `ids`, `path`, `advisories`, plus `applied` and
 `skipped_stale` when expectations are given), with `transition: "mixed"` when the rows differ
 and a `rows` array:
 
 ```json
 {"ok":true,"transition":"mixed","ids":["B-a1b2c3d4","B-1a2b3c4d"],"path":".claude/backlog.toml",
- "rows":[{"id":"B-a1b2c3d4","transition":"resolve"},{"id":"B-1a2b3c4d","transition":"dismiss"}]}
+ "rows":[{"id":"B-a1b2c3d4","transition":"resolve"},{"id":"B-1a2b3c4d","transition":"dismiss"}],"advisories":[]}
 ```
 
 A `promote` row carries the stored `to` in its `rows` entry.

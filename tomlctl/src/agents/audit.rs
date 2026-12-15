@@ -83,7 +83,7 @@ pub(crate) fn rows(dir: &Path, patterns: &[String], gates: &[String]) -> Result<
     } else {
         None
     };
-    let out = matching(dir, patterns, gates, config.as_ref())?
+    let out = matching(dir, patterns, gates, config.as_ref(), str::to_owned)?
         .into_iter()
         .map(|row| json!({"agent": row.agent, "command": row.shown}))
         .collect();
@@ -141,7 +141,7 @@ const DOTNET_BUILD_VALUED: &[&str] = &[
 /// `nice [options]`, `env [options]` and `VAR=value` words, which run the
 /// words after them unchanged. A leading `cd <dir> &&` is kept; a quoted
 /// assignment ends the stripping, since its value may hold spaces.
-fn without_wrappers(command: &str) -> String {
+pub(crate) fn without_wrappers(command: &str) -> String {
     let text = command.trim_start();
     let (cd, mut rest) = match split_word(text) {
         Some(("cd", after)) => match split_word(after) {
@@ -358,20 +358,23 @@ fn names_tests(words: &[String]) -> bool {
 }
 
 /// One matching Bash command from a transcript: the agent, the command whole,
-/// and the row text `rows` prints for it.
+/// the form of it that was matched, and that form within [`COMMAND_CAP`].
 pub(crate) struct Matched {
     pub(crate) agent: String,
     pub(crate) command: String,
+    pub(crate) read: String,
     pub(crate) shown: String,
 }
 
-/// The rows `rows` prints, in its order, each keeping its command whole. With
-/// `exempt`, a match that starts a [`worker_run`] under that config is skipped.
+/// One row per command that matches once `read` has been applied to it, in the
+/// order `rows` prints. With `exempt`, a match that starts a [`worker_run`]
+/// under that config is skipped.
 pub(crate) fn matching(
     dir: &Path,
     patterns: &[String],
     gates: &[String],
     exempt: Option<&GatesConfig>,
+    read: impl Fn(&str) -> String,
 ) -> Result<Vec<Matched>> {
     let regexes = compile(patterns)?;
     let gates: Vec<String> = gates
@@ -398,10 +401,12 @@ pub(crate) fn matching(
             fs::read(&path).with_context(|| format!("agents audit: reading {}", path.display()))?;
         let text = String::from_utf8_lossy(&text);
         for command in bash_commands(&text) {
-            if let Some(shown) = matched(&command, &regexes, &gates, exempt) {
+            let read = read(&command);
+            if let Some(shown) = matched(&read, &regexes, &gates, exempt) {
                 out.push(Matched {
                     agent: agent.clone(),
                     command,
+                    read,
                     shown,
                 });
             }
@@ -502,7 +507,7 @@ fn matched(
 /// `text` whole when it fits `COMMAND_CAP` characters; otherwise a window of
 /// that many characters around the match at byte offsets `start..end`, each
 /// cut end marked `...`, so a match at the tail of a long command survives.
-fn window(text: &str, start: usize, end: usize) -> String {
+pub(crate) fn window(text: &str, start: usize, end: usize) -> String {
     let total = text.chars().count();
     if total <= COMMAND_CAP {
         return text.to_owned();

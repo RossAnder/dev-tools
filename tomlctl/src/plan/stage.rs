@@ -26,6 +26,7 @@ const PLAN_DECIDE: &str = "plan decide";
 const HANDOVER_SET: &str = "plan handover set --ndjson <rows with the handover id and the missing \
                             or corrected keys>";
 const MILESTONE_UPDATE: &str = "plan milestone update --defer --reason <why>";
+const SERVES_UPDATE: &str = "plan milestone update --serves <ids>";
 const FIX_AND_REPROBE: &str = "tasks update --ndjson, then plan probes --emit";
 const PROBES_EMIT: &str = "plan probes --emit";
 const PLAN_REVIEW: &str = "the /plan Review step, or plan run skip --step review --reason <why>";
@@ -37,7 +38,7 @@ pub(super) const CHECKPOINT_PREFIX: &str = "checkpoint:";
 
 /// The order `prove` works through its blockers. Probes come last because any
 /// spec edit unprobes the entry it changes, so an earlier probe run is wasted.
-const PROVE_ORDER: [&str; 10] = [
+const PROVE_ORDER: [&str; 11] = [
     TASKS_CHECK,
     TASKS_ADD_MANY,
     TASKS_UPDATE,
@@ -45,6 +46,7 @@ const PROVE_ORDER: [&str; 10] = [
     PLAN_DECIDE,
     HANDOVER_SET,
     MILESTONE_UPDATE,
+    SERVES_UPDATE,
     PLAN_CHECK,
     FIX_AND_REPROBE,
     PROBES_EMIT,
@@ -169,6 +171,7 @@ fn remedy(class: &str) -> &'static str {
         "plan/decision-bind-unknown" => PLAN_DECIDE,
         "plan/handover-task-unknown" | "plan/handover-incomplete" => HANDOVER_SET,
         "plan/deferred-no-reason" => MILESTONE_UPDATE,
+        "plan/serves-unknown" => SERVES_UPDATE,
         "plan/probe-unhealthy" => FIX_AND_REPROBE,
         "plan/probe-absent" => PROBES_EMIT,
         _ => PLAN_CHECK,
@@ -390,6 +393,7 @@ mod tests {
             ("plan/handover-task-unknown", HANDOVER_SET),
             ("plan/handover-incomplete", HANDOVER_SET),
             ("plan/deferred-no-reason", MILESTONE_UPDATE),
+            ("plan/serves-unknown", SERVES_UPDATE),
             ("plan/probe-unhealthy", FIX_AND_REPROBE),
             ("plan/probe-absent", PROBES_EMIT),
         ] {

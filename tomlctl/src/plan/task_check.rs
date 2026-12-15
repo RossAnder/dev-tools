@@ -5,7 +5,7 @@
 //! `dotnet test` milestone a run of the test classes the task's test files
 //! declare, the task's worker-owned accept checks, and the gate-owned accept checks the
 //! gate list narrows or keeps as commands. It writes no flow store; a fix form
-//! is given only files the task holds.
+//! is given only files the task holds, its unapplied grants among them.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -19,6 +19,7 @@ use sha2::{Digest, Sha256};
 use super::emit::spec_of;
 use super::gate::list::{GateSets, gate_sets_with, milestone_config};
 use super::gate::run_dir::{self, RunEntry};
+use super::lane::granted_paths;
 use super::store;
 use crate::cli::{PlanTaskCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
@@ -299,6 +300,10 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     let requests = plan
         .as_ref()
         .map_or(&[][..], |plan| plan.requests.as_slice());
+    let mut row = row.clone();
+    row.files
+        .extend(granted_paths(requests, task).map(str::to_string));
+    let row = &row;
     let root = crate::strip_verbatim_drive(repo_or_cwd_root()?);
     let config = milestone_config(&tasks, requests, &row.milestone, &root)?;
     let sets = gate_sets_with(&tasks, &row.milestone, &root, &config)?;

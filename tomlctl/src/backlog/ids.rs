@@ -15,7 +15,9 @@ use sha2::{Digest, Sha256};
 use toml::Value as TomlValue;
 
 use crate::backlog::normalise::normalise;
-use crate::backlog::schema::{ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_FINGERPRINTS, FIELD_ID};
+use crate::backlog::schema::{
+    ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_FINGERPRINTS, FIELD_ID, FIELD_STATUS, is_live,
+};
 use crate::integrity::hex_lower;
 use crate::io::items_array;
 
@@ -28,9 +30,16 @@ const ID_WIDTHS: [usize; 5] = [8, 10, 12, 14, 16];
 
 /// Fingerprint of one wording of an item: `area` verbatim and `summary`
 /// through `normalise`. `kind` is left out, so re-sorting an item never
-/// changes what it is known by.
+/// changes what it is known by. A summary `normalise` empties is hashed
+/// trimmed instead, or all such summaries in an area would be one item.
 pub(crate) fn fingerprint(area: &str, summary: &str) -> String {
-    fingerprint_hex([area, normalise(summary).as_str()])
+    let normalised = normalise(summary);
+    let wording = if normalised.is_empty() {
+        summary.trim()
+    } else {
+        &normalised
+    };
+    fingerprint_hex([area, wording])
 }
 
 /// The leading 8 bytes of the SHA-256 of `values` joined with `|`, as 16
@@ -65,6 +74,21 @@ pub(crate) fn position_of(doc: &TomlValue, array: &str, fingerprint: &str) -> Op
     items_array(doc, array)
         .iter()
         .position(|row| fingerprints_of(row).any(|held| held == fingerprint))
+}
+
+/// The index in `[[backlog]]` of the row a capture known by `fingerprint`
+/// folds onto: the first live one, else the first of any status. Several rows
+/// may hold one fingerprint in a store converted from the old format.
+pub(crate) fn position_to_fold(doc: &TomlValue, fingerprint: &str) -> Option<usize> {
+    items_array(doc, ARRAY_BACKLOG)
+        .iter()
+        .position(|row| {
+            row.get(FIELD_STATUS)
+                .and_then(TomlValue::as_str)
+                .is_some_and(is_live)
+                && fingerprints_of(row).any(|held| held == fingerprint)
+        })
+        .or_else(|| position_of(doc, ARRAY_BACKLOG, fingerprint))
 }
 
 /// Every fingerprint `row` is known by, the birth one first.
@@ -132,6 +156,18 @@ mod tests {
         }
         assert_eq!(fingerprint("tomlctl/src", "Café latte"), "d8e8ce826e8d8f5f");
         assert_eq!(fingerprint("", ""), "cbe5cfdf7c2118a9");
+    }
+
+    #[test]
+    fn summaries_without_an_ascii_content_word_keep_fingerprints_of_their_own() {
+        let wordings = ["修复登录", "更新文档", "to be", "!!", ""];
+        let distinct: BTreeSet<String> = wordings.iter().map(|w| fingerprint("src", w)).collect();
+        assert_eq!(distinct.len(), wordings.len());
+        assert_eq!(
+            fingerprint("src", "  修复登录 "),
+            fingerprint("src", "修复登录")
+        );
+        assert_eq!(fingerprint("", "   "), fingerprint("", ""));
     }
 
     #[test]
@@ -221,5 +257,25 @@ fingerprints = ["cccccccccccccccc"]
             position_of(&doc, ARRAY_COMPACTED, "cccccccccccccccc"),
             Some(0)
         );
+    }
+
+    #[test]
+    fn a_capture_folds_onto_a_live_row_before_an_earlier_decided_one() {
+        let store = |statuses: &[&str]| -> TomlValue {
+            let rows: String = statuses
+                .iter()
+                .map(|s| format!("[[backlog]]\nfingerprints = [\"aa\"]\nstatus = \"{s}\"\n"))
+                .collect();
+            toml::from_str(&rows).unwrap()
+        };
+        for (statuses, folded) in [
+            (&["dismissed", "open", "open"][..], 1),
+            (&["resolved", "promoted"], 1),
+            (&["dismissed", "resolved"], 0),
+        ] {
+            let found = position_to_fold(&store(statuses), "aa");
+            assert_eq!(found, Some(folded), "{statuses:?}");
+        }
+        assert_eq!(position_to_fold(&store(&["open"]), "bb"), None);
     }
 }

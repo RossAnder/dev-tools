@@ -79,7 +79,7 @@ tomlctl plan next --slug <slug> --get checkpoint
 tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --where id=<id> --select support --lines
 ```
 
-**A checkpoint is open**: skip all three, since the checkpoint offers what is left at its own end. Make the flow-store commit. A milestone whose `support` is `settle`, `apply` or `cleanup` belongs to the checkpoint, so return to its pass, [checkpoint.md](checkpoint.md), section 3, with no report of its own. Any other milestone, one the user named with `--milestone`, ends the invocation with the report.
+**A checkpoint is open**: skip all three, since the checkpoint offers what is left at its own end. Make the flow-store commit. A milestone whose `support` is `settle`, `apply` or `cleanup` belongs to the checkpoint, so return to its pass, [checkpoint.md](checkpoint.md), section 3, with no report of its own. So does an ordinary milestone that [checkpoint.md](checkpoint.md), section 5, settled or ran ahead of the pass, even one the user had named with `--milestone`. Any other ordinary milestone, one the user named with `--milestone` while the checkpoint stayed open, ends the invocation with the report.
 
 **None is open**:
 
@@ -101,7 +101,7 @@ The warnings are the flow's review findings `unverified`, `open` or `scheduled` 
 tomlctl plan close --slug <slug>
 ```
 
-It writes `context.toml` and the registry `.claude/active-flow.toml`, each with its sidecar, so the close lands in the flow-store commit, or in the checkpoint's own commit when the offer came at the end of a checkpoint. The flow list below holds `context.toml` but not the registry: add `.claude/active-flow.toml` and `.claude/active-flow.toml.sha256` to the path file, each one `git status --porcelain` shows changed. Keep its `warnings`, each `{kind, status, ids}` for findings or `{kind, bucket, ids}` for backlog claims, and `deregistered` for the report ([report.md](report.md), "What comes next"). A refusal, such as a milestone the schedule no longer reports finished, closes nothing: quote it in the report and leave the flow open. The invocation ends at this milestone either way, by the Next rule below.
+It writes `context.toml` and the registry `.claude/active-flow.toml`, each with its sidecar, so the close lands in the flow-store commit, or in the checkpoint's own commit when the offer came at the end of a checkpoint. The flow list below holds all of them once the flow is closed. Keep its `warnings`, each `{kind, status, ids}` for findings or `{kind, bucket, ids}` for backlog claims, and `deregistered` for the report ([report.md](report.md), "What comes next"). A refusal, such as a milestone the schedule no longer reports finished, closes nothing: quote it in the report and leave the flow open. The invocation ends at this milestone either way, by the Next rule below.
 
 **The flow-store commit.** The stores, the run's notes, the gate logs, the backlog, the close's writes and the reference files of step 8 go in a second, small commit of their own, with its message from the `commit-conventions` skill too, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it. When the Next rule below ends the invocation at this milestone, with no checkpoint pass to run first, gather and record the report first, by "Record the report" in [report.md](report.md), so the report lands in this commit; when it goes on to the next milestone, the report waits for step 11. Then read the flow list once, made now and not before the milestone commit, since the stamp, the reconciles and the report have written stores since:
 
@@ -117,7 +117,7 @@ git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-fl
 git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
 ```
 
-The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, and each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The call without `--get` above printed `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, unless `tomlctl flow tracking` reads `tracked`, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
+The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, and, once the flow is closed, the registry, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The call without `--get` above printed `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, unless `tomlctl flow tracking` reads `tracked`, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.
 
 ### Stamping on re-entry
 
@@ -137,10 +137,10 @@ With no `--at` it removes the default tree, unlinking every link inside it befor
 
 Once this milestone is committed, take the first that applies:
 
-1. **It belongs to an open checkpoint**: return to the pass, [checkpoint.md](checkpoint.md), section 3.
+1. **It belongs to an open checkpoint, or checkpoint.md's section 5 settled or ran it ahead of the pass**: return to the pass, [checkpoint.md](checkpoint.md), section 3.
 2. **The user accepted a checkpoint above**: run the pass. It comes back here when it finishes, for the cases below.
 3. **An offer above was put and not answered**: end the invocation.
-4. **`--milestone` was given**: end the invocation.
+4. **`--milestone` was given**: end the invocation once the milestone it named has been run in it. When it has not, because a checkpoint accepted before the first pick ran first, go to run-milestone step 2 with the same `--milestone`.
 5. **A final cleanup round is owed**: make it by [cleanup.md](cleanup.md), section 2, then go to run-milestone step 2, which picks it.
 6. **The schedule reports every milestone `done`, `empty` or `dropped`**: the flow's last has landed and the close offer ran, so end the invocation.
 7. **Otherwise** go to run-milestone step 2. Its schedule decides whether anything runs, so a parked row does not stop the engine by itself, and a question it raises is held for the debrief while another milestone can run ([run-milestone.md](run-milestone.md), "Parked milestones").

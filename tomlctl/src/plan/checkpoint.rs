@@ -31,8 +31,6 @@ use crate::tasks::schema::{MilestoneSpec, Store};
 use crate::tasks::{load_store, resolve_store_path};
 
 const DONE: &str = "done";
-/// The milestone states with no work left in them.
-const FINISHED: [&str; 3] = [DONE, "empty", "dropped"];
 /// The states of a milestone whose tasks are still to be elaborated.
 const UNELABORATED: [&str; 2] = ["deferred", "elaborating"];
 /// The `support` words of the milestones a checkpoint's own pass adds. They
@@ -78,10 +76,7 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         .copied()
         .filter(|id| next.is_some_and(|next| upstream[next].contains(*id)))
         .collect();
-    let unfinished: Vec<&MilestoneState> = states
-        .iter()
-        .filter(|m| !FINISHED.contains(&m.state))
-        .collect();
+    let unfinished: Vec<&MilestoneState> = states.iter().filter(|m| !m.is_finished()).collect();
     let base_for: BTreeMap<&str, Vec<&str>> = unreviewed
         .iter()
         .map(|id| {

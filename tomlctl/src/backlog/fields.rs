@@ -41,7 +41,7 @@ pub(crate) enum Shape {
 }
 
 /// Which verb changes the field on a stored row. `add` may set any field but
-/// a minted one at capture, whoever owns it afterwards.
+/// a minted one or `focus` at capture, whoever owns it afterwards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Writer {
     Edit,
@@ -202,7 +202,10 @@ pub(crate) fn refusal_for(name: &str, also: &[&str]) -> Option<String> {
             format!("`{name}` is owned by `backlog focus` and cannot be set here")
         }
         Some(Writer::Relate) => {
-            format!("`{name}` is written by `backlog relate` and cannot be set here")
+            format!(
+                "`{name}` is written by `backlog relate`, whose `--remove` takes an edge off, \
+                 and cannot be set here"
+            )
         }
         Some(Writer::Minted) => format!("`{name}` is minted by tomlctl and cannot be set"),
         None => {
@@ -262,12 +265,18 @@ impl Given {
         }
     }
 
-    /// Blank text and an empty list say nothing, so they clear.
+    /// Blank text and an empty list say nothing, so they clear. List entries
+    /// lose their outer spaces, so `alpha, beta` stores `beta`.
     fn settled(self) -> Self {
         match self {
             Self::Text(text) if text.trim().is_empty() => Self::Cleared,
-            Self::List(mut entries) => {
-                entries.retain(|entry| !entry.trim().is_empty());
+            Self::List(entries) => {
+                let entries: Vec<String> = entries
+                    .iter()
+                    .map(|entry| entry.trim())
+                    .filter(|entry| !entry.is_empty())
+                    .map(str::to_string)
+                    .collect();
                 match entries.is_empty() {
                     true => Self::Cleared,
                     false => Self::List(entries),
@@ -511,6 +520,10 @@ mod tests {
         assert_eq!(content.take("evidence"), Some(Given::Cleared));
         assert_eq!(content.take("need"), Some(Given::Cleared));
         assert!(content.is_empty());
+
+        let mut spaced = flags(&["tags=alpha, beta , ", "evidence=a.rs:1, b.rs:2"], &[]).unwrap();
+        assert_eq!(spaced.take_list("tags"), ["alpha", "beta"]);
+        assert_eq!(spaced.take_list("evidence"), ["a.rs:1", "b.rs:2"]);
     }
 
     #[test]

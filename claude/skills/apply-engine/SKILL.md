@@ -249,7 +249,7 @@ tomlctl review show <selected-ids> --slug <slug> --for orchestrator --template '
 A checkpoint pass hands its picks to this skill on the reviewed flow, which is a home with an approved plan. The order is already decided, so:
 
 - **Step 2** skips the unfinished-work question and adds no `--after` for the plan's unfinished milestones.
-- **Step 5** adds each settle and fix milestone with `--before <id>`, the next unfinished milestone of the flow, so they run ahead of it; with none left they go last, with no `--before`. The `--support` words are the same as outside a checkpoint.
+- **Step 5** adds each settle and fix milestone with `--before <id>`, the next unfinished milestone of the flow that the schedule reports neither `started` nor `unstamped`, so they run ahead of it: one with work in it lands first. With none left they go last, with no `--before`. The `--support` words are the same as outside a checkpoint.
 - **Step 9** runs each of those milestones through the `implement-engine` skill with `--milestone <id>`, settle first, and runs no other milestone.
 - **Step 10** is left to the checkpoint: return to it once those milestones are finished.
 

@@ -14,7 +14,7 @@ Each check below stops the engine on failure, with the reason reported; none is 
 tomlctl plan stage --slug <slug>
 ```
 
-`stage` must read `approved` (every row still `pending`) or `running`. `done` means every row is `done`: there is nothing to run. Before reporting, settle the flow's undone handovers, since no milestone drain is left to commit a done-mark:
+`stage` must read `approved` (every row still `pending`) or `running`. `done` means every row is `done`, which the stage tests by row status alone, so it does not mean every milestone is gated and stamped. Read the schedule first (`tomlctl plan emit schedule --slug <slug> --rows milestones --select id,state,on,left`). When a milestone reads `unstamped`, or `open_runs` names an `implement:<id>`, `reproduce:<id>` or `visual:<id>` run, skip the rest of this `done` procedure (the handovers, the checkpoint, the cleanup round and the close offer) and go on to the working-tree check and the skill's Re-entry, which stamps the milestone or runs its gate; its finish then makes the offers. Only a schedule with no unstamped milestone and no such open run means there is nothing to run. Then, before reporting, settle the flow's undone handovers, since no milestone drain is left to commit a done-mark:
 
 ```bash
 tomlctl items list .claude/flows/<slug>/plan.toml --array handover --where done=false --select id,reason,action,done_when,ready_check --lines
@@ -27,7 +27,7 @@ Offer each one to the user through `AskUserQuestion`, quoting its `action` and `
 3. **An owed cleanup round**, when every milestone is `done`, `empty` or `dropped`: make and run it by [cleanup.md](cleanup.md), whose milestone's finish offers the close.
 4. **The close offer**, exactly as [finish.md](finish.md), step 10, "Offer to close the flow", makes it: the same schedule test, warnings, question and `tomlctl plan close --slug <slug>`.
 
-A flow left open, or whose schedule still reports a milestone not `done`, `empty` or `dropped`, such as an `unstamped` one, is not closed here. On a close, commit it as its own commit through the `commit-conventions` skill, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it and never in the message, staged and committed by these paths only:
+A flow left open, or whose schedule still reports a milestone not `done`, `empty` or `dropped`, is not closed here; an `unstamped` one is settled by Re-entry, as above, never by this procedure. On a close, commit it as its own commit through the `commit-conventions` skill, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it and never in the message, staged and committed by these paths only:
 
 ```bash
 git --literal-pathspecs add -- .claude/flows/<slug>/context.toml .claude/flows/<slug>/context.toml.sha256 .claude/active-flow.toml .claude/active-flow.toml.sha256

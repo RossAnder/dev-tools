@@ -38,7 +38,7 @@ The workers hold the edits, the store holds the progress, and you hold the plan'
 
 Read the arguments before anything else:
 
-- `<slug>`: the first word, naming a flow whose plan `tomlctl plan stage` can read. It is required; with none, stop and say `/implement <slug>` needs one. A flow whose stage is not `approved` or `running` is refused by the pre-flight.
+- `<slug>`: the first word, naming a flow whose plan `tomlctl plan stage` can read. It is required; with none, stop and say `/implement <slug>` needs one. A flow whose stage is not `approved`, `running` or `done` is refused by the pre-flight, and at `done` it only settles what is left: handovers, an open checkpoint or its offer, an owed cleanup round and the close.
 - `--milestone <id>`: run this milestone instead of the schedule's pick. It is taken when `plan emit schedule` reports it `runnable` or as the pick, and refused naming its state otherwise, which covers an upstream milestone not done, a deferred one and one the store does not hold. With `--milestone`, the engine runs that milestone only and does not continue to the next. A checkpoint's pass runs its own milestones this way, and each returns to the pass when it lands.
 
 Anything else is not an argument: say so and stop, rather than guess what it was meant to change.

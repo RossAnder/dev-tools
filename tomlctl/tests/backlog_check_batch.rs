@@ -420,6 +420,31 @@ fn a_malformed_line_is_refused_by_its_source_line() {
     assert!(message.starts_with("line 3: "), "{message}");
 }
 
+#[test]
+fn a_blank_summary_is_refused_in_either_form() {
+    let (_tmp, root) = sandbox();
+    let src = stage(&root, &[flake_line(), json!({"summary": ""}).to_string()]);
+    let src = src.to_str().unwrap();
+    for (args, expected) in [
+        (["--summary", ""], "`--summary` is blank"),
+        (["--summary", "  "], "`--summary` is blank"),
+        (["--ndjson", src], "line 2: `summary` is blank"),
+    ] {
+        let out = cli(&root)
+            .args(["--error-format", "json", "backlog", "check"])
+            .args(args)
+            .write_stdin("")
+            .assert()
+            .failure()
+            .code(1);
+        assert!(out.get_output().stdout.is_empty(), "no verdict: {args:?}");
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        let err = parse_json_error_envelope(&stderr);
+        assert_eq!(err["kind"], json!("validation"));
+        assert_eq!(err["message"], json!(expected));
+    }
+}
+
 /// `@<file>` is not a file read on `--summary`; probing the literal string
 /// would answer `novel` for a summary nobody wrote, so it is refused instead.
 #[test]

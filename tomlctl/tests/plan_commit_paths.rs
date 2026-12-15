@@ -160,8 +160,6 @@ fn flow_lists_the_stores_notes_and_linked_review_store_less_the_work_list() {
     assert_eq!(
         out["paths"],
         json!([
-            ".claude/active-flow.toml",
-            ".claude/active-flow.toml.sha256",
             ".claude/backlog.toml",
             ".claude/backlog.toml.sha256",
             format!("{flow}/plan.toml"),
@@ -178,6 +176,32 @@ fn flow_lists_the_stores_notes_and_linked_review_store_less_the_work_list() {
         json!([{ "path": format!("{flow}/gate.log"), "rule": ".gitignore:5:*.log" }]),
         "{out}"
     );
+}
+
+#[test]
+fn a_closed_flow_lists_the_registry_and_an_open_one_leaves_it_out() {
+    let (_dir, root) = sandbox();
+    let Some(()) = fixture(&root) else {
+        return;
+    };
+    let registry = ".claude/active-flow.toml";
+    let sidecar = format!("{registry}.sha256");
+    let context = format!(".claude/flows/{TASKS_SLUG}/context.toml");
+    write(&root, registry, "schema_version = 1\n");
+    write(&root, &sidecar, "0\n");
+
+    write(&root, &context, "status = \"in-progress\"\n");
+    assert_eq!(emit(&root, "flow")["paths"], json!([context]));
+
+    write(&root, &context, "status = \"complete\"\n");
+    assert_eq!(
+        emit(&root, "flow")["paths"],
+        json!([registry, sidecar, context])
+    );
+
+    git(&root, &["add", "-A"]);
+    git(&root, &["commit", "-q", "-m", "close"]);
+    assert_eq!(emit(&root, "flow")["paths"], json!([]));
 }
 
 #[test]

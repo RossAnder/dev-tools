@@ -20,6 +20,7 @@ use crate::errors::{ErrorKind, tagged_err};
 const OPTIONAL_FIELDS: &[&str] = &[
     "advisories",
     "area",
+    "candidates",
     "need",
     "problem",
     "promoted_to",
@@ -384,6 +385,9 @@ mod tests {
         assert_eq!(t.unmatched_paths(&rows), ["mesage", "context"]);
         let t = Template::parse("{need} {waits_on} {problem} {proposal} {value} {settled_by}");
         assert!(t.unwrap().unmatched_paths(&rows).is_empty());
+        let t = Template::parse("{candidates.0.id}").unwrap();
+        let novel = [json!({ "line": 1, "candidates": [] })];
+        assert!(t.unmatched_paths(&novel).is_empty());
         let t = Template::parse("{mesage}").unwrap();
         assert!(t.unmatched_paths(&[]).is_empty());
     }

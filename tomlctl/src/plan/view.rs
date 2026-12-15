@@ -205,7 +205,11 @@ fn milestones_block(out: &mut String, tasks: &Store) {
         field(out, "Serves", &spec.serves.join(", "));
         field(out, "Support", &spec.support);
         field(out, "Elaboration", &spec.elaboration);
-        field(out, "Deferred because", &spec.defer_reason);
+        // Elaborating or dropping a milestone leaves its defer reason stored.
+        if spec.is_deferred() {
+            field(out, "Deferred because", &spec.defer_reason);
+        }
+        field(out, "Dropped because", &spec.drop_reason);
         bullets(out, "Gates", &code_all(&spec.gates));
     }
 }
@@ -302,6 +306,7 @@ fn digest(view: &Plan<'_>, integrity: &ReadIntegrityArgs) -> Result<JsonValue> {
     let purposes: Vec<JsonValue> = tasks
         .milestones
         .iter()
+        .filter(|m| !tasks.finished_by_drop(m))
         .filter(|m| !m.serves.is_empty() || !m.support.is_empty())
         .map(|m| with_purpose(json!({"id": m.id}), m))
         .collect();
@@ -431,6 +436,11 @@ fn counts(plan: &PlanStore, tasks: &Store) -> JsonValue {
                 .milestones
                 .iter()
                 .filter(|m| m.is_deferred())
+                .count(),
+            "dropped": tasks
+                .milestones
+                .iter()
+                .filter(|m| tasks.finished_by_drop(m))
                 .count(),
         },
         "runs": plan.runs.len(),

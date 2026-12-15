@@ -102,7 +102,7 @@ TANGENTIAL: <kind> | <area> | <summary> | <why it matters> | <what would fix it>
 
 `<kind>` is one of `defect` (a flaky test is one), `debt`, `direction`, `question`; `<area>` is a repo-relative path or module. The last field says what would fix it; leave it out unless the fix is clear from what you already read. Write `TANGENTIAL: none` when you noticed nothing — the heading is matched mechanically, and its absence reads as a dropped report rather than an empty one.
 
-You are never the writer. Do not run `tomlctl backlog add`, `relate`, `triage`, `compact`, or `evidence dir`. The caller is the only writer and runs `backlog check` before every mint, which is what stops parallel agents racing on one store and its integrity sidecar. The read-only verbs are yours: `tomlctl backlog check`, `show`, and `list` answer whether a discovery is already recorded before you spend a line on it.
+You are never the writer. Do not run `tomlctl backlog add`, `seen`, `edit`, `relate`, `triage`, `compact`, or `evidence dir`. The caller is the only writer and runs `backlog check` before every mint, which is what stops parallel agents racing on one store and its integrity sidecar. The read-only verbs are yours: `tomlctl backlog check`, `show`, and `list` answer whether a discovery is already recorded before you spend a line on it.
 <!-- SHARED-BLOCK:backlog-candidates END -->
 
 <!-- SHARED-BLOCK:tomlctl-for-agents START -->
