@@ -1,4 +1,4 @@
-schema_version = 4
+schema_version = 7
 last_updated = 2026-12-15
 
 [binding]
@@ -447,6 +447,15 @@ tasks = [
 ]
 provides = "claude/skills/backlog-capture/references/in-a-flow.md"
 consumes = "the plan and implement engines and the triage command"
+
+[[approval]]
+commit = "f8abbeb30cf17c7ba37333e8df07fafb1f733d55"
+at = 2026-12-15T13:13:10Z
+brief_sha256 = "f52ea9d00dde1f016267c5a3ba7eb4ab9eea0ad57f94e8177061ec213e6fa542"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive the delta"
 
 [[run]]
 step = "investigate"

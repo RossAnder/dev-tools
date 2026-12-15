@@ -1,5 +1,6 @@
 schema_version = 8
 last_updated = 2026-12-15
+audit = true
 
 [[file_notes]]
 ref = "add-the-backlog-field-table-and-the-conversion-function"

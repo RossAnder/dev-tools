@@ -19010,7 +19010,7 @@ tags = [
     "flow-steering",
     "checkpoint",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19025,6 +19025,8 @@ evidence = [
     "claude/skills/implement-engine/references/finish.md:121",
     "claude/skills/review-engine/SKILL.md:1",
 ]
+promoted = 2026-12-15
+promoted_to = "flow-steering"
 
 [[backlog]]
 id = "B-53e11e88"
@@ -19035,7 +19037,7 @@ tags = [
     "flow-steering",
     "checkpoint",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19044,6 +19046,8 @@ origin = "user"
 context = "compute() takes base as the first parent of the oldest stamp and has no notion of an earlier finished run. A mid-flow checkpoint review needs the bounds to start after the last finished code or perf run of the flow, or to take a milestone list. Until then pass --base, --head and an explicit scope by hand."
 base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
 evidence = ["tomlctl/src/review/bounds.rs:59"]
+promoted = 2026-12-15
+promoted_to = "flow-steering"
 
 [[backlog]]
 id = "B-1e7c550b"
@@ -19054,7 +19058,7 @@ tags = [
     "flow-steering",
     "checkpoint",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19064,6 +19068,8 @@ context = "Step 2, Unfinished plan work, offers 'run the plan's unfinished work 
 base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
 evidence = ["claude/skills/apply-engine/SKILL.md:125"]
 related = ["B-3f45d7d9"]
+promoted = 2026-12-15
+promoted_to = "flow-steering"
 
 [[backlog]]
 id = "B-cf1dc930"
@@ -19074,7 +19080,7 @@ tags = [
     "flow-steering",
     "scope",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19086,6 +19092,8 @@ evidence = [
     "claude/skills/plan-engine/references/write-and-prove.md:62",
     "claude/skills/plan-engine/references/write-and-prove.md:101",
 ]
+promoted = 2026-12-15
+promoted_to = "flow-steering"
 
 [[backlog]]
 id = "B-cf21b41d"
@@ -19093,7 +19101,7 @@ kind = "direction"
 summary = "backlog rows cannot be corrected, carry no structured detail or value signal, and hold optional directions no differently from defects"
 area = "tomlctl/src/backlog"
 tags = ["backlog-modernise"]
-status = "open"
+status = "promoted"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19108,6 +19116,8 @@ evidence = [
     "tomlctl/src/backlog/edit.rs:99",
     "claude/skills/tomlctl/references/backlog-edit.md:71",
 ]
+promoted = 2026-12-15
+promoted_to = "flow-steering"
 
 [[backlog]]
 id = "B-f2991115"
@@ -19115,7 +19125,7 @@ kind = "debt"
 summary = "the backlog repeat signal almost never fires because a bump needs an exact fingerprint of kind, area and summary"
 area = "tomlctl/src/backlog/check.rs"
 tags = ["backlog-modernise"]
-status = "open"
+status = "promoted"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19124,6 +19134,8 @@ origin = "user"
 context = "Across 7 repos and 2757 stored rows, 25 have a seen_count above 1, all in one repo; dev-tools has 0 of 852. backlog-capture calls a rising seen_count the store's own signal that an item deserves promoting, so that signal is effectively absent. A likely-duplicate or related verdict should be able to record another sighting on the existing row, with its own note, instead of minting beside it."
 base_sha = "e0cf08516c781165459392a8fb87a200e508a228"
 evidence = ["tomlctl/src/backlog/check.rs:506"]
+promoted = 2026-12-15
+promoted_to = "flow-steering"
 
 [[backlog]]
 id = "B-962b4dc8"
@@ -19134,7 +19146,7 @@ tags = [
     "backlog-modernise",
     "flow-steering",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-15T11:51:32Z
 last_seen = 2026-12-15T11:51:32Z
 seen_count = 1
@@ -19149,6 +19161,8 @@ evidence = [
     "claude/commands/backlog.md:82",
     "claude/skills/implement-engine/references/finish.md:65",
 ]
+promoted = 2026-12-15
+promoted_to = "flow-steering"
 
 [[backlog]]
 id = "B-84299e53"
