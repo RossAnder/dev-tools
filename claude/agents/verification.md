@@ -14,7 +14,7 @@ Your prompt carries:
 
 - `commands:` — an ordered list, one command per `- ` item. An item may carry indented option lines:
   - `timeout: <seconds>` — the command's budget. Default `540`.
-  - `rerun: <template>` — a narrow rerun of the command's failed tests. `{ids}` marks where the failed test ids go as separate arguments; `{ids_regex}` marks where they go as one name pattern; `{ids_each:<flag>}` marks where they go each after its own `<flag>`; `{ids_filter:<property>}` marks where they go as one VSTest filter of `<property>` terms (Step 3.4.2).
+  - `rerun: <template>` — a narrow rerun of the command's failed tests. `{ids}` marks where the failed test ids go as separate arguments; `{ids_regex}` marks where they go as one name pattern; `{ids_each:<flag>}` marks where they go each after its own `<flag>`; `{ids_methods}` marks where they go as bare quoted method names with no flag; `{ids_filter:<property>}` marks where they go as one VSTest filter of `<property>` terms (Step 3.4.2).
   - `lock: <path>` — a lock file the command's tool may leave behind when it is ended. Repeatable. Step 3's reap removes it only when the pid it holds is dead.
 
   A prompt carrying `command:` instead of `commands:` is a one-item list. A command, or a `rerun:`, that must run in another directory carries its own `cd <dir> && ` prefix; it runs inside that command's own shell, so it moves nothing else.
@@ -34,13 +34,13 @@ commands:
 - cd spa && npx vitest run
   rerun: cd spa && npx vitest run {ids}
 - dotnet test tests/App.Tests
-  rerun: dotnet test tests/App.Tests {ids_each:--filter-method}
+  rerun: dotnet test tests/App.Tests --filter-method {ids_methods}
   lock: build/server.lock
 transient:
 - rust-lld: failed to write output.*[Pp]ermission denied
 ```
 
-Pick the rerun form by how the runner selects tests. nextest and libtest take exact names, `{ids}`. `bun test -t` matches one regex against each test's name prefixed by its `describe` labels, so it takes `{ids_regex}`. The extractor records a vitest failure as its test file's path, which `vitest run` takes as a filter and `-t` would not match, so vitest takes `{ids}` with no `-t`. `dotnet test` under Microsoft.Testing.Platform takes one `--filter-method` per test, so it reruns as `dotnet test <same args> {ids_each:--filter-method}`. A `dotnet test` under VSTest reruns with one `--filter` of `FullyQualifiedName` terms, `dotnet test <same args> --filter {ids_filter:FullyQualifiedName}`.
+Pick the rerun form by how the runner selects tests. nextest and libtest take exact names, `{ids}`. `bun test -t` matches one regex against each test's name prefixed by its `describe` labels, so it takes `{ids_regex}`. The extractor records a vitest failure as its test file's path, which `vitest run` takes as a filter and `-t` would not match, so vitest takes `{ids}` with no `-t`. `dotnet test` under Microsoft.Testing.Platform takes one `--filter-method` followed by every method name, each as `Type.Method` with its arguments stripped (xUnit matches no arguments, so a theory's full id selects nothing), so it reruns as `dotnet test <same args> --filter-method {ids_methods}`. A `dotnet test` under VSTest reruns with one `--filter` of `FullyQualifiedName` terms, `dotnet test <same args> --filter {ids_filter:FullyQualifiedName}`.
 
 A milestone gate runs through `tomlctl gate run-list` and does not dispatch this agent.
 
@@ -154,7 +154,7 @@ for i in $(seq 80); do [ -f '<D>/cN.exit' ] && break; sleep 2; done; cat '<D>/cN
       tomlctl gate rerun --form "$(cat '<D>/cNr.form')" --ids-file '<ids-file>' > '<D>/cNr.sh' && echo FILLED || echo NO_RERUN
       ```
 
-      It writes the filled command to `<D>/cNr.sh`: `{ids}` becomes each id in single quotes, space-separated; `{ids_regex}` one single-quoted alternation of the ids, each with its ` > ` separators turned to single spaces and every regex metacharacter backslash-escaped; `{ids_each:<flag>}` `<flag> '<id>'` for every id, so ids `A` and `B` under `{ids_each:--filter-method}` give `--filter-method 'A' --filter-method 'B'`; and `{ids_filter:<property>}` one single-quoted VSTest filter with a `<property>=<method>` term per id. `NO_RERUN`, which it prints when an id contains `'`, skips this step. After `FILLED`, run `<D>/cNr.sh` through Steps 1–2 as `cNr`, same budget, leaving out Step 1's `cat > … VERIFY_CMD_EOF` lines, since the file is already written. Its `EXIT=0` with `PASSED_ANY: yes` → `flaky`; anything else stays `fail`.
+      It writes the filled command to `<D>/cNr.sh`: `{ids}` becomes each id in single quotes, space-separated; `{ids_regex}` one single-quoted alternation of the ids, each with its ` > ` separators turned to single spaces and every regex metacharacter backslash-escaped; `{ids_each:<flag>}` `<flag> '<id>'` for every id; `{ids_methods}` each id cut to its bare method name, single-quoted and space-separated with no flag, so ids `NS.T.A(1)` and `NS.T.B` under `--filter-method {ids_methods}` give `--filter-method 'NS.T.A' 'NS.T.B'`; and `{ids_filter:<property>}` one single-quoted VSTest filter with a `<property>=<method>` term per id. `NO_RERUN`, which it prints when an id contains `'`, skips this step. After `FILLED`, run `<D>/cNr.sh` through Steps 1–2 as `cNr`, same budget, leaving out Step 1's `cat > … VERIFY_CMD_EOF` lines, since the file is already written. Its `EXIT=0` with `PASSED_ANY: yes` → `flaky`; anything else stays `fail`.
 
 **Reap after a timeout.** Whenever a run of this command (`cN`, `cNt` or `cNr`) ends with no `EXIT=` line or with `EXIT=124`, run this before going on, with one `--lock '<path>'` for each `lock:` line the command carries and none when it carries none:
 

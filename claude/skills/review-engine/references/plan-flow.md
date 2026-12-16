@@ -186,7 +186,7 @@ Cited edits are applied without asking but are disclosed: the approval gate list
 
 ### User tier
 
-A user-owned target is a decision, a `spec.outcome`, or the brief's Intent, Non-goals, Scope budget or Success criteria. A row on one is asked whatever its evidence. It is user tier when it is a defect or cleanup with a `new`, an edit `review apply` can write; any other row on such a target is question tier, below. Read the batch through the implementer projection, which carries the fix and the edit:
+A user-owned target is a decision, a handover, a `spec.outcome`, or the brief's Intent, Non-goals, Scope budget or Success criteria. A row on one is asked whatever its evidence. It is user tier when it is a defect or cleanup with a `new`, an edit `review apply` can write; any other row on such a target is question tier, below. Read the batch through the implementer projection, which carries the fix and the edit:
 
 ```bash
 tomlctl review show <ids> --slug <slug> --for implementer
@@ -211,7 +211,7 @@ Ask in `AskUserQuestion` batches of up to four, one question per finding, by the
 
 ### Question tier
 
-A question-tier row is an advisory, or a defect or cleanup with no `new`, on a user-owned target. It carries no edit, so `review apply` refuses it, and `review triage --park` refuses it too: only the user answers it. Ask it in the same `AskUserQuestion` batches, naming the record in the user's terms, its current value in the question's text and the finding's summary, never offering Accept or Veto, and giving no option a preview. Offer **Keep as is**, **Propose an edit** and **Not now**, the one the finding's evidence favours first and marked "(Recommended)", and end the question with "or pick Other and tell me what to change".
+A question-tier row is an advisory, or a defect or cleanup with no `new`, on a user-owned target, a handover among them: a handover finding with a new value is user tier, so it is asked and applied once accepted, and one without a value is question tier. It carries no edit, so `review apply` refuses it, and `review triage --park` refuses it too: only the user answers it. Ask it in the same `AskUserQuestion` batches, naming the record in the user's terms, its current value in the question's text and the finding's summary, never offering Accept or Veto, and giving no option a preview. Offer **Keep as is**, **Propose an edit** and **Not now**, the one the finding's evidence favours first and marked "(Recommended)", and end the question with "or pick Other and tell me what to change".
 
 - **Other: a revision.** The user's revision is Other's text. It goes through the `plan` verbs that own the record, as an attended edit. Then record the row as addressed, staging `revised by user` followed by that text, so the re-check covers the revised record. The targets default to each row's own `target`; add `--targets <targets>` when the revision changed other records too:
 

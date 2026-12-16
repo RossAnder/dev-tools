@@ -32,7 +32,7 @@ Rule it only when all of these hold:
 
 Otherwise rule nothing. A record already `ruled` needs nothing from you: `add` settled every item. A record of another milestone or run, or one naming another task, is listed under `needs_human` in the milestone report ([report.md](report.md)) with the reason, and its worker treats its open items as denied when its wait ends. An id that is not a request, such as a question's, is never ruled here: a question is answered only by the user, by [questions.md](questions.md).
 
-**Requests before questions.** Rule every `REQUEST` message waiting in this turn before you open any question picker. A message that arrives while the picker is open is queued, not lost, but no turn runs until the user answers, and a request left behind the picker can time out at its worker as a denial. A `QUESTION` arriving in the same turn waits until the requests are ruled.
+**Requests before questions.** Rule every `REQUEST` message waiting in this turn before you open any question picker. A message that arrives while the picker is open is queued, not lost, and reaches you only after the picker's result (observed live: [live-check](../../../../docs/flows/trustworthy-flow-runs/notes/live-check.md)); no turn runs until the user answers, and a request left behind the picker can time out at its worker as a denial. A `QUESTION` arriving in the same turn waits until the requests are ruled.
 
 ## 2. Rule each open item
 

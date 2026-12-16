@@ -19,7 +19,7 @@ The keys are in the `tomlctl` skill's [plan-engine.md](../../tomlctl/references/
 **Offer** when the facts give a reason the user would recognise:
 
 - later work stands on what no review has covered: `next_builds_on`, or an entry of `base_for`;
-- the run was rough: `rough` shows failed gates, visual fixes, or rows that failed, were parked or were respecified, in a way that makes you trust the result less;
+- the run was rough: `rough` shows failed gate rounds, visual fixes, or rows that failed, were parked or were respecified, in a way that makes you trust the result less. Its `failed_gate_rounds` counts only the rounds whose last gate run stands failed: a run that owed only held commands or unjudged proofs, a round a narrow run closed, and one an `accept` settled are not among them, so read it as it stands and never add those back;
 - it raised side findings or open questions that bear on the goal or on a milestone still to come: `raised`.
 
 **Make no offer** for a small milestone that ran smoothly and that nothing builds on. One fix round, or a few minor items, is not a reason. Record nothing then, and go on.

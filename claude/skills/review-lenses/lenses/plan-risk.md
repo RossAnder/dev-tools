@@ -58,7 +58,7 @@ Edits name a record in `target`, with its current value in `expect` and the repl
 - `add` — a migration, alias or compatibility step to the task that breaks a surface, in `task:<ref>.detail` or a `task:<ref>.spec.constraints[+]` entry.
 - `add` — a rollback or forward-fix note to a task whose effects survive a revert, in `task:<ref>.detail`.
 
-A step an existing user must take that no agent can perform is a handover; a handover row is checked, never applied, so a missing or malformed one is a defect with no `new`.
+A step an existing user must take that no agent can perform is a handover; a missing or malformed handover row is a defect with a `new` value: every handover edit is the user's, asked and applied once accepted.
 
 A missing compatibility layer or a scope gap that needs its own task is a defect with `blocked_on = "design"`, naming the gap in `blocked_missing` and the task the plan must gain in `blocked_contract`.
 

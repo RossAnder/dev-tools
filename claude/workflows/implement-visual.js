@@ -1,7 +1,7 @@
 export const meta = {
   name: 'implement-visual',
   description: 'Judge the captured UI states of one milestone: ui-inspector agents over groups of at most four states, each writing one note',
-  whenToUse: 'Launched by the implement-engine skill after a UI milestone\'s gate passes, with the slug, the milestone, the visual round, the capture directory, the chosen design and the states, controls and looks as args; not for direct use',
+  whenToUse: 'Launched by the implement-engine skill after a UI milestone\'s gate passes, with the slug, the milestone, the visual round, the capture directory, the chosen design, the states, controls and looks, and optionally each state\'s description as args; not for direct use',
   phases: [
     { title: 'Inspect', detail: 'one ui-inspector per group of at most four states; each writes docs/flows/<slug>/notes/run/visual-<milestone>-<round>-<n>.md' },
   ],
@@ -95,6 +95,22 @@ const nameListProblems = (key, list, { nonEmpty }) => {
     .map((s) => `${key}: ${JSON.stringify(s)} does not match ${STATE.source}`)
 }
 
+// `describe` is optional, but when given it describes every asked state and
+// control and nothing else, so no state stands out by having or lacking one.
+const describeProblems = (asked) => {
+  if (a.describe === undefined) return []
+  if (!isObject(a.describe)) return ['describe must be an object mapping each state and control to one line']
+  const problems = []
+  const keys = Object.keys(a.describe)
+  keys.filter((k) => !asked.has(k))
+    .forEach((k) => problems.push(`describe names ${JSON.stringify(k)}, which is in neither states nor controls`))
+  ;[...asked].filter((s) => !Object.prototype.hasOwnProperty.call(a.describe, s))
+    .forEach((s) => problems.push(`describe has no entry for ${s}; it must describe every state and control or be left out`))
+  keys.filter((k) => asked.has(k) && !matches(ONE_LINE, a.describe[k]))
+    .forEach((k) => problems.push(`describe.${k} must be a one-line string`))
+  return problems
+}
+
 const argProblems = () => {
   const problems = []
   if (!matches(SLUG, a.slug)) problems.push(`slug ${JSON.stringify(a.slug)} does not match ${SLUG.source}`)
@@ -114,6 +130,7 @@ const argProblems = () => {
     if (seen.has(s)) problems.push(`state ${s} is named twice across states and controls`)
     seen.add(s)
   })
+  problems.push(...describeProblems(seen))
   if (!Array.isArray(a.looks)) {
     problems.push('looks must be an array')
     return problems
@@ -176,6 +193,9 @@ const looksOf = (u) => {
 }
 const byName = (x, y) => (x.state < y.state ? -1 : x.state > y.state ? 1 : 0)
 
+// A control's description follows its looks exactly as a clean state's does.
+const described = (state) => (a.describe === undefined ? '' : `; shows: ${a.describe[state]}`)
+
 const inspectorPrompt = (group, n) => {
   const lines = [...group].sort(byName).map((u) => ({ state: u.state, ks: looksOf(u) }))
   const carried = new Set(lines.flatMap(({ ks }) => ks))
@@ -187,7 +207,7 @@ capture_dir: ${a.capture_dir}
 design: ${a.design}
 note: ${notePath(n)}
 states:
-${lines.map(({ state, ks }) => `- ${state}: looks ${ks.length ? ks.join(', ') : 'none'}`).join('\n')}
+${lines.map(({ state, ks }) => `- ${state}: looks ${ks.length ? ks.join(', ') : 'none'}${described(state)}`).join('\n')}
 looks:
 ${looks.length ? looks.map(({ k, look }) => `- ${k}: ${JSON.stringify({ task: look.task, accept: look.accept, behaviour: look.behaviour })}`).join('\n') : '- none'}
 

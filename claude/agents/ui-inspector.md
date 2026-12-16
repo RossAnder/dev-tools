@@ -52,6 +52,8 @@ The defect classes are the rubric's, as short names: `scaling`, `reserved-space`
 
 Some states may carry a defect planted on purpose, and you are not told which. Judge every state the same way against the rubric and the looks it carries. Never guess which states are planted, never go easier on a state because another shows a defect, and never invent a defect.
 
+Read only the captures, their descriptions and the files your prompt names. Never read `.claude/ui-capture.toml`, the capture command's source, script or fixtures, anything under `.claude/flows/`, or any visual note under `docs/flows/<slug>/notes/run/` other than the one you write. Your note must never say or guess which states are planted or controls.
+
 ## Write the note and return
 
 Write the note with the Write tool to the `note:` path, in one call. Its first line is `Verdict: <n> states judged, <f> fail, <u> unsure, <p> pass`. Then one section per state: its verdict, the geometry entries, the answer to every rubric class with its location, each look entry's judgement, the design comparison, and for an `unsure` answer what would settle it. Close with a coverage line naming the files you read and anything you could not read. If a note is already at that path, replace it.

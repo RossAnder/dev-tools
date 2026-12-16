@@ -48,9 +48,13 @@ const lineOf = (prompt, key) => {
   return m ? m[1] : null
 }
 
-// The `- <state>: looks <k>, <k>` lines of a prompt, as [state, look numbers] pairs.
-const statesOf = (prompt) => [...prompt.matchAll(/^- ([^ :\n]+): looks (none|\d+(?:, \d+)*)$/gm)]
+// The `- <state>: looks <k>, <k>` lines of a prompt, each with an optional
+// `; shows: <description>` tail, as [state, look numbers] pairs.
+const STATE_LINE = /^- ([^ :\n]+): looks (none|\d+(?:, \d+)*)(?:; shows: (.*))?$/gm
+const statesOf = (prompt) => [...prompt.matchAll(STATE_LINE)]
   .map((m) => [m[1], m[2] === 'none' ? [] : m[2].split(', ').map(Number)])
+// The prompt's state lines whole, from `states:` to `looks:`.
+const stateLines = (prompt) => prompt.split(/^states:\n/m)[1].split(/^looks:\n/m)[0].trimEnd().split('\n')
 const looksBlock = (prompt) => prompt.split(/^looks:\n/m)[1].split('\n\n')[0]
 // The `- <k>: {...}` lines of a prompt's looks block, as [k, look] pairs.
 const looksOf = (prompt) => looksBlock(prompt).split('\n')
@@ -246,6 +250,62 @@ test('implement-visual: a control carries every look and no prompt says which st
   assert.deepEqual(out.states.filter((s) => s.verdict === 'fail').map((s) => s.state), controls)
   assert.deepEqual(out.states.filter((s) => s.control).map((s) => s.state), controls)
   assert.deepEqual(out.errors, [])
+})
+
+test('implement-visual: a described control\'s prompt line is shaped like a clean state\'s', async () => {
+  const looks = [{ task: 5, accept: 0, behaviour: 'the panel wraps its labels', states: ['web-01', 'web-03'] }]
+  const states = ['web-01', 'web-03']
+  const controls = ['web-02']
+  const describe = {
+    'web-01': 'the settings panel at 1280 px, route /settings, fixture three-users',
+    'web-02': 'the settings panel at 1024 px, route /settings, fixture three-users',
+    'web-03': 'the settings panel at 800 px, route /settings, fixture no-users',
+  }
+  const rt = runtime(judging(controls))
+  const out = await rt.run(visualArgs({ states, controls, looks, describe }))
+  assert.equal(rt.calls.length, 1)
+  const { prompt } = rt.calls[0]
+  assert.doesNotMatch(prompt, /control/)
+  const lines = stateLines(prompt)
+  assert.deepEqual(lines, [
+    `- web-01: looks 1; shows: ${describe['web-01']}`,
+    `- web-02: looks 1; shows: ${describe['web-02']}`,
+    `- web-03: looks 1; shows: ${describe['web-03']}`,
+  ])
+  const shape = (line) => line.replace(/^- [^ :]+: /, '- <state>: ').replace(/; shows: .*$/, '; shows: <text>')
+  assert.equal(new Set(lines.map(shape)).size, 1)
+  assert.deepEqual(out.states.filter((s) => s.verdict === 'fail').map((s) => s.state), controls)
+  assert.deepEqual(out.errors, [])
+})
+
+test('implement-visual: a launch without describe prints no description on any state line', async () => {
+  const rt = runtime(judging(['planted']))
+  await rt.run(visualArgs())
+  assert.deepEqual(stateLines(rt.calls[0].prompt), ['- narrow: looks none', '- planted: looks none', '- wide: looks none'])
+})
+
+test('implement-visual: a partial or malformed describe is refused and starts no agent', async () => {
+  const full = { wide: 'the list at 1280 px', narrow: 'the list at 600 px', planted: 'the list at 900 px' }
+  const cases = [
+    [{ wide: full.wide, narrow: full.narrow }, 'describe has no entry for planted'],
+    [{ wide: full.wide, planted: full.planted }, 'describe has no entry for narrow'],
+    [{}, 'describe has no entry for '],
+    [{ ...full, ghost: 'never asked' }, 'describe names "ghost"'],
+    [{ ...full, narrow: 'two\nlines' }, 'describe.narrow '],
+    [{ ...full, wide: '' }, 'describe.wide '],
+    [{ ...full, planted: 3 }, 'describe.planted '],
+    [['wide'], 'describe must be an object'],
+    [null, 'describe must be an object'],
+  ]
+  for (const [describe, prefix] of cases) {
+    const rt = runtime(() => { throw new Error('no agent should start') })
+    const out = await rt.run(visualArgs({ describe }))
+    const what = JSON.stringify(describe)
+    assert.deepEqual(rt.calls, [], what)
+    assert.deepEqual(out.states, [], what)
+    assert.ok(out.errors.some((e) => e.startsWith(prefix)), `${what}: ${JSON.stringify(out.errors)}`)
+    assert.equal(out.errors.at(-1), 'no agent launched', what)
+  }
 })
 
 test('implement-visual: a dead inspector\'s states come back no-return and a thrown one\'s error', async () => {

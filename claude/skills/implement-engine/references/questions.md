@@ -37,7 +37,7 @@ A record that is already `handled` was answered elsewhere, such as in glimpse. D
 
 ## 2. Ask the user
 
-Rule every `REQUEST` message waiting in this turn by [requests.md](requests.md) first. A `SendMessage` that arrives while a picker is open is queued and delivered once the picker closes, not lost; but a requesting worker's own wait keeps running meanwhile, and a request left behind the picker can time out at its worker as a denial.
+Rule every `REQUEST` message waiting in this turn by [requests.md](requests.md) first. A `SendMessage` that arrives while a picker is open was observed live (Claude Code 2.1.348, attended session; [live-check](../../../../docs/flows/trustworthy-flow-runs/notes/live-check.md)) to be queued: it reached the orchestrator in the turn after the picker's result, neither interrupting the picker nor lost, and the sender's own `SendMessage` returned at once. A worker that polls for an answer after sending was not tested, so a requesting worker's own wait is assumed to keep running meanwhile, and a request left behind the picker can time out at its worker as a denial.
 
 Then ask by `dialogue` rule 7. In a picker, one question per record:
 
