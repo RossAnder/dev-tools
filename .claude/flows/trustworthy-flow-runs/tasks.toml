@@ -166,6 +166,147 @@ ref = "stop-an-accept-from-hiding-a-failure-merged-into-its-run-later"
 closes = ["B-0c505f88"]
 refs = []
 
+[[finding_links]]
+ref = "ui-describe-stores-a-multi-line-description-that-implement-visualjss-one_line-check-refuses-aborting-the-milestones-whole-visual-launch-and-2-more"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = [
+    "F75",
+    "F101",
+    "F111",
+]
+settles = []
+
+[[finding_links]]
+ref = "write_agents_store-locks-under-the-process-cwds-repo-not-root-so-a-live-hook-in-the-migrated-repo-is-not-excluded-and-its-row-can-be-overwritten"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F76"]
+settles = []
+
+[[finding_links]]
+ref = "a-row-with-no-session_id-is-relativised-from-any-projectsx-dir-so-a-manual-rows-path-outside-the-claude-dir-is-rewritten-to-one-that-never-resolves-and-2-more"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = [
+    "F79",
+    "F80",
+    "F87",
+]
+settles = []
+
+[[finding_links]]
+ref = "plan-risk-tells-finders-a-missing-handover-row-is-a-defect-with-a-new-but-no-handover-target-exists-for-a-missing-row-and-review-add-refuses-it-and-2-more"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = [
+    "F88",
+    "F89",
+    "F90",
+]
+settles = []
+
+[[finding_links]]
+ref = "a-run-accepted-past-the-cap-that-still-owes-a-held-command-or-proof-has-no-procedure-re-entry-falls-back-to-the-full-list-in-session-goes-to-commit-and-9-more"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = [
+    "F93",
+    "F94",
+    "F100",
+    "F108",
+    "F125",
+    "F81",
+    "F82",
+    "F103",
+    "F110",
+    "F120",
+]
+settles = []
+
+[[finding_links]]
+ref = "agents-audit-read-path-misses-a-barred-file-read-through-shell-input-redirection-file-file-or-a-word-glued-to-and-8-more"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = [
+    "F97",
+    "F113",
+    "F115",
+    "F123",
+    "F124",
+    "F85",
+    "F86",
+    "F104",
+    "F105",
+]
+settles = []
+
+[[finding_links]]
+ref = "nextest_final-counts-nextests-in-progress-slow-60000s-notice-as-a-pass-so-a-test-killed-before-it-finished-lands-in-the-passed-ids"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F114"]
+settles = []
+
+[[finding_links]]
+ref = "the-inspector-read-bar-and-its-void-audit-miss-two-routes-that-name-the-controls-the-visual-args-file-in-the-scratchpad-and-tomlctl-reads-by-slug-and-1-more"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = [
+    "F117",
+    "F95",
+]
+settles = []
+
+[[finding_links]]
+ref = "plan-check-flags-only-unknown-ui_describe-keys-one-undescribed-state-or-control-silently-drops-the-whole-s5-manifest-at-the-visual-launch-and-1-more"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = [
+    "F118",
+    "F91",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-no-build-copies-rule-bans-copying-the-tree-but-not-a-build-into-an-outside-target-dir-which-agents-audit-reports-and-the-drain-counts-as-a-breach"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F119"]
+settles = []
+
+[[finding_links]]
+ref = "live_run-now-trusts-a-pid-file-only-when-same_session-matches-but-no-test-covers-that-path-or-same_sessions-empty-and-unparseable-start-lines"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F83"]
+settles = []
+
+[[finding_links]]
+ref = "ui_describe_from_toml-refuses-a-non-table-or-non-string-description-so-it-is-never-erased-on-the-next-write-and-no-test-drives-either-refusal"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F84"]
+settles = []
+
+[[finding_links]]
+ref = "defectsmd-control-sizing-rule-a-few-px-or-one-cell-never-seen-at-a-glance-is-contradicted-by-its-own-example-a-panel-twice-the-height-of-its-content"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F92"]
+settles = []
+
+[[finding_links]]
+ref = "questionsmd-says-the-queued-message-came-in-the-turn-after-the-pickers-result-but-the-cited-live-check-note-says-the-same-turn-after-it"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F96"]
+settles = []
+
+[[finding_links]]
+ref = "audit_read_paths-description-omits-agents-audit-read-path-the-barred-path-reads-visualmd-requires-this-capability-for"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F106"]
+settles = []
+
+[[finding_links]]
+ref = "updates-nothing-to-change-list-omits-ui-descriptions-so-a-call-with-only-ui-describe-reads-as-refused-but-the-code-accepts-it"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F107"]
+settles = []
+
+[[finding_links]]
+ref = "a-handover-key-refusal-lists-done-among-the-keys-a-review-edit-targets-though-record_edit-always-refuses-done"
+store = ".claude/flows/trustworthy-flow-runs/review.toml"
+fixes = ["F112"]
+settles = []
+
 [[specs]]
 ref = "move-the-gate-verdict-rules-into-one-verdict-module"
 outcome = "Each gate verdict rule is stated once, in tomlctl/src/plan/gate/verdict.rs, and every reader calls it; nothing a user runs behaves differently."
@@ -1111,6 +1252,891 @@ kind = "guard"
 positive = ""
 writes_build = true
 
+[[specs]]
+ref = "ui-describe-stores-a-multi-line-description-that-implement-visualjss-one_line-check-refuses-aborting-the-milestones-whole-visual-launch-and-2-more"
+outcome = '''
+F75: the failure no longer happens: `plan milestone add|update --ui-describe $'empty :: list view\nroute /x'` passes parse_ui_describe (parse_gate_pairs only trims ends), the store keeps it (ui_describe_from_toml only CRLF->LF), plan check is silent, and emit visual_object copies it into `describe`. With keys exactly states+controls the engine passes it on, and describeProblems pushes `describe.<name> must be a one-line string`, so the Workflow refuses the launch and no inspector runs for that milestone.
+F101: the change is made: `--ui-describe` reuses parse_gate_pairs, so its refusal says the value needs "a gate" and to pass `<gate> :: <description>` instead of a state name
+F111: the change is made: The doc comment of check_ui_names now sits on the newly inserted ui_name_well_formed, which neither refuses nor sees duplicates'''
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A new or renamed finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan.md (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F75's anchor holds"
+check = "tomlctl review anchor F75 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F101's anchor holds"
+check = "tomlctl review anchor F101 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F111's anchor holds"
+check = "tomlctl review anchor F111 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "write_agents_store-locks-under-the-process-cwds-repo-not-root-so-a-live-hook-in-the-migrated-repo-is-not-excluded-and-its-row-can-be-overwritten"
+outcome = "F76: the failure no longer happens: `cargo xtask migrate-transcripts ~/Dev --apply` run from dev-tools while a Claude session in ~/Dev/other fires its agents hook. write_agents_store takes with_exclusive_lock(path), whose lock_path_for puts the lock under repo_or_cwd_root() = dev-tools/.claude/.locks, while the hook (mutate_doc_conditional, cwd other) locks other/.claude/.locks/<same sha>.lock. Different files, so no exclusion: the hook appends a row between the migration's read_doc and write_toml_with_sidecar, and the migration's write drops that row — the exact loss the doc comment says cannot happen."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F76's anchor holds"
+check = "tomlctl review anchor F76 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-row-with-no-session_id-is-relativised-from-any-projectsx-dir-so-a-manual-rows-path-outside-the-claude-dir-is-rewritten-to-one-that-never-resolves-and-2-more"
+outcome = """
+F79: the failure no longer happens: An agents.toml row with harness = "manual" (the schema accepts it; rows are hand-written) and session_id = "" stores transcript_path = "/home/u/dev/projects/site/notes/agent.jsonl". relativise takes the non-codex branch, matches i at `projects`, and with session_id empty accepts parts[i+2] = "notes" as the session, so --apply rewrites the row to "notes/agent.jsonl". TranscriptResolver::resolve then looks for <claude dir>/projects/*/notes/agent.jsonl, finds nothing, and the row's transcript is lost to glimpse and the reap (only the .git backup holds the old value).
+F80: the change is made: Linked-worktree line tells the user to run it from the main work tree, which never rewrites that worktree's own agents.toml
+F87: the change is made: migrate-transcripts' unreadable-store path (reported, left alone, nonzero exit) has no test"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F79's anchor holds"
+check = "tomlctl review anchor F79 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F80's anchor holds"
+check = "tomlctl review anchor F80 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F87's anchor holds"
+check = "tomlctl review anchor F87 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "plan-risk-tells-finders-a-missing-handover-row-is-a-defect-with-a-new-but-no-handover-target-exists-for-a-missing-row-and-review-add-refuses-it-and-2-more"
+outcome = '''
+F88: the failure no longer happens: A plan-risk cell finds a user-only step (e.g. restart the session after a new verb) with no [[handover]] row. Following line 61 it writes a defect targeting `handover:H<next>.action` with `expect` and `new`. review add resolves the target first (add.rs:508 records::resolve -> plan::target::current) and refuses the row with `no handover \`H<n>\``, so the finding is refused; the old text (defect with no `new`) at least had a landing place.
+F89: the failure no longer happens: After pulling, the user runs /review-plan before `cargo xtask install tomlctl`. plan-flow.md:37 passes on a 0.33 binary. plan-risk (live prose) writes a handover defect with `new`; the 0.33 binary tiers every `handover:*` target `advisory` (base tier.rs:97), so the edit plan-flow.md:189/214 says is asked and applied is only shown and never applied, with no error. /plan's pre-flight requires the feature (commands/plan.md:36); /review-plan's does not.
+F90: the change is made: plan-records says every handover field incl. `done` is applied once the user accepts, but review apply always refuses a `handover:H<n>.done` edit'''
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F88's anchor holds"
+check = "tomlctl review anchor F88 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F89's anchor holds"
+check = "tomlctl review anchor F89 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F90's anchor holds"
+check = "tomlctl review anchor F90 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-run-accepted-past-the-cap-that-still-owes-a-held-command-or-proof-has-no-procedure-re-entry-falls-back-to-the-full-list-in-session-goes-to-commit-and-9-more"
+outcome = """
+F93: the failure no longer happens: Milestone with a plan-marked `cargo install` gate fails every round to the cap; user picks Accept and commit and the accept names only the failing commands. verdict.rs gives Standing::Owes, so plan next names `gate`. In session gate-fix.md:152 goes straight to the commit (finish.md step 10 commits on the accept row) and the install never runs. At re-entry, reentry.md:69 sends it to gate.md's "An owing run at re-entry", which only covers `outcome pass`; this run is `fail`, so it reruns the full list past the cap, which reentry.md forbids.
+F94: the failure no longer happens: On Windows, every gate of the milestone is held (plan-marked `cargo install --path x` or `--hold`), so `commands` is empty and the held directory would be the round's first run. The binary is running and the user picks "Leave it unrun" before the held run. gate.md:34 says to record the acceptance before the held run when nothing else is owed. But no run is recorded, so record_accept refuses with 'needs a recorded gate run of milestone .. round 0', and the doc gives no other path. plan next stays at `gate` and the milestone cannot commit.
+F100: the failure no longer happens: Narrow round 1 seq 1 is recorded from a run dir missing narrowed entry N (held out via --hold or as an external's narrowing): RunDir::unrun marks N held=judgement. The round is re-recorded without --rerun as seq 2, now running N, which passes. held_of scans every run since the full run, so it still yields N (from seq 1); unpassed inserts only full_commands(stands, N) = [F], never N. Standing stays Owes{N}; plan next loops on `gate`, an accept of N is refused (seq 2's N row is pass, not fail/not_run), and --rerun merges into seq 2, leaving seq 1's held row.
+F108: the failure no longer happens: Round 0 full run: GATE pass, `make install` held (judgement); held run merged with --rerun passes it, gate stands. A row is then added (visual fix), so round 0 is gated again as seq 2 with the same --hold: its `make install` row is not_run, held = judgement. unpassed walks seq 1 (Pass -> inserted), then seq 2 (NotRun -> no change), so the hold is settled: standing is Passed, no `owes`, and the milestone commits with the install never rerun on the new code, against gate.md:115's 'no later row passed'.
+F125: the failure no longer happens: Full run A r2 s1: `cargo clippy` tier cheap fail; `cargo nextest run` tier suite not_run, no held, no source ('not run: tier cheap failed first'); outcome fail, pre_gate. Accept {kind accept, commands:[clippy]}: check_accept passes (scope full skips the narrow guard, no timeout, the missing-command check reads only Fail rows), and run_standing's accept path checks only Fail/Timeout for unnamed rows, owes no held or proof -> Standing::Accepted, gate_passed true, milestone commits with the suite never run. gate-fix.md:70 records such an accept unattended for a routed base cheap failure.
+F81: the change is made: run_standing's accept path exempts an unnamed failure named by its full command or waived as base, and no test drives either exemption
+F82: the change is made: check_accept's new held-only branch (accept on a passing narrow run naming only held commands) and its two held-entry refusals have no test
+F103: the change is made: gate-fix row says it needs no accept naming the round, but since ef40b33b an accepted round with an unnamed failure merged by --rerun still goes to gate-fix
+F110: the change is made: unrun exempts any non-empty held mark while held_of owes only held == "judgement", so an unknown mark passes the round and is owed by nobody
+F120: the change is made: The gate-standing rule is restated in plan-engine.md, plan-store.md and gate.md, which let an accept settle an unjudged proof; plan-run.md and code do not"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Decision on F125: Name it: an accept must name each unrun row, no failed_ids, and the ask lists them — small change; the user knowingly commits an unrun suite and the backlog item follows it up.",
+    "A new or renamed finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan.md (CLAUDE.md, Build discipline)",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+    "claude/skills/tomlctl/references/plan-engine.md is 598 lines against the 600-line ceiling of skill_references_under_line_ceiling: offset every line added there so it ends at 600 lines or fewer (tomlctl/src/cli/dispatch/tests/skills.rs:192; backlog B-8ad8a201)",
+]
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F93's anchor holds"
+check = "tomlctl review anchor F93 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F94's anchor holds"
+check = "tomlctl review anchor F94 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F100's anchor holds"
+check = "tomlctl review anchor F100 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F108's anchor holds"
+check = "tomlctl review anchor F108 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F125's anchor holds"
+check = "tomlctl review anchor F125 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F81's anchor holds"
+check = "tomlctl review anchor F81 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F82's anchor holds"
+check = "tomlctl review anchor F82 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F103's anchor holds"
+check = "tomlctl review anchor F103 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F110's anchor holds"
+check = "tomlctl review anchor F110 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F120's anchor holds"
+check = "tomlctl review anchor F120 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "agents-audit-read-path-misses-a-barred-file-read-through-shell-input-redirection-file-file-or-a-word-glued-to-and-8-more"
+outcome = '''
+F97: the failure no longer happens: A visual-pass inspector runs Bash `jq . < .claude/flows/s/tasks.toml` (or `x=$(< .claude/ui-capture.toml)`, or `cat .claude/flows/s/tasks.toml>/dev/null`). simple_commands sets redirect on `<`, so the next word is flushed and dropped; on `>` it also clears the word already being read. named_paths never sees the path, no {agent,tool,path} row is printed, and visual.md step 7 does not void that inspector's control verdicts although it read the planted-state list.
+F113: the failure no longer happens: List [A: `cargo test -p x`, B: `cargo fmt --check` fix `cargo fmt`, C: `cargo test -p x`], same tier. A runs (pass or fail); B fails, its fix rewrites files, the re-attempt still fails or times out, so B ends Fail/Timeout with no reason and `reusable` is not cleared. C then copies A's pre-fix outcome and files instead of running on the changed tree: a stale pass or fail row.
+F115: the failure no longer happens: An agent runs `rsync -a \
+  /data/a /data/b`. The `\` branch opens a word, drops the newline, and the next space flushes an empty Word. copies_tree takes it as an operand, maps empty to `.`, resolves it to the repo root, and is_tree(root) is true, so `agents audit` reports a tree copy that copied nothing from the tree.
+F123: the failure no longer happens: A worker runs `cargo nextest run -E 'not test(/slow/)'` (every test but one). The nextest selection word -E is a filterset and its value contains `test(`, so selection_names returns true, names_tests is true, and audit::worker_run exempts the command from the barred-run match. The same holds for `-E 'test(a) | package(tomlctl)'`, `pytest -k 'not slow'` (a non-flag -k value counts as a name) and `dotnet test --filter FullyQualifiedName!~Slow`. The audit reports the whole-suite run as an allowed narrowed one.
+F124: the failure no longer happens: A round fails `dotnet test App.sln` and a `dotnet test` accept check on one test; base_list emits both as the same narrow `dotnet test --filter ...` entry (c1, c2). plan/gate/run_dir.rs writes report `<dir>/c1.reports` vs `<dir>/c2.reports` and rewrites each TRX rerun with its own dir, so `earlier.report == entry.report` and `earlier.rerun == entry.rerun` fail and c2 runs the narrow command again. Same for pytest (console report at `<dir>/<id>.report`) and vitest. Task 10's run-once holds only for report-less runners such as cargo.
+F85: the change is made: The .NET rerun_args a wrapper gate's declared rerun is built from (VSTest filter, MTP ignore-exit-8 filter-method) is not tested
+F86: the change is made: An entry that ends Fixed voids reuse of earlier identical entries, but no test pins that a later identical entry runs again after a fix
+F104: the change is made: Heredoc rule says only the line opening the heredoc is searched for a shell; without_heredoc_bodies now searches the whole logical command
+F105: the change is made: Says only Bash tool_use entries count, but with --read-path Read, Grep and Glob tool uses are read too'''
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A new or renamed finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan.md (CLAUDE.md, Build discipline)",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F97's anchor holds"
+check = "tomlctl review anchor F97 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F113's anchor holds"
+check = "tomlctl review anchor F113 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F115's anchor holds"
+check = "tomlctl review anchor F115 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F123's anchor holds"
+check = "tomlctl review anchor F123 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F124's anchor holds"
+check = "tomlctl review anchor F124 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F85's anchor holds"
+check = "tomlctl review anchor F85 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F86's anchor holds"
+check = "tomlctl review anchor F86 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F104's anchor holds"
+check = "tomlctl review anchor F104 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F105's anchor holds"
+check = "tomlctl review anchor F105 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "nextest_final-counts-nextests-in-progress-slow-60000s-notice-as-a-pass-so-a-test-killed-before-it-finished-lands-in-the-passed-ids"
+outcome = "F114: the failure no longer happens: A gate runs `cargo nextest run`; test t exceeds the slow threshold, nextest prints `SLOW [> 60.000s] bin t`, then the gate's timeout_s (or budget/stop) kills the run before t's PASS/FAIL line. nextest_final's last status for t is SLOW, in the pass group, so t is written to `<log>.passed` and not to failed ids; plan/gate/record.rs reads that file as proof t passed."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F114's anchor holds"
+check = "tomlctl review anchor F114 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-inspector-read-bar-and-its-void-audit-miss-two-routes-that-name-the-controls-the-visual-args-file-in-the-scratchpad-and-tomlctl-reads-by-slug-and-1-more"
+outcome = """
+F117: the failure no longer happens: An inspector told to put crops in its own subdirectory of the session scratchpad (ui-inspector.md:75) lists the scratchpad and reads <scratch>/visual-<id>-<r>-args.json, whose "controls" key names every planted state; or it runs `tomlctl plan emit gate-list --slug <slug> --milestone <id>` (or `tomlctl tasks show`) via Bash, which prints `controls` with no path word. Neither is barred by name, and visual.md step 7's --read-path regexes match neither, so the control verdicts are not voided and a non-blind control counts as sound, against S5 and D4.
+F95: the change is made: The failed-outcome bullet still counts any passed control, so a void control that passed finishes the run failed, against the ok bullet and Controls first"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F117's anchor holds"
+check = "tomlctl review anchor F117 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F95's anchor holds"
+check = "tomlctl review anchor F95 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "plan-check-flags-only-unknown-ui_describe-keys-one-undescribed-state-or-control-silently-drops-the-whole-s5-manifest-at-the-visual-launch-and-1-more"
+outcome = """
+F118: the failure no longer happens: A UI milestone declares states and controls but one lacks a --ui-describe (forgotten, or a state added later by --ui-state, which replaces the list while ui_describe keeps only the old names). plan check is clean, visual.md's rule then leaves `describe` out of the args entirely because it is partial, and every inspector judges with no manifest, the condition B-1d8b0259 says sends inspectors to the capture script. The gap surfaces only after the states are built, in the visual report.
+F91: the change is made: ui-layout says `plan milestone add` takes only --ui-state/--ui-control, omitting --ui-describe, and implies describe replaces like the lists"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A new or renamed finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan.md (CLAUDE.md, Build discipline)",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F118's anchor holds"
+check = "tomlctl review anchor F118 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F91's anchor holds"
+check = "tomlctl review anchor F91 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-no-build-copies-rule-bans-copying-the-tree-but-not-a-build-into-an-outside-target-dir-which-agents-audit-reports-and-the-drain-counts-as-a-breach"
+outcome = "F119: the failure no longer happens: A worker blocked on the shared build lock runs `CARGO_TARGET_DIR=/tmp/w cargo clippy` or `--target-dir ~/.cache/x`: no copy, so the contract allows it, yet it builds a private multi-GB target outside the repo (the /tmp quota and leftover cache dirs of B-88ece404) and agents audit's tree_copy reports it, so the drain records a breach the worker could not have known it committed."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+    "The plan-worker-forbidden-ops block stays byte-identical in plan-worker-deep.md and plan-worker-lite.md (CLAUDE.md, Gotchas; scripts/shared-blocks.toml)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F119's anchor holds"
+check = "tomlctl review anchor F119 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "live_run-now-trusts-a-pid-file-only-when-same_session-matches-but-no-test-covers-that-path-or-same_sessions-empty-and-unparseable-start-lines"
+outcome = "F83: the change is made: live_run now trusts a pid file only when same_session matches, but no test covers that path or same_session's empty and unparseable start lines"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F83's anchor holds"
+check = "tomlctl review anchor F83 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "ui_describe_from_toml-refuses-a-non-table-or-non-string-description-so-it-is-never-erased-on-the-next-write-and-no-test-drives-either-refusal"
+outcome = "F84: the change is made: ui_describe_from_toml refuses a non-table or non-string description so it is never erased on the next write, and no test drives either refusal"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F84's anchor holds"
+check = "tomlctl review anchor F84 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "defectsmd-control-sizing-rule-a-few-px-or-one-cell-never-seen-at-a-glance-is-contradicted-by-its-own-example-a-panel-twice-the-height-of-its-content"
+outcome = "F92: the change is made: defects.md control sizing rule (a few px or one cell, never seen at a glance) is contradicted by its own example 'a panel twice the height of its content'"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F92's anchor holds"
+check = "tomlctl review anchor F92 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "questionsmd-says-the-queued-message-came-in-the-turn-after-the-pickers-result-but-the-cited-live-check-note-says-the-same-turn-after-it"
+outcome = "F96: the change is made: questions.md says the queued message came in the turn after the picker's result, but the cited live-check note says the same turn, after it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F96's anchor holds"
+check = "tomlctl review anchor F96 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "audit_read_paths-description-omits-agents-audit-read-path-the-barred-path-reads-visualmd-requires-this-capability-for"
+outcome = "F106: the change is made: audit_read_paths description omits agents audit --read-path, the barred-path reads visual.md requires this capability for"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F106's anchor holds"
+check = "tomlctl review anchor F106 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "updates-nothing-to-change-list-omits-ui-descriptions-so-a-call-with-only-ui-describe-reads-as-refused-but-the-code-accepts-it"
+outcome = "F107: the change is made: Update's nothing-to-change list omits UI descriptions, so a call with only --ui-describe reads as refused, but the code accepts it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F107's anchor holds"
+check = "tomlctl review anchor F107 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-handover-key-refusal-lists-done-among-the-keys-a-review-edit-targets-though-record_edit-always-refuses-done"
+outcome = "F112: the change is made: A handover key refusal lists `done` among the keys a review edit targets, though record_edit always refuses `done`"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A new or renamed finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan.md (CLAUDE.md, Build discipline)",
+]
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow trustworthy-flow-runs --milestone apply-1 --slug trustworthy-flow-runs --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F112's anchor holds"
+check = "tomlctl review anchor F112 --slug trustworthy-flow-runs"
+at = "base"
+
+[specs.premises.probe]
+at = "6860993d33b1dd49e388b86657d4436f98098e38"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "describe-the-ui-test-fixtures-capture-states-so-plan_checks-ui-tests-see-only-their-own-class"
+outcome = "The UI fixtures in tomlctl/tests/plan_check.rs describe each capture state and control their milestone lists, so each of the seven tests reports only the class it is about, and plan/ui-describe-missing appears only in a test written for it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Do not change tomlctl/src/plan/check.rs or weaken the new warning: the fixtures are what is stale, not the check",
+    "Keep every existing assertion's intent; give the fixture's milestone a ui_describe entry for every name in its ui_states and ui_controls, in the store shape task 40's unit test in tomlctl/src/plan/check.rs uses",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Every plan_check integration test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-pytest-k-expression-as-naming-no-test-only-when-a-clause-of-it-holds-no-positive-keyword"
+outcome = "A pytest -k expression names no test when some clause of it, split on a top-level `or`, holds no keyword that is not negated by `not` (e.g. `not slow`, `cart or not slow`); a conjunction with a positive keyword such as `cart and not slow` still names tests, so the agents_audit test passes unchanged in its narrowed list"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Keep F123's fix: `-k 'not slow'` and `-k 'a or not b'` must still name no test; add both to the whole list of narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged in tomlctl/tests/agents_audit.rs if they are not already covered there or in python.rs's unit tests",
+    "Leave `uv run pytest -k 'cart and not slow'` in that test's narrowed list",
+    "Change no other adapter's negation rule; the dotnet --filter rule is out of scope",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The agents audit integration tests pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^agents_audit::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The pytest adapter's unit tests pass"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- gate::runner::python"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "move-pytest-k-a-and-not-b-to-the-narrowed-list-of-auditrss-narrowing-unit-test"
+outcome = "a_narrowed_run_names_tests_and_a_whole_or_excluding_one_does_not lists `python -m pytest -k 'a and not b'` among the runs that name tests, matching the -k rule in tomlctl/src/gate/runner/python.rs, and keeps `pytest -k 'not slow'` among those that do not"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only that test's lists; change no code in audit.rs or the rule in python.rs",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The audit narrowing unit test passes"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- agents::audit::tests::a_narrowed_run_names_tests_and_a_whole_or_excluding_one_does_not"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "The tools: one gate verdict that owes every check and both kinds of held command, review edits of handovers, runner adapters that report final results and matching ids, gate bookkeeping without duplicates or a blind reap, a described UI state, and transcript paths written relative, resolved on read and migratable, all installed"
@@ -1183,6 +2209,23 @@ serves = [
     "S2",
 ]
 
+[[milestones]]
+id = "apply-1"
+rationale = "Fix the 42 findings F75-F125 picked at triage of review run U3 from .claude/flows/trustworthy-flow-runs/review.toml"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-xtask",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "bash scripts/verify-shared-blocks.sh",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+support = "apply"
+
 [[changes]]
 at = 2026-12-16T10:13:55Z
 ref = "make-the-posix-reap-prove-a-session-is-still-the-gates"
@@ -1245,6 +2288,204 @@ old = ""
 new = "Stop an accept from hiding a failure merged into its run later"
 actor = "orchestrator"
 reason = "B-0c505f88 raised at milestone B's drain (task 21's escalation); the user picked Address it now"
+
+[[changes]]
+at = 2026-12-16T12:39:21Z
+ref = "milestone:apply-1"
+field = "*"
+old = ""
+new = "Fix the 42 findings F75-F125 picked at triage of review run U3 from .claude/flows/trustworthy-flow-runs/review.toml"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F75,F76,F79,F88,F89,F93,F94,F97,F100,F108,F113,F114,F115,F117,F118,F119,F123,F124,F125,F80,F81,F82,F83,F84,F85,F86,F87,F90,F91,F92,F95,F96,F101,F103,F104,F105,F106,F107,F110,F111,F112,F120"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "ui-describe-stores-a-multi-line-description-that-implement-visualjss-one_line-check-refuses-aborting-the-milestones-whole-visual-launch-and-2-more"
+field = "*"
+old = ""
+new = "--ui-describe stores a multi-line description that implement-visual.js's ONE_LINE check refuses, aborting the milestone's whole visual launch (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F75, F101, F111"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "write_agents_store-locks-under-the-process-cwds-repo-not-root-so-a-live-hook-in-the-migrated-repo-is-not-excluded-and-its-row-can-be-overwritten"
+field = "*"
+old = ""
+new = "write_agents_store locks under the process cwd's repo, not `root`, so a live hook in the migrated repo is not excluded and its row can be overwritten"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F76"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "a-row-with-no-session_id-is-relativised-from-any-projectsx-dir-so-a-manual-rows-path-outside-the-claude-dir-is-rewritten-to-one-that-never-resolves-and-2-more"
+field = "*"
+old = ""
+new = "A row with no session_id is relativised from any `projects/<x>/` dir, so a manual row's path outside the Claude dir is rewritten to one that never resolves (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F79, F80, F87"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "plan-risk-tells-finders-a-missing-handover-row-is-a-defect-with-a-new-but-no-handover-target-exists-for-a-missing-row-and-review-add-refuses-it-and-2-more"
+field = "*"
+old = ""
+new = "plan-risk tells finders a missing handover row is a defect with a `new`, but no handover target exists for a missing row and review add refuses it (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F88, F89, F90"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "a-run-accepted-past-the-cap-that-still-owes-a-held-command-or-proof-has-no-procedure-re-entry-falls-back-to-the-full-list-in-session-goes-to-commit-and-9-more"
+field = "*"
+old = ""
+new = "A run accepted past the cap that still owes a held command or proof has no procedure: re-entry falls back to the full list, in-session goes to commit (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F93, F94, F100, F108, F125, F81, F82, F103, F110, F120"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "agents-audit-read-path-misses-a-barred-file-read-through-shell-input-redirection-file-file-or-a-word-glued-to-and-8-more"
+field = "*"
+old = ""
+new = "agents audit --read-path misses a barred file read through shell input redirection (`< file`, `$(< file)`) or a word glued to `>`/`<` (and 8 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F97, F113, F115, F123, F124, F85, F86, F104, F105"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "nextest_final-counts-nextests-in-progress-slow-60000s-notice-as-a-pass-so-a-test-killed-before-it-finished-lands-in-the-passed-ids"
+field = "*"
+old = ""
+new = "nextest_final counts nextest's in-progress `SLOW [> 60.000s]` notice as a pass, so a test killed before it finished lands in the passed ids"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F114"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "the-inspector-read-bar-and-its-void-audit-miss-two-routes-that-name-the-controls-the-visual-args-file-in-the-scratchpad-and-tomlctl-reads-by-slug-and-1-more"
+field = "*"
+old = ""
+new = "The inspector read bar and its void audit miss two routes that name the controls: the visual args file in the scratchpad and tomlctl reads by --slug (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F117, F95"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "plan-check-flags-only-unknown-ui_describe-keys-one-undescribed-state-or-control-silently-drops-the-whole-s5-manifest-at-the-visual-launch-and-1-more"
+field = "*"
+old = ""
+new = "plan check flags only unknown ui_describe keys; one undescribed state or control silently drops the whole S5 manifest at the visual launch (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F118, F91"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "the-no-build-copies-rule-bans-copying-the-tree-but-not-a-build-into-an-outside-target-dir-which-agents-audit-reports-and-the-drain-counts-as-a-breach"
+field = "*"
+old = ""
+new = "The no-build-copies rule bans copying the tree but not a build into an outside target dir, which agents audit reports and the drain counts as a breach"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F119"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "live_run-now-trusts-a-pid-file-only-when-same_session-matches-but-no-test-covers-that-path-or-same_sessions-empty-and-unparseable-start-lines"
+field = "*"
+old = ""
+new = "live_run now trusts a pid file only when same_session matches, but no test covers that path or same_session's empty and unparseable start lines"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F83"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "ui_describe_from_toml-refuses-a-non-table-or-non-string-description-so-it-is-never-erased-on-the-next-write-and-no-test-drives-either-refusal"
+field = "*"
+old = ""
+new = "ui_describe_from_toml refuses a non-table or non-string description so it is never erased on the next write, and no test drives either refusal"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F84"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "defectsmd-control-sizing-rule-a-few-px-or-one-cell-never-seen-at-a-glance-is-contradicted-by-its-own-example-a-panel-twice-the-height-of-its-content"
+field = "*"
+old = ""
+new = "defects.md control sizing rule (a few px or one cell, never seen at a glance) is contradicted by its own example 'a panel twice the height of its content'"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F92"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "questionsmd-says-the-queued-message-came-in-the-turn-after-the-pickers-result-but-the-cited-live-check-note-says-the-same-turn-after-it"
+field = "*"
+old = ""
+new = "questions.md says the queued message came in the turn after the picker's result, but the cited live-check note says the same turn, after it"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F96"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "audit_read_paths-description-omits-agents-audit-read-path-the-barred-path-reads-visualmd-requires-this-capability-for"
+field = "*"
+old = ""
+new = "audit_read_paths description omits agents audit --read-path, the barred-path reads visual.md requires this capability for"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F106"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "updates-nothing-to-change-list-omits-ui-descriptions-so-a-call-with-only-ui-describe-reads-as-refused-but-the-code-accepts-it"
+field = "*"
+old = ""
+new = "Update's nothing-to-change list omits UI descriptions, so a call with only --ui-describe reads as refused, but the code accepts it"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F107"
+
+[[changes]]
+at = 2026-12-16T12:39:29Z
+ref = "a-handover-key-refusal-lists-done-among-the-keys-a-review-edit-targets-though-record_edit-always-refuses-done"
+field = "*"
+old = ""
+new = "A handover key refusal lists `done` among the keys a review edit targets, though record_edit always refuses `done`"
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F112"
+
+[[changes]]
+at = 2026-12-16T12:40:21Z
+ref = "a-run-accepted-past-the-cap-that-still-owes-a-held-command-or-proof-has-no-procedure-re-entry-falls-back-to-the-full-list-in-session-goes-to-commit-and-9-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","Decision on F125: Name it: an accept must name each unrun row, no failed_ids, and the ask lists them — small change; the user knowingly commits an unrun suite and the backlog item follows it up.","A new or renamed finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan.md (CLAUDE.md, Build discipline)","A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","Decision on F125: Name it: an accept must name each unrun row, no failed_ids, and the ask lists them — small change; the user knowingly commits an unrun suite and the backlog item follows it up.","A new or renamed finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan.md (CLAUDE.md, Build discipline)","A fenced tomlctl command takes single-token placeholders (<store-flag>, never <store flag>) (CLAUDE.md, Build discipline)","claude/skills/tomlctl/references/plan-engine.md is 598 lines against the 600-line ceiling of skill_references_under_line_ceiling: offset every line added there so it ends at 600 lines or fewer (tomlctl/src/cli/dispatch/tests/skills.rs:192; backlog B-8ad8a201)"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/trustworthy-flow-runs/review.toml: F93,F94,F100,F108,F125,F81,F82,F103,F110,F120 — claude/skills/tomlctl/references/plan-engine.md stands at 598 of the 600-line ceiling skill_references_under_line_ceiling enforces (backlog B-8ad8a201)"
+
+[[changes]]
+at = 2026-12-16T12:57:29Z
+ref = "describe-the-ui-test-fixtures-capture-states-so-plan_checks-ui-tests-see-only-their-own-class"
+field = "*"
+old = ""
+new = "Describe the UI test fixture's capture states so plan_check's UI tests see only their own class"
+actor = "orchestrator"
+reason = 'gate apply-1 round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails plan_check::a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config, plan_check::check_ui_a_look_state_the_milestone_does_not_list_is_an_error, plan_check::check_ui_a_milestone_editing_capture_paths_with_no_states_warns, plan_check::check_ui_a_milestone_with_states_and_no_control_is_an_error, plan_check::check_ui_a_pending_row_proving_a_ui_milestone_on_reads_alone_warns, plan_check::check_ui_an_elaborated_look_entry_raises_no_accept_no_check, plan_check::ui_accept_structural_skips_a_row_off_the_capture_paths: each now also reports the new warning plan/ui-describe-missing ("milestone `A` gives no description for `list-empty`, `list-broken`") that task 40 added for F118; all pass at the base'
+
+[[changes]]
+at = 2026-12-16T12:57:29Z
+ref = "read-a-pytest-k-expression-as-naming-no-test-only-when-a-clause-of-it-holds-no-positive-keyword"
+field = "*"
+old = ""
+new = "Read a pytest -k expression as naming no test only when a clause of it holds no positive keyword"
+actor = "orchestrator"
+reason = "gate apply-1 round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails agents_audit::narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged: `uv run pytest -k 'cart and not slow'` is now flagged as a whole run, because task 37's F123 NEGATIONS rule in python.rs treats any `not` word as negating; `cart and not slow` narrows to the cart tests, and F123's own summary names only a negated or widened filter such as `-k 'not slow'`; passes at the base"
+
+[[changes]]
+at = 2026-12-16T13:03:25Z
+ref = "move-pytest-k-a-and-not-b-to-the-narrowed-list-of-auditrss-narrowing-unit-test"
+field = "*"
+old = ""
+new = "Move pytest -k 'a and not b' to the narrowed list of audit.rs's narrowing unit test"
+actor = "orchestrator"
+reason = "gate apply-1 round 2: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails agents::audit::tests::a_narrowed_run_names_tests_and_a_whole_or_excluding_one_does_not at tomlctl/src/agents/audit.rs:1201 on `python -m pytest -k 'a and not b'`: task 37 listed it as naming no test, but task 50's rule (a -k clause with a positive keyword still narrows, as `cart and not slow` does in tomlctl/tests/agents_audit.rs) now reads it as narrowed; passes at the base"
 
 [[items]]
 id = 1
@@ -1900,3 +3141,543 @@ action = ""
 detail = "run_standing (tomlctl/src/plan/gate/verdict.rs, the accept branch near line 290) returns Accepted, or Owes for held commands, as soon as any [[gate_accept]] of kind accept names the run's milestone and round. It filters only the owed held commands against the accept's commands and never looks at the run's own failed rows, so a failing command or proof merged into the run by a later `plan run gate --rerun` reads as accepted although the accept never named it. Make the accept settle only the failures it names: a failed or timed-out row of the run (base failures routed to the user excepted, as the non-accept path treats them) whose command the accept's commands do not name keeps the round Failed. Keep today's behaviour for every failure the accept names, for held commands, and for unjudged proofs, which only a passing row settles."
 agent = "plan-worker-deep"
 commit = "ef40b33b20cb91e96eb7d980aed4c96e8712c049"
+
+[[items]]
+id = 32
+ref = "ui-describe-stores-a-multi-line-description-that-implement-visualjss-one_line-check-refuses-aborting-the-milestones-whole-visual-launch-and-2-more"
+title = "--ui-describe stores a multi-line description that implement-visual.js's ONE_LINE check refuses, aborting the milestone's whole visual launch (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/milestone.rs",
+]
+needs = []
+coupling = []
+action = """
+F75: --ui-describe stores a multi-line description that implement-visual.js's ONE_LINE check refuses, aborting the milestone's whole visual launch
+F101: `--ui-describe` reuses parse_gate_pairs, so its refusal says the value needs "a gate" and to pass `<gate> :: <description>` instead of a state name
+F111: The doc comment of check_ui_names now sits on the newly inserted ui_name_well_formed, which neither refuses nor sees duplicates"""
+detail = '''
+F75:
+Fix: In tomlctl/src/plan/milestone.rs parse_ui_describe, refuse a text containing '\r' or '\n' ("`--ui-describe NAME :: ...` must be one line") so the value the workflow requires is the only one the store takes; add a unit test beside a_ui_description_update_replaces_only_its_name_and_clear_ui_empties_them. Optionally state 'one line' in both --ui-describe help strings in plan.rs.
+Failure scenario: `plan milestone add|update --ui-describe $'empty :: list view\nroute /x'` passes parse_ui_describe (parse_gate_pairs only trims ends), the store keeps it (ui_describe_from_toml only CRLF->LF), plan check is silent, and emit visual_object copies it into `describe`. With keys exactly states+controls the engine passes it on, and describeProblems pushes `describe.<name> must be a one-line string`, so the Workflow refuses the launch and no inspector runs for that milestone.
+
+F101:
+Edit (change): Give parse_gate_pairs a `left: &str` parameter naming the left-hand side and use it in both messages: "`{flag} {value}` needs both a {left} and a {what} around ` :: `" and "`{flag} {value}` has no ` :: `: pass `<{left}> :: <{what}>`". Pass "gate" at the --gate-rerun and --gate-lock call sites (add and update) and "state or control" (or "name") from parse_ui_describe, and update the doc line "into `(gate, value)`" to "into `(left, value)`".
+Old text: "`{flag} {value}` needs both a gate and a {what} around ` :: `"
+
+F111:
+Edit (change): Move the two-line comment `/// Refuses a capture-state name outside ..., or one given twice to `flag`.` down to sit above `fn check_ui_names`, and give ui_name_well_formed its own: `/// Whether `name` matches `^[a-z0-9][a-z0-9-]{0,63}$`, the capture-state name form.`
+Old text: /// Refuses a capture-state name outside `^[a-z0-9][a-z0-9-]{0,63}$`, or one
+/// given twice to `flag`.
+fn ui_name_well_formed(name: &str) -> bool {'''
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 33
+ref = "write_agents_store-locks-under-the-process-cwds-repo-not-root-so-a-live-hook-in-the-migrated-repo-is-not-excluded-and-its-row-can-be-overwritten"
+title = "write_agents_store locks under the process cwd's repo, not `root`, so a live hook in the migrated repo is not excluded and its row can be overwritten"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/io.rs",
+]
+needs = []
+coupling = []
+action = "F76: write_agents_store locks under the process cwd's repo, not `root`, so a live hook in the migrated repo is not excluded and its row can be overwritten"
+detail = """
+F76:
+Fix: Key the lock on the store's own repository: add an io helper `with_exclusive_lock_in(root, path, f)` that builds the lock path as lock_path_for does but under `crate::flow::tracking::lock_dir(root)` (root canonicalised), and call it with the `root` argument from write_agents_store. The same cwd-root lock is taken by abandon_runs, prune_array and write_and_verify in this file; switch those to the rooted helper too so every migrate_support write excludes the target repo's own writers.
+Failure scenario: `cargo xtask migrate-transcripts ~/Dev --apply` run from dev-tools while a Claude session in ~/Dev/other fires its agents hook. write_agents_store takes with_exclusive_lock(path), whose lock_path_for puts the lock under repo_or_cwd_root() = dev-tools/.claude/.locks, while the hook (mutate_doc_conditional, cwd other) locks other/.claude/.locks/<same sha>.lock. Different files, so no exclusion: the hook appends a row between the migration's read_doc and write_toml_with_sidecar, and the migration's write drops that row — the exact loss the doc comment says cannot happen."""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 34
+ref = "a-row-with-no-session_id-is-relativised-from-any-projectsx-dir-so-a-manual-rows-path-outside-the-claude-dir-is-rewritten-to-one-that-never-resolves-and-2-more"
+title = "A row with no session_id is relativised from any `projects/<x>/` dir, so a manual row's path outside the Claude dir is rewritten to one that never resolves (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "xtask/src/migrate_transcripts.rs",
+    "xtask/tests/migrate_transcripts.rs",
+]
+needs = []
+coupling = []
+action = """
+F79: A row with no session_id is relativised from any `projects/<x>/` dir, so a manual row's path outside the Claude dir is rewritten to one that never resolves
+F80: Linked-worktree line tells the user to run it from the main work tree, which never rewrites that worktree's own agents.toml
+F87: migrate-transcripts' unreadable-store path (reported, left alone, nonzero exit) has no test"""
+detail = """
+F79:
+Fix: Relativise the Claude shape only for a row the hook wrote: require harness to be "claude-code" or empty (absent reads as claude-code) and session_id non-empty, matching parts[i+2] against it; leave every other row alone. Update the doc comments on relativise and rewrite_rows ("any other row") to say so, and add a unit case: relativise("manual", "", "/home/u/dev/projects/site/notes/agent.jsonl") == None.
+Failure scenario: An agents.toml row with harness = "manual" (the schema accepts it; rows are hand-written) and session_id = "" stores transcript_path = "/home/u/dev/projects/site/notes/agent.jsonl". relativise takes the non-codex branch, matches i at `projects`, and with session_id empty accepts parts[i+2] = "notes" as the session, so --apply rewrites the row to "notes/agent.jsonl". TranscriptResolver::resolve then looks for <claude dir>/projects/*/notes/agent.jsonl, finds nothing, and the row's transcript is lost to glimpse and the reap (only the .git backup holds the old value).
+
+F80:
+Edit (change): Replace the parenthetical with what is true: a run over the main work tree does not touch a linked worktree's stores (discover never descends into it, and in local mode its .claude/flows/ is its own untracked copy), and the backup needs a .git directory. E.g. "== {}: a linked worktree, left alone; its rows keep their absolute paths, which tomlctl still reads",
+Old text: "== {}: a linked worktree, left alone (run it from its main work tree)",
+
+F87:
+Edit (add): In xtask/tests/migrate_transcripts.rs add `an_unreadable_store_is_named_and_fails_the_run`: in repo r, write a second flow's agents.toml holding `schema_version = [` ; run with no flags and with --apply; assert the exit is failure, stdout names that store with "cannot read, left alone", stderr says "1 agents stores could not be read", and the readable store is still rewritten under --apply.
+Old text: let _ = writeln!(out, "  {}: cannot read, left alone: {error}", store.rel());"""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 35
+ref = "plan-risk-tells-finders-a-missing-handover-row-is-a-defect-with-a-new-but-no-handover-target-exists-for-a-missing-row-and-review-add-refuses-it-and-2-more"
+title = "plan-risk tells finders a missing handover row is a defect with a `new`, but no handover target exists for a missing row and review add refuses it (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/review-lenses/lenses/plan-risk.md",
+    "claude/skills/review-engine/references/plan-flow.md",
+    "claude/skills/review-method/references/plan-records.md",
+]
+needs = []
+coupling = []
+action = """
+F88: plan-risk tells finders a missing handover row is a defect with a `new`, but no handover target exists for a missing row and review add refuses it
+F89: plan-flow pre-flight omits `handover_review_edits`, so /review-plan on a 0.33 binary passes while the new handover user-tier flow needs 0.34
+F90: plan-records says every handover field incl. `done` is applied once the user accepts, but review apply always refuses a `handover:H<n>.done` edit"""
+detail = '''
+F88:
+Fix: Split the sentence: a malformed handover row (an agent-performable step, a bundled step, a bad `reason`, a missing `when` or `done_when`) is a defect with a `new` on the field at fault, user tier, asked and applied once accepted; a missing handover row has no record to target, so it is a defect with no `new` on the task whose effect needs it (`task:<ref>.detail`), naming the handover `plan handover set` should mint, or `blocked_on = "design"` as for a missing task.
+Failure scenario: A plan-risk cell finds a user-only step (e.g. restart the session after a new verb) with no [[handover]] row. Following line 61 it writes a defect targeting `handover:H<next>.action` with `expect` and `new`. review add resolves the target first (add.rs:508 records::resolve -> plan::target::current) and refuses the row with `no handover \`H<n>\``, so the finding is refused; the old text (defect with no `new`) at least had a landing place.
+
+F89:
+Fix: Append `handover_review_edits` to the `tomlctl capabilities --require` list at plan-flow.md:37, matching claude/commands/plan.md:36.
+Failure scenario: After pulling, the user runs /review-plan before `cargo xtask install tomlctl`. plan-flow.md:37 passes on a 0.33 binary. plan-risk (live prose) writes a handover defect with `new`; the 0.33 binary tiers every `handover:*` target `advisory` (base tier.rs:97), so the edit plan-flow.md:189/214 says is asked and applied is only shown and never applied, with no error. /plan's pre-flight requires the feature (commands/plan.md:36); /review-plan's does not.
+
+F90:
+Edit (change): In the `handover:H<n>.<field>` row's Edits cell write: 'the field's value, a user-owned edit applied once the user accepts it; a `done` edit is never applied, since only `plan handover done` marks a step performed'. Add the same `done` exception where plan-flow.md:214 says a handover finding with a new value 'is asked and applied once accepted' and plan-risk.md:61 says 'every handover edit is the user's, asked and applied once accepted'.
+Old text: | the field's value, a user-owned edit applied once the user accepts it |
+Instances: claude/skills/review-engine/references/plan-flow.md, claude/skills/review-lenses/lenses/plan-risk.md'''
+agent = "plan-worker-deep"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 36
+ref = "a-run-accepted-past-the-cap-that-still-owes-a-held-command-or-proof-has-no-procedure-re-entry-falls-back-to-the-full-list-in-session-goes-to-commit-and-9-more"
+title = "A run accepted past the cap that still owes a held command or proof has no procedure: re-entry falls back to the full list, in-session goes to commit (and 9 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "tomlctl/src/plan/gate/verdict.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+needs = []
+coupling = []
+action = """
+F93: A run accepted past the cap that still owes a held command or proof has no procedure: re-entry falls back to the full list, in-session goes to commit
+F94: "Leave it unrun" when `commands` was empty asks for an acceptance against a run that doesn't exist yet; `--accept` refuses, so the milestone sticks at `gate`
+F100: A narrow run's judgement-held row keys narrow text, but unpassed records only full commands, so a later passing run of that text never settles it
+F108: A judgement hold re-recorded in a newer run is settled by a pass recorded before it, so a re-gate never reruns the held install
+F125: An accept of a full run stopped after a failed cheap tier is taken and stands Accepted, though its suite rows are not_run and never ran
+F81: run_standing's accept path exempts an unnamed failure named by its full command or waived as base, and no test drives either exemption
+F82: check_accept's new held-only branch (accept on a passing narrow run naming only held commands) and its two held-entry refusals have no test
+F103: gate-fix row says it needs no accept naming the round, but since ef40b33b an accepted round with an unnamed failure merged by --rerun still goes to gate-fix
+F110: unrun exempts any non-empty held mark while held_of owes only held == "judgement", so an unknown mark passes the round and is owed by nobody
+F120: The gate-standing rule is restated in plan-engine.md, plan-store.md and gate.md, which let an accept settle an unjudged proof; plan-run.md and code do not"""
+detail = """
+F93:
+Fix: In gate.md "An owing run at re-entry", also cover a latest run whose round has a `[[gate_accept]]` of kind `accept` (whatever its outcome): write the held directory (`--hold` for each owed judgement command, `--held`), run it and record it with `--rerun` (plus `--narrow` when the run is narrow). verdict::run_standing then gives Accepted once each held command passes. Change the closing sentence so only a failed run with no accept goes to gate-fix. In gate-fix.md "Accept and commit", run that held directory before the commit whenever the accept leaves a held command or unjudged proof owed.
+Failure scenario: Milestone with a plan-marked `cargo install` gate fails every round to the cap; user picks Accept and commit and the accept names only the failing commands. verdict.rs gives Standing::Owes, so plan next names `gate`. In session gate-fix.md:152 goes straight to the commit (finish.md step 10 commits on the accept row) and the install never runs. At re-entry, reentry.md:69 sends it to gate.md's "An owing run at re-entry", which only covers `outcome pass`; this run is `fail`, so it reruns the full list past the cap, which reentry.md forbids.
+
+F94:
+Fix: In gate.md's Windows installs paragraph (line 34), add: when `commands` was empty and no run of the round is recorded, run the held directory anyway, the left command among its rows, and record it as the round's run without `--rerun`. If its only failures are the left commands (`os error 5`), record the acceptance against that run, naming each failed command as the run holds it.
+Failure scenario: On Windows, every gate of the milestone is held (plan-marked `cargo install --path x` or `--hold`), so `commands` is empty and the held directory would be the round's first run. The binary is running and the user picks "Leave it unrun" before the held run. gate.md:34 says to record the acceptance before the held run when nothing else is owed. But no run is recorded, so record_accept refuses with 'needs a recorded gate run of milestone .. round 0', and the doc gives no other path. plan next stays at `gate` and the milestone cannot commit.
+
+F100:
+Fix: In unpassed, settle a held command by its own recorded text as well as by the full commands it stands for: for each `ran`, apply the pass/fail insert/remove to `ran.command` itself in addition to each of full_commands(&stands, &ran.command). Alternatively have held_of record a narrow row's hold as its full commands via stands_for, so held and passed use the same key space. Add a verdict test: narrow seq 1 holds N, narrow seq 2 passes N, standing is Passed.
+Failure scenario: Narrow round 1 seq 1 is recorded from a run dir missing narrowed entry N (held out via --hold or as an external's narrowing): RunDir::unrun marks N held=judgement. The round is re-recorded without --rerun as seq 2, now running N, which passes. held_of scans every run since the full run, so it still yields N (from seq 1); unpassed inserts only full_commands(stands, N) = [F], never N. Standing stays Owes{N}; plan next loops on `gate`, an accept of N is refused (seq 2's N row is pass, not fail/not_run), and --rerun merges into seq 2, leaving seq 1's held row.
+
+F108:
+Fix: In unpassed, treat a row marked held = HELD_JUDGEMENT as clearing an earlier pass: add `CommandOutcome::NotRun if ran.held == HELD_JUDGEMENT => { passed.remove(command); }` before the plain NotRun arm, so a hold re-recorded in a later run is owed until a row after it passes. Add a verdict.rs test: seq 1 full with the held command merged pass, seq 2 full re-holding it -> Standing::Owes with that command.
+Failure scenario: Round 0 full run: GATE pass, `make install` held (judgement); held run merged with --rerun passes it, gate stands. A row is then added (visual fix), so round 0 is gated again as seq 2 with the same --hold: its `make install` row is not_run, held = judgement. unpassed walks seq 1 (Pass -> inserted), then seq 2 (NotRun -> no change), so the hold is settled: standing is Passed, no `owes`, and the milestone commits with the install never rerun on the new code, against gate.md:115's 'no later row passed'.
+
+F125:
+Fix: Make the accept path honour the unrun rule both other paths use (verdict.rs:329 none_unrun; closing coverage verdict.rs:441-443). In run_standing's accept branch treat an unrun row (verdict::unrun: not_run, empty source, no held) as unnamed unless the accept names it, and in check_accept refuse an accept that leaves such a row unnamed, naming the row and its tier. Whether naming it is allowed at all (informed accept of an unrun suite, no failed_ids, like a held command) or the row must first be run and merged with --rerun is the open choice below. Add a verdict.rs test with a cheap fail + suite not_run row, and update plan-run.md (Gate acceptances, standing paragraph) and gate-fix.md (:70 routed-base accept, :150-152 ask naming unrun commands).
+Failure scenario: Full run A r2 s1: `cargo clippy` tier cheap fail; `cargo nextest run` tier suite not_run, no held, no source ('not run: tier cheap failed first'); outcome fail, pre_gate. Accept {kind accept, commands:[clippy]}: check_accept passes (scope full skips the narrow guard, no timeout, the missing-command check reads only Fail rows), and run_standing's accept path checks only Fail/Timeout for unnamed rows, owes no held or proof -> Standing::Accepted, gate_passed true, milestone commits with the suite never run. gate-fix.md:70 records such an accept unattended for a routed base cheap failure.
+
+F81:
+Edit (add): In closing_run_tests add `an_accept_settles_a_narrowed_row_named_by_its_full_command_and_a_waived_base_failure`: (1) milestone A with gate_reruns {gate = GATE, rerun = "make check {ids}"}; plan holds full round 0 GATE fail (failed_ids a), narrow round 1 running "make check 'a'" as fail, and accept(1, &[GATE]) naming the full command; assert standing == Standing::Accepted (fails if the `full_commands(&stands, &ran.command)` arm is dropped). (2) a full round 0 failing GATE (named by accept(0,&[GATE])) and SMOKE failing on id a with base_checked = true, base_failed_ids = ["a"], plus a `kind = "base"` gate_accept waiving SMOKE id a; assert standing == Standing::Accepted, and assert Failed{round:0,..} once the base waiver is removed (fails if `!routed_base(...)` is dropped).
+Old text: let unnamed = run.commands.iter().any(|ran| {
+
+F82:
+Edit (add): In record.rs tests add `accept_of_held_commands_on_a_passing_narrow_run`: run = narrow_run(CommandOutcome::Pass) plus a not_run row `smoke` with held = HELD_JUDGEMENT; payload Accept naming only `smoke`; assert check_accept(&run,1,&payload,&BTreeMap::new(),&owned(&["smoke"]),true) is Ok([owned(&["smoke"])]) and the same call with covers=false errs with "narrow run". Then assert a payload naming `smoke` twice errs containing "is named again", and one naming `smoke` with failed_ids ["x"] errs containing "a held command that did not run". Reverting `held_only` in the narrow guard makes the first assertion fail, leaving a passing narrow close that owes a held command unacceptable.
+Old text: let held_only = payload.commands.iter().all(|entry| is_held(&entry.command));
+
+F103:
+Edit (change): In the `gate-fix` row, replace `no `accept` `[[gate_accept]]` names its round, and its failing commands are not all base failures a `base` acceptance of the milestone names.` with `and its failing commands are neither all named by an `accept` of its round (a failing row a later `--rerun` merged into an accepted run still sends it here) nor all base failures a `base` acceptance of the milestone names.` Keep it inside line 137: the file is at 598 of its 600-line ceiling (B-8ad8a201). In plan-run.md's standing paragraph, change `or when an `accept` of that run's round settled it` to `or when an `accept` of that run's round names every failing command the run holds, a later `--rerun` merge included,`, adding no lines.
+Old text: no `accept` `[[gate_accept]]` names its round, and its failing commands are not all base failures a `base` acceptance of the milestone names.
+Instances: claude/skills/tomlctl/references/plan-run.md
+
+F110:
+Edit (change): Compare against the one mark the standing owes, so a `held` value other than HELD_JUDGEMENT is read as unrun (fail closed) rather than exempt and unowed: replace `&& command.held.is_empty()` with `&& command.held != HELD_JUDGEMENT`.
+Old text: && command.held.is_empty()
+
+F120:
+Edit (change): Owner: plan-run.md#narrow-runs, which matches verdict.rs run_standing (an accept stands only when the run holds no unjudged proof). plan-engine.md:143: cut the restated conditions after 'by [the standing](plan-run.md#narrow-runs) `plan run gate` prints as `gate_passed`' to a period, keeping the empty-list clause and the link. plan-store.md:402: replace 'and the gate stands accepted only once it names every held command no pass settled' with 'and the gate stands accepted only as [the standing](plan-run.md#narrow-runs) says'. implement-engine gate.md:89: change 'its held commands and unjudged proofs settled by the held run or an acceptance' to 'its held commands settled by the held run or an acceptance naming them, and its unjudged proofs by the held run alone'.
+Old text: or when an `accept` `[[gate_accept]]` of the latest run's round settles it and names every held command still owed.
+Instances: claude/skills/tomlctl/references/plan-store.md, claude/skills/implement-engine/references/gate.md"""
+agent = "plan-worker-deep"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 37
+ref = "agents-audit-read-path-misses-a-barred-file-read-through-shell-input-redirection-file-file-or-a-word-glued-to-and-8-more"
+title = "agents audit --read-path misses a barred file read through shell input redirection (`< file`, `$(< file)`) or a word glued to `>`/`<` (and 8 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/agents/audit.rs",
+    "claude/skills/tomlctl/references/agents.md",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/gate/runner/python.rs",
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "tomlctl/src/plan/gate/list.rs",
+]
+needs = []
+coupling = []
+action = """
+F97: agents audit --read-path misses a barred file read through shell input redirection (`< file`, `$(< file)`) or a word glued to `>`/`<`
+F113: Reuse of an earlier identical entry's outcome is voided only on Outcome::Fixed, so a fix that ran but left its command failing keeps stale outcomes reusable
+F115: A backslash-newline after whitespace yields an empty word, which tree_copy reads as `.` and reports any multi-line recursive cp/rsync as a tree copy
+F123: selection_names reads a negated or widened filter (-E 'not test(x)', -k 'not slow') as naming tests, so agents audit exempts a near-whole run
+F124: same_run compares each entry's per-id report path, so two base rows sharing a dotnet, vitest or pytest narrow command never share a run and it runs twice
+F85: The .NET rerun_args a wrapper gate's declared rerun is built from (VSTest filter, MTP ignore-exit-8 filter-method) is not tested
+F86: An entry that ends Fixed voids reuse of earlier identical entries, but no test pins that a later identical entry runs again after a fix
+F104: Heredoc rule says only the line opening the heredoc is searched for a shell; without_heredoc_bodies now searches the whole logical command
+F105: Says only Bash tool_use entries count, but with --read-path Read, Grep and Glob tool uses are read too"""
+detail = '''
+F97:
+Fix: In simple_commands, keep redirection targets but mark them: give Word a `redirect: Option<char>` (or return them separately). An input redirection `<` (not `<<`, `<<<` or `<(`) names a file the command reads, so named_paths must test its target against `barred`; copies_tree/builds_outside/tree_copy keep skipping redirect words. On `<`/`>`, discard the pending word only when it is all digits (an fd number like `2>`); otherwise flush it as an ordinary word, so `cat f>out` keeps `f`. Add audit tests: `jq . < plant.toml`, `x=$(< plant.toml)`, `cat plant.md>/dev/null` each give a Bash path row, and `cat x 2>/dev/null` still gives none. Update the agents.md --read-path paragraph, which says redirections are left out.
+Failure scenario: A visual-pass inspector runs Bash `jq . < .claude/flows/s/tasks.toml` (or `x=$(< .claude/ui-capture.toml)`, or `cat .claude/flows/s/tasks.toml>/dev/null`). simple_commands sets redirect on `<`, so the next word is flushed and dropped; on `>` it also clears the word already being read. named_paths never sees the path, no {agent,tool,path} row is printed, and visual.md step 7 does not void that inspector's control verdicts although it read the planted-state list.
+
+F113:
+Fix: Void `reusable` whenever the entry's fix script was launched, not only when it ended Fixed: e.g. `if entry.fix.is_some() && !matches!(ended.outcome, Outcome::Pass | Outcome::Flaky) && ended.credited_from.is_none() { reusable.clear() }` (covers Fixed, a fix that left Fail/Timeout, and a fix cut by budget/stop after launching). Alternatively, require `result.commands[earlier].tree` to equal the current tree digest in the reuse branch.
+Failure scenario: List [A: `cargo test -p x`, B: `cargo fmt --check` fix `cargo fmt`, C: `cargo test -p x`], same tier. A runs (pass or fail); B fails, its fix rewrites files, the re-attempt still fails or times out, so B ends Fail/Timeout with no reason and `reusable` is not cleared. C then copies A's pre-fix outcome and files instead of running on the changed tree: a stale pass or fail row.
+
+F115:
+Fix: In the unquoted `'\\'` branch, open the word only when a character is kept: `match chars.next() { Some((_, '\n')) | None => {}, Some((_, n)) => { start.get_or_insert(at); word.push(n); } }`, so a line continuation between words produces no word. Add the multi-line rsync case to a_tree_copy_is_reported's negative list.
+Failure scenario: An agent runs `rsync -a \
+  /data/a /data/b`. The `\` branch opens a word, drops the newline, and the next space flushes an empty Word. copies_tree takes it as an operand, maps empty to `.`, resolves it to the repo root, and is_tree(root) is true, so `agents audit` reports a tree copy that copied nothing from the tree.
+
+F123:
+Fix: In selection_names, read a filterset value as naming only when it narrows: reject a value holding a top-level `not`/`!`, a set difference ` - `, or a union (`|`, ` or `, `+`) with any predicate other than test(...). Give Naming a per-family negation check for valued name flags: pytest `-k` values that start with or contain `not `, and dotnet `--filter` values holding `!=` or `!~`, name no test. Add the negated forms to the not-narrowed list of audit.rs `a_narrowed_run_names_tests_and_a_whole_or_excluding_one_does_not`.
+Failure scenario: A worker runs `cargo nextest run -E 'not test(/slow/)'` (every test but one). The nextest selection word -E is a filterset and its value contains `test(`, so selection_names returns true, names_tests is true, and audit::worker_run exempts the command from the barred-run match. The same holds for `-E 'test(a) | package(tomlctl)'`, `pytest -k 'not slow'` (a non-flag -k value counts as a name) and `dotnet test --filter FullyQualifiedName!~Slow`. The audit reports the whole-suite run as an allowed narrowed one.
+
+F124:
+Fix: In same_run compare `report` by format only (earlier.report.as_ref().map(|r| r.format) == entry.report.as_ref().map(|r| r.format)) and `rerun` through rerun_key(earlier, ..) == rerun_key(entry, ..) so the per-entry TRX dir is set aside as the rerun cache already does. In reused, when both carry a report, copy the earlier report to the entry's path with copy_report (and its `.first` aside when present) so later readers find it at the entry's own path. Add a dotnet or pytest case beside `a_shared_narrow_entry_runs_once_in_the_base_list`.
+Failure scenario: A round fails `dotnet test App.sln` and a `dotnet test` accept check on one test; base_list emits both as the same narrow `dotnet test --filter ...` entry (c1, c2). plan/gate/run_dir.rs writes report `<dir>/c1.reports` vs `<dir>/c2.reports` and rewrites each TRX rerun with its own dir, so `earlier.report == entry.report` and `earlier.rerun == entry.rerun` fail and c2 runs the narrow command again. Same for pytest (console report at `<dir>/<id>.report`) and vitest. Task 10's run-once holds only for report-less runners such as cargo.
+
+F85:
+Edit (add): Extend list.rs annotate_tests::a_gate_entry_without_a_rerun_gets_its_runners_default with `[[gate]] match = '^scripts/dn\.sh$' runner = "vstest" extra_args = "{args}"` and one for runner = "mtp", asserting rerun("scripts/dn.sh") == Some("scripts/dn.sh --filter {ids_filter:FullyQualifiedName}") and the MTP one == Some("<cmd> -- --ignore-exit-code 8 --filter-method {ids_methods}"). Only the nextest, pytest and bun arms are pinned today, so a wrong .NET form would ship a rerun that fails or selects no test.
+Old text: fn rerun_args(&self, runner: &str) -> Option<String> {
+
+F86:
+Edit (add): Add a run_list test (beside a_shared_narrow_entry_runs_once_in_the_base_list in plan/gate/list.rs, or in gate_run_list.rs) staging three entries: c1 `echo ran >> count.txt`, c2 a check with a `fix` that fails then is fixed (outcome fixed), c3 identical to c1. Assert count.txt has two lines and c3's row is not a copy of c1's log. Dropping `reusable.clear()` makes c3 take c1's pre-fix outcome without running against the fixed tree.
+Old text: if ended.outcome == Outcome::Fixed {
+
+F104:
+Edit (change): Replace `A body is kept when any word on the line that\nopens the heredoc, other than a redirection's target, names a shell` with `A body is kept when any word of the logical command the heredoc's opening line ends, other than a redirection's target, names a shell: that line, the lines a trailing backslash joins to it, and, when it closes a \`{ }\` or \`( )\` group, every line from the one that opened the group. The shells are`, then keep the shell list, and add `bash -s \\` followed by a line `<<EOF` to the examples that keep their body.
+Old text: A body is kept when any word on the line that
+opens the heredoc, other than a redirection's target, names a shell
+
+F105:
+Edit (change): Replace `and only \`tool_use\` entries named \`Bash\` in\nits \`message.content\` array count` with `and only \`tool_use\` entries in\nits \`message.content\` array count: \`Bash\` ones, and with \`--read-path\` also \`Read\`, \`Grep\` and \`Glob\` ones`.
+Old text: and only `tool_use` entries named `Bash` in
+its `message.content` array count'''
+agent = "plan-worker-deep"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 38
+ref = "nextest_final-counts-nextests-in-progress-slow-60000s-notice-as-a-pass-so-a-test-killed-before-it-finished-lands-in-the-passed-ids"
+title = "nextest_final counts nextest's in-progress `SLOW [> 60.000s]` notice as a pass, so a test killed before it finished lands in the passed ids"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/gate/runner/cargo.rs"]
+needs = []
+coupling = []
+action = "F114: nextest_final counts nextest's in-progress `SLOW [> 60.000s]` notice as a pass, so a test killed before it finished lands in the passed ids"
+detail = """
+F114:
+Fix: Skip interim status lines: in nextest_final, ignore a match whose bracket content begins with `>` (e.g. `if line[captures.get(0).unwrap().end()..].trim_start().starts_with('>') { continue; }`), so `SLOW [> …]` and `TRY n SLOW [> …]` no longer set a test's last status. Keep the summary's `SLOW [ 90.001s]` (no `>`) as a pass. Add a test with a lone `SLOW [> 60.000s]` line asserting the test is neither passed nor failed.
+Failure scenario: A gate runs `cargo nextest run`; test t exceeds the slow threshold, nextest prints `SLOW [> 60.000s] bin t`, then the gate's timeout_s (or budget/stop) kills the run before t's PASS/FAIL line. nextest_final's last status for t is SLOW, in the pass group, so t is written to `<log>.passed` and not to failed ids; plan/gate/record.rs reads that file as proof t passed."""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 39
+ref = "the-inspector-read-bar-and-its-void-audit-miss-two-routes-that-name-the-controls-the-visual-args-file-in-the-scratchpad-and-tomlctl-reads-by-slug-and-1-more"
+title = "The inspector read bar and its void audit miss two routes that name the controls: the visual args file in the scratchpad and tomlctl reads by --slug (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/agents/ui-inspector.md",
+    "claude/skills/implement-engine/references/visual.md",
+]
+needs = []
+coupling = []
+action = """
+F117: The inspector read bar and its void audit miss two routes that name the controls: the visual args file in the scratchpad and tomlctl reads by --slug
+F95: The failed-outcome bullet still counts any passed control, so a void control that passed finishes the run failed, against the ok bullet and Controls first"""
+detail = '''
+F117:
+Fix: In ui-inspector.md:55 also bar the visual args file in the session scratchpad and any `tomlctl` call or other command that reads the flow's stores (plan, tasks, gate list). In visual.md step 7's audit add `--read-path 'visual-<id>-<r>-args\.json'` and `--read-path '^<slug>$'`, which matches the bare slug word every `tomlctl ... --slug <slug>` call carries (and the value of `--slug=<slug>`) but no path; say both void like the other barred reads.
+Failure scenario: An inspector told to put crops in its own subdirectory of the session scratchpad (ui-inspector.md:75) lists the scratchpad and reads <scratch>/visual-<id>-<r>-args.json, whose "controls" key names every planted state; or it runs `tomlctl plan emit gate-list --slug <slug> --milestone <id>` (or `tomlctl tasks show`) via Bash, which prints `controls` with no path word. Neither is barred by name, and visual.md step 7's --read-path regexes match neither, so the control verdicts are not voided and a non-blind control counts as sound, against S5 and D4.
+
+F95:
+Edit (change): Change 'a control that passed' to 'a control not void that passed', so the bullet matches the ok bullet ('every control not void sound') and **Controls first** ('A void control ... is skipped here').
+Old text: - `--outcome failed` otherwise: a failing state remains, an `unsure` you settled as `fail`, a control that passed, or a state with no verdict.'''
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 40
+ref = "plan-check-flags-only-unknown-ui_describe-keys-one-undescribed-state-or-control-silently-drops-the-whole-s5-manifest-at-the-visual-launch-and-1-more"
+title = "plan check flags only unknown ui_describe keys; one undescribed state or control silently drops the whole S5 manifest at the visual launch (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/plan/check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/plan-engine/references/ui-layout.md",
+]
+needs = []
+coupling = []
+action = """
+F118: plan check flags only unknown ui_describe keys; one undescribed state or control silently drops the whole S5 manifest at the visual launch
+F91: ui-layout says `plan milestone add` takes only --ui-state/--ui-control, omitting --ui-describe, and implies describe replaces like the lists"""
+detail = """
+F118:
+Fix: Add a warning class `plan/ui-describe-missing` beside ui_describe_findings: per milestone not dropped and not yet committed whose ui_states is non-empty, name each state or control with no ui_describe entry. Add its row to plan.md's check-class table next to plan/ui-describe-unknown, a unit test in check.rs, and in ui-layout.md:89 say `plan milestone add` takes `--ui-describe` too (it does, cli/types/plan.rs:740).
+Failure scenario: A UI milestone declares states and controls but one lacks a --ui-describe (forgotten, or a state added later by --ui-state, which replaces the list while ui_describe keeps only the old names). plan check is clean, visual.md's rule then leaves `describe` out of the args entirely because it is partial, and every inspector judges with no manifest, the condition B-1d8b0259 says sends inspectors to the capture script. The gap surfaces only after the states are built, in the visual report.
+
+F91:
+Edit (change): Change the last sentence to 'In Design, `plan milestone add` takes the same `--ui-state`, `--ui-control` and `--ui-describe` flags when the step runs before the milestone is added.' and after 'so repeat every state.' add: '`--ui-describe` replaces only the descriptions it names; one left for a removed state draws `plan/ui-describe-unknown`.'
+Old text: In Design, `plan milestone add` takes the same `--ui-state` and `--ui-control` flags when the step runs before the milestone is added."""
+agent = "plan-worker-deep"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 41
+ref = "the-no-build-copies-rule-bans-copying-the-tree-but-not-a-build-into-an-outside-target-dir-which-agents-audit-reports-and-the-drain-counts-as-a-breach"
+title = "The no-build-copies rule bans copying the tree but not a build into an outside target dir, which agents audit reports and the drain counts as a breach"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+needs = []
+coupling = []
+action = "F119: The no-build-copies rule bans copying the tree but not a build into an outside target dir, which agents audit reports and the drain counts as a breach"
+detail = """
+F119:
+Fix: Extend the bullet in the plan-worker-forbidden-ops shared block, byte-identical in both worker files: never copy the tree, a crate or any part of either anywhere, and never point a build at a target directory outside the repository (`--target-dir`, `CARGO_TARGET_DIR`), to build or test it. Run scripts/verify-shared-blocks.sh after.
+Failure scenario: A worker blocked on the shared build lock runs `CARGO_TARGET_DIR=/tmp/w cargo clippy` or `--target-dir ~/.cache/x`: no copy, so the contract allows it, yet it builds a private multi-GB target outside the repo (the /tmp quota and leftover cache dirs of B-88ece404) and agents audit's tree_copy reports it, so the drain records a breach the worker could not have known it committed."""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 42
+ref = "live_run-now-trusts-a-pid-file-only-when-same_session-matches-but-no-test-covers-that-path-or-same_sessions-empty-and-unparseable-start-lines"
+title = "live_run now trusts a pid file only when same_session matches, but no test covers that path or same_session's empty and unparseable start lines"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/gate/run.rs",
+    "tomlctl/src/gate/os_unix.rs",
+]
+needs = []
+coupling = []
+action = "F83: live_run now trusts a pid file only when same_session matches, but no test covers that path or same_session's empty and unparseable start lines"
+detail = """
+F83:
+Edit (add): In os_unix.rs tests add `same_session_reads_the_recorded_start`: assert same_session("1", None) and same_session("1", Some("  ")) are true (file written before the start was recorded), same_session("1", Some("x")) and same_session("abc", Some("5")) are false; on Linux, same_session(&std::process::id().to_string(), Some(&leader_start(pid).to_string())) is true and with start+1 false. In run.rs tests add a Linux-only `live_run_ignores_a_session_whose_leader_started_later`, spawning `sleep 60` through os::spawn as reap_skips_a_session_whose_leader_started_later does, rewriting the third line to start-1, and asserting live_run(...) is Ok(None), then Ok(Some(sid)) with the true start restored.
+Old text: if os::tag_is_valid(tag) && is_recorded_container(&text, tag) && os::is_running(tag) {"""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 43
+ref = "ui_describe_from_toml-refuses-a-non-table-or-non-string-description-so-it-is-never-erased-on-the-next-write-and-no-test-drives-either-refusal"
+title = "ui_describe_from_toml refuses a non-table or non-string description so it is never erased on the next write, and no test drives either refusal"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/tasks/schema.rs"]
+needs = []
+coupling = []
+action = "F84: ui_describe_from_toml refuses a non-table or non-string description so it is never erased on the next write, and no test drives either refusal"
+detail = """
+F84:
+Edit (add): Beside a_milestone_ui_description_round_trips_and_is_skipped_when_empty add `a_damaged_ui_description_is_refused_not_dropped`: serialise full_fixture(), set milestones[0].ui_describe to the string "x" in the TOML value and assert from_toml errs containing "ui_describe is not a table"; set it to a table {empty-cart = 3} and assert the error contains "ui_describe.empty-cart is not a string". A lenient rewrite that maps either to an empty map passes every current test and silently erases the descriptions at the next store write.
+Old text: fn ui_describe_from_toml(table: &Table, index: usize) -> Result<BTreeMap<String, String>> {"""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 44
+ref = "defectsmd-control-sizing-rule-a-few-px-or-one-cell-never-seen-at-a-glance-is-contradicted-by-its-own-example-a-panel-twice-the-height-of-its-content"
+title = "defects.md control sizing rule (a few px or one cell, never seen at a glance) is contradicted by its own example 'a panel twice the height of its content'"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/ui-capture/references/defects.md"]
+needs = []
+coupling = []
+action = "F92: defects.md control sizing rule (a few px or one cell, never seen at a glance) is contradicted by its own example 'a panel twice the height of its content'"
+detail = """
+F92:
+Edit (change): Replace the example 'a panel twice the height of its content' with one sized by the rule, e.g. 'a panel a row taller than its content'.
+Old text: a 3 px reserved gap, a border stepped by one column, a panel twice the height of its content."""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 45
+ref = "questionsmd-says-the-queued-message-came-in-the-turn-after-the-pickers-result-but-the-cited-live-check-note-says-the-same-turn-after-it"
+title = "questions.md says the queued message came in the turn after the picker's result, but the cited live-check note says the same turn, after it"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/implement-engine/references/questions.md"]
+needs = []
+coupling = []
+action = "F96: questions.md says the queued message came in the turn after the picker's result, but the cited live-check note says the same turn, after it"
+detail = """
+F96:
+Edit (change): Change 'it reached the orchestrator in the turn after the picker's result' to 'it reached the orchestrator in the same turn as the picker's result, after it', as docs/flows/trustworthy-flow-runs/notes/live-check.md:28 records.
+Old text: it reached the orchestrator in the turn after the picker's result"""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 46
+ref = "audit_read_paths-description-omits-agents-audit-read-path-the-barred-path-reads-visualmd-requires-this-capability-for"
+title = "audit_read_paths description omits agents audit --read-path, the barred-path reads visual.md requires this capability for"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/references/capabilities.md"]
+needs = []
+coupling = []
+action = "F106: audit_read_paths description omits agents audit --read-path, the barred-path reads visual.md requires this capability for"
+detail = """
+F106:
+Edit (change): Replace the description with: `agents audit --read-path` reports each read of a barred path by a `Read`, `Grep`, `Glob` or Bash tool use; the default audit also reports a copy of the tree or a build target outside the repository, and reads a heredoc fed to a shell named anywhere in its logical command
+Old text: | `audit_read_paths` | `agents audit` reads the paths a worker's build commands touch, including a build inside a heredoc |"""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 47
+ref = "updates-nothing-to-change-list-omits-ui-descriptions-so-a-call-with-only-ui-describe-reads-as-refused-but-the-code-accepts-it"
+title = "Update's nothing-to-change list omits UI descriptions, so a call with only --ui-describe reads as refused, but the code accepts it"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/references/plan-milestone.md"]
+needs = []
+coupling = []
+action = "F107: Update's nothing-to-change list omits UI descriptions, so a call with only --ui-describe reads as refused, but the code accepts it"
+detail = """
+F107:
+Edit (change): Replace `after, UI states or controls, serves,` with `after, UI states, controls or descriptions, serves,`.
+Old text: after, UI states or controls, serves, support, deferral or elaboration is refused"""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 48
+ref = "a-handover-key-refusal-lists-done-among-the-keys-a-review-edit-targets-though-record_edit-always-refuses-done"
+title = "A handover key refusal lists `done` among the keys a review edit targets, though record_edit always refuses `done`"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/plan/records.rs"]
+needs = []
+coupling = []
+action = "F112: A handover key refusal lists `done` among the keys a review edit targets, though record_edit always refuses `done`"
+detail = """
+F112:
+Edit (change): Leave `done` out of the list the refusal prints for a handover, e.g. `keys[1..].iter().filter(|k| !(edit.kind == RecordKind::Handover && **k == "done")).copied().collect::<Vec<_>>().join(", ")`, so the message names only keys an edit can write.
+Old text: "a review edit targets one of {}",
+            keys[1..].join(", ")"""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 49
+ref = "describe-the-ui-test-fixtures-capture-states-so-plan_checks-ui-tests-see-only-their-own-class"
+title = "Describe the UI test fixture's capture states so plan_check's UI tests see only their own class"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/tests/plan_check.rs"]
+needs = [40]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 50
+ref = "read-a-pytest-k-expression-as-naming-no-test-only-when-a-clause-of-it-holds-no-positive-keyword"
+title = "Read a pytest -k expression as naming no test only when a clause of it holds no positive keyword"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/gate/runner/python.rs",
+    "tomlctl/tests/agents_audit.rs",
+]
+needs = [37]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "e903f51194dec0c224137b899608112d5a575457"
+
+[[items]]
+id = 51
+ref = "move-pytest-k-a-and-not-b-to-the-narrowed-list-of-auditrss-narrowing-unit-test"
+title = "Move pytest -k 'a and not b' to the narrowed list of audit.rs's narrowing unit test"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/agents/audit.rs"]
+needs = [
+    37,
+    50,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "e903f51194dec0c224137b899608112d5a575457"

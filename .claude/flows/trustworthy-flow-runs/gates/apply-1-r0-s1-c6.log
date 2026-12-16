@@ -1,0 +1,184 @@
+   Compiling tomlctl v0.34.0 (/home/ross/Dev/dev-tools/tomlctl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.12s
+────────────
+ Nextest run ID 35121181-e820-4dac-a448-4072c8ba56b0 with nextest profile: default
+    Starting 3810 tests across 3 binaries
+        FAIL [   0.020s] (1814/3810) tomlctl::it agents_audit::narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged
+  stdout ───
+
+    running 1 test
+    test agents_audit::narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged ... FAILED
+
+    failures:
+
+    failures:
+        agents_audit::narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'agents_audit::narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged' (1158994) panicked at tomlctl/tests/agents_audit.rs:261:5:
+    assertion `left == right` failed
+      left: ["uv run pytest -k 'cart and not slow'", "npx vitest run", "pnpm exec vitest run --shard 1/2", "python -m pytest tests", "dotnet test", "dotnet test --filter-not-class Cart.Slow", "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast", "cargo test --manifest-path tomlctl/Cargo.toml --lib"]
+     right: ["npx vitest run", "pnpm exec vitest run --shard 1/2", "python -m pytest tests", "dotnet test", "dotnet test --filter-not-class Cart.Slow", "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast", "cargo test --manifest-path tomlctl/Cargo.toml --lib"]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.037s] (2542/3810) tomlctl::it plan_check::a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config
+  stdout ───
+
+    running 1 test
+    test plan_check::a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config ... FAILED
+
+    failures:
+
+    failures:
+        plan_check::a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.03s
+
+  stderr ───
+
+    thread 'plan_check::a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config' (1166018) panicked at tomlctl/tests/plan_check.rs:190:5:
+    assertion `left == right` failed: {"ok":true,"findings":[{"class":"plan/ui-describe-missing","severity":"warning","ids":[1],"detail":"milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions"}]}
+      left: Array [Object {"class": String("plan/ui-describe-missing"), "severity": String("warning"), "ids": Array [Number(1)], "detail": String("milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions")}]
+     right: Array []
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (2557/3810) tomlctl::it plan_check::check_ui_a_look_state_the_milestone_does_not_list_is_an_error
+  stdout ───
+
+    running 1 test
+    test plan_check::check_ui_a_look_state_the_milestone_does_not_list_is_an_error ... FAILED
+
+    failures:
+
+    failures:
+        plan_check::check_ui_a_look_state_the_milestone_does_not_list_is_an_error
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'plan_check::check_ui_a_look_state_the_milestone_does_not_list_is_an_error' (1166158) panicked at tomlctl/tests/plan_check.rs:175:5:
+    assertion `left == right` failed
+      left: [("plan/look-state-unknown", "error"), ("plan/ui-describe-missing", "warning")]
+     right: [("plan/look-state-unknown", "error")]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (2558/3810) tomlctl::it plan_check::check_ui_a_milestone_with_states_and_no_control_is_an_error
+  stdout ───
+
+    running 1 test
+    test plan_check::check_ui_a_milestone_with_states_and_no_control_is_an_error ... FAILED
+
+    failures:
+
+    failures:
+        plan_check::check_ui_a_milestone_with_states_and_no_control_is_an_error
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'plan_check::check_ui_a_milestone_with_states_and_no_control_is_an_error' (1166163) panicked at tomlctl/tests/plan_check.rs:175:5:
+    assertion `left == right` failed
+      left: [("plan/ui-controls-missing", "error"), ("plan/ui-describe-missing", "warning")]
+     right: [("plan/ui-controls-missing", "error")]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (2560/3810) tomlctl::it plan_check::check_ui_a_pending_row_proving_a_ui_milestone_on_reads_alone_warns
+  stdout ───
+
+    running 1 test
+    test plan_check::check_ui_a_pending_row_proving_a_ui_milestone_on_reads_alone_warns ... FAILED
+
+    failures:
+
+    failures:
+        plan_check::check_ui_a_pending_row_proving_a_ui_milestone_on_reads_alone_warns
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'plan_check::check_ui_a_pending_row_proving_a_ui_milestone_on_reads_alone_warns' (1166179) panicked at tomlctl/tests/plan_check.rs:182:5:
+    assertion `left == right` failed
+      left: [("plan/ui-accept-structural", "warning"), ("plan/ui-describe-missing", "warning")]
+     right: [("plan/ui-accept-structural", "warning")]
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.010s] (2562/3810) tomlctl::it plan_check::check_ui_an_elaborated_look_entry_raises_no_accept_no_check
+  stdout ───
+
+    running 1 test
+    test plan_check::check_ui_an_elaborated_look_entry_raises_no_accept_no_check ... FAILED
+
+    failures:
+
+    failures:
+        plan_check::check_ui_an_elaborated_look_entry_raises_no_accept_no_check
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'plan_check::check_ui_an_elaborated_look_entry_raises_no_accept_no_check' (1166188) panicked at tomlctl/tests/plan_check.rs:190:5:
+    assertion `left == right` failed: {"ok":true,"findings":[{"class":"plan/ui-describe-missing","severity":"warning","ids":[1],"detail":"milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions"}]}
+      left: Array [Object {"class": String("plan/ui-describe-missing"), "severity": String("warning"), "ids": Array [Number(1)], "detail": String("milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions")}]
+     right: Array []
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.025s] (2564/3810) tomlctl::it plan_check::check_ui_a_milestone_editing_capture_paths_with_no_states_warns
+  stdout ───
+
+    running 1 test
+    test plan_check::check_ui_a_milestone_editing_capture_paths_with_no_states_warns ... FAILED
+
+    failures:
+
+    failures:
+        plan_check::check_ui_a_milestone_editing_capture_paths_with_no_states_warns
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.02s
+
+  stderr ───
+
+    thread 'plan_check::check_ui_a_milestone_editing_capture_paths_with_no_states_warns' (1166164) panicked at tomlctl/tests/plan_check.rs:190:5:
+    assertion `left == right` failed: {"ok":true,"findings":[{"class":"plan/ui-describe-missing","severity":"warning","ids":[1],"detail":"milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions"}]}
+      left: Array [Object {"class": String("plan/ui-describe-missing"), "severity": String("warning"), "ids": Array [Number(1)], "detail": String("milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions")}]
+     right: Array []
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (2591/3810) tomlctl::it plan_check::ui_accept_structural_skips_a_row_off_the_capture_paths
+  stdout ───
+
+    running 1 test
+    test plan_check::ui_accept_structural_skips_a_row_off_the_capture_paths ... FAILED
+
+    failures:
+
+    failures:
+        plan_check::ui_accept_structural_skips_a_row_off_the_capture_paths
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2009 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'plan_check::ui_accept_structural_skips_a_row_off_the_capture_paths' (1166365) panicked at tomlctl/tests/plan_check.rs:190:5:
+    assertion `left == right` failed: {"ok":true,"findings":[{"class":"plan/ui-describe-missing","severity":"warning","ids":[1],"detail":"milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions"}]}
+      left: Array [Object {"class": String("plan/ui-describe-missing"), "severity": String("warning"), "ids": Array [Number(1)], "detail": String("milestone `A` gives no description for `list-empty`, `list-broken`, so its visual pass shows no inspector any of its descriptions")}]
+     right: Array []
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  10.104s] 3810 tests run: 3802 passed, 8 failed, 0 skipped
+        FAIL [   0.020s] (1814/3810) tomlctl::it agents_audit::narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged
+        FAIL [   0.037s] (2542/3810) tomlctl::it plan_check::a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config
+        FAIL [   0.011s] (2557/3810) tomlctl::it plan_check::check_ui_a_look_state_the_milestone_does_not_list_is_an_error
+        FAIL [   0.012s] (2558/3810) tomlctl::it plan_check::check_ui_a_milestone_with_states_and_no_control_is_an_error
+        FAIL [   0.011s] (2560/3810) tomlctl::it plan_check::check_ui_a_pending_row_proving_a_ui_milestone_on_reads_alone_warns
+        FAIL [   0.010s] (2562/3810) tomlctl::it plan_check::check_ui_an_elaborated_look_entry_raises_no_accept_no_check
+        FAIL [   0.025s] (2564/3810) tomlctl::it plan_check::check_ui_a_milestone_editing_capture_paths_with_no_states_warns
+        FAIL [   0.011s] (2591/3810) tomlctl::it plan_check::ui_accept_structural_skips_a_row_off_the_capture_paths
+error: test run failed
