@@ -7338,7 +7338,7 @@ kind = "debt"
 summary = "backlog add-many, backlog check and the review --ndjson readers build their own line N refusals without arg=ndjson instead of items::row_err / row_string"
 area = "tomlctl/src"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-10-21
 last_seen = 2026-10-21
 seen_count = 1
@@ -7348,6 +7348,10 @@ flow = "federated-beaming-hollerith"
 problem = 'items.rs now holds parse_ndjson_batch, row_err, row_string and row_strings (line N: prefix, arg=ndjson), used by tasks update/add-many and backlog edit/triage. backlog/add_many.rs, backlog/check.rs ("must be a string; got") and review/{add,triage,verdict,cells}.rs still build their own, so --error-format json consumers see the ndjson arg on some batch verbs but not others. Switch them to the shared helpers; see also R35 in the federated-beaming-hollerith review ledger for flow record.'
 base_sha = "7fd4accaf0c55e657a404d4ec02036f0f9d19988"
 related = ["B-1c66bf40"]
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "2767d3ae: backlog add-many/check and the review readers use the shared ndjson helpers; batch refusals carry arg=ndjson (row_context, batch_err)"
 
 [[backlog]]
 id = "B-ed369a76"
@@ -7358,7 +7362,7 @@ tags = [
     "ndjson",
     "error-contract",
 ]
-status = "open"
+status = "resolved"
 created = 2026-10-21
 last_seen = 2026-10-21
 seen_count = 1
@@ -7375,6 +7379,10 @@ related = [
     "B-e4e3e248",
     "B-62578e1d",
 ]
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "2767d3ae: tasks add-many refuses an empty batch; the flow record half was moot, the verb was removed in c689ce21"
 
 [[backlog]]
 id = "B-317ed123"
@@ -7574,7 +7582,7 @@ tags = [
     "glimpse",
     "backlog",
 ]
-status = "open"
+status = "resolved"
 created = 2026-10-29
 last_seen = 2026-10-29
 seen_count = 1
@@ -7584,6 +7592,10 @@ flow = "giggly-conjuring-brook"
 problem = "App::backlog_queue (app.rs) picks the rows sent as the focus expect by checking status is open or promoted, the same rule queue_rank in surface.rs applies for the pin and positions. If one changes alone, glimpse sends an expect that differs from what it displays and every queue write comes back stale. Expose one helper from surface.rs (or use tomlctl's own liveness rule) and call it from both."
 base_sha = "2b2a36f78d211d0869379788494c8d7cc9d14a9a"
 related = ["B-fa9da685"]
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "2767d3ae: surface::is_queue_live shared by queue_rank and App::backlog_queue"
 
 [[backlog]]
 id = "B-1f1084a3"
@@ -7594,7 +7606,7 @@ tags = [
     "glimpse",
     "docs",
 ]
-status = "open"
+status = "resolved"
 created = 2026-10-29
 last_seen = 2026-10-29
 seen_count = 1
@@ -7604,6 +7616,10 @@ flow = "giggly-conjuring-brook"
 problem = "The sentence was cut to keep README.md under its 600-line ceiling. Behaviour: tomlctl's clear_for_transition drops focus on resolve/dismiss, and glimpse's transition undo lists focus among its touched fields so u puts the rank back. Restore it by trading another line."
 base_sha = "2b2a36f78d211d0869379788494c8d7cc9d14a9a"
 related = ["B-fa9da685"]
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "2767d3ae: README queue-keys bullet says resolving or dismissing drops focus and u restores it"
 
 [[backlog]]
 id = "B-74b4558b"
@@ -15829,7 +15845,7 @@ kind = "debt"
 summary = "spec_to_toml writes every spec field, including empty arrays and an empty executor, so any write of a hand-written sparse tasks.toml densifies every [[specs]] entry"
 area = "tomlctl/src/tasks/schema.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-02T15:27:14Z
 last_seen = 2026-12-02T15:27:14Z
 seen_count = 1
@@ -15838,6 +15854,10 @@ origin = "implement-v2"
 flow = "tomlctl-audit-fixes"
 problem = "Harmless for stores tomlctl wrote, but a store authored sparsely by hand or by a test fixture changes bytes on its first unrelated write. tasks update now skips the write when nothing changes, which hides it for an echoed spec; any real change still densifies. Omitting empty fields in spec_to_toml would make writes byte-stable."
 base_sha = "980c2f582ed28d2ceb9972f2a321b0c86526153b"
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "2767d3ae: spec_to_toml omits empty spec fields; sparse stores survive unrelated writes byte-identical"
 
 [[backlog]]
 id = "B-d5297238"
@@ -20258,7 +20278,7 @@ kind = "debt"
 summary = "plan-engine.md stands at 598 of the 600-line ceiling skill_references_under_line_ceiling enforces, so any net addition fails the dispatch tests"
 area = "claude/skills/tomlctl/references/plan-engine.md"
 tags = ["docs"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:38:58Z
 last_seen = 2026-12-16T10:38:58Z
 seen_count = 1
@@ -20270,6 +20290,9 @@ base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["claude/skills/tomlctl/references/plan-engine.md:1"]
 need = "ready"
 proposal = "Move the plan next and plan checkpoint sections into a further references/*.md linked from plan-engine.md and from the tomlctl SKILL.md reference list."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: plan next and plan checkpoint moved to references/plan-next.md; plan-engine.md at 530 lines"
 
 [[backlog]]
 id = "B-2d533f6a"
@@ -20277,7 +20300,7 @@ kind = "defect"
 summary = "A .NET project check proved through a wrapper gate gets no assembly restriction, so its pattern is judged against every project the wrapper's .NET run reported"
 area = "tomlctl/src/gate/runner/mod.rs"
 tags = ["dotnet"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:38:58Z
 last_seen = 2026-12-16T10:38:58Z
 seen_count = 1
@@ -20289,6 +20312,9 @@ base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["tomlctl/src/gate/runner/mod.rs:912"]
 need = "ready"
 proposal = "In record.rs, compute project assemblies for a wrapper's inner runner from the check against narrows_through's whole-run Recognised, for example by having narrows_through also return dotnet::project_under_solution(check_rec, whole_rec)."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: project_assemblies resolves a wrapper's inner runner via wrapped_pair, so a wrapped .NET project check is judged against its own assemblies"
 
 [[backlog]]
 id = "B-25df47fb"
@@ -20296,7 +20322,7 @@ kind = "debt"
 summary = "dotnet narrows and project_under_solution resolve the start directory from the process's current directory rather than the repo root the caller passes"
 area = "tomlctl/src/gate/runner/dotnet.rs"
 tags = ["dotnet"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:38:58Z
 last_seen = 2026-12-16T10:38:58Z
 seen_count = 1
@@ -20306,7 +20332,10 @@ flow = "trustworthy-flow-runs"
 problem = "Whether a project check narrows through a wrapper depends on where tomlctl runs and on a solution file sitting in that directory. In a repo with no solution at the start directory a wrapper's project checks never narrow, so they are never proved and run again."
 base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["tomlctl/src/gate/runner/dotnet.rs:321"]
-need = "investigation"
+need = "ready"
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: Command carries the repo root (recognise_at/narrows_through_at), and start_dir falls back to the cwd's repo root rather than the cwd"
 
 [[backlog]]
 id = "B-6d5a14ab"
@@ -20314,7 +20343,7 @@ kind = "debt"
 summary = "glimpse setup.rs keeps its own codex_home_from, identical to tomlctl::codex_home_from"
 area = "glimpse/src/setup.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:38:58Z
 last_seen = 2026-12-16T10:38:58Z
 seen_count = 1
@@ -20326,6 +20355,9 @@ base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["glimpse/src/setup.rs:519"]
 need = "ready"
 proposal = "Replace setup.rs's codex_home_from and its test with a call to tomlctl::codex_home_from."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: glimpse setup calls tomlctl::codex_home_from; private copy removed"
 
 [[backlog]]
 id = "B-7343b30f"
@@ -20333,7 +20365,7 @@ kind = "question"
 summary = "glimpse activity tail resolves every row as a Claude row, so a relative Codex row shows an empty panel instead of the rejected state"
 area = "glimpse/src/transcript.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:38:58Z
 last_seen = 2026-12-16T10:38:58Z
 seen_count = 1
@@ -20344,6 +20376,10 @@ problem = "The tail control in source.rs carries no harness, so the resolver tre
 base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["glimpse/src/transcript.rs:44"]
 proposal = "Carry the harness in the tail control when Codex tails are wanted."
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "2767d3ae: the tail control carries a TailTarget with the row's harness; a relative Codex row now resolves and shows as rejected"
 
 [[backlog]]
 id = "B-468f41c6"
@@ -20351,7 +20387,7 @@ kind = "defect"
 summary = "rerun_with_report inserts a declared wrapper's report arguments before the first -- of its rerun, so they reach the wrapper as its own flags"
 area = "tomlctl/src/plan/gate/run_dir.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:38:58Z
 last_seen = 2026-12-16T10:38:58Z
 seen_count = 1
@@ -20361,8 +20397,11 @@ flow = "trustworthy-flow-runs"
 problem = "insert_args via with_run_all puts the report arguments ahead of the first ' -- ', so a rerun shaped 'just web -- {ids}' passes them to the wrapper rather than through extra_args. For a declared entry with a report-writing runner (vitest, .NET) the wrapper may reject them; this applies to declared reruns and the new default rerun alike."
 base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["tomlctl/src/plan/gate/run_dir.rs:355"]
-need = "investigation"
+need = "ready"
 proposal = "For a configured recognised command, fill the report arguments into the rerun the way script() does, or leave a declared rerun without report arguments."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: the exact path was already guarded; the real gap (a configured TRX wrapper's default rerun got no report args) fixed by declared_with_report, filling them into {args}"
 
 [[backlog]]
 id = "B-91d06188"
@@ -20370,7 +20409,7 @@ kind = "debt"
 summary = "plan run report's audit entries use audit::matching, so they show neither tree-copy and outside-target-dir rows nor --read-path reads"
 area = "tomlctl/src/plan/run_report.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:38:58Z
 last_seen = 2026-12-16T10:38:58Z
 seen_count = 1
@@ -20382,6 +20421,9 @@ base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["tomlctl/src/plan/run_report.rs:330"]
 need = "ready"
 proposal = "Call audit::tree_copy on each Bash command in audit_entries and judge a hit as a breach in Allowed::breach."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: audit::matching takes the root and reports tree copies; Allowed::breach judges tree_copy first"
 
 [[backlog]]
 id = "B-552d0597"
@@ -20389,7 +20431,7 @@ kind = "defect"
 summary = "plan emit gate-list --held still writes a held command that an accept of the round already settled"
 area = "tomlctl/src/plan/emit.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-16T10:49:43Z
 last_seen = 2026-12-16T10:49:43Z
 seen_count = 1
@@ -20401,6 +20443,9 @@ base_sha = "7d148223a6a5a0e61ae6d9f29017abe3f5607183"
 related = ["B-355b2d50"]
 need = "ready"
 proposal = "Leave out of the --held rows each held command that an accept of the latest run's round names."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: gate-list drops held rows an accept of the latest round names (settled_by_accept), from held and --held alike"
 
 [[backlog]]
 id = "B-0c505f88"
@@ -20434,7 +20479,7 @@ kind = "direction"
 summary = "No way to drop one ui description: replacing --ui-state leaves the old name's text, and only --clear-ui (all lists and texts) removes it"
 area = "tomlctl/src/cli/types"
 tags = ["type-design"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T12:34:59Z
 last_seen = 2026-12-16T12:34:59Z
 seen_count = 1
@@ -20444,9 +20489,12 @@ flow = "trustworthy-flow-runs"
 problem = "ui_describe is keyed by names that must be in ui_states or ui_controls, but update replaces those lists without pruning descriptions (milestone.rs:1147-1174), and --ui-describe only sets or replaces. Renaming or removing a state therefore leaves a description that plan check reports as plan/ui-describe-unknown on every run, and the only remedy is --clear-ui followed by re-passing every state, control and description, which is error-prone for a large UI milestone."
 base_sha = "6860993d33b1dd49e388b86657d4436f98098e38"
 evidence = ["tomlctl/src/cli/types/plan.rs:909"]
-need = "decision"
+need = "ready"
 proposal = "Prune descriptions automatically on list replacement, so the dependent map cannot outlive its keys."
 value = "Adoption cost: Small: either prune ui_describe keys absent from the new lists when --ui-state/--ui-control replace them, or accept a dedicated removal form (e.g. --clear-ui-describe <name>); update the help, plan-milestone.md and the milestone test."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: replacing --ui-state/--ui-control prunes ui_describe keys absent from both lists"
 
 [[backlog]]
 id = "B-b2ab085f"
@@ -20454,7 +20502,7 @@ kind = "question"
 summary = "Claude rows are always stored relative to the session dir, so a reader whose Claude config dir differs from the writer's cannot resolve or reap them"
 area = "tomlctl/src/agents"
 tags = ["correctness"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T12:34:59Z
 last_seen = 2026-12-16T12:34:59Z
 seen_count = 1
@@ -20464,8 +20512,11 @@ flow = "trustworthy-flow-runs"
 problem = "A Codex rollout is stored relative only when it sits under the recording process's codex_home, else absolute; a Claude transcript is stored relative to dirname(transcript_path) unconditionally, and the row records no config dir. Two sessions on one repo under different CLAUDE_CONFIG_DIR values (a supported multi-account setup), or glimpse launched from a shell without the variable, resolve against the wrong `<dir>/projects`: resolve() returns None, so another session's hook no longer reaps a crashed session's Running rows (reap skips rows with no mtime) and glimpse shows no tail. Before this change the absolute path worked for every reader."
 base_sha = "6860993d33b1dd49e388b86657d4436f98098e38"
 evidence = ["tomlctl/src/agents/record.rs:553"]
-need = "decision"
+need = "ready"
 value = "Adoption cost: Pick one: store absolute whenever the session root is not under the default `~/.claude/projects`; record the config dir (or the project dir name) on the row and resolve against it; or document the single-config-dir assumption in agents.md and the transcript module. Each touches record.rs and transcript.rs, plus xtask migrate_transcripts for the first two."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: a Claude transcript is stored relative only under the default ~/.claude/projects, else absolute; migrate_transcripts matches"
 
 [[backlog]]
 id = "B-ddaeeba6"
@@ -20473,7 +20524,7 @@ kind = "question"
 summary = "--read-path matches only paths a tool names, so a recursive search of a barred file's parent reads it unreported"
 area = "tomlctl/src/agents"
 tags = ["correctness"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T12:34:59Z
 last_seen = 2026-12-16T12:34:59Z
 seen_count = 1
@@ -20483,8 +20534,11 @@ flow = "trustworthy-flow-runs"
 problem = '''A barred read is reported only when the named argument itself matches the regex. `grep -rn plant .claude/`, `rg plant docs/`, or Grep with path `.claude` and no glob reads .claude/flows/<slug>/tasks.toml (with ui_controls) or a visual- note, but `.claude/` and `docs/` do not match `\.claude[/\\]flows[/\\]` or `docs[/\\]flows[/\\]<slug>…`, so no row is printed and visual.md keeps the inspector's control verdicts. The audit cannot see search results, so this is a trust gap in the voiding rule, not a parse slip.'''
 base_sha = "6860993d33b1dd49e388b86657d4436f98098e38"
 evidence = ["tomlctl/src/agents/audit.rs:53"]
-need = "decision"
+need = "ready"
 value = "Adoption cost: Either report a recursive search (Grep, Glob, or a Bash rg/grep -r/find) whose root is an ancestor of a barred directory, which needs the barred prefixes as paths rather than regexes, or state the limit in agents.md and visual.md and rely on the inspector's tool restrictions."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: new agents audit --read-prefix reports a recursive Grep/Glob/rg/grep -r/find rooted at or above a barred location"
 
 [[backlog]]
 id = "B-ac1a84b2"
@@ -20492,7 +20546,7 @@ kind = "direction"
 summary = 'An accept naming only held commands lets a passing narrow run stand on the last milestone or under close = "full", skipping the closing full run'
 area = "tomlctl/src/plan/gate"
 tags = ["correctness"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T12:34:59Z
 last_seen = 2026-12-16T12:34:59Z
 seen_count = 1
@@ -20504,9 +20558,12 @@ check_accept takes a held-only accept on a narrow run when covers (Closing::acce
 Challenges: claude/skills/tomlctl/references/plan-run.md:202 (an accept of a narrow run naming only held commands needs only closing conditions (a), (c), (d), (e)) against plan-run.md:158-165 ((f) 'the flow's last milestone always runs the closing full run'; close = "full" 'keeps the closing full run owed whatever the rule says')"""
 base_sha = "6860993d33b1dd49e388b86657d4436f98098e38"
 evidence = ["tomlctl/src/plan/gate/record.rs:1369"]
-need = "decision"
+need = "ready"
 proposal = "Keep the behaviour and state in plan-run.md:202 and gate-fix.md:118 that a held-only accept of a narrow run also settles the closing full run."
 value = "Adoption cost: Small: in run_standing, when run.scope is Narrow and the accept names no failure of R (only held commands), fall through to the closing check with the named holds treated as settled, returning Unclosed when Closing::closes is false; or refuse such an accept in check_accept unless later && !close_full. One test in verdict.rs."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: run_standing falls through to the closing check for a held-only accept of a narrow run; returns Unclosed when the full run is owed"
 
 [[backlog]]
 id = "B-aa8b5fd0"
@@ -20514,7 +20571,7 @@ kind = "direction"
 summary = "Blindness and the copy ban are enforced after the fact by a transcript audit; a frontmatter PreToolUse hook could block the read or copy first"
 area = "tomlctl/src/agents"
 tags = ["contrarian"]
-status = "open"
+status = "resolved"
 created = 2026-12-16T12:34:59Z
 last_seen = 2026-12-16T12:34:59Z
 seen_count = 1
@@ -20524,9 +20581,12 @@ flow = "trustworthy-flow-runs"
 problem = "The shipped direction detects: agents audit reads transcripts after the drain or visual launch. For workers a tree_copy row is reported once the 3 GB copy, the clobbered sibling target dir or the full /tmp of B-88ece404 already happened, and drain.md says a breach changes no task. For inspectors a barred read voids the round's controls and costs a full relaunch (visual.md step 7). Claude Code documents PreToolUse as able to block, firing inside subagents with agent_type, and subagent frontmatter hooks that live only while that agent runs (sources/code-claude-com-docs-en-hooks.md). The detection code already exists, so the rival prevents the class S5 and S8 name rather than paying for it afterwards. The audit stays as the backstop."
 base_sha = "6860993d33b1dd49e388b86657d4436f98098e38"
 evidence = ["tomlctl/src/agents/audit.rs:294"]
-need = "decision"
+need = "ready"
 proposal = "Declare a PreToolUse hook in ui-inspector.md and the plan-worker frontmatter (Claude Code supports subagent-scoped hooks) that pipes the tool input to a new `tomlctl agents guard` verb reusing tree_copy and the barred-read regexes, denying the call (exit 2 / permissionDecision deny) instead of reporting it after the run."
 value = "Adoption cost: A small hook verb reading PreToolUse stdin, frontmatter hooks in three agent files (two in a shared block), a fail-open policy when tomlctl is missing, a check that Workflow-launched agents honour frontmatter hooks, and Windows Git Bash testing; no new dependency."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: tomlctl agents guard (fail-open PreToolUse deny) wired into ui-inspector and plan-worker frontmatter; Workflow agent() firing tracked in B-d9f51ed8"
 
 [[backlog]]
 id = "B-9ab12eca"
@@ -20534,7 +20594,7 @@ kind = "direction"
 summary = "A full gate run whose only failure is a routed base failure in the cheap tier stops the suite tier, so rerunning the full list stops the same way and only a user accept naming the unrun suite moves it on"
 area = "claude/skills/implement-engine/references/gate-fix.md"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-16T13:12:16Z
 last_seen = 2026-12-16T13:12:16Z
 seen_count = 1
@@ -20544,6 +20604,126 @@ flow = "trustworthy-flow-runs"
 problem = "A routed base failure (backlogged or waived) in a cheap-tier command still stops every later tier, so the suites never run. Rerunning the full list stops the same way. Since F125 was fixed (apply-1 of trustworthy-flow-runs), an accept must name each unrun row, so gate-fix.md now puts that case to the user, who must knowingly commit an unrun suite."
 base_sha = "6860993d33b1dd49e388b86657d4436f98098e38"
 evidence = ["claude/skills/implement-engine/references/gate-fix.md:1"]
-need = "decision"
+need = "ready"
 proposal = "Let gate-list or gate run-list carry on past a tier whose only failures are routed base failures, so the suites run and the accept needs no unrun rows. This was the other option at F125's triage."
 value = "A pre-existing lint or format failure the user already routed would no longer force them to commit with the test suites unrun."
+taken = 2026-12-16
+resolved = 2026-12-16
+resolution = "2767d3ae: gate-list marks a recorded base failure continue_on_fail and gate run-list runs later tiers past it; still reported fail"
+
+[[backlog]]
+id = "B-ef02abb2"
+kind = "question"
+summary = "gate_passed counts only waived base failures as routed, while gate-fix.md also calls a backlogged base failure routed"
+area = "tomlctl/src/plan/gate/verdict.rs"
+tags = []
+status = "open"
+created = 2026-12-16T14:34:34Z
+last_seen = 2026-12-16T14:34:34Z
+seen_count = 1
+fingerprints = ["ef02abb2afba4fde"]
+origin = "backlog"
+flow = "trustworthy-flow-runs"
+problem = "routed_base in verdict.rs treats a base failure as routed only when a [[gate_accept]] of kind base waives it; a backlogged route lives only in the backlog. A full run whose only failures are backlogged base failures stands Failed{routed_base_only:false} and needs a manual accept, though gate-fix.md calls it routed. The continue_on_fail mark added for B-9ab12eca keys on any recorded base failure, so the suites now run either way; only the standing differs."
+base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
+related = ["B-9ab12eca"]
+need = "decision"
+proposal = "Record a backlogged route in the plan store (e.g. a gate_accept of kind base carrying the backlog id), or say in gate-fix.md that only a waiver counts as routed for gate_passed."
+
+[[backlog]]
+id = "B-b489b10d"
+kind = "question"
+summary = "glimpse's activity tail reads only under its own Claude config dir, so an absolute row from another CLAUDE_CONFIG_DIR shows as rejected instead of tailed"
+area = "glimpse/src/transcript.rs"
+tags = []
+status = "open"
+created = 2026-12-16T14:34:34Z
+last_seen = 2026-12-16T14:34:34Z
+seen_count = 1
+fingerprints = ["b489b10d212eb311"]
+origin = "backlog"
+flow = "trustworthy-flow-runs"
+problem = "Since B-b2ab085f, a transcript under a non-default Claude config dir is stored absolute and every tomlctl reader resolves it, but glimpse's tail confines reads to its own config dir, so in a two-account setup the other account's agents show the rejected state rather than their tail."
+base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
+related = [
+    "B-b2ab085f",
+    "B-7343b30f",
+]
+need = "decision"
+proposal = "Widen the tail's allowed roots to the default ~/.claude as well as the configured dir, or to the dirs named by the rows' stored paths under a projects/ component. Security-sensitive: it loosens the read boundary."
+
+[[backlog]]
+id = "B-b74ad78d"
+kind = "debt"
+summary = "xtask migrate_transcripts relativises any Codex sessions path, while agents record stores one relative only under the recording CODEX_HOME"
+area = "xtask/src/migrate_transcripts.rs"
+tags = []
+status = "open"
+created = 2026-12-16T14:34:34Z
+last_seen = 2026-12-16T14:34:34Z
+seen_count = 1
+fingerprints = ["b74ad78d2142e34f"]
+origin = "backlog"
+flow = "trustworthy-flow-runs"
+problem = "The migration rewrites any .../sessions/YYYY/MM/DD/ rollout path relative, so a rollout recorded under a non-default CODEX_HOME becomes unresolvable for a reader with the default one. The Claude rule now checks the config dir; Codex does not."
+base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
+related = ["B-b2ab085f"]
+need = "ready"
+proposal = "Apply the same rule as the Claude rows: relativise only when the path is under tomlctl::codex_home_from's default home."
+
+[[backlog]]
+id = "B-3b647ae3"
+kind = "question"
+summary = "review add accepts an empty --ndjson batch and supersedes the cell's unverified findings, which review.md does not document"
+area = "tomlctl/src/review/add.rs"
+tags = []
+status = "open"
+created = 2026-12-16T14:34:34Z
+last_seen = 2026-12-16T14:34:34Z
+seen_count = 1
+fingerprints = ["3b647ae358833626"]
+origin = "backlog"
+flow = "trustworthy-flow-runs"
+problem = "Every other batch verb now refuses an empty --ndjson batch (B-e4e3e248, B-ed369a76). review add still accepts one, and the empty set supersedes the cell's earlier unverified findings; review agents are told zero findings is a valid result, but review.md does not say an empty add means nothing stands."
+base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
+related = ["B-ed369a76"]
+need = "decision"
+proposal = "Document the empty-batch meaning under review add, or refuse empty and steer agents to review cover for a clean cell."
+
+[[backlog]]
+id = "B-933d8348"
+kind = "debt"
+summary = "the shared ndjson parser refuses a non-object line with arg null, while every other batch refusal carries arg ndjson"
+area = "tomlctl/src/items/ndjson.rs"
+tags = []
+status = "open"
+created = 2026-12-16T14:34:34Z
+last_seen = 2026-12-16T14:34:34Z
+seen_count = 1
+fingerprints = ["933d8348899970e5"]
+origin = "backlog"
+flow = "trustworthy-flow-runs"
+problem = "parse_ndjson_objects raises its not-an-object refusal without the ndjson arg tag, so a --error-format json consumer branching on arg must special-case it. flow.md documents the exception."
+base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
+related = ["B-e4e3e248"]
+need = "ready"
+proposal = "Tag the refusal in parse_ndjson_objects after checking the plan/** callers that pass it other flags."
+
+[[backlog]]
+id = "B-d9f51ed8"
+kind = "question"
+summary = "whether subagent frontmatter PreToolUse hooks fire for agents a Workflow script's agent() launches is unverified, so agents guard may never run for inspectors and workers"
+area = "claude/agents/ui-inspector.md"
+tags = []
+status = "open"
+created = 2026-12-16T14:34:34Z
+last_seen = 2026-12-16T14:34:34Z
+seen_count = 1
+fingerprints = ["d9f51ed895cca005"]
+origin = "backlog"
+flow = "trustworthy-flow-runs"
+problem = "B-aa8b5fd0 added frontmatter PreToolUse hooks calling tomlctl agents guard to ui-inspector and both plan workers. Claude Code documents frontmatter hooks for Agent-tool, @-mention and --agent launches, but not for a Workflow script's agent(), which is how all three are launched. If they do not fire, only the after-the-fact audit protects."
+base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
+related = ["B-aa8b5fd0"]
+need = "investigation"
+settled_by = "One implement-visual launch with a planted read of .claude/ui-capture.toml: the transcript shows the deny, or the read goes through."
