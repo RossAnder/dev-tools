@@ -1,0 +1,521 @@
+schema_version = 4
+last_updated = 2026-12-16
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+C = 6
+D = 14
+H = 2
+
+[[decision]]
+id = "D1"
+decision = "Move every carrier's and engine's pre-flight into one new skill, flow-preflight, that holds the checks once and one table row per engine with that engine's capability names; each carrier runs its row. The test that kept the implement and apply lists in step loses that assertion and keeps one: every capability name in the skill's table is one tomlctl reports."
+why = "a list of capability names kept inside tomlctl cannot catch a stale tomlctl, which is what the check is for"
+provenance = "user-stated"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/commands/implement.md",
+    "claude/commands/apply.md",
+    "claude/commands/plan.md",
+    "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs",
+    "12",
+    "13",
+]
+rejected = []
+evidence = "read the pre-flight of the plan, implement and apply carriers and docs/flows/accretion-guards/notes/structure-challenge.md; every carrier already invokes the tomlctl and dialogue skills before its engine, so a skill can run first"
+if_false = "the capability names become named profiles inside tomlctl, as the backlog item proposed: a binary one release stale then checks itself against its own older profile and passes"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D2"
+decision = "Label each Workflow agent with its id first and then its subject in plain words, cut to about 60 characters (the task's title, the lens's question, the cell's lenses and slice, the finding's summary). Show a running Workflow under a short name made of the harness stage and its step, such as `implement B`, `plan investigate` or `review wave 2`, and never the flow's name."
+why = "the id ties a label to its store row and the subject says what it is doing; the stage belongs to the run, which every label would otherwise repeat"
+provenance = "user-stated"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/review-pipeline.js",
+    "pi/extensions/claude-compat/workflow.ts",
+    "22",
+    "23",
+]
+rejected = []
+evidence = "read docs/flows/accretion-guards/notes/run-labels.md and the label sites of the six scripts; a Workflow's name is a fixed literal that must equal its file name, so it cannot carry a run's stage"
+if_false = "labels carry the subject alone, or carry the stage as well as the id and subject"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = true
+
+[[decision]]
+id = "D3"
+decision = "Enforce through tomlctl what a success criterion needs enforced (the no-precedent warning, the mandatory duplication lens on flow-bound reviews, the test line measure, owner entries printed in each worker's task view), and keep the project's owner record as a store under .claude/ that only tomlctl writes: it appends the owner itself when a duplication fix is committed. Every other rule lands as text in the skill that already owns its subject."
+why = "the user's pick: the record should be automatic and uniform with the other stores"
+provenance = "user-stated"
+door = "one-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/plan/view.rs",
+    "1",
+    "2",
+    "3",
+    "4",
+]
+evidence = "read docs/flows/accretion-guards/notes/owner-record-path.md and structure-challenge.md, tomlctl/src/plan/view.rs generator_lines, tomlctl/src/review/reconcile.rs and tomlctl/src/layout.rs FLOW_DATA_FILES"
+if_false = "the record becomes a committed doc the orchestrator and the user edit by hand, and tomlctl only loads and prints it"
+revisit_if = "entries composed from finding fields prove too poor to plan from, so the record needs hand curation as its main path"
+check = ""
+surfaced = true
+vetoed = true
+
+[[decision.rejected]]
+option = "The record as a plain committed file tomlctl only reads"
+because = "appending an owner after a fix would be an engine step an orchestrator can skip, not something the tool does"
+
+[[decision.rejected]]
+option = "Prose rules only"
+because = "nothing would check the rules are followed: no waiver for a dropped lens, no warning for a missing precedent, and a worker would read the whole record only if it chose to"
+
+[[decision]]
+id = "D4"
+decision = "Adopt the structure challenge's draft as the plan's structure: one pre-flight owner, and every other change extending a named existing owner (launch-args for overlap and titles, the shared-block verifier for Workflow helpers, a catalogue key for flow-bound lenses, the duplication lens for same-flow copies, accept entries for retirements, one small module for the owner record). Host the pre-gate duplicate check on a one-shot agent dispatch, not on a review run."
+why = "the draft's own refutation test for the review-run host fired: a review measures commits and a milestone's work is uncommitted before its gate"
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/skills/implement-engine/SKILL.md",
+    "tomlctl/src/plan/emit.rs",
+    "scripts/shared-blocks.toml",
+    "9",
+    "18",
+    "21",
+]
+evidence = "read docs/flows/accretion-guards/notes/structure-challenge.md and reconcile-step.md, claude/skills/tomlctl/references/review-runs.md Bounds, tomlctl/src/review/query.rs lines 444-452"
+if_false = "the pre-gate check becomes a review run with its own survey, compose and triage per milestone"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A one-cell review run of the duplication lens before the gate"
+because = "claude/skills/tomlctl/references/review-runs.md says uncommitted edits are invisible to a run's bounds, and tomlctl/src/review/query.rs gives every finder cell a pack only a full survey writes"
+
+[[decision]]
+id = "D5"
+decision = "Keep the owner record at .claude/owners.toml as rows of id, concern, owner (a repo-relative path), paths (globs naming where the concern arises), source and added. Write it only through a small tomlctl owners group (add, remove, list), register it wherever .claude/inputs.toml is registered as a store, and name the Rust module concern_owners, since tomlctl/src/owner.rs already means file ownership by a user."
+why = "the generic items verbs only read, so a store only tomlctl writes needs its own write verbs for a hand correction and for a project's first entries"
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/review/bounds.rs",
+    "1",
+    "2",
+]
+evidence = "ran tomlctl items --help (list and get only); rg for inputs.toml across tomlctl/src names the six registration sites; read tomlctl/src/owner.rs head and tomlctl/src/plan/view.rs generator_lines"
+if_false = "the record needs a schema change and a rewrite of every driven project's stored rows"
+revisit_if = "a second kind of durable project fact wants the same store"
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "No verb group, with writes riding review reconcile and a plan verb alone"
+because = "tomlctl items has only list and get, so a wrong or missing entry could not be corrected and a project could not be given its first entries"
+
+[[decision.rejected]]
+option = "Rows keyed by concern name with no paths"
+because = "the worker view filters by a row's files, and only path globs let it print the entries that bear on one task"
+
+[[decision]]
+id = "D6"
+decision = "Give a review finding two optional fields: owner, a repo-relative path naming the one home its fix settles on, and owner_concern, a short noun phrase for what that home owns. review reconcile appends an owner entry when it resolves a finding that carries an owner: concern from owner_concern, or from the summary when it is empty, owner from the field, paths from the finding's file and instances, source naming the store and the finding."
+why = "the owner a duplication fix settles on is stated today only in the fix prose, and a summary is a defect sentence that differs from finding to finding, so entries keyed on it would never merge"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/review/fields.rs",
+    "4",
+    "16",
+]
+evidence = "read tomlctl/src/review/reconcile.rs lines 150-200 and the finding field table of claude/skills/review-method/SKILL.md"
+if_false = "the append is an orchestrator step after each apply run, and S2 depends on it being remembered"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Derive the owner from the fix task's files"
+because = "a fix task holds every copy's file, so nothing says which of them is the home"
+
+[[decision]]
+id = "D7"
+decision = "Report plan/spec-no-precedent as a warning on every lite or deep row of a milestone that is not deferred, in a plan not yet approved, whose spec.precedent is empty. A free-text entry such as 'none found: rg -n retry src' satisfies it; no field is added and no row is refused."
+why = "the store has no notion of a code task, and a harness repository's markdown is its code, so every row a worker judges should say what it extends"
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "tomlctl/src/plan/check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "5",
+    "14",
+]
+evidence = "read docs/flows/accretion-guards/notes/precedent-and-retire.md; tomlctl/src/plan/check.rs has no precedent branch; warnings show at approval without blocking"
+if_false = "the warning needs a code predicate and plan check gains a dependency on the review catalogue"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Classify code rows by the review catalogue's routing globs"
+because = "plan check would have to load the review catalogue and a project layer to answer a question the executor already answers well enough"
+
+[[decision.rejected]]
+option = "Check approved plans too"
+because = "rows review schedule mints after approval carry no precedent and would warn on every apply flow"
+
+[[decision]]
+id = "D8"
+decision = "State a retirement as an accept entry, never as a new spec field: a task that replaces existing behaviour carries a read-only entry the gate runs (run_by = gate, writes_build = false) that fails while the retired symbol or file is still there, scoped to named paths, and needs the tasks that move the callers. The plan-executor lens reports a replacing task with no such entry."
+why = "the gate already fails a milestone on an accept entry, so the milestone cannot pass while the retired thing remains, at no cost in code"
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/review-lenses/lenses/plan-executor.md",
+    "14",
+    "15",
+]
+evidence = "read docs/flows/accretion-guards/notes/precedent-and-retire.md, records on task_check.rs:518 and schema.rs:191"
+if_false = "TaskSpec gains a retires list and a plan check class reads it"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A retires field on the task spec"
+because = "it touches every TaskSpec constructor, two views, glimpse and four reference files, and still needs the same gate check to mean anything"
+
+[[decision.rejected]]
+option = "(delete) file notes alone"
+because = "they name files only, never a symbol, and no gate step verifies a deleted file is gone"
+
+[[decision]]
+id = "D9"
+decision = "Add one apply_when key, flow_at, naming a depth: on a code run bound to a flow that has a plan, at that depth and above, the lens needs a cell or a waiver. duplication takes flow_at = standard and intent-fidelity takes flow_at = quick, and the compose reference's prose rule adding --lens +intent-fidelity is retired. A user's --lens -<id> still removes the lens from the proposal, and the run then needs a waiver for it."
+why = "always_at matches one depth exactly and min_depth removes a lens from every lower run, flow-bound or not, so neither can say flow-bound at standard and above"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "claude/skills/review-engine/references/compose.md",
+    "6",
+    "16",
+]
+evidence = "read tomlctl/src/review/cells/mod.rs lines 366-498 and tomlctl/src/review/catalogue.rs APPLY_WHEN_KEYS; docs/flows/accretion-guards/notes/duplication-activation.md"
+if_false = "duplication is added by a prose instruction an orchestrator can skip without a trace"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Add --lens +duplication beside +intent-fidelity in the compose reference"
+because = "coverage accounting calls pick_lenses with no forced lenses, so a dropped lens would owe no waiver and S6 asks for one"
+
+[[decision.rejected]]
+option = "Change always_at to mean this depth and above"
+because = "it would change the documented meaning of always_at = deep and apply to flow-less runs too"
+
+[[decision]]
+id = "D10"
+decision = "Raise test-ratio-high when test lines at HEAD are at least the production lines of the same stack, and test-growth when net test lines added over the window are at least net production lines added, each beside its declaration count, either measure raising the signal. Test lines are the files the tests-touched globs match plus, for Rust, the lines inside #[cfg(test)] modules."
+why = "the count misses a suite of few long tests, and a path-only measure misses the 44% of this repository's Rust test lines that sit in inline test modules"
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/review/survey.rs",
+    "claude/skills/review-lenses/vocabulary.toml",
+    "8",
+    "17",
+]
+evidence = "read docs/flows/accretion-guards/notes/test-signal-measure.md; this repository reads 1.14 at HEAD and 1.12 over 90 days, the surveyed driven project about 1.6; the user was told the threshold in the second read-back"
+if_false = "the thresholds move in vocabulary.toml; at one to one the test-pruning lens runs on most reviews of this repository"
+revisit_if = "review stats show test-pruning cells returning nothing on most runs"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A path-only line measure"
+because = "it reads 0.43 on this repository against a true 1.14 and would not fire"
+
+[[decision]]
+id = "D11"
+decision = "Call the pre-gate comparison the duplicate check, since the implement engine already has a Reconcile step. Run it once per milestone of more than one task, after the reproduce check and the settle drain and before the gate, as one one-shot plan-investigator dispatch that reads the milestone's own uncommitted change and writes one note under notes/run/, reporting only what that change writes more than once or writes again beside an existing home. Record it as a duplicates:<id> run, and mint each duplicate it names as a fix row in the gate-fix row shape whose reason opens 'duplicates <id>: '."
+why = "plan-investigator already answers one question into one note and returns a verdict, so no new agent kind is needed"
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/agents/plan-investigator.md",
+    "tomlctl/src/plan/next.rs",
+    "11",
+    "18",
+]
+evidence = "read claude/agents/plan-investigator.md lines 1-20, the implement-engine step table, and docs/flows/accretion-guards/notes/reconcile-step.md"
+if_false = "the check needs its own agent file, or its own capped rounds like the reproduce check"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A new agent for the comparison"
+because = "it would be a new part doing what an existing agent's contract already covers"
+
+[[decision.rejected]]
+option = "The reason prefix gate <id> round <n>"
+because = "the gate's narrow list and plan next find gate-fix rows by that prefix, so pre-gate rows carrying it would corrupt both"
+
+[[decision]]
+id = "D12"
+decision = "A label carries its subject only where the script already holds it or a launch shape can carry it cheaply: the task's title through plan emit launch-args, the lens's question, a cell's lenses through the review launch shape, a visual group's states. Nothing is fetched at run time only to build a label, so a verify or reproduce label keeps its id alone unless the cell's return already holds a summary. Each script announces its stage and step as its opening phase title."
+why = "a phase title is the one per-run text both runtimes show: pi's status line shows the latest one and the Workflow view groups under it, while the Workflow's name is a fixed literal"
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/review-pipeline.js",
+    "pi/extensions/claude-compat/workflow.ts",
+    "22",
+    "23",
+]
+rejected = []
+evidence = "read docs/flows/accretion-guards/notes/run-labels.md, pi/extensions/claude-compat/workflow.ts lines 80-110 and the label sites of the six scripts"
+if_false = "labels need store reads inside the scripts, or the runtimes need a per-launch name they do not take"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D13"
+decision = "Neither milestone is a UI milestone: the labels and stage names are one line of status text in runtimes this repository's capture config does not cover, and nothing here adds or reshapes a screen."
+why = "the visual pass has no surface to capture for this work"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = ["docs/flows/accretion-guards/brief.md"]
+rejected = []
+evidence = "the brief's criteria name no screen; the label change is text in a status line"
+if_false = "the label milestone declares capture states for pi's status line"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D14"
+decision = "An owner a plan builds, or a pre-gate fix settles on, reaches the record through tomlctl: the owner file carries a file note of the form (owns: <concern>) on its task, and tasks update appends the entry when it stamps that task's commit. No engine step reads or writes an owner."
+why = "the user's pick: an owner should be recorded by the tool, as it is for a reconciled finding, not by a finish step an orchestrator can skip"
+provenance = "user-stated"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "14",
+    "18",
+    "25",
+]
+evidence = "review findings F12, F14, F34 and F38 of run U1; tomlctl/src/tasks/schema.rs FileKind::of_note reads a file note today"
+if_false = "owners from plans and pre-gate fixes are added by an engine step, or not at all"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "An owner line in a task's detail that the finish step reads"
+because = "two plan reviewers found it to be the skippable engine step the tomlctl-owned store was chosen to avoid, with nothing checking the line's shape or that the step ran"
+
+[[decision.rejected]]
+option = "Review findings and hand entries only"
+because = "the pre-gate duplicate check settles most same-milestone duplicates before any review sees them, so the record's main feed would dry up"
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "The owner module offers load, touched and append to the worker view, the owners verbs, review reconcile and tasks update."
+check = "grep -q 'fn load' tomlctl/src/concern_owners.rs && grep -q 'fn touched' tomlctl/src/concern_owners.rs && grep -q 'fn append' tomlctl/src/concern_owners.rs"
+tasks = [
+    1,
+    2,
+    3,
+    4,
+    25,
+]
+provides = "concern_owners::{load, touched, append}"
+consumes = "plan view --for worker, owners add and list, review reconcile, tasks update"
+
+[[contract]]
+id = "C2"
+kind = "interface"
+claim = "plan emit launch-args gives every dispatched task a title and a conflicts list of task ids, which the implement Workflow reads for its pool and its labels."
+check = """grep -q '"conflicts"' tomlctl/src/plan/emit.rs && grep -q '"title"' tomlctl/src/plan/emit.rs && grep -q 'conflicts' claude/workflows/implement-milestone.js"""
+tasks = [
+    9,
+    21,
+    22,
+]
+provides = "launch-args tasks[].title and tasks[].conflicts"
+consumes = "claude/workflows/implement-milestone.js"
+
+[[contract]]
+id = "C3"
+kind = "interface"
+claim = "A health signal's detect table takes test_lines = { per_kloc_source = N }, the key vocabulary.toml sets on the two test signals."
+check = "grep -q 'test_lines' tomlctl/src/review/catalogue.rs && grep -q 'per_kloc_source' tomlctl/src/review/survey.rs && grep -q 'test_lines = { per_kloc_source' claude/skills/review-lenses/vocabulary.toml"
+tasks = [
+    8,
+    17,
+]
+provides = "the test_lines detect key"
+consumes = "claude/skills/review-lenses/vocabulary.toml"
+
+[[contract]]
+id = "C4"
+kind = "interface"
+claim = "apply_when takes flow_at, the key the duplication and intent-fidelity lenses set."
+check = "grep -q 'flow_at' tomlctl/src/review/catalogue.rs && grep -q 'flow_at' claude/skills/review-lenses/lenses/duplication.md"
+tasks = [
+    6,
+    16,
+]
+provides = "the flow_at apply_when key"
+consumes = "the duplication and intent-fidelity lenses"
+
+[[contract]]
+id = "C5"
+kind = "invariant"
+claim = "Every capability name this flow adds is one tomlctl reports and one the pre-flight skill's table requires."
+check = 'for n in owners finding_owner plan_spec_no_precedent review_flow_at review_flow_base survey_test_lines launch_conflicts tasks_owner_notes plan_next_duplicates; do grep -q "\"$n\"" tomlctl/src/cli/types/mod.rs && grep -q $n claude/skills/flow-preflight/SKILL.md || exit 1; done'
+tasks = [
+    2,
+    10,
+    11,
+    12,
+    25,
+]
+provides = ""
+consumes = ""
+
+[[contract]]
+id = "C6"
+kind = "interface"
+claim = "plan next names the step duplicates and reads a run row whose step is duplicates:<milestone id>, the step and run the implement engine's duplicate check records."
+check = "grep -q 'duplicates' tomlctl/src/plan/next.rs && grep -q 'duplicates:<id>' claude/skills/implement-engine/SKILL.md"
+tasks = [
+    11,
+    18,
+]
+provides = "the duplicates step of plan next"
+consumes = "claude/skills/implement-engine/references/duplicate-check.md"
+
+[[run]]
+step = "investigate"
+workflow = "plan-investigate"
+args_hash = "4df24074ece639da1ba702742ec497dca1841252c997ac889f8b34c9d6a8d328"
+run_id = "wf-mxqh7no5-16218d"
+session = "01a27fe3-3d13-7730-9e94-ebf41e0ad964"
+started = 2026-12-16T18:41:02Z
+finished = 2026-12-16T18:45:30Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "01a27fe3-3d13-7730-9e94-ebf41e0ad964"
+started = 2026-12-16T18:45:47Z
+finished = 2026-12-16T18:54:12Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "01a27fe3-3d13-7730-9e94-ebf41e0ad964"
+started = 2026-12-16T19:02:49Z
+finished = 2026-12-16T19:02:49Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-prove"
+args_hash = "845b4bd7876a7423dd8cfddf95954849f755ee714c446402836cbb3a7452638f"
+run_id = "wf-mxqim41q-43ade3"
+session = "01a27fe3-3d13-7730-9e94-ebf41e0ad964"
+started = 2026-12-16T19:20:15Z
+finished = 2026-12-16T19:26:10Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-review"
+run_id = "wf-mxqixmg6-f6a647"
+session = "01a27fe3-3d13-7730-9e94-ebf41e0ad964"
+started = 2026-12-16T19:29:11Z
+finished = 2026-12-16T20:19:01Z
+skip_reason = ""
+outcome = "ok"
+
+[[handover]]
+id = "H1"
+reason = "restart"
+action = "1. End every running session that uses this harness, in this repository and in each driven project. 2. Start a fresh session before the next /plan, /implement, /review or /apply, so the new pre-flight skill, carriers and engine text load."
+when = "After milestone B's commit and its link gate."
+done_when = "A fresh session's /implement pre-flight invokes the flow-preflight skill."
+source_task = 13
+done = false
+
+[[handover]]
+id = "H2"
+reason = "observe"
+action = "1. Let the next two flows of the main driven project each run to a code review. 2. Count their duplication and architecture findings and how many name a second or later copy of something an earlier flow consolidated. 3. Compare with the survey of 2026-12-16, and decide whether the owner record and the duplicate check earn their weight."
+when = "After two further flows of a driven project have been reviewed."
+done_when = "The comparison is written into the backlog item that follows this flow, or the flow's close note."
+source_task = 16
+done = false

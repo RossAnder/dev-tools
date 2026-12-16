@@ -1,0 +1,2138 @@
+schema_version = 8
+last_updated = 2026-12-16
+
+[[file_notes]]
+ref = "add-the-owner-store-module-and-register-the-store"
+file = "tomlctl/src/concern_owners.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-owners-verbs"
+file = "tomlctl/src/cli/types/owners.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-owners-verbs"
+file = "tomlctl/tests/owners.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-owners-verbs"
+file = "claude/skills/tomlctl/references/owners.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "write-the-flow-preflight-skill"
+file = "claude/skills/flow-preflight/SKILL.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-duplicate-check-to-the-implement-engine"
+file = "claude/skills/implement-engine/references/duplicate-check.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args"
+file = "claude/workflows/tests/load.mjs"
+note = "(new)"
+
+[[backlog_links]]
+ref = "point-every-carrier-and-engine-at-its-pre-flight-row"
+closes = [
+    "B-88268b00",
+    "B-f6e21ceb",
+    "B-bd42aaea",
+]
+refs = []
+
+[[backlog_links]]
+ref = "state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"
+closes = [
+    "B-12729cf3",
+    "B-52c4b519",
+    "B-f7be56e9",
+    "B-c86fc697",
+]
+refs = []
+
+[[backlog_links]]
+ref = "make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies"
+closes = [
+    "B-054f38be",
+    "B-bfb33bc4",
+]
+refs = []
+
+[[backlog_links]]
+ref = "raise-the-test-signals-on-the-line-measure"
+closes = ["B-9120b043"]
+refs = []
+
+[[backlog_links]]
+ref = "add-the-duplicate-check-to-the-implement-engine"
+closes = ["B-26b4fd10"]
+refs = []
+
+[[backlog_links]]
+ref = "give-ui-inspector-the-delivery-block"
+closes = ["B-a6fe67f5"]
+refs = []
+
+[[backlog_links]]
+ref = "hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args"
+closes = ["B-d4065deb"]
+refs = []
+
+[[backlog_links]]
+ref = "cut-the-root-claudemds-engine-sections-to-pointers"
+closes = ["B-250eb77e"]
+refs = []
+
+[[specs]]
+ref = "add-the-owner-store-module-and-register-the-store"
+outcome = "A project's record of which module owns which concern is a store tomlctl owns, and the crate can load it, ask which entries bear on a set of files, and append to it."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Add no CLI surface here; the verbs are a later task.",
+    "Reuse generated.rs's glob matcher and claims.rs's ownership rule; write neither again.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/inputs.rs",
+    "tomlctl/src/plan/claims.rs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "loading a missing store gives no entries, a malformed one gives one message naming the row and key, an append adds a row with a fresh id, a second append of the same concern in other letter case and spacing replaces it and keeps the id, and touched returns an entry by its owner path, by a path beneath a directory owner, and by a paths glob"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(concern_owners)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the store path is registered as flow data"
+check = "grep -q 'owners.toml' tomlctl/src/layout.rs && grep -q 'owners.toml' tomlctl/src/store_guard.rs && grep -q 'owners.toml' tomlctl/src/flow/tracking.rs && grep -q 'owners.toml' tomlctl/src/plan/holders.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the top-level flow data files are one list of three in layout.rs"
+check = '''grep -q 'FLOW_DATA_FILES: \[&str; 3\]' tomlctl/src/layout.rs'''
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "generated.rs offers load and touched"
+check = "grep -q 'pub(crate) fn load' tomlctl/src/generated.rs && grep -q 'pub(crate) fn touched' tomlctl/src/generated.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the functions load, touched and append, with load returning Result<Vec<_>, String> as generated::load does."
+binding = "required"
+detail = "The worker view, review reconcile and the owners verbs are written by other tasks against these names."
+
+[[specs]]
+ref = "add-the-owners-verbs"
+outcome = "A person or an orchestrator can add, correct, remove and list a project's owner entries through tomlctl, and a carrier can require the capability."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Every fenced tomlctl command in the reference parses against the built CLI and uses single-token placeholders.",
+    "Mint no id by hand: the store mints them.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/cli/types/inputs.rs",
+    "tomlctl/tests/inputs.rs",
+    "claude/skills/tomlctl/references/generated.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "owners add writes a row that owners list prints, adding the same concern again replaces it under the same id, list --touching a file beneath the owner returns it and one outside every entry returns nothing, remove takes the row out, and an owner path holding .. is refused with nothing written"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^owners::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "tomlctl reports the owners capability"
+check = """grep -q '"owners"' tomlctl/src/cli/types/mod.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the reference file exists and the tomlctl skill lists it"
+check = "test -f claude/skills/tomlctl/references/owners.md && grep -q 'references/owners.md' claude/skills/tomlctl/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the inputs group is registered in cmd.rs and dispatch.rs, the shape this group follows"
+check = "grep -q 'Inputs' tomlctl/src/cli/types/cmd.rs && grep -q 'Cmd::Inputs' tomlctl/src/cli/dispatch.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "print-owner-entries-in-the-worker-view"
+outcome = "A worker sees, in its own task view, each recorded concern its files touch and the module that owns it."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A missing or malformed owner store never fails the view.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["tomlctl/src/plan/view.rs generator_lines"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the worker view of a row holding a file an owner entry bears on prints an Owners line naming the concern and its owner, and the view of a row no entry bears on prints no Owners heading"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(owner_lines)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the worker view prints Generators from generator_lines"
+check = """grep -q 'bullets(out, "Generators", &generator_lines(row))' tomlctl/src/plan/view.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the owner module offers load and touched"
+check = "grep -q 'fn load' tomlctl/src/concern_owners.rs && grep -q 'fn touched' tomlctl/src/concern_owners.rs"
+at = "after:1"
+
+[[specs.means]]
+text = "Name the new tests with owner_lines in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "record-the-owner-a-findings-fix-settles-on"
+outcome = "When a duplication finding's fix is committed and the review is reconciled, the owner it settled on is in the project's owner record with no further step."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A finding with no owner reconciles exactly as before.",
+    "The review schema command prints the new field from the catalogue; add no second list of fields.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/review/fields.rs fix_files",
+    "tomlctl/src/review/reconcile.rs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "reconciling a finding that carries an owner and an owner_concern, and whose task is done and committed, writes one owner entry with the owner_concern as concern, the finding's file and instances as paths and the store and finding id as source, and reports it; a second finding naming the same owner_concern replaces that entry and adds none; a finding with an owner and no owner_concern uses its summary; one with no owner writes no entry"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reconcile_appends_owner)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the review-method skill's defect table and its cleanup table each carry both fields"
+check = """test "$(grep -c '^| `owner` |' claude/skills/review-method/SKILL.md)" = 2 && test "$(grep -c '^| `owner_concern` |' claude/skills/review-method/SKILL.md)" = 2"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "fix_files is a finding field in the catalogue"
+check = """grep -q 'field(Finding, "fix_files"' tomlctl/src/review/fields.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "reconcile sets a finding resolved with its resolution text"
+check = "grep -q 'FindingStatus::Resolved' tomlctl/src/review/reconcile.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the new tests with reconcile_appends_owner in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "warn-on-a-task-that-names-no-precedent"
+outcome = "A plan not yet approved is told, by plan check and so on the approval screen, of each task a worker will judge that names nothing it extends."
+constraints = [
+    "Touch no file outside this task's files.",
+    "The class is a warning: plan stage and plan approve are never blocked by it.",
+    "Rows of an approved plan, and rows of a deferred milestone, never draw it.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/plan/check.rs row_spec_findings",
+    "the plan/spec-git-index warning, built in tomlctl/src/plan/check/git_index.rs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "plan check on an unapproved plan reports plan/spec-no-precedent for a deep row with an empty precedent and for a lite one, and reports none for a row with a path precedent, a row with a free-text none-found precedent, a tool row, a row of a deferred milestone, or any row once the plan is approved"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(spec_no_precedent)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the class has its row in the plan reference"
+check = "grep -q 'plan/spec-no-precedent' claude/skills/tomlctl/references/plan.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "plan check builds a row's spec findings in row_spec_findings"
+check = "grep -q 'fn row_spec_findings' tomlctl/src/plan/check.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the new tests with spec_no_precedent in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "add-the-flow_at-catalogue-key"
+outcome = "The catalogue can say that a lens must run, or be waived on the record, on every review of a flow's work at a given depth and above."
+constraints = [
+    "Touch no file outside this task's files.",
+    "always_at and min_depth keep their meaning.",
+    "A catalogue that does not use flow_at proposes and accounts exactly as before.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/review/catalogue.rs APPLY_WHEN_KEYS",
+    "tomlctl/src/review/cells/mod.rs pick_lenses",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "on a flow-bound code run at standard, a candidate lens with flow_at = standard and no matched signal is proposed ahead of signal-matched lenses, and finishing the run without its cell and without a waiver is refused naming it; at quick, and on a run not bound to a flow, the same lens is an unaccountable candidate as before; at deep it is owed as at standard"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(flow_at)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the review-lenses skill documents the key"
+check = "grep -q 'flow_at' claude/skills/review-lenses/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the apply_when keys are one list of four"
+check = '''grep -q 'APPLY_WHEN_KEYS: &\[&str\] = &\["signals", "paths", "min_depth", "always_at"\]' tomlctl/src/review/catalogue.rs'''
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "coverage accounting calls pick_lenses with no forced lenses"
+check = '''grep -q 'pick_lenses(&catalogue, run, &signals, &scope, &\[\])' tomlctl/src/review/cells/mod.rs'''
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the new tests with flow_at in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "give-a-finder-the-flows-base"
+outcome = "An agent reviewing a flow's latest work is told where the flow's work began, so it can tell the copies the flow itself made from code that was there before."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A run's stored base and head, and what --unreviewed measures, do not change.",
+    "The context-free cell's assignment is unchanged.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/review/query.rs, the base and head a review-finder-cf row is given",
+    "tomlctl/src/review/bounds.rs flow bounds",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the finder assignment of a cell on a run started with --unreviewed over a flow whose first milestone was already reviewed carries flow_base naming the parent of the flow's oldest stamped commit, which differs from the run's base; a flow-less run's assignment has no flow_base"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(flow_base)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the runs reference documents flow_base"
+check = "grep -q 'flow_base' claude/skills/tomlctl/references/review-runs.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the finder projection gives a context-free cell the run's base"
+check = """grep -q 'row.insert("base".into(), json!(run.base))' tomlctl/src/review/query.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the new tests with flow_base in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "measure-test-lines-against-production-lines-in-the-health-signals"
+outcome = "A health signal can be raised by how long a project's tests are against its production code, not only by how many tests it declares."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A signal that does not use test_lines is detected exactly as before.",
+    "The snapshot read stays one git call per snapshot over the stack's files, never one per file.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/review/survey.rs count_at_head and Threshold::PerKloc",
+    "tomlctl/src/review/catalogue.rs DETECT_KEYS",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a fixture repository with few long Rust tests, some of them in an inline #[cfg(test)] module, raises a signal that sets test_lines when its test lines reach its production lines and does not raise it below; the same signal without the key is not raised by that repository; a windowed signal is raised when the net test lines added over the window reach the net production lines added"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(test_lines)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the review-lenses skill documents the key"
+check = "grep -q 'test_lines' claude/skills/review-lenses/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "a count threshold is an integer or a per_kloc table"
+check = "grep -q 'PerKloc(i64)' tomlctl/src/review/survey.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the detect keys are one list in catalogue.rs"
+check = "grep -q 'const DETECT_KEYS' tomlctl/src/review/catalogue.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the key test_lines and its one threshold form per_kloc_source, and name the new tests with test_lines in their names."
+binding = "required"
+detail = "A later task writes the key into vocabulary.toml by this name, and the accept check selects the tests by it."
+
+[[specs]]
+ref = "emit-task-titles-and-file-conflicts-in-launch-args"
+outcome = "The implement Workflow can be told which tasks may not run side by side, and what each task is called, by the tool that owns the ownership rule."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Every key launch-args prints today keeps its name and meaning.",
+    "Use claims.rs's ownership rule; write no second one.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/plan/claims.rs owns_folded",
+    "tomlctl/src/tasks/graph.rs overlap_pairs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "launch-args over a milestone where task 1 holds src/a and task 2 holds SRC/A/b.rs gives each the other's id in conflicts, gives a third task holding an unrelated file an empty list, and gives every task its title"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(launch_conflicts)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the engine reference documents both keys"
+check = "grep -q '`conflicts`' claude/skills/tomlctl/references/plan-engine.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "launch-args builds each task entry with its files"
+check = """grep -q '"files": task.files' tomlctl/src/plan/emit.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "claims.rs offers the case-folded ownership test"
+check = "grep -q 'fn owns_folded' tomlctl/src/plan/claims.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the new tests with launch_conflicts in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs.means]]
+text = "Write the new key in the reference's output table as `conflicts`, in backticks."
+binding = "required"
+detail = "The word already appears in that file in prose, so the accept check reads the backticked key."
+
+[[specs]]
+ref = "register-milestone-as-capabilities"
+outcome = "A carrier can require each thing milestone A added before it runs."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Add the seven names and no other.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["the owners entry in tomlctl/src/cli/types/mod.rs FEATURES"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "FEATURES holds the seven names"
+check = 'for n in finding_owner plan_spec_no_precedent review_flow_at review_flow_base survey_test_lines launch_conflicts tasks_owner_notes; do grep -q "\"$n\"" tomlctl/src/cli/types/mod.rs || exit 1; done'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the capability tests pass with the new names"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the owners capability is registered"
+check = """grep -q '"owners"' tomlctl/src/cli/types/mod.rs"""
+at = "after:2"
+
+[[specs]]
+ref = "name-the-duplicate-check-in-plan-next"
+outcome = "A run of an approved plan, resumed at any point, is told when the duplicate check is owed and never told twice."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A milestone of one task, and every step plan next names today for it, is unchanged.",
+    "The prefix 'gate <id> round' keeps its meaning; never reuse it.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = ["tomlctl/src/plan/next.rs, the reproduce step and its round prefix"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "for a milestone of two done rows with no gate run, plan next names duplicates; after a finished duplicates:<id> run row it names the gate; a milestone of one row goes straight to the gate; rows the check minted do not bring the step back"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(duplicates_step)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the plan-next reference documents the step and tomlctl reports the capability"
+check = """grep -q 'duplicates' claude/skills/tomlctl/references/plan-next.md && grep -q '"plan_next_duplicates"' tomlctl/src/cli/types/mod.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "plan next derives the reproduce step in step()"
+check = "grep -q 'reproduce' tomlctl/src/plan/next.rs && grep -q '^fn step' tomlctl/src/plan/next.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Name the new tests with duplicates_step in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "write-the-flow-preflight-skill"
+outcome = "Every pre-flight check and every capability name an engine needs is stated in one file."
+constraints = [
+    "Touch no file outside this task's files.",
+    "No capability name is dropped from any engine's present list.",
+    "Every fenced tomlctl command parses and uses single-token placeholders.",
+    "Stay under the skill line ceiling the dispatch tests enforce.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "claude/commands/implement.md Pre-flight",
+    "claude/skills/dialogue/SKILL.md, a skill carriers load before their engine",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the skill exists and holds a row for each of the eight engines"
+check = 'f=claude/skills/flow-preflight/SKILL.md; test -f $f && for e in plan implement apply review optimise review-plan backlog backlog-clear; do grep -q "^| \`$e\` " $f || exit 1; done'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the skill names the capabilities this flow added"
+check = "f=claude/skills/flow-preflight/SKILL.md; for n in owners plan_spec_no_precedent launch_conflicts plan_next_duplicates tasks_owner_notes finding_owner review_flow_at review_flow_base survey_test_lines; do grep -q $n $f || exit 1; done"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the skill, command and carrier gates pass with the new skill in the tree"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.accept]]
+behaviour = "every capability name a carrier or engine list holds before this milestone is in that engine's row, the apply and review-plan rows read together with the row they build on"
+check = '''s=claude/skills/flow-preflight/SKILL.md; for p in 'plan claude/commands/plan.md' 'implement claude/commands/implement.md' 'implement|apply claude/commands/apply.md' 'review claude/skills/review-engine/SKILL.md' 'review|review-plan claude/skills/review-engine/references/plan-flow.md' 'backlog claude/commands/backlog.md' 'backlog-clear claude/skills/backlog-clear/SKILL.md'; do set -- $p; l=$(git show HEAD:$2 | grep -oE 'capabilities --require [a-z_,]+' | head -1 | sed 's/.* //'); test -n "$l" || exit 1; for n in $(echo $l | tr , ' '); do grep -E "^\| \`($1)\` " $s | grep -qw -- $n || exit 1; done; done'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the implement carrier holds its capability list in its pre-flight"
+check = "grep -q 'tomlctl capabilities --require gate_metadata' claude/commands/implement.md"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Open each table row with the engine's name in backticks as the first cell."
+binding = "required"
+detail = "The accept check and the carriers' one-line pre-flight find a row by that cell."
+
+[[specs]]
+ref = "point-every-carrier-and-engine-at-its-pre-flight-row"
+outcome = "A capability an engine needs is named in one place, every carrier runs the same pre-flight from one owner, and no test exists only to keep two lists in step."
+constraints = [
+    "Touch no file outside this task's files.",
+    "No engine loses a check it runs today.",
+    "Each carrier still stops before its engine when a check fails.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "claude/skills/flow-preflight/SKILL.md",
+    "how each carrier invokes the dialogue skill today",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "no carrier, command or engine file outside the pre-flight skill and the tomlctl skill holds a capability list"
+check = "! grep -rlE 'capabilities --require [a-z_]+' claude/commands claude/skills --include='*.md' | grep -v -e '^claude/skills/flow-preflight/' -e '^claude/skills/tomlctl/' | grep -q ."
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the test no longer reads two carriers' lists and checks the pre-flight table's names against what tomlctl reports"
+check = "f=tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs; grep -q 'flow-preflight' $f && ! grep -q 'commands/apply.md' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the stop instruction no longer runs two wordings together"
+check = "! grep -q 'predates the verbs the engine runs: stop' claude/commands/implement.md claude/commands/apply.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "each of the seven command carriers invokes the pre-flight skill"
+check = "for f in plan implement apply backlog review optimise review-plan; do grep -q 'flow-preflight' claude/commands/$f.md || exit 1; done"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "every carrier still invokes the skills it requires"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.premises]]
+claim = "the pre-flight skill exists"
+check = "test -f claude/skills/flow-preflight/SKILL.md"
+at = "after:12"
+
+[[specs.premises]]
+claim = "the parity test reads the implement and apply carriers"
+check = "grep -q 'commands/apply.md' tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"
+outcome = "A planner writing tasks is told to name what each extends, to give a shared capability one owner, and to prove a retirement, and the example it copies no longer teaches a new file as the unit of work."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Write each rule as one bullet in the spec rules, in that list's voice; add no section.",
+    "Every fenced tomlctl command parses and uses single-token placeholders.",
+    "State no history of this flow in the text.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = ["claude/skills/plan-engine/references/write-and-prove.md, The spec rules"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the spec rules name the owner record, the shared-capability rule and the retirement entry"
+check = "f=claude/skills/plan-engine/references/write-and-prove.md; grep -q 'tomlctl owners list' $f && grep -q 'same capability' $f && grep -q 'retire' $f && grep -q 'flow-preflight' $f && grep -q '(owns: <concern>)' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the canonical example no longer teaches a new module as the unit of work, and neither it nor the example record in cold-read.md that mirrors its second task still names retry::guard"
+check = "f=claude/skills/plan-engine/references/write-and-prove.md; ! grep -q 'lives in its own module' $f && ! grep -q 'src/retry.rs' $f && ! grep -q 'retry::guard' $f claude/skills/plan-engine/references/cold-read.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "Prove names the warning"
+check = "grep -q 'plan/spec-no-precedent' claude/skills/plan-engine/references/prove.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the reference still passes the command and skill gates"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.premises]]
+claim = "the canonical example accepts the guard by its own module"
+check = "grep -q 'the retry guard lives in its own module' claude/skills/plan-engine/references/write-and-prove.md"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the pre-flight skill exists"
+check = "test -f claude/skills/flow-preflight/SKILL.md"
+at = "after:12"
+
+[[specs]]
+ref = "probe-plans-for-a-shared-capability-without-an-owner-and-a-replacement-without-a-retirement"
+outcome = "A plan's review reports tasks that would each write a private copy of one capability, and a replacement that names nothing it retires."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Keep the lens's frontmatter as it is.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = ["claude/skills/review-lenses/lenses/plan-executor.md, its probes list"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the lens carries both probes"
+check = "f=claude/skills/review-lenses/lenses/plan-executor.md; grep -q 'same capability' $f && grep -q 'replaces existing behaviour' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the catalogue still validates"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs]]
+ref = "make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies"
+outcome = "A review of a flow's work owes the duplication lens at standard depth and above, and that lens reports the copies the flow itself made and any new copy of a concern the project has already given an owner."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Every other frontmatter key of both lenses stays as it is.",
+    "Every fenced tomlctl command parses and uses single-token placeholders.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "an apply_when table in claude/skills/review-lenses/lenses/test-pruning.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "both lenses declare flow_at"
+check = """grep -q 'flow_at = "standard"' claude/skills/review-lenses/lenses/duplication.md && grep -q 'flow_at = "quick"' claude/skills/review-lenses/lenses/intent-fidelity.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the compose reference no longer tells the orchestrator to add intent-fidelity by hand"
+check = "! grep -q 'lens +intent-fidelity` is added' claude/skills/review-engine/references/compose.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the duplication lens names the flow base, the owner record and the owner field"
+check = "f=claude/skills/review-lenses/lenses/duplication.md; grep -q 'flow_base' $f && grep -q 'tomlctl owners list' $f && grep -q '`owner`' $f && grep -q 'owner_concern' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the catalogue validates with the new key in use"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.premises]]
+claim = "the compose reference adds intent-fidelity by a prose rule"
+check = "grep -q 'lens +intent-fidelity` is added' claude/skills/review-engine/references/compose.md"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the catalogue accepts flow_at"
+check = "grep -q 'flow_at' tomlctl/src/review/catalogue.rs"
+at = "after:6"
+
+[[specs]]
+ref = "raise-the-test-signals-on-the-line-measure"
+outcome = "A project whose test code is as long as its production code activates the test-pruning lens, however few test declarations it has."
+constraints = ["Touch no file outside this task's files."]
+design = ["design/direction.md#milestone-b"]
+precedent = ["claude/skills/review-lenses/vocabulary.toml, the detect tables of the two signals"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "both signals carry the line measure"
+check = """test "$(grep -c 'test_lines = { per_kloc_source = 1000 }' claude/skills/review-lenses/vocabulary.toml)" = 2"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the catalogue validates with the key in use"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.premises]]
+claim = "the catalogue accepts test_lines"
+check = "grep -q 'test_lines' tomlctl/src/review/catalogue.rs"
+at = "after:8"
+
+[[specs]]
+ref = "add-the-duplicate-check-to-the-implement-engine"
+outcome = "Before a milestone of more than one task is gated, its tasks' work is compared once for the same logic written twice, and each duplicate is fixed in that milestone or put to the user."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Never call the step Reconcile: that name is taken by the step that reconciles review findings.",
+    "Dispatch one-shot: no name and no model at the call site.",
+    "Every fenced tomlctl command parses and uses single-token placeholders.",
+    "State the procedure once, in duplicate-check.md; the step table and drain.md only point at it.",
+    "reentry.md's step index gains a row for duplicates pointing at duplicate-check.md, and its open-run rule names a duplicates:<id> run beside reproduce:<id>: close it with plan run abandon, then run the check again from its start, since an abandoned run does not count as the check having run.",
+    "duplicate-check.md says what a duplicate fix row's accept holds, since no failing command exists to copy from the gate-fix shape: a forward, read-only grep that fails while any copy's definition remains in a file other than the home.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "claude/skills/implement-engine/references/gate-fix.md, the fix row shape",
+    "claude/skills/plan-engine/references/open-and-challenge.md section 4, a one-shot note-writing dispatch",
+    "claude/skills/implement-engine/references/apply-rows.md, the Reproduce check as a step with its own run row",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the step table names the duplicate check and its reference holds the procedure"
+check = "grep -q 'duplicates:<id>' claude/skills/implement-engine/SKILL.md && f=claude/skills/implement-engine/references/duplicate-check.md && test -f $f && grep -q 'plan-investigator' $f && grep -q 'duplicates <id>: ' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the drain hands over to the check, the check's fix rows declare the owner they settle on, and the report reference holds the check's two lines"
+check = "grep -q 'duplicate-check.md' claude/skills/implement-engine/references/drain.md && grep -q '(owns: <concern>)' claude/skills/implement-engine/references/duplicate-check.md && grep -q 'duplicate check errored' claude/skills/implement-engine/references/report.md && grep -q 'duplicate left by the user' claude/skills/implement-engine/references/report.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the engine no longer calls the reproduce check the one vet pass"
+check = "! grep -q 'is the one vet pass over a worker' claude/skills/implement-engine/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the engine skill and its references pass the skill and command gates"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.premises]]
+claim = "the engine calls the reproduce check the one vet pass"
+check = "grep -q 'is the one vet pass over a worker' claude/skills/implement-engine/SKILL.md"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "plan next documents the duplicates step"
+check = "grep -q 'duplicates' claude/skills/tomlctl/references/plan-next.md"
+at = "after:11"
+
+[[specs]]
+ref = "tell-plan-workers-what-the-owners-lines-ask-of-them"
+outcome = "A worker that is shown an owner extends it, or asks, and does not write a private copy."
+constraints = [
+    "Touch no file outside this task's files.",
+    "The shared block stays byte-identical in both files.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = ["the sentence about the view's Generators line in claude/agents/plan-worker-deep.md"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "both workers carry the sentence"
+check = "grep -q 'An `Owners` line in your view' claude/agents/plan-worker-lite.md && grep -q 'An `Owners` line in your view' claude/agents/plan-worker-deep.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the shared blocks are still identical across their carriers"
+check = "bash scripts/verify-shared-blocks.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/verify-shared-blocks.sh"
+
+[[specs]]
+ref = "give-ui-inspector-the-delivery-block"
+outcome = "A ui-inspector dispatched by name still delivers its report, as every other agent does."
+constraints = [
+    "Touch no file outside this task's files.",
+    "The block is byte-identical to its other carriers.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = ["the research-delivering block in claude/agents/plan-investigator.md"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "ui-inspector carries the block and the manifest lists it"
+check = "grep -q 'SHARED-BLOCK:research-delivering START' claude/agents/ui-inspector.md && grep -q 'claude/agents/ui-inspector.md' scripts/shared-blocks.toml"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the shared blocks are identical across their carriers"
+check = "bash scripts/verify-shared-blocks.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/verify-shared-blocks.sh"
+
+[[specs]]
+ref = "hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args"
+outcome = "A helper the Workflow scripts share has one text a check holds identical across them, and the implement Workflow learns which tasks' files overlap from tomlctl."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no label, prompt or return shape here.",
+    "A script that held a helper under another body adopts the settled text only when its behaviour is unchanged; otherwise it keeps its own under its own name, outside the block.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "the shipped-gitignore block in scripts/shared-blocks.toml and its markers in tomlctl/src/test_support.rs",
+    "claude/workflows/tests/harness.test.mjs, the script loader",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the implement Workflow holds no ownership rule of its own"
+check = "! grep -qE 'const (owns|ownerKey|overlaps) =' claude/workflows/implement-milestone.js"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the manifest holds a block carried by Workflow scripts and the scripts carry its markers"
+check = "grep -q 'claude/workflows/implement-milestone.js' scripts/shared-blocks.toml && grep -q 'SHARED-BLOCK' claude/workflows/implement-milestone.js && grep -q 'SHARED-BLOCK' claude/workflows/plan-investigate.js"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "two tasks whose conflicts name each other never run at once, and two with empty conflicts do"
+check = """grep -q "'conflicts: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^conflicts: ' claude/workflows/tests/harness.test.mjs"""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "both test files load scripts through the one helper"
+check = "test -f claude/workflows/tests/load.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/visual.test.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/harness.test.mjs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the visual Workflow's tests pass"
+check = "node --test claude/workflows/tests/visual.test.mjs"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "every block is identical across its carriers"
+check = "bash scripts/verify-shared-blocks.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/verify-shared-blocks.sh"
+
+[[specs.premises]]
+claim = "the implement Workflow restates the ownership rule"
+check = "grep -q 'const owns = ' claude/workflows/implement-milestone.js"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "launch-args documents conflicts"
+check = "grep -q '`conflicts`' claude/skills/tomlctl/references/plan-engine.md"
+at = "after:9"
+
+[[specs.premises]]
+claim = "a block's markers already sit inside block comments in a non-markdown file"
+check = "grep -q 'shipped-gitignore' scripts/shared-blocks.toml"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "label-workflow-agents-by-id-and-subject-and-announce-each-runs-stage"
+outcome = "While a Workflow runs, each agent's label says what it is working on in plain words after its id, and the run announces which stage and step of the harness it is."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Fetch nothing at run time only to build a label.",
+    "The meta literal of each script stays a pure literal whose name equals its file name.",
+    "The shared helper block stays identical across its carriers.",
+    "The leading words of every label, up to and including its id where it has one, stay exactly as they are today; a subject is only ever added after them.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/direction.md#overarching",
+]
+precedent = [
+    "the label sites of claude/workflows/review-pipeline.js",
+    "claude/workflows/tests/harness.test.mjs, how it routes by label",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an implement task's label reads task, its id, a separator, its title cut to 60 characters, and its executor; a lens's label carries its question; a cell given lenses carries them"
+check = """grep -q "' · '" claude/workflows/implement-milestone.js && grep -q "'label: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^label: ' claude/workflows/tests/harness.test.mjs"""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "each of the six scripts announces its stage in a phase call that holds the title itself, review-pipeline one for a review wave and one for a reproduce run"
+check = '''grep -q 'phase(`implement ' claude/workflows/implement-milestone.js && grep -q "phase('plan investigate')" claude/workflows/plan-investigate.js && grep -q "phase('plan cold read')" claude/workflows/plan-prove.js && grep -qE 'phase\(.implement visual ' claude/workflows/implement-visual.js && grep -qE 'phase\(.plan review' claude/workflows/plan-review.js && grep -qE 'phase\(.*review wave [$][{]' claude/workflows/review-pipeline.js && grep -qE 'phase\(.*reproduce [$][{]' claude/workflows/review-pipeline.js'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the review engine's launch shape and the plan review lead's returns, compose and settle, give each cell its lenses"
+check = """grep -qE '(^|[^_a-z])lenses:' claude/skills/review-engine/SKILL.md && test "$(grep -c '"lenses"' claude/agents/plan-review-lead.md)" -ge 2"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the Workflow tests pass with the new labels"
+check = "node --test claude/workflows/tests/harness.test.mjs && node --test claude/workflows/tests/visual.test.mjs"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the Workflow script lint and the shared blocks hold"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.premises]]
+claim = "an implement task is labelled by id and executor alone"
+check = "grep -q 'label: `task ${t.id} (${t.executor})`' claude/workflows/implement-milestone.js"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the scripts carry a shared helper block"
+check = "grep -q 'SHARED-BLOCK' claude/workflows/plan-investigate.js"
+at = "after:21"
+
+[[specs.means]]
+text = "Write the stage announcements exactly as: phase(`implement ${...}`) in implement-milestone.js, phase('plan investigate') in plan-investigate.js and phase('plan cold read') in plan-prove.js."
+binding = "required"
+detail = "The accept check reads those three spellings."
+
+[[specs]]
+ref = "show-a-running-workflows-stage-on-pis-run-line"
+outcome = "Under pi, a running Workflow reads as the stage and step of the harness run, such as implement B or plan investigate, not as a script's file name."
+constraints = [
+    "Touch no file outside this task's files.",
+    "The Workflow tool's arguments and result shape are unchanged.",
+    "A run is still found, stopped and logged by its file name and run id.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/direction.md#overarching",
+]
+precedent = ["pi/extensions/claude-compat/workflow.ts, how a run's status line is built"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a script whose first phase title is 'implement B' is shown under that title once it has announced it, and a script that announces none is shown by its file name"
+check = """grep -q "'stage: " pi/tests/workflow-host.test.mjs && node --test --test-name-pattern='^stage: ' pi/tests/"""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the pi host's tests pass"
+check = "node --test pi/tests/"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the design note says what pi shows for a run"
+check = "grep -q 'first phase title' docs/design/pi-harness.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "pi labels a run's task by the Workflow's name"
+check = "grep -q 'label: p.name' pi/extensions/claude-compat/workflow.ts"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "Write the sentence in docs/design/pi-harness.md with the words 'first phase title'."
+binding = "required"
+detail = "The accept check reads those words."
+
+[[specs.means]]
+text = "Name the new test so its name opens 'stage: '."
+binding = "required"
+detail = "The accept check selects it by that opening."
+
+[[specs]]
+ref = "cut-the-root-claudemds-engine-sections-to-pointers"
+outcome = "The root CLAUDE.md states no fact an engine skill or a script owns, and a session can still find from it where each fact lives."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Delete no fact that no other file states.",
+    "Keep every rule a sub-agent needs before it can load a skill: build discipline, the one-shot dispatch rule, the tier naming.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = ["the Sibling crates section of CLAUDE.md, a section that points and does not restate"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the file is at least a quarter shorter"
+check = 'test "$(wc -w < CLAUDE.md)" -lt 4250'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "each engine section names its owning skill and the pre-flight skill is named"
+check = "for s in review-engine plan-engine implement-engine apply-engine flow-preflight; do grep -q $s CLAUDE.md || exit 1; done"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the step table's prose walk is gone"
+check = "! grep -q 'holds the one step table, each step an id' CLAUDE.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "the root CLAUDE.md is over 5,000 words"
+check = 'test "$(wc -w < CLAUDE.md)" -gt 5000'
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the pre-flight skill exists"
+check = "test -f claude/skills/flow-preflight/SKILL.md"
+at = "after:12"
+
+[[specs]]
+ref = "record-the-owner-a-task-declares-when-its-commit-is-stamped"
+outcome = "When a task that builds a shared capability, or a fix that settles a duplicate on one home, is committed, that owner is in the project's owner record with no further step, and the commit of the flow's stores carries it."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A row with no owns note is stamped exactly as before, and the update's present output keys keep their names and meaning.",
+    "A file note without the owns form reads as it does today.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/tasks/schema.rs FileKind::of_note",
+    "tomlctl/src/tasks/update.rs verify_commits, where a stamp is recognised",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "stamping the commit of a done row whose file note reads '(new) (owns: ISO date parsing)' writes one owner entry with that concern, that file as owner and the flow and task as source, and reports it; the file still reads as new; stamping a row with no such note writes none; commit-paths for the flow then lists the owner store and its sidecar"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(owner_note)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the task store reference documents the note form"
+check = "grep -q '(owns: ' claude/skills/tomlctl/references/tasks-store.md && grep -q 'owner_errors' claude/skills/tomlctl/references/tasks-write.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "a file note's kind is read by FileKind::of_note"
+check = "grep -q 'fn of_note' tomlctl/src/tasks/schema.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "the owner module offers append"
+check = "grep -q 'fn append' tomlctl/src/concern_owners.rs"
+at = "after:1"
+
+[[specs.means]]
+text = "Name the new tests with owner_note in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[milestones]]
+id = "A"
+rationale = "tomlctl carries the owner store and its verbs, the owner entries in the worker view and the append on a reconciled duplication fix, the no-precedent warning, the flow_at catalogue key, the flow base in a finder assignment, the test line measure, and task titles and file conflicts in launch-args; the new binary is installed"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+ui = false
+serves = [
+    "S1",
+    "S2",
+    "S3",
+    "S6",
+    "S7",
+    "S8",
+    "S9",
+    "S10",
+    "S13",
+    "S15",
+]
+
+[[milestones]]
+id = "B"
+rationale = "The plan rules, lenses, catalogue entries, the duplicate-check step, the one pre-flight skill, the Workflow scripts, the pi run line and the root CLAUDE.md use what milestone A installed, and the harness holds each repeated part once"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["A"]
+external_gates = [
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+ui = false
+serves = [
+    "S1",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S9",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+]
+
+[[items]]
+id = 1
+ref = "add-the-owner-store-module-and-register-the-store"
+title = "Add the owner store module and register the store"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/review/bounds.rs",
+]
+needs = []
+coupling = []
+action = "Add the module that owns .claude/owners.toml and register that path as a store everywhere .claude/inputs.toml is registered."
+detail = "The store holds schema_version = 1 and [[owners]] rows: id (O1, O2, ..., minted by the module, never reused), concern (one line of text), owner (a repo-relative path, no .. and not absolute), paths (optional globs naming where the concern arises), source (text) and added (a date). The module offers three things to the rest of the crate: load(root), shaped like generated::load, where a missing file is no entries and a malformed file is one message naming the row and the key; touched(entries, files), returning the entries that bear on a set of repo-relative files, an entry bearing on a file when its owner is that file or owns it by claims::owns_folded, or when one of its paths globs matches it by the matcher generated.rs already uses for inputs; and append(root, row), which adds a row or, when a row with the same concern (compared lowercased, with runs of whitespace collapsed) exists, replaces that row's owner, paths and source and keeps its id. Writes take the same lock and write the same integrity sidecar as the inputs store. Register the path at each site: layout.rs FLOW_DATA_FILES, store_guard.rs (set and set-json refuse it, naming the owners verbs), flow/tracking.rs (the ignore patterns), plan/claims.rs and plan/holders.rs (a worker may not hold it), review/bounds.rs (a store path, not reviewed code). Make generated.rs's glob matcher reachable from this module; do not write a second matcher."
+agent = ""
+commit = ""
+
+[[items]]
+id = 2
+ref = "add-the-owners-verbs"
+title = "Add the owners verbs"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+needs = [1]
+coupling = []
+action = "Add the tomlctl owners group (add, remove, list) over the owner store, its capability name and its reference file."
+detail = "owners add takes --json (one row, inline or '@<path>') or --ndjson <path> (several), each row holding concern, owner, and optionally paths and source (default manual); it appends or replaces by concern through concern_owners::append and prints ok, path, added (ids) and replaced (ids). It refuses a blank concern, and an owner that is absolute or holds a .. segment, with kind=validation naming the row. owners remove takes ids, comma- or space-separated, and refuses an unknown id before writing anything. owners list prints the rows, and with --touching <path>, repeatable, only the rows concern_owners::touched returns for those paths. All three take the global output options; add and remove carry the shared write bundle and list the read bundle, as the inputs verbs do. Add owners to SUBCOMMANDS, the list capabilities prints of top-level groups, and the capability name owners to FEATURES with its pins in tests/capabilities.rs and the README sample and table, a case per leaf verb in tests/output_options.rs, and the mod line in tests/it.rs. Write references/owners.md: the store shape, the three flag tables with one example each, who writes (these verbs, review reconcile for a finding that carries an owner, and tasks update when it stamps the commit of a task whose file note declares one) and who reads (the worker view, the planner at Write). Give the tomlctl skill one quick-reference row and one References bullet for it, and capabilities.md its feature row."
+agent = ""
+commit = ""
+
+[[items]]
+id = 3
+ref = "print-owner-entries-in-the-worker-view"
+title = "Print owner entries in the worker view"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_view.rs",
+]
+needs = [1]
+coupling = []
+action = "Print an Owners list in a task's worker view, holding the owner entries that bear on the row's files."
+detail = """In task_block, directly after the Generators bullets, add bullets(out, "Owners", &owner_lines(row)). Write owner_lines beside generator_lines and to the same pattern: resolve the root with repo_or_cwd_root, call concern_owners::load, and on an error return one line naming the problem; otherwise return one line per entry of concern_owners::touched(&entries, &row.files), reading '<concern>: owned by `<owner>`'. An empty list prints nothing, as for Generators."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 4
+ref = "record-the-owner-a-findings-fix-settles-on"
+title = "Record the owner a finding's fix settles on"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/tests/review_reconcile.rs",
+    "claude/skills/review-method/SKILL.md",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "claude/skills/tomlctl/references/review.md",
+]
+needs = [1]
+coupling = []
+action = "Give a finding an optional owner field and have review reconcile append an owner entry when it resolves a finding that carries one."
+detail = "Add two fields to the finding field catalogue beside fix_files, writable where fix_files is writable and readable by the same roles: owner, an optional repo-relative path, refused when absolute or holding a .. segment; and owner_concern, an optional noun phrase of at most 80 characters naming what the owner owns, such as 'ISO date parsing', refused without an owner. The reconcile verb runs its pure reconcile() function twice, once on a trial copy and once inside store::mutate, and prints the second report, so never append from inside that function. After store::mutate has written the review store, walk the printed report's resolved list and, for each finding resolved in this call whose owner is non-empty, call concern_owners::append once with concern = the finding's owner_concern, or its summary when that is empty, owner = the owner field, paths = the finding's file followed by its instances, and source = '<store path> <finding id>'. Report each append under a new owners key of the reconcile output as {finding, id, action}, action being added or replaced. A refused owner write is reported under owner_errors with its message and never leaves the finding unresolved. Add both fields' rows to both finding tables of the review-method skill that carry fix_files, the defect one and the cleanup one, saying a finder sets it on a finding whose fix settles one home for duplicated logic or a duplicated fact, and document the two output keys in review-apply.md's reconcile section."
+agent = ""
+commit = ""
+
+[[items]]
+id = 5
+ref = "warn-on-a-task-that-names-no-precedent"
+title = "Warn on a task that names no precedent"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+]
+needs = []
+coupling = []
+action = "Add the plan check warning plan/spec-no-precedent."
+detail = "Report one warning per row, naming its id, when all of these hold: the plan carries no approval yet (plan.approvals.is_empty(), the condition run already applies before file_chain_findings; row_spec_findings and its caller receive no plan today, so pass that state down or add a pass of its own), the row's milestone is not deferred, the row's spec executor is lite or deep, and its spec.precedent is empty. Any non-blank precedent entry satisfies it, a free-text one such as 'none found: rg -n retry src' included. The class is a string literal at its call site. Add its row to the class table in references/plan.md, saying what satisfies it, and add the class to the module doc list at the head of check.rs. Fixtures elsewhere in the plan tests build lite and deep rows with no precedent: where a test in this task's files asserts an empty findings list, give its fixture rows a precedent; a failing assertion in another test file is a scope request, never an edit outside this task's files."
+agent = ""
+commit = ""
+
+[[items]]
+id = 6
+ref = "add-the-flow_at-catalogue-key"
+title = "Add the flow_at catalogue key"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/tests/review_propose_admission.rs",
+    "tomlctl/tests/review_finish.rs",
+    "claude/skills/review-lenses/SKILL.md",
+    "claude/skills/tomlctl/references/review.md",
+    "tomlctl/src/review/cells/propose.rs",
+    "tomlctl/src/review/cells/append.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/digest.rs",
+]
+needs = [4]
+coupling = []
+action = "Add the apply_when key flow_at, which makes a lens owed a cell or a waiver on a flow-bound code run at a depth and above."
+detail = "flow_at takes a depth word, parsed as min_depth and always_at are. A run is flow-bound when its store lies under .claude/flows/<slug>/ and that directory holds plan.toml. Neither pick_lenses nor coverage_accounting can tell that from what it receives today: a Run and a Store carry no path, and only the callers hold the Target that add.rs's store_slug reads. Work it out once at each caller, cells/propose.rs, cells/append.rs, runs.rs (run finish) and digest.rs, and pass it down. In pick_lenses, a lens whose flow_at is at or below the run's depth on a flow-bound run is picked in a tier of its own, ordered after Forced and before Signal, and is accountable, so coverage_accounting lists it as unselected until a cell carries it or a waiver names it. On any other run the key changes nothing, and a lens's activation still decides. A user's --lens -<id> still takes the lens out of the proposal; the run then owes the waiver. review catalogue prints the key beside min_depth and always_at. No catalogue entry uses the key in this task: a later task sets it on two lenses. Document the key in the apply_when table and the activation section of the review-lenses skill, and where references/review.md describes apply_when."
+agent = ""
+commit = ""
+
+[[items]]
+id = 7
+ref = "give-a-finder-the-flows-base"
+title = "Give a finder the flow's base"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/review/query.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/tests/review_query.rs",
+    "claude/skills/tomlctl/references/review-runs.md",
+]
+needs = [1]
+coupling = []
+action = "Add flow_base to a finder's assignment on a flow-bound run."
+detail = "On a run whose store is bound to a flow with stamped commits, the finder projection of every cell that is not a context-free cell gains flow_base: the first parent of the oldest commit any row of the flow's task store is stamped with, whether or not an earlier finished run reviewed it. It differs from the run's own base whenever the run was started with --unreviewed after an earlier review. A flow with no stamped commit, and a run not bound to a flow, carry no flow_base. Where the existing bounds code would refuse, because the stamps lie on two ancestry lines, the oldest stamp has no parent or a stamp does not resolve, leave flow_base out and never fail the projection: every finder dispatch reads it. Compute it in bounds.rs beside the existing flow bounds and reuse what that code already reads. Document the key in the Bounds section of references/review-runs.md."
+agent = ""
+commit = ""
+
+[[items]]
+id = 8
+ref = "measure-test-lines-against-production-lines-in-the-health-signals"
+title = "Measure test lines against production lines in the health signals"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/tests/review_survey.rs",
+    "claude/skills/review-lenses/SKILL.md",
+    "docs/design/review-system.md",
+]
+needs = [6]
+coupling = []
+action = "Add a line measure to count-style health signals: test lines per 1000 production lines, beside the declaration count."
+detail = "A health signal's detect table gains an optional key test_lines = { per_kloc_source = N }. When present, the signal is also raised when test lines times 1000 is at least N times production lines, for any stack the signal's count entries name; either measure raising it is enough. Test lines of a stack are the lines of its files that the tests-touched signal's globs match, plus, for Rust, the lines inside #[cfg(test)] modules of its other files; production lines are the stack's remaining lines. When the run's catalogue holds no tests-touched signal with files globs, a signal setting test_lines records unknown naming tests-touched. A signal with no window measures the tracked files at HEAD. A signal with a window compares two snapshots, the tree at the newest commit older than the window and HEAD, and uses net test lines added against net production lines added, since a zero-context hunk cannot say whether a line sits inside a test module; when no commit is older than the window, the earlier snapshot is the empty tree; a negative or zero production growth raises nothing. Record the measured numbers as the signal's evidence where the survey records evidence for a signal. Accept the key in DETECT_KEYS and refuse a malformed value with the message shape the other detect keys use. No vocabulary entry uses the key in this task: a later task sets it on two signals. Document the key where the review-lenses skill documents detect tables, and where docs/design/review-system.md describes the test signals."
+agent = ""
+commit = ""
+
+[[items]]
+id = 9
+ref = "emit-task-titles-and-file-conflicts-in-launch-args"
+title = "Emit task titles and file conflicts in launch-args"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = []
+coupling = []
+action = "Add title and conflicts to each task plan emit launch-args prints."
+detail = "Each entry of the dispatched tasks gains title, the row's title, and conflicts, the ascending ids of the other dispatched tasks one of whose files overlaps one of this task's, either owning the other by claims::owns_folded. Case is folded because the Workflow that reads this folds case today. An entry with no overlapping task carries an empty conflicts list. Document both keys in the launch-args output table of references/plan-engine.md."
+agent = ""
+commit = ""
+
+[[items]]
+id = 10
+ref = "register-milestone-as-capabilities"
+title = "Register milestone A's capabilities"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+needs = [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    25,
+]
+coupling = []
+action = "Add seven capability names to FEATURES and to the places pinned to it."
+detail = "Add exactly these seven names to the FEATURES list in tomlctl/src/cli/types/mod.rs: finding_owner, plan_spec_no_precedent, review_flow_at, review_flow_base, survey_test_lines, launch_conflicts, tasks_owner_notes. For each, add what the owners name added by an earlier task already has: its pin in tomlctl/tests/capabilities.rs, its entry in the README's sample block and feature table, and its row in references/capabilities.md, each row saying in one line what the binary can now do."
+agent = ""
+commit = ""
+
+[[items]]
+id = 11
+ref = "name-the-duplicate-check-in-plan-next"
+title = "Name the duplicate check in plan next"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+needs = [10]
+coupling = []
+action = "Have plan next name duplicates as the step to run once, before the gate, for a milestone of more than one task."
+detail = "plan next answers the step duplicates when all of these hold for the milestone it would otherwise send to the gate: it holds more than one task row, not counting rows whose reason opens 'gate ' or 'duplicates '; every row is done; no reproduce or settle step is owed; the plan holds no finished or skipped run row whose step is duplicates:<milestone id>; and no gate run is recorded for the milestone yet. An open duplicates:<id> run is settled on re-entry the way an open reproduce:<id> run is. Once that run row is finished or skipped, plan next never names the step for that milestone again, whatever rows the check minted; rows whose reason opens 'duplicates <id>: ' are ordinary rows the gate covers. Document the step and its conditions in references/plan-next.md beside the reproduce step. Add the capability name plan_next_duplicates to FEATURES with its pin in tests/capabilities.rs, its README sample and table entries and its row in references/capabilities.md."
+agent = ""
+commit = ""
+
+[[items]]
+id = 12
+ref = "write-the-flow-preflight-skill"
+title = "Write the flow-preflight skill"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = ["claude/skills/flow-preflight/SKILL.md"]
+needs = [11]
+coupling = []
+action = "Write one skill that holds the pre-flight checks once and one table row per engine."
+detail = "The skill states each check once, in the order a carrier runs them: invoke the tomlctl skill; invoke the dialogue skill; run tomlctl capabilities --require with the row's names, where exit 1 or 2 means a stale binary, so print the error, name cargo xtask install tomlctl and stop; AskUserQuestion available; Workflow available; the agent types the engine dispatches are registered; the commit hooks are in place. Then one table with a row per engine (plan, implement, apply, review, optimise, review-plan, backlog, backlog-clear) giving which of those checks the engine runs and its capability names. Build each row from the list that engine's carrier or skill holds today, byte for byte in content, then add: owners and plan_spec_no_precedent to plan; owners, launch_conflicts, plan_next_duplicates and tasks_owner_notes to implement; finding_owner, review_flow_at, review_flow_base and survey_test_lines to review, optimise and review-plan. The apply row reads as the implement row's names and then its own, run as two capabilities calls, so no row restates another. review-plan runs two lists today, review-engine's Stage 0 list and the list in plan-flow.md section 1: its row reads the same way, the review row's names and then the names only plan-flow.md holds. Say once what a failed check prints and that the command stops. Keep the frontmatter description to what the skill is and when a carrier loads it, and mark it not for direct use, as the engine skills do."
+agent = ""
+commit = ""
+
+[[items]]
+id = 13
+ref = "point-every-carrier-and-engine-at-its-pre-flight-row"
+title = "Point every carrier and engine at its pre-flight row"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/commands/plan.md",
+    "claude/commands/implement.md",
+    "claude/commands/apply.md",
+    "claude/commands/backlog.md",
+    "claude/commands/review-plan.md",
+    "claude/skills/review-engine/SKILL.md",
+    "claude/skills/review-engine/references/plan-flow.md",
+    "claude/skills/backlog-clear/SKILL.md",
+    "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs",
+    "tomlctl/src/cli/dispatch/tests/carriers.rs",
+    "claude/commands/review.md",
+    "claude/commands/optimise.md",
+]
+needs = [12]
+coupling = []
+action = "Replace each hand-kept pre-flight and capability list with one line that runs the engine's row of the flow-preflight skill, and reduce the list-parity test to a check that every name in that table is one tomlctl reports."
+detail = "In each of plan.md, implement.md, apply.md and backlog.md, the Pre-flight section becomes: invoke the flow-preflight skill and run its <engine> row, stopping the command on any failure it reports; keep a check only where it is this carrier's alone and the skill does not hold it. In review.md and optimise.md, replace the lines that invoke the tomlctl and dialogue skills with the same one line for their own rows, and take out of review-engine's Stage 0 the steps that load skills and require capabilities, leaving a pointer to the carrier's pre-flight. Do the same for review-plan.md's Stage 0 and for backlog-clear's list. In plan-flow.md section 1, replace the capability line with: when run from /plan, invoke the flow-preflight skill and run its review-plan row, since the plan row does not hold the names this section checks; under /review-plan the carrier has already run that row. The stop instruction that ran two wordings together in implement.md and apply.md goes with its list. In tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs, delete the assertion that the apply list holds the implement list and everything that reads the two carriers, and keep one test: every capability name in the flow-preflight skill's table is in FEATURES or SUBCOMMANDS. Its mod line stays. In carriers.rs, update the map of skills each carrier must invoke: each carrier now invokes flow-preflight, and tomlctl and dialogue are invoked through it. Where a file refers a reader to 'the carrier's step 3' or to a carrier's list, point it at the skill's table."
+agent = ""
+commit = ""
+
+[[items]]
+id = 14
+ref = "state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"
+title = "State the plan rules for precedent, shared capabilities and retirements"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/prove.md",
+    "claude/skills/plan-engine/references/cold-read.md",
+]
+needs = [12]
+coupling = []
+action = "Add four spec rules to Write, fix the canonical example, and name the new warning in Prove."
+detail = "In write-and-prove.md's spec rules: (1) precedent: every lite or deep task names in precedent the helper, module or file it extends or follows, or one entry saying none was found and the search that was run; before writing tasks, list the project's owner record with tomlctl owners list and name an owner as the precedent of any task whose work touches its concern. (2) One owner for a shared capability: when two or more tasks of a milestone need the same capability, one earlier task builds it in a named file and the others need that task; none writes its own. The building task gives the file that will hold the capability a file note of the form '(owns: <concern>)', after '(new)' when the file is new; tomlctl records that owner when the task's commit is stamped. (3) Retirement: a task that replaces existing behaviour carries an accept entry that fails while the retired symbol or file is still there, read-only, with run_by = gate and writes_build = false, scoped to named paths, such as a negated git grep -qw over those paths or test ! -e for a file; it needs the tasks that move the callers, and a removed file also takes a (delete) file note. (4) In the rule about registration files, the capability list a task claims is the engine's row in the flow-preflight skill's table, not a carrier's pre-flight. Rework the canonical example so its first task extends the existing src/backoff.rs and adds its test to an existing test file, instead of creating src/retry.rs and tests/retry.rs: its files, file_notes, precedent and its read-only accept entry (the guard is defined in src/backoff.rs) change, the entry 'the retry guard lives in its own module' goes, and every other mention of src/retry.rs or retry::guard in this reference's examples follows: the decision record, the contract record, the second task and the paragraph after the example. In prove.md section 4a, say that plan/spec-no-precedent is a warning a precedent entry settles, and that a none-found entry is an answer, not a gap."
+agent = ""
+commit = ""
+
+[[items]]
+id = 15
+ref = "probe-plans-for-a-shared-capability-without-an-owner-and-a-replacement-without-a-retirement"
+title = "Probe plans for a shared capability without an owner and a replacement without a retirement"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = ["claude/skills/review-lenses/lenses/plan-executor.md"]
+needs = []
+coupling = []
+action = "Add two probes to the plan-executor lens."
+detail = "Add these two bullets to the lens's probes list, in its voice: 'Two or more tasks of one milestone that each need the same capability, such as the same helper, parser or lookup, with no earlier task that builds it for the others to need: each will write its own.' and 'A task whose outcome replaces existing behaviour with no accept entry that fails while the replaced symbol or file is still there: the old path will stand beside the new one.' Add nothing else."
+agent = ""
+commit = ""
+
+[[items]]
+id = 16
+ref = "make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies"
+title = "Make duplication a flow-bound lens that counts the flow's own copies"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "claude/skills/review-lenses/lenses/intent-fidelity.md",
+    "claude/skills/review-engine/references/compose.md",
+]
+needs = [6]
+coupling = []
+action = "Set flow_at on the duplication and intent-fidelity lenses, retire the compose rule that added intent-fidelity by hand, and teach the duplication lens the flow's copies and the owner record."
+detail = """In duplication.md's frontmatter add apply_when = { flow_at = "standard" }, keeping activation = candidate. In intent-fidelity.md's frontmatter add apply_when = { flow_at = "quick" }, keeping activation = opt-in. In compose.md, remove the bullet that tells the orchestrator to add --lens +intent-fidelity on a flow-bound run and say in its place, in one bullet, that the catalogue owes intent-fidelity and duplication on a flow-bound code run through flow_at, that a user's --lens -<id> still removes one, and that the run then needs a waiver for it. In the same file's paragraph on the proposal's admission phases, name the flow_at tier where it sits, after the forced lenses and before the signal-matched ones. In duplication.md's body: (1) say that on a flow-bound run the assignment carries flow_base, and every copy made since that commit counts together toward the rule of three, wherever in the tree it sits, so the second copy a sibling task of the same flow wrote is a finding; (2) add a probe: read the project's owner record with tomlctl owners list --touching over the cell's slice, and report at once, with no rule of three, a new copy of a concern the record names; (3) say that a finding whose fix settles one home sets owner to that home's path and owner_concern to a short noun phrase for what it owns. Adjust the 'Does not flag' line about copies outside the scope so it does not contradict (1)."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 17
+ref = "raise-the-test-signals-on-the-line-measure"
+title = "Raise the test signals on the line measure"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = ["claude/skills/review-lenses/vocabulary.toml"]
+needs = [8]
+coupling = []
+action = "Add the line measure to the test-growth and test-ratio-high signals."
+detail = "In [signals.test-growth.detect] and in [signals.test-ratio-high.detect], add the line test_lines = { per_kloc_source = 1000 } directly after the threshold line. Extend each signal's meaning string by one clause: for test-growth, ', or net test lines added reached net production lines added'; for test-ratio-high, ', or test lines have reached production lines'. Change nothing else in the file."
+agent = ""
+commit = ""
+
+[[items]]
+id = 18
+ref = "add-the-duplicate-check-to-the-implement-engine"
+title = "Add the duplicate check to the implement engine"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/implement-engine/references/reentry.md",
+]
+needs = [
+    2,
+    11,
+    25,
+]
+coupling = []
+action = "Add the duplicate check as a step between the settle drain and the gate, with its one reference."
+detail = "Step table: one row, Duplicate check, run step duplicates:<id> (start and finish), skipped when the milestone holds one task or plan next does not name the step, pointing at references/duplicate-check.md; correct the line that calls the reproduce check the one vet pass over a worker's return. drain.md step 6: after the reproduce check and the settle drain, go to the duplicate check when plan next names duplicates. duplicate-check.md holds the whole procedure: record plan run start for duplicates:<id>; dispatch plan-investigator once, one-shot with no name, with lens: duplicates-<id>, note: docs/flows/<slug>/notes/run/duplicates-<id>.md and a question that lists the milestone rows' files, tells it to read the milestone's own uncommitted change with git diff HEAD over those files and the untracked ones among them in full, and asks which logic or facts that change writes more than once, or writes again where an existing helper or an entry of tomlctl owners list --touching for those files already holds it; code that was there before the milestone is a home to point at, never a finding; for each it names the files, the lines and the home it should have; delete any note already at that path first, since the agent writes nothing over a file; close the run ok when the note is there and opens 'Verdict:', and otherwise dispatch once more and, on a second failure, close it errors, record it in the milestone report and go on to the gate. Add both report lines to report.md's gate list, each with needs_person = false: 'milestone <id> duplicate check errored: <why>' and 'milestone <id> duplicate left by the user: <files>'. For each duplicate the note names, read the code it cites, then either mint one fix row in the gate-fix row shape whose files span the copies and the home, whose reason opens 'duplicates <id>: ' and whose file note on the home reads '(owns: <concern>)' so tomlctl records the owner when the row's commit is stamped, run through the ordinary launch, or put it to the user when the fix is a compromise or hard to unwind; a duplicate the user leaves is recorded in the milestone report. The check runs once: its rows are gated by the ordinary gate and never bring it back. Keep duplicate-check.md under the reference line ceiling."
+agent = ""
+commit = ""
+
+[[items]]
+id = 19
+ref = "tell-plan-workers-what-the-owners-lines-ask-of-them"
+title = "Tell plan workers what the Owners lines ask of them"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+needs = [3]
+coupling = []
+action = "Add one sentence about the view's Owners lines to the shared procedure both plan workers carry."
+detail = "Inside the plan-worker-procedure shared block, in the step where the worker reads its view, add this sentence to both files, byte for byte the same: 'An `Owners` line in your view names the module that owns a concern your files touch: call or extend that owner, never write a second copy of what it holds, and post a request when the change belongs in the owner and its file is outside your task.' Add nothing else."
+agent = ""
+commit = ""
+
+[[items]]
+id = 20
+ref = "give-ui-inspector-the-delivery-block"
+title = "Give ui-inspector the delivery block"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/agents/ui-inspector.md",
+    "scripts/shared-blocks.toml",
+]
+needs = []
+coupling = []
+action = "Add the research-delivering shared block to ui-inspector.md and list the file under that block."
+detail = 'Copy the research-delivering block, its START and END marker lines included, byte for byte from claude/agents/plan-investigator.md into claude/agents/ui-inspector.md directly before its final section. Add "claude/agents/ui-inspector.md" to the files list of the block named research-delivering in scripts/shared-blocks.toml. Change nothing else.'
+agent = ""
+commit = ""
+
+[[items]]
+id = 21
+ref = "hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args"
+title = "Hold the Workflow scripts' helpers as shared blocks and take file conflicts from launch-args"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/plan-prove.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/review-pipeline.js",
+    "scripts/shared-blocks.toml",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/workflows/tests/load.mjs",
+]
+needs = [
+    9,
+    20,
+]
+coupling = []
+action = "Wrap each helper the scripts repeat in a shared block the verifier holds identical, drive the implement pool from each task's conflicts, and delete the script's own ownership rule."
+detail = "The scripts cannot import, so a repeated helper stays a copy; make each copy a verified one. For each helper two or more scripts define with the same job (caught, namesNote, matches, the fail, errors and escalations trio, SLUG, and any other the read finds), settle on one text, put it in every script that uses it between marker lines written inside block comments, the way the shipped-gitignore block puts its markers in tomlctl/src/test_support.rs, and add a block to scripts/shared-blocks.toml naming the scripts that carry it; group helpers that always travel together into one block. Each script must still open with its meta literal. In implement-milestone.js, hold in the pool the ids each running task conflicts with, read from the conflicts list launch-args now gives each task, and delete ownerKey, owns and overlaps with their comment, keeping fileKey only if another function such as compiles still calls it; a launch whose tasks carry no conflicts key is refused with a message naming cargo xtask install tomlctl. Bump the script version of each script whose behaviour changed. In the tests, move the script loader into a new helper module, claude/workflows/tests/load.mjs, which is not a test file and so is never run by node --test; it exports one loader that returns what both callers need, and harness.test.mjs and visual.test.mjs both import it and drop their own. Move the overlap tests to tasks that carry conflicts, in tests whose names open 'conflicts: '."
+agent = ""
+commit = ""
+
+[[items]]
+id = 22
+ref = "label-workflow-agents-by-id-and-subject-and-announce-each-runs-stage"
+title = "Label Workflow agents by id and subject and announce each run's stage"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/plan-prove.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/skills/review-engine/SKILL.md",
+    "scripts/shared-blocks.toml",
+    "claude/agents/plan-review-lead.md",
+]
+needs = [
+    13,
+    21,
+]
+coupling = []
+action = "Give every agent label its id and then its subject, and open each script with a phase title naming the harness stage and step."
+detail = "One label helper, held in a shared block: the block an earlier task made, when all six scripts carry it, and otherwise a block of its own carried by every script that builds a subject label. It joins an id part and a subject with ' · ', collapses whitespace and cuts the subject to 60 characters with an ellipsis; with no subject it returns the id part alone. Labels: implement-milestone 'task <id> · <title> (<executor>)' from the title launch-args now gives; plan-investigate 'lens <id> · <question>'; plan-prove 'milestone <id> · <n> tasks'; implement-visual 'inspect <n> · <state names>'; review-pipeline 'cell <id> · <lenses>' where the cell carries a lenses list and the old form otherwise, and its verify, panel, check and reproduce labels keep their present form, gaining a subject only where the cell's return already holds a summary; plan-review as review-pipeline for the labels it builds. Each script's first phase call announces stage and step in words, with no flow name: 'implement <milestone>', 'implement visual <milestone>', 'plan investigate', 'plan cold read', 'plan review', 'review wave <n>' or 'reproduce <milestone>'; the phases a script already declares follow it unchanged. In the review-engine skill's launch shape, give each cell a lenses list, the cell's concerns, and allow the key in plan-review.js's cell schema; in claude/agents/plan-review-lead.md, have the cells of both the lead's compose return and its settle return's next wave carry their lenses, so plan-review cells get them too. In the tests, keep routing canned returns by the label's leading words, which do not change, and assert one label of each new form in tests whose names open 'label: '. Whether the Workflow runtime accepts a phase title its meta does not declare is not proved here: if the script lint in tomlctl/src/cli/dispatch/tests/lint.rs refuses one, post a scope request for that file and never declare a per-run title in meta."
+agent = ""
+commit = ""
+
+[[items]]
+id = 23
+ref = "show-a-running-workflows-stage-on-pis-run-line"
+title = "Show a running Workflow's stage on pi's run line"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "pi/extensions/claude-compat/workflow.ts",
+    "pi/extensions/claude-compat/workflow-host.ts",
+    "pi/tests/workflow-host.test.mjs",
+    "docs/design/pi-harness.md",
+]
+needs = []
+coupling = []
+action = "Have pi show a Workflow run under the first phase title its script announced, and its file name only until then."
+detail = "Today pi shows a run by its file name: in the status line, in the /workflows list, in the task label and in the completion notice. Keep the file name as the run's key everywhere it is one (the Workflow tool's name argument, the transcript directory, TaskStop). For display, once the script has called phase() for the first time, show that first title as the run's name in those four places, with the latest phase title after it in the status line when it differs. A script that never calls phase() is shown by file name, as now. Say in docs/design/pi-harness.md, where it describes the Workflow host, which text pi shows for a run. Put the rule that picks the display name in workflow-host.ts, as one exported function taking the file name and the first phase title, so the test can drive it; workflow.ts calls it at each of the four places."
+agent = ""
+commit = ""
+
+[[items]]
+id = 24
+ref = "cut-the-root-claudemds-engine-sections-to-pointers"
+title = "Cut the root CLAUDE.md's engine sections to pointers"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = ["CLAUDE.md"]
+needs = [
+    13,
+    18,
+]
+coupling = []
+action = "Replace what the root CLAUDE.md restates from the engine skills and gate-stamp.sh with lines that name the owner."
+detail = "The Review, Planning, Implement and Apply sections each become a short paragraph: what the command is for in one sentence, the skill that owns its procedure, and only the facts a session needs before it loads that skill, such as that a plan is authored attended, that workers never commit, and that the installed tomlctl must be current. Everything the engine skill, an agent body or a reference already states goes: agent rosters, store layouts, step descriptions, the executor rule, verb lists. Where a line named a carrier's step 3 as the home of a capability list, name the flow-preflight skill. In Developer setup, keep the two git config commands, the gotchas and the supply-chain warning, and replace the prose walk through the hook's steps and the gate-stamp step table with a pointer to scripts/gate-stamp.sh and .githooks/pre-commit, keeping the rule that a plan in this repository writes a milestone gate as bash scripts/gate-stamp.sh run <id>. Leave Flow agent tiers, Build discipline, Build tuning, Build & test and the sections after it as they are, except where a sentence there repeats a fact this edit moved. Before deleting a fact, confirm the file you point at states it; a fact found nowhere else stays."
+agent = ""
+commit = ""
+
+[[items]]
+id = 25
+ref = "record-the-owner-a-task-declares-when-its-commit-is-stamped"
+title = "Record the owner a task declares when its commit is stamped"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/dispatch.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/tests/tasks_write.rs",
+    "tomlctl/tests/plan_commit_paths.rs",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = [
+    1,
+    9,
+]
+coupling = []
+action = "Have tasks update append an owner entry for each file a row notes as '(owns: <concern>)' when it stamps that row's commit, and have the flow-store commit carry the owner store."
+detail = "A file note may hold the form '(owns: <concern>)', alone or after '(new)', as in '(new) (owns: ISO date parsing)'; FileKind::of_note keeps reading such a note as new, delete or edit exactly as it would without the owns part. When tasks update, on a flow's store, sets a row's commit and the row is done, then after the task store's write has landed it calls concern_owners::append once per such note of that row, with concern = the text after 'owns: ' up to the closing parenthesis, trimmed, owner = the noted file, no paths, and source = '<slug> task <ref>'. The update's output gains owners, a list of {task, id, action} with action added or replaced; a refused owner write is listed under owner_errors with its message and never fails or undoes the stamp. A row stamped a second time with the same commit appends nothing new, since append replaces by concern. An update on a store given by --file, with no flow, appends nothing. plan emit commit-paths --for flow lists .claude/owners.toml and its sidecar whenever either differs from HEAD or is untracked, so the flow-store commit carries what the stamp and review reconcile wrote. Document the note form where tasks-store.md describes file notes, the two output keys in tasks-write.md's tasks update section, and the two paths in the commit-paths section of plan-engine.md."
+agent = ""
+commit = ""
