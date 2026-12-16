@@ -1,5 +1,6 @@
 schema_version = 8
 last_updated = 2026-12-16
+audit = true
 
 [[file_notes]]
 ref = "move-the-gate-verdict-rules-into-one-verdict-module"

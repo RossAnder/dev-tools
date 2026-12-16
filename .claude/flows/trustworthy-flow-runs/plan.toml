@@ -315,6 +315,15 @@ check = ""
 surfaced = false
 vetoed = false
 
+[[approval]]
+commit = "87c5fe0170b419af845a7a8e732f4b72d2a76ad8"
+at = 2026-12-16T09:29:23Z
+brief_sha256 = "c25be28a4edc686d9f000acf9f7da34653fb6a6655caabdb4a4220000a78930c"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive the delta"
+
 [[run]]
 step = "investigate"
 workflow = "plan-investigate"

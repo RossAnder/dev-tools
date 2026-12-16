@@ -1,6 +1,7 @@
 slug = "trustworthy-flow-runs"
 plan_path = "docs/flows/trustworthy-flow-runs/brief.md"
-status = "draft"
+status = "in-progress"
 created = 2026-12-16
 updated = 2026-12-16
 scope = []
+branch = "main"

@@ -1,5 +1,5 @@
 schema_version = 2
-last_updated = 2026-12-15
+last_updated = 2026-12-16
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -13579,7 +13579,7 @@ kind = "defect"
 summary = "render.sh cannot render a state narrower than 500 px: the geometry probe never reaches the asked viewport"
 area = "claude/skills/ui-capture"
 tags = ["ui-capture"]
-status = "open"
+status = "resolved"
 created = 2026-11-18T08:32:55Z
 last_seen = 2026-11-18T08:32:55Z
 seen_count = 1
@@ -13589,6 +13589,10 @@ flow = "v2-ui-fidelity"
 problem = "Headless Chrome's --dump-dom window never lays out narrower than 500 px, so render.sh's geometry pass widens the window three times, still reads a 500 px viewport, and exits 1 with 'could not size the probe's viewport'. The --screenshot pass does honour the width (a 480x360 PNG comes out 480 wide), so only the geometry key is missing. Measured 2026-11-18: --size 480x360 and 320x360 fail; 500x360 and 600x400 pass. Workaround: render mocks and fixture states at 500 px wide or more (v2-ui-fidelity decision D38). A fix probably lays the probe page out inside a fixed-size iframe, which needs --allow-file-access-from-files for a file:// child. Only mocks and fixtures go through render.sh; a project's own capture command drives its own browser."
 base_sha = "ba73780bb476497ef3c43d5807c9ce243dd5d16e"
 evidence = ["claude/skills/ui-capture/scripts/render.sh:276"]
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "Fixed by dbc1207d (2026-12-03), which lays the geometry probe out in a fixed WxH iframe (claude/skills/ui-capture/scripts/render.sh:211, window floored at 500 px at :293, viewport checked at :306), and b123417c, which routes the screenshot through the same host. Rechecked 2026-12-16 on Linux with Playwright chromium-1259: render.sh --size 320x360 exits 0 with a 320x360 PNG; the trustworthy-flow-runs render-narrow note also measured 200x200. No --allow-file-access-from-files needed (postMessage, render.sh:175). Windows not rechecked."
 
 [[backlog]]
 id = "B-2e0dc127"
@@ -14599,7 +14603,7 @@ tags = [
     "implement-v2",
     "self-hosting",
 ]
-status = "open"
+status = "promoted"
 created = 2026-11-20T14:57:17Z
 last_seen = 2026-11-20T14:57:17Z
 seen_count = 1
@@ -14608,6 +14612,10 @@ origin = "v2-usage-audit"
 problem = """The rule exists: implement-v2-engine SKILL.md rule 9 (Self-edits) and run-milestone.md "Snapshot a self-edited engine" snapshot every engine's references/ and v2-dialogue before a launch that edits them; v2-run-loop milestone C ran under it. Question (1) is settled: a probe on 2026-12-03 (Claude Code 2.1.335) found that an edited junction-linked SKILL.md does not reach a running session, so the snapshot needs no SKILL.md. Still open: (2) whether a pending AskUserQuestion blocks a worker's SendMessage reaching the orchestrator; questions.md marks it unverified. One live-session probe settles it; then correct questions.md and resolve this row."""
 base_sha = "d840a59bdbfab07012e476f5ec5ed163c7026426"
 tier = "human"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-80fd8af7"
@@ -14771,7 +14779,7 @@ tags = [
     "agents",
     "privacy",
 ]
-status = "open"
+status = "promoted"
 created = 2026-11-20T14:57:17Z
 last_seen = 2026-11-20T14:57:17Z
 seen_count = 1
@@ -14781,6 +14789,10 @@ problem = "Flow stores were un-ignored on purpose 2026-11-12. The stale 'git-ign
 base_sha = "d840a59bdbfab07012e476f5ec5ed163c7026426"
 evidence = ["claude/skills/tomlctl/references/agents.md:20"]
 tier = "deep"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-789d81f8"
@@ -15978,7 +15990,7 @@ kind = "unsorted"
 summary = "cargo install --path glimpse fails with os error 5 during a Claude session because the glimpse hooks relaunch glimpse.exe after it is closed"
 area = "glimpse"
 tags = ["annoyance"]
-status = "open"
+status = "resolved"
 created = 2026-12-03T12:20:09Z
 last_seen = 2026-12-03T12:20:09Z
 seen_count = 1
@@ -15987,6 +15999,8 @@ origin = "implement-v2"
 flow = "v2-run-loop"
 problem = "Seen at v2-run-loop milestone A's held install gate: glimpse was closed, the build took about 7 minutes, and by the copy step a hook-spawned glimpse.exe held the binary again. Workaround: close glimpse right before the copy step, or rerun the install by hand once the build is cached (it then takes seconds). A gate that installs glimpse inside a session will keep tripping this until the install can replace a running binary, for example by renaming the old exe aside first."
 base_sha = "c1a16f7834e89e3f30da9cfd2af328c3de5e4f93"
+resolved = 2026-12-16
+resolution = "Fixed by cargo xtask install, which renames the installed binary aside to <name>.old-<stamp> before moving the new build in (xtask/src/main.rs:7 and :220) and deletes old copies on a later install (:288), so a glimpse.exe a hook relaunched no longer blocks the copy step. CLAUDE.md names cargo xtask install as the install path for both tomlctl and glimpse."
 
 [[backlog]]
 id = "B-94cca35e"
@@ -16013,7 +16027,7 @@ kind = "question"
 summary = "verification.md's {ids_each:--filter-method} narrow rerun is unverified against a real Microsoft.Testing.Platform run with an xUnit v3 theory id such as Ns.Calc.Adds(a: 1)"
 area = "claude/agents/verification.md"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-03T12:40:18Z
 last_seen = 2026-12-03T12:40:18Z
 seen_count = 1
@@ -16023,6 +16037,10 @@ flow = "v2-run-loop"
 problem = "Added by v2-run-loop milestone B task 20 for .NET output. If MTP refuses a filter built from a theory id, every dotnet narrow rerun would read as a fail rather than flaky. Check it on the first .NET project the gate runs in, as decision D33's revisit-if says."
 base_sha = "00b0b49a37ba55baaf596ac93c75e42764af15b1"
 related = ["B-7db2ec0e"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-7d21d3f0"
@@ -16086,7 +16104,7 @@ kind = "debt"
 summary = "A gate removed from a milestone keeps its stored gate_reruns and gate_locks entries, and plan check flags an orphaned entry only for gate_probes, so a stale rerun or lock for a removed gate lingers unnoticed"
 area = "tomlctl/src/plan/milestone.rs"
 tags = []
-status = "open"
+status = "resolved"
 created = 2026-12-04T07:31:13Z
 last_seen = 2026-12-04T07:31:13Z
 seen_count = 1
@@ -16096,6 +16114,10 @@ flow = "v2-run-loop"
 problem = "Found while fixing B-2f323172: replacing a milestone's gates with plan milestone update --gate leaves gate_reruns and gate_locks rows naming the removed command. plan check reports plan/gate-probe-unknown for probes but has no class for reruns or locks. Harmless today because gate-list joins them by command, but they read as live metadata. Fix: either prune them in patch_milestone when their gate leaves the list, or add plan check classes beside gate-probe-unknown."
 base_sha = "9fe7bc4c282975495e5e7e9c79b122148d06c4a7"
 related = ["B-2f323172"]
+taken = 2026-12-16
+need = "ready"
+resolved = 2026-12-16
+resolution = "Fixed by b123417c: patch_milestone now prunes gate_reruns and gate_locks entries whose gate leaves the list when --gate replaces it without new --gate-rerun / --gate-lock (tomlctl/src/plan/milestone.rs:969-1002), so no stale rerun or lock survives a gate's removal. The check-class alternative is moot."
 
 [[backlog]]
 id = "B-16ab839b"
@@ -16103,7 +16125,7 @@ kind = "defect"
 summary = "POSIX gate reap signals a recorded session id without proving it is still the gate's; after a crashed gate run a recycled pid can name another session"
 area = "tomlctl/src/gate"
 tags = ["correctness"]
-status = "open"
+status = "promoted"
 created = 2026-12-04T10:59:08Z
 last_seen = 2026-12-04T10:59:08Z
 seen_count = 1
@@ -16115,6 +16137,10 @@ If `gate run` dies without writing <id>.exit (SIGKILL, OOM, host sleep), the pid
 Adoption cost: Small: record the leader's start time (/proc/<sid>/stat field 22 on Linux, or the pid file's mtime against the process start) in the pid file and have end_recorded skip a sid whose start time differs. Or have reap skip a pending id whose launcher pid (line 1) is dead and whose session has no member started before the pid file's mtime."""
 base_sha = "b6a8ed251fc139f0ff81986829dd021bd98433db"
 evidence = ["tomlctl/src/gate/os_unix.rs:141"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-50c7da29"
@@ -16201,7 +16227,7 @@ tags = [
     "ui-capture",
     "visual-pass",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-06T20:05:30Z
 last_seen = 2026-12-06T20:05:30Z
 seen_count = 1
@@ -16210,6 +16236,10 @@ origin = "claude"
 problem = "Seen in a private project's flow (its backlog rows B-e17628cb and B-d5855721): 10 of 43 inspectors opened web/scripts/capture.ts or .claude/ui-capture.toml to learn what a state shows, and so saw the controls list and the CSS planted for each control. All 21 controls were still failed, but the plants were 60 to 92 px where the real defects that round were 1 to 16 px, so the controls proved little. Fix options: give each inspector a state manifest (what the state shows, its route and fixture) so it has no reason to open the script; keep the planted change outside any file the manifest points at; forbid the declaration in the inspector brief; size plants like real defects or drop controls for a cheaper proof."
 base_sha = "923b8f4ae4f2becf50f0bdd93e4df83dbd17ed36"
 evidence = ["claude/workflows/implement-v2-visual.js:178"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-ffa53c1a"
@@ -16240,7 +16270,7 @@ kind = "question"
 summary = "parse_log lists nextest FLAKY lines among the failed ids, so a test that passed on retry counts as a failed id against a proof"
 area = "tomlctl/src/gate/runner"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16249,6 +16279,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Ported as is from the verification agent's shell extractor by v2-verify-early task 2. The gate treats a flaky block as a pass, so the proof rule (no failed id matches) may want to drop ids whose final status is FLAKY; LogFacts already carries flaky_markers. Decide it where the gate record evaluates proofs."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-32cd80f6"
@@ -16256,7 +16290,7 @@ kind = "defect"
 summary = "parse_log never reads pytest's ERROR <node id> short-summary lines, so a test that errors in setup is in neither the failed nor the passed ids"
 area = "tomlctl/src/gate/runner/python.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16265,6 +16299,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "The shell extractor had the same gap and the pytest adapter ported it faithfully (v2-verify-early task 4). A proof, at least one passed id matches and no failed id does, can then pass while a test the check selects errored in setup. Read the ERROR lines as failed ids and add a fixture with a failing fixture function."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-4e3b545e"
@@ -16272,7 +16310,7 @@ kind = "debt"
 summary = "pytest node ids are relative to pytest's rootdir while path and node-id arguments resolve from the directory the command runs in, so narrows' patterns and the default rerun's ids do not line up when the two differ"
 area = "tomlctl/src/gate/runner/python.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16281,6 +16319,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Reported by v2-verify-early task 4. When rootdir and the working directory differ, a narrowed proof fails with no passed test matching and the rerun names ids pytest cannot find, costing a gate round. Workaround: run pytest gates from the rootdir, or declare the gate in .claude/gates.toml with its own rerun."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-1ec37af9"
@@ -16288,7 +16330,7 @@ kind = "question"
 summary = "a DOTNET_TEST_RUNNER set in the gate's process environment, rather than in the command's own assignments, is not seen when telling VSTest from Microsoft.Testing.Platform"
 area = "tomlctl/src/gate/runner/dotnet.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16297,6 +16339,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Reported by v2-verify-early task 5: recognition reads only the command and global.json. A project that selects the platform through the environment would run one platform while the adapter assumes the other. Workaround: put the assignment in the gate command itself, or declare the gate in .claude/gates.toml."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-2714a6ae"
@@ -16304,7 +16350,7 @@ kind = "debt"
 summary = "the gate_runner fixture logs and extract goldens have no eol pin in .gitattributes, unlike tests/fixtures/render and tests/fixtures/tasks"
 area = "tomlctl/tests/fixtures/gate_runner"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16313,6 +16359,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Reported by v2-verify-early task 6. A core.autocrlf checkout on Windows would write CRLF: the gate_runner integration tests drop CRs before comparing, but the adapter unit tests that read the fixtures directly may not. Add the same eol=lf rule the render and tasks fixtures carry."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-0ffbc325"
@@ -16320,7 +16370,7 @@ kind = "debt"
 summary = "whether a recognised run's selection names tests is decided by a flag list in agents/audit.rs names_tests rather than by each runner adapter"
 area = "tomlctl/src/agents/audit.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16329,6 +16379,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Reported by v2-verify-early task 12: gate::runner exposes no such predicate, since Recognised.selection is also set for a target, a shard or an exclusion and narrows is too strict for libtest and vitest -t. The plan keeps runner flag lists beside each adapter, so an adapter method such as names_tests would remove the duplicated lists in audit.rs."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-88ece404"
@@ -16336,7 +16390,7 @@ kind = "unsorted"
 summary = "parallel plan workers of one session share one scratchpad directory, so private build copies under a fixed name collide and a multi-gigabyte target dir can hit the /tmp quota"
 area = "claude/agents"
 tags = ["annoyance"]
-status = "open"
+status = "promoted"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16345,6 +16399,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Seen 2026-12-06 on v2-verify-early milestone A: while the shared tree did not compile, several workers copied the crate into the session scratchpad to run their narrow tests; two used the same directory name and one deleted the other's target dir, and a 3 GB target hit the /tmp quota. Others built under the user cache directory instead and left those directories behind. A worker making an isolated build copy needs a unique directory and must remove it; better, the worker contract should say whether such copies are allowed at all."
 base_sha = "4ccacc883632d8f4e3fc28aff3eb00247d2c7ef5"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-55d0371b"
@@ -16352,7 +16410,7 @@ kind = "debt"
 summary = "the runner module has no accessor for a runner's rerun-by-ids arguments on their own, so a [[gate]] entry's extra_args cannot carry a default rerun"
 area = "tomlctl/src/gate/runner/mod.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-07T00:25:57Z
 last_seen = 2026-12-07T00:25:57Z
 seen_count = 1
@@ -16361,6 +16419,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Reported by v2-verify-early task 13, and the run-directory writer met the same limit. A command a [[gate]] entry matches therefore gets a narrow rerun only from the entry's own rerun key, so a wrapped suite gate with no rerun key gets no flake rerun. Workaround: give every wrapped suite entry in .claude/gates.toml an explicit rerun."
 base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-6fe29245"
@@ -16368,7 +16430,7 @@ kind = "debt"
 summary = "tail() and write_ids() are duplicated between gate extract and the list runner"
 area = "tomlctl/src/gate/extract.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-07T00:25:57Z
 last_seen = 2026-12-07T00:25:57Z
 seen_count = 1
@@ -16377,6 +16439,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Reported by v2-verify-early task 14: both write a log's .ids and .passed files and a 20-line tail. One helper in the gate module would keep the two forms from drifting."
 base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-9e7154f5"
@@ -16384,7 +16450,7 @@ kind = "debt"
 summary = "narrow_list labels a failed proof row's entry source = round:<n> instead of the accept entry the proof came from"
 area = "tomlctl/src/plan/gate/list.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-07T00:25:57Z
 last_seen = 2026-12-07T00:25:57Z
 seen_count = 1
@@ -16393,6 +16459,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Reported by v2-verify-early task 15: a proof is not in the full list's commands, so a fix round's narrow list cannot find it there and falls back to the round label. Reading the row's stored source (accept:<task>:<n>) would name the accept entry, as the list does for a gate-owned accept check that is a command."
 base_sha = "2937be3c58ce97ef95889e2ddf04e7f6e790f07d"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-41a0dcac"
@@ -16423,7 +16493,7 @@ kind = "defect"
 summary = "plan next routes a full gate run recorded with a --hold command still pending to the fix rounds, though nothing failed"
 area = "tomlctl/src/plan/next.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-07T00:42:20Z
 last_seen = 2026-12-07T00:42:20Z
 seen_count = 1
@@ -16432,6 +16502,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Found by v2-verify-early while letting plan run gate record a run with a held command: that record stores the held command as not_run and prints outcome fail until the held directory is merged with --rerun. A session that ends between the two records re-enters at the fix rounds with nothing to fix. Only a command the orchestrator holds by judgement is affected; a command the plan marks external is not owed by the first record. Workaround on re-entry: write and run the held directory and record it with --rerun before following plan next. A fix needs plan next to tell a not_run held row from a failure, or the record to keep the run's own outcome and withhold only gate_passed."
 base_sha = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-355b2d50"
@@ -16439,7 +16513,7 @@ kind = "defect"
 summary = "a command held with --hold and then left as a handover can never be settled: the round stays failed with a not_run row and an acceptance needs a failing command to name"
 area = "tomlctl/src/plan/gate/record.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-07T00:42:20Z
 last_seen = 2026-12-07T00:42:20Z
 seen_count = 1
@@ -16448,6 +16522,10 @@ origin = "implement-v2"
 flow = "v2-verify-early"
 problem = "Found by v2-verify-early. A plan-marked external gate is not owed at all, so deferring it never blocks the gate, while a command held by the orchestrator's judgement is owed: if the user defers it, the milestone cannot commit and plan run gate --accept has no failing command to name. Workaround: mark such a command external in the plan (plan milestone update --external-gate) rather than holding it by judgement. The two kinds of held command should be settled the same way."
 base_sha = "cea8d703ecde374ecf969dedfa84f9bdbf5738f6"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-994ab6a1"
@@ -17970,7 +18048,7 @@ kind = "debt"
 summary = "read_report_ids and failed_duration_s each parse the same report file after a failed attempt. A failure that reaches the rerun reads its report twice"
 area = "tomlctl/src/gate/runner/mod.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17979,6 +18057,10 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 problem = "Cheap for small reports, but a large TRX report is parsed twice. One read returning both the ids and the case durations would drop the second parse. Found by v2-soak-fixes task 20."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-978be116"
@@ -17986,7 +18068,7 @@ kind = "question"
 summary = "The MTP per-module summary line regex and whether xUnit.net v3's MTP TRX carries TestDefinitions with storage were taken from the one mtp.log fixture and not confirmed against a live MTP run"
 area = "tomlctl/src/gate/runner/dotnet.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -17995,6 +18077,10 @@ origin = "implement-v2"
 flow = "v2-soak-fixes"
 problem = "If an MTP TRX gives no definitions, MTP proofs stay not_run (safe, but no time saved). A live MTP solution log would confirm the module-line count. Found by v2-soak-fixes task 22."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-be05ca26"
@@ -18002,7 +18088,7 @@ kind = "debt"
 summary = "The pytest adapter maps no report to ids (its report spec is console), so a pytest runner inside a wrapper never gets per-runner id files, and its accept checks are never proved through the wrapper"
 area = "tomlctl/src/gate/runner/python.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18012,6 +18098,10 @@ flow = "v2-soak-fixes"
 problem = "A wrapper running pytest with --junitxml could prove pytest checks if the adapter mapped JUnit cases to pytest node ids. Found by v2-soak-fixes task 23."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
 related = ["B-a0974748"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-a0974748"
@@ -18019,7 +18109,7 @@ kind = "debt"
 summary = "A .NET runner inside a wrapper proves nothing, since only a single-runner gate writes the fully qualified name files its proofs need"
 area = "tomlctl/src/plan/gate/record.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18029,6 +18119,10 @@ flow = "v2-soak-fixes"
 problem = "A wrapper driving dotnet test pays for its .NET accept checks twice: the gate cannot prove them, so they run again. Found by v2-soak-fixes task 23."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
 related = ["B-be05ca26"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-5621b3ec"
@@ -18036,7 +18130,7 @@ kind = "debt"
 summary = "A base list keeps one entry per failing command, so two failing full commands that share one deduplicated narrow entry put the same command text into the base run twice, and it runs twice"
 area = "tomlctl/src/plan/gate/list.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18046,6 +18140,10 @@ flow = "v2-soak-fixes"
 problem = "The positional base-row contract needs one row per failing command. Only the filled rerun is memoised, not the whole script, so a base rerun still pays for the duplicate. Found by v2-soak-fixes task 24."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
 related = ["B-f2842d96"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-f2842d96"
@@ -18053,7 +18151,7 @@ kind = "debt"
 summary = "A TRX (dotnet) entry's rerun template is rewritten with that entry's own report path, so two dotnet entries never fill to identical text, and rerun deduplication never applies to them"
 area = "tomlctl/src/plan/gate/run_dir.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18063,6 +18161,10 @@ flow = "v2-soak-fixes"
 problem = "For dotnet, a gate and an accept check that fail the same test still rerun it twice. Found by v2-soak-fixes task 24."
 base_sha = "54068406969acdf87c56adf017664cf36e8a6dd2"
 related = ["B-5621b3ec"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-33ba9567"
@@ -18233,7 +18335,7 @@ kind = "direction"
 summary = "A proof left not_run while its covering gate ran and passed still lets the round pass, so its accept check is neither run nor proved"
 area = "tomlctl/src/plan/gate"
 tags = ["correctness"]
-status = "open"
+status = "promoted"
 created = 2026-12-10T12:09:46Z
 last_seen = 2026-12-10T12:09:46Z
 seen_count = 1
@@ -18247,6 +18349,10 @@ Alternative: Keep not_run proofs non-blocking, but have plan run gate print them
 Adoption cost: Make a not_run proof whose covering gate finished as pass or flaky fail the round, or re-list its check as a command in the next run. Update plan-run.md's Proofs paragraph and the round_outcome test. About one function and a doc paragraph."""
 base_sha = "90b32a2310e1166ded6d3dda2c7da68506a9ddbf"
 evidence = ["tomlctl/src/plan/gate/record.rs:1463"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-19a4001d"
@@ -18292,7 +18398,7 @@ kind = "direction"
 summary = "plan handover set now updates handovers in place, yet review still refuses every handover target as having no writer"
 area = "tomlctl/src/plan"
 tags = ["type-design"]
-status = "open"
+status = "promoted"
 created = 2026-12-14T18:26:32Z
 last_seen = 2026-12-14T18:26:32Z
 seen_count = 1
@@ -18304,6 +18410,10 @@ Filed from the jiggly-exploring-robin review store (finding F8, parked) before h
 Adoption cost: Medium: route RecordKind::Handover through upsert_handover in record_edit/write_key (refusing done as the row path does), drop the Handover arm from tier.rs's forced-Advisory rule, and replace the apply.rs refusals; or, if handovers should stay review-read-only, change the two apply.rs messages to say so rather than 'yet'. Re-anchor the evidence line before acting."""
 base_sha = "5d07d66177d7cea0d0732cd2120d53552d470fbf"
 evidence = ["tomlctl/src/plan/records.rs:400"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-6e32df09"
@@ -19631,7 +19741,7 @@ kind = "debt"
 summary = "Visual inspectors learn which capture state is the planted control from the capture script's comments and from earlier rounds' notes"
 area = "claude/agents/ui-inspector.md"
 tags = ["visual-pass"]
-status = "open"
+status = "promoted"
 created = 2026-12-15T14:59:04Z
 last_seen = 2026-12-15T14:59:04Z
 seen_count = 1
@@ -19639,6 +19749,10 @@ fingerprints = ["d267e4fb2acfab0f"]
 origin = "implement"
 problem = "Seen over three visual rounds of one UI milestone in a Rust and Svelte repo: inspectors opened the project's capture script to check its fixtures, where a comment named the planted state, and round 2 and 3 inspectors read the earlier rounds' notes, whose coverage lines name it too. Every control was still failed on what the picture showed, but a control only proves an inspector that is blind to it. Options: forbid reading the capture script and earlier notes in the agent file, and forbid an inspector's note from saying which state is planted."
 related = ["B-1d8b0259"]
+taken = 2026-12-16
+need = "ready"
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
 
 [[backlog]]
 id = "B-b0e72e1e"
@@ -19987,7 +20101,7 @@ kind = "defect"
 summary = "the heredoc reader looks for a shell only on the line that opens the heredoc, so a shell named on an earlier line is missed"
 area = "tomlctl/src/agents/audit.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-15T19:11:32Z
 last_seen = 2026-12-15T19:11:32Z
 seen_count = 1
@@ -19999,3 +20113,6 @@ base_sha = "49a5c86f4b97bf45fc797d341050ed43db210849"
 evidence = ["tomlctl/src/agents/audit.rs"]
 need = "ready"
 proposal = "Join lines that end in a backslash before looking for the shell, and keep the body when the opening line starts with a closing `}`, `)`, `done` or `fi`."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"
