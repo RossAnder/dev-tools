@@ -20727,3 +20727,571 @@ base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
 related = ["B-aa8b5fd0"]
 need = "investigation"
 settled_by = "One implement-visual launch with a planted read of .claude/ui-capture.toml: the transcript shows the deny, or the read goes through."
+
+[[backlog]]
+id = "B-c86fc697"
+kind = "direction"
+summary = "Nothing durable records which module owns a concern, so each flow rediscovers or re-duplicates helpers an earlier flow consolidated"
+area = "claude/skills/plan-engine"
+tags = [
+    "accretion-survey",
+    "architecture",
+    "duplication",
+    "plan",
+    "implement",
+    "review",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["c86fc69753fd77a8"]
+origin = "pi"
+problem = "Architecture decisions live in each flow's plan.toml and no plan-engine or implement-engine step reads an earlier flow's. In a Rust and SvelteKit workspace driven by this harness, review findings record a date-parsing helper consolidated by one review and re-duplicated to a fourth copy by a later flow, and a currency formatter consolidated and then grown back to three copies. The only durable owner lines are hand-kept sentences in crate CLAUDE.md files."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = ["claude/agents/plan-worker-deep.md:87"]
+related = ["B-8ec0b5b5"]
+need = "ready"
+proposal = "Keep one per-project owner record, concern to owning module, the way docs/references/ already holds settled outside values. The plan engine reads it in Write, the worker view inlines the lines that touch a task's files as it inlines design, and applying a duplication finding appends the owner it settled on. Decide the file, its format and who may write it during planning."
+value = "Targets re-duplication directly, which the survey found is where consolidations are lost. The user picked this on 2026-12-16 as one of the first changes to start on."
+settled_by = "A later flow in a driven project extends a recorded owner instead of adding a private copy, and its duplication findings name fewer second and third copies."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-12729cf3"
+kind = "direction"
+summary = "No plan rule says when a task spec's precedent field must be filled, and the canonical task example accepts work by its living in its own module"
+area = "claude/skills/plan-engine/references/write-and-prove.md"
+tags = [
+    "accretion-survey",
+    "duplication",
+    "plan",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["12729cf30611b7c1"]
+origin = "pi"
+problem = "The precedent field exists and the worker view prints it, but the spec rules never say when to fill it. In a driven project's five flows it is non-empty on 29 of 174 task rows that carry it, and four of the five flows leave it almost entirely empty. The canonical example's first accept check is 'the retry guard lives in its own module', proved with test -f on a new file, which teaches a new file as the unit of work."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = ["claude/skills/plan-engine/references/write-and-prove.md:190"]
+need = "ready"
+proposal = "Add a spec rule: every code task names the helper or module it extends, or says none found with the search that was run. Add a plan check warning for a code row with neither. Replace the example's own-module accept check with one that drives behaviour through the precedent it extends."
+value = "Makes reuse a planning question, asked once per task where the whole codebase is in view, not a worker's guess from inside its own files. The user picked this on 2026-12-16 as one of the first changes to start on."
+settled_by = "The share of code tasks carrying a real precedent in the next flows, and whether the cold reader catches a precedent written only to fill the field."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-52c4b519"
+kind = "direction"
+summary = "When sibling tasks in one milestone need the same capability, nothing makes the plan give it one owner, so each task writes a private copy"
+area = "claude/skills/plan-engine/references/write-and-prove.md"
+tags = [
+    "accretion-survey",
+    "duplication",
+    "plan",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["52c4b5196d4b894f"]
+origin = "pi"
+problem = "Tasks in a milestone hold disjoint files and a worker may not edit outside its own, so a helper two siblings both need is written twice or more. Review findings in a driven project name the result: five modules each defining the same private today() function, a required-text rule hand-written in each of four new writers, five term-lookup helpers across four writers. The contract record is the only cross-task mechanism and that project's plans hold none."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = ["claude/skills/plan-engine/references/write-and-prove.md:258"]
+need = "ready"
+proposal = "Add a Write rule and a plan-executor lens probe: when two or more tasks in a milestone need the same capability, a predecessor task builds it in a named owner and the others take it through needs."
+value = "Removes the commonest source of same-flow duplication at the point where the plan can still see all the siblings. The user picked this on 2026-12-16 as one of the first changes to start on."
+settled_by = "Duplication findings of the form 'written in each of the N new modules' stop appearing in reviews of flows planned under the rule."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-f7be56e9"
+kind = "direction"
+summary = "A task spec has no way to state what the task retires, so removals are almost never a planned outcome"
+area = "claude/skills/plan-engine/references/write-and-prove.md"
+tags = [
+    "accretion-survey",
+    "dead-code",
+    "plan",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["f7be56e902734e7b"]
+origin = "pi"
+problem = "In a driven project's five flows, task file notes are marked (new) 337 times and (delete) 10 times, and about 8 of 320 tasks have a removal as their outcome. Deletions there came from the owner's own decisions or from review rounds that went looking. The only deletion-aware plan step is the call-site sweep for names a plan renames or removes."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "ready"
+proposal = "Let a task state what it retires, as a spec field or as required (delete) notes, and have Prove check that each retired symbol or file is gone once the milestone is done."
+value = "Makes replacing existing behaviour state what goes, so a change is not accepted on presence of the new code alone. The user picked this on 2026-12-16 as one of the first changes to start on."
+settled_by = "The share of tasks that change existing behaviour and name a retirement, and the count of superseded paths a later review still finds."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-054f38be"
+kind = "debt"
+summary = "Run data now shows the unsignalled duplication lens left out of reviews while same-flow duplicates piled up, the condition an earlier decision set for revisiting it"
+area = "claude/skills/review-lenses/lenses/duplication.md"
+tags = [
+    "accretion-survey",
+    "duplication",
+    "review",
+    "catalogue",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["054f38be94eb338a"]
+origin = "pi"
+problem = "An earlier item decided duplication and idioms stay unsignalled candidates until run data says otherwise. The data is now in: duplication declares activation = candidate and no apply_when, the cell picker treats a candidate with zero hits as not accountable, and a run whose budget is tight drops it with no waiver. In a driven project two of four flow reviews recorded no duplication findings, while the two that ran the lens found the same helper written in four and five modules of one flow."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = [
+    "claude/skills/review-lenses/lenses/duplication.md:8",
+    "tomlctl/src/review/cells/mod.rs:484",
+]
+related = ["B-c6fcfb97"]
+need = "ready"
+proposal = "Give duplication always_at at the standard depth for a code-family run bound to a flow, as intent-fidelity is added for flows with a plan."
+value = "Duplication between parallel tasks is the most repeated finding class where the lens does run, so it should not depend on spare budget. The user picked this on 2026-12-16 as one of the first changes to start on."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-9120b043"
+kind = "defect"
+summary = "The test-growth and test-ratio-high signals count test declarations, so a suite of few long tests never activates the test-pruning lens"
+area = "claude/skills/review-lenses/vocabulary.toml"
+tags = [
+    "accretion-survey",
+    "test-volume",
+    "review",
+    "catalogue",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["9120b043f52fa7d7"]
+origin = "pi"
+problem = "Both signals count markers such as #[test] per 1000 source lines, with thresholds of 40 and 25. A driven Rust project holds about 11 declarations per 1000 lines while its test code outweighs its production code about 1.6 to 1, with tests averaging over 100 lines in some files. The lens has never fired there and no review store holds a test-pruning finding."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = ["claude/skills/review-lenses/vocabulary.toml:171"]
+need = "ready"
+proposal = "Add a line-based measure to both signals, test lines against source lines, beside the declaration count, so either can raise the signal."
+value = "Tests were about half of every added line in the surveyed project, and the one lens that questions test volume cannot see it. The user picked this on 2026-12-16 as one of the first changes to start on."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-bfb33bc4"
+kind = "debt"
+summary = "The duplication lens waits for a third copy and skips copies outside the scope, so a second copy made by a sibling task in the same flow passes"
+area = "claude/skills/review-lenses/lenses/duplication.md"
+tags = [
+    "accretion-survey",
+    "duplication",
+    "review",
+    "catalogue",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["bfb33bc46422ad58"]
+origin = "pi"
+problem = "The lens does not flag an abstraction before the rule of three, nor copies outside the scope that the change did not add to. Copies created by parallel tasks of one flow each look like a first or second copy when reviewed a milestone at a time, and a finding anchored outside the scope goes to the backlog."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = ["claude/skills/review-lenses/lenses/duplication.md:39"]
+need = "ready"
+proposal = "Count copies created anywhere in the same flow toward the rule of three, and say so in the lens's probes."
+value = "Closes the gap through which same-flow duplicates reach a fourth or fifth copy before any review names them. The user picked this on 2026-12-16 as one of the first changes to start on."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-26b4fd10"
+kind = "direction"
+summary = "Nothing reconciles the work of sibling tasks before a milestone's gate, so same-milestone duplicates wait for a checkpoint review the user may not take"
+area = "claude/skills/implement-engine/references/run-milestone.md"
+tags = [
+    "accretion-survey",
+    "duplication",
+    "implement",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["26b4fd10b9d99efb"]
+origin = "pi"
+problem = "The reproduce check is the one vet pass over a worker's return and it looks at one task. No step compares what sibling tasks wrote. Checkpoints between milestones, added on 2026-12-15, can review unreviewed work, but only on the user's yes and not for a small smooth milestone. Before them, one flow in a driven project built ten milestones before its first code review, which then found the same helper written in four and five modules."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+related = ["B-9072be93"]
+need = "ready"
+proposal = "After the drain and before the gate, run one finder over the milestone's diff for duplication and idioms against the project's owner record, feeding the existing gate-fix round. About one agent per milestone. Decide once the owner record exists."
+value = "Catches same-milestone duplicates while the code is hours old and uncommitted, not ten milestones later."
+settled_by = "Whether the count of duplication findings at the flow-end review falls in flows that ran the cell, against its cost per milestone."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-0662159a"
+kind = "direction"
+summary = "Accept checks almost always mint a new test, and nothing prefers adding a case to an existing one"
+area = "claude/skills/plan-engine/references/write-and-prove.md"
+tags = [
+    "accretion-survey",
+    "test-volume",
+    "plan",
+    "review",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["0662159adba336b9"]
+origin = "pi"
+problem = "A behaviour is accepted by a check that fails before the work and passes after, which in practice means a new test. In two flows of a driven project 272 of 305 and 323 of 340 accept checks are of kind forward and none is a falsifier. Test code there was 49% of added lines in sampled fix commits and 57% in feature commits, and the test-gaps lens was the largest cleanup class, adding tests only."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "decision"
+proposal = "Add a spec rule that an accept check prefers a new case in an existing test or table over a new test file, and have the test-gaps lens name the existing test a finding should extend."
+value = "Tests are the largest single share of added lines, so this is the widest lever on raw volume."
+settled_by = "Test lines added per production line in flows planned under the rule, with coverage of the accepted behaviours unchanged."
+
+[[backlog]]
+id = "B-8c7d8ba0"
+kind = "direction"
+summary = "No review mode looks at a whole subsystem, so drift that no single diff introduces is never reviewed"
+area = "claude/skills/review-engine"
+tags = [
+    "accretion-survey",
+    "architecture",
+    "duplication",
+    "review",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["8c7d8ba084999ab2"]
+origin = "pi"
+problem = "A review's cell count scales with changed lines, a glob over 200 files is refused, and the duplication lens skips copies the change did not add to. Two generations of one pattern standing side by side, or a module that has quietly become a shared core, are in no diff and so in no review."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "decision"
+proposal = "A sweep mode over a named subsystem that sizes cells by file count and runs the duplication, architecture, hygiene and test-pruning lenses. It is a new mode, so weigh it against the harness's own growth."
+value = "The only option that sees whole-codebase drift; the surveyed project's main backend seam and its web shared-core drift were both invisible to diff review."
+settled_by = "A trial sweep of one subsystem of a driven project: whether it finds the seams a manual survey found, at what agent cost."
+
+[[backlog]]
+id = "B-f129fae4"
+kind = "direction"
+summary = "The milestone report says nothing about the shape of the diff: net lines, new files, share of test lines"
+area = "claude/skills/implement-engine/references/report.md"
+tags = [
+    "accretion-survey",
+    "implement",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["f129fae44612e209"]
+origin = "pi"
+problem = "The brief's scope budget section must be non-empty but nothing downstream reads it, and no gate or report measures a milestone's diff. The user sees additions outweigh deletions only by reading git afterwards."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "decision"
+proposal = "Print net lines, new and deleted file counts and the test share of added lines in the milestone report, against the brief's scope budget. Report only: a blocking gate would be gamed and features are legitimately additive."
+value = "Cheap visibility at the moment the user is already reading the report."
+
+[[backlog]]
+id = "B-95808fe7"
+kind = "direction"
+summary = "The cleanup round takes only backlog items tagged cleanup, and in a driven project one item was ever tagged and no cleanup milestone ran"
+area = "claude/skills/implement-engine/references/cleanup.md"
+tags = [
+    "accretion-survey",
+    "implement",
+    "dead-code",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["95808fe75cf6864a"]
+origin = "pi"
+problem = "The round's queue is the flow's open items tagged cleanup, and the tag needs four conditions to hold. In practice the queue stays empty, so the one step meant to tidy before a close does nothing, while duplication and hygiene findings on the flow's own files wait for a review."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = ["claude/skills/implement-engine/references/cleanup.md:19"]
+need = "decision"
+proposal = "Let the round also take small duplication and hygiene findings on files the flow touched, under its own cap."
+value = "Gives the existing step real work without adding a new one."
+
+[[backlog]]
+id = "B-f6e21ceb"
+kind = "debt"
+summary = "Seven capability lists are kept by hand across the carriers and engines, and a test exists only to keep one copy in step with another"
+area = "claude/commands"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "duplication",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["f6e21ceb0f787105"]
+origin = "pi"
+problem = "implement.md, apply.md, plan.md, review-engine SKILL.md, plan-flow.md, backlog.md and backlog-clear SKILL.md each carry a comma-separated capability list. The apply list is the implement list plus six names. An earlier item settled their drift by adding a parity test, carrier_capabilities.rs, which holds the copies in step but leaves all of them in place."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = [
+    "claude/commands/implement.md:27",
+    "claude/commands/apply.md:32",
+]
+related = ["B-50c7da29"]
+need = "ready"
+proposal = "Declare named capability profiles in tomlctl beside FEATURES, so a carrier asks for a profile by name, and delete the parity test."
+value = "About 250 hand-copied names go, and adding a capability stops being an edit to several markdown files."
+settled_by = "Whether a profile couples the binary to the carriers more than the lists do; decide that first."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-88268b00"
+kind = "debt"
+summary = "Carrier pre-flight takes three shapes, and the instruction to load the dialogue and tomlctl skills is repeated about ten times each"
+area = "claude/commands"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "duplication",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["88268b00906a4825"]
+origin = "pi"
+problem = "plan, implement and apply number their pre-flight in the carrier; review and optimise put it in the engine's Stage 0; review-plan splits it between a carrier Stage 0 and plan-flow.md. Loading dialogue is instructed 11 times and loading tomlctl 10 times across four engines and seven carriers."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "ready"
+proposal = "One shared pre-flight block in the carriers, held by the shared-block verifier, and drop the engines' repeated skill-load paragraphs."
+value = "About 80 lines, and one place to change when pre-flight changes."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-9618a61c"
+kind = "debt"
+summary = "Whether a run may fall back when the Workflow tool is missing is answered three ways across the engines"
+area = "claude/skills/review-engine/references/agent-waves.md"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "architecture",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["9618a61c2cf613f7"]
+origin = "pi"
+problem = "plan, implement and apply refuse to run without the Workflow tool. review and optimise keep an Agent-wave fallback whose reference restates in prose the cells, prompts and routing of review-pipeline.js. review-plan falls back to the engine's own stages with its own compose section. The review fallback predates the no-fallback choice made for plan and implement."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "decision"
+proposal = "Pick one policy. If it is no fallback, cut the wave procedure from agent-waves.md and keep the prompt templates and preamble the Workflow path still reads from it."
+value = "Up to about 200 lines, and one fewer procedure to keep true to the script."
+settled_by = "Whether review still runs in sessions that have no Workflow tool."
+
+[[backlog]]
+id = "B-250eb77e"
+kind = "debt"
+summary = "The root CLAUDE.md restates engine facts the engine skills own, and is loaded into every session and most agent dispatches"
+area = "CLAUDE.md"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "duplication",
+    "docs",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["250eb77e65ad0e87"]
+origin = "pi"
+problem = "The Implement, Review, Planning and Apply sections run to about 1,700 words of facts the engine skills state, such as the rolling pool and the lite executor rule, and Developer setup repeats the step table gate-stamp.sh holds. 14 of the 19 agent types load the file. The documentation-conventions fact-ownership reference asks for one owner per fact."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "ready"
+proposal = "Cut those sections to pointer lines naming the owning skill or script, keeping only what a session needs before it loads a skill."
+value = "About 2,000 fewer words in every session and most dispatches, and one less copy to drift."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-d4065deb"
+kind = "debt"
+summary = "The six saved Workflow scripts each rewrite the same helpers, and implement-milestone.js re-implements tomlctl's path-ownership rule"
+area = "claude/workflows"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "duplication",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["d4065deb8453d69f"]
+origin = "pi"
+problem = "The scripts cannot import, so caught is byte-identical in five of them, namesNote in four, and fail, index, matches, argProblems and notePath are rewritten in four to six. implement-milestone.js re-derives the owns rule tomlctl's plan claims module holds and the run-note path. The shared-block verifier does not yet read JS comment markers."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = [
+    "claude/workflows/implement-milestone.js:190",
+    "claude/workflows/plan-prove.js:121",
+]
+need = "ready"
+proposal = "Teach the shared-block verifier JS markers and hold the helpers as blocks, and have plan emit launch-args emit the overlap sets and note paths so the script stops deriving them."
+value = "About 40 duplicated lines and one cross-layer copy of a rule that must agree with tomlctl."
+settled_by = "Check first whether a parity test already ties the JS owns to the Rust one."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-e66fe656"
+kind = "question"
+summary = "implement-lite and implement-deep are dispatched by no carrier, engine or Workflow, and four shared blocks exist only for the pair"
+area = "claude/agents"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "dead-code",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["e66fe6565c6d98df"]
+origin = "pi"
+problem = "The two agents, 341 lines together, are kept for ad hoc use outside the engines, as the root CLAUDE.md says. Nothing in claude/ dispatches them. Whether they are still used by hand is known only to the user."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "decision"
+proposal = "Keep them, or drop the pair with its four shared blocks and the build-discipline lines that address it."
+settled_by = "The user's answer on whether ad hoc implement dispatches still happen."
+
+[[backlog]]
+id = "B-ffe1f83d"
+kind = "direction"
+summary = "The harness's guard rails check that copies agree, but nothing reports total size or whether a reference is still reached"
+area = "tomlctl/src/cli/dispatch/tests"
+tags = [
+    "accretion-survey",
+    "harness-body",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["ffe1f83db162d6dc"]
+origin = "pi"
+problem = "claude/ grew from about 6.3k lines in September 2026 to 28.6k in December, shrinking only in generational purges. The shared-block verifier checks byte parity for the files a manifest names, the dispatch tests check agreement, links and per-file ceilings of 500 and 600 lines, which reward splitting a file over cutting it, and the doc diff gate rules same-level duplication out of scope. implement-engine went from nothing to about 2,900 lines in five weeks without one shrinking snapshot."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "decision"
+proposal = "Two report-only checks: total lines per skill tree against the last recorded figure, and every reference file linked from its SKILL.md or an engine."
+value = "Shows growth where it happens, so consolidation is continuous and not a purge between generations."
+
+[[backlog]]
+id = "B-a6fe67f5"
+kind = "defect"
+summary = "ui-inspector.md carries no teammate-delivery block, though CLAUDE.md says each file under claude/agents does"
+area = "claude/agents/ui-inspector.md"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "docs",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["a6fe67f56900e49c"]
+origin = "pi"
+problem = "Every other agent file mentions the teammate case; ui-inspector.md does not. Shared-block membership is opt-in through the manifest, so nothing caught the omission. A named ui-inspector dispatch would lose its report outright."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "ready"
+proposal = "Add the block and the manifest entry, or correct the CLAUDE.md sentence if the omission is meant."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-bd42aaea"
+kind = "defect"
+summary = "Step 3 of the implement and apply carriers holds two versions of one stop instruction run together"
+area = "claude/commands/implement.md"
+tags = [
+    "accretion-survey",
+    "harness-body",
+    "docs",
+    "mechanical",
+]
+status = "promoted"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["bd42aaeafdd49dab"]
+origin = "pi"
+problem = "The sentence reads 'and stop when any name is missing: the installed binary predates the verbs the engine runs: stop, name the missing entries and name cargo xtask install tomlctl'. A later wording was added in front of the earlier one, which was never removed. apply.md carries the same splice."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+evidence = [
+    "claude/commands/implement.md:27",
+    "claude/commands/apply.md:32",
+]
+need = "ready"
+proposal = "Rewrite it as one instruction in both carriers."
+taken = 2026-12-16
+promoted = 2026-12-16
+promoted_to = "accretion-guards"
+
+[[backlog]]
+id = "B-5487c93d"
+kind = "question"
+summary = "Nobody has checked whether tomlctl's own source, about 154k lines with 81k of tests, is accreting the way the harness prose is"
+area = "tomlctl/src"
+tags = [
+    "accretion-survey",
+    "dead-code",
+    "test-volume",
+]
+status = "open"
+created = 2026-12-16T18:10:43Z
+last_seen = 2026-12-16T18:10:43Z
+seen_count = 1
+fingerprints = ["5487c93d6f294c66"]
+origin = "pi"
+problem = "A survey of accretion and pattern drift on 2026-12-16 covered claude/ and one driven project and left tomlctl out of scope. Its churn was about +96k/-11k lines in November 2026 and +80k/-59k in December."
+base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+need = "investigation"
+proposal = "Run the same survey on tomlctl: how much of the growth is tests, what December's deletions were, residue of retired verbs, and helpers repeated across verb modules."
+settled_by = "A forensic pass like the one run on the driven project: rename-corrected churn, a caller check on public functions, and a duplicate-window scan."

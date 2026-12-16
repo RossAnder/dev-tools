@@ -1,6 +1,7 @@
 slug = "accretion-guards"
 plan_path = "docs/flows/accretion-guards/brief.md"
-status = "draft"
+status = "in-progress"
 created = 2026-12-16
 updated = 2026-12-16
 scope = []
+branch = "main"

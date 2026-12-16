@@ -1,4 +1,4 @@
-schema_version = 4
+schema_version = 7
 last_updated = 2026-12-16
 
 [binding]
@@ -451,6 +451,15 @@ tasks = [
 ]
 provides = "the duplicates step of plan next"
 consumes = "claude/skills/implement-engine/references/duplicate-check.md"
+
+[[approval]]
+commit = "457a68ed2d897d582ce3be90a0bcdded0395373f"
+at = 2026-12-16T20:19:58Z
+brief_sha256 = "d52255fb8152075f8e27e16b325288b7ad1d808c6c228313039dcec49efe8efd"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive the delta"
 
 [[run]]
 step = "investigate"

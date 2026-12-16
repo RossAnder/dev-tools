@@ -91,3 +91,10 @@ last_used = "2026-12-14T13:43:10.940067023Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "accretion-guards"
+last_used = "2026-12-16T20:19:58.030414673Z"
+
+[active.binding]
+branch = "main"
