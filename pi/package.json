@@ -1,0 +1,13 @@
+{
+  "name": "dev-tools-pi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runs the dev-tools claude/ harness under pi: its skills and commands, plus Claude-compatible tools.",
+  "keywords": ["pi-package"],
+  "type": "module",
+  "pi": {
+    "skills": ["../claude/skills"],
+    "prompts": ["../claude/commands/*.md"],
+    "extensions": ["./extensions/claude-compat/index.ts"]
+  }
+}
