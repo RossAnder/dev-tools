@@ -14603,7 +14603,7 @@ tags = [
     "implement-v2",
     "self-hosting",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-11-20T14:57:17Z
 last_seen = 2026-11-20T14:57:17Z
 seen_count = 1
@@ -14616,6 +14616,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks state-the-live-checks-result-in-the-engines-questions-reference)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["state-the-live-checks-result-in-the-engines-questions-reference"]
+resolved_commits = ["4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"]
 
 [[backlog]]
 id = "B-80fd8af7"
@@ -16032,7 +16037,7 @@ kind = "question"
 summary = "verification.md's {ids_each:--filter-method} narrow rerun is unverified against a real Microsoft.Testing.Platform run with an xUnit v3 theory id such as Ns.Calc.Adds(a: 1)"
 area = "claude/agents/verification.md"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-03T12:40:18Z
 last_seen = 2026-12-03T12:40:18Z
 seen_count = 1
@@ -16046,6 +16051,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks point-verifications-net-narrow-rerun-at-method-names)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["point-verifications-net-narrow-rerun-at-method-names"]
+resolved_commits = ["4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"]
 
 [[backlog]]
 id = "B-7d21d3f0"
@@ -16237,7 +16247,7 @@ tags = [
     "ui-capture",
     "visual-pass",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T20:05:30Z
 last_seen = 2026-12-06T20:05:30Z
 seen_count = 1
@@ -16250,6 +16260,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks pass-each-states-description-to-the-visual-inspectors)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["pass-each-states-description-to-the-visual-inspectors"]
+resolved_commits = ["4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"]
 
 [[backlog]]
 id = "B-ffa53c1a"
@@ -16430,7 +16445,7 @@ kind = "unsorted"
 summary = "parallel plan workers of one session share one scratchpad directory, so private build copies under a fixed name collide and a multi-gigabyte target dir can hit the /tmp quota"
 area = "claude/agents"
 tags = ["annoyance"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16443,6 +16458,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks forbid-plan-workers-to-copy-the-tree-to-build)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["forbid-plan-workers-to-copy-the-tree-to-build"]
+resolved_commits = ["4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"]
 
 [[backlog]]
 id = "B-55d0371b"
@@ -19846,7 +19866,7 @@ kind = "debt"
 summary = "Visual inspectors learn which capture state is the planted control from the capture script's comments and from earlier rounds' notes"
 area = "claude/agents/ui-inspector.md"
 tags = ["visual-pass"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-15T14:59:04Z
 last_seen = 2026-12-15T14:59:04Z
 seen_count = 1
@@ -19858,6 +19878,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks bar-inspectors-from-every-file-that-names-a-plant)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["bar-inspectors-from-every-file-that-names-a-plant"]
+resolved_commits = ["4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"]
 
 [[backlog]]
 id = "B-b0e72e1e"
@@ -20357,3 +20382,43 @@ base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
 evidence = ["tomlctl/src/plan/run_report.rs:330"]
 need = "ready"
 proposal = "Call audit::tree_copy on each Bash command in audit_entries and judge a hit as a breach in Allowed::breach."
+
+[[backlog]]
+id = "B-552d0597"
+kind = "defect"
+summary = "plan emit gate-list --held still writes a held command that an accept of the round already settled"
+area = "tomlctl/src/plan/emit.rs"
+tags = []
+status = "open"
+created = 2026-12-16T10:49:43Z
+last_seen = 2026-12-16T10:49:43Z
+seen_count = 1
+fingerprints = ["552d05979fa76fe7"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "When a round owes an unjudged proof and also a held install the user accepted unrun, the held directory still holds the install, so settling the proof forces the install to run (it installs, or fails with os error 5 on Windows)."
+base_sha = "7d148223a6a5a0e61ae6d9f29017abe3f5607183"
+related = ["B-355b2d50"]
+need = "ready"
+proposal = "Leave out of the --held rows each held command that an accept of the latest run's round names."
+
+[[backlog]]
+id = "B-0c505f88"
+kind = "defect"
+summary = "run_standing returns Accepted for any accept of the run's round before it looks at rows merged later by --rerun, so a later merged failure is hidden"
+area = "tomlctl/src/plan/gate/verdict.rs"
+tags = []
+status = "promoted"
+created = 2026-12-16T10:49:43Z
+last_seen = 2026-12-16T10:49:43Z
+seen_count = 1
+fingerprints = ["0c505f88e7ebef17"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "The accept branch of run_standing filters only the owed held commands and never consults the run's failed rows, so a failing held run or proof merged into the run after the accept still reads Accepted. Task 21 worked around it in gate.md by recording the accept after the --rerun merge unless the round owes nothing else."
+base_sha = "7d148223a6a5a0e61ae6d9f29017abe3f5607183"
+evidence = ["tomlctl/src/plan/gate/verdict.rs:290"]
+need = "ready"
+proposal = "Check the accept against the run's current failing commands, or tie it to the run's seq and merge count."
+promoted = 2026-12-16
+promoted_to = "trustworthy-flow-runs"

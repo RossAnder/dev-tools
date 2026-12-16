@@ -161,6 +161,11 @@ ref = "state-the-live-checks-result-in-the-engines-questions-reference"
 closes = ["B-d05d1f05"]
 refs = []
 
+[[backlog_links]]
+ref = "stop-an-accept-from-hiding-a-failure-merged-into-its-run-later"
+closes = ["B-0c505f88"]
+refs = []
+
 [[specs]]
 ref = "move-the-gate-verdict-rules-into-one-verdict-module"
 outcome = "Each gate verdict rule is stated once, in tomlctl/src/plan/gate/verdict.rs, and every reader calls it; nothing a user runs behaves differently."
@@ -1078,6 +1083,34 @@ kind = "forward"
 positive = ""
 writes_build = true
 
+[[specs]]
+ref = "stop-an-accept-from-hiding-a-failure-merged-into-its-run-later"
+outcome = "An accepted gate round stands only while every failure in its run is one the accept names; a failure merged in later by --rerun leaves the round failed"
+constraints = [
+    "Touch no file outside this task's files.",
+    "State the rule once, in verdict.rs.",
+    "An accept still settles each failing command and held command it names, exactly as today.",
+]
+premises = []
+means = []
+design = []
+precedent = []
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "A failure merged into an accepted run after the accept, and not named by it, leaves the round failed"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/an_accept_does_not_hide_a_failure_merged_after_it$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "The existing accept tests still pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/plan::gate::verdict::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
 [[milestones]]
 id = "A"
 rationale = "The tools: one gate verdict that owes every check and both kinds of held command, review edits of handovers, runner adapters that report final results and matching ids, gate bookkeeping without duplicates or a blind reap, a described UI state, and transcript paths written relative, resolved on read and migratable, all installed"
@@ -1131,6 +1164,25 @@ serves = [
     "S10",
 ]
 
+[[milestones]]
+id = "C"
+rationale = "An accepted gate round stands only while the run it accepted holds no failure the accept did not name, so a failure merged in later by --rerun is not hidden (B-0c505f88)"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["B"]
+external_gates = ["cargo xtask install"]
+serves = [
+    "S1",
+    "S2",
+]
+
 [[changes]]
 at = 2026-12-16T10:13:55Z
 ref = "make-the-posix-reap-prove-a-session-is-still-the-gates"
@@ -1175,6 +1227,24 @@ old = """["Touch no file outside this task's files.","A description is the same 
 new = """["Touch no file outside this task's files.","A description is the same kind of text for a control as for a clean state; nothing stored marks which names are controls beyond ui_controls.","claude/skills/tomlctl/references/plan-engine.md must stay at or under 600 lines (cli::dispatch::tests skill_references_under_line_ceiling); it stands at 598, so offset any line added there by tightening existing prose in the same file, or post a request for a new reference file."]"""
 actor = "orchestrator"
 reason = "escalations from tasks 2 and 17: claude/skills/tomlctl/references/plan-engine.md stands at 598 of the 600 lines skill_references_under_line_ceiling allows"
+
+[[changes]]
+at = 2026-12-16T11:16:20Z
+ref = "milestone:C"
+field = "*"
+old = ""
+new = "An accepted gate round stands only while the run it accepted holds no failure the accept did not name, so a failure merged in later by --rerun is not hidden (B-0c505f88)"
+actor = "orchestrator"
+reason = "B-0c505f88 raised at milestone B; the user picked Address it now"
+
+[[changes]]
+at = 2026-12-16T11:16:37Z
+ref = "stop-an-accept-from-hiding-a-failure-merged-into-its-run-later"
+field = "*"
+old = ""
+new = "Stop an accept from hiding a failure merged into its run later"
+actor = "orchestrator"
+reason = "B-0c505f88 raised at milestone B's drain (task 21's escalation); the user picked Address it now"
 
 [[items]]
 id = 1
@@ -1633,7 +1703,7 @@ id = 21
 ref = "describe-the-owed-held-and-failed-gate-verdict-in-the-implement-engine"
 title = "Describe the owed, held and failed gate verdict in the implement engine"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/gate.md",
@@ -1645,15 +1715,15 @@ needs = []
 coupling = []
 action = "Rewrite the engine's gate prose to the standing the installed binary computes: a held command, of either kind, is owed until a passing --rerun merge or an accept settles it, an owing run is resumed at the gate step, and an unjudged proof is owed and reruns through the held directory merged with --rerun, failing the round only when the rerun fails."
 detail = "notes/structure-challenge.md lists gate.md:22, :70, :78 (the 'Read that, not the record' workaround and the 'plan-marked held rows are not owed by the first record' carve-out); rewrite them to the standing. In gate.md, also say that a proof its passing gate could not judge is owed like a held command: plan next's gate step writes the held directory (plan emit gate-list --held), which reruns its check whole, and plan run gate --rerun merges it into the same run; only a failing rerun fails the round; gate-fix.md needs no new rule for it beyond saying an owing run is not a fix round. checkpoint.md counts failed gate rounds as plan checkpoint now does. reentry.md: plan next's gate step for an owing run. Read plan-run.md and plan-engine.md as A left them, and name no flag or key they do not. gate.md:23's 'Leave as a handover' outcome, and a held command that still fails with os error 5, now records an accept of the round naming that held command, with its backlog id as gate-fix.md's accept payload carries, since an unsettled held command keeps plan next at the gate step and the milestone from committing."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 22
 ref = "describe-handover-edits-as-the-users-in-the-review-engine"
 title = "Describe handover edits as the user's in the review engine"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/review-engine/references/plan-flow.md",
@@ -1664,15 +1734,15 @@ needs = []
 coupling = []
 action = "Say that a handover finding may carry a new value, that every handover edit is put to the user, and that an accepted one is applied."
 detail = "notes/handover-review.md: plan-flow.md:189 lists the user-owned targets (a decision, a spec.outcome, the intent sections of the brief); add a handover there, so a handover row is user tier with a new value and question tier without one (plan-flow.md:214, which triage --park refuses; say how the close treats it). plan-records.md:47 says a handover target edits nothing, checked and never applied, and :95-96 list the user-owned targets of the user and question tiers: say a handover edit is the user's and is applied once accepted. plan-risk.md:37, :61 and :75 say handovers are checked and never applied: a missing or malformed handover is now a defect with a new value. plan-flow.md:239 and :244 cover advisory-tier edits and need no change. Read review-dispositions.md as A left it."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 23
 ref = "pass-each-states-description-to-the-visual-inspectors"
 title = "Pass each state's description to the visual inspectors"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/workflows/implement-visual.js",
@@ -1683,15 +1753,15 @@ needs = []
 coupling = []
 action = "Accept a describe map in the visual Workflow's args, put each grouped state's description into its inspector's prompt, and have the engine pass plan emit gate-list's visual.describe."
 detail = "notes/visual-blindness.md. argProblems (implement-visual.js:98-136) validates args by hand; RETURN_SCHEMA (50-71) is the return shape. Accept an optional describe object: refuse it unless it has exactly one entry for every asked state and control (so no state differs from another by having or lacking a description), each value a string matching ONE_LINE. inspectorPrompt's existing states: lines (179-186, '- <state>: looks <ks>') gain the description after the looks, a control's exactly like a clean state's. visual.md section 5 passes visual.describe from the gate list only when it holds an entry for every state and control; when it is absent, empty or covers some names only, the args carry no describe key, and a partial one is named in the report. The emitted key's shape is in claude/skills/tomlctl/references/plan-engine.md. Keep the existing test that no prompt says which states are controls, and add tests that a described control's prompt line is shaped like a clean state's and that a partial describe is refused. Then add to visual.md, after the inspectors return and before their verdicts are read: audit the launch's inspector transcripts (the Transcript dir: line of the launch result, kept as drain.md's audit keeps it, drain.md near 124) with tomlctl agents audit --transcripts <dir> --read-path for the capture declaration, the capture command's source, .claude/flows/ and docs/flows/<slug>/notes/run/visual- (task 30's flag; read its form in agents.md), and void every control verdict of an inspector that read one, a read of the note: path its own prompt names excepted: the control counts as not judged, and the report names the inspector and the path. A round whose every control is void is relaunched once at the same <r>, after deleting that round's inspector notes, under a new plan run start; if the relaunch's controls are all void again, finish the run --outcome failed, mint nothing and report it under needs_human, as for an unsound round."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 24
 ref = "bar-inspectors-from-every-file-that-names-a-plant"
 title = "Bar inspectors from every file that names a plant"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/agents/ui-inspector.md",
@@ -1701,15 +1771,15 @@ needs = []
 coupling = []
 action = "Forbid the inspector to read the capture declaration, the capture command's source and fixtures, .claude/flows/, and any visual note under docs/flows/<slug>/notes/run/ other than its own, and forbid its note to say or guess which states are planted."
 detail = "notes/visual-blindness.md, first finding: ui-inspector.md:51 (Controls) forbids none of these; ui-capture/SKILL.md:80 tells the inspector the declaration lists the controls in the same sentence that says not to read them; reword it so it names no place controls are listed. The state descriptions it now receives are what it reads instead."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 25
 ref = "ask-for-plants-sized-like-real-defects-and-for-a-description-of-each-state"
 title = "Ask for plants sized like real defects and for a description of each state"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/ui-capture/references/defects.md",
@@ -1719,15 +1789,15 @@ needs = []
 coupling = []
 action = "Replace the 60 px band model plant with a plant the size of the surface's smallest plausible real defect, and have the layout step write a description for every state and control with --ui-describe."
 detail = "D5 and notes/visual-blindness.md: defects.md:119 and ui-layout.md:83 both model 'a 60 px band'; real defects in B-1d8b0259 were 1 to 16 px. Give a few px or one cell as the scale. In ui-layout.md section 5, declare each state's and control's description with plan milestone add or update --ui-describe 'NAME :: TEXT', a control's written as a clean sibling's would be."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 26
 ref = "forbid-plan-workers-to-copy-the-tree-to-build"
 title = "Forbid plan workers to copy the tree to build"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/agents/plan-worker-lite.md",
@@ -1737,30 +1807,30 @@ needs = []
 coupling = []
 action = "Add to the workers' forbidden operations: never copy the tree or a crate anywhere to build or test it; when the shared tree does not compile because of a sibling's edit, note it and return as the build rules say."
 detail = "Put the rule inside the plan-worker-forbidden-ops shared block (scripts/shared-blocks.toml:68), byte-identical in both files. B-88ece404 records the collision and the 3 GB /tmp overflow that made the rule."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 27
 ref = "point-verifications-net-narrow-rerun-at-method-names"
 title = "Point verification's .NET narrow rerun at method names"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/agents/verification.md"]
 needs = []
 coupling = []
 action = "Replace dotnet's {ids_each:--filter-method} with --filter-method {ids_methods} in verification.md's example (:37), rewrite :43's prose to say MTP takes one --filter-method followed by every method name, with arguments stripped, and change :157's worked example the same way."
 detail = "D10 and notes/runner-ids.md answer 8: xUnit's --filter-method matches Type.Method with no arguments, so a theory id selects nothing. tomlctl's MTP default rerun is '--filter-method {ids_methods}' (dotnet.rs:658); {ids_methods} fills bare quoted method names with no flag (rerun.rs:12), so tomlctl gate rerun --form 'dotnet test a --filter-method {ids_methods}' gives dotnet test a --filter-method 'NS.T.M' 'NS.T.N'."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 28
 ref = "state-the-live-checks-result-in-the-engines-questions-reference"
 title = "State the live check's result in the engine's questions reference"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/questions.md",
@@ -1770,15 +1840,15 @@ needs = []
 coupling = []
 action = "Reword what questions.md:40 and requests.md say about a SendMessage arriving while a picker is open to the observation in docs/flows/trustworthy-flow-runs/notes/live-check.md."
 detail = "Both files assert today that such a message is queued and delivered once the picker closes, which no session has observed. Read notes/live-check.md (the user's observation, written by the handover): queued after the tool result, interrupting the picker, or lost, and how long the worker's wait ran. Keep the rule to rule requests before opening a picker; change the timeout reading if the observation demands it, and say in your note what changed."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 29
 ref = "require-the-new-capabilities-at-the-carriers-pre-flight"
 title = "Require the new capabilities at the carriers' pre-flight"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/commands/implement.md",
@@ -1789,8 +1859,8 @@ needs = []
 coupling = []
 action = "Add gate_standing, relative_transcripts and audit_read_paths to implement.md's step-3 capability list (:27) and to apply.md's (:32), which a dispatch test requires to hold every name implement.md does, and ui_describe and handover_review_edits to plan.md's (:36)."
 detail = ""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "4b6dbc7d4fa9cbe9dd1cbe4676d4c715f26a476d"
 
 [[items]]
 id = 30
@@ -1815,3 +1885,18 @@ action = "Give agents audit a repeatable --read-path <regex> that reports each R
 detail = "Review U1 findings F19 and F29. audit.rs reads only Bash tool_use today (audit.rs:1-40, DEFAULT_PATTERNS at :23-39). --read-path matches the file_path, path or pattern argument of Read, Grep and Glob tool uses and any path a Bash command names; a row says the tool and the path. New default patterns: cp -r, cp -a or rsync whose source is the repo root, a crate directory or a src directory; --target-dir or CARGO_TARGET_DIR= naming a path outside the repo. A fixture copy (a path under tests/fixtures) is not reported. The regex crate has no lookaround and DEFAULT_PATTERNS cannot know the repo root, so the copy and target-dir defaults are a check in code run when no --pattern is given, beside worker_run: a --target-dir or CARGO_TARGET_DIR value is joined to the repo root, normalised lexically and reported when outside it; a copy whose source is under tests/fixtures is dropped after the match. Bash rows stay {agent, command}; a --read-path row is {agent, tool, path}, tool being Read, Grep, Glob or Bash, and --read-path adds rows without turning the default patterns off. If the clap arguments live elsewhere than tomlctl/src/cli/types/cmd.rs, request that path. Document the flag, its rows and the new defaults in agents.md's agents audit section."
 agent = "plan-worker-deep"
 commit = "5f16c9ea5f345bae2f0f4e8455674da2f619e918"
+
+[[items]]
+id = 31
+ref = "stop-an-accept-from-hiding-a-failure-merged-into-its-run-later"
+title = "Stop an accept from hiding a failure merged into its run later"
+effort = "S"
+status = "pending"
+milestone = "C"
+files = ["tomlctl/src/plan/gate/verdict.rs"]
+needs = []
+coupling = []
+action = ""
+detail = "run_standing (tomlctl/src/plan/gate/verdict.rs, the accept branch near line 290) returns Accepted, or Owes for held commands, as soon as any [[gate_accept]] of kind accept names the run's milestone and round. It filters only the owed held commands against the accept's commands and never looks at the run's own failed rows, so a failing command or proof merged into the run by a later `plan run gate --rerun` reads as accepted although the accept never named it. Make the accept settle only the failures it names: a failed or timed-out row of the run (base failures routed to the user excepted, as the non-accept path treats them) whose command the accept's commands do not name keeps the round Failed. Keep today's behaviour for every failure the accept names, for held commands, and for unjudged proofs, which only a passing row settles."
+agent = ""
+commit = ""
