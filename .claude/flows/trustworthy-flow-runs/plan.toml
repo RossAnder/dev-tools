@@ -452,6 +452,35 @@ started = 2026-12-16T10:44:01Z
 finished = ""
 skip_reason = "Go straight on to B; this milestone's checkpoint offer is not made again"
 
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "9f330fc6e2617b72455611f98ae378e6dec7b1edcac0eb3ca3397aaf257f4e9a"
+run_id = "wf-mxq07gu5-0c41ef"
+session = "01a27e30-5385-726a-9820-5f96a7f1d564"
+started = 2026-12-16T10:45:02Z
+finished = 2026-12-16T10:49:05Z
+skip_reason = ""
+outcome = "errors"
+tasks = [
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    29,
+]
+digest_at = 2026-12-16T10:44:35Z
+
+[run.store_digest]
+changes = "10a15ae055454de6"
+milestones = "48eb84d40ddbaf7e"
+rest = "a727c34d2f63ee3b"
+rows = "7548bec606ad9f08"
+specs = "ec8c8fa8f82a0149"
+
 [[handover]]
 id = "H1"
 reason = "attended"
@@ -464,9 +493,10 @@ action = """
 when = "Before milestone B starts."
 done_when = "notes/live-check.md exists and states queued, interrupted or lost."
 source_task = 28
-done = false
+done = true
 blocks = [28]
 ready_check = "test -s docs/flows/trustworthy-flow-runs/notes/live-check.md"
+note = "Performed 2026-12-16 in an attended Claude Code 2.1.348 session: queued. The ping was held 62 s while the picker was open and arrived after its result; the agent's SendMessage returned at once and did not wait. Recorded in docs/flows/trustworthy-flow-runs/notes/live-check.md; ready_check passed."
 
 [[attempt]]
 task = 1
@@ -2010,6 +2040,250 @@ result = "pass"
 
 [[attempt.checks]]
 command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/a_tree_copy_is_reported$/)'"
+result = "pass"
+
+[[attempt]]
+task = 21
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = "the implement engine's gate prose now follows the installed standing: held commands and unjudged proofs are owed, never failures"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/implement-engine/references/reentry.md",
+]
+
+[[attempt.deviations]]
+what = 'Renamed the Windows-install leave-it option from "Leave as a handover" to "Leave it unrun", with the description "Accepted unrun; the install is followed up in the backlog."'
+why = "The pick no longer makes a handover. It records an accept naming the held command, so the old label would describe something that does not happen. Keeping the old label was the other option, but it would mislead the user."
+means = "detail: gate.md:23's 'Leave as a handover' outcome records an accept"
+
+[[attempt.deviations]]
+what = "The backlog item captured for a held command left unrun has kind `debt`. The accept is recorded before the held run only when the round owes nothing else; otherwise it is recorded after the held run is merged with --rerun"
+why = "verdict.rs run_standing returns Accepted for a round's accept whatever later rows fail, so an accept recorded before a held run that also carries unjudged proofs could hide a failing proof. emit.rs never drops an accepted held command from --held. The spec left the kind open; an install left unrun is not a code defect, while gate-fix's accept after failures uses `defect`."
+means = "detail: accept payload as gate-fix.md's carries"
+
+[[attempt.deviations]]
+what = """Added an 'An owing run at re-entry' section to gate.md. It reads the latest run with `items list --array gate_round --select round,seq,scope,outcome,commands` and gets the judgement-held commands back from rows marked held = "judgement""""
+why = "plan next only names step `gate`, and the `owes` list is printed only by `plan run gate`. A later session needs a read path to rebuild the --hold flags, which nothing stores per call."
+means = "detail: reentry.md: plan next's gate step for an owing run"
+
+[[attempt.tangential]]
+kind = "question"
+area = "tomlctl/src/plan/emit.rs"
+summary = "`plan emit gate-list --held` still writes a held command that an `accept` of the round already settled"
+why = "If a round owes an unjudged proof and also a held install the user accepted unrun, the held run has to run that install anyway (it fails with os error 5 or installs). Only then can the proof be settled."
+proposal = "Leave out of the --held rows each held command that an accept of the latest run's round names"
+
+[[attempt.tangential]]
+kind = "question"
+area = "tomlctl/src/plan/gate/verdict.rs"
+summary = "run_standing returns Accepted for any accept of the run's round before it looks at rows merged later by --rerun"
+why = "A failure merged into the run after the accept, such as a failing held run or proof, is hidden by that earlier accept"
+proposal = "Check the accept against the run's current failing commands, or tie it to the run's seq and merge count"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -qiE 'not the record|are not owed by the first record' claude/skills/implement-engine/references/gate.md"
+result = "pass"
+
+[[attempt]]
+task = 22
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = "handover edits described as the user's in the three docs"
+block = "present"
+files_touched = [
+    "claude/skills/review-engine/references/plan-flow.md",
+    "claude/skills/review-lenses/lenses/plan-risk.md",
+    "claude/skills/review-method/references/plan-records.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -qiE 'never applied|no write path' claude/skills/review-lenses/lenses/plan-risk.md"
+result = "pass"
+
+[[attempt]]
+task = 23
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = "the visual Workflow takes an optional all-or-nothing describe map into each inspector's state lines, and visual.md passes it and audits the inspectors' reads"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/skills/implement-engine/references/visual.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "Each transcript agent is tied to its inspector group by a fifth --read-path over the capture directory: the group is the one whose <state>.png or .txt it read. An agent that read no capture, or captures of more than one group, cannot be tied, so its barred read voids every control of the launch."
+why = "agents audit rows name the transcript file (agent-<id>), never the group or its note path, and the engine never reads a transcript itself. Without a tie it could neither void one inspector's controls nor apply the own-note exception. The alternatives were voiding every control on any barred read, which is stricter than the spec and would relaunch whenever one inspector strays, or trusting the inspector's self-reported coverage line, which is no audit at all."
+means = "detail: void every control verdict of an inspector that read one"
+
+[[attempt.deviations]]
+what = "The Workflow prints a description as '; shows: <text>' after the looks on a state's line. The engine keeps the visual launch's Transcript dir: path in <runs>/transcripts-<runId>.txt, as the worker launch does. Before the audit relaunch, it deletes exactly the note paths the index names, not a glob."
+why = "The detail left the separator, the transcript file's place and the deletion form open. A glob over visual-<id>-<r>-*.md would also match another milestone whose id has a hyphen (B-1 round 2 against B round 1)."
+means = ""
+
+[[attempt.deviations]]
+what = "A round with some void controls is judged on its other controls. The ok outcome reads 'every control not void sound'. The all-void relaunch applies only when the round has at least one control."
+why = "The detail says a void control 'counts as not judged' and relaunches only when every control is void, so a partly void round has to go on. Without the guard, a round with no controls would count as all-void."
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'describe' claude/skills/implement-engine/references/visual.md && grep -q -- '--read-path' claude/skills/implement-engine/references/visual.md"
+result = "pass"
+
+[[attempt.checks]]
+command = """node --test claude/workflows/tests/visual.test.mjs && test "$(node --test --test-reporter=tap --test-name-pattern='describ' claude/workflows/tests/visual.test.mjs | grep -cE '^ok [0-9]+ - implement-visual: [^#]*describ')" -ge 2"""
+result = "pass"
+
+[[attempt]]
+task = 24
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = "inspector barred from declaration, capture source, flows and other notes"
+block = "present"
+files_touched = [
+    "claude/agents/ui-inspector.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = '''grep -q 'ui-capture\.toml' claude/agents/ui-inspector.md && grep -q '\.claude/flows/' claude/agents/ui-inspector.md && grep -q 'notes/run/' claude/agents/ui-inspector.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -qiE "capture command.s (source|script)" claude/agents/ui-inspector.md && grep -qiE 'note[^.]*(never|not)[^.]*(planted|control)' claude/agents/ui-inspector.md"""
+result = "pass"
+
+[[attempt]]
+task = 25
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = "plant sizing and --ui-describe guidance in place"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/references/defects.md",
+    "claude/skills/plan-engine/references/ui-layout.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q '60 px' claude/skills/ui-capture/references/defects.md claude/skills/plan-engine/references/ui-layout.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q -- '--ui-describe' claude/skills/plan-engine/references/ui-layout.md"
+result = "pass"
+
+[[attempt]]
+task = 26
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = 'added a "No build copies" rule to the forbidden-ops shared block in both workers'
+block = "present"
+files_touched = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qi 'copy the tree' claude/agents/plan-worker-lite.md && grep -qi 'copy the tree' claude/agents/plan-worker-deep.md && bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt]]
+task = 27
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = "verification.md's .NET narrow rerun now uses --filter-method {ids_methods}"
+block = "present"
+files_touched = ["claude/agents/verification.md"]
+deviations = []
+tangential = []
+problem = "the note's Status is `done` but the task row is `in-progress`"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'ids_each:--filter-method' claude/agents/verification.md && grep -q -- '--filter-method {ids_methods}' claude/agents/verification.md"
+result = "pass"
+
+[[attempt]]
+task = 29
+run_id = "wf-mxq07gu5-0c41ef"
+milestone = "B"
+status = "done"
+summary = "capabilities added to the three carriers' step-3 lists"
+block = "present"
+files_touched = [
+    "claude/commands/implement.md",
+    "claude/commands/apply.md",
+    "claude/commands/plan.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """for f in gate_standing relative_transcripts audit_read_paths; do grep -q "$f" claude/commands/implement.md || exit 1; done && grep -q 'ui_describe' claude/commands/plan.md && grep -q 'handover_review_edits' claude/commands/plan.md"""
 result = "pass"
 
 [[gate_round]]
