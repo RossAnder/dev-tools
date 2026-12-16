@@ -14,7 +14,7 @@ status = "stopped"
 started_at = "2026-12-14T11:21:57.001633061Z"
 updated_at = "2026-12-14T11:25:33.933238199Z"
 ended_at = "2026-12-14T11:25:33.933238199Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_218d390f-b76/agent-a463293f7c68e7f38.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_218d390f-b76/agent-a463293f7c68e7f38.jsonl"
 summary = ""
 context_tokens = 98443
 
@@ -58,7 +58,7 @@ status = "stopped"
 started_at = "2026-12-14T11:21:57.91831642Z"
 updated_at = "2026-12-14T11:25:31.49356514Z"
 ended_at = "2026-12-14T11:25:31.49356514Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_218d390f-b76/agent-a95f253bd6e0fc8c0.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_218d390f-b76/agent-a95f253bd6e0fc8c0.jsonl"
 summary = ""
 context_tokens = 114099
 
@@ -100,7 +100,7 @@ status = "stopped"
 started_at = "2026-12-14T11:21:57.924658698Z"
 updated_at = "2026-12-14T11:28:51.430929664Z"
 ended_at = "2026-12-14T11:28:51.430929664Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_218d390f-b76/agent-aeaa8603dd670f9f2.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_218d390f-b76/agent-aeaa8603dd670f9f2.jsonl"
 summary = ""
 context_tokens = 140231
 
@@ -156,7 +156,7 @@ status = "stopped"
 started_at = "2026-12-14T12:25:27.337575937Z"
 updated_at = "2026-12-14T12:27:02.110752214Z"
 ended_at = "2026-12-14T12:27:02.110752214Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aee555adb6edfa088.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aee555adb6edfa088.jsonl"
 summary = ""
 context_tokens = 102292
 
@@ -185,7 +185,7 @@ status = "stopped"
 started_at = "2026-12-14T12:27:02.132535194Z"
 updated_at = "2026-12-14T12:28:11.52320849Z"
 ended_at = "2026-12-14T12:28:11.52320849Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af4497d4e452730ff.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af4497d4e452730ff.jsonl"
 summary = ""
 context_tokens = 84588
 
@@ -214,7 +214,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:11.578380977Z"
 updated_at = "2026-12-14T12:30:52.547194393Z"
 ended_at = "2026-12-14T12:30:52.547194393Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6a1617bfaf0c631c.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6a1617bfaf0c631c.jsonl"
 summary = ""
 context_tokens = 119785
 
@@ -243,7 +243,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:11.591065567Z"
 updated_at = "2026-12-14T12:32:57.546283242Z"
 ended_at = "2026-12-14T12:32:57.546283242Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ae342c88965ded0a4.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ae342c88965ded0a4.jsonl"
 summary = ""
 context_tokens = 152271
 
@@ -272,7 +272,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:11.603363613Z"
 updated_at = "2026-12-14T12:29:33.56772641Z"
 ended_at = "2026-12-14T12:29:33.56772641Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a8d2773faef4e1d28.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a8d2773faef4e1d28.jsonl"
 summary = ""
 context_tokens = 76029
 
@@ -301,7 +301,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.809303231Z"
 updated_at = "2026-12-14T12:32:34.709257794Z"
 ended_at = "2026-12-14T12:32:34.709257794Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1f8ba26cdac78c17.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1f8ba26cdac78c17.jsonl"
 summary = ""
 context_tokens = 146975
 
@@ -330,7 +330,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.824204263Z"
 updated_at = "2026-12-14T12:33:13.029658287Z"
 ended_at = "2026-12-14T12:33:13.029658287Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4b173b15ca788a39.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4b173b15ca788a39.jsonl"
 summary = ""
 context_tokens = 150335
 
@@ -359,7 +359,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.839670346Z"
 updated_at = "2026-12-14T12:33:00.326840582Z"
 ended_at = "2026-12-14T12:33:00.326840582Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad60b9efc858a7599.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad60b9efc858a7599.jsonl"
 summary = ""
 context_tokens = 155820
 
@@ -388,7 +388,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.856086881Z"
 updated_at = "2026-12-14T12:32:22.675877282Z"
 ended_at = "2026-12-14T12:32:22.675877282Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a57518ec9ecf3bed4.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a57518ec9ecf3bed4.jsonl"
 summary = ""
 context_tokens = 147620
 
@@ -417,7 +417,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.869610822Z"
 updated_at = "2026-12-14T12:32:40.832194452Z"
 ended_at = "2026-12-14T12:32:40.832194452Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6f2a49ae70b425f2.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6f2a49ae70b425f2.jsonl"
 summary = ""
 context_tokens = 150839
 
@@ -446,7 +446,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.883026263Z"
 updated_at = "2026-12-14T12:32:48.565754439Z"
 ended_at = "2026-12-14T12:32:48.565754439Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a0670d5ba2407984b.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a0670d5ba2407984b.jsonl"
 summary = ""
 context_tokens = 157457
 
@@ -475,7 +475,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.917957826Z"
 updated_at = "2026-12-14T12:31:29.625155327Z"
 ended_at = "2026-12-14T12:31:29.625155327Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-adc319981e82ab5b8.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-adc319981e82ab5b8.jsonl"
 summary = ""
 context_tokens = 158575
 
@@ -504,7 +504,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.934879985Z"
 updated_at = "2026-12-14T12:30:16.513244924Z"
 ended_at = "2026-12-14T12:30:16.513244924Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1db435a50c582a6a.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1db435a50c582a6a.jsonl"
 summary = ""
 context_tokens = 115707
 
@@ -533,7 +533,7 @@ status = "stopped"
 started_at = "2026-12-14T12:28:12.947699317Z"
 updated_at = "2026-12-14T12:32:27.777940349Z"
 ended_at = "2026-12-14T12:32:27.777940349Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a40fa57fa6e7f3eec.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a40fa57fa6e7f3eec.jsonl"
 summary = ""
 context_tokens = 149507
 
@@ -562,7 +562,7 @@ status = "stopped"
 started_at = "2026-12-14T12:29:33.579756437Z"
 updated_at = "2026-12-14T12:33:09.605706302Z"
 ended_at = "2026-12-14T12:33:09.605706302Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a698de4934d0071c5.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a698de4934d0071c5.jsonl"
 summary = ""
 context_tokens = 139175
 
@@ -591,7 +591,7 @@ status = "stopped"
 started_at = "2026-12-14T12:30:16.532768944Z"
 updated_at = "2026-12-14T12:34:30.196931841Z"
 ended_at = "2026-12-14T12:34:30.196931841Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6c4864fe2a0ec07a.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6c4864fe2a0ec07a.jsonl"
 summary = ""
 context_tokens = 132546
 
@@ -620,7 +620,7 @@ status = "stopped"
 started_at = "2026-12-14T12:30:52.575717306Z"
 updated_at = "2026-12-14T12:34:45.359203967Z"
 ended_at = "2026-12-14T12:34:45.359203967Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acf2f15d393f53f85.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acf2f15d393f53f85.jsonl"
 summary = ""
 context_tokens = 155322
 
@@ -649,7 +649,7 @@ status = "stopped"
 started_at = "2026-12-14T12:31:29.641868109Z"
 updated_at = "2026-12-14T12:33:12.087560173Z"
 ended_at = "2026-12-14T12:33:12.087560173Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ae0b8d76be208205b.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ae0b8d76be208205b.jsonl"
 summary = ""
 context_tokens = 118206
 
@@ -678,7 +678,7 @@ status = "stopped"
 started_at = "2026-12-14T12:32:22.689680611Z"
 updated_at = "2026-12-14T12:35:27.644825167Z"
 ended_at = "2026-12-14T12:35:27.644825167Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1cb85295311d1cf7.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1cb85295311d1cf7.jsonl"
 summary = ""
 context_tokens = 124248
 
@@ -707,7 +707,7 @@ status = "stopped"
 started_at = "2026-12-14T12:32:27.792048063Z"
 updated_at = "2026-12-14T12:35:21.893862135Z"
 ended_at = "2026-12-14T12:35:21.893862135Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1daf7096fb2be58f.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1daf7096fb2be58f.jsonl"
 summary = ""
 context_tokens = 129784
 
@@ -736,7 +736,7 @@ status = "stopped"
 started_at = "2026-12-14T12:32:34.721956735Z"
 updated_at = "2026-12-14T12:35:13.461819806Z"
 ended_at = "2026-12-14T12:35:13.461819806Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-affeead117708162c.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-affeead117708162c.jsonl"
 summary = ""
 context_tokens = 121041
 
@@ -765,7 +765,7 @@ status = "stopped"
 started_at = "2026-12-14T12:32:40.845563476Z"
 updated_at = "2026-12-14T12:35:22.755465405Z"
 ended_at = "2026-12-14T12:35:22.755465405Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a94dab84b72335275.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a94dab84b72335275.jsonl"
 summary = ""
 context_tokens = 126421
 
@@ -794,7 +794,7 @@ status = "stopped"
 started_at = "2026-12-14T12:32:48.579307984Z"
 updated_at = "2026-12-14T12:35:46.78608037Z"
 ended_at = "2026-12-14T12:35:46.78608037Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a420902ead02a91c8.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a420902ead02a91c8.jsonl"
 summary = ""
 context_tokens = 132487
 
@@ -823,7 +823,7 @@ status = "stopped"
 started_at = "2026-12-14T12:32:57.561655131Z"
 updated_at = "2026-12-14T12:36:13.923860839Z"
 ended_at = "2026-12-14T12:36:13.923860839Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a74f2a24fd3e3e2bf.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a74f2a24fd3e3e2bf.jsonl"
 summary = ""
 context_tokens = 141219
 
@@ -852,7 +852,7 @@ status = "stopped"
 started_at = "2026-12-14T12:33:00.340001338Z"
 updated_at = "2026-12-14T12:35:34.058637097Z"
 ended_at = "2026-12-14T12:35:34.058637097Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a57689095fb58afaf.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a57689095fb58afaf.jsonl"
 summary = ""
 context_tokens = 122062
 
@@ -881,7 +881,7 @@ status = "stopped"
 started_at = "2026-12-14T12:33:09.623918479Z"
 updated_at = "2026-12-14T12:35:55.564972856Z"
 ended_at = "2026-12-14T12:35:55.564972856Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ae5de57155e0657d8.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ae5de57155e0657d8.jsonl"
 summary = ""
 context_tokens = 124506
 
@@ -910,7 +910,7 @@ status = "stopped"
 started_at = "2026-12-14T12:33:12.100994518Z"
 updated_at = "2026-12-14T12:36:15.322953646Z"
 ended_at = "2026-12-14T12:36:15.322953646Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a040b9ad875655304.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a040b9ad875655304.jsonl"
 summary = ""
 context_tokens = 133394
 
@@ -939,7 +939,7 @@ status = "stopped"
 started_at = "2026-12-14T12:33:13.041975112Z"
 updated_at = "2026-12-14T12:35:27.587092411Z"
 ended_at = "2026-12-14T12:35:27.587092411Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a0539f2d20e205954.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a0539f2d20e205954.jsonl"
 summary = ""
 context_tokens = 126658
 
@@ -968,7 +968,7 @@ status = "stopped"
 started_at = "2026-12-14T12:34:30.213466719Z"
 updated_at = "2026-12-14T12:36:36.833768627Z"
 ended_at = "2026-12-14T12:36:36.833768627Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a2cdf4954996661b5.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a2cdf4954996661b5.jsonl"
 summary = ""
 context_tokens = 115414
 
@@ -997,7 +997,7 @@ status = "stopped"
 started_at = "2026-12-14T12:34:45.385096625Z"
 updated_at = "2026-12-14T12:36:50.544013686Z"
 ended_at = "2026-12-14T12:36:50.544013686Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a7a1f4587673e7ae0.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a7a1f4587673e7ae0.jsonl"
 summary = ""
 context_tokens = 111811
 
@@ -1026,7 +1026,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:13.477788893Z"
 updated_at = "2026-12-14T12:37:55.231576027Z"
 ended_at = "2026-12-14T12:37:55.231576027Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a8c40e0d40a7c1bf4.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a8c40e0d40a7c1bf4.jsonl"
 summary = ""
 context_tokens = 137920
 
@@ -1055,7 +1055,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:21.90785611Z"
 updated_at = "2026-12-14T12:37:58.966005782Z"
 ended_at = "2026-12-14T12:37:58.966005782Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a34c39cd272dfb498.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a34c39cd272dfb498.jsonl"
 summary = ""
 context_tokens = 119297
 
@@ -1084,7 +1084,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:22.772726769Z"
 updated_at = "2026-12-14T12:36:02.077749738Z"
 ended_at = "2026-12-14T12:36:02.077749738Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-afdd735fd55bd90fc.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-afdd735fd55bd90fc.jsonl"
 summary = ""
 context_tokens = 75285
 
@@ -1113,7 +1113,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:27.60231205Z"
 updated_at = "2026-12-14T12:35:42.12964764Z"
 ended_at = "2026-12-14T12:35:42.12964764Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ade3e15ec6c45af9f.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ade3e15ec6c45af9f.jsonl"
 summary = ""
 context_tokens = 66402
 
@@ -1142,7 +1142,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:27.658461264Z"
 updated_at = "2026-12-14T12:36:27.992283639Z"
 ended_at = "2026-12-14T12:36:27.992283639Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aa2baccf0484ae108.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aa2baccf0484ae108.jsonl"
 summary = ""
 context_tokens = 78920
 
@@ -1171,7 +1171,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:34.073150824Z"
 updated_at = "2026-12-14T12:36:13.829068566Z"
 ended_at = "2026-12-14T12:36:13.829068566Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af1ad80963df86274.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af1ad80963df86274.jsonl"
 summary = ""
 context_tokens = 85483
 
@@ -1200,7 +1200,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:42.144157017Z"
 updated_at = "2026-12-14T12:36:28.358556854Z"
 ended_at = "2026-12-14T12:36:28.358556854Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1ddd558ede686c8c.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1ddd558ede686c8c.jsonl"
 summary = ""
 context_tokens = 81789
 
@@ -1229,7 +1229,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:46.80185947Z"
 updated_at = "2026-12-14T12:36:26.57658342Z"
 ended_at = "2026-12-14T12:36:26.57658342Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad2b764368dd1d336.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad2b764368dd1d336.jsonl"
 summary = ""
 context_tokens = 72961
 
@@ -1258,7 +1258,7 @@ status = "stopped"
 started_at = "2026-12-14T12:35:55.580032649Z"
 updated_at = "2026-12-14T12:37:52.854315496Z"
 ended_at = "2026-12-14T12:37:52.854315496Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acada5d586d42a348.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acada5d586d42a348.jsonl"
 summary = ""
 context_tokens = 115658
 
@@ -1287,7 +1287,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:02.094639793Z"
 updated_at = "2026-12-14T12:37:01.904225417Z"
 ended_at = "2026-12-14T12:37:01.904225417Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a9abc01e2821e8afe.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a9abc01e2821e8afe.jsonl"
 summary = ""
 context_tokens = 83030
 
@@ -1316,7 +1316,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:13.843977446Z"
 updated_at = "2026-12-14T12:36:44.676658332Z"
 ended_at = "2026-12-14T12:36:44.676658332Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a407f39289fd8bfd1.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a407f39289fd8bfd1.jsonl"
 summary = ""
 context_tokens = 79974
 
@@ -1345,7 +1345,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:13.937014393Z"
 updated_at = "2026-12-14T12:36:38.103332019Z"
 ended_at = "2026-12-14T12:36:38.103332019Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a115b4aeb7027b908.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a115b4aeb7027b908.jsonl"
 summary = ""
 context_tokens = 71480
 
@@ -1374,7 +1374,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:15.337820882Z"
 updated_at = "2026-12-14T12:40:28.906619049Z"
 ended_at = "2026-12-14T12:40:28.906619049Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a58158a789e533e0f.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a58158a789e533e0f.jsonl"
 summary = ""
 context_tokens = 115215
 
@@ -1403,7 +1403,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:26.591130406Z"
 updated_at = "2026-12-14T12:39:18.405651805Z"
 ended_at = "2026-12-14T12:39:18.405651805Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4c4bd5612fd4beeb.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4c4bd5612fd4beeb.jsonl"
 summary = ""
 context_tokens = 89055
 
@@ -1432,7 +1432,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:28.015978527Z"
 updated_at = "2026-12-14T12:37:11.059908927Z"
 ended_at = "2026-12-14T12:37:11.059908927Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ab888deb0d47120ec.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ab888deb0d47120ec.jsonl"
 summary = ""
 context_tokens = 74712
 
@@ -1461,7 +1461,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:28.372784898Z"
 updated_at = "2026-12-14T12:37:46.619853138Z"
 ended_at = "2026-12-14T12:37:46.619853138Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af6abc1f31e3af478.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af6abc1f31e3af478.jsonl"
 summary = ""
 context_tokens = 97810
 
@@ -1490,7 +1490,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:36.845589483Z"
 updated_at = "2026-12-14T12:37:59.639066516Z"
 ended_at = "2026-12-14T12:37:59.639066516Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aa9f5b7e3f812d93b.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aa9f5b7e3f812d93b.jsonl"
 summary = ""
 context_tokens = 92392
 
@@ -1519,7 +1519,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:38.116693928Z"
 updated_at = "2026-12-14T12:36:54.559075226Z"
 ended_at = "2026-12-14T12:36:54.559075226Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a26c507bcc9d76316.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a26c507bcc9d76316.jsonl"
 summary = ""
 context_tokens = 69130
 
@@ -1548,7 +1548,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:44.693516005Z"
 updated_at = "2026-12-14T12:37:09.969570812Z"
 ended_at = "2026-12-14T12:37:09.969570812Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af3e25e4e0981d714.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af3e25e4e0981d714.jsonl"
 summary = ""
 context_tokens = 73935
 
@@ -1577,7 +1577,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:50.56174195Z"
 updated_at = "2026-12-14T12:37:46.73461123Z"
 ended_at = "2026-12-14T12:37:46.73461123Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4e55bcd9d8fcb033.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4e55bcd9d8fcb033.jsonl"
 summary = ""
 context_tokens = 86135
 
@@ -1606,7 +1606,7 @@ status = "stopped"
 started_at = "2026-12-14T12:36:54.578526745Z"
 updated_at = "2026-12-14T12:38:50.524250779Z"
 ended_at = "2026-12-14T12:38:50.524250779Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a23ab57650ace0468.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a23ab57650ace0468.jsonl"
 summary = ""
 context_tokens = 100017
 
@@ -1635,7 +1635,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:01.92957833Z"
 updated_at = "2026-12-14T12:37:42.006957822Z"
 ended_at = "2026-12-14T12:37:42.006957822Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ab09ff19e9bddb7c4.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ab09ff19e9bddb7c4.jsonl"
 summary = ""
 context_tokens = 70833
 
@@ -1664,7 +1664,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:09.997100139Z"
 updated_at = "2026-12-14T12:38:17.533080937Z"
 ended_at = "2026-12-14T12:38:17.533080937Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a15a703a1926c2a6b.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a15a703a1926c2a6b.jsonl"
 summary = ""
 context_tokens = 94975
 
@@ -1693,7 +1693,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:11.090980831Z"
 updated_at = "2026-12-14T12:38:14.810478584Z"
 ended_at = "2026-12-14T12:38:14.810478584Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a636e8f2e270e9c5a.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a636e8f2e270e9c5a.jsonl"
 summary = ""
 context_tokens = 84172
 
@@ -1722,7 +1722,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:42.041152244Z"
 updated_at = "2026-12-14T12:38:37.387596067Z"
 ended_at = "2026-12-14T12:38:37.387596067Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1a6d22c6b90f4014.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1a6d22c6b90f4014.jsonl"
 summary = ""
 context_tokens = 78667
 
@@ -1751,7 +1751,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:46.676045162Z"
 updated_at = "2026-12-14T12:39:04.171095594Z"
 ended_at = "2026-12-14T12:39:04.171095594Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-adcce11d1b19cb3e2.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-adcce11d1b19cb3e2.jsonl"
 summary = ""
 context_tokens = 85313
 
@@ -1780,7 +1780,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:46.788133558Z"
 updated_at = "2026-12-14T12:38:37.734128227Z"
 ended_at = "2026-12-14T12:38:37.734128227Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad469328faccadec6.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad469328faccadec6.jsonl"
 summary = ""
 context_tokens = 77070
 
@@ -1809,7 +1809,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:52.891448492Z"
 updated_at = "2026-12-14T12:38:41.714262734Z"
 ended_at = "2026-12-14T12:38:41.714262734Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a7f4ae91032410528.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a7f4ae91032410528.jsonl"
 summary = ""
 context_tokens = 81524
 
@@ -1838,7 +1838,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:55.258561481Z"
 updated_at = "2026-12-14T12:38:55.792774025Z"
 ended_at = "2026-12-14T12:38:55.792774025Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aebbe72f8675d169c.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aebbe72f8675d169c.jsonl"
 summary = ""
 context_tokens = 80999
 
@@ -1867,7 +1867,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:58.9969098Z"
 updated_at = "2026-12-14T12:39:40.78771263Z"
 ended_at = "2026-12-14T12:39:40.78771263Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6f409f3c9f98a1ff.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a6f409f3c9f98a1ff.jsonl"
 summary = ""
 context_tokens = 92398
 
@@ -1896,7 +1896,7 @@ status = "stopped"
 started_at = "2026-12-14T12:37:59.666057917Z"
 updated_at = "2026-12-14T12:38:57.707627456Z"
 ended_at = "2026-12-14T12:38:57.707627456Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a30f2f12f4ffed0bf.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a30f2f12f4ffed0bf.jsonl"
 summary = ""
 context_tokens = 85411
 
@@ -1925,7 +1925,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:14.841594673Z"
 updated_at = "2026-12-14T12:38:46.08836335Z"
 ended_at = "2026-12-14T12:38:46.08836335Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a06339b38f08e8992.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a06339b38f08e8992.jsonl"
 summary = ""
 context_tokens = 72111
 
@@ -1954,7 +1954,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:17.562829375Z"
 updated_at = "2026-12-14T12:38:53.949740359Z"
 ended_at = "2026-12-14T12:38:53.949740359Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a58cc1e7e2c1a3e08.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a58cc1e7e2c1a3e08.jsonl"
 summary = ""
 context_tokens = 75252
 
@@ -1983,7 +1983,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:37.428456857Z"
 updated_at = "2026-12-14T12:39:28.163955129Z"
 ended_at = "2026-12-14T12:39:28.163955129Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1980f952cdd10928.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a1980f952cdd10928.jsonl"
 summary = ""
 context_tokens = 80481
 
@@ -2012,7 +2012,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:37.780058328Z"
 updated_at = "2026-12-14T12:39:10.955471122Z"
 ended_at = "2026-12-14T12:39:10.955471122Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aae95cf0f20de9db8.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aae95cf0f20de9db8.jsonl"
 summary = ""
 context_tokens = 70987
 
@@ -2041,7 +2041,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:41.753979564Z"
 updated_at = "2026-12-14T12:39:32.567789599Z"
 ended_at = "2026-12-14T12:39:32.567789599Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a3897628d8ee6debf.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a3897628d8ee6debf.jsonl"
 summary = ""
 context_tokens = 86571
 
@@ -2070,7 +2070,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:46.130718731Z"
 updated_at = "2026-12-14T12:39:41.777970139Z"
 ended_at = "2026-12-14T12:39:41.777970139Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af5895f11cb0c3ba4.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-af5895f11cb0c3ba4.jsonl"
 summary = ""
 context_tokens = 89270
 
@@ -2099,7 +2099,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:50.559338508Z"
 updated_at = "2026-12-14T12:39:05.488052518Z"
 ended_at = "2026-12-14T12:39:05.488052518Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a9727847cf7d6144e.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a9727847cf7d6144e.jsonl"
 summary = ""
 context_tokens = 66115
 
@@ -2128,7 +2128,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:53.977728758Z"
 updated_at = "2026-12-14T12:39:59.554758495Z"
 ended_at = "2026-12-14T12:39:59.554758495Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a410f0e14aea23e2f.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a410f0e14aea23e2f.jsonl"
 summary = ""
 context_tokens = 93664
 
@@ -2157,7 +2157,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:55.824458683Z"
 updated_at = "2026-12-14T12:40:08.907481659Z"
 ended_at = "2026-12-14T12:40:08.907481659Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a91291217489faa0c.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a91291217489faa0c.jsonl"
 summary = ""
 context_tokens = 87643
 
@@ -2186,7 +2186,7 @@ status = "stopped"
 started_at = "2026-12-14T12:38:57.749586513Z"
 updated_at = "2026-12-14T12:40:36.286354018Z"
 ended_at = "2026-12-14T12:40:36.286354018Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aac371497c648badf.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-aac371497c648badf.jsonl"
 summary = ""
 context_tokens = 97160
 
@@ -2215,7 +2215,7 @@ status = "stopped"
 started_at = "2026-12-14T12:40:36.344892428Z"
 updated_at = "2026-12-14T12:43:26.935222316Z"
 ended_at = "2026-12-14T12:43:26.935222316Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a0fbda3ae0e50d8e3.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a0fbda3ae0e50d8e3.jsonl"
 summary = ""
 context_tokens = 124401
 
@@ -2244,7 +2244,7 @@ status = "stopped"
 started_at = "2026-12-14T12:43:26.999351938Z"
 updated_at = "2026-12-14T12:46:49.535294244Z"
 ended_at = "2026-12-14T12:46:49.535294244Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad68e572449482782.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ad68e572449482782.jsonl"
 summary = ""
 context_tokens = 143660
 
@@ -2273,7 +2273,7 @@ status = "stopped"
 started_at = "2026-12-14T12:43:27.020894912Z"
 updated_at = "2026-12-14T12:45:49.063559064Z"
 ended_at = "2026-12-14T12:45:49.063559064Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ac722faf7a8dc23f4.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-ac722faf7a8dc23f4.jsonl"
 summary = ""
 context_tokens = 108615
 
@@ -2302,7 +2302,7 @@ status = "stopped"
 started_at = "2026-12-14T12:43:28.331889135Z"
 updated_at = "2026-12-14T12:47:20.234535065Z"
 ended_at = "2026-12-14T12:47:20.234535065Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a8cde25f9184820de.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a8cde25f9184820de.jsonl"
 summary = ""
 context_tokens = 146446
 
@@ -2331,7 +2331,7 @@ status = "stopped"
 started_at = "2026-12-14T12:45:49.093689235Z"
 updated_at = "2026-12-14T12:46:23.1285513Z"
 ended_at = "2026-12-14T12:46:23.1285513Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a7145688fc5061e51.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a7145688fc5061e51.jsonl"
 summary = ""
 context_tokens = 71926
 
@@ -2360,7 +2360,7 @@ status = "stopped"
 started_at = "2026-12-14T12:46:49.65206422Z"
 updated_at = "2026-12-14T12:48:23.683584536Z"
 ended_at = "2026-12-14T12:48:23.683584536Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4fb2588a0c87967f.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a4fb2588a0c87967f.jsonl"
 summary = ""
 context_tokens = 105088
 
@@ -2389,7 +2389,7 @@ status = "stopped"
 started_at = "2026-12-14T12:46:50.897563055Z"
 updated_at = "2026-12-14T12:47:39.846169562Z"
 ended_at = "2026-12-14T12:47:39.846169562Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a93dc875822487f1f.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a93dc875822487f1f.jsonl"
 summary = ""
 context_tokens = 80218
 
@@ -2418,7 +2418,7 @@ status = "stopped"
 started_at = "2026-12-14T12:47:20.376233805Z"
 updated_at = "2026-12-14T12:48:03.428278248Z"
 ended_at = "2026-12-14T12:48:03.428278248Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a9fecf768698f2d56.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a9fecf768698f2d56.jsonl"
 summary = ""
 context_tokens = 77850
 
@@ -2447,7 +2447,7 @@ status = "stopped"
 started_at = "2026-12-14T12:47:20.427985697Z"
 updated_at = "2026-12-14T12:49:35.095410446Z"
 ended_at = "2026-12-14T12:49:35.095410446Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a93ba79912e7d5963.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a93ba79912e7d5963.jsonl"
 summary = ""
 context_tokens = 106684
 
@@ -2476,7 +2476,7 @@ status = "stopped"
 started_at = "2026-12-14T12:49:35.18797242Z"
 updated_at = "2026-12-14T12:51:54.84487589Z"
 ended_at = "2026-12-14T12:51:54.84487589Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a49cade36c72d781d.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a49cade36c72d781d.jsonl"
 summary = ""
 context_tokens = 131106
 
@@ -2505,7 +2505,7 @@ status = "stopped"
 started_at = "2026-12-14T12:51:54.967851292Z"
 updated_at = "2026-12-14T12:55:06.098891621Z"
 ended_at = "2026-12-14T12:55:06.098891621Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a354758c9368007a3.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a354758c9368007a3.jsonl"
 summary = ""
 context_tokens = 157001
 
@@ -2534,7 +2534,7 @@ status = "stopped"
 started_at = "2026-12-14T12:55:06.139153879Z"
 updated_at = "2026-12-14T12:57:25.054982363Z"
 ended_at = "2026-12-14T12:57:25.054982363Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a75e97abd50cc0c50.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-a75e97abd50cc0c50.jsonl"
 summary = ""
 context_tokens = 125306
 
@@ -2563,7 +2563,7 @@ status = "stopped"
 started_at = "2026-12-14T12:57:25.143957824Z"
 updated_at = "2026-12-14T12:57:52.89286153Z"
 ended_at = "2026-12-14T12:57:52.89286153Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acd9342cf1f9794d0.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acd9342cf1f9794d0.jsonl"
 summary = ""
 context_tokens = 89869
 
@@ -2592,7 +2592,7 @@ status = "stopped"
 started_at = "2026-12-14T12:57:53.059872714Z"
 updated_at = "2026-12-14T12:58:50.153124864Z"
 ended_at = "2026-12-14T12:58:50.153124864Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acaba68244da0a4ae.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_bda09b7d-381/agent-acaba68244da0a4ae.jsonl"
 summary = ""
 context_tokens = 78986
 
@@ -2621,7 +2621,7 @@ status = "stopped"
 started_at = "2026-12-14T13:05:41.503076244Z"
 updated_at = "2026-12-14T13:12:47.099568238Z"
 ended_at = "2026-12-14T13:12:47.099568238Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_01bd70ec-0a3/agent-a6dda5a46e45b5a7a.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_01bd70ec-0a3/agent-a6dda5a46e45b5a7a.jsonl"
 summary = ""
 context_tokens = 198358
 
@@ -2676,7 +2676,7 @@ status = "stopped"
 started_at = "2026-12-14T13:05:42.550210545Z"
 updated_at = "2026-12-14T13:09:28.993731337Z"
 ended_at = "2026-12-14T13:09:28.993731337Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_01bd70ec-0a3/agent-a4f4bce7b7d0c4922.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_01bd70ec-0a3/agent-a4f4bce7b7d0c4922.jsonl"
 summary = ""
 context_tokens = 121509
 
@@ -2717,7 +2717,7 @@ status = "stopped"
 started_at = "2026-12-14T13:20:58.540243327Z"
 updated_at = "2026-12-14T13:22:03.189789363Z"
 ended_at = "2026-12-14T13:22:03.189789363Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ae038e54f89fbd178.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ae038e54f89fbd178.jsonl"
 summary = ""
 context_tokens = 85057
 
@@ -2746,7 +2746,7 @@ status = "stopped"
 started_at = "2026-12-14T13:22:03.231269484Z"
 updated_at = "2026-12-14T13:25:02.658583016Z"
 ended_at = "2026-12-14T13:25:02.658583016Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a59a554f519757d62.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a59a554f519757d62.jsonl"
 summary = ""
 context_tokens = 143928
 
@@ -2775,7 +2775,7 @@ status = "stopped"
 started_at = "2026-12-14T13:22:03.246098081Z"
 updated_at = "2026-12-14T13:25:45.69062957Z"
 ended_at = "2026-12-14T13:25:45.69062957Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a78de329974bd6a62.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a78de329974bd6a62.jsonl"
 summary = ""
 context_tokens = 158424
 
@@ -2804,7 +2804,7 @@ status = "stopped"
 started_at = "2026-12-14T13:22:03.266761625Z"
 updated_at = "2026-12-14T13:23:01.862567706Z"
 ended_at = "2026-12-14T13:23:01.862567706Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a22210ad89f5f1be9.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a22210ad89f5f1be9.jsonl"
 summary = ""
 context_tokens = 82356
 
@@ -2833,7 +2833,7 @@ status = "stopped"
 started_at = "2026-12-14T13:22:04.351754699Z"
 updated_at = "2026-12-14T13:25:58.645925471Z"
 ended_at = "2026-12-14T13:25:58.645925471Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a6a5d97cd3d5c9061.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a6a5d97cd3d5c9061.jsonl"
 summary = ""
 context_tokens = 163036
 
@@ -2862,7 +2862,7 @@ status = "stopped"
 started_at = "2026-12-14T13:22:04.401393488Z"
 updated_at = "2026-12-14T13:26:38.043343049Z"
 ended_at = "2026-12-14T13:26:38.043343049Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a3ae795370f379618.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a3ae795370f379618.jsonl"
 summary = ""
 context_tokens = 161122
 
@@ -2891,7 +2891,7 @@ status = "stopped"
 started_at = "2026-12-14T13:25:02.690977045Z"
 updated_at = "2026-12-14T13:25:33.754383567Z"
 ended_at = "2026-12-14T13:25:33.754383567Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a28a04e6192698fbf.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a28a04e6192698fbf.jsonl"
 summary = ""
 context_tokens = 76571
 
@@ -2920,7 +2920,7 @@ status = "stopped"
 started_at = "2026-12-14T13:25:45.717921334Z"
 updated_at = "2026-12-14T13:26:29.845257981Z"
 ended_at = "2026-12-14T13:26:29.845257981Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ad51f4d993ad8db38.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ad51f4d993ad8db38.jsonl"
 summary = ""
 context_tokens = 99919
 
@@ -2949,7 +2949,7 @@ status = "stopped"
 started_at = "2026-12-14T13:25:58.672797255Z"
 updated_at = "2026-12-14T13:26:39.815291287Z"
 ended_at = "2026-12-14T13:26:39.815291287Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a9f41d265eaa43df3.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a9f41d265eaa43df3.jsonl"
 summary = ""
 context_tokens = 78164
 
@@ -2978,7 +2978,7 @@ status = "stopped"
 started_at = "2026-12-14T13:26:38.077175034Z"
 updated_at = "2026-12-14T13:27:09.970708659Z"
 ended_at = "2026-12-14T13:27:09.970708659Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ac3385db8d4d7e8d1.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ac3385db8d4d7e8d1.jsonl"
 summary = ""
 context_tokens = 72338
 
@@ -3007,7 +3007,7 @@ status = "stopped"
 started_at = "2026-12-14T13:26:38.098453958Z"
 updated_at = "2026-12-14T13:27:01.424268415Z"
 ended_at = "2026-12-14T13:27:01.424268415Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a02d616917ccf2937.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a02d616917ccf2937.jsonl"
 summary = ""
 context_tokens = 70882
 
@@ -3036,7 +3036,7 @@ status = "stopped"
 started_at = "2026-12-14T13:27:10.000238964Z"
 updated_at = "2026-12-14T13:28:11.884900853Z"
 ended_at = "2026-12-14T13:28:11.884900853Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ac25abd857f193466.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-ac25abd857f193466.jsonl"
 summary = ""
 context_tokens = 78474
 
@@ -3065,7 +3065,7 @@ status = "running"
 started_at = "2026-12-14T13:28:11.926272685Z"
 updated_at = "2026-12-14T13:28:11.926272685Z"
 ended_at = ""
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a99050c56f0d60b04.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c81f7cfb-1fe/agent-a99050c56f0d60b04.jsonl"
 summary = ""
 context_tokens = 0
 
@@ -3087,7 +3087,7 @@ status = "stopped"
 started_at = "2026-12-14T13:37:22.655703342Z"
 updated_at = "2026-12-14T13:39:29.555846376Z"
 ended_at = "2026-12-14T13:39:29.555846376Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c2e77e58-869/agent-a1a3bcd4f75b04f67.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c2e77e58-869/agent-a1a3bcd4f75b04f67.jsonl"
 summary = ""
 context_tokens = 126155
 
@@ -3116,7 +3116,7 @@ status = "stopped"
 started_at = "2026-12-14T13:39:29.584734021Z"
 updated_at = "2026-12-14T13:40:13.821841957Z"
 ended_at = "2026-12-14T13:40:13.821841957Z"
-transcript_path = "/home/ross/.claude/projects/-home-ross-dev-dev-tools/9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c2e77e58-869/agent-ab74312fa7739ab69.jsonl"
+transcript_path = "9f69e357-9396-48a2-ada8-410327527259/subagents/workflows/wf_c2e77e58-869/agent-ab74312fa7739ab69.jsonl"
 summary = ""
 context_tokens = 75307
 
@@ -3145,7 +3145,7 @@ status = "stopped"
 started_at = "2026-12-14T16:46:03.963282115Z"
 updated_at = "2026-12-14T16:47:30.196528621Z"
 ended_at = "2026-12-14T16:47:30.196528621Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a6f4589fc8a78de78.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a6f4589fc8a78de78.jsonl"
 summary = ""
 context_tokens = 65819
 
@@ -3174,7 +3174,7 @@ status = "stopped"
 started_at = "2026-12-14T16:46:03.972132504Z"
 updated_at = "2026-12-14T17:01:11.009020269Z"
 ended_at = "2026-12-14T17:01:11.009020269Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-aad62bc75f70efe8b.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-aad62bc75f70efe8b.jsonl"
 summary = ""
 context_tokens = 299531
 
@@ -3203,7 +3203,7 @@ status = "stopped"
 started_at = "2026-12-14T16:46:05.984800418Z"
 updated_at = "2026-12-14T16:47:22.859663386Z"
 ended_at = "2026-12-14T16:47:22.859663386Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a690d7746115b6aeb.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a690d7746115b6aeb.jsonl"
 summary = ""
 context_tokens = 63580
 
@@ -3232,7 +3232,7 @@ status = "stopped"
 started_at = "2026-12-14T16:47:22.873533205Z"
 updated_at = "2026-12-14T16:48:00.73103122Z"
 ended_at = "2026-12-14T16:48:00.73103122Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-af786b1e1945fb588.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-af786b1e1945fb588.jsonl"
 summary = ""
 context_tokens = 66529
 
@@ -3261,7 +3261,7 @@ status = "stopped"
 started_at = "2026-12-14T16:47:30.211062962Z"
 updated_at = "2026-12-14T16:48:10.269522108Z"
 ended_at = "2026-12-14T16:48:10.269522108Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a7206fc02cb571566.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a7206fc02cb571566.jsonl"
 summary = ""
 context_tokens = 69566
 
@@ -3290,7 +3290,7 @@ status = "stopped"
 started_at = "2026-12-14T16:48:00.746794155Z"
 updated_at = "2026-12-14T16:48:30.390325376Z"
 ended_at = "2026-12-14T16:48:30.390325376Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a2b80e41978b90c6a.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a2b80e41978b90c6a.jsonl"
 summary = ""
 context_tokens = 60560
 
@@ -3319,7 +3319,7 @@ status = "stopped"
 started_at = "2026-12-14T16:48:10.28136441Z"
 updated_at = "2026-12-14T16:51:09.294249044Z"
 ended_at = "2026-12-14T16:51:09.294249044Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a7ce7cd01b9bb56fb.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a7ce7cd01b9bb56fb.jsonl"
 summary = ""
 context_tokens = 120763
 
@@ -3348,7 +3348,7 @@ status = "stopped"
 started_at = "2026-12-14T16:48:30.402459523Z"
 updated_at = "2026-12-14T16:49:40.921191975Z"
 ended_at = "2026-12-14T16:49:40.921191975Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-adc2caa65bfa25579.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-adc2caa65bfa25579.jsonl"
 summary = ""
 context_tokens = 73685
 
@@ -3377,7 +3377,7 @@ status = "stopped"
 started_at = "2026-12-14T16:49:40.932754057Z"
 updated_at = "2026-12-14T16:50:26.712620743Z"
 ended_at = "2026-12-14T16:50:26.712620743Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a6fd18970fc4a4077.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a6fd18970fc4a4077.jsonl"
 summary = ""
 context_tokens = 64821
 
@@ -3406,7 +3406,7 @@ status = "stopped"
 started_at = "2026-12-14T16:50:26.726289607Z"
 updated_at = "2026-12-14T16:51:17.486492314Z"
 ended_at = "2026-12-14T16:51:17.486492314Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a3e0c1c8999dbe4a9.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a3e0c1c8999dbe4a9.jsonl"
 summary = ""
 context_tokens = 68555
 
@@ -3435,7 +3435,7 @@ status = "stopped"
 started_at = "2026-12-14T16:51:09.310956589Z"
 updated_at = "2026-12-14T16:52:04.10973068Z"
 ended_at = "2026-12-14T16:52:04.10973068Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a25fb3cee5139b3ac.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a25fb3cee5139b3ac.jsonl"
 summary = ""
 context_tokens = 76686
 
@@ -3464,7 +3464,7 @@ status = "stopped"
 started_at = "2026-12-14T16:51:17.498124492Z"
 updated_at = "2026-12-14T16:52:13.296598625Z"
 ended_at = "2026-12-14T16:52:13.296598625Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a71f616ac659d9462.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a71f616ac659d9462.jsonl"
 summary = ""
 context_tokens = 77909
 
@@ -3493,7 +3493,7 @@ status = "stopped"
 started_at = "2026-12-14T16:52:04.12157405Z"
 updated_at = "2026-12-14T16:52:35.465228029Z"
 ended_at = "2026-12-14T16:52:35.465228029Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-af90b950bf4f9cd77.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-af90b950bf4f9cd77.jsonl"
 summary = ""
 context_tokens = 62340
 
@@ -3522,7 +3522,7 @@ status = "stopped"
 started_at = "2026-12-14T16:52:13.30758589Z"
 updated_at = "2026-12-14T16:54:14.728868796Z"
 ended_at = "2026-12-14T16:54:14.728868796Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a63b6ca2beccb7043.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_b8b2867a-0b7/agent-a63b6ca2beccb7043.jsonl"
 summary = ""
 context_tokens = 108267
 
@@ -3551,7 +3551,7 @@ status = "stopped"
 started_at = "2026-12-14T17:02:29.252756207Z"
 updated_at = "2026-12-14T17:03:30.5693984Z"
 ended_at = "2026-12-14T17:03:30.5693984Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_523e630c-787/agent-a035427b8c7f008ce.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_523e630c-787/agent-a035427b8c7f008ce.jsonl"
 summary = ""
 context_tokens = 67625
 
@@ -3580,7 +3580,7 @@ status = "stopped"
 started_at = "2026-12-14T17:06:04.762374299Z"
 updated_at = "2026-12-14T17:06:18.417325498Z"
 ended_at = "2026-12-14T17:06:18.417325498Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_c3c1ca44-cb8/agent-a4ae1560e89f12623.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_c3c1ca44-cb8/agent-a4ae1560e89f12623.jsonl"
 summary = ""
 context_tokens = 56369
 
@@ -3609,7 +3609,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:48.388340277Z"
 updated_at = "2026-12-14T17:53:41.19910965Z"
 ended_at = "2026-12-14T17:53:41.19910965Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-af0faf4f209071293.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-af0faf4f209071293.jsonl"
 summary = ""
 context_tokens = 104472
 
@@ -3638,7 +3638,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:48.396351498Z"
 updated_at = "2026-12-14T17:52:07.624923863Z"
 ended_at = "2026-12-14T17:52:07.624923863Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-aa4053c08c2ffd4ac.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-aa4053c08c2ffd4ac.jsonl"
 summary = ""
 context_tokens = 65460
 
@@ -3667,7 +3667,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.468164165Z"
 updated_at = "2026-12-14T17:53:20.166146953Z"
 ended_at = "2026-12-14T17:53:20.166146953Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a44a149807a858a08.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a44a149807a858a08.jsonl"
 summary = ""
 context_tokens = 90806
 
@@ -3696,7 +3696,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.476414921Z"
 updated_at = "2026-12-14T17:53:45.49155311Z"
 ended_at = "2026-12-14T17:53:45.49155311Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-affe387afe9fb4b9d.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-affe387afe9fb4b9d.jsonl"
 summary = ""
 context_tokens = 99524
 
@@ -3725,7 +3725,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.484305112Z"
 updated_at = "2026-12-14T17:53:24.412100272Z"
 ended_at = "2026-12-14T17:53:24.412100272Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-aaf6f959ebf3a0db4.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-aaf6f959ebf3a0db4.jsonl"
 summary = ""
 context_tokens = 94893
 
@@ -3754,7 +3754,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.492080005Z"
 updated_at = "2026-12-14T17:54:14.827052706Z"
 ended_at = "2026-12-14T17:54:14.827052706Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a8607461dd69cbc53.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a8607461dd69cbc53.jsonl"
 summary = ""
 context_tokens = 122351
 
@@ -3783,7 +3783,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.49975059Z"
 updated_at = "2026-12-14T17:53:49.202672168Z"
 ended_at = "2026-12-14T17:53:49.202672168Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a0344fa6b9e781990.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a0344fa6b9e781990.jsonl"
 summary = ""
 context_tokens = 112964
 
@@ -3812,7 +3812,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.507457394Z"
 updated_at = "2026-12-14T17:54:30.855970298Z"
 ended_at = "2026-12-14T17:54:30.855970298Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-adc85c93679953eb4.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-adc85c93679953eb4.jsonl"
 summary = ""
 context_tokens = 113756
 
@@ -3841,7 +3841,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.515169056Z"
 updated_at = "2026-12-14T17:53:41.152488017Z"
 ended_at = "2026-12-14T17:53:41.152488017Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a92c9bc7fe9597327.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a92c9bc7fe9597327.jsonl"
 summary = ""
 context_tokens = 101311
 
@@ -3870,7 +3870,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.522737918Z"
 updated_at = "2026-12-14T17:52:59.111269677Z"
 ended_at = "2026-12-14T17:52:59.111269677Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a2d0cedb40af34602.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a2d0cedb40af34602.jsonl"
 summary = ""
 context_tokens = 78975
 
@@ -3899,7 +3899,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.530277895Z"
 updated_at = "2026-12-14T17:53:03.806622133Z"
 ended_at = "2026-12-14T17:53:03.806622133Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-ac9b48d4beb12c3f1.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-ac9b48d4beb12c3f1.jsonl"
 summary = ""
 context_tokens = 85304
 
@@ -3928,7 +3928,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.731036784Z"
 updated_at = "2026-12-14T17:52:11.6657229Z"
 ended_at = "2026-12-14T17:52:11.6657229Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a0307b12d35a3c77c.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a0307b12d35a3c77c.jsonl"
 summary = ""
 context_tokens = 64161
 
@@ -3957,7 +3957,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.739431604Z"
 updated_at = "2026-12-14T17:52:10.287065175Z"
 ended_at = "2026-12-14T17:52:10.287065175Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-af242b0ff1da6f279.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-af242b0ff1da6f279.jsonl"
 summary = ""
 context_tokens = 59811
 
@@ -3986,7 +3986,7 @@ status = "stopped"
 started_at = "2026-12-14T17:51:49.74734522Z"
 updated_at = "2026-12-14T17:52:15.172205766Z"
 ended_at = "2026-12-14T17:52:15.172205766Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a4afaeeb2c002124f.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a4afaeeb2c002124f.jsonl"
 summary = ""
 context_tokens = 60573
 
@@ -4015,7 +4015,7 @@ status = "stopped"
 started_at = "2026-12-14T17:52:07.640648562Z"
 updated_at = "2026-12-14T17:52:35.407236782Z"
 ended_at = "2026-12-14T17:52:35.407236782Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-abcb1aff7b6300e91.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-abcb1aff7b6300e91.jsonl"
 summary = ""
 context_tokens = 65579
 
@@ -4044,7 +4044,7 @@ status = "stopped"
 started_at = "2026-12-14T17:52:10.296031299Z"
 updated_at = "2026-12-14T17:52:40.864299902Z"
 ended_at = "2026-12-14T17:52:40.864299902Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a6c1f48668a6251c4.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a6c1f48668a6251c4.jsonl"
 summary = ""
 context_tokens = 73129
 
@@ -4073,7 +4073,7 @@ status = "stopped"
 started_at = "2026-12-14T17:52:12.917796163Z"
 updated_at = "2026-12-14T17:53:04.377375898Z"
 ended_at = "2026-12-14T17:53:04.377375898Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a38c1f86871db3efe.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a38c1f86871db3efe.jsonl"
 summary = ""
 context_tokens = 76476
 
@@ -4102,7 +4102,7 @@ status = "stopped"
 started_at = "2026-12-14T17:52:15.180972753Z"
 updated_at = "2026-12-14T17:54:08.95722666Z"
 ended_at = "2026-12-14T17:54:08.95722666Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a1e468b7982f3e4af.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a1e468b7982f3e4af.jsonl"
 summary = ""
 context_tokens = 102944
 
@@ -4131,7 +4131,7 @@ status = "stopped"
 started_at = "2026-12-14T17:52:35.415725562Z"
 updated_at = "2026-12-14T17:53:56.702417998Z"
 ended_at = "2026-12-14T17:53:56.702417998Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-afd0b9455448d94d5.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-afd0b9455448d94d5.jsonl"
 summary = ""
 context_tokens = 73262
 
@@ -4160,7 +4160,7 @@ status = "stopped"
 started_at = "2026-12-14T17:52:40.873094372Z"
 updated_at = "2026-12-14T17:53:02.109743594Z"
 ended_at = "2026-12-14T17:53:02.109743594Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-af5a7a4816ee087d8.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-af5a7a4816ee087d8.jsonl"
 summary = ""
 context_tokens = 61369
 
@@ -4189,7 +4189,7 @@ status = "stopped"
 started_at = "2026-12-14T17:52:59.119713763Z"
 updated_at = "2026-12-14T17:53:23.65790357Z"
 ended_at = "2026-12-14T17:53:23.65790357Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a34f320e5b3a823d9.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a34f320e5b3a823d9.jsonl"
 summary = ""
 context_tokens = 64272
 
@@ -4218,7 +4218,7 @@ status = "stopped"
 started_at = "2026-12-14T17:53:02.118165057Z"
 updated_at = "2026-12-14T17:54:59.489316865Z"
 ended_at = "2026-12-14T17:54:59.489316865Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a9f8d6c4bdaeb3724.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a9f8d6c4bdaeb3724.jsonl"
 summary = ""
 context_tokens = 89346
 
@@ -4247,7 +4247,7 @@ status = "stopped"
 started_at = "2026-12-14T17:53:03.816327563Z"
 updated_at = "2026-12-14T17:54:40.083843967Z"
 ended_at = "2026-12-14T17:54:40.083843967Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-afa4dd2a6278ba4c4.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-afa4dd2a6278ba4c4.jsonl"
 summary = ""
 context_tokens = 109643
 
@@ -4276,7 +4276,7 @@ status = "stopped"
 started_at = "2026-12-14T17:53:41.211160063Z"
 updated_at = "2026-12-14T17:56:00.47457368Z"
 ended_at = "2026-12-14T17:56:00.47457368Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a2b483e2512cdc811.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a2b483e2512cdc811.jsonl"
 summary = ""
 context_tokens = 99562
 
@@ -4305,7 +4305,7 @@ status = "stopped"
 started_at = "2026-12-14T17:56:00.487493942Z"
 updated_at = "2026-12-14T17:56:54.747755645Z"
 ended_at = "2026-12-14T17:56:54.747755645Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a2b982c33c147548c.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_53a25fab-782/agent-a2b982c33c147548c.jsonl"
 summary = ""
 context_tokens = 75876
 
@@ -4334,7 +4334,7 @@ status = "stopped"
 started_at = "2026-12-14T17:59:17.512598615Z"
 updated_at = "2026-12-14T17:59:35.210471676Z"
 ended_at = "2026-12-14T17:59:35.210471676Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_818d1abc-8d0/agent-ab0d4e75412d2c90b.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_818d1abc-8d0/agent-ab0d4e75412d2c90b.jsonl"
 summary = ""
 context_tokens = 61095
 
@@ -4363,7 +4363,7 @@ status = "stopped"
 started_at = "2026-12-14T18:01:05.461755627Z"
 updated_at = "2026-12-14T18:01:25.482411212Z"
 ended_at = "2026-12-14T18:01:25.482411212Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_21d39688-3ca/agent-a43f230386df8f776.jsonl"
+transcript_path = "5a3eee0f-5fc8-477f-856c-7271b07fd144/subagents/workflows/wf_21d39688-3ca/agent-a43f230386df8f776.jsonl"
 summary = ""
 context_tokens = 57172
 
@@ -4392,7 +4392,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:57.230626534Z"
 updated_at = "2026-12-14T18:08:35.351101932Z"
 ended_at = "2026-12-14T18:08:35.351101932Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a2e26c4b7b69b6e24.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a2e26c4b7b69b6e24.jsonl"
 summary = ""
 context_tokens = 63772
 
@@ -4421,7 +4421,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:57.238285627Z"
 updated_at = "2026-12-14T18:10:58.052955862Z"
 ended_at = "2026-12-14T18:10:58.052955862Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-ab1c91d76c03ac8dd.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-ab1c91d76c03ac8dd.jsonl"
 summary = ""
 context_tokens = 106809
 
@@ -4450,7 +4450,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:58.288492227Z"
 updated_at = "2026-12-14T18:09:23.98708064Z"
 ended_at = "2026-12-14T18:09:23.98708064Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a9016eb90c17d5773.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a9016eb90c17d5773.jsonl"
 summary = ""
 context_tokens = 85616
 
@@ -4479,7 +4479,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:58.673018303Z"
 updated_at = "2026-12-14T18:08:20.84966083Z"
 ended_at = "2026-12-14T18:08:20.84966083Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a90d006b18076bf43.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a90d006b18076bf43.jsonl"
 summary = ""
 context_tokens = 66984
 
@@ -4508,7 +4508,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:58.680388718Z"
 updated_at = "2026-12-14T18:08:28.215591062Z"
 ended_at = "2026-12-14T18:08:28.215591062Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a65e37c0853f0c453.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a65e37c0853f0c453.jsonl"
 summary = ""
 context_tokens = 64999
 
@@ -4537,7 +4537,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:58.687673971Z"
 updated_at = "2026-12-14T18:08:29.99326139Z"
 ended_at = "2026-12-14T18:08:29.99326139Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a9c8316baa032d8f1.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a9c8316baa032d8f1.jsonl"
 summary = ""
 context_tokens = 60442
 
@@ -4566,7 +4566,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:58.650767724Z"
 updated_at = "2026-12-14T18:08:31.983166255Z"
 ended_at = "2026-12-14T18:08:31.983166255Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-af4f6fae64979010f.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-af4f6fae64979010f.jsonl"
 summary = ""
 context_tokens = 59385
 
@@ -4595,7 +4595,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:58.658067154Z"
 updated_at = "2026-12-14T18:08:13.692493921Z"
 ended_at = "2026-12-14T18:08:13.692493921Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a148ef309b47ba169.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a148ef309b47ba169.jsonl"
 summary = ""
 context_tokens = 56305
 
@@ -4624,7 +4624,7 @@ status = "stopped"
 started_at = "2026-12-14T18:07:58.665388756Z"
 updated_at = "2026-12-14T18:08:36.766118523Z"
 ended_at = "2026-12-14T18:08:36.766118523Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a4fb2992cfb7934bd.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a4fb2992cfb7934bd.jsonl"
 summary = ""
 context_tokens = 66019
 
@@ -4653,7 +4653,7 @@ status = "stopped"
 started_at = "2026-12-14T18:08:35.364013216Z"
 updated_at = "2026-12-14T18:09:20.511892987Z"
 ended_at = "2026-12-14T18:09:20.511892987Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a88188dcc4406b630.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-a88188dcc4406b630.jsonl"
 summary = ""
 context_tokens = 67584
 
@@ -4682,7 +4682,7 @@ status = "stopped"
 started_at = "2026-12-14T18:10:58.066305741Z"
 updated_at = "2026-12-14T18:11:44.835954946Z"
 ended_at = "2026-12-14T18:11:44.835954946Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-aefa7c49b0e0a11c6.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_8fab47db-dea/agent-aefa7c49b0e0a11c6.jsonl"
 summary = ""
 context_tokens = 78741
 
@@ -4711,7 +4711,7 @@ status = "stopped"
 started_at = "2026-12-14T18:12:52.876562724Z"
 updated_at = "2026-12-14T18:13:09.669117116Z"
 ended_at = "2026-12-14T18:13:09.669117116Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_9a979f50-946/agent-aa323af01fcb56a8f.jsonl"
+transcript_path = "341ac41f-7aca-4358-a79b-93c5b4337a54/subagents/workflows/wf_9a979f50-946/agent-aa323af01fcb56a8f.jsonl"
 summary = ""
 context_tokens = 57451
 
@@ -4740,7 +4740,7 @@ status = "stopped"
 started_at = "2026-12-14T18:37:29.125130539Z"
 updated_at = "2026-12-14T18:42:53.83412637Z"
 ended_at = "2026-12-14T18:42:53.83412637Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/d734294c-14e4-464e-b080-c7487d4fe839/subagents/workflows/wf_caf07d99-a30/agent-a40c40eec17176b8b.jsonl"
+transcript_path = "d734294c-14e4-464e-b080-c7487d4fe839/subagents/workflows/wf_caf07d99-a30/agent-a40c40eec17176b8b.jsonl"
 summary = ""
 context_tokens = 138929
 
@@ -4786,7 +4786,7 @@ status = "stopped"
 started_at = "2026-12-14T18:50:43.436614509Z"
 updated_at = "2026-12-14T19:16:42.41488369Z"
 ended_at = "2026-12-14T19:16:42.41488369Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a83e1f4d6b2f40f0d.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a83e1f4d6b2f40f0d.jsonl"
 summary = ""
 context_tokens = 203441
 
@@ -4815,7 +4815,7 @@ status = "stopped"
 started_at = "2026-12-14T18:50:43.444597776Z"
 updated_at = "2026-12-14T18:55:37.514165471Z"
 ended_at = "2026-12-14T18:55:37.514165471Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-afb3626ae3191fa51.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-afb3626ae3191fa51.jsonl"
 summary = ""
 context_tokens = 200726
 
@@ -4844,7 +4844,7 @@ status = "stopped"
 started_at = "2026-12-14T18:50:44.560276522Z"
 updated_at = "2026-12-14T18:56:20.447538438Z"
 ended_at = "2026-12-14T18:56:20.447538438Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a38bb14e781488caf.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a38bb14e781488caf.jsonl"
 summary = ""
 context_tokens = 174095
 
@@ -4873,7 +4873,7 @@ status = "stopped"
 started_at = "2026-12-14T18:50:44.568310715Z"
 updated_at = "2026-12-14T18:58:21.448368395Z"
 ended_at = "2026-12-14T18:58:21.448368395Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a43730961216328a3.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a43730961216328a3.jsonl"
 summary = ""
 context_tokens = 227117
 
@@ -4902,7 +4902,7 @@ status = "stopped"
 started_at = "2026-12-14T18:50:44.860565394Z"
 updated_at = "2026-12-14T18:51:41.035395572Z"
 ended_at = "2026-12-14T18:51:41.035395572Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-aac518e65ff44dc93.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-aac518e65ff44dc93.jsonl"
 summary = ""
 context_tokens = 96205
 
@@ -4931,7 +4931,7 @@ status = "stopped"
 started_at = "2026-12-14T18:56:20.46510406Z"
 updated_at = "2026-12-14T19:12:55.243662447Z"
 ended_at = "2026-12-14T19:12:55.243662447Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-ad9d4eb4e95749ff7.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-ad9d4eb4e95749ff7.jsonl"
 summary = ""
 context_tokens = 402621
 
@@ -4960,7 +4960,7 @@ status = "stopped"
 started_at = "2026-12-14T19:12:55.258059859Z"
 updated_at = "2026-12-14T19:19:15.440252212Z"
 ended_at = "2026-12-14T19:19:15.440252212Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a41b03ba136c09658.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a41b03ba136c09658.jsonl"
 summary = ""
 context_tokens = 182786
 
@@ -4989,7 +4989,7 @@ status = "stopped"
 started_at = "2026-12-14T19:16:42.430173526Z"
 updated_at = "2026-12-14T19:25:38.551422141Z"
 ended_at = "2026-12-14T19:25:38.551422141Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-ad6cf011e2bf0e08d.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-ad6cf011e2bf0e08d.jsonl"
 summary = ""
 context_tokens = 243989
 
@@ -5018,7 +5018,7 @@ status = "stopped"
 started_at = "2026-12-14T19:19:15.454010775Z"
 updated_at = "2026-12-14T19:20:40.289302304Z"
 ended_at = "2026-12-14T19:20:40.289302304Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a6303e9b37bdd84dc.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a6303e9b37bdd84dc.jsonl"
 summary = ""
 context_tokens = 76611
 
@@ -5047,7 +5047,7 @@ status = "stopped"
 started_at = "2026-12-14T19:25:38.564282814Z"
 updated_at = "2026-12-14T19:26:41.480516872Z"
 ended_at = "2026-12-14T19:26:41.480516872Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a7583f02655543558.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_a6e196eb-6c6/agent-a7583f02655543558.jsonl"
 summary = ""
 context_tokens = 82778
 
@@ -5076,7 +5076,7 @@ status = "stopped"
 started_at = "2026-12-14T19:31:29.878397944Z"
 updated_at = "2026-12-14T19:32:47.359364218Z"
 ended_at = "2026-12-14T19:32:47.359364218Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-afd99e7f9cf132696.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-afd99e7f9cf132696.jsonl"
 summary = ""
 context_tokens = 101309
 
@@ -5105,7 +5105,7 @@ status = "stopped"
 started_at = "2026-12-14T19:32:47.372896678Z"
 updated_at = "2026-12-14T19:38:02.794532617Z"
 ended_at = "2026-12-14T19:38:02.794532617Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a6ec110f5a10c303b.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a6ec110f5a10c303b.jsonl"
 summary = ""
 context_tokens = 155487
 
@@ -5134,7 +5134,7 @@ status = "stopped"
 started_at = "2026-12-14T19:38:02.810455783Z"
 updated_at = "2026-12-14T19:53:11.104781018Z"
 ended_at = "2026-12-14T19:53:11.104781018Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-aa0cb5d33b2767733.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-aa0cb5d33b2767733.jsonl"
 summary = ""
 context_tokens = 382675
 
@@ -5163,7 +5163,7 @@ status = "stopped"
 started_at = "2026-12-14T19:53:11.119086677Z"
 updated_at = "2026-12-14T20:10:25.607720029Z"
 ended_at = "2026-12-14T20:10:25.607720029Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a474051d574f9428c.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a474051d574f9428c.jsonl"
 summary = ""
 context_tokens = 391380
 
@@ -5192,7 +5192,7 @@ status = "stopped"
 started_at = "2026-12-14T20:10:25.623487033Z"
 updated_at = "2026-12-14T20:13:14.194016639Z"
 ended_at = "2026-12-14T20:13:14.194016639Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a8317a30958df2927.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a8317a30958df2927.jsonl"
 summary = ""
 context_tokens = 149179
 
@@ -5221,7 +5221,7 @@ status = "stopped"
 started_at = "2026-12-14T20:10:25.631430754Z"
 updated_at = "2026-12-14T20:26:13.969417294Z"
 ended_at = "2026-12-14T20:26:13.969417294Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a147fea82fc70e625.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a147fea82fc70e625.jsonl"
 summary = ""
 context_tokens = 351297
 
@@ -5250,7 +5250,7 @@ status = "stopped"
 started_at = "2026-12-14T20:26:13.982635654Z"
 updated_at = "2026-12-14T20:27:45.813897624Z"
 ended_at = "2026-12-14T20:27:45.813897624Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a3f0617c9d026cbcd.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_8db191e3-42c/agent-a3f0617c9d026cbcd.jsonl"
 summary = ""
 context_tokens = 85559
 
@@ -5279,7 +5279,7 @@ status = "stopped"
 started_at = "2026-12-14T20:28:50.365755095Z"
 updated_at = "2026-12-14T20:29:10.993892851Z"
 ended_at = "2026-12-14T20:29:10.993892851Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_f99ffe15-2ca/agent-a95defb6e16d7d9c5.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_f99ffe15-2ca/agent-a95defb6e16d7d9c5.jsonl"
 summary = ""
 context_tokens = 58117
 
@@ -5308,7 +5308,7 @@ status = "stopped"
 started_at = "2026-12-14T20:32:02.038250076Z"
 updated_at = "2026-12-14T20:32:17.960887589Z"
 ended_at = "2026-12-14T20:32:17.960887589Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_f4f48414-5af/agent-ad05d0d8f54cac52d.jsonl"
+transcript_path = "2b72a01c-69e8-4202-8a45-5cd750798282/subagents/workflows/wf_f4f48414-5af/agent-ad05d0d8f54cac52d.jsonl"
 summary = ""
 context_tokens = 59256
 
@@ -5337,7 +5337,7 @@ status = "stopped"
 started_at = "2026-12-14T21:00:43.808462026Z"
 updated_at = "2026-12-14T21:06:26.59333586Z"
 ended_at = "2026-12-14T21:06:26.59333586Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/cf66e929-e436-4a75-a4ac-6e645b093bd4/subagents/workflows/wf_9ac1891f-4a9/agent-a7b38d3c478cd9f04.jsonl"
+transcript_path = "cf66e929-e436-4a75-a4ac-6e645b093bd4/subagents/workflows/wf_9ac1891f-4a9/agent-a7b38d3c478cd9f04.jsonl"
 summary = ""
 context_tokens = 151621
 
@@ -5396,7 +5396,7 @@ status = "stopped"
 started_at = "2026-12-14T21:29:07.077300922Z"
 updated_at = "2026-12-14T21:40:16.143084559Z"
 ended_at = "2026-12-14T21:40:16.143084559Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a3e9ba94b015ee1f9.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a3e9ba94b015ee1f9.jsonl"
 summary = ""
 context_tokens = 208702
 
@@ -5425,7 +5425,7 @@ status = "stopped"
 started_at = "2026-12-14T21:29:07.788317138Z"
 updated_at = "2026-12-14T21:30:24.593374032Z"
 ended_at = "2026-12-14T21:30:24.593374032Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-afdd054e7214741db.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-afdd054e7214741db.jsonl"
 summary = ""
 context_tokens = 83085
 
@@ -5454,7 +5454,7 @@ status = "stopped"
 started_at = "2026-12-14T21:29:07.795884731Z"
 updated_at = "2026-12-14T21:45:21.194391849Z"
 ended_at = "2026-12-14T21:45:21.194391849Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-af89c03a4855323b4.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-af89c03a4855323b4.jsonl"
 summary = ""
 context_tokens = 445810
 
@@ -5483,7 +5483,7 @@ status = "stopped"
 started_at = "2026-12-14T21:40:16.156576541Z"
 updated_at = "2026-12-14T21:46:45.24669666Z"
 ended_at = "2026-12-14T21:46:45.24669666Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a93f032134151f920.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a93f032134151f920.jsonl"
 summary = ""
 context_tokens = 184732
 
@@ -5512,7 +5512,7 @@ status = "stopped"
 started_at = "2026-12-14T21:45:21.211824967Z"
 updated_at = "2026-12-14T21:58:53.353708866Z"
 ended_at = "2026-12-14T21:58:53.353708866Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a04b3bbd983718568.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a04b3bbd983718568.jsonl"
 summary = ""
 context_tokens = 392736
 
@@ -5541,7 +5541,7 @@ status = "stopped"
 started_at = "2026-12-14T21:58:53.37548887Z"
 updated_at = "2026-12-14T22:04:48.12627535Z"
 ended_at = "2026-12-14T22:04:48.12627535Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a693c80e3a10664c8.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a693c80e3a10664c8.jsonl"
 summary = ""
 context_tokens = 202154
 
@@ -5570,7 +5570,7 @@ status = "stopped"
 started_at = "2026-12-14T21:58:53.694545976Z"
 updated_at = "2026-12-14T21:59:24.723107567Z"
 ended_at = "2026-12-14T21:59:24.723107567Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a02bd44a6d5417cbf.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a02bd44a6d5417cbf.jsonl"
 summary = ""
 context_tokens = 67731
 
@@ -5599,7 +5599,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.749469472Z"
 updated_at = "2026-12-14T22:00:15.077274897Z"
 ended_at = "2026-12-14T22:00:15.077274897Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a33477da0a11c1d37.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a33477da0a11c1d37.jsonl"
 summary = ""
 context_tokens = 83942
 
@@ -5628,7 +5628,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.756547669Z"
 updated_at = "2026-12-14T22:01:29.708347888Z"
 ended_at = "2026-12-14T22:01:29.708347888Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-add7b229b86af609c.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-add7b229b86af609c.jsonl"
 summary = ""
 context_tokens = 133768
 
@@ -5657,7 +5657,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.763485147Z"
 updated_at = "2026-12-14T22:01:28.062346477Z"
 ended_at = "2026-12-14T22:01:28.062346477Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a8cfcfaacc0b8023f.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a8cfcfaacc0b8023f.jsonl"
 summary = ""
 context_tokens = 101933
 
@@ -5686,7 +5686,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.770419099Z"
 updated_at = "2026-12-14T22:08:51.661646101Z"
 ended_at = "2026-12-14T22:08:51.661646101Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a4c51169c93597a76.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a4c51169c93597a76.jsonl"
 summary = ""
 context_tokens = 321063
 
@@ -5715,7 +5715,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.777448302Z"
 updated_at = "2026-12-14T22:02:00.797512786Z"
 ended_at = "2026-12-14T22:02:00.797512786Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a333b4084c3ea2a01.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a333b4084c3ea2a01.jsonl"
 summary = ""
 context_tokens = 129866
 
@@ -5744,7 +5744,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.784507221Z"
 updated_at = "2026-12-14T22:04:08.556996203Z"
 ended_at = "2026-12-14T22:04:08.556996203Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a9a37b8fd706a0668.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a9a37b8fd706a0668.jsonl"
 summary = ""
 context_tokens = 194079
 
@@ -5773,7 +5773,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.79181836Z"
 updated_at = "2026-12-14T22:09:20.614825933Z"
 ended_at = "2026-12-14T22:09:20.614825933Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a89f0d3d29cde721f.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-a89f0d3d29cde721f.jsonl"
 summary = ""
 context_tokens = 154943
 
@@ -5802,7 +5802,7 @@ status = "stopped"
 started_at = "2026-12-14T21:59:24.799244137Z"
 updated_at = "2026-12-14T22:03:26.326862906Z"
 ended_at = "2026-12-14T22:03:26.326862906Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-ad87756dc3e139c47.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_b12c22d0-f0a/agent-ad87756dc3e139c47.jsonl"
 summary = ""
 context_tokens = 178928
 
@@ -5831,7 +5831,7 @@ status = "stopped"
 started_at = "2026-12-14T22:13:29.081824996Z"
 updated_at = "2026-12-14T22:14:20.055970111Z"
 ended_at = "2026-12-14T22:14:20.055970111Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-afaeda29100a49f0a.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-afaeda29100a49f0a.jsonl"
 summary = ""
 context_tokens = 80854
 
@@ -5860,7 +5860,7 @@ status = "stopped"
 started_at = "2026-12-14T22:14:20.072665689Z"
 updated_at = "2026-12-14T22:15:06.360802801Z"
 ended_at = "2026-12-14T22:15:06.360802801Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a0a9f49aaa9882f81.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a0a9f49aaa9882f81.jsonl"
 summary = ""
 context_tokens = 78655
 
@@ -5889,7 +5889,7 @@ status = "stopped"
 started_at = "2026-12-14T22:14:20.080175169Z"
 updated_at = "2026-12-14T22:15:18.953464666Z"
 ended_at = "2026-12-14T22:15:18.953464666Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ad40c2d2b8891d22a.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ad40c2d2b8891d22a.jsonl"
 summary = ""
 context_tokens = 89170
 
@@ -5918,7 +5918,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:06.375495251Z"
 updated_at = "2026-12-14T22:15:23.246722367Z"
 ended_at = "2026-12-14T22:15:23.246722367Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a7f2723d750b69117.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a7f2723d750b69117.jsonl"
 summary = ""
 context_tokens = 65433
 
@@ -5947,7 +5947,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:18.969002673Z"
 updated_at = "2026-12-14T22:19:16.912005202Z"
 ended_at = "2026-12-14T22:19:16.912005202Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4bffa0348eead5aa.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4bffa0348eead5aa.jsonl"
 summary = ""
 context_tokens = 137587
 
@@ -5976,7 +5976,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:18.976520369Z"
 updated_at = "2026-12-14T22:21:04.402266572Z"
 ended_at = "2026-12-14T22:21:04.402266572Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a2f8251c8cc2ffc7f.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a2f8251c8cc2ffc7f.jsonl"
 summary = ""
 context_tokens = 112660
 
@@ -6005,7 +6005,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:23.277189502Z"
 updated_at = "2026-12-14T22:15:54.069334361Z"
 ended_at = "2026-12-14T22:15:54.069334361Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ada0343dbafd63a34.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ada0343dbafd63a34.jsonl"
 summary = ""
 context_tokens = 68122
 
@@ -6034,7 +6034,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:23.284384935Z"
 updated_at = "2026-12-14T22:15:39.332959077Z"
 ended_at = "2026-12-14T22:15:39.332959077Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a75d089c936a99d65.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a75d089c936a99d65.jsonl"
 summary = ""
 context_tokens = 60198
 
@@ -6063,7 +6063,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:23.291462303Z"
 updated_at = "2026-12-14T22:15:59.301392082Z"
 ended_at = "2026-12-14T22:15:59.301392082Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a471c04edbb49e037.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a471c04edbb49e037.jsonl"
 summary = ""
 context_tokens = 66422
 
@@ -6092,7 +6092,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:23.298508612Z"
 updated_at = "2026-12-14T22:16:04.896125959Z"
 ended_at = "2026-12-14T22:16:04.896125959Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ae0a9170ec5bfaddd.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ae0a9170ec5bfaddd.jsonl"
 summary = ""
 context_tokens = 70135
 
@@ -6121,7 +6121,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:23.305567365Z"
 updated_at = "2026-12-14T22:15:56.215623924Z"
 ended_at = "2026-12-14T22:15:56.215623924Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a65b3ea13ff0bdecf.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a65b3ea13ff0bdecf.jsonl"
 summary = ""
 context_tokens = 73143
 
@@ -6150,7 +6150,7 @@ status = "stopped"
 started_at = "2026-12-14T22:15:39.349268421Z"
 updated_at = "2026-12-14T22:16:12.349488767Z"
 ended_at = "2026-12-14T22:16:12.349488767Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-adff126078e5f4b07.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-adff126078e5f4b07.jsonl"
 summary = ""
 context_tokens = 67042
 
@@ -6179,7 +6179,7 @@ status = "stopped"
 started_at = "2026-12-14T22:16:12.367371593Z"
 updated_at = "2026-12-14T22:19:52.568134289Z"
 ended_at = "2026-12-14T22:19:52.568134289Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-aa657917ea3719146.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-aa657917ea3719146.jsonl"
 summary = ""
 context_tokens = 140854
 
@@ -6208,7 +6208,7 @@ status = "stopped"
 started_at = "2026-12-14T22:16:12.375102955Z"
 updated_at = "2026-12-14T22:17:37.724690858Z"
 ended_at = "2026-12-14T22:17:37.724690858Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a77ef019db8c36a16.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a77ef019db8c36a16.jsonl"
 summary = ""
 context_tokens = 77227
 
@@ -6237,7 +6237,7 @@ status = "stopped"
 started_at = "2026-12-14T22:19:16.924165816Z"
 updated_at = "2026-12-14T22:27:04.152779051Z"
 ended_at = "2026-12-14T22:27:04.152779051Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4ee0d3179ad3edf6.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4ee0d3179ad3edf6.jsonl"
 summary = ""
 context_tokens = 160159
 
@@ -6266,7 +6266,7 @@ status = "stopped"
 started_at = "2026-12-14T22:21:04.42275822Z"
 updated_at = "2026-12-14T22:28:08.144560149Z"
 ended_at = "2026-12-14T22:28:08.144560149Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a5eba801d08065527.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a5eba801d08065527.jsonl"
 summary = ""
 context_tokens = 243638
 
@@ -6295,7 +6295,7 @@ status = "stopped"
 started_at = "2026-12-14T22:21:04.430048524Z"
 updated_at = "2026-12-14T22:26:04.832652076Z"
 ended_at = "2026-12-14T22:26:04.832652076Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a2aa31876f3e1772d.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a2aa31876f3e1772d.jsonl"
 summary = ""
 context_tokens = 190277
 
@@ -6324,7 +6324,7 @@ status = "stopped"
 started_at = "2026-12-14T22:26:04.850166291Z"
 updated_at = "2026-12-14T22:35:02.402850201Z"
 ended_at = "2026-12-14T22:35:02.402850201Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-affc91f7b46cb483f.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-affc91f7b46cb483f.jsonl"
 summary = ""
 context_tokens = 285409
 
@@ -6353,7 +6353,7 @@ status = "stopped"
 started_at = "2026-12-14T22:27:04.170508359Z"
 updated_at = "2026-12-14T22:36:24.738636734Z"
 ended_at = "2026-12-14T22:36:24.738636734Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a3b6b363d58aa784c.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a3b6b363d58aa784c.jsonl"
 summary = ""
 context_tokens = 210183
 
@@ -6382,7 +6382,7 @@ status = "stopped"
 started_at = "2026-12-14T22:28:08.159697804Z"
 updated_at = "2026-12-14T22:33:12.313422203Z"
 ended_at = "2026-12-14T22:33:12.313422203Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4fdcafb894f88605.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a4fdcafb894f88605.jsonl"
 summary = ""
 context_tokens = 191725
 
@@ -6411,7 +6411,7 @@ status = "stopped"
 started_at = "2026-12-14T22:33:12.331898386Z"
 updated_at = "2026-12-14T22:40:34.506782669Z"
 ended_at = "2026-12-14T22:40:34.506782669Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a9299602ef9828670.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a9299602ef9828670.jsonl"
 summary = ""
 context_tokens = 257020
 
@@ -6440,7 +6440,7 @@ status = "stopped"
 started_at = "2026-12-14T22:35:02.47436394Z"
 updated_at = "2026-12-14T22:39:06.728521951Z"
 ended_at = "2026-12-14T22:39:06.728521951Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-acfb33dd31dda640b.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-acfb33dd31dda640b.jsonl"
 summary = ""
 context_tokens = 171753
 
@@ -6469,7 +6469,7 @@ status = "stopped"
 started_at = "2026-12-14T22:36:24.754799285Z"
 updated_at = "2026-12-14T22:40:56.862672019Z"
 ended_at = "2026-12-14T22:40:56.862672019Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ad7c891be82e26351.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-ad7c891be82e26351.jsonl"
 summary = ""
 context_tokens = 155340
 
@@ -6498,7 +6498,7 @@ status = "stopped"
 started_at = "2026-12-14T22:39:06.742728004Z"
 updated_at = "2026-12-14T22:42:30.904468519Z"
 ended_at = "2026-12-14T22:42:30.904468519Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a97a0f34e1bf98df2.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_0c44b4fb-8e2/agent-a97a0f34e1bf98df2.jsonl"
 summary = ""
 context_tokens = 143005
 
@@ -6527,7 +6527,7 @@ status = "stopped"
 started_at = "2026-12-14T22:43:40.149300682Z"
 updated_at = "2026-12-14T22:44:36.039017077Z"
 ended_at = "2026-12-14T22:44:36.039017077Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-ab1bb9b2e30a8a53c.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-ab1bb9b2e30a8a53c.jsonl"
 summary = ""
 context_tokens = 73406
 
@@ -6556,7 +6556,7 @@ status = "stopped"
 started_at = "2026-12-14T22:43:40.156495541Z"
 updated_at = "2026-12-14T22:44:23.740218424Z"
 ended_at = "2026-12-14T22:44:23.740218424Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-aed910b4f949914ed.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-aed910b4f949914ed.jsonl"
 summary = ""
 context_tokens = 66581
 
@@ -6585,7 +6585,7 @@ status = "stopped"
 started_at = "2026-12-14T22:44:36.060243092Z"
 updated_at = "2026-12-14T22:45:22.633521699Z"
 ended_at = "2026-12-14T22:45:22.633521699Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a7649059ce140e290.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a7649059ce140e290.jsonl"
 summary = ""
 context_tokens = 68963
 
@@ -6614,7 +6614,7 @@ status = "stopped"
 started_at = "2026-12-14T22:44:36.074441325Z"
 updated_at = "2026-12-14T22:45:23.689224987Z"
 ended_at = "2026-12-14T22:45:23.689224987Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-aa3796ea8c1338c21.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-aa3796ea8c1338c21.jsonl"
 summary = ""
 context_tokens = 89693
 
@@ -6643,7 +6643,7 @@ status = "stopped"
 started_at = "2026-12-14T22:44:36.067431228Z"
 updated_at = "2026-12-14T22:45:19.335638408Z"
 ended_at = "2026-12-14T22:45:19.335638408Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a4da4dacb8f21ef58.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a4da4dacb8f21ef58.jsonl"
 summary = ""
 context_tokens = 70092
 
@@ -6672,7 +6672,7 @@ status = "stopped"
 started_at = "2026-12-14T22:45:19.350149436Z"
 updated_at = "2026-12-14T22:45:56.254456083Z"
 ended_at = "2026-12-14T22:45:56.254456083Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a641cff07fa5a5086.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_87cfbf20-be6/agent-a641cff07fa5a5086.jsonl"
 summary = ""
 context_tokens = 67318
 
@@ -6701,7 +6701,7 @@ status = "stopped"
 started_at = "2026-12-14T22:47:33.38623421Z"
 updated_at = "2026-12-14T22:47:46.876524332Z"
 ended_at = "2026-12-14T22:47:46.876524332Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_593a3c58-3d3/agent-a2dc3c2880b747b45.jsonl"
+transcript_path = "917ee617-2197-47c1-90d7-544d2dcfd2a2/subagents/workflows/wf_593a3c58-3d3/agent-a2dc3c2880b747b45.jsonl"
 summary = ""
 context_tokens = 57054
 
@@ -6730,7 +6730,7 @@ status = "stopped"
 started_at = "2026-12-15T04:48:29.717759339Z"
 updated_at = "2026-12-15T04:52:05.552617603Z"
 ended_at = "2026-12-15T04:52:05.552617603Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/f9abfbdb-98dc-4c7a-a225-defacf3fad1d/subagents/workflows/wf_0be91680-053/agent-a8bb0dd0bf009ce91.jsonl"
+transcript_path = "f9abfbdb-98dc-4c7a-a225-defacf3fad1d/subagents/workflows/wf_0be91680-053/agent-a8bb0dd0bf009ce91.jsonl"
 summary = ""
 context_tokens = 184396
 
@@ -6772,7 +6772,7 @@ status = "stopped"
 started_at = "2026-12-15T04:56:00.636949387Z"
 updated_at = "2026-12-15T04:59:52.811942519Z"
 ended_at = "2026-12-15T04:59:52.811942519Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-acbbc26c34784ff0e.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-acbbc26c34784ff0e.jsonl"
 summary = ""
 context_tokens = 191295
 
@@ -6801,7 +6801,7 @@ status = "stopped"
 started_at = "2026-12-15T04:56:00.644212771Z"
 updated_at = "2026-12-15T04:56:18.870607782Z"
 ended_at = "2026-12-15T04:56:18.870607782Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-add830f3b99ccd52c.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-add830f3b99ccd52c.jsonl"
 summary = ""
 context_tokens = 58542
 
@@ -6830,7 +6830,7 @@ status = "stopped"
 started_at = "2026-12-15T04:56:01.540446505Z"
 updated_at = "2026-12-15T04:59:03.148101987Z"
 ended_at = "2026-12-15T04:59:03.148101987Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ae53ad43c31aa3460.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ae53ad43c31aa3460.jsonl"
 summary = ""
 context_tokens = 121335
 
@@ -6859,7 +6859,7 @@ status = "stopped"
 started_at = "2026-12-15T04:56:01.554517095Z"
 updated_at = "2026-12-15T04:59:30.239590819Z"
 ended_at = "2026-12-15T04:59:30.239590819Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a0f82b027c9f18d8e.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a0f82b027c9f18d8e.jsonl"
 summary = ""
 context_tokens = 263764
 
@@ -6888,7 +6888,7 @@ status = "stopped"
 started_at = "2026-12-15T04:56:01.547611642Z"
 updated_at = "2026-12-15T04:58:21.494641738Z"
 ended_at = "2026-12-15T04:58:21.494641738Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a4783d5430c8608cf.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a4783d5430c8608cf.jsonl"
 summary = ""
 context_tokens = 149410
 
@@ -6917,7 +6917,7 @@ status = "stopped"
 started_at = "2026-12-15T04:56:01.920936085Z"
 updated_at = "2026-12-15T04:56:17.365144969Z"
 ended_at = "2026-12-15T04:56:17.365144969Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a8fc6e5a061cd3f6d.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a8fc6e5a061cd3f6d.jsonl"
 summary = ""
 context_tokens = 57872
 
@@ -6946,7 +6946,7 @@ status = "stopped"
 started_at = "2026-12-15T04:59:03.162935476Z"
 updated_at = "2026-12-15T05:02:28.464071107Z"
 ended_at = "2026-12-15T05:02:28.464071107Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ab8854806d14ee351.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ab8854806d14ee351.jsonl"
 summary = ""
 context_tokens = 156228
 
@@ -6975,7 +6975,7 @@ status = "stopped"
 started_at = "2026-12-15T04:59:30.255866481Z"
 updated_at = "2026-12-15T05:00:35.525246747Z"
 ended_at = "2026-12-15T05:00:35.525246747Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a5f23e025f2cfa919.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a5f23e025f2cfa919.jsonl"
 summary = ""
 context_tokens = 70702
 
@@ -7004,7 +7004,7 @@ status = "stopped"
 started_at = "2026-12-15T05:00:35.539184061Z"
 updated_at = "2026-12-15T05:02:43.564978002Z"
 ended_at = "2026-12-15T05:02:43.564978002Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a491aad3e1d971cfb.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-a491aad3e1d971cfb.jsonl"
 summary = ""
 context_tokens = 131927
 
@@ -7033,7 +7033,7 @@ status = "stopped"
 started_at = "2026-12-15T05:02:28.47634075Z"
 updated_at = "2026-12-15T05:05:14.535990154Z"
 ended_at = "2026-12-15T05:05:14.535990154Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-abf5f264e958b7aff.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-abf5f264e958b7aff.jsonl"
 summary = ""
 context_tokens = 129352
 
@@ -7062,7 +7062,7 @@ status = "stopped"
 started_at = "2026-12-15T05:02:43.576385545Z"
 updated_at = "2026-12-15T05:03:18.214816941Z"
 ended_at = "2026-12-15T05:03:18.214816941Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ac77cd5cf93ad1251.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ac77cd5cf93ad1251.jsonl"
 summary = ""
 context_tokens = 61663
 
@@ -7091,7 +7091,7 @@ status = "stopped"
 started_at = "2026-12-15T05:05:14.547696896Z"
 updated_at = "2026-12-15T05:05:43.523270075Z"
 ended_at = "2026-12-15T05:05:43.523270075Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ada0faa743cc03cdf.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_411fef19-28a/agent-ada0faa743cc03cdf.jsonl"
 summary = ""
 context_tokens = 58327
 
@@ -7120,7 +7120,7 @@ status = "stopped"
 started_at = "2026-12-15T05:06:39.69077171Z"
 updated_at = "2026-12-15T05:07:17.489887502Z"
 ended_at = "2026-12-15T05:07:17.489887502Z"
-transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_b5c76b25-ce1/agent-a5022ab0525df50ec.jsonl"
+transcript_path = "90b45212-8185-4ef1-9a4a-ddf9b1d57a72/subagents/workflows/wf_b5c76b25-ce1/agent-a5022ab0525df50ec.jsonl"
 summary = ""
 context_tokens = 59722
 

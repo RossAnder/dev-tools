@@ -14,7 +14,7 @@ status = "stopped"
 started_at = "2026-11-20T13:27:30.482212Z"
 updated_at = "2026-11-20T13:30:48.6726221Z"
 ended_at = "2026-11-20T13:30:48.6726221Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_c8955591-58a\agent-ac7f457d7eab1aef9.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_c8955591-58a/agent-ac7f457d7eab1aef9.jsonl"
 summary = ""
 context_tokens = 103882
 
@@ -54,7 +54,7 @@ status = "stopped"
 started_at = "2026-11-20T13:27:32.0936779Z"
 updated_at = "2026-11-20T13:30:27.3483648Z"
 ended_at = "2026-11-20T13:30:27.3483648Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_c8955591-58a\agent-a14919d599e9741cb.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_c8955591-58a/agent-a14919d599e9741cb.jsonl"
 summary = ""
 context_tokens = 97399
 
@@ -89,7 +89,7 @@ status = "stopped"
 started_at = "2026-11-20T13:32:40.1471441Z"
 updated_at = "2026-11-20T13:33:46.3933227Z"
 ended_at = "2026-11-20T13:33:46.3933227Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-af77045ca3c4605da.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-af77045ca3c4605da.jsonl"
 summary = ""
 context_tokens = 83634
 
@@ -118,7 +118,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:25.6863495Z"
 updated_at = "2026-11-20T13:38:00.2447997Z"
 ended_at = "2026-11-20T13:38:00.2447997Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a9937bbbdff87c4a5.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a9937bbbdff87c4a5.jsonl"
 summary = ""
 context_tokens = 147728
 
@@ -147,7 +147,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:25.6946486Z"
 updated_at = "2026-11-20T13:38:14.5604503Z"
 ended_at = "2026-11-20T13:38:14.5604503Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a67ea4d61d52949c6.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a67ea4d61d52949c6.jsonl"
 summary = ""
 context_tokens = 146667
 
@@ -176,7 +176,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:25.8826379Z"
 updated_at = "2026-11-20T13:35:51.1906286Z"
 ended_at = "2026-11-20T13:35:51.1906286Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ab585af79fd783688.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ab585af79fd783688.jsonl"
 summary = ""
 context_tokens = 74119
 
@@ -205,7 +205,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:28.1930272Z"
 updated_at = "2026-11-20T13:38:48.986451Z"
 ended_at = "2026-11-20T13:38:48.986451Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a4a00aa7ecd0570fb.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a4a00aa7ecd0570fb.jsonl"
 summary = ""
 context_tokens = 149644
 
@@ -234,7 +234,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:27.9669986Z"
 updated_at = "2026-11-20T13:37:33.0231362Z"
 ended_at = "2026-11-20T13:37:33.0231362Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a0446419a242a4c31.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a0446419a242a4c31.jsonl"
 summary = ""
 context_tokens = 135357
 
@@ -263,7 +263,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:27.9669899Z"
 updated_at = "2026-11-20T13:37:45.9854497Z"
 ended_at = "2026-11-20T13:37:45.9854497Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-aaf63444e7f498dfe.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-aaf63444e7f498dfe.jsonl"
 summary = ""
 context_tokens = 138521
 
@@ -292,7 +292,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:27.9846301Z"
 updated_at = "2026-11-20T13:38:03.9120939Z"
 ended_at = "2026-11-20T13:38:03.9120939Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ab7dff3a7075821ad.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ab7dff3a7075821ad.jsonl"
 summary = ""
 context_tokens = 143813
 
@@ -321,7 +321,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:28.3849121Z"
 updated_at = "2026-11-20T13:36:20.3186241Z"
 ended_at = "2026-11-20T13:36:20.3186241Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ac8f0ff8c1e3a282a.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ac8f0ff8c1e3a282a.jsonl"
 summary = ""
 context_tokens = 101343
 
@@ -350,7 +350,7 @@ status = "stopped"
 started_at = "2026-11-20T13:34:27.9669664Z"
 updated_at = "2026-11-20T13:38:21.9614131Z"
 ended_at = "2026-11-20T13:38:21.9614131Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a6f335ada4dbf5fa3.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a6f335ada4dbf5fa3.jsonl"
 summary = ""
 context_tokens = 137345
 
@@ -379,7 +379,7 @@ status = "stopped"
 started_at = "2026-11-20T13:36:20.3862959Z"
 updated_at = "2026-11-20T13:36:41.3790499Z"
 ended_at = "2026-11-20T13:36:41.3790499Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ae97c2592282df3e2.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ae97c2592282df3e2.jsonl"
 summary = ""
 context_tokens = 63232
 
@@ -408,7 +408,7 @@ status = "stopped"
 started_at = "2026-11-20T13:37:33.1165607Z"
 updated_at = "2026-11-20T13:38:29.6466021Z"
 ended_at = "2026-11-20T13:38:29.6466021Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a47b076552d45fcca.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a47b076552d45fcca.jsonl"
 summary = ""
 context_tokens = 73674
 
@@ -437,7 +437,7 @@ status = "stopped"
 started_at = "2026-11-20T13:37:46.2171169Z"
 updated_at = "2026-11-20T13:38:31.8643912Z"
 ended_at = "2026-11-20T13:38:31.8643912Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a84a9d0b91b151c67.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a84a9d0b91b151c67.jsonl"
 summary = ""
 context_tokens = 72836
 
@@ -466,7 +466,7 @@ status = "stopped"
 started_at = "2026-11-20T13:37:46.1172251Z"
 updated_at = "2026-11-20T13:38:13.0257787Z"
 ended_at = "2026-11-20T13:38:13.0257787Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a08982f5b307f0ae0.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a08982f5b307f0ae0.jsonl"
 summary = ""
 context_tokens = 67963
 
@@ -495,7 +495,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:00.2903474Z"
 updated_at = "2026-11-20T13:39:24.0879978Z"
 ended_at = "2026-11-20T13:39:24.0879978Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a6dfd44aa81f9ad03.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a6dfd44aa81f9ad03.jsonl"
 summary = ""
 context_tokens = 94963
 
@@ -524,7 +524,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:04.0590418Z"
 updated_at = "2026-11-20T13:39:24.851668Z"
 ended_at = "2026-11-20T13:39:24.851668Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ab09949d9f6f704c3.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ab09949d9f6f704c3.jsonl"
 summary = ""
 context_tokens = 99374
 
@@ -553,7 +553,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:04.1857775Z"
 updated_at = "2026-11-20T13:38:47.8056464Z"
 ended_at = "2026-11-20T13:38:47.8056464Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a6af509e0e6e46437.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a6af509e0e6e46437.jsonl"
 summary = ""
 context_tokens = 73212
 
@@ -582,7 +582,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:14.8921831Z"
 updated_at = "2026-11-20T13:38:39.9013011Z"
 ended_at = "2026-11-20T13:38:39.9013011Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-aab75ba2d8e5cc8cd.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-aab75ba2d8e5cc8cd.jsonl"
 summary = ""
 context_tokens = 67821
 
@@ -611,7 +611,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:14.8350972Z"
 updated_at = "2026-11-20T13:38:49.3643056Z"
 ended_at = "2026-11-20T13:38:49.3643056Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ad1eddbb5d52329f7.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ad1eddbb5d52329f7.jsonl"
 summary = ""
 context_tokens = 65385
 
@@ -640,7 +640,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:14.9374862Z"
 updated_at = "2026-11-20T13:39:08.543005Z"
 ended_at = "2026-11-20T13:39:08.543005Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ada1a65fc775e2ddf.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ada1a65fc775e2ddf.jsonl"
 summary = ""
 context_tokens = 81823
 
@@ -669,7 +669,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:22.0359336Z"
 updated_at = "2026-11-20T13:39:30.5408763Z"
 ended_at = "2026-11-20T13:39:30.5408763Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-a7f1f4f4b16769400.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-a7f1f4f4b16769400.jsonl"
 summary = ""
 context_tokens = 89245
 
@@ -698,7 +698,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:49.2305499Z"
 updated_at = "2026-11-20T13:39:37.0973774Z"
 ended_at = "2026-11-20T13:39:37.0973774Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-aa2b32b00feea3ca2.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-aa2b32b00feea3ca2.jsonl"
 summary = ""
 context_tokens = 66697
 
@@ -727,7 +727,7 @@ status = "stopped"
 started_at = "2026-11-20T13:38:49.2305066Z"
 updated_at = "2026-11-20T13:40:08.9042753Z"
 ended_at = "2026-11-20T13:40:08.9042753Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_0e5833f2-b02\agent-ad0d492996ccee1ff.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_0e5833f2-b02/agent-ad0d492996ccee1ff.jsonl"
 summary = ""
 context_tokens = 82197
 
@@ -756,7 +756,7 @@ status = "stopped"
 started_at = "2026-11-20T13:48:06.6079368Z"
 updated_at = "2026-11-20T13:51:12.1057854Z"
 ended_at = "2026-11-20T13:51:12.1057854Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-aae21960971776741.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-aae21960971776741.jsonl"
 summary = ""
 context_tokens = 147196
 
@@ -785,7 +785,7 @@ status = "stopped"
 started_at = "2026-11-20T13:48:06.6208146Z"
 updated_at = "2026-11-20T13:52:08.8240506Z"
 ended_at = "2026-11-20T13:52:08.8240506Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-a64a81e332ca23d6b.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-a64a81e332ca23d6b.jsonl"
 summary = ""
 context_tokens = 136842
 
@@ -814,7 +814,7 @@ status = "stopped"
 started_at = "2026-11-20T13:48:06.8057989Z"
 updated_at = "2026-11-20T13:49:00.5423906Z"
 ended_at = "2026-11-20T13:49:00.5423906Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-a94e8db94b4e6dbb7.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-a94e8db94b4e6dbb7.jsonl"
 summary = ""
 context_tokens = 65775
 
@@ -843,7 +843,7 @@ status = "stopped"
 started_at = "2026-11-20T13:48:08.2178472Z"
 updated_at = "2026-11-20T13:51:23.1763653Z"
 ended_at = "2026-11-20T13:51:23.1763653Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-a057e6d5336f15b6e.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-a057e6d5336f15b6e.jsonl"
 summary = ""
 context_tokens = 142743
 
@@ -872,7 +872,7 @@ status = "stopped"
 started_at = "2026-11-20T13:48:08.369304Z"
 updated_at = "2026-11-20T13:52:34.6977226Z"
 ended_at = "2026-11-20T13:52:34.6977226Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-a08a3596918fbc685.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-a08a3596918fbc685.jsonl"
 summary = ""
 context_tokens = 156940
 
@@ -901,7 +901,7 @@ status = "stopped"
 started_at = "2026-11-20T13:51:12.1764349Z"
 updated_at = "2026-11-20T13:51:41.783145Z"
 ended_at = "2026-11-20T13:51:41.783145Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-ae96c4ff8116f04d2.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-ae96c4ff8116f04d2.jsonl"
 summary = ""
 context_tokens = 67746
 
@@ -930,7 +930,7 @@ status = "stopped"
 started_at = "2026-11-20T13:51:23.2278335Z"
 updated_at = "2026-11-20T13:51:41.1387732Z"
 ended_at = "2026-11-20T13:51:41.1387732Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-a435c96b7125cb50c.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-a435c96b7125cb50c.jsonl"
 summary = ""
 context_tokens = 65810
 
@@ -959,7 +959,7 @@ status = "stopped"
 started_at = "2026-11-20T13:52:08.8849814Z"
 updated_at = "2026-11-20T13:52:47.4684554Z"
 ended_at = "2026-11-20T13:52:47.4684554Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-afff05b6298daa81f.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-afff05b6298daa81f.jsonl"
 summary = ""
 context_tokens = 70927
 
@@ -988,7 +988,7 @@ status = "stopped"
 started_at = "2026-11-20T13:52:34.7588675Z"
 updated_at = "2026-11-20T13:52:55.6159066Z"
 ended_at = "2026-11-20T13:52:55.6159066Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-abb67132eafccd1cc.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-abb67132eafccd1cc.jsonl"
 summary = ""
 context_tokens = 65668
 
@@ -1017,7 +1017,7 @@ status = "stopped"
 started_at = "2026-11-20T13:52:36.0398189Z"
 updated_at = "2026-11-20T13:53:12.6354147Z"
 ended_at = "2026-11-20T13:53:12.6354147Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-abc90ef1e29e67012.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-abc90ef1e29e67012.jsonl"
 summary = ""
 context_tokens = 71195
 
@@ -1046,7 +1046,7 @@ status = "stopped"
 started_at = "2026-11-20T13:53:41.4633217Z"
 updated_at = "2026-11-20T13:54:08.5266914Z"
 ended_at = "2026-11-20T13:54:08.5266914Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-a9f09d6d195a7d0c1.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-a9f09d6d195a7d0c1.jsonl"
 summary = ""
 context_tokens = 71450
 
@@ -1075,7 +1075,7 @@ status = "stopped"
 started_at = "2026-11-20T13:53:41.7461491Z"
 updated_at = "2026-11-20T13:54:03.2458396Z"
 ended_at = "2026-11-20T13:54:03.2458396Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\c622969d-1a47-4b58-ab1c-c7f5a2d0494e\subagents\workflows\wf_2cd44e0e-771\agent-a1aca04138680b44f.jsonl'
+transcript_path = "c622969d-1a47-4b58-ab1c-c7f5a2d0494e/subagents/workflows/wf_2cd44e0e-771/agent-a1aca04138680b44f.jsonl"
 summary = ""
 context_tokens = 70215
 
@@ -1104,7 +1104,7 @@ status = "stopped"
 started_at = "2026-11-20T14:03:19.1951042Z"
 updated_at = "2026-11-20T14:12:48.9119433Z"
 ended_at = "2026-11-20T14:12:48.9119433Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-a5366efb288636278.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-a5366efb288636278.jsonl"
 summary = ""
 context_tokens = 152824
 
@@ -1133,7 +1133,7 @@ status = "stopped"
 started_at = "2026-11-20T14:03:19.3171433Z"
 updated_at = "2026-11-20T14:03:44.6066228Z"
 ended_at = "2026-11-20T14:03:44.6066228Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-a22da9db2973eff69.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-a22da9db2973eff69.jsonl"
 summary = ""
 context_tokens = 60949
 
@@ -1162,7 +1162,7 @@ status = "stopped"
 started_at = "2026-11-20T14:03:20.7811407Z"
 updated_at = "2026-11-20T14:08:53.7016245Z"
 ended_at = "2026-11-20T14:08:53.7016245Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-a1efea57b4e72646f.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-a1efea57b4e72646f.jsonl"
 summary = ""
 context_tokens = 140704
 
@@ -1191,7 +1191,7 @@ status = "stopped"
 started_at = "2026-11-20T14:03:44.6558459Z"
 updated_at = "2026-11-20T14:04:11.9624543Z"
 ended_at = "2026-11-20T14:04:11.9624543Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-a9977a90160e3c7b0.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-a9977a90160e3c7b0.jsonl"
 summary = ""
 context_tokens = 61858
 
@@ -1220,7 +1220,7 @@ status = "stopped"
 started_at = "2026-11-20T14:04:12.0080285Z"
 updated_at = "2026-11-20T14:04:32.0379046Z"
 ended_at = "2026-11-20T14:04:32.0379046Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-abe70bd03bdd14549.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-abe70bd03bdd14549.jsonl"
 summary = ""
 context_tokens = 60419
 
@@ -1249,7 +1249,7 @@ status = "stopped"
 started_at = "2026-11-20T14:12:49.1213837Z"
 updated_at = "2026-11-20T14:15:54.9483527Z"
 ended_at = "2026-11-20T14:15:54.9483527Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-a10ca273d857af18b.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-a10ca273d857af18b.jsonl"
 summary = ""
 context_tokens = 112546
 
@@ -1278,7 +1278,7 @@ status = "stopped"
 started_at = "2026-11-20T14:12:49.2461753Z"
 updated_at = "2026-11-20T14:13:59.7816938Z"
 ended_at = "2026-11-20T14:13:59.7816938Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-a9f1b0a301166df13.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-a9f1b0a301166df13.jsonl"
 summary = ""
 context_tokens = 74549
 
@@ -1307,7 +1307,7 @@ status = "stopped"
 started_at = "2026-11-20T14:15:55.051155Z"
 updated_at = "2026-11-20T14:19:11.0693591Z"
 ended_at = "2026-11-20T14:19:11.0693591Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-abd3a3cb4d9822830.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-abd3a3cb4d9822830.jsonl"
 summary = ""
 context_tokens = 97086
 
@@ -1336,7 +1336,7 @@ status = "stopped"
 started_at = "2026-11-20T14:15:55.1605764Z"
 updated_at = "2026-11-20T14:21:43.0319453Z"
 ended_at = "2026-11-20T14:21:43.0319453Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-a846c00f03177b38f.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-a846c00f03177b38f.jsonl"
 summary = ""
 context_tokens = 124271
 
@@ -1365,7 +1365,7 @@ status = "stopped"
 started_at = "2026-11-20T14:19:11.1152779Z"
 updated_at = "2026-11-20T14:19:50.710173Z"
 ended_at = "2026-11-20T14:19:50.710173Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-acd3f9f097baf53a5.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-acd3f9f097baf53a5.jsonl"
 summary = ""
 context_tokens = 68250
 
@@ -1394,7 +1394,7 @@ status = "stopped"
 started_at = "2026-11-20T14:21:43.0470657Z"
 updated_at = "2026-11-20T14:32:29.5779743Z"
 ended_at = "2026-11-20T14:32:29.5779743Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_2b813c25-3ee\agent-ab1c98ec64bae47c2.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_2b813c25-3ee/agent-ab1c98ec64bae47c2.jsonl"
 summary = ""
 context_tokens = 220712
 
@@ -1423,7 +1423,7 @@ status = "stopped"
 started_at = "2026-11-20T14:33:13.1557469Z"
 updated_at = "2026-11-20T14:45:29.7126369Z"
 ended_at = "2026-11-20T14:45:29.7126369Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\agent-aff0fefb5db1a24ec.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/agent-aff0fefb5db1a24ec.jsonl"
 summary = '''
 outcome: fail
 command: cargo fmt --manifest-path tomlctl/Cargo.toml -- --check
@@ -1469,7 +1469,7 @@ status = "stopped"
 started_at = "2026-11-20T14:47:12.7784119Z"
 updated_at = "2026-11-20T14:48:23.559612Z"
 ended_at = "2026-11-20T14:48:23.559612Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_6a659b70-127\agent-a73303b7d8bb1e70f.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_6a659b70-127/agent-a73303b7d8bb1e70f.jsonl"
 summary = ""
 context_tokens = 77408
 
@@ -1498,7 +1498,7 @@ status = "stopped"
 started_at = "2026-11-20T14:47:12.7425185Z"
 updated_at = "2026-11-20T14:47:26.2741685Z"
 ended_at = "2026-11-20T14:47:26.2741685Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_6a659b70-127\agent-ac760f19c479534cf.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_6a659b70-127/agent-ac760f19c479534cf.jsonl"
 summary = ""
 context_tokens = 54868
 
@@ -1527,7 +1527,7 @@ status = "stopped"
 started_at = "2026-11-20T14:47:14.3795737Z"
 updated_at = "2026-11-20T14:47:25.7067865Z"
 ended_at = "2026-11-20T14:47:25.7067865Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_6a659b70-127\agent-a86de64c2790829c5.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_6a659b70-127/agent-a86de64c2790829c5.jsonl"
 summary = ""
 context_tokens = 54462
 
@@ -1556,7 +1556,7 @@ status = "stopped"
 started_at = "2026-11-20T14:47:25.754782Z"
 updated_at = "2026-11-20T14:47:43.1302712Z"
 ended_at = "2026-11-20T14:47:43.1302712Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_6a659b70-127\agent-a32e00839607b9fa0.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_6a659b70-127/agent-a32e00839607b9fa0.jsonl"
 summary = ""
 context_tokens = 58157
 
@@ -1585,7 +1585,7 @@ status = "stopped"
 started_at = "2026-11-20T14:48:34.3606472Z"
 updated_at = "2026-11-20T14:56:04.4613147Z"
 ended_at = "2026-11-20T14:56:04.4613147Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\agent-ad87931c18ba6e3e4.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/agent-ad87931c18ba6e3e4.jsonl"
 summary = '''
 outcome: fail
 command: cargo fmt --manifest-path tomlctl/Cargo.toml -- --check
@@ -1630,7 +1630,7 @@ status = "stopped"
 started_at = "2026-11-20T14:56:32.848072Z"
 updated_at = "2026-11-20T14:56:42.6313348Z"
 ended_at = "2026-11-20T14:56:42.6313348Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_e47100e9-fd8\agent-a0e52b43f40ab58fe.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_e47100e9-fd8/agent-a0e52b43f40ab58fe.jsonl"
 summary = ""
 context_tokens = 53071
 
@@ -1659,7 +1659,7 @@ status = "stopped"
 started_at = "2026-11-20T14:56:51.4241133Z"
 updated_at = "2026-11-20T15:04:42.3042089Z"
 ended_at = "2026-11-20T15:04:42.3042089Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\agent-a13942b3cbe9613c2.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/agent-a13942b3cbe9613c2.jsonl"
 summary = """
 outcome: pass | command: cargo fmt --manifest-path tomlctl/Cargo.toml -- --check | duration: 4 | summary: none | log: C:/Users/rossa/AppData/Local/Temp/tmp.EIZkmuvFOP/c1.log
 
@@ -1695,7 +1695,7 @@ status = "stopped"
 started_at = "2026-11-20T15:04:51.8546865Z"
 updated_at = "2026-11-20T15:09:03.8283992Z"
 ended_at = "2026-11-20T15:09:03.8283992Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\agent-adc131098616ace71.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/agent-adc131098616ace71.jsonl"
 summary = '''
 outcome: pass | command: cargo install --path tomlctl --locked | duration: 232 | summary: none | log: C:/Users/rossa/AppData/Local/Temp/tmp.2a8yiTEbvi/c1.log
 
@@ -1727,7 +1727,7 @@ status = "stopped"
 started_at = "2026-11-20T15:11:07.8971559Z"
 updated_at = "2026-11-20T15:11:35.2814937Z"
 ended_at = "2026-11-20T15:11:35.2814937Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_e3fe0068-ad0\agent-a49102dbd6ec0129d.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_e3fe0068-ad0/agent-a49102dbd6ec0129d.jsonl"
 summary = ""
 context_tokens = 58336
 
@@ -1756,7 +1756,7 @@ status = "stopped"
 started_at = "2026-11-20T15:11:07.8180701Z"
 updated_at = "2026-11-20T15:13:14.9102144Z"
 ended_at = "2026-11-20T15:13:14.9102144Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_e3fe0068-ad0\agent-a024fa1be8955bcb8.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_e3fe0068-ad0/agent-a024fa1be8955bcb8.jsonl"
 summary = ""
 context_tokens = 113236
 
@@ -1785,7 +1785,7 @@ status = "stopped"
 started_at = "2026-11-20T15:11:09.2223455Z"
 updated_at = "2026-11-20T15:11:34.8148133Z"
 ended_at = "2026-11-20T15:11:34.8148133Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_e3fe0068-ad0\agent-abe3187d9474ed530.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_e3fe0068-ad0/agent-abe3187d9474ed530.jsonl"
 summary = ""
 context_tokens = 55844
 
@@ -1814,7 +1814,7 @@ status = "stopped"
 started_at = "2026-11-20T15:13:14.9863972Z"
 updated_at = "2026-11-20T15:15:05.0088895Z"
 ended_at = "2026-11-20T15:15:05.0088895Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_e3fe0068-ad0\agent-a87373d42c9457072.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_e3fe0068-ad0/agent-a87373d42c9457072.jsonl"
 summary = ""
 context_tokens = 101213
 
@@ -1843,7 +1843,7 @@ status = "stopped"
 started_at = "2026-11-20T15:15:05.0644144Z"
 updated_at = "2026-11-20T15:16:30.5297559Z"
 ended_at = "2026-11-20T15:16:30.5297559Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\workflows\wf_e3fe0068-ad0\agent-a500d44d712a8b09b.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/workflows/wf_e3fe0068-ad0/agent-a500d44d712a8b09b.jsonl"
 summary = ""
 context_tokens = 76968
 
@@ -1872,7 +1872,7 @@ status = "stopped"
 started_at = "2026-11-20T15:16:45.6133297Z"
 updated_at = "2026-11-20T15:17:12.717649Z"
 ended_at = "2026-11-20T15:17:12.717649Z"
-transcript_path = '\\?\C:\Users\rossa\.claude\projects\C--Users-rossa-dev-dev-tools\7291449b-6562-415b-beb5-2fe1019e38dc\subagents\agent-a8ba9baa00280dc91.jsonl'
+transcript_path = "7291449b-6562-415b-beb5-2fe1019e38dc/subagents/agent-a8ba9baa00280dc91.jsonl"
 summary = """
 outcome: pass | command: cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests | duration: 5 | summary: libtest x1: 56 passed; 0 failed | log: C:/Users/rossa/AppData/Local/Temp/tmp.hnQnjremi5/c1.log
 
