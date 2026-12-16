@@ -301,10 +301,6 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
 /// the git directory, keeping each path relative to the root.
 fn back_up(plan: &RepoPlan, stamp: &str) -> Result<PathBuf, String> {
     let root = plan.root.as_path();
-    let backup = root.join(".git").join(BACKUP_DIR).join(stamp);
-    if backup.exists() {
-        return Err(format!("{} exists already", backup.display()));
-    }
     let mut rels: Vec<String> = vec![
         ".claude/flows".to_string(),
         format!(".claude/{OLD_REVIEW_SCOPE_DIR}"),
@@ -321,13 +317,24 @@ fn back_up(plan: &RepoPlan, stamp: &str) -> Result<PathBuf, String> {
             rels.push(path.trim_end_matches('/').to_string());
         }
     }
+    back_up_paths(root, stamp, &rels)
+}
+
+/// Copies each repo-relative path of `rels` that exists, file or directory
+/// tree, to a fresh `<git dir>/migrate-backup/<stamp>/`, keeping each path
+/// relative to the root, and returns that directory. Fails when it exists
+/// already; a path that is not plainly relative is passed over.
+pub(crate) fn back_up_paths(root: &Path, stamp: &str, rels: &[String]) -> Result<PathBuf, String> {
+    let backup = root.join(".git").join(BACKUP_DIR).join(stamp);
+    if backup.exists() {
+        return Err(format!("{} exists already", backup.display()));
+    }
     fs::create_dir_all(&backup).map_err(|e| format!("creating {}: {e}", backup.display()))?;
     for rel in rels {
-        if !discard::plain_relative(&rel) {
+        if !discard::plain_relative(rel) {
             continue;
         }
-        copy_tree(&root.join(&rel), &backup.join(&rel))
-            .map_err(|e| format!("copying {rel}: {e}"))?;
+        copy_tree(&root.join(rel), &backup.join(rel)).map_err(|e| format!("copying {rel}: {e}"))?;
     }
     Ok(backup)
 }

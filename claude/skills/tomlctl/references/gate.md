@@ -52,7 +52,10 @@ already exists is refused: a command with that run directory and id is still run
 command runs as the leader of a new session (`setsid`), whose id is its pid.
 
 `<dir>/<id>.pid` is written before the command runs: this process's pid, then the job name or the
-session id on a second line. A `<id>.exit` or `<id>.reaped` left by an earlier run of the same id is
+session id on a second line. On Linux a third line follows once the command has started: the session
+leader's start time, field 22 of `/proc/<sid>/stat`, in clock ticks since boot, which tells the
+session apart from a later one whose leader reused its pid. Windows, whose job name is the run's own,
+and a POSIX system with no `/proc`, write no third line. A `<id>.exit` or `<id>.reaped` left by an earlier run of the same id is
 removed first. When the command ends, `<dir>/<id>.exit` gets one line, `EXIT=<code> DUR=<seconds>`,
 the form the `verification` agent's poll and `entry.sh` read. When `--timeout-s` passes, the job is
 ended (on POSIX the session gets `SIGTERM`, then `SIGKILL` five seconds later) and the line reads
@@ -249,7 +252,12 @@ it sends `SIGTERM` to the session's process group and, on Linux, to every other 
 places in the session, waits up to `--grace-ms`, then sends `SIGKILL`. It ends nothing but the
 recorded job or session: a pid file whose second line names no `tomlctl-gate-` job (on POSIX, no
 session other than init's or its own) is left unread, and so is one `gate run` has not finished
-writing. A job or session that no longer exists is not an error. Once one is ended, or found gone,
+writing. On POSIX a pid file with a third line names its session only while the live leader's start
+time matches it: a leader that started at another time holds a reused pid, and that session is left
+running and the pid file unmarked. A leader whose start time cannot be read is still the gate's on
+Linux, where a pid that is a live session's id is never handed out again; with no `/proc` it is
+skipped. A pid file with no third line, from a `gate run` that predates it or that could not read
+the start, is reaped as before. A job or session that no longer exists is not an error. Once one is ended, or found gone,
 with nothing surviving, it writes `<dir>/<id>.reaped`, so a later reap never reads that pid file
 again.
 

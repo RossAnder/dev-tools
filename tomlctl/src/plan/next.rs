@@ -14,10 +14,9 @@ use jiff::Timestamp;
 use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
-use super::gate::list::{gate_passed, gate_sets, only_routed_base, stands_for};
-use super::schema::{
-    GateAcceptKind, GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState,
-};
+use super::gate::list::gate_sets;
+use super::gate::verdict::{self, Standing};
+use super::schema::{GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState};
 use super::{stage, store};
 use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
 use crate::io::repo_or_cwd_root;
@@ -285,47 +284,35 @@ fn step(
         .iter()
         .filter(|run| run.milestone == milestone)
         .max_by_key(|run| (run.round, run.seq));
-    let failed = latest.is_some_and(|run| run.outcome != GateOutcome::Pass);
-    let accepted = latest.is_some_and(|run| {
-        plan.gate_accepts.iter().any(|accept| {
-            accept.milestone == milestone
-                && accept.round == run.round
-                && accept.kind == GateAcceptKind::Accept
-        })
-    });
-    let only_routed = match latest.filter(|_| failed) {
-        Some(run) => {
-            let stands_for = stands_for(plan, tasks, run, reviews.root)?;
-            only_routed_base(plan, milestone, run, &stands_for)
-        }
-        None => false,
-    };
-    let stands = gate_passed(plan, tasks, milestone, reviews.root)?;
+    let standing = verdict::standing(plan, tasks, milestone, reviews.root)?;
     if gated {
         let no_full = !plan
             .gate_rounds
             .iter()
             .any(|run| run.milestone == milestone && run.scope == GateScope::Full);
-        // A run left red only by routed base failures goes on to the full
-        // list, as a narrow one that passed does, unless it stands: a full
-        // run that left a command not run does not.
+        // A standing that owes a run, not a fix round, goes on to the gate
+        // step: a held command or a narrow pass that does not close the
+        // round is settled by a run, never by fixing code.
         let gate = no_full
+            || standing.owes_a_run()
             || latest.is_some_and(|run| {
-                ((run.scope == GateScope::Narrow && run.outcome == GateOutcome::Pass)
-                    || only_routed)
-                    && !stands
-                    || added_after(tasks, &refs, &run.at)
-                    || (failed && next_round_rows(tasks, &refs, milestone, run.round))
+                added_after(tasks, &refs, &run.at)
+                    || (run.outcome != GateOutcome::Pass
+                        && next_round_rows(tasks, &refs, milestone, run.round))
             });
         if gate {
             return Ok(Some(("gate", None)));
         }
-        if let Some(run) = latest.filter(|_| failed && !accepted && !only_routed) {
-            return Ok(Some(("gate-fix", Some(run.round))));
+        if let Standing::Failed {
+            round,
+            routed_base_only: false,
+        } = standing
+        {
+            return Ok(Some(("gate-fix", Some(round))));
         }
     }
 
-    let passed = !gated || stands;
+    let passed = !gated || standing.stands();
     let ui = tasks
         .milestones
         .iter()
@@ -520,5 +507,200 @@ impl Reviews<'_> {
                     })
                 })
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GATE: &str = "make check";
+    const SMOKE: &str = "make smoke";
+    const INSTALL: &str = "make install";
+
+    /// Milestone A gated by `gates`, `external` of them marked external, with
+    /// its done row 1 and, when `fix`, a fix row minted from round 0's
+    /// failure; milestone B follows with one pending row.
+    fn tasks(gates: &[&str], external: &[&str], fix: bool) -> Store {
+        let list = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| format!("{name:?}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let mut text = format!(
+            r#"
+schema_version = 8
+
+[[milestones]]
+id = "A"
+rationale = "first"
+gates = [{}]
+external_gates = [{}]
+
+[[milestones]]
+id = "B"
+rationale = "second"
+gates = []
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "done"
+milestone = "A"
+files = ["src/one.rs"]
+
+[[items]]
+id = 3
+ref = "three"
+title = "Three"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = ["src/three.rs"]
+"#,
+            list(gates),
+            list(external)
+        );
+        if fix {
+            text.push_str(
+                r#"
+[[items]]
+id = 2
+ref = "fix"
+title = "Fix"
+effort = "S"
+status = "done"
+milestone = "A"
+files = ["src/one.rs"]
+
+[[changes]]
+at = 2026-11-06T12:30:00Z
+ref = "fix"
+field = "*"
+old = ""
+new = "fix"
+actor = "orchestrator"
+reason = "gate A round 1: the suite failed"
+"#,
+            );
+        }
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        crate::tasks::schema::from_toml(&doc).expect("fixture is a task store")
+    }
+
+    /// One run of milestone A recorded `outcome`, each row `(command,
+    /// outcome)`, a `not_run` row of `held` marked held by judgement.
+    fn run(
+        round: u32,
+        scope: &str,
+        at: &str,
+        outcome: &str,
+        rows: &[(&str, &str)],
+        held: &[&str],
+    ) -> String {
+        let mut text = format!(
+            "\n[[gate_round]]\nmilestone = \"A\"\nround = {round}\nseq = 1\nat = {at}\n\
+             scope = \"{scope}\"\noutcome = \"{outcome}\"\n"
+        );
+        for (command, outcome) in rows {
+            text.push_str(&format!(
+                "\n[[gate_round.commands]]\ncommand = {command:?}\noutcome = \"{outcome}\"\n"
+            ));
+        }
+        for command in held {
+            text.push_str(&format!(
+                "\n[[gate_round.commands]]\ncommand = {command:?}\noutcome = \"not_run\"\n\
+                 held = \"judgement\"\n"
+            ));
+        }
+        text
+    }
+
+    fn plan(runs: &[String]) -> PlanStore {
+        let doc: toml::Value = toml::from_str(&format!("schema_version = 10\n{}", runs.concat()))
+            .expect("fixture parses");
+        crate::plan::schema::from_toml(&doc).expect("fixture is a plan store")
+    }
+
+    fn next(plan: &PlanStore, tasks: &Store, root: &Path) -> Option<(&'static str, Option<u32>)> {
+        let reviews = Reviews {
+            root,
+            slug: "flow",
+            integrity: ReadIntegrityArgs {
+                verify_integrity: false,
+                strict_read: false,
+            },
+        };
+        step(plan, tasks, &reviews, "A").expect("the step reads")
+    }
+
+    const FIRST: &str = "2026-11-06T12:00:00Z";
+    const SECOND: &str = "2026-11-06T13:00:00Z";
+
+    #[test]
+    fn plan_next_routes_an_owing_run_to_gate() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE, SMOKE], &[], false);
+        let held = plan(&[run(0, "full", FIRST, "pass", &[(GATE, "pass")], &[SMOKE])]);
+        assert!(!verdict::gate_passed(&held, &tasks, "A", root.path()).unwrap());
+        assert_eq!(next(&held, &tasks, root.path()), Some(("gate", None)));
+
+        let failed = plan(&[run(0, "full", FIRST, "fail", &[(GATE, "fail")], &[SMOKE])]);
+        assert_eq!(
+            next(&failed, &tasks, root.path()),
+            Some(("gate-fix", Some(0))),
+            "a run that failed goes to a fix round"
+        );
+    }
+
+    #[test]
+    fn a_merged_external_pass_lets_the_full_gate_stand() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE, INSTALL], &[INSTALL], false);
+        let full = plan(&[run(0, "full", FIRST, "pass", &[(GATE, "pass")], &[])]);
+        assert!(!verdict::gate_passed(&full, &tasks, "A", root.path()).unwrap());
+        assert_eq!(next(&full, &tasks, root.path()), Some(("gate", None)));
+
+        let merged = plan(&[run(
+            0,
+            "full",
+            FIRST,
+            "pass",
+            &[(GATE, "pass"), (INSTALL, "pass")],
+            &[],
+        )]);
+        assert!(verdict::gate_passed(&merged, &tasks, "A", root.path()).unwrap());
+        assert_eq!(next(&merged, &tasks, root.path()), Some(("commit", None)));
+    }
+
+    #[test]
+    fn a_judgement_hold_stays_owed_after_a_narrow_close() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE, SMOKE], &[], true);
+        let full = run(0, "full", FIRST, "fail", &[(GATE, "fail")], &[SMOKE]);
+        let narrow = run(1, "narrow", SECOND, "pass", &[(GATE, "pass")], &[]);
+        let closed = plan(&[full.clone(), narrow]);
+        assert!(matches!(
+            verdict::standing(&closed, &tasks, "A", root.path()).unwrap(),
+            Standing::Owes { .. }
+        ));
+        assert_eq!(next(&closed, &tasks, root.path()), Some(("gate", None)));
+
+        let settled = plan(&[
+            full,
+            run(
+                1,
+                "narrow",
+                SECOND,
+                "pass",
+                &[(GATE, "pass"), (SMOKE, "pass")],
+                &[],
+            ),
+        ]);
+        assert_eq!(next(&settled, &tasks, root.path()), Some(("commit", None)));
     }
 }

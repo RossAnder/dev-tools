@@ -1,0 +1,70 @@
+schema_version = 1
+last_updated = 2026-12-15
+
+[[agents]]
+id = "A1"
+harness = "claude-code"
+session_id = "1d07c579-a9fb-43d0-9741-afbd4de223f6"
+agent_id = "af3763a7581bc82bd"
+agent_type = "plan-cold-reader"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-15T12:34:56Z"
+updated_at = "2026-12-15T12:38:20Z"
+ended_at = "2026-12-15T12:38:20Z"
+transcript_path = "/home/someone/.claude/projects/-home-someone-dev-tools/1d07c579-a9fb-43d0-9741-afbd4de223f6/subagents/workflows/wf_97a40996-1b6/agent-af3763a7581bc82bd.jsonl"
+summary = ""
+context_tokens = 0
+
+[[agents]]
+id = "A2"
+harness = "codex"
+session_id = "019a2b3c-0000-7000-8000-000000000001"
+agent_id = "019a2b3c-0000-7000-8000-000000000001"
+agent_type = "worker"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-15T13:00:00Z"
+updated_at = "2026-12-15T13:05:00Z"
+ended_at = "2026-12-15T13:05:00Z"
+transcript_path = "/home/someone/.codex/sessions/2026/12/15/rollout-2026-12-15T13-00-00-019a2b3c-0000-7000-8000-000000000001.jsonl"
+summary = ""
+context_tokens = 0
+
+[[agents]]
+id = "A3"
+harness = "claude-code"
+session_id = "5e6f7a8b-1111-4222-8333-944455566677"
+agent_id = "a0123456789abcdef"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-15T14:00:00Z"
+updated_at = "2026-12-15T14:10:00Z"
+ended_at = "2026-12-15T14:10:00Z"
+transcript_path = "5e6f7a8b-1111-4222-8333-944455566677/subagents/agent-a0123456789abcdef.jsonl"
+summary = ""
+context_tokens = 0
+
+[[agents]]
+id = "A4"
+harness = "manual"
+session_id = ""
+agent_id = "m1"
+agent_type = "manual"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-15T15:00:00Z"
+updated_at = "2026-12-15T15:00:00Z"
+ended_at = "2026-12-15T15:00:00Z"
+transcript_path = "/srv/notes/agent-m1.jsonl"
+summary = ""
+context_tokens = 0

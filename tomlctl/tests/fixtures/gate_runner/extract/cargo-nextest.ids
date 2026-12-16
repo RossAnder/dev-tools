@@ -1,3 +1,2 @@
 gate::runner::cargo::tests::a_slow_case
-plan_emit::a_flaky_case
 plan_view::a_failing_case

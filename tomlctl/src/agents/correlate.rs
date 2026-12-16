@@ -56,13 +56,15 @@ pub(crate) struct Meta {
 /// Resolve the agent's transcript, preferring the payload's
 /// `agent_transcript_path`. The result must canonicalise to a file inside
 /// `dirname(transcript_path)`: both paths arrive in the payload, and nothing
-/// outside the session's own directory is ever read.
+/// outside the session's own directory is ever read. Returns the canonical
+/// transcript with that canonical root, which a row's stored path is relative
+/// to.
 pub(crate) fn subagent_transcript(
     transcript_path: &str,
     session_id: &str,
     agent_id: &str,
     agent_transcript_path: Option<&str>,
-) -> Option<PathBuf> {
+) -> Option<(PathBuf, PathBuf)> {
     subagent_transcript_with(
         transcript_path,
         session_id,
@@ -78,7 +80,7 @@ fn subagent_transcript_with(
     agent_id: &str,
     agent_transcript_path: Option<&str>,
     attempts: u32,
-) -> Option<PathBuf> {
+) -> Option<(PathBuf, PathBuf)> {
     let root = Path::new(transcript_path).parent()?;
     let candidate = match agent_transcript_path.filter(|p| !p.is_empty()) {
         Some(p) => {
@@ -98,7 +100,7 @@ fn subagent_transcript_with(
     };
     let canonical = std::fs::canonicalize(&candidate).ok()?;
     let root = std::fs::canonicalize(root).ok()?;
-    canonical.starts_with(&root).then_some(canonical)
+    canonical.starts_with(&root).then_some((canonical, root))
 }
 
 /// The transcript of `agent_id` under a session's `subagents/` directory: at
@@ -665,7 +667,8 @@ mod tests {
             "DISPATCH: implement-deep\nFetch it: `tomlctl tasks show 16 --slug my-flow --with body`",
         );
         let (_tmp, parent, _) = session_tree(&[prompt]);
-        let path = subagent_transcript(&parent, "s1", "a1", None).expect("derived path resolves");
+        let (path, _) =
+            subagent_transcript(&parent, "s1", "a1", None).expect("derived path resolves");
         assert_eq!(
             latest_dispatch(&path),
             Some(Dispatch {
@@ -1124,7 +1127,8 @@ mod tests {
             .join("wf_1");
         std::fs::create_dir_all(&run).expect("run dir");
         std::fs::write(run.join("agent-w1.jsonl"), "").expect("transcript");
-        let found = subagent_transcript_with(&parent, "s1", "w1", None, 0).expect("found");
+        let (found, root) = subagent_transcript_with(&parent, "s1", "w1", None, 0).expect("found");
+        assert!(found.starts_with(&root), "{found:?} under {root:?}");
         assert!(
             found.ends_with("workflows/wf_1/agent-w1.jsonl"),
             "{found:?}"

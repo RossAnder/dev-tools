@@ -408,10 +408,6 @@ fn judge(
             None
         }
         Some(raw) => match target::parse(raw) {
-            Ok(RecordTarget::Handover { .. }) => {
-                reasons.push(format!("{id} targets a handover, which no verb writes yet"));
-                None
-            }
             Ok(parsed) => Some(parsed),
             Err(err) => {
                 reasons.push(format!("{id}: {err:#}"));
@@ -555,9 +551,12 @@ fn target_edit(
                 crate::tasks::validate_review_edit(slug, integrity, &edit)
             }
         }
-        RecordTarget::Decision { id, key } | RecordTarget::Contract { id, key } => {
+        RecordTarget::Decision { id, key }
+        | RecordTarget::Contract { id, key }
+        | RecordTarget::Handover { id, field: key } => {
             let kind = match target {
                 RecordTarget::Decision { .. } => RecordKind::Decision,
+                RecordTarget::Handover { .. } => RecordKind::Handover,
                 _ => RecordKind::Contract,
             };
             let edit = RecordEdit {
@@ -591,9 +590,6 @@ fn target_edit(
         RecordTarget::Brief { .. } | RecordTarget::Design { .. } => {
             prose(slug, target, expect, new, marked, write)
         }
-        RecordTarget::Handover { .. } => Err(invalid(format!(
-            "target `{target}`: no verb writes a handover yet"
-        ))),
     }
 }
 
@@ -880,6 +876,38 @@ decision = "one carrier"
 why = "fewer moving parts"
 provenance = "user-stated"
 door = "two-way"
+
+[[handover]]
+id = "H1"
+reason = "restart"
+action = "Restart the session."
+source_task = 1
+"#;
+
+    /// F5 a user-tier fix of a handover's missing `done_when`; F6 the same
+    /// handover's `done`, which review never writes.
+    const HANDOVER_FINDINGS: &str = r#"
+[[findings]]
+id = "F5"
+run = "U1"
+family = "plan"
+kind = "defect"
+status = "open"
+tier = "user"
+target = "handover:H1.done_when"
+expect = '""'
+new = '"The session lists the new verb."'
+
+[[findings]]
+id = "F6"
+run = "U1"
+family = "plan"
+kind = "defect"
+status = "open"
+tier = "user"
+target = "handover:H1.done"
+expect = 'false'
+new = 'true'
 "#;
 
     const BRIEF: &str = "# Brief\r\n\r\n## Intent\r\n\r\nShip it.\r\n\r\n## Background\r\n\r\nThe old parser\r\nis slow.\r\n";
@@ -1100,6 +1128,45 @@ new = '"parse and tokenise"'
             apply(&["F2"], true, false).unwrap();
             let f2 = finding("F2");
             assert_eq!(f2.rest["applied"]["by"].as_str(), Some("user"));
+        });
+    }
+
+    #[test]
+    fn an_accepted_handover_edit_is_written() {
+        with_root(|root| {
+            seed(root);
+            let flow = root.join(".claude/flows").join(SLUG);
+            std::fs::write(
+                flow.join(crate::layout::REVIEW_STORE_FILE),
+                format!("{REVIEW}{HANDOVER_FINDINGS}"),
+            )
+            .unwrap();
+            let plan = || std::fs::read_to_string(flow.join("plan.toml")).unwrap();
+            let before = plan();
+
+            let err = format!("{:#}", apply(&["F5"], false, false).unwrap_err());
+            assert!(err.contains("F5 is user tier"), "{err}");
+            let err = format!("{:#}", apply(&["F6"], true, false).unwrap_err());
+            assert!(err.contains("plan handover done"), "{err}");
+            assert_eq!(plan(), before);
+
+            let out = apply(&["F5"], true, false).unwrap();
+            assert_eq!(
+                out["applied"],
+                json!([{"id": "F5", "target": "handover:H1.done_when", "tier": "user"}])
+            );
+            let read = ReadIntegrityArgs {
+                verify_integrity: false,
+                strict_read: true,
+            };
+            let stored = crate::plan::store::load(&flow.join("plan.toml"), &read).unwrap();
+            let h1 = &stored.handovers[0];
+            assert_eq!(h1.done_when, "The session lists the new verb.");
+            assert_eq!(h1.action, "Restart the session.");
+            assert!(!h1.done);
+            let f5 = finding("F5");
+            assert_eq!(f5.status(), FindingStatus::Resolved);
+            assert_eq!(f5.rest["applied"]["by"].as_str(), Some("user"));
         });
     }
 

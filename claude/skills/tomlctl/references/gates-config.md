@@ -38,7 +38,7 @@ rerun_max_s = 120
 | `tier` | no | `cheap` or `suite`: whether the gate runs the command among the quick commands first or as a suite. |
 | `extra_args` | no | How further arguments reach a wrapped command, with `{args}` where they go. |
 | `timeout_s` | no | The command's time budget in seconds, a positive integer. |
-| `rerun` | no | The narrow rerun form, overriding the runner's default. |
+| `rerun` | no | The narrow rerun form. Without it, an entry whose `runner` has a rerun form and whose `extra_args` holds `{args}` reruns as the command, a space, then `extra_args` with `{args}` filled by that runner's rerun arguments, such as `-- --exact {ids}` for nextest; any other entry has no rerun. |
 | `files` | no | The form that checks named files only. Needs `paths`. |
 | `fix` | no | The form that applies the tool to named files only. Needs `paths`. |
 | `paths` | with `files` or `fix` | A non-empty array of globs over repo-relative paths that the `files` and `fix` forms apply to. `*` does not cross `/`, a leading `./` is ignored and case is folded. |

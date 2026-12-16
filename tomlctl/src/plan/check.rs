@@ -222,6 +222,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     ));
     found.extend(ui_scope_findings(&tasks, &root));
     found.extend(ui_capture_findings(&tasks));
+    found.extend(ui_describe_findings(&tasks));
     found.extend(generated_outputs::generated_output_findings(&tasks, &root));
     found.extend(case_collision::case_collision_findings(&tasks, &root));
     found.extend(git_index::git_index_findings(&tasks));
@@ -1255,6 +1256,38 @@ fn ui_capture_findings(tasks: &Store) -> Vec<Finding> {
         .collect()
 }
 
+/// Per milestone not dropped, one finding naming each `ui_describe` key that is
+/// in neither `ui_states` nor `ui_controls`: the visual pass never shows that
+/// description to an inspector.
+fn ui_describe_findings(tasks: &Store) -> Vec<Finding> {
+    tasks
+        .milestones
+        .iter()
+        .filter(|m| !tasks.finished_by_drop(m))
+        .filter_map(|milestone| {
+            let unknown: Vec<String> = milestone
+                .ui_describe
+                .keys()
+                .filter(|name| {
+                    !milestone.ui_states.contains(name) && !milestone.ui_controls.contains(name)
+                })
+                .map(|name| format!("`{name}`"))
+                .collect();
+            (!unknown.is_empty()).then(|| Finding {
+                class: "plan/ui-describe-unknown",
+                severity: WARNING,
+                ids: milestone_members(tasks, &milestone.id),
+                detail: format!(
+                    "milestone `{}` describes {}, in neither its `ui_states` nor its \
+                     `ui_controls`, so no inspector is shown that description",
+                    milestone.id,
+                    unknown.join(", ")
+                ),
+            })
+        })
+        .collect()
+}
+
 /// Per pending row, the first row its `needs` reach in its own milestone that
 /// holds a gate-run `effect = "external"` accept. That effect exists only once
 /// the milestone's gate has run, after every row of the milestone is done.
@@ -1737,6 +1770,41 @@ mod tests {
         fs::create_dir_all(dir.path().join(DESIGN_DIR)).expect("design dir");
         fs::write(dir.path().join(DESIGN_DIR).join("store.md"), document).expect("document");
         dir
+    }
+
+    #[test]
+    fn a_description_of_an_unknown_state_is_reported() {
+        let mut milestone = MilestoneSpec::new("A", "the cart");
+        milestone.ui_states = vec!["empty-cart".to_string()];
+        milestone.ui_controls = vec!["clipped-total".to_string()];
+        for (name, text) in [
+            ("empty-cart", "the cart with no items, at /cart"),
+            ("clipped-total", "the cart with three items, at /cart"),
+        ] {
+            milestone
+                .ui_describe
+                .insert(name.to_string(), text.to_string());
+        }
+        let mut tasks = Store::default();
+        tasks.milestones.push(milestone);
+        assert!(
+            ui_describe_findings(&tasks).is_empty(),
+            "a state and a control described are both known"
+        );
+
+        tasks.milestones[0]
+            .ui_describe
+            .insert("full-cart".to_string(), "the cart, full".to_string());
+        let findings = ui_describe_findings(&tasks);
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert_eq!(findings[0].class, "plan/ui-describe-unknown");
+        assert_eq!(findings[0].severity, WARNING);
+        assert!(
+            findings[0].detail.contains("`full-cart`")
+                && !findings[0].detail.contains("`empty-cart`"),
+            "{}",
+            findings[0].detail
+        );
     }
 
     #[test]

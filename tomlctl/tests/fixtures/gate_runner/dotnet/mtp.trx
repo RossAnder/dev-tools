@@ -14,6 +14,23 @@
     <UnitTestResult executionId="e4" testId="t4" testName="Ns.Net.Fetches" computerName="host" duration="00:00:00.1200000" startTime="2026-12-07T10:00:00.0000000+00:00" endTime="2026-12-07T10:00:00.1200000+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="l1" relativeResultsDirectory="e4" />
     <UnitTestResult executionId="e5" testId="t5" testName="Ns.Parser.Accepts" computerName="host" duration="00:00:00.0020000" startTime="2026-12-07T10:00:00.0000000+00:00" endTime="2026-12-07T10:00:00.0020000+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="l1" relativeResultsDirectory="e5" />
   </Results>
+  <TestDefinitions>
+    <UnitTest name="Ns.Calc.Adds(a: 1)" storage="/src/tests/app.tests/bin/debug/net10.0/app.tests.dll" id="t1">
+      <TestMethod className="Ns.Calc" name="Adds" />
+    </UnitTest>
+    <UnitTest name="Ns.Calc.Adds(a: 2)" storage="/src/tests/app.tests/bin/debug/net10.0/app.tests.dll" id="t2">
+      <TestMethod className="Ns.Calc" name="Adds" />
+    </UnitTest>
+    <UnitTest name="Ns.Calc.Subtracts" storage="/src/tests/app.tests/bin/debug/net10.0/app.tests.dll" id="t3">
+      <TestMethod className="Ns.Calc" name="Subtracts" />
+    </UnitTest>
+    <UnitTest name="Ns.Net.Fetches" storage="/src/tests/app.tests/bin/debug/net10.0/app.tests.dll" id="t4">
+      <TestMethod className="Ns.Net" name="Fetches" />
+    </UnitTest>
+    <UnitTest name="Ns.Parser.Accepts" storage="/src/tests/app.tests/bin/debug/net10.0/app.tests.dll" id="t5">
+      <TestMethod className="Ns.Parser" name="Accepts" />
+    </UnitTest>
+  </TestDefinitions>
   <ResultSummary outcome="Failed">
     <Counters total="5" executed="5" passed="3" failed="2" />
   </ResultSummary>

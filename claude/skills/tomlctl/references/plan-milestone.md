@@ -21,7 +21,7 @@ Writes one `[[milestones]]` row, with the goal as its `rationale`, which is the 
 `[[changes]]` row with `field = "*"` carrying that reason.
 
 ```bash
-tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--before <id>] [--ui-state <name>]... [--ui-control <name>]... [--serves <ids>] [--support '<text>'] [--defer --reason '<text>']
+tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<command>']... [--external-gate '<command>']... [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--ui yes|no] [--after <id>]... [--before <id>] [--ui-state <name>]... [--ui-control <name>]... [--ui-describe '<name> :: <text>']... [--serves <ids>] [--support '<text>'] [--defer --reason '<text>']
 ```
 
 | Flag | Value | Meaning | Default |
@@ -43,6 +43,7 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 | `--before` | id | A stored milestone this one must run before. The new `[[milestones]]` row is stored directly ahead of it, so each `--after` must name a milestone stored before it, and the new id is appended to its `after` list, which [`plan emit schedule`](plan-engine.md#plan-emit-schedule) then honours. Refused with `kind=validation` when the id names no stored milestone, names the milestone being added, names a dropped milestone, or names a milestone with rows that are all `done` with a `commit` stamp. On an audited store the `after` edit gets its own `[[changes]]` row, `ref = "milestone:<id>"` and `field = "after"`, carrying the call's `--reason`. | none |
 | `--ui-state` | name, repeatable | A capture state the milestone's visual pass judges, stored in `ui_states`. A name is lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters; a malformed or repeated name is refused. | none |
 | `--ui-control` | name, repeatable | A planted-defect state the inspector must fail, stored in `ui_controls`, under the same name rule. A name that is also a `--ui-state` is refused. | none |
+| `--ui-describe` | `<name> :: <text>`, repeatable | What the state or control `<name>` shows, with its route and fixture, stored in `ui_describe` and split at the first ` :: `. A control's text is written like a clean state's. A later value for the same name replaces the earlier one; a malformed name or an empty text is refused. A name in neither list is stored and reported as `plan/ui-describe-unknown`. | none |
 | `--serves` | ids, comma-separated | The brief's success criteria the milestone works towards, such as `S1,S3`, stored as `serves`. Each id is `S` and a number and is given once; any other value, or a repeat, is refused with `kind=validation`. `plan check` reports `plan/serves-unknown` for an id no Success criteria bullet opens with. | none |
 | `--support` | text | What kind of support work the milestone is, in one line, when it serves no criterion directly; stored as `support`. A milestone with neither `serves` nor `support` is reported as `plan/milestone-unserved`, a warning the user settles. | none |
 | `--defer` | — | Sets `elaboration = "deferred"`, so the milestone's tasks are elaborated just before it runs. Needs `--reason`. | `upfront` |
@@ -59,7 +60,7 @@ after, UI states or controls, serves, support, deferral or elaboration is refuse
 list field's `old` and `new` are compact JSON, such as `["a","b"]`.
 
 ```bash
-tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--clear-ui] [--serves <ids>] [--support '<text>'] [--defer] [--elaborated] [--reason '<text>']
+tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--ui-describe '<name> :: <text>']... [--clear-ui] [--serves <ids>] [--support '<text>'] [--defer] [--elaborated] [--reason '<text>']
 ```
 
 | Flag | Value | Meaning | Default |
@@ -83,7 +84,8 @@ tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate 
 | `--clear-after` | — | Empties the `after` list. Refused with `kind=validation` alongside `--after`. | keeps it |
 | `--ui-state` | name, repeatable | Replaces the whole `ui_states` list, under the name rule of `plan milestone add`. | keeps it |
 | `--ui-control` | name, repeatable | Replaces the whole `ui_controls` list. A name that is also a state the call leaves is refused. | keeps it |
-| `--clear-ui` | — | Empties both lists. Refused alongside `--ui-state` or `--ui-control`. | keeps them |
+| `--ui-describe` | `<name> :: <text>`, repeatable | Sets the description of `<name>` in `ui_describe`, under the rules of `plan milestone add`; the names not given keep theirs. | keeps it |
+| `--clear-ui` | — | Empties both lists and `ui_describe`. Refused alongside `--ui-state`, `--ui-control` or `--ui-describe`. | keeps them |
 | `--serves` | ids, comma-separated | Replaces the whole `serves` list, under the id rule of `plan milestone add`; an empty value clears it. | keeps it |
 | `--support` | text | Replaces `support`; an empty value clears it. | keeps it |
 | `--defer` | — | Sets `elaboration = "deferred"` and `defer_reason`. Needs `--reason`. No flag moves a milestone back to `upfront`. | keeps it |

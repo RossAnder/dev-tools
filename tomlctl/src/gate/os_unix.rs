@@ -92,7 +92,58 @@ pub(super) fn spawn(
         )
     })?;
     let sid = child.id() as libc::pid_t;
+    // `spawn` returns once the child has exec'd, so its own write is done.
+    // The start time is set at fork and kept across exec, so the leader's
+    // reads the same now as when it began. A reap that reads the file before
+    // this line lands, or after a write that failed, treats it as one written
+    // without a start time; failing here would leave the started command
+    // running with no launcher to wait on it.
+    if let Some(start) = leader_start(sid) {
+        use std::io::Write;
+        let _ = std::fs::OpenOptions::new()
+            .append(true)
+            .open(pid_path)
+            .and_then(|mut file| file.write_all(format!("{start}\n").as_bytes()));
+    }
     Ok((child, Container { sid }))
+}
+
+/// The start time of process `pid`, in clock ticks since boot, from field
+/// 22 of `/proc/<pid>/stat`; `None` where there is no `/proc` or no such
+/// process.
+pub(super) fn leader_start(pid: libc::pid_t) -> Option<u64> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    start_from_stat(&stat)
+}
+
+/// Field 22 of a `/proc/<pid>/stat` line, read after the last `)` since
+/// `comm` may hold spaces and parentheses; field 3, the state, is the first
+/// one after it.
+fn start_from_stat(stat: &str) -> Option<u64> {
+    let (_, rest) = stat.rsplit_once(')')?;
+    rest.split_whitespace().nth(22 - 3)?.parse().ok()
+}
+
+/// Whether the session `tag` names is still the one the pid file recorded,
+/// judged by its leader's start time on the file's third line. A file with
+/// no third line, written before the start was recorded or where it could
+/// not be read, is taken as it is. A recorded start that differs from the
+/// live leader's names a session the gate did not start. A leader whose
+/// start cannot be read is still the gate's on Linux: a pid that is some
+/// process's session id is never handed out again, so either the gate's
+/// session holds it or nothing of it is left. Where there is no `/proc` the
+/// session is skipped.
+pub(super) fn same_session(tag: &str, recorded: Option<&str>) -> bool {
+    let Some(recorded) = recorded.map(str::trim).filter(|r| !r.is_empty()) else {
+        return true;
+    };
+    let (Ok(sid), Ok(recorded)) = (tag.parse::<libc::pid_t>(), recorded.parse::<u64>()) else {
+        return false;
+    };
+    match leader_start(sid) {
+        Some(live) => live == recorded,
+        None => cfg!(target_os = "linux"),
+    }
 }
 
 /// `write(2)` until every byte is out; false on an error.
@@ -254,4 +305,16 @@ pub(super) fn pid_alive(pid: u32) -> bool {
         return true;
     }
     std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::start_from_stat;
+
+    #[test]
+    fn start_from_stat_reads_field_22_past_a_comm_with_parentheses() {
+        let stat = "42 (a b) c) S 1 42 42 0 -1 4194560 100 0 0 0 0 0 0 0 20 0 1 0 987654 1 2";
+        assert_eq!(start_from_stat(stat), Some(987654));
+        assert_eq!(start_from_stat("42 (x) S 1"), None);
+    }
 }

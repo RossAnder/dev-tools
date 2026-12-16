@@ -4,7 +4,7 @@
 //! agent's returned text. A call without `--rerun` records a new run of the
 //! round; with it, the call merges into the round's latest run, replacing the
 //! commands it names. With `--narrow`, the run is a fix round's narrow run,
-//! held to exactly the narrow list; it passes the gate only when the closing-run rule lets it stand ([`list::Closing::closes`]). The tail of each non-pass command's log is kept under
+//! held to exactly the narrow list; it passes the gate only when the closing-run rule lets it stand ([`verdict::Closing::closes`]). The tail of each non-pass command's log is kept under
 //! `.claude/flows/<slug>/gates/`; a log that cannot be read stores `""` and
 //! never fails the record. A failing run also records the digests of every
 //! file the milestone's rows name. With `--base`, the rows are instead the
@@ -16,8 +16,11 @@
 //! files also gives each command its tier and `base` mark, and has a full run
 //! evaluate the gate list's proofs, each recorded as a row of its own. There
 //! an owed command with no block is recorded `not_run` when `list.toml` does
-//! not hold it or `result.json` left it for an earlier tier's failure, and
-//! such a row keeps the run from passing until a `--rerun` replaces it.
+//! not hold it or `result.json` left it for an earlier tier's failure. One an
+//! earlier tier's failure left keeps the run from passing until a `--rerun`
+//! replaces it; one `list.toml` does not hold was held out of the run by
+//! judgement, is marked `held`, and is owed by the gate's standing, not by
+//! the run's outcome.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -30,6 +33,7 @@ use sha2::{Digest, Sha256};
 
 use super::blocks as gate_blocks;
 use super::list;
+use super::verdict;
 use crate::cli::PlanRunGateArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::run_dir::{self, IdFile, ListEntry, NotRunReason, Outcome, RunListResult};
@@ -43,7 +47,7 @@ use crate::plan::emit::load_milestone_store;
 use crate::plan::emit::spec_of;
 use crate::plan::schema::{
     AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
-    GateRound, GateScope, PlanStore, TreeEntry,
+    GateRound, GateScope, HELD_JUDGEMENT, PlanStore, TreeEntry,
 };
 use crate::plan::store;
 use crate::tasks::schema::{Store, normal_path};
@@ -177,7 +181,7 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     // malformed one reads as empty rather than refusing the record.
     let gates_config = crate::gates_config::load(&root).unwrap_or_default();
 
-    let (outcome, commands, unread, gate_passed) = store::mutate(&plan_path, &integrity, |plan| {
+    let (outcome, commands, unread, standing) = store::mutate(&plan_path, &integrity, |plan| {
         let owed = if rerun {
             None
         } else if narrow {
@@ -187,7 +191,7 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
                 .collect();
             Some((owed, Some(round - 1)))
         } else {
-            let owed = list::owed_commands(plan, &tasks, &milestone, round, &root)?;
+            let owed = verdict::owed(plan, &tasks, &milestone, round, &root)?.commands;
             Some((owed, None))
         };
         if let Some((owed, after)) = owed {
@@ -214,17 +218,7 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
             source,
         } in staged
         {
-            let position = match gate
-                .commands
-                .iter()
-                .position(|c| c.command == command.command)
-            {
-                Some(position) => position,
-                None => {
-                    gate.commands.push(command.clone());
-                    gate.commands.len() - 1
-                }
-            };
+            let position = place(&mut gate.commands, &mut command);
             if command.outcome != CommandOutcome::Pass && !source.is_empty() {
                 let name = format!("{milestone}-r{round}-s{seq}-c{}.log", position + 1);
                 let runner = runner::recognise(&command.command, &gates_config)
@@ -248,8 +242,8 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
             }
         }
         gate.at = at;
-        gate.outcome = round_outcome(&gate.commands);
-        gate.pre_gate = pre_gate(&gate.commands);
+        gate.outcome = verdict::round_outcome(&gate.commands);
+        gate.pre_gate = verdict::pre_gate(&gate.commands);
         gate.tree = if gate.outcome == GateOutcome::Fail && gate.scope == GateScope::Full {
             tree(&root, &files)
         } else {
@@ -257,14 +251,16 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
         };
         let commands: Vec<JsonValue> = gate.commands.iter().map(printed_command).collect();
         let outcome = gate.outcome;
+        let pre_gate = gate.pre_gate;
         Ok((
-            (outcome, gate.pre_gate),
+            (outcome, pre_gate),
             commands,
             unread,
-            list::gate_passed(plan, &tasks, &milestone, &root)?,
+            verdict::standing(plan, &tasks, &milestone, &root)?,
         ))
     })?;
     let (outcome, trivial_only) = outcome;
+    let gate_passed = standing.stands();
 
     let mut printed = json!({
         "ok": true,
@@ -279,7 +275,39 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
     if trivial_only {
         printed["pre_gate"] = json!(true);
     }
+    if let verdict::Standing::Owes { held, unjudged } = &standing {
+        printed["owes"] = held
+            .iter()
+            .map(|held| json!({ "command": held.command, "held": held.by.as_str() }))
+            .chain(unjudged.iter().map(|proof| {
+                json!({ "command": proof.command, "source": proof.source, "unjudged": true })
+            }))
+            .collect();
+    }
     print_rows_compact(&printed, Rows::Field("commands"))
+}
+
+/// The position in `commands` a staged row replaces, pushed when it names a
+/// new command. A row for an unjudged proof's check replaces that proof's
+/// row and keeps its `source`, so the run no longer owes it.
+fn place(commands: &mut Vec<GateCommand>, command: &mut GateCommand) -> usize {
+    let found = commands
+        .iter()
+        .position(|c| c.unjudged && c.command == command.command)
+        .or_else(|| commands.iter().position(|c| c.command == command.command));
+    match found {
+        Some(position) => {
+            let replaced = &commands[position];
+            if replaced.unjudged && command.source.is_empty() {
+                command.source = replaced.source.clone();
+            }
+            position
+        }
+        None => {
+            commands.push(command.clone());
+            commands.len() - 1
+        }
+    }
 }
 
 /// A recorded command as the leaf prints it; `source` and `base` only when
@@ -295,22 +323,13 @@ fn printed_command(c: &GateCommand) -> JsonValue {
     if !c.base.is_empty() {
         printed["base"] = json!(c.base);
     }
+    if c.unjudged {
+        printed["unjudged"] = json!(true);
+    }
     printed
 }
 
-const TIER_TASK: &str = "task";
-const TIER_CHEAP: &str = "cheap";
 const BASE_SKIP: &str = "skip";
-
-/// At least one command failed or timed out, and every such command carries
-/// tier `task` or `cheap`; a proof's row carries no tier, so never qualifies.
-fn pre_gate(commands: &[GateCommand]) -> bool {
-    let mut failing = commands
-        .iter()
-        .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
-        .peekable();
-    failing.peek().is_some() && failing.all(|c| c.tier == TIER_TASK || c.tier == TIER_CHEAP)
-}
 
 /// The run directory a `--blocks` file sits in, when it holds a `list.toml`
 /// and at least one `.log.passed` file, which only the list runner writes.
@@ -352,12 +371,17 @@ impl RunDir {
     }
 
     /// The `not_run` row of an owed command the blocks file gives no row:
-    /// one `list.toml` does not hold was held out of this directory, and one
-    /// whose `result.json` row is `not_run` with reason `tier` waited on an
-    /// earlier tier's failure. None for any other, which stays owed.
+    /// one `list.toml` does not hold was held out of this directory, and is
+    /// marked held by judgement, and one whose `result.json` row is `not_run`
+    /// with reason `tier` waited on an earlier tier's failure. None for any
+    /// other, which stays owed.
     fn unrun(&self, command: &str, root: &Path) -> Option<Staged> {
-        let (tier, summary) = match self.entry(command) {
-            None => (String::new(), "not run: held out of this run".to_string()),
+        let (tier, summary, held) = match self.entry(command) {
+            None => (
+                String::new(),
+                "not run: held out of this run".to_string(),
+                HELD_JUDGEMENT.to_string(),
+            ),
             Some(entry) => {
                 let result =
                     RunListResult::parse(&read_gate_log(&self.dir.join(run_dir::RESULT), root)?)?;
@@ -369,7 +393,7 @@ impl RunDir {
                     Some(stopped) => format!("not run: tier {stopped} failed first"),
                     None => "not run: an earlier tier failed".to_string(),
                 };
-                (entry.tier().to_string(), summary)
+                (entry.tier().to_string(), summary, String::new())
             }
         };
         Some(Staged {
@@ -387,6 +411,8 @@ impl RunDir {
                 source: String::new(),
                 tier,
                 base: String::new(),
+                held,
+                unjudged: false,
             },
             source: String::new(),
         })
@@ -456,24 +482,7 @@ impl RunDir {
                 qualified: None,
             });
         }
-        let read = |path: PathBuf| -> Option<Vec<String>> {
-            read_gate_log(&path, root).map(|bytes| run_dir::parse_ids(&bytes))
-        };
-        let log = self.log(&entry.id);
-        let failed_names = read(runner::qualified_path(&run_dir::id_path(
-            &log,
-            IdFile::Failed,
-        )));
-        let qualified = read(runner::qualified_path(&run_dir::id_path(
-            &log,
-            IdFile::Passed,
-        )))
-        .map(|passed_names| QualifiedIds {
-            unnamed_failure: failed_names.is_none() && !failed.is_empty(),
-            passed: passed_names,
-            failed: failed_names.unwrap_or_default(),
-            assemblies: read(runner::assemblies_path(&log)).unwrap_or_default(),
-        });
+        let qualified = qualified_ids(&self.log(&entry.id), &failed, root);
         Some(GateIds {
             passed,
             failed,
@@ -483,32 +492,55 @@ impl RunDir {
     }
 }
 
+/// The fully qualified names the list runner left beside `log`, the log of a
+/// gate or of one inner runner of a wrapper, whose `failed` ids are given;
+/// none when it left no passed names.
+fn qualified_ids(log: &Path, failed: &[String], root: &Path) -> Option<QualifiedIds> {
+    let read = |path: PathBuf| -> Option<Vec<String>> {
+        read_gate_log(&path, root).map(|bytes| run_dir::parse_ids(&bytes))
+    };
+    let failed_names = read(runner::qualified_path(&run_dir::id_path(
+        log,
+        IdFile::Failed,
+    )));
+    read(runner::qualified_path(&run_dir::id_path(
+        log,
+        IdFile::Passed,
+    )))
+    .map(|passed_names| QualifiedIds {
+        unnamed_failure: failed_names.is_none() && !failed.is_empty(),
+        passed: passed_names,
+        failed: failed_names.unwrap_or_default(),
+        assemblies: read(runner::assemblies_path(log)).unwrap_or_default(),
+    })
+}
+
 impl RunDir {
     /// The passed and failed ids the list runner left for the inner `runner`
     /// of the wrapper `gate`, with the facts of the log read by that runner;
     /// none when the gate has no entry, declares no such runner, or that
     /// runner's report was not written. A runner proved by fully qualified
-    /// name leaves none of those names here, so proves nothing.
+    /// name is judged on the names its reports left beside its id files.
     fn runner_ids(&self, gate: &str, runner: &str, root: &Path) -> Option<GateIds> {
         let entry = self.entry(gate)?;
         if !entry.runners.iter().any(|inner| inner.runner == runner) {
             return None;
         }
+        let runner_log = run_dir::runner_log_path(&self.dir, &entry.id, runner);
         let ids = |kind| {
-            let path = run_dir::id_path(
-                &run_dir::runner_log_path(&self.dir, &entry.id, runner),
-                kind,
-            );
+            let path = run_dir::id_path(&runner_log, kind);
             read_gate_log(&path, root).map(|bytes| run_dir::parse_ids(&bytes))
         };
         let passed = ids(IdFile::Passed)?;
         let failed = ids(IdFile::Failed).unwrap_or_default();
         let log = read_gate_log(&self.log(&entry.id), root).unwrap_or_default();
+        let qualified = runner::proves_by_qualified_name(runner)
+            .then(|| qualified_ids(&runner_log, &failed, root));
         Some(GateIds {
             passed,
             failed,
             facts: parse_log(&log, Some(runner)),
-            qualified: runner::proves_by_qualified_name(runner).then_some(None),
+            qualified,
         })
     }
 }
@@ -607,8 +639,10 @@ struct ProofCall<'a> {
 /// One row per proof of the milestone's gate list: `pass` when a passed id
 /// of its covering gate matches the pattern and no failed id does, `fail`
 /// otherwise, and `not_run` when that gate did not run to an end in this
-/// call. Under `--rerun` a proof whose gate this call does not name is left
-/// as the run holds it.
+/// call. A `not_run` proof whose gate passed or was flaky is marked
+/// `unjudged`: the gate could not judge it, so the standing owes it a run of
+/// its own. Under `--rerun` a proof whose gate this call does not name is
+/// left as the run holds it.
 fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
     let sets = list::gate_sets_with(call.tasks, call.milestone, call.root, call.gates)?;
     let mut rows = Vec::new();
@@ -644,6 +678,14 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
                 CommandOutcome::Pass | CommandOutcome::Flaky | CommandOutcome::Fail
             )
         });
+        // A gate that passed but leaves its proof unproved owes the proof a
+        // run of its own; one that failed already keeps the round from passing.
+        let passed = ran.is_some_and(|s| {
+            matches!(
+                s.command.outcome,
+                CommandOutcome::Pass | CommandOutcome::Flaky
+            )
+        });
         let through = runner::narrows_through(&check, gate, &call.gates.config);
         let inner = match &through {
             Some((_, inner)) => inner.clone(),
@@ -669,12 +711,23 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
                 ),
                 Vec::new(),
             ),
+            (None, Some(_)) if passed => (
+                CommandOutcome::NotRun,
+                format!("its covering gate `{gate}` left no report of its tests"),
+                Vec::new(),
+            ),
+            (_, None) if passed => (
+                CommandOutcome::NotRun,
+                format!("its pattern `{pattern_text}` could not be read"),
+                Vec::new(),
+            ),
             _ => (
                 CommandOutcome::NotRun,
                 format!("its covering gate `{gate}` did not run"),
                 Vec::new(),
             ),
         };
+        let unjudged = passed && outcome == CommandOutcome::NotRun;
         rows.push(GateCommand {
             command: check,
             outcome,
@@ -689,6 +742,8 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
             source: format!("accept:{task}:{index}"),
             tier: String::new(),
             base: String::new(),
+            held: String::new(),
+            unjudged,
         });
     }
     Ok(rows)
@@ -995,7 +1050,7 @@ fn record_base(call: BaseCall<'_>) -> Result<()> {
                     "base_checked": c.base_checked,
                     "base_failed_ids": c.base_failed_ids,
                     "base_whole_failed": c.base_whole_failed,
-                    "base_failure": is_base_failure(c),
+                    "base_failure": verdict::is_base_failure(c),
                 });
                 if let Some(summary) = kept {
                     row["base_summary"] = JsonValue::String(summary);
@@ -1077,16 +1132,6 @@ fn apply_base(command: &mut GateCommand, base_row: &BaseRow, is_gate: bool) -> O
     None
 }
 
-/// `base_whole_failed` is written only for one of the milestone's gates.
-fn is_base_failure(command: &GateCommand) -> bool {
-    if !command.base_checked {
-        return false;
-    }
-    let ids: BTreeSet<&String> = command.failed_ids.iter().collect();
-    let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
-    (!ids.is_empty() && ids == base) || command.base_whole_failed
-}
-
 /// A gate acceptance payload, checked for shape before the stores are read.
 struct AcceptPayload {
     kind: GateAcceptKind,
@@ -1125,8 +1170,13 @@ fn record_accept(
         let stands_for = list::stands_for(plan, &tasks, run, &root)?;
         let covers = kind == GateAcceptKind::Accept
             && run.scope == GateScope::Narrow
-            && list::closing_run(plan, &tasks, run, &root)?.accepts();
-        let fulls = check_accept(run, seq, &payload, &stands_for, covers)?;
+            && verdict::closing_run(plan, &tasks, run, &root)?.accepts();
+        let held: Vec<String> = verdict::owed(plan, &tasks, milestone, round, &root)?
+            .held
+            .into_iter()
+            .map(|held| held.command)
+            .collect();
+        let fulls = check_accept(run, seq, &payload, &stands_for, &held, covers)?;
         let commands = if is_base {
             payload
                 .commands
@@ -1264,7 +1314,7 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
     }
     if commands.is_empty() {
         return Err(refusal(
-            "the payload: `commands` must name at least one failing command",
+            "the payload: `commands` must name at least one failing or held command",
         ));
     }
     Ok(AcceptPayload {
@@ -1277,22 +1327,36 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
 
 /// Each entry against the round's latest run: a `fail` command with ids that
 /// run recorded, a base failure for `base`, and for `accept` every failing
-/// command named. A run holding a `timeout` is refused whatever the kind. An
+/// command named. An `accept` may also name a command of `held`, the
+/// milestone's held commands, whether the run holds its `held` row or no row
+/// for it. A run holding a `timeout` is refused whatever the kind. An
 /// entry names a command as the run holds it or as a full command it stands
 /// for; the full commands of each entry are returned, in payload order: the
 /// one it names, or every one the run's text stands for. An `accept` of a
-/// narrow run is taken only when it failed and `covers`, the closing-run
-/// rule's coverage of the full run before it, holds.
+/// narrow run is taken only when `covers`, the closing-run rule's coverage of
+/// the full run before it, holds, and the run failed or the accept names only
+/// held commands.
 fn check_accept(
     run: &GateRound,
     seq: u32,
     payload: &AcceptPayload,
     stands_for: &BTreeMap<String, Vec<String>>,
+    held: &[String],
     covers: bool,
 ) -> Result<Vec<Vec<String>>> {
     let names = |entry: &str, recorded: &GateCommand| {
         entry == recorded.command
             || list::full_commands(stands_for, &recorded.command).contains(&entry)
+    };
+    let accepts_held = payload.kind == GateAcceptKind::Accept;
+    let is_held = |entry: &str| {
+        accepts_held
+            && held.iter().any(|command| command == entry)
+            && run
+                .commands
+                .iter()
+                .filter(|recorded| names(entry, recorded))
+                .all(|recorded| recorded.outcome == CommandOutcome::NotRun)
     };
     let mut fulls: Vec<Vec<String>> = Vec::with_capacity(payload.commands.len());
     let milestone = &run.milestone;
@@ -1302,9 +1366,10 @@ fn check_accept(
         .commands
         .iter()
         .any(|c| c.outcome == CommandOutcome::Fail);
+    let held_only = payload.commands.iter().all(|entry| is_held(&entry.command));
     if payload.kind == GateAcceptKind::Accept
         && run.scope == GateScope::Narrow
-        && !(covers && failing)
+        && !(covers && (failing || held_only))
     {
         return Err(refusal(format!(
             "{name} is a narrow run, and its failures can be accepted only when it narrows every \
@@ -1327,6 +1392,23 @@ fn check_accept(
     }
     for (index, entry) in payload.commands.iter().enumerate() {
         let at = format!("commands[{index}]");
+        if is_held(&entry.command) {
+            if fulls.iter().flatten().any(|f| *f == entry.command) {
+                return Err(refusal(format!(
+                    "{at}: `{}` is named again; name each command once",
+                    entry.command
+                )));
+            }
+            if let Some(stray) = entry.failed_ids.first() {
+                return Err(refusal(format!(
+                    "{at}: failed id `{stray}` names a test of `{}`, a held command that did \
+                     not run in {name}",
+                    entry.command
+                )));
+            }
+            fulls.push(vec![entry.command.clone()]);
+            continue;
+        }
         let recorded = run
             .commands
             .iter()
@@ -1456,32 +1538,6 @@ pub(super) fn whitespace_digest(path: &Path) -> (String, String) {
     }
 }
 
-/// Pass when every command passed, was flaky or is a proof whose gate did not
-/// run; timeout when every other command timed out or was left `not_run`
-/// after one did; fail otherwise. A command left `not_run` that is not a
-/// proof keeps the round from passing.
-fn round_outcome(commands: &[GateCommand]) -> GateOutcome {
-    let rest: Vec<&GateCommand> = commands
-        .iter()
-        .filter(|c| match c.outcome {
-            CommandOutcome::Pass | CommandOutcome::Flaky => false,
-            CommandOutcome::NotRun => c.source.is_empty(),
-            CommandOutcome::Fail | CommandOutcome::Timeout => true,
-        })
-        .collect();
-    if rest.is_empty() {
-        GateOutcome::Pass
-    } else if rest.iter().any(|c| c.outcome == CommandOutcome::Timeout)
-        && rest
-            .iter()
-            .all(|c| matches!(c.outcome, CommandOutcome::Timeout | CommandOutcome::NotRun))
-    {
-        GateOutcome::Timeout
-    } else {
-        GateOutcome::Fail
-    }
-}
-
 /// The verification agent's text from a file, or from stdin for `-`.
 fn read_blocks_source(src: &str) -> Result<String> {
     if src == "-" {
@@ -1571,6 +1627,8 @@ fn parse_row(line: usize, row: &Row) -> Result<Staged> {
             source: String::new(),
             tier: String::new(),
             base: String::new(),
+            held: String::new(),
+            unjudged: false,
         },
         source,
     })
@@ -1762,6 +1820,8 @@ mod tests {
             source: String::new(),
             tier: String::new(),
             base: String::new(),
+            held: String::new(),
+            unjudged: false,
         }
     }
 
@@ -1803,10 +1863,41 @@ mod tests {
             1,
             &accept_of(GateAcceptKind::Accept),
             &BTreeMap::new(),
+            &[],
             true,
         )
         .expect("a covering narrow run's failures are accepted");
         assert_eq!(fulls, [owned(&["c"])]);
+    }
+
+    #[test]
+    fn accept_names_a_held_row_or_a_held_command_with_no_row() {
+        let mut run = narrow_run(CommandOutcome::Pass);
+        run.scope = GateScope::Full;
+        run.round = 0;
+        let mut smoke = command(CommandOutcome::NotRun);
+        smoke.command = "smoke".to_string();
+        smoke.held = HELD_JUDGEMENT.to_string();
+        run.commands.push(smoke);
+        let held = owned(&["smoke", "install"]);
+        let mut payload = accept_of(GateAcceptKind::Accept);
+        payload.commands = ["smoke", "install"]
+            .iter()
+            .map(|command| AcceptedCommand {
+                command: command.to_string(),
+                failed_ids: Vec::new(),
+            })
+            .collect();
+        let fulls = check_accept(&run, 1, &payload, &BTreeMap::new(), &held, false)
+            .expect("held commands are accepted");
+        assert_eq!(fulls, [owned(&["smoke"]), owned(&["install"])]);
+
+        let err = check_accept(&run, 1, &payload, &BTreeMap::new(), &[], false).unwrap_err();
+        assert!(format!("{err:#}").contains("not `fail`"), "{err:#}");
+
+        payload.kind = GateAcceptKind::Base;
+        let err = check_accept(&run, 1, &payload, &BTreeMap::new(), &held, false).unwrap_err();
+        assert!(format!("{err:#}").contains("not `fail`"), "{err:#}");
     }
 
     #[test]
@@ -1817,6 +1908,7 @@ mod tests {
             1,
             &accept_of(GateAcceptKind::Accept),
             &BTreeMap::new(),
+            &[],
             false,
         )
         .unwrap_err();
@@ -1831,6 +1923,7 @@ mod tests {
             1,
             &accept_of(GateAcceptKind::Accept),
             &BTreeMap::new(),
+            &[],
             true,
         )
         .unwrap_err();
@@ -1858,22 +1951,6 @@ mod tests {
     #[test]
     fn incomplete_round_rerun_is_not_checked() {
         assert!(check_complete(&[], &["cargo a"]).is_ok());
-    }
-
-    #[test]
-    fn the_round_outcome_follows_its_commands() {
-        use CommandOutcome::*;
-        let outcome = |list: &[CommandOutcome]| {
-            round_outcome(&list.iter().map(|o| command(*o)).collect::<Vec<_>>())
-        };
-        assert_eq!(outcome(&[Pass, Flaky]), GateOutcome::Pass);
-        assert_eq!(outcome(&[Pass, Timeout]), GateOutcome::Timeout);
-        assert_eq!(outcome(&[Timeout, Fail]), GateOutcome::Fail);
-        assert_eq!(outcome(&[Pass, NotRun]), GateOutcome::Fail);
-        assert_eq!(outcome(&[Timeout, NotRun]), GateOutcome::Timeout);
-        let mut proof = command(NotRun);
-        proof.source = "accept:1:0".to_string();
-        assert_eq!(round_outcome(&[command(Pass), proof]), GateOutcome::Pass);
     }
 
     #[test]
@@ -1976,6 +2053,88 @@ mod tests {
         assert!(run.runner_ids(gate, "jest", root).is_none());
     }
 
+    #[test]
+    fn a_dotnet_runner_inside_a_wrapper_proves_its_checks() {
+        let fixtures =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gate_runner/dotnet");
+        let fixture = |name: &str| fixtures.join(name).to_string_lossy().replace('\\', "/");
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        fs::create_dir_all(root.join(".claude")).unwrap();
+        fs::write(
+            root.join(crate::gates_config::CONFIG),
+            "[[gate]]\nmatch = '^bun run gates$'\nrunners = [\n  \
+             { runner = \"mtp\", report = \"out/*.trx\", match = 'dotnet test' },\n]\n",
+        )
+        .unwrap();
+        // The solution the wrapper's whole .NET run starts beside.
+        fs::write(root.join("App.sln"), "").unwrap();
+        let config = crate::gates_config::load(root).unwrap();
+        let gate = "bun run gates";
+
+        // The wrapper runs the MTP project among its other runners, writing
+        // its TRX report and module lines into the wrapper's one log.
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(run_dir::LIST),
+            "[[command]]\nid = \"c1\"\ncommand = \"bun run gates\"\nrunners = [\n  \
+             { runner = \"mtp\", report = \"out/*.trx\", format = \"trx\" },\n]\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("c1.sh"),
+            format!(
+                "echo 'vitest: 3 passed'\nmkdir -p out\ncat '{}' > out/app.trx\ncat '{}'\n",
+                fixture("mtp.trx"),
+                fixture("mtp.log"),
+            ),
+        )
+        .unwrap();
+        let opts = crate::gate::RunListOpts {
+            cwd: Some(root.to_path_buf()),
+            ..crate::gate::RunListOpts::default()
+        };
+        crate::gate::run_list(dir.path(), &opts).unwrap();
+
+        let runner_log = run_dir::runner_log_path(dir.path(), "c1", "mtp");
+        let names = |kind| {
+            fs::read_to_string(runner::qualified_path(&run_dir::id_path(&runner_log, kind)))
+                .unwrap_or_default()
+        };
+        assert_eq!(
+            names(IdFile::Passed),
+            "Ns.Calc.Adds\nNs.Calc.Subtracts\nNs.Parser.Accepts\n"
+        );
+        assert_eq!(names(IdFile::Failed), "Ns.Calc.Adds\nNs.Net.Fetches\n");
+        assert_eq!(
+            fs::read_to_string(runner::assemblies_path(&runner_log)).unwrap(),
+            "app.tests\n"
+        );
+
+        let run = RunDir {
+            dir: dir.path().to_path_buf(),
+            entries: run_dir::read_list(dir.path()).unwrap().entries,
+        };
+        let ids = run.runner_ids(gate, "mtp", root).expect("mtp ids");
+        let check = |method: &str| {
+            format!(
+                "cd {} && DOTNET_TEST_RUNNER=Microsoft.Testing.Platform \
+                 dotnet test tests/App.Tests --filter-method {method}",
+                root.to_string_lossy().replace('\\', "/")
+            )
+        };
+        let judged = |method: &str| {
+            let (pattern, inner) = runner::narrows_through(&check(method), gate, &config)
+                .expect("a project check narrows through the wrapper");
+            assert_eq!(inner.as_deref(), Some("mtp"));
+            judge(&ids, &pattern, method, gate, None)
+        };
+        assert_eq!(judged("Ns.Calc.Subtracts").0, CommandOutcome::Pass);
+        let (outcome, _, failed) = judged("Ns.Calc.Adds");
+        assert_eq!(outcome, CommandOutcome::Fail);
+        assert_eq!(failed, ["Ns.Calc.Adds"]);
+    }
+
     fn failed_with(ids: &[&str], summary: &str) -> GateCommand {
         GateCommand {
             failed_ids: owned(ids),
@@ -1995,7 +2154,7 @@ mod tests {
         assert!(!ran.base_checked);
         assert!(ran.base_failed_ids.is_empty());
         assert!(!ran.base_whole_failed);
-        assert!(!is_base_failure(&ran));
+        assert!(!verdict::is_base_failure(&ran));
     }
 
     #[test]
@@ -2006,7 +2165,7 @@ mod tests {
         assert_eq!(apply_base(&mut ran, &base, true), None);
         assert!(ran.base_checked);
         assert!(ran.base_whole_failed);
-        assert!(is_base_failure(&ran));
+        assert!(verdict::is_base_failure(&ran));
     }
 
     /// The base mark `mark` gives the failing command `text` with no log.
@@ -2074,5 +2233,264 @@ mod tests {
             "",
             "a target absent from the tree is not new"
         );
+    }
+
+    const PROOF_SUITE: &str = "cargo nextest run --manifest-path x/Cargo.toml";
+    const PROOF_CHECK: &str = "cargo nextest run --manifest-path x/Cargo.toml -E 'test(/^one::/)'";
+
+    /// Milestone A gated by `gate`, whose row 1 owns the gate check `check`.
+    fn proof_tasks(gate: &str, check: &str) -> Store {
+        let text = format!(
+            r#"
+schema_version = 8
+
+[[milestones]]
+id = "A"
+rationale = "first"
+gates = [{gate:?}]
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "done"
+milestone = "A"
+files = ["src/one.rs"]
+
+[[specs]]
+ref = "one"
+outcome = "it holds"
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "it holds"
+check = {check:?}
+kind = "forward"
+writes_build = true
+"#
+        );
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        crate::tasks::schema::from_toml(&doc).expect("fixture is a task store")
+    }
+
+    /// A run directory holding `gate` as entry c1, read by `runner`, and the
+    /// id files `files` names, each with its text.
+    fn proof_dir(gate: &str, runner: &str, files: &[(&str, &str)]) -> (tempfile::TempDir, RunDir) {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(run_dir::LIST),
+            format!(
+                "[[command]]\nid = \"c1\"\ncommand = {gate:?}\nsource = \"gate\"\n\
+                 runner = \"{runner}\"\ntier = \"suite\"\n"
+            ),
+        )
+        .unwrap();
+        fs::write(dir.path().join("c1.log"), "").unwrap();
+        for (name, text) in files {
+            fs::write(dir.path().join(name), text).unwrap();
+        }
+        let run = RunDir {
+            dir: dir.path().to_path_buf(),
+            entries: run_dir::read_list(dir.path()).unwrap().entries,
+        };
+        (dir, run)
+    }
+
+    /// The proof rows of milestone A's gate list when its gate `gate` ended
+    /// as `outcome` with the run directory `run`.
+    fn proofs_after(
+        tasks: &Store,
+        root: &Path,
+        run: &RunDir,
+        gate: &str,
+        outcome: CommandOutcome,
+    ) -> Vec<GateCommand> {
+        let gates = list::milestone_config(tasks, &[], "A", root).unwrap();
+        let staged = [Staged {
+            command: GateCommand {
+                command: gate.to_string(),
+                ..command(outcome)
+            },
+            source: String::new(),
+        }];
+        evaluate_proofs(&ProofCall {
+            tasks,
+            milestone: "A",
+            root,
+            gates: &gates,
+            run_dir: run,
+            staged: &staged,
+            rerun: false,
+        })
+        .unwrap()
+    }
+
+    /// Milestone A's full round 0 holding `gate` as `outcome` and `proofs`.
+    fn full_run(gate: &str, outcome: CommandOutcome, proofs: Vec<GateCommand>) -> PlanStore {
+        let mut commands = vec![GateCommand {
+            command: gate.to_string(),
+            ..command(outcome)
+        }];
+        commands.extend(proofs);
+        PlanStore {
+            gate_rounds: vec![GateRound {
+                milestone: "A".to_string(),
+                round: 0,
+                seq: 1,
+                at: "2026-11-06T12:00:00Z".parse().unwrap(),
+                scope: GateScope::Full,
+                outcome: verdict::round_outcome(&commands),
+                commands,
+                tree: Vec::new(),
+                pre_gate: false,
+            }],
+            ..PlanStore::default()
+        }
+    }
+
+    #[test]
+    fn an_unjudged_proof_under_a_passing_gate_is_owed() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        let tasks = proof_tasks(PROOF_SUITE, PROOF_CHECK);
+        // The suite passed but left no report of its tests.
+        let (_dir, run) = proof_dir(PROOF_SUITE, "nextest", &[]);
+        for outcome in [CommandOutcome::Pass, CommandOutcome::Flaky] {
+            let proofs = proofs_after(&tasks, root, &run, PROOF_SUITE, outcome);
+            assert_eq!(proofs.len(), 1, "{proofs:?}");
+            let proof = &proofs[0];
+            assert_eq!(proof.command, PROOF_CHECK);
+            assert_eq!(proof.outcome, CommandOutcome::NotRun, "{proof:?}");
+            assert!(proof.unjudged, "{proof:?}");
+            assert!(proof.summary.contains("left no report"), "{proof:?}");
+
+            let plan = full_run(PROOF_SUITE, outcome, proofs);
+            assert_eq!(plan.gate_rounds[0].outcome, GateOutcome::Pass);
+            let standing = verdict::standing(&plan, &tasks, "A", root).unwrap();
+            assert_eq!(
+                standing,
+                verdict::Standing::Owes {
+                    held: Vec::new(),
+                    unjudged: vec![verdict::OwedProof {
+                        command: PROOF_CHECK.to_string(),
+                        source: "accept:1:0".to_string(),
+                    }],
+                }
+            );
+            assert!(!standing.stands() && standing.owes_a_run());
+        }
+
+        // A .NET gate that left no fully qualified names cannot judge it
+        // either, so under a passing gate the proof is unjudged the same way.
+        let unproved = GateIds {
+            passed: owned(&["one::a"]),
+            failed: Vec::new(),
+            facts: LogFacts::default(),
+            qualified: Some(None),
+        };
+        let (outcome, summary, _) = judge(&unproved, &fqn("one"), "one", "dotnet test", None);
+        assert_eq!(outcome, CommandOutcome::NotRun);
+        assert!(summary.contains("no fully qualified"), "{summary}");
+    }
+
+    #[test]
+    fn an_owed_proof_reruns_through_the_held_directory() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        let tasks = proof_tasks(PROOF_SUITE, PROOF_CHECK);
+        let (_dir, run) = proof_dir(PROOF_SUITE, "nextest", &[]);
+        let proofs = proofs_after(&tasks, root, &run, PROOF_SUITE, CommandOutcome::Pass);
+        let mut plan = full_run(PROOF_SUITE, CommandOutcome::Pass, proofs);
+
+        let config = list::milestone_config(&tasks, &[], "A", root)
+            .unwrap()
+            .config;
+        let held = list::owed_proof_entries(&plan, &tasks, "A", root, &config).unwrap();
+        assert_eq!(held.len(), 1, "{held:?}");
+        assert_eq!(held[0]["command"].as_str(), Some(PROOF_CHECK), "run whole");
+        assert_eq!(held[0]["source"].as_str(), Some("accept:1:0"));
+        assert_eq!(held[0]["unjudged"], json!(true));
+        assert_eq!(
+            super::super::run_dir::RunEntry::from_list(&held[0]).command,
+            PROOF_CHECK,
+            "the held directory runs the check as it stands"
+        );
+
+        // The held run's row, merged with `--rerun`, replaces the proof's row.
+        let gate = &mut plan.gate_rounds[0];
+        let mut rerun = GateCommand {
+            command: PROOF_CHECK.to_string(),
+            tier: "suite".to_string(),
+            ..command(CommandOutcome::Pass)
+        };
+        let position = place(&mut gate.commands, &mut rerun);
+        gate.commands[position] = rerun;
+        gate.outcome = verdict::round_outcome(&gate.commands);
+        assert_eq!(gate.commands.len(), 2, "{:?}", gate.commands);
+        assert_eq!(gate.commands[position].source, "accept:1:0");
+        assert!(!gate.commands[position].unjudged);
+        assert_eq!(
+            verdict::standing(&plan, &tasks, "A", root).unwrap(),
+            verdict::Standing::Passed
+        );
+        assert!(
+            list::owed_proof_entries(&plan, &tasks, "A", root, &config)
+                .unwrap()
+                .is_empty()
+        );
+
+        // A failing rerun fails the merged run, which goes to the fix rounds.
+        let mut failing = full_run(
+            PROOF_SUITE,
+            CommandOutcome::Pass,
+            proofs_after(&tasks, root, &run, PROOF_SUITE, CommandOutcome::Pass),
+        );
+        let gate = &mut failing.gate_rounds[0];
+        let mut rerun = GateCommand {
+            command: PROOF_CHECK.to_string(),
+            failed_ids: owned(&["one::a"]),
+            ..command(CommandOutcome::Fail)
+        };
+        let position = place(&mut gate.commands, &mut rerun);
+        gate.commands[position] = rerun;
+        gate.outcome = verdict::round_outcome(&gate.commands);
+        assert_eq!(gate.outcome, GateOutcome::Fail);
+        assert!(matches!(
+            verdict::standing(&failing, &tasks, "A", root).unwrap(),
+            verdict::Standing::Failed {
+                routed_base_only: false,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn a_proof_under_an_unfinished_gate_stays_not_run() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        let tasks = proof_tasks(PROOF_SUITE, PROOF_CHECK);
+        let (_dir, run) = proof_dir(PROOF_SUITE, "nextest", &[]);
+        for outcome in [CommandOutcome::Timeout, CommandOutcome::NotRun] {
+            let proofs = proofs_after(&tasks, root, &run, PROOF_SUITE, outcome);
+            assert_eq!(proofs.len(), 1, "{proofs:?}");
+            let proof = &proofs[0];
+            assert_eq!(proof.outcome, CommandOutcome::NotRun, "{proof:?}");
+            assert!(!proof.unjudged, "{proof:?}");
+            assert!(proof.summary.contains("did not run"), "{proof:?}");
+            assert_eq!(
+                verdict::round_outcome(&[command(CommandOutcome::Pass), proof.clone()]),
+                GateOutcome::Pass,
+                "the proof alone fails nothing"
+            );
+        }
+        let proofs = proofs_after(&tasks, root, &run, PROOF_SUITE, CommandOutcome::Fail);
+        assert!(!proofs[0].unjudged, "a failed gate already fails the round");
+        let timed_out = full_run(
+            PROOF_SUITE,
+            CommandOutcome::Timeout,
+            proofs_after(&tasks, root, &run, PROOF_SUITE, CommandOutcome::Timeout),
+        );
+        assert_eq!(timed_out.gate_rounds[0].outcome, GateOutcome::Timeout);
     }
 }

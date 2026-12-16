@@ -418,9 +418,10 @@ fn upsert_contract(plan: &mut PlanStore, line: usize, row: &Row) -> Result<Strin
     }
 }
 
-/// One compare-and-set edit to a decision or contract key, `id` excluded.
-/// `expect` is required, and a null `new` is refused: no record key is a list
-/// entry a review edit could remove.
+/// One compare-and-set edit to a decision, contract or handover key, `id`
+/// excluded. `expect` is required, and a null `new` is refused: no record key
+/// is a list entry a review edit could remove. A handover's `done` is never
+/// edited here: only `plan handover done` records a step as performed.
 pub(crate) struct RecordEdit<'a> {
     pub(crate) kind: RecordKind,
     pub(crate) id: &'a str,
@@ -431,7 +432,8 @@ pub(crate) struct RecordEdit<'a> {
 
 /// Applies `edit` to the flow's `plan.toml`, re-reading the key and checking
 /// `expect` inside the store lock. The value is written through the row path
-/// `plan decide` and `plan contract` use, so their validation applies. Only
+/// `plan decide`, `plan contract` and `plan handover set` use, so their
+/// validation applies. Only
 /// `Applied` writes; a refusal is an error and writes nothing.
 pub(crate) fn apply_review_edit(
     slug: &str,
@@ -467,7 +469,12 @@ fn record_edit(plan: &mut PlanStore, edit: &RecordEdit<'_>) -> Result<ReviewEdit
     let keys = match edit.kind {
         RecordKind::Decision => DECISION_KEYS,
         RecordKind::Contract => CONTRACT_KEYS,
-        RecordKind::Handover => return Err(refuse("a handover has no review write path")),
+        RecordKind::Handover if edit.key == "done" => {
+            return Err(refuse(
+                "a review edit never marks a step performed — use `plan handover done <id>`",
+            ));
+        }
+        RecordKind::Handover => HANDOVER_KEYS,
     };
     if edit.key == "id" || !keys.contains(&edit.key) {
         return Err(refuse(&format!(
@@ -503,7 +510,7 @@ fn write_key(plan: &mut PlanStore, edit: &RecordEdit<'_>, value: &JsonValue) -> 
     let written = match edit.kind {
         RecordKind::Decision => upsert_decision(plan, 1, &row),
         RecordKind::Contract => upsert_contract(plan, 1, &row),
-        RecordKind::Handover => unreachable!("a handover edit is refused before any write"),
+        RecordKind::Handover => upsert_handover(plan, 1, &row, None),
     };
     written
         .map(drop)
@@ -1035,7 +1042,7 @@ mod tests {
                 json!("one-way"),
             ),
             (RecordKind::Contract, "C1", "claim", Some(&old), json!("  ")),
-            (RecordKind::Handover, "H1", "action", Some(&old), json!("x")),
+            (RecordKind::Handover, "H9", "action", Some(&old), json!("x")),
         ];
         for (kind, id, key, expect, new) in &cases {
             let refused = record_edit(&mut plan, &edit(*kind, id, key, *expect, new));
@@ -1046,6 +1053,34 @@ mod tests {
 
     fn set(plan: &mut PlanStore, row: JsonValue) -> Result<String> {
         upsert_handover(plan, 1, row.as_object().expect("an object"), None)
+    }
+
+    #[test]
+    fn a_record_edit_writes_a_handover_key_but_never_done() {
+        let mut plan = seeded();
+        set(
+            &mut plan,
+            json!({"action": "Restart.", "source_task": 1, "done_when": "old"}),
+        )
+        .expect("mints");
+        let (old, new) = (json!("old"), json!("The command lists."));
+        let done_when = edit(RecordKind::Handover, "H1", "done_when", Some(&old), &new);
+        assert_eq!(
+            record_edit(&mut plan, &done_when).expect("applies"),
+            ReviewEditOutcome::Applied
+        );
+        assert_eq!(plan.handovers[0].done_when, "The command lists.");
+        assert_eq!(plan.handovers[0].action, "Restart.");
+
+        let before = plan.clone();
+        let (no, yes) = (json!(false), json!(true));
+        let done = edit(RecordKind::Handover, "H1", "done", Some(&no), &yes);
+        let message = format!("{:#}", record_edit(&mut plan, &done).expect_err("refused"));
+        assert!(message.contains("plan handover done"), "{message}");
+        let blank = json!("  ");
+        let action = edit(RecordKind::Handover, "H1", "action", Some(&old), &blank);
+        assert!(record_edit(&mut plan, &action).is_err());
+        assert_eq!(plan, before);
     }
 
     #[test]

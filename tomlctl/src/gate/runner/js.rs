@@ -14,8 +14,9 @@ use regex::Regex;
 
 use super::report::{Outcome, ReportCase};
 use super::{
-    Adapter, Command, Field, Matcher, PathScope, Pattern, Recognised, ReportFormat, ReportIds,
-    ReportSpec, Selection, TestId, nearest_up, rerun_text,
+    Adapter, Command, Field, Matcher, Naming, PathScope, Pattern, Recognised, ReportFormat,
+    ReportIds, ReportSpec, Selection, TestId, nearest_up, rerun_text, selection_names,
+    selection_words,
 };
 use crate::gates_config::Tier;
 
@@ -187,6 +188,20 @@ const BUN_FLAGS: &[(&str, Kind)] = &[
     ("--update-snapshots", Kind::ScopeBare),
     ("-u", Kind::ScopeBare),
 ];
+
+/// How a JS selection names tests: a file filter or a `-t` pattern does, and
+/// a shard, an exclusion or a change or project pick does not.
+const NAMING: Naming = Naming {
+    not_naming: &[
+        "--shard",
+        "--exclude",
+        "--testPathIgnorePatterns",
+        "--changedSince",
+        "--selectProjects",
+    ],
+    filtersets: &[],
+    excluding: None,
+};
 
 fn flags(runner: Runner) -> &'static [(&'static str, Kind)] {
     match runner {
@@ -366,6 +381,10 @@ impl Adapter for Js {
         Some(recognised)
     }
 
+    fn names_tests(&self, recognised: &Recognised, _wrapped: bool) -> bool {
+        selection_names(selection_words(recognised), &NAMING)
+    }
+
     fn is_pass_line(&self, line: &[u8]) -> bool {
         line.starts_with(b"(pass) ") || line.starts_with("✓ ".as_bytes()) || is_jest_pass(line)
     }
@@ -478,11 +497,20 @@ impl Adapter for Js {
 
     fn default_rerun(&self, recognised: &Recognised) -> Option<String> {
         let (runner, args) = parse_direct(&recognised.command.words)?;
-        let tail = match runner {
-            Runner::Vitest | Runner::Jest => " {ids}",
-            Runner::Bun => " -t {ids_regex}",
+        let rerun = self.rerun_args(runner.id())?;
+        Some(rerun_text(
+            &recognised.command,
+            &args.kept,
+            &format!(" {rerun}"),
+        ))
+    }
+
+    fn rerun_args(&self, runner: &str) -> Option<String> {
+        let args = match Runner::from_id(runner)? {
+            Runner::Vitest | Runner::Jest => "{ids}",
+            Runner::Bun => "-t {ids_regex}",
         };
-        Some(rerun_text(&recognised.command, &args.kept, tail))
+        Some(args.to_string())
     }
 
     /// A JS command, run by one of these runners or by a tool in a directory

@@ -37,6 +37,9 @@ claude/skills/*/fixtures/** text=auto eol=lf
 # sidecar. The migrate test folds CRLF before laying a fixture, so this keeps
 # the checked-out files honest rather than the test green.
 xtask/tests/fixtures/** text=auto eol=lf
+# The gate_runner fixtures are runner output captures that tests parse and
+# compare byte for byte, so a CRLF checkout would skew them.
+tomlctl/tests/fixtures/gate_runner/** text=auto eol=lf
 
 # Pin the flow command carriers and this file to LF, like claude/agents above.
 # The index is already LF; CRLF copies on disk need the remedy in the last

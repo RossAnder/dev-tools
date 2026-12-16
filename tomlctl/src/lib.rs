@@ -58,6 +58,9 @@ use crate::cli::{Cli, ErrorFormat, ReadIntegrityArgs, WriteIntegrityArgs};
 use crate::errors::TaggedError;
 use crate::ledgers::FACADE_WRITE;
 
+pub use crate::agents::transcript::{
+    TranscriptHomes, TranscriptResolver, claude_dir_from, codex_home_from, encode_project_dir,
+};
 pub use crate::backlog::focus::{FocusChange as BacklogFocusChange, FocusOp as BacklogFocus};
 pub use crate::backlog::schema::MANAGED_FIELDS as BACKLOG_MANAGED_FIELDS;
 pub use crate::backlog::schema::NEEDS as BACKLOG_NEEDS;

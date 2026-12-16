@@ -291,6 +291,13 @@ pub(crate) const FEATURES: &[&str] = &[
     "milestone_drop",
     "review_unreviewed",
     "plan_checkpoint",
+    // Gate standing, handover edits in review, state descriptions, relative
+    // transcript paths and the audit's read paths.
+    "gate_standing",
+    "handover_review_edits",
+    "ui_describe",
+    "relative_transcripts",
+    "audit_read_paths",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

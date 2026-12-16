@@ -737,6 +737,13 @@ pub(crate) struct PlanMilestoneAddArgs {
     )]
     pub(crate) ui_control: Vec<String>,
     #[arg(
+        long = "ui-describe",
+        value_name = "NAME :: TEXT",
+        help = "What the ui state or control <NAME> shows, with its route and fixture; split at \
+                the first ` :: `, a later one for the same name replacing it (repeatable)"
+    )]
+    pub(crate) ui_describe: Vec<String>,
+    #[arg(
         long = "after",
         value_name = "ID",
         help = "A milestone stored earlier that this one must run after; repeat for several"
@@ -896,9 +903,16 @@ pub(crate) struct PlanMilestoneUpdateArgs {
     )]
     pub(crate) ui_control: Vec<String>,
     #[arg(
+        long = "ui-describe",
+        value_name = "NAME :: TEXT",
+        help = "What the ui state or control <NAME> shows, with its route and fixture; split at \
+                the first ` :: `, replacing only that name's stored description (repeatable)"
+    )]
+    pub(crate) ui_describe: Vec<String>,
+    #[arg(
         long = "clear-ui",
-        help = "Empty both the ui-state and ui-control lists; refused with --ui-state or \
-                --ui-control"
+        help = "Empty the ui-state and ui-control lists and every ui description; refused \
+                with --ui-state, --ui-control or --ui-describe"
     )]
     pub(crate) clear_ui: bool,
     #[arg(

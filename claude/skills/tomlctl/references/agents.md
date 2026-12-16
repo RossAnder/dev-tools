@@ -21,7 +21,8 @@ glimpse compiles in its own copy of tomlctl, so an `agents.toml` schema change n
 `.claude/flows/<slug>/` and are committed with the flow's other stores: the drain's flow-store
 commit stages them through `plan emit commit-paths --for flow` (implement-engine
 `references/drain.md`, step 10, carried out in `references/finish.md`). Each row's
-`transcript_path` is a machine-local transcript path. Do not ignore `.claude/` wholesale to
+`transcript_path` is relative to the harness's transcript directory, so a new row holds no
+machine-local path; rows written before that keep an absolute one. Do not ignore `.claude/` wholesale to
 keep it local: `flow doctor` flags that, and `plan approve` refuses a flow whose `plan.toml` or
 `tasks.toml` is ignored.
 
@@ -93,7 +94,8 @@ and a malformed store or one written by a newer `tomlctl` errors instead of bein
 ## `agents audit`
 
 Reports what a Workflow launch's agents ran, from their transcripts rather than the store: one
-`{agent, command}` row per Bash command matching a pattern, printed as a JSON array. It reads only
+`{agent, command}` row per Bash command matching a pattern, and with `--read-path` one
+`{agent, tool, path}` row per barred path a tool use reads, printed as one JSON array. It reads only
 regular files named `agent-*.jsonl` directly in the directory, in file-name order, never enters a
 subdirectory, and writes nothing. It takes no store flag and no `--slug`.
 
@@ -101,12 +103,14 @@ subdirectory, and writes nothing. It takes no store flag and no `--slug`.
 tomlctl agents audit --transcripts <dir>
 tomlctl agents audit --transcripts <dir> --pattern '<regex>' --pattern '<regex>'
 tomlctl agents audit --transcripts <dir> --gate '<command>' --gate '<command>'
+tomlctl agents audit --transcripts <dir> --read-path '<regex>' --read-path '<regex>'
 ```
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--transcripts` | directory | The transcript directory the launch reports. | required |
 | `--pattern` | regex, repeatable | A command matching any pattern is reported. Given patterns replace the defaults; an invalid one errors naming it. | a build or whole-suite test run: `cargo build`, `test` or `nextest`; `bun`, `npm`, `pnpm` or `yarn` `test` or `build`, with or without `run`; `vitest`, `jest` or `playwright test` through `npx`, `bunx` or `pnpm exec`; `docker build`, `docker compose build` or `docker buildx build`; `go build` or `test`; `dotnet build` or `test`; `pytest`; and a process kill by name: `taskkill` with `/IM` (or Git Bash's `//IM`), `pkill`, `killall`, `Stop-Process -Name` or `-ProcessName`, or `Get-Process` piped to `Stop-Process`; and a git command that changes the index: `git rm`, `git add`, `git mv`, `git stage`, `git commit`, `git stash` or `git restore --staged` (or `-S`), with any global option before the verb. A kill by PID (`taskkill /PID`, `kill`, `Stop-Process -Id`), compile checks (`cargo clippy`, a `type-check` script) and reading commands such as a recursive `grep` are not reported |
+| `--read-path` | regex, repeatable | A barred path: each read of a path matching any one is reported as an `{agent, tool, path}` row, as below. It adds rows and turns neither the default patterns nor given `--pattern`s off; an invalid one errors naming it. | none |
 | `--gate` | command, repeatable | A gate command, taken literally: a Bash command containing it, with runs of whitespace collapsed on both sides, is reported as well as one matching a pattern. A blank value is ignored. | none |
 
 `agent` is the file name without `.jsonl`, and `command` is the tool call's `input.command`, less
@@ -153,6 +157,35 @@ which reach processes the agent did not start. The default patterns and the `--g
 name what a milestone gate owns or a sub-agent must not run, so a row is a lead to read, not a verdict: a quoted
 `bun test` in a grep's search text also matches.
 
+With the default patterns, two more Bash commands are reported as `{agent, command}` rows, found by
+a check in code rather than a regex, since each needs the repository root. The command is split into
+simple commands at an unquoted newline, `;`, `&`, `|`, `(` or `)`, with quotes removed and
+redirections left out, and the row's `command` is windowed around the simple command that matched:
+
+- **A copy of the tree.** A recursive `cp` (`-r`, `-R`, `-a`, `--recursive` or `--archive`), or any
+  `rsync`, after nothing but `sudo`, `doas`, `time`, `nice`, `nohup`, `env`, `command`, `exec`,
+  `timeout`, their options and `NAME=value` words, with a source that is the repository root, a
+  directory under it holding a `Cargo.toml`, or a `src` directory under it. A trailing `/`, `/.` or
+  `/*` on a source is dropped, the last operand is the destination unless `-t` or
+  `--target-directory` names one, and a source under a `tests/fixtures` directory is not reported.
+- **A build target outside the repository.** A `--target-dir` value, or a `CARGO_TARGET_DIR=` word
+  anywhere in a simple command (so `export CARGO_TARGET_DIR=…` counts), that joined to the
+  directory the command runs in and normalised without reading the disk lies outside the
+  repository root; a leading `~` is the home directory and a leading `$PWD` the run directory, and a
+  value naming any other variable is reported, since its value cannot be known.
+
+Relative paths are read against the repository root, moved by each `cd <dir>` simple command
+before them. On Windows paths compare without case and with a `\\?\` marker ignored. Given
+`--pattern`s turn both checks off.
+
+With `--read-path`, a `Read` tool use's `file_path`, a `Grep`'s `path`, `pattern` or `glob`, and a
+`Glob`'s `pattern` or `path` is reported when it matches a `--read-path` regex, with `tool` the
+tool's name and `path` the argument's value. A Bash command is reported as `tool = "Bash"` once per
+distinct word matching one, read from the command less its file-content heredoc bodies, split as
+above: a `--name=value` or `NAME=value` word gives its value as `path` when the value matches. A
+command's `{agent, command}` row, when it has one, comes before its `path` rows. Other tools are
+not read, and a call replayed on a later line with the same `id` and input is read once.
+
 ## Store shape
 
 ```toml
@@ -172,7 +205,7 @@ status = "stopped"
 started_at = "2026-09-28T04:44:22Z"
 updated_at = "2026-09-28T04:52:08Z"
 ended_at = "2026-09-28T04:52:08Z"
-transcript_path = "C:/Users/…/subagents/agent-a007fe3fdba915afd.jsonl"
+transcript_path = "c3349435-…/subagents/agent-a007fe3fdba915afd.jsonl"
 summary = "…"
 context_tokens = 48213
 
@@ -222,7 +255,7 @@ and any key not listed here is dropped.
 | `started_at` | RFC 3339 UTC | When the row was created. Every timestamp in the store is the time `tomlctl` handled the event, not a time taken from the payload, with one exception: a row a stop creates takes the `timestamp` of its transcript's first stamped line, when that is no later than the stop. |
 | `updated_at` | RFC 3339 UTC | The last event that changed the row. Breaks ties in [flow selection](#flow-selection). |
 | `ended_at` | RFC 3339 UTC or `""` | Set when a subagent stops; cleared by a later start. A teammate's stays `""`. |
-| `transcript_path` | path | The agent's own transcript, canonicalised. |
+| `transcript_path` | path | The agent's own transcript, canonicalised, then stored relative with `/` separators. A Claude Code row stores `<session_id>/subagents/[workflows/<run>/]agent-<agent_id>.jsonl`, relative to the session's directory under `<config dir>/projects/`. A Codex row stores its rollout relative to `$CODEX_HOME` (`~/.codex` when unset or empty), or absolute when the rollout lies outside it. On read, an absolute value is an older row's and is used as is. A relative Claude Code value is looked up first under `projects/<repo root with every character outside A-Z, a-z and 0-9 replaced by ->/`, then in whichever `projects/*/` directory holds the session's directory. The config dir is `CLAUDE_CONFIG_DIR`, else `.claude` under `USERPROFILE` or `HOME`. A value that does not resolve counts as unreadable. |
 | `summary` | text | The stop payload's `last_assistant_message`, trimmed to 600 characters with line endings folded to LF. A stop without one keeps the previous summary. |
 | `context_tokens` | integer | Context size at the agent's last assistant turn: that turn's input, cache-read, cache-creation and output token counts summed. Under Codex, the `total_tokens` of the rollout's last `token_count` event or `token_usage_record` — its input count already includes cached tokens. `0` until a stop reads it; a malformed value reads as `0`. |
 | `usage` | table | Tokens the agent used in total: `input`, `cache_write`, `cache_read` and `output` sum the transcript's `input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens` and `output_tokens` over its assistant messages, and `turns` counts those messages. One message spans several transcript lines that repeat its usage, so each `message.id` counts once, at its last line. Written at each stop from a read of the whole transcript, replacing the previous totals; a start or idle event never reads it. Omitted while every field is `0`, which is always so under Codex and when the transcript is absent or unreadable; a malformed count reads as `0`. `context_tokens` is unaffected. |
@@ -254,7 +287,8 @@ Both adapters read the payload's `hook_event_name`. Any other event prints
 **Reaping.** Every recorded event also reaps the store it wrote to: any other `running` row
 whose transcript has not changed for an hour is set to `stopped`, with `ended_at` and its open
 segment's end at the transcript's mtime and `updated_at` at the event's time. A row with no
-`transcript_path`, or whose mtime cannot be read, is left alone.
+`transcript_path`, one whose path does not resolve (see [Record fields](#record-fields)), or one
+whose mtime cannot be read, is left alone.
 
 A `SubagentStart` or `SubagentStop` with an empty `agent_type` is a harness-internal agent and
 prints `{"recorded":false,"reason":"internal-agent"}` without reading anything else.
@@ -272,7 +306,8 @@ reads the agent's transcript — the payload's `agent_transcript_path` when pres
 Workflow script dispatched `…/subagents/workflows/<run>/agent-<agent_id>.jsonl`, waiting up to a
 second for either to appear — and accepts it only when it canonicalises inside the session's own
 transcript directory. A `SubagentStart` payload carries no `agent_transcript_path`, so a start
-always takes the derived path. An idle event uses the `transcript_path` already on the teammate's row.
+always takes the derived path. An idle event reads the transcript that the teammate row's
+`transcript_path` resolves to, and reads none when that path does not resolve.
 
 Under `--harness codex` the transcript is the child's rollout: the stop payload's
 `agent_transcript_path`, and the start payload's `transcript_path`, which on a start names the

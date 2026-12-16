@@ -20,6 +20,7 @@ use super::correlate::{self, Dispatch};
 use super::schema::{
     self, AgentKind, AgentRecord, AgentStatus, AgentsStore, Harness, STORE_FILE, Usage,
 };
+use super::transcript::{self, TranscriptHomes, TranscriptResolver};
 use crate::cli::{WriteIntegrityArgs, write_integrity_opts};
 use crate::io;
 
@@ -271,14 +272,15 @@ const REAP_AFTER: Duration = Duration::from_secs(60 * 60);
 
 /// Stop every `Running` row other than `except` (its session and agent id)
 /// whose transcript `mtime_of` last saw modified more than `idle` before
-/// `now`; it ends at that mtime. A row without a readable mtime, or an
-/// unparseable `now`, is left alone. Returns how many rows were stopped.
+/// `now`; it ends at that mtime. `mtime_of` takes the row's harness and its
+/// stored transcript path, which it resolves. A row without a readable mtime,
+/// or an unparseable `now`, is left alone. Returns how many rows were stopped.
 fn reap(
     store: &mut AgentsStore,
     now: &str,
     except: (&str, &str),
     idle: Duration,
-    mtime_of: impl Fn(&str) -> Option<SystemTime>,
+    mtime_of: impl Fn(Harness, &str) -> Option<SystemTime>,
 ) -> usize {
     let Ok(now_at) = now.parse::<jiff::Timestamp>() else {
         return 0;
@@ -294,7 +296,7 @@ fn reap(
         {
             continue;
         }
-        let Some(mtime) = mtime_of(&row.transcript_path) else {
+        let Some(mtime) = mtime_of(row.harness, &row.transcript_path) else {
             continue;
         };
         if !now_at.duration_since(mtime).is_ok_and(|age| age > idle) {
@@ -463,6 +465,19 @@ pub(crate) fn record(
     payload: &JsonValue,
     write_opts: &WriteIntegrityArgs,
 ) -> Result<JsonValue> {
+    record_in(harness, payload, write_opts, TranscriptHomes::from_env())
+}
+
+/// [`record`] with the transcript homes given: a row's transcript is stored
+/// relative to the session's directory under `homes.claude_dir`, or to
+/// `homes.codex_home` for a Codex rollout, and stored rows resolve against
+/// them.
+fn record_in(
+    harness: Harness,
+    payload: &JsonValue,
+    write_opts: &WriteIntegrityArgs,
+    homes: TranscriptHomes,
+) -> Result<JsonValue> {
     if !matches!(harness, Harness::ClaudeCode | Harness::Codex) {
         bail!(
             "agents record: the {harness} payload adapter is not implemented — only claude-code \
@@ -495,17 +510,22 @@ pub(crate) fn record(
     let agent_id = field(payload, "agent_id");
     let name = field(payload, "teammate_name");
     let root = io::repo_or_cwd_root()?;
+    let codex_home = homes.codex_home.clone();
+    let resolver = TranscriptResolver::new(homes, Some(root.clone()));
     let idle_flows = (kind == Kind::Idle).then(|| load_flows(&root, session_id));
 
-    let transcript: Option<PathBuf> = match kind {
+    // The transcript read here, and the form the row stores it in: relative to
+    // the session's transcript directory or the Codex home.
+    let located: Option<(PathBuf, String)> = match kind {
         Kind::Idle => idle_flows
             .iter()
             .flatten()
             .flat_map(|(_, store)| store.agents.iter())
             .filter(|row| !name.is_empty() && row.session_id == session_id && row.name == name)
             .max_by(|a, b| a.updated_at.cmp(&b.updated_at))
-            .map(|row| PathBuf::from(&row.transcript_path))
-            .filter(|path| path.is_file()),
+            .and_then(|row| resolver.resolve(row.harness.as_str(), &row.transcript_path))
+            .filter(|path| path.is_file())
+            .map(|path| (path, String::new())),
         // Codex's start payload names the child's own rollout in
         // `transcript_path`; its stop payload names the parent's there and the
         // child's in `agent_transcript_path`.
@@ -514,7 +534,10 @@ pub(crate) fn record(
                 "" if kind == Kind::Start => field(payload, "transcript_path"),
                 path => path,
             };
-            correlate::codex_rollout(own, agent_id)
+            correlate::codex_rollout(own, agent_id).map(|path| {
+                let stored = transcript::stored_form(codex_home.as_deref(), &path);
+                (path, stored)
+            })
         }
         Kind::Start | Kind::Stop => {
             let agent_transcript = payload
@@ -526,7 +549,15 @@ pub(crate) fn record(
                 agent_id,
                 agent_transcript,
             )
+            .map(|(path, session_root)| {
+                let stored = transcript::stored_form(Some(session_root.as_path()), &path);
+                (path, stored)
+            })
         }
+    };
+    let (transcript, transcript_path) = match located {
+        Some((path, stored)) => (Some(path), stored),
+        None => (None, String::new()),
     };
     let (dispatch, stop_tokens) = match (kind, transcript.as_deref()) {
         (_, None) => (None, 0),
@@ -594,10 +625,6 @@ pub(crate) fn record(
         (Kind::Stop, Some(path)) if !held => correlate::first_timestamp(path),
         _ => None,
     };
-    let transcript_path = transcript
-        .as_deref()
-        .map(|path| path.to_string_lossy().into_owned())
-        .unwrap_or_default();
     // Codex writes no `.meta.json` and has no teammates: its agents read as
     // unnamed subagents.
     let meta = match (kind, transcript.as_deref()) {
@@ -662,7 +689,10 @@ pub(crate) fn record(
                 &now,
                 (session_id, agent_id),
                 REAP_AFTER,
-                |path| std::fs::metadata(path).and_then(|m| m.modified()).ok(),
+                |harness, stored| {
+                    let path = resolver.resolve(harness.as_str(), stored)?;
+                    std::fs::metadata(path).and_then(|m| m.modified()).ok()
+                },
             );
             let persist = matches!(result, Outcome::Recorded { changed: true, .. }) || reaped > 0;
             if persist {
@@ -1208,7 +1238,7 @@ mod tests {
             REAP_NOW,
             ("s1", "a3"),
             REAP_AFTER,
-            |path| match path {
+            |_, path| match path {
                 "/p/agent-a1.jsonl" => Some(at("2026-09-29T10:30:00Z")),
                 "/p/agent-a2.jsonl" => Some(at("2026-09-29T11:30:00Z")),
                 _ => Some(at("2026-09-29T09:00:00Z")),
@@ -1231,10 +1261,16 @@ mod tests {
         let mut store = running_store();
         store.agents[1].transcript_path.clear();
         let before = store.clone();
-        let reaped = reap(&mut store, REAP_NOW, ("s1", "none"), REAP_AFTER, |path| {
-            // An empty path must read as unreadable even where a lookup answers.
-            (path.is_empty() || path == "/p/agent-a3.jsonl").then(|| at("2026-09-29T09:00:00Z"))
-        });
+        let reaped = reap(
+            &mut store,
+            REAP_NOW,
+            ("s1", "none"),
+            REAP_AFTER,
+            |_, path| {
+                // An empty path must read as unreadable even where a lookup answers.
+                (path.is_empty() || path == "/p/agent-a3.jsonl").then(|| at("2026-09-29T09:00:00Z"))
+            },
+        );
         assert_eq!(reaped, 1);
         assert_eq!(store.agents[0], before.agents[0]);
         assert_eq!(store.agents[1], before.agents[1]);
@@ -1255,7 +1291,7 @@ mod tests {
         store.agents[0].transcript_path = "/p/agent-a1.jsonl".into();
         store.agents[1].transcript_path = "/p/agent-a2.jsonl".into();
         let before = store.clone();
-        let reaped = reap(&mut store, REAP_NOW, ("s1", "none"), REAP_AFTER, |_| {
+        let reaped = reap(&mut store, REAP_NOW, ("s1", "none"), REAP_AFTER, |_, _| {
             Some(at("2026-09-29T09:00:00Z"))
         });
         assert_eq!(reaped, 0);
@@ -1323,6 +1359,10 @@ mod tests {
             assert_eq!(written.schema_version, 1);
             assert!(written.last_updated.is_some());
             assert_eq!(written.agents[0].segments[0].task_ids, vec![6]);
+            assert_eq!(
+                written.agents[0].transcript_path,
+                "s1/subagents/agent-a1.jsonl"
+            );
 
             let internal = json!({"hook_event_name": "SubagentStop", "agent_type": ""});
             assert_eq!(
@@ -1392,8 +1432,16 @@ mod tests {
                 &io::read_toml(&flow_dir.join(STORE_FILE)).expect("store written"),
             )
             .expect("store reads");
+            assert_eq!(
+                store.agents[0].transcript_path,
+                "s1/subagents/workflows/wf_1/agent-a1.jsonl"
+            );
             let row = &store.agents[1];
             assert_eq!(row.agent_id, "a2");
+            assert_eq!(
+                row.transcript_path,
+                "s1/subagents/workflows/wf_1/agent-a2.jsonl"
+            );
             assert_eq!(row.started_at, "2026-11-11T10:20:13.405Z");
             assert_ne!(row.ended_at, row.started_at);
             assert_eq!(row.segments[0].task_ids, vec![4]);
@@ -1519,6 +1567,63 @@ mod tests {
             assert_eq!(row.segments.len(), 1);
             assert_eq!(row.segments[0].task_ids, vec![6]);
             assert!(!row.segments[0].ended_at.is_empty());
+        });
+    }
+
+    #[test]
+    fn a_codex_transcript_path_is_relative_to_codex_home() {
+        crate::test_support::with_root(|root| {
+            let home = root.join("codex-home");
+            let day = home.join("sessions").join("2026").join("09").join("29");
+            std::fs::create_dir_all(&day).expect("rollout dir");
+            let child = "0199a3c1-7f2e-7d40-9b1a-5c7e2f0a1b2c";
+            let name = format!("rollout-2026-09-29T10-00-00-{child}.jsonl");
+            let rollout = day.join(&name);
+            let dispatch = codex_line(
+                "response_item",
+                json!({"type": "message", "role": "user", "content": [{"type": "input_text",
+                    "text": "`tomlctl tasks show 6 --slug codex-flow --with body`"}]}),
+            );
+            std::fs::write(&rollout, dispatch + "\n").expect("rollout");
+            let flow_dir = root.join(".claude").join("flows").join("codex-flow");
+            std::fs::create_dir_all(&flow_dir).expect("flow dir");
+            std::fs::write(flow_dir.join("context.toml"), "slug = \"codex-flow\"\n")
+                .expect("context");
+            let args = WriteIntegrityArgs {
+                allow_outside: false,
+                no_write_integrity: false,
+                verify_integrity: false,
+                strict_integrity: false,
+                no_create: false,
+            };
+            let homes = TranscriptHomes {
+                claude_dir: None,
+                codex_home: Some(home.clone()),
+            };
+
+            let start = json!({
+                "hook_event_name": "SubagentStart",
+                "session_id": "0199a3b0-11aa-7c3e-8f00-3d2c1b0a9f8e",
+                "agent_id": child,
+                "agent_type": "worker",
+                "transcript_path": rollout.to_string_lossy(),
+            });
+            let out = record_in(Harness::Codex, &start, &args, homes.clone()).expect("records");
+            assert_eq!(out["recorded"], true, "{out}");
+
+            let store = schema::from_toml(
+                &io::read_toml(&flow_dir.join(STORE_FILE)).expect("store written"),
+            )
+            .expect("store reads");
+            let stored = &store.agents[0].transcript_path;
+            assert_eq!(*stored, format!("sessions/2026/09/29/{name}"));
+            let resolved = TranscriptResolver::new(homes, None)
+                .resolve("codex", stored)
+                .expect("the stored rollout resolves");
+            assert_eq!(
+                std::fs::canonicalize(resolved).expect("resolved exists"),
+                std::fs::canonicalize(&rollout).expect("rollout exists")
+            );
         });
     }
 

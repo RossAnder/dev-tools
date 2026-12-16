@@ -15,7 +15,8 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 use toml::value::Datetime;
 
-use super::schema::{GateOutcome, GateRound, PlanStore, RunState};
+use super::gate::verdict::{Standing, run_standing};
+use super::schema::{GateRound, PlanStore, RunState};
 use super::stage::{self, CHECKPOINT_PREFIX};
 use super::store;
 use crate::backlog::schema::{self as backlog, ARRAY_BACKLOG};
@@ -90,8 +91,8 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         .collect();
     let rough: Vec<JsonValue> = unreviewed
         .iter()
-        .map(|id| rough(&plan, &tasks, id))
-        .collect();
+        .map(|id| rough(&plan, &tasks, id, &root))
+        .collect::<Result<_>>()?;
     let remaining: Vec<JsonValue> = unfinished
         .iter()
         .filter_map(|m| Some((m, spec_of(&tasks, &m.id)?)))
@@ -237,7 +238,7 @@ fn answered(plan: &PlanStore, milestone: &str) -> Option<&'static str> {
 }
 
 /// How the milestone's run went, as the gate, attempt and audit records hold it.
-fn rough(plan: &PlanStore, tasks: &Store, milestone: &str) -> JsonValue {
+fn rough(plan: &PlanStore, tasks: &Store, milestone: &str, root: &Path) -> Result<JsonValue> {
     let attempted = |status: &str| -> BTreeSet<u32> {
         plan.attempts
             .iter()
@@ -245,19 +246,25 @@ fn rough(plan: &PlanStore, tasks: &Store, milestone: &str) -> JsonValue {
             .map(|attempt| attempt.task)
             .collect()
     };
-    json!({
+    Ok(json!({
         "milestone": milestone,
-        "failed_gate_rounds": failed_gate_rounds(plan, milestone),
+        "failed_gate_rounds": failed_gate_rounds(plan, tasks, milestone, root)?,
         "visual_fix_rounds": visual_fix_rounds(tasks, milestone),
         "failed": attempted(ATTEMPT_FAILED),
         "parked": attempted(ATTEMPT_PARKED),
         "respecified": respecified(plan, tasks, milestone),
-    })
+    }))
 }
 
-/// The rounds whose last gate run did not pass, so a rerun that passed within
-/// its round leaves no failure.
-fn failed_gate_rounds(plan: &PlanStore, milestone: &str) -> usize {
+/// The rounds whose last gate run stands [`Standing::Failed`], so a rerun
+/// that passed within its round leaves no failure, and a run that owes only
+/// held commands is none.
+fn failed_gate_rounds(
+    plan: &PlanStore,
+    tasks: &Store,
+    milestone: &str,
+    root: &Path,
+) -> Result<usize> {
     let mut last: BTreeMap<u32, &GateRound> = BTreeMap::new();
     for run in plan
         .gate_rounds
@@ -269,9 +276,16 @@ fn failed_gate_rounds(plan: &PlanStore, milestone: &str) -> usize {
             *held = run;
         }
     }
-    last.values()
-        .filter(|run| run.outcome != GateOutcome::Pass)
-        .count()
+    let mut failed = 0;
+    for run in last.values() {
+        if matches!(
+            run_standing(plan, tasks, run, root)?,
+            Standing::Failed { .. }
+        ) {
+            failed += 1;
+        }
+    }
+    Ok(failed)
 }
 
 /// The distinct rounds the fix rows of the milestone's visual pass were minted
@@ -405,4 +419,74 @@ fn minted_since(row: &TomlValue, since: Timestamp) -> bool {
 
 fn instant(at: &Datetime) -> Option<Timestamp> {
     at.to_string().parse().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_held_run_is_not_a_failed_round() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks: TomlValue = toml::from_str(
+            r#"
+schema_version = 8
+
+[[milestones]]
+id = "A"
+rationale = "first"
+gates = ["make check", "make smoke"]
+
+[[items]]
+id = 1
+ref = "one"
+title = "One"
+effort = "S"
+status = "done"
+milestone = "A"
+files = ["src/one.rs"]
+"#,
+        )
+        .expect("fixture parses");
+        let tasks = crate::tasks::schema::from_toml(&tasks).expect("a task store");
+        let plan: TomlValue = toml::from_str(
+            r#"
+schema_version = 10
+
+[[gate_round]]
+milestone = "A"
+round = 0
+seq = 1
+at = 2026-11-06T12:00:00Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = "make check"
+outcome = "fail"
+
+[[gate_round]]
+milestone = "A"
+round = 1
+seq = 1
+at = 2026-11-06T13:00:00Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "make check"
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "make smoke"
+outcome = "not_run"
+held = "judgement"
+"#,
+        )
+        .expect("fixture parses");
+        let plan = super::super::schema::from_toml(&plan).expect("a plan store");
+        assert_eq!(
+            failed_gate_rounds(&plan, &tasks, "A", root.path()).unwrap(),
+            1,
+            "round 0 failed; round 1 owes only its held command"
+        );
+    }
 }

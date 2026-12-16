@@ -66,6 +66,47 @@ pub fn plan_store_path(root: &Path, slug: &str) -> Result<PathBuf> {
     Ok(flow_dir(root, slug)?.join(crate::SNAPSHOT_INPUTS[2]))
 }
 
+/// The path of the agents store of flow `slug` under `root`.
+pub fn agents_store_path(root: &Path, slug: &str) -> Result<PathBuf> {
+    Ok(flow_dir(root, slug)?.join(crate::agents::schema::STORE_FILE))
+}
+
+/// Rewrites flow `slug`'s agents store in place under its lock. The store is
+/// read inside the lock, so a row a live hook wrote after any earlier read is
+/// kept; `rewrite` edits the parsed document and returns whether it changed
+/// anything. Only then is the result checked against the agents schema and
+/// written with its sidecar, and what landed re-verified. Returns whether it
+/// wrote; a missing store is never created, and a store whose sidecar
+/// disagrees with it is refused before anything is written.
+pub fn write_agents_store(
+    root: &Path,
+    slug: &str,
+    rewrite: impl FnOnce(&mut TomlValue) -> Result<bool>,
+) -> Result<bool> {
+    let path = agents_store_path(root, slug)?;
+    if !path.is_file() {
+        return Ok(false);
+    }
+    let wrote = crate::io::with_exclusive_lock(&path, || {
+        if crate::integrity::sidecar_path(&path).exists() {
+            crate::integrity::verify_integrity(&path)?;
+        }
+        let mut doc = read_doc(&path)?;
+        if !rewrite(&mut doc)? {
+            return Ok(false);
+        }
+        parse_as(&path, &doc, |d| {
+            crate::agents::schema::from_toml(d).map(|_| TomlValue::Boolean(true))
+        })?;
+        crate::io::write_toml_with_sidecar(&path, &doc, SIDECAR)?;
+        Ok(true)
+    })?;
+    if wrote {
+        crate::integrity::verify_integrity(&path)?;
+    }
+    Ok(wrote)
+}
+
 /// Parses `doc` as a tasks store at this tomlctl's one version, writes it
 /// canonically with its sidecar to flow `slug`'s tasks store, and re-reads it
 /// with integrity verified. A value the schema refuses writes nothing.
@@ -767,6 +808,64 @@ finished = ""
             !rewrite_exclude_block(root).unwrap(),
             "a second run changes nothing"
         );
+    }
+
+    const AGENTS: &str = r#"schema_version = 1
+
+[[agents]]
+id = "A1"
+harness = "claude-code"
+session_id = "s1"
+kind = "subagent"
+status = "stopped"
+transcript_path = "/abs/projects/p/s1/subagents/agent-a.jsonl"
+"#;
+
+    fn set_path(doc: &mut TomlValue, to: &str) -> bool {
+        let row = &mut doc["agents"][0];
+        let changed = row["transcript_path"].as_str() != Some(to);
+        row["transcript_path"] = TomlValue::String(to.to_string());
+        changed
+    }
+
+    #[test]
+    fn the_agents_store_is_rewritten_only_when_the_rewrite_changes_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        assert!(!write_agents_store(root, SLUG, |_| Ok(true)).unwrap());
+        let path = agents_store_path(root, SLUG).unwrap();
+        assert!(!path.exists(), "a missing store is not created");
+
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, AGENTS).unwrap();
+        let rel = "s1/subagents/agent-a.jsonl";
+        assert!(write_agents_store(root, SLUG, |doc| Ok(set_path(doc, rel))).unwrap());
+        verify_integrity(&path).expect("a sidecar is written");
+        let store = crate::agents::schema::from_toml(&on_disk(&path)).unwrap();
+        assert_eq!(store.agents[0].transcript_path, rel);
+
+        let before = fs::read(&path).unwrap();
+        assert!(!write_agents_store(root, SLUG, |doc| Ok(set_path(doc, rel))).unwrap());
+        assert_eq!(fs::read(&path).unwrap(), before);
+    }
+
+    #[test]
+    fn the_agents_store_refuses_a_schema_break_and_a_sidecar_mismatch() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let path = agents_store_path(root, SLUG).unwrap();
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, AGENTS).unwrap();
+        let broke = write_agents_store(root, SLUG, |doc| {
+            doc["agents"][0]["id"] = TomlValue::String(String::new());
+            Ok(true)
+        });
+        assert!(broke.is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), AGENTS);
+
+        crate::io::write_sidecar_for(&path, b"other bytes").unwrap();
+        assert!(write_agents_store(root, SLUG, |_| Ok(true)).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), AGENTS);
     }
 
     #[test]

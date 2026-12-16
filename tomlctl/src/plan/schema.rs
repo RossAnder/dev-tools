@@ -11,7 +11,9 @@
 //!
 //! `to_toml` inserts keys in that order and `preserve_order` holds it, so a
 //! write is byte-stable with no sort step. A write stamps
-//! `PROOF_SCHEMA_VERSION` when the store holds any shape
+//! `HELD_SCHEMA_VERSION` when the store holds any shape
+//! [`PlanStore::holds_held_shapes`] names,
+//! `PROOF_SCHEMA_VERSION` when it otherwise holds any shape
 //! [`PlanStore::holds_proof_shapes`] names,
 //! `NARROW_SCHEMA_VERSION` when it otherwise holds a narrow gate run or a
 //! request's `writes` item,
@@ -40,7 +42,11 @@ use crate::tasks::schema::{
 };
 
 /// The newest stamp this build reads.
-pub(crate) const SCHEMA_VERSION: i64 = PROOF_SCHEMA_VERSION;
+pub(crate) const SCHEMA_VERSION: i64 = HELD_SCHEMA_VERSION;
+
+/// The stamp of a store holding a gate command with a `held` or an
+/// `unjudged` mark.
+pub(crate) const HELD_SCHEMA_VERSION: i64 = 10;
 
 /// The stamp of a store holding a gate round marked `pre_gate`, or a gate
 /// command that is `not_run` or carries a `source`, `tier` or `base` mark.
@@ -70,6 +76,7 @@ pub(crate) const RUN_RECORDS_SCHEMA_VERSION: i64 = 3;
 /// decision class, and the version an unstamped store reads as.
 pub(crate) const BASE_SCHEMA_VERSION: i64 = 2;
 
+const _: () = assert!(HELD_SCHEMA_VERSION > PROOF_SCHEMA_VERSION);
 const _: () = assert!(PROOF_SCHEMA_VERSION > NARROW_SCHEMA_VERSION);
 const _: () = assert!(NARROW_SCHEMA_VERSION > GATE_ACCEPT_SCHEMA_VERSION);
 const _: () = assert!(GATE_ACCEPT_SCHEMA_VERSION > VISUAL_ACCEPT_SCHEMA_VERSION);
@@ -219,7 +226,7 @@ vocabulary!(
 vocabulary!(
     /// What a gate run ran: the milestone's whole gate list, or a fix round's
     /// narrow list, which passes the gate only when the closing-run rule
-    /// (`plan::gate::list::closing_run`) lets it stand.
+    /// (`plan::gate::verdict::closing_run`) lets it stand.
     GateScope {
         Full => "full",
         Narrow => "narrow",
@@ -612,7 +619,17 @@ pub(crate) struct GateCommand {
     /// `skip` when the failure names only paths absent at `HEAD`, so it gets
     /// no base rerun; omitted while empty.
     pub(crate) base: String,
+    /// [`HELD_JUDGEMENT`] on the `not_run` row of a command held out of a
+    /// full run by judgement; omitted while empty.
+    pub(crate) held: String,
+    /// A proof's `not_run` row whose covering gate finished pass or flaky
+    /// but could not judge it, so the gate's standing owes it. Written only
+    /// when true.
+    pub(crate) unjudged: bool,
 }
+
+/// The `held` mark of a command held out of a full run by judgement.
+pub(crate) const HELD_JUDGEMENT: &str = "judgement";
 
 /// What one orchestrator invocation left for a person; each invocation appends one,
 /// and a re-record replaces the newest.
@@ -717,7 +734,9 @@ impl Default for PlanStore {
 impl PlanStore {
     /// The stamp a write gives this store.
     pub(crate) fn write_version(&self) -> i64 {
-        if self.holds_proof_shapes() {
+        if self.holds_held_shapes() {
+            HELD_SCHEMA_VERSION
+        } else if self.holds_proof_shapes() {
             PROOF_SCHEMA_VERSION
         } else if self.holds_schema_8_shapes() {
             NARROW_SCHEMA_VERSION
@@ -735,6 +754,16 @@ impl PlanStore {
         } else {
             RUN_RECORDS_SCHEMA_VERSION
         }
+    }
+
+    /// Whether any key a schema 9 binary would drop is written.
+    pub(crate) fn holds_held_shapes(&self) -> bool {
+        self.gate_rounds.iter().any(|round| {
+            round
+                .commands
+                .iter()
+                .any(|c| !c.held.is_empty() || c.unjudged)
+        })
     }
 
     /// Whether any key or outcome a schema 8 binary would drop or refuse is written.
@@ -1614,6 +1643,8 @@ fn gate_round_from_toml(table: &Table, context: &str) -> Result<GateRound> {
                 source: str_or(entry, "source"),
                 tier: str_or(entry, "tier"),
                 base: str_or(entry, "base"),
+                held: str_or(entry, "held"),
+                unjudged: bool_or_false(entry, "unjudged", context)?,
             })
         })?,
         tree: nested(table, "tree", &context, |entry, context| {
@@ -1710,6 +1741,8 @@ fn gate_command_to_toml(command: &GateCommand) -> TomlValue {
         source,
         tier,
         base,
+        held,
+        unjudged,
     } = command;
     let mut table = Table::new();
     table.insert("command".to_string(), TomlValue::String(command.clone()));
@@ -1739,10 +1772,18 @@ fn gate_command_to_toml(command: &GateCommand) -> TomlValue {
     if *base_whole_failed {
         table.insert("base_whole_failed".to_string(), TomlValue::Boolean(true));
     }
-    for (key, value) in [("source", source), ("tier", tier), ("base", base)] {
+    for (key, value) in [
+        ("source", source),
+        ("tier", tier),
+        ("base", base),
+        ("held", held),
+    ] {
         if !value.is_empty() {
             table.insert(key.to_string(), TomlValue::String(value.clone()));
         }
+    }
+    if *unjudged {
+        table.insert("unjudged".to_string(), TomlValue::Boolean(true));
     }
     TomlValue::Table(table)
 }
@@ -2244,6 +2285,8 @@ pub(crate) mod tests {
                     source: String::new(),
                     tier: String::new(),
                     base: String::new(),
+                    held: String::new(),
+                    unjudged: false,
                 },
                 GateCommand {
                     command: "cargo fmt --check".to_string(),
@@ -2259,6 +2302,8 @@ pub(crate) mod tests {
                     source: String::new(),
                     tier: String::new(),
                     base: String::new(),
+                    held: String::new(),
+                    unjudged: false,
                 },
             ],
             tree: Vec::new(),
@@ -2794,12 +2839,65 @@ pub(crate) mod tests {
         assert!(!plain.holds_proof_shapes());
         let doc = to_toml(&plain);
         assert!(doc["gate_round"][0].get("pre_gate").is_none(), "{doc}");
-        for key in ["source", "tier", "base"] {
+        for key in ["source", "tier", "base", "held", "unjudged"] {
             assert!(
                 doc["gate_round"][0]["commands"][0].get(key).is_none(),
                 "{key}: {doc}"
             );
         }
+    }
+
+    #[test]
+    fn a_held_mark_round_trips_and_stamps_its_tier() {
+        let mut round = gate_round();
+        round.commands[1].outcome = CommandOutcome::NotRun;
+        round.commands[1].held = HELD_JUDGEMENT.to_string();
+        let store = PlanStore {
+            schema_version: HELD_SCHEMA_VERSION,
+            gate_rounds: vec![round],
+            ..fixture()
+        };
+        assert!(store.holds_held_shapes());
+        assert_eq!(store.write_version(), HELD_SCHEMA_VERSION);
+        let doc = to_toml(&store);
+        assert_eq!(
+            doc["schema_version"].as_integer(),
+            Some(HELD_SCHEMA_VERSION)
+        );
+        assert_eq!(
+            doc["gate_round"][0]["commands"][1]["held"].as_str(),
+            Some(HELD_JUDGEMENT)
+        );
+        assert_eq!(from_toml(&doc).expect("parses"), store);
+
+        let mut unmarked = store.clone();
+        unmarked.gate_rounds[0].commands[1].held.clear();
+        assert!(!unmarked.holds_held_shapes());
+        assert_eq!(unmarked.write_version(), PROOF_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn an_unjudged_mark_round_trips_and_stamps_the_held_tier() {
+        let mut round = gate_round();
+        round.commands[1].outcome = CommandOutcome::NotRun;
+        round.commands[1].source = "accept:1:0".to_string();
+        round.commands[1].unjudged = true;
+        let store = PlanStore {
+            schema_version: HELD_SCHEMA_VERSION,
+            gate_rounds: vec![round],
+            ..fixture()
+        };
+        assert!(store.holds_held_shapes());
+        let doc = to_toml(&store);
+        assert_eq!(
+            doc["gate_round"][0]["commands"][1]["unjudged"].as_bool(),
+            Some(true)
+        );
+        assert_eq!(from_toml(&doc).expect("parses"), store);
+
+        let mut unmarked = store.clone();
+        unmarked.gate_rounds[0].commands[1].unjudged = false;
+        assert_eq!(unmarked.write_version(), PROOF_SCHEMA_VERSION);
     }
 
     #[test]

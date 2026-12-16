@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: /work
+configfile: pytest.ini
+collected 4 items / 1 error
+
+==================================== ERRORS ====================================
+_______________________ ERROR at setup of test_setup ___________________________
+
+    @pytest.fixture
+    def boom():
+>       raise RuntimeError("setup boom")
+E       RuntimeError: setup boom
+
+tests/test_e.py:4: RuntimeError
+____________________ ERROR at teardown of test_teardown ________________________
+
+E       RuntimeError: teardown boom
+
+tests/test_e.py:9: RuntimeError
+______________________ ERROR collecting pkg/tests/test_c.py ______________________
+E   SyntaxError: invalid syntax
+==================================== PASSES ====================================
+_________________________________ test_logged __________________________________
+------------------------------ Captured log call -------------------------------
+ERROR    root:test_l.py:3 boom
+=========================== short test summary info ============================
+PASSED tests/test_e.py::test_teardown
+PASSED tests/test_l.py::test_logged
+ERROR tests/test_e.py::test_setup - RuntimeError: setup boom
+ERROR tests/test_e.py::test_teardown - RuntimeError: teardown boom
+ERROR pkg/tests/test_c.py
+==================== 2 passed, 3 errors in 0.30s ====================

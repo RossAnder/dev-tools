@@ -17,6 +17,7 @@
 //! dropped — the store is tool-owned and every write re-emits it from this
 //! shape.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use anyhow::{Result, anyhow};
@@ -336,6 +337,9 @@ pub(crate) struct MilestoneSpec {
     pub(crate) ui_states: Vec<String>,
     /// Planted-defect states the inspector must fail.
     pub(crate) ui_controls: Vec<String>,
+    /// What each named state or control shows, with its route and fixture.
+    /// A control's text reads like a clean state's: only `ui_controls` marks it.
+    pub(crate) ui_describe: BTreeMap<String, String>,
     /// Gates, each the exact command of one of `gates`, whose effect reaches
     /// outside the working tree.
     pub(crate) external_gates: Vec<String>,
@@ -427,6 +431,7 @@ impl MilestoneSpec {
             after: Vec::new(),
             ui_states: Vec::new(),
             ui_controls: Vec::new(),
+            ui_describe: BTreeMap::new(),
             external_gates: Vec::new(),
             baseline_gates: Vec::new(),
             baseline_proofs: Vec::new(),
@@ -1222,6 +1227,7 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         ),
         None => None,
     };
+    let ui_describe = ui_describe_from_toml(table, index)?;
     let gate_reruns = gate_pairs(table, index, "gate_reruns", "rerun")?
         .into_iter()
         .map(|(gate, rerun)| GateRerun { gate, rerun })
@@ -1240,6 +1246,7 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         after: lf_array(table, "after"),
         ui_states: str_array(table, "ui_states"),
         ui_controls: str_array(table, "ui_controls"),
+        ui_describe,
         external_gates: lf_array(table, "external_gates"),
         baseline_gates: lf_array(table, "baseline_gates"),
         baseline_proofs,
@@ -1256,6 +1263,24 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         dropped_rows: id_array(table, "dropped_rows", &format!("milestones[{index}]"))?,
         dropped_files: lf_array(table, "dropped_files"),
     })
+}
+
+/// A milestone's `ui_describe` table, empty when the key is absent. Strict, so
+/// a damaged description is never read as absent and erased at the next write.
+fn ui_describe_from_toml(table: &Table, index: usize) -> Result<BTreeMap<String, String>> {
+    let Some(raw) = table.get("ui_describe") else {
+        return Ok(BTreeMap::new());
+    };
+    raw.as_table()
+        .ok_or_else(|| anyhow!("milestones[{index}].ui_describe is not a table"))?
+        .iter()
+        .map(|(name, text)| {
+            let text = text
+                .as_str()
+                .ok_or_else(|| anyhow!("milestones[{index}].ui_describe.{name} is not a string"))?;
+            Ok((name.clone(), lf(text)))
+        })
+        .collect()
 }
 
 /// The `(gate, <value>)` pairs of a milestone's `key` array of tables, empty
@@ -1368,6 +1393,7 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
         after,
         ui_states,
         ui_controls,
+        ui_describe,
         external_gates,
         baseline_gates,
         baseline_proofs,
@@ -1421,6 +1447,13 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
     }
     if !ui_controls.is_empty() {
         table.insert("ui_controls".to_string(), str_arr_value(ui_controls));
+    }
+    if !ui_describe.is_empty() {
+        let described = ui_describe
+            .iter()
+            .map(|(name, text)| (name.clone(), TomlValue::String(lf(text))))
+            .collect();
+        table.insert("ui_describe".to_string(), TomlValue::Table(described));
     }
     if !external_gates.is_empty() {
         table.insert("external_gates".to_string(), lf_arr_value(external_gates));
@@ -2138,6 +2171,22 @@ commit = ""
             let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
             assert_eq!(from_toml(&reparsed).expect("parses"), store);
         }
+    }
+
+    #[test]
+    fn a_milestone_ui_description_round_trips_and_is_skipped_when_empty() {
+        let mut store = full_fixture();
+        let plain = toml::to_string(&to_toml(&store)).expect("serialises");
+        assert!(!plain.contains("ui_describe"), "{plain}");
+        store.milestones[0].ui_states = vec!["empty-cart".to_string()];
+        store.milestones[0].ui_describe = BTreeMap::from([(
+            "empty-cart".to_string(),
+            "the cart page with no items, at /cart, fixture empty".to_string(),
+        )]);
+        let text = toml::to_string(&to_toml(&store)).expect("serialises");
+        assert!(text.contains("ui_describe"), "{text}");
+        let reparsed: TomlValue = toml::from_str(&text).expect("the output parses");
+        assert_eq!(from_toml(&reparsed).expect("parses"), store);
     }
 
     #[test]

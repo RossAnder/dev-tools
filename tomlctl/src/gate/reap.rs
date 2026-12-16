@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::base::{main_root, resolve_at};
 use super::os;
-use super::run::valid_id;
+use super::run::{is_recorded_container, valid_id};
 use crate::cli::GateReapArgs;
 use crate::invocation::ExitWith;
 use crate::output::print_json_compact;
@@ -21,35 +21,7 @@ pub(super) fn reap(args: GateReapArgs) -> Result<()> {
     let root = main_root()?;
     let dir = resolve_at(&root, &args.run_dir);
     let grace = Duration::from_millis(args.grace_ms);
-
-    let mut reaped = Vec::new();
-    let mut survivors: Vec<u32> = Vec::new();
-    for id in pending_ids(&dir)? {
-        let pid_file = dir.join(format!("{id}.pid"));
-        let text = fs::read_to_string(&pid_file)
-            .with_context(|| format!("reading {}", pid_file.display()))?;
-        // A pid file `gate run` has not finished writing, or one it never
-        // wrote, names nothing this verb may end; a later reap reads it again.
-        let Some(tag) = text.lines().nth(1).map(str::trim) else {
-            continue;
-        };
-        if !os::tag_is_valid(tag) {
-            continue;
-        }
-        let done = match os::end_recorded(tag, grace)? {
-            Some(ended) => {
-                reaped.push(json!({ "id": id, "job": tag, "forced": ended.forced }));
-                let clean = ended.survivors.is_empty();
-                survivors.extend(ended.survivors);
-                clean
-            }
-            None => true,
-        };
-        if done {
-            let mark = dir.join(format!("{id}.reaped"));
-            fs::write(&mark, "REAPED\n").with_context(|| format!("writing {}", mark.display()))?;
-        }
-    }
+    let (reaped, survivors) = reap_dir(&dir, grace)?;
 
     let locks = args
         .lock
@@ -68,6 +40,42 @@ pub(super) fn reap(args: GateReapArgs) -> Result<()> {
     } else {
         Err(ExitWith(1).into())
     }
+}
+
+/// Ends each pending command of `dir`: the `reaped` rows and the pids that
+/// survived.
+fn reap_dir(dir: &Path, grace: Duration) -> Result<(Vec<Value>, Vec<u32>)> {
+    let mut reaped = Vec::new();
+    let mut survivors: Vec<u32> = Vec::new();
+    for id in pending_ids(dir)? {
+        let pid_file = dir.join(format!("{id}.pid"));
+        let text = fs::read_to_string(&pid_file)
+            .with_context(|| format!("reading {}", pid_file.display()))?;
+        // A pid file `gate run` has not finished writing, or one it never
+        // wrote, names nothing this verb may end; a later reap reads it again.
+        let Some(tag) = text.lines().nth(1).map(str::trim) else {
+            continue;
+        };
+        // A session whose leader started after the one recorded is a
+        // reused pid, not the gate's; it is left as it is.
+        if !os::tag_is_valid(tag) || !is_recorded_container(&text, tag) {
+            continue;
+        }
+        let done = match os::end_recorded(tag, grace)? {
+            Some(ended) => {
+                reaped.push(json!({ "id": id, "job": tag, "forced": ended.forced }));
+                let clean = ended.survivors.is_empty();
+                survivors.extend(ended.survivors);
+                clean
+            }
+            None => true,
+        };
+        if done {
+            let mark = dir.join(format!("{id}.reaped"));
+            fs::write(&mark, "REAPED\n").with_context(|| format!("writing {}", mark.display()))?;
+        }
+    }
+    Ok((reaped, survivors))
 }
 
 /// The ids of `<id>.pid` files with no `<id>.exit` or `<id>.reaped` beside
@@ -136,6 +144,52 @@ fn first_integer(bytes: &[u8]) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::first_integer;
+
+    /// A pid file whose recorded start is earlier than the live leader's
+    /// names a reused pid: the reap leaves that session running and unmarked,
+    /// and reaps it once the recorded start matches.
+    #[test]
+    fn reap_skips_a_session_whose_leader_started_later() {
+        #[cfg(target_os = "linux")]
+        {
+            use std::process::{Command, Stdio};
+            use std::time::Duration;
+
+            let dir = tempfile::tempdir().unwrap();
+            let pid_path = dir.path().join("c1.pid");
+            let mut cmd = Command::new("sleep");
+            cmd.arg("60")
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            let (mut child, _container) =
+                super::os::spawn(&mut cmd, "c1", &pid_path, std::process::id()).unwrap();
+            let sid = child.id();
+            let text = std::fs::read_to_string(&pid_path).unwrap();
+            let lines: Vec<&str> = text.lines().collect();
+            assert_eq!(lines.len(), 3, "{text:?}");
+            assert_eq!(lines[1], sid.to_string());
+            let start: u64 = lines[2].parse().unwrap();
+
+            // The leader now running started after the one the file records.
+            let earlier = start.checked_sub(1).unwrap();
+            std::fs::write(&pid_path, format!("{}\n{sid}\n{earlier}\n", lines[0])).unwrap();
+            let (reaped, survivors) = super::reap_dir(dir.path(), Duration::from_secs(2)).unwrap();
+            assert!(reaped.is_empty(), "{reaped:?}");
+            assert!(survivors.is_empty(), "{survivors:?}");
+            assert!(!dir.path().join("c1.reaped").exists());
+            assert_eq!(
+                child.try_wait().unwrap(),
+                None,
+                "the skipped session was ended"
+            );
+
+            std::fs::write(&pid_path, &text).unwrap();
+            let (reaped, _) = super::reap_dir(dir.path(), Duration::from_secs(2)).unwrap();
+            assert_eq!(reaped.len(), 1, "{reaped:?}");
+            let _ = child.wait();
+        }
+    }
 
     #[test]
     fn first_integer_reads_the_first_digit_run() {

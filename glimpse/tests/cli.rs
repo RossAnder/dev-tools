@@ -474,6 +474,10 @@ fn a_hook_start_records_a_running_agent_in_process() {
         .expect("the recorder wrote the flow's agents store");
     assert!(agents.contains("agent_id = \"a1\""), "{agents}");
     assert!(agents.contains("status = \"running\""), "{agents}");
+    assert!(
+        agents.contains("transcript_path = \"s1/subagents/agent-a1.jsonl\""),
+        "the row stores the transcript relative to the session's project directory: {agents}"
+    );
     assert!(!nested.join(".claude").exists());
 }
 

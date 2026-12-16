@@ -1,10 +1,9 @@
 SUMMARY: Summary [  61.500s] 8 tests run: 6 passed (1 flaky), 2 failed, 1 skipped
 PASSED_ANY: yes
-FAILED_COUNT: 3
-FAILED_IDS: gate::runner::cargo::tests::a_slow_case plan_emit::a_flaky_case plan_view::a_failing_case 
-FLAKY_MARKERS: 0
+FAILED_COUNT: 2
+FAILED_IDS: gate::runner::cargo::tests::a_slow_case plan_view::a_failing_case 
+FLAKY_MARKERS: 2
 --- tail ---
-running 1 test
 test plan_view::a_failing_case ... FAILED
 
 ──── STDERR:             tomlctl::it plan_view::a_failing_case
@@ -16,11 +15,12 @@ assertion `left == right` failed
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
    TRY 1 FAIL [   0.100s] (6/8) tomlctl::it plan_emit::a_flaky_case
-  TRY 2 FLAKY 2/2 [   0.300s] (6/8) tomlctl::it plan_emit::a_flaky_case
+  TRY 2 PASS [   0.300s] (6/8) tomlctl::it plan_emit::a_flaky_case
         PASS [   0.013s] (7/8) tomlctl::it plan_emit::a_steady_case
      TIMEOUT [  60.001s] (8/8) tomlctl gate::runner::cargo::tests::a_slow_case
 ────────────
      Summary [  61.500s] 8 tests run: 6 passed (1 flaky), 2 failed, 1 skipped
+   FLAKY 2/2 [   0.300s] (6/8) tomlctl::it plan_emit::a_flaky_case
         FAIL [   0.120s] (5/8) tomlctl::it plan_view::a_failing_case
      TIMEOUT [  60.001s] (8/8) tomlctl gate::runner::cargo::tests::a_slow_case
 error: test run failed

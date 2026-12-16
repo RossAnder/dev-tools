@@ -214,7 +214,12 @@ fn run_passes_the_exit_code_and_writes_both_files() {
 
     let pid = fs::read_to_string(work.join("run/c1.pid")).unwrap();
     let lines: Vec<&str> = pid.lines().collect();
-    assert_eq!(lines.len(), 2, "{pid:?}");
+    // Linux adds the session leader's start time as a third line.
+    let expected = if cfg!(target_os = "linux") { 3 } else { 2 };
+    assert_eq!(lines.len(), expected, "{pid:?}");
+    if expected == 3 {
+        assert!(lines[2].parse::<u64>().is_ok(), "{pid:?}");
+    }
     assert!(lines[0].parse::<u32>().is_ok(), "{pid:?}");
     if cfg!(windows) {
         assert!(

@@ -702,6 +702,25 @@ pub(crate) fn write_ids(log: &Path, kind: IdFile, ids: &[String]) -> Result<()> 
     fs::write(&path, body.as_bytes()).with_context(|| format!("writing {}", path.display()))
 }
 
+/// How many of a log's last lines a run's result and `gate extract` keep.
+pub(crate) const TAIL_LINES: usize = 20;
+
+/// The last `count` lines of `bytes`, as `tail -n` gives them: a last line
+/// with no newline counts as a line.
+pub(crate) fn tail(bytes: &[u8], count: usize) -> &[u8] {
+    let body = bytes.strip_suffix(b"\n").unwrap_or(bytes);
+    let mut seen = 0;
+    for (at, byte) in body.iter().enumerate().rev() {
+        if *byte == b'\n' {
+            seen += 1;
+            if seen == count {
+                return &bytes[at + 1..];
+            }
+        }
+    }
+    bytes
+}
+
 /// The ids of an id file's bytes, one per non-blank line, a CR ending
 /// dropped.
 pub(crate) fn parse_ids(bytes: &[u8]) -> Vec<String> {
@@ -1236,5 +1255,15 @@ mod tests {
         let failed = fs::read(dir.path().join("c1.log.ids")).unwrap();
         assert!(parse_ids(&failed).is_empty());
         assert_eq!(parse_ids(b"x\r\n\n  \ny\n"), ["x", "y"]);
+    }
+
+    #[test]
+    fn tail_keeps_the_last_lines_as_tail_does() {
+        assert_eq!(tail(b"a\nb\nc\n", 2), b"b\nc\n");
+        assert_eq!(tail(b"a\nb\nc", 2), b"b\nc");
+        assert_eq!(tail(b"a\nb\n", 5), b"a\nb\n");
+        assert_eq!(tail(b"a", 2), b"a");
+        assert_eq!(tail(b"", 2), b"");
+        assert_eq!(tail(b"\n\n\n", 2), b"\n\n");
     }
 }

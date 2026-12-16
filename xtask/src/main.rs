@@ -16,8 +16,13 @@
 //!
 //! `migrate <folder>` brings the flow-using repositories under a folder to the
 //! layout tomlctl reads; see the `migrate` module.
+//!
+//! `migrate-transcripts <folder>` rewrites the absolute transcript paths those
+//! repositories' `agents.toml` rows hold to the relative form; see the
+//! `migrate_transcripts` module.
 
 mod migrate;
+mod migrate_transcripts;
 
 use std::env;
 use std::ffi::OsString;
@@ -50,8 +55,21 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some((task, rest)) if task == "migrate-transcripts" => {
+            match migrate_transcripts::run(rest) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(message) => {
+                    eprintln!("xtask migrate-transcripts: {message}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         _ => {
-            eprintln!("{USAGE}\n{}", migrate::USAGE);
+            eprintln!(
+                "{USAGE}\n{}\n{}",
+                migrate::USAGE,
+                migrate_transcripts::USAGE
+            );
             ExitCode::from(2)
         }
     }

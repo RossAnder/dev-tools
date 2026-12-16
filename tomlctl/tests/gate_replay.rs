@@ -870,8 +870,16 @@ fn held_a_full_run_with_a_held_command_passes_the_gate_only_once_its_held_run_pa
 
     let recorded = replay.record(&["--blocks", &format!("{run}/blocks.txt")]);
 
-    assert_ne!(recorded["outcome"], "pass", "{recorded}");
+    assert_eq!(
+        recorded["outcome"], "pass",
+        "a held command never fails the run it was held from: {recorded}"
+    );
     assert_eq!(recorded["gate_passed"], false, "{recorded}");
+    assert_eq!(
+        recorded["owes"],
+        json!([{ "command": SMOKE, "held": "judgement" }]),
+        "{recorded}"
+    );
     assert!(recorded.get("pre_gate").is_none(), "{recorded}");
     let ran = outcomes(&recorded);
     assert!(

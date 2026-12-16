@@ -49,11 +49,9 @@ pub(crate) struct ReportCase {
     pub(crate) storage: Option<String>,
 }
 
-/// The summed duration of the failed cases of the report at `path` that give
-/// one, a lower bound when some do not; none when the report cannot be read
-/// or no failed case gives a duration.
-pub(crate) fn failed_duration_s(path: &Path, format: ReportFormat) -> Option<f64> {
-    let cases = read_report(path, format).ok()?;
+/// The summed duration of the failed `cases` that give one, a lower bound
+/// when some do not; none when no failed case gives a duration.
+pub(crate) fn failed_duration(cases: &[ReportCase]) -> Option<f64> {
     cases
         .iter()
         .filter(|case| case.outcome == Outcome::Failed)
@@ -753,12 +751,15 @@ mod tests {
 
     #[test]
     fn the_failed_duration_sums_the_failed_cases_alone() {
-        let sum = failed_duration_s(&fixture("junit-bun-nested.xml"), ReportFormat::Junit);
-        assert_eq!(sum, Some(0.002));
-        let sum = failed_duration_s(&fixture("tests.trx"), ReportFormat::Trx);
-        assert_eq!(sum, Some(0.002));
-        let missing = fixture("no-such-report.xml");
-        assert_eq!(failed_duration_s(&missing, ReportFormat::Junit), None);
+        let sum = |name: &str, format| {
+            failed_duration(&read_report(&fixture(name), format).expect("fixture reads"))
+        };
+        assert_eq!(
+            sum("junit-bun-nested.xml", ReportFormat::Junit),
+            Some(0.002)
+        );
+        assert_eq!(sum("tests.trx", ReportFormat::Trx), Some(0.002));
+        assert_eq!(failed_duration(&[]), None);
     }
 
     fn case(

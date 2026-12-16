@@ -20,8 +20,9 @@ use serde_json::Value;
 
 use super::report::{Outcome, ReportCase};
 use super::{
-    Adapter, Command, Field, Matcher, Pattern, Recognised, ReportFormat, ReportIds, ReportSpec,
-    Selection, TestId, join_rel, nearest_up, normal_dir, rerun_text, shell_word,
+    Adapter, Command, Field, Matcher, Naming, Pattern, Recognised, ReportFormat, ReportIds,
+    ReportSpec, Selection, TestId, join_rel, nearest_up, normal_dir, rerun_text, selection_names,
+    selection_words, shell_word,
 };
 use crate::gates_config::Tier;
 
@@ -47,6 +48,9 @@ const MTP_REPORT: &str = "--results-directory {report_dir} --report-xunit-trx";
 /// MTP's exit code for a run that selected no test, which a solution rerun
 /// gets from each project holding none of the failed tests.
 const MTP_IGNORE_NO_TESTS: &str = "--ignore-exit-code 8";
+/// The arguments that select the failed tests in a VSTest and an MTP rerun.
+const VSTEST_RERUN: &str = "--filter {ids_filter:FullyQualifiedName}";
+const MTP_RERUN: &str = "--filter-method {ids_methods}";
 
 /// VSTest exits 0 when its filter selects no test unless this setting is on,
 /// so a narrowed rerun whose ids match nothing would read as a pass.
@@ -67,6 +71,14 @@ const SELECTION_MULTI: &[&str] = &[
     "--filter-query",
 ];
 const SELECTION_BARE: &[&str] = &["-t", "--list-tests"];
+
+/// How a .NET selection names tests: a filter value does, and the words an
+/// xUnit.net `--filter-not-` option takes are tests left out.
+const NAMING: Naming = Naming {
+    not_naming: &[],
+    filtersets: &[],
+    excluding: Some("--filter-not-"),
+};
 
 /// Options naming the projects, solutions or modules a run covers.
 const PATH_VALUED: &[&str] = &["--project", "--solution", "--test-modules"];
@@ -207,13 +219,14 @@ pub(super) fn is_build(command: &Command) -> bool {
 }
 
 /// The platform a recognised value of `DOTNET_TEST_RUNNER` among the command's
-/// assignments selects. An empty or unrecognised value selects none, and
-/// `dotnet` falls back to `global.json`.
-fn platform_of_variable(env: &[String]) -> Option<Platform> {
+/// assignments, else in the inherited environment, selects. An empty or
+/// unrecognised value selects none, and `dotnet` falls back to `global.json`.
+fn platform_of(env: &[String], inherited: Option<&str>) -> Option<Platform> {
     let value = env
         .iter()
         .rev()
-        .find_map(|word| word.strip_prefix(RUNNER_VARIABLE)?.strip_prefix('='))?;
+        .find_map(|word| word.strip_prefix(RUNNER_VARIABLE)?.strip_prefix('='))
+        .or(inherited)?;
     if value.eq_ignore_ascii_case(MTP_NAME) {
         Some(Platform::Mtp)
     } else if value.eq_ignore_ascii_case(VSTEST_NAME) {
@@ -495,7 +508,8 @@ impl Adapter for Dotnet {
         if !is_dotnet_test(&command.words) {
             return None;
         }
-        let platform = match platform_of_variable(&command.env) {
+        let inherited = std::env::var(RUNNER_VARIABLE).ok();
+        let platform = match platform_of(&command.env, inherited.as_deref()) {
             Some(platform) => platform,
             None => platform_from_global_json(&start_dir(command)?)?,
         };
@@ -513,6 +527,10 @@ impl Adapter for Dotnet {
             .then(|| self.report(platform.runner()))
             .flatten();
         Some(recognised)
+    }
+
+    fn names_tests(&self, recognised: &Recognised, _wrapped: bool) -> bool {
+        selection_names(selection_words(recognised), &NAMING)
     }
 
     fn is_pass_line(&self, line: &[u8]) -> bool {
@@ -637,30 +655,28 @@ impl Adapter for Dotnet {
                 .collect()
         };
         let tail = match platform {
-            Platform::VsTest if many && after.is_empty() => {
-                " --filter {ids_filter:FullyQualifiedName}".to_string()
-            }
-            Platform::VsTest if many => format!(
-                " --filter {{ids_filter:FullyQualifiedName}} --{}",
-                quoted(&after)
-            ),
-            Platform::VsTest => format!(
-                " --filter {{ids_filter:FullyQualifiedName}} --{} {NO_TESTS_IS_ERROR}",
-                quoted(&after)
-            ),
+            Platform::VsTest if many && after.is_empty() => format!(" {VSTEST_RERUN}"),
+            Platform::VsTest if many => format!(" {VSTEST_RERUN} --{}", quoted(&after)),
+            Platform::VsTest => format!(" {VSTEST_RERUN} --{} {NO_TESTS_IS_ERROR}", quoted(&after)),
             Platform::Mtp => {
                 let ignore = if ignores_codes {
                     String::new()
                 } else {
                     format!(" {MTP_IGNORE_NO_TESTS}")
                 };
-                format!(
-                    " --{}{ignore} --filter-method {{ids_methods}}",
-                    quoted(&after)
-                )
+                format!(" --{}{ignore} {MTP_RERUN}", quoted(&after))
             }
         };
         Some(rerun_text(&recognised.command, &parsed.kept, &tail))
+    }
+
+    /// With no command to read, a run is taken to cover several projects, so
+    /// VSTest's rerun sets no no-tests-is-an-error and MTP's ignores exit 8.
+    fn rerun_args(&self, runner: &str) -> Option<String> {
+        Some(match Platform::of_runner(runner)? {
+            Platform::VsTest => VSTEST_RERUN.to_string(),
+            Platform::Mtp => format!("-- {MTP_IGNORE_NO_TESTS} {MTP_RERUN}"),
+        })
     }
 }
 
@@ -797,7 +813,8 @@ pub(crate) fn reports_cover_log(qualified: &Qualified, log: &[u8]) -> bool {
         Regex::new(r"^(?:Passed|Failed)! +- Failed:.* - (.+)$").expect("valid regex")
     });
     static MTP_MODULE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^(\S.*\.(?:dll|exe) \([^()]*\)) [a-z]").expect("valid regex")
+        Regex::new(r"^(\S.*\.(?:dll|exe) \([^()]*\)) (?:[a-z]|Zero tests ran)")
+            .expect("valid regex")
     });
     let text = String::from_utf8_lossy(log);
     let assemblies: BTreeSet<&str> = text
@@ -1697,6 +1714,32 @@ mod tests {
             assert_eq!(recognised.scope.paths, ["tests/App.Tests"]);
             assert!(!recognised.stops_early);
         }
+    }
+
+    #[test]
+    fn the_platform_comes_from_the_inherited_environment() {
+        let none: Vec<String> = Vec::new();
+        assert_eq!(
+            platform_of(&none, Some("microsoft.testing.platform")),
+            Some(Platform::Mtp)
+        );
+        assert_eq!(platform_of(&none, None), None);
+        assert_eq!(platform_of(&none, Some("")), None);
+        assert_eq!(platform_of(&none, Some("other")), None);
+        let own = vec![format!("{RUNNER_VARIABLE}={VSTEST_NAME}")];
+        assert_eq!(
+            platform_of(&own, Some(MTP_NAME)),
+            Some(Platform::VsTest),
+            "the command's own assignment wins"
+        );
+    }
+
+    #[test]
+    fn a_zero_test_module_line_is_read() {
+        let cases = read_report(&fixture("mtp.trx"), ReportFormat::Trx).unwrap();
+        let qualified = qualified_of(&cases);
+        let log = b"App.Tests.dll (net10.0|x64) Zero tests ran\n";
+        assert!(reports_cover_log(&qualified, log));
     }
 
     #[test]

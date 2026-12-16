@@ -2147,27 +2147,17 @@ pub(crate) fn claude_dir() -> Option<PathBuf> {
             crate::invocation::env_var_os("CLAUDE_CONFIG_DIR").and_then(|v| v.into_string().ok());
         let user_profile = std::env::var("USERPROFILE").ok();
         let home = std::env::var("HOME").ok();
-        claude_dir_from(config.as_deref(), user_profile.as_deref(), home.as_deref())
+        crate::agents::transcript::claude_dir_from(
+            config.as_deref(),
+            user_profile.as_deref(),
+            home.as_deref(),
+        )
     }
     if crate::invocation::is_active() {
         return resolve();
     }
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
     DIR.get_or_init(resolve).clone()
-}
-
-/// Pure over its inputs because `std::env::set_var` is `unsafe` in edition
-/// 2024. A set-but-empty `USERPROFILE` still wins over `HOME`, as glimpse
-/// and the status line resolve it.
-fn claude_dir_from(
-    config: Option<&str>,
-    user_profile: Option<&str>,
-    home: Option<&str>,
-) -> Option<PathBuf> {
-    if let Some(dir) = config.filter(|d| !d.is_empty()) {
-        return Some(PathBuf::from(dir));
-    }
-    Some(PathBuf::from(user_profile.or(home)?).join(".claude"))
 }
 
 /// `<claude dir>/skills/review-lenses`, where the built-in catalogue is expected.
@@ -2983,23 +2973,6 @@ question = "Is the output right for every input?"
             ),
             "got {errors:?}"
         );
-    }
-
-    #[test]
-    fn claude_dir_prefers_claude_config_dir() {
-        assert_eq!(
-            claude_dir_from(Some("/cfg"), Some("/up"), Some("/h")),
-            Some(PathBuf::from("/cfg"))
-        );
-        assert_eq!(
-            claude_dir_from(Some(""), Some("/up"), Some("/h")),
-            Some(PathBuf::from("/up").join(".claude"))
-        );
-        assert_eq!(
-            claude_dir_from(None, None, Some("/h")),
-            Some(PathBuf::from("/h").join(".claude"))
-        );
-        assert_eq!(claude_dir_from(None, None, None), None);
     }
 
     #[test]

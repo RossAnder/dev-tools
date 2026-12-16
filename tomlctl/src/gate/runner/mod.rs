@@ -31,7 +31,7 @@ pub(crate) use dotnet::{
     Qualified, assemblies_path, assembly_name, proves_by_qualified_name, qualified_path,
     read_qualified, reports_cover_log,
 };
-pub(crate) use report::{ReportError, failed_duration_s};
+pub(crate) use report::ReportError;
 pub(crate) use rerun::fill_rerun;
 
 use report::ReportCase;
@@ -47,6 +47,12 @@ trait Adapter {
     fn runners(&self) -> &'static [&'static str];
 
     fn recognise(&self, command: &Command) -> Option<Recognised>;
+
+    /// Whether `recognised`, a run of one of this family's runners, is
+    /// narrowed to tests its selection names. `wrapped` is a run read from
+    /// the words a `[[gate]]` entry's wrapper passes on, whose targets the
+    /// wrapper picks.
+    fn names_tests(&self, recognised: &Recognised, wrapped: bool) -> bool;
 
     /// Whether `line`, trimmed of ASCII whitespace, only reports a passing
     /// test.
@@ -103,6 +109,13 @@ trait Adapter {
     }
 
     fn default_rerun(&self, _recognised: &Recognised) -> Option<String> {
+        None
+    }
+
+    /// The arguments that rerun `runner` over the failed ids alone, in the
+    /// placeholders `fill_rerun` fills, as they follow the runner's own words
+    /// when nothing in its command is known; none when it has no such form.
+    fn rerun_args(&self, _runner: &str) -> Option<String> {
         None
     }
 
@@ -187,6 +200,15 @@ pub(crate) struct ReportIds {
     pub(crate) failed: Vec<String>,
 }
 
+/// What one read of a report gives: its ids as its runner names them, none
+/// when the runner's adapter maps no report of that runner, and the summed
+/// duration of its failed cases, none when no failed case gives one.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct ReportRead {
+    pub(crate) ids: Option<ReportIds>,
+    pub(crate) failed_duration_s: Option<f64>,
+}
+
 /// The passed and failed ids of the `format` report at `path`, mapped by the
 /// adapter that owns `runner`; `root` is the directory a report's absolute
 /// file paths are made relative to. None, with nothing read, for a console
@@ -198,14 +220,29 @@ pub(crate) fn read_report_ids(
     format: ReportFormat,
     root: Option<&str>,
 ) -> Result<Option<ReportIds>, ReportError> {
+    Ok(read_report_facts(runner, path, format, root)?.ids)
+}
+
+/// [`read_report_ids`] and the report's failed duration, from one read of
+/// the report; nothing is read, and both are none, where `read_report_ids`
+/// reads nothing.
+pub(crate) fn read_report_facts(
+    runner: &str,
+    path: &Path,
+    format: ReportFormat,
+    root: Option<&str>,
+) -> Result<ReportRead, ReportError> {
     if format == ReportFormat::Console {
-        return Ok(None);
+        return Ok(ReportRead::default());
     }
     let Some(adapter) = adapter_for(runner) else {
-        return Ok(None);
+        return Ok(ReportRead::default());
     };
     let cases = report::read_report(path, format)?;
-    Ok(adapter.report_ids(runner, &cases, root))
+    Ok(ReportRead {
+        ids: adapter.report_ids(runner, &cases, root),
+        failed_duration_s: report::failed_duration(&cases),
+    })
 }
 
 /// A report spec's arguments with `{report}` filled by `path`, `{report_dir}`
@@ -597,6 +634,77 @@ pub(crate) fn recognise(command: &str, config: &GatesConfig) -> Option<Recognise
         .or_else(|| cheap::recognise(&parsed))
 }
 
+/// Whether `recognised`, a test run, is narrowed to tests its selection
+/// names, as its runner's adapter reads the selection. `wrapped` is a run read
+/// from the words a `[[gate]]` entry's wrapper passes on. A run of no tier
+/// suite, or of a runner no adapter owns, names none.
+pub(crate) fn names_tests(recognised: &Recognised, wrapped: bool) -> bool {
+    recognised.tier == Tier::Suite
+        && recognised
+            .runner
+            .as_deref()
+            .and_then(adapter_for)
+            .is_some_and(|adapter| adapter.names_tests(recognised, wrapped))
+}
+
+/// How a family's selection words name tests, read by [`selection_names`].
+pub(super) struct Naming {
+    /// Valued flags whose value picks a target, a shard or the tests to leave
+    /// out, so names no test the run is narrowed to.
+    pub(super) not_naming: &'static [&'static str],
+    /// Filterset flags, whose value names a test only through `test(`.
+    pub(super) filtersets: &'static [&'static str],
+    /// The prefix of flags whose following words, up to the next flag or a
+    /// `--`, are tests left out.
+    pub(super) excluding: Option<&'static str>,
+}
+
+/// Whether a selection's words name a test under `naming`: a word that is no
+/// flag, no value of a `not_naming` flag and no word an `excluding` flag
+/// leaves out, or a filterset value holding `test(`.
+pub(super) fn selection_names(words: &[String], naming: &Naming) -> bool {
+    let mut iter = words.iter();
+    let mut excluding = false;
+    while let Some(word) = iter.next() {
+        if word == "--" {
+            excluding = false;
+            continue;
+        }
+        if !word.starts_with('-') || word == "-" {
+            if !excluding {
+                return true;
+            }
+            continue;
+        }
+        let (name, inline) = match word.split_once('=') {
+            Some((name, value)) => (name, Some(value.to_string())),
+            None => match word.strip_prefix("-E").filter(|v| !v.is_empty()) {
+                Some(value) if !word.starts_with("--") && naming.filtersets.contains(&"-E") => {
+                    ("-E", Some(value.to_string()))
+                }
+                _ => (word.as_str(), None),
+            },
+        };
+        excluding = naming
+            .excluding
+            .is_some_and(|prefix| name.starts_with(prefix));
+        if naming.filtersets.contains(&name) {
+            let value = inline.or_else(|| iter.next().cloned());
+            if value.is_some_and(|value| value.contains("test(")) {
+                return true;
+            }
+        } else if naming.not_naming.contains(&name) && inline.is_none() {
+            iter.next();
+        }
+    }
+    false
+}
+
+/// The words of `recognised`'s selection; none for a whole run.
+pub(super) fn selection_words(recognised: &Recognised) -> &[String] {
+    recognised.selection.as_ref().map_or(&[], |s| &s.words)
+}
+
 /// The gates of `gates` that build what `command` runs, in `gates` order: the
 /// ones its `[[gate]]` entry's `needs` names, else, for a `dotnet test
 /// --no-build`, each dotnet `build` or `msbuild` gate before it, or every one
@@ -819,6 +927,13 @@ pub(crate) fn default_rerun(recognised: &Recognised) -> Option<String> {
         return None;
     }
     adapter_for(runner)?.default_rerun(recognised)
+}
+
+/// The arguments that rerun `runner` over the failed ids alone, in the
+/// placeholders `fill_rerun` fills, for a command whose words the runner
+/// module cannot read, such as one a `[[gate]]` entry wraps.
+pub(crate) fn rerun_args(runner: &str) -> Option<String> {
+    adapter_for(runner)?.rerun_args(runner)
 }
 
 /// `command` with its runner's run-everything arguments inserted before any

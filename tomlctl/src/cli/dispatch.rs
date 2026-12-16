@@ -225,8 +225,11 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
             AgentsOp::Audit {
                 transcripts,
                 pattern,
+                read_path,
                 gate,
-            } => crate::agents::dispatch::dispatch_audit(&transcripts, &pattern, &gate)?,
+            } => {
+                crate::agents::dispatch::dispatch_audit(&transcripts, &pattern, &read_path, &gate)?
+            }
         },
         Cmd::Inputs { op } => inputs_dispatch(op)?,
         Cmd::Review { op } => crate::review::dispatch(op)?,

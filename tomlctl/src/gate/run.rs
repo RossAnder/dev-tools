@@ -202,10 +202,26 @@ fn live_run(pid_path: &Path, exit_path: &Path, reaped_path: &Path) -> Result<Opt
     let Some(tag) = text.lines().nth(1).map(str::trim) else {
         return Ok(None);
     };
-    if os::tag_is_valid(tag) && os::is_running(tag) {
+    if os::tag_is_valid(tag) && is_recorded_container(&text, tag) && os::is_running(tag) {
         Ok(Some(tag.to_string()))
     } else {
         Ok(None)
+    }
+}
+
+/// Whether the container a pid file's second line names is still the one
+/// `gate run` recorded. On POSIX a session id is a pid that can be reused,
+/// so the leader's start time on the third line must match the live
+/// leader's; a Windows job's name is the run's own and needs no check.
+pub(super) fn is_recorded_container(pid_text: &str, tag: &str) -> bool {
+    #[cfg(unix)]
+    {
+        os::same_session(tag, pid_text.lines().nth(2))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (pid_text, tag);
+        true
     }
 }
 

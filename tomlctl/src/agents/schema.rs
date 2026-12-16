@@ -61,6 +61,9 @@ pub(crate) struct AgentRecord {
     pub(crate) started_at: String,
     pub(crate) updated_at: String,
     pub(crate) ended_at: String,
+    /// Relative to the harness's transcript directory with `/` separators, or
+    /// absolute on a row written before that; read it through
+    /// [`super::transcript::TranscriptResolver`].
     pub(crate) transcript_path: String,
     pub(crate) summary: String,
     pub(crate) context_tokens: u64,

@@ -514,8 +514,9 @@ pub(crate) enum AgentsOp {
     },
 
     /// Print the Bash commands a launch's agents ran that match a pattern, as
-    /// `{agent, command}` rows, from the `agent-*.jsonl` transcripts directly
-    /// in one directory. Writes nothing.
+    /// `{agent, command}` rows, and the barred paths they read, as
+    /// `{agent, tool, path}` rows, from the `agent-*.jsonl` transcripts
+    /// directly in one directory. Writes nothing.
     Audit {
         /// The launch's transcript directory.
         #[arg(long = "transcripts", value_name = "DIR")]
@@ -523,9 +524,17 @@ pub(crate) enum AgentsOp {
         /// Regex a command must match; repeatable. Without one: builds and suite
         /// runs, a `bun`/`node` eval of a `scripts/` file, a kill by image name
         /// (`taskkill /IM`, `pkill`, `killall`, `Stop-Process -Name`), and a git
-        /// index change (`rm`, `add`, `mv`, `stage`, `restore --staged`).
+        /// index change (`rm`, `add`, `mv`, `stage`, `restore --staged`); and,
+        /// checked in code, a recursive copy of the repository, a crate or a
+        /// `src` directory, or a build target directory outside the repository.
         #[arg(long = "pattern", value_name = "REGEX")]
         pattern: Vec<String>,
+        /// Regex a barred path matches; repeatable. A Read, Grep or Glob
+        /// argument (`file_path`, `path`, `pattern`, `glob`), or a word of a
+        /// Bash command, matching it is reported as an `{agent, tool, path}`
+        /// row. Adds rows; the patterns still apply.
+        #[arg(long = "read-path", value_name = "REGEX")]
+        read_path: Vec<String>,
         /// A gate command, taken literally; repeatable. A command containing
         /// it, whitespace runs collapsed, is reported too.
         #[arg(long = "gate", value_name = "COMMAND")]

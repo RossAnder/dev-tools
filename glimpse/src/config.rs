@@ -660,7 +660,7 @@ fn int_in(
 }
 
 /// `GLIMPSE_CONFIG` wins when set and non-empty; otherwise the home directory is
-/// `USERPROFILE`, then `HOME`, with the same set-but-empty quirk as `claude_dir_from`.
+/// `USERPROFILE`, then `HOME`, with the same set-but-empty quirk as [`claude_dir`].
 fn config_path_from(
     glimpse_config: Option<&str>,
     user_profile: Option<&str>,
@@ -688,25 +688,15 @@ pub(crate) fn config_path() -> Option<PathBuf> {
     )
 }
 
-/// Pure over its inputs because `std::env::set_var` is `unsafe` in edition 2024.
-/// `CLAUDE_CONFIG_DIR` is used verbatim and treats empty as unset; a set-but-empty
-/// `USERPROFILE` still wins over `HOME`, matching the statusline's resolution.
-fn claude_dir_from(
-    config: Option<&str>,
-    user_profile: Option<&str>,
-    home: Option<&str>,
-) -> Option<PathBuf> {
-    if let Some(d) = config.filter(|d| !d.is_empty()) {
-        return Some(PathBuf::from(d));
-    }
-    Some(PathBuf::from(user_profile.or(home)?).join(".claude"))
-}
-
+/// The Claude config directory, resolved by tomlctl's shared rule:
+/// `CLAUDE_CONFIG_DIR` verbatim with empty treated as unset, else `USERPROFILE`,
+/// then `HOME`, joined with `.claude`; a set-but-empty `USERPROFILE` still wins
+/// over `HOME`, matching the statusline's resolution.
 pub(crate) fn claude_dir() -> Option<PathBuf> {
     let config = std::env::var("CLAUDE_CONFIG_DIR").ok();
     let user_profile = std::env::var("USERPROFILE").ok();
     let home = std::env::var("HOME").ok();
-    claude_dir_from(config.as_deref(), user_profile.as_deref(), home.as_deref())
+    tomlctl::claude_dir_from(config.as_deref(), user_profile.as_deref(), home.as_deref())
 }
 
 #[cfg(test)]
@@ -897,7 +887,8 @@ mod tests {
     }
 
     #[test]
-    fn claude_dir_from_prefers_its_variable_then_userprofile_then_home() {
+    fn the_shared_claude_dir_prefers_its_variable_then_userprofile_then_home() {
+        use tomlctl::claude_dir_from;
         assert_eq!(
             claude_dir_from(Some("/cfg"), Some("/up"), Some("/h")),
             Some(PathBuf::from("/cfg"))

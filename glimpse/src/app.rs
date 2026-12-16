@@ -27,7 +27,7 @@ use crate::diff::{Changes, diff};
 use crate::flows::FlowEntry;
 use crate::form::{FieldValue, Form, FormOutcome};
 use crate::ledger::{InputRow, Inputs, ItemRow, Ledger};
-use crate::model::{AgentStatus, Index, Snapshot, TaskStatus};
+use crate::model::{Agent, AgentStatus, Index, Snapshot, TaskStatus};
 use crate::nav::{DocLane, Location, OpenDoc};
 use crate::plan_state::PlanState;
 use crate::rollup;
@@ -2042,7 +2042,7 @@ impl App {
     fn refresh_stale_with(
         &mut self,
         wall_now: SystemTime,
-        mtime: impl Fn(&str) -> Option<SystemTime>,
+        mtime: impl Fn(&Agent) -> Option<SystemTime>,
     ) {
         self.stale_deadlines.clear();
         self.recheck_stale(wall_now, mtime);
@@ -2050,7 +2050,11 @@ impl App {
 
     /// Re-stats only the agents already stale or past their deadline in
     /// [`App::stale_deadlines`]; the rest cannot have gone stale yet.
-    fn recheck_stale(&mut self, wall_now: SystemTime, mtime: impl Fn(&str) -> Option<SystemTime>) {
+    fn recheck_stale(
+        &mut self,
+        wall_now: SystemTime,
+        mtime: impl Fn(&Agent) -> Option<SystemTime>,
+    ) {
         self.stale_agents = stale_agents(
             &self.snapshot,
             self.stale_after,
@@ -2143,10 +2147,10 @@ fn change_count(changes: &Changes) -> usize {
         + changes.agents_stopped.len()
 }
 
-fn transcript_mtime(path: &str) -> Option<SystemTime> {
-    if path.is_empty() {
-        return None;
-    }
+/// The mtime of an agent's transcript, its stored path resolved through
+/// tomlctl's helper; a path that does not resolve has none.
+fn transcript_mtime(agent: &Agent) -> Option<SystemTime> {
+    let path = crate::transcript::locate(&agent.harness, &agent.transcript_path)?;
     std::fs::metadata(path)
         .and_then(|meta| meta.modified())
         .ok()
@@ -2163,7 +2167,7 @@ pub(crate) fn stale_agents(
     wall_now: SystemTime,
     previous: &HashSet<String>,
     deadlines: &mut HashMap<String, SystemTime>,
-    mtime: impl Fn(&str) -> Option<SystemTime>,
+    mtime: impl Fn(&Agent) -> Option<SystemTime>,
 ) -> HashSet<String> {
     let mut stale = HashSet::new();
     let mut next = HashMap::new();
@@ -2179,7 +2183,7 @@ pub(crate) fn stale_agents(
             next.insert(agent.id.clone(), deadline);
             continue;
         }
-        match mtime(&agent.transcript_path).map(|at| at.checked_add(stale_after)) {
+        match mtime(agent).map(|at| at.checked_add(stale_after)) {
             None => {
                 stale.insert(agent.id.clone());
             }

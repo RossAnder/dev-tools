@@ -45,6 +45,10 @@ pub(in crate::plan) struct RunEntry {
     pub(in crate::plan) declared_s: Option<u64>,
 }
 
+/// The `{report_name}` of every TRX report directory: each entry's directory
+/// is its own, so the name need not tell entries apart.
+const TRX_REPORT_NAME: &str = "report";
+
 /// How many times an accept check's declared duration its timeout allows.
 pub(in crate::plan) const TIMEOUT_PER_EXPECTED: u64 = 2;
 
@@ -217,16 +221,19 @@ pub(in crate::plan) fn write_headed(
                 .collect();
         }
         if !entry.skip {
-            // A TRX report is a directory, `{report_dir}` filling as the
-            // directory and `{report_name}` as the id, since a solution writes
-            // one report per project; any other is the one file `{report}`.
             let trx = recognised
                 .as_ref()
                 .and_then(|rec| rec.report.as_ref())
                 .is_some_and(|spec| spec.format == ReportFormat::Trx);
+            // A TRX report is a directory, `{report_dir}` filling as the
+            // directory and `{report_name}` as a name every entry shares, since
+            // a solution writes one report per project; any other is the one
+            // file `{report}`. The directory is then the only text of the
+            // entry's own in its rerun, which the list runner sets aside to
+            // find two entries filling the same rerun.
             let (report_path, filled_path) = if trx {
                 let reports = dir.join(format!("{id}.reports"));
-                let named = reports.join(&id);
+                let named = reports.join(TRX_REPORT_NAME);
                 (reports, named)
             } else {
                 let report = dir.join(format!("{id}.report"));
@@ -478,7 +485,7 @@ mod tests {
         let path = report["path"].as_str().unwrap();
         assert!(path.ends_with("c1.reports"), "{path}");
         let args = format!(
-            "--results-directory '{}' --logger 'trx;LogFilePrefix=c1'",
+            "--results-directory '{}' --logger 'trx;LogFilePrefix=report'",
             dir.path().join("c1.reports").display()
         );
         let script = fs::read_to_string(dir.path().join("c1.sh")).unwrap();
@@ -487,6 +494,93 @@ mod tests {
             row["rerun"].as_str().unwrap(),
             format!("{cd}dotnet test App.sln --filter {{ids_filter:FullyQualifiedName}} {args}")
         );
+    }
+
+    #[test]
+    fn two_dotnet_entries_failing_one_test_rerun_it_once() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let at = root.path().display().to_string();
+        let trx = |outcome: &str| {
+            format!(
+                "<TestRun><Results><UnitTestResult testName=\"Ns.Calc.Adds\" \
+                 outcome=\"{outcome}\"/></Results></TestRun>"
+            )
+        };
+        fs::write(
+            root.path().join("rerun.sh"),
+            format!(
+                "echo x >> '{at}/launches'\n\
+                 while [ $# -gt 0 ]; do\n\
+                 [ \"$1\" = --results-directory ] && out=\"$2\"\n\
+                 shift\n\
+                 done\n\
+                 mkdir -p \"$out\"\n\
+                 printf '%s' '{}' > \"$out/App.Tests.trx\"\n\
+                 echo 'Passed!  - Failed:     0, Passed:     1 - App.Tests.dll (net8.0)'\n",
+                trx("Passed")
+            ),
+        )
+        .unwrap();
+        let rerun = format!("bash '{at}/rerun.sh' {{ids}}");
+        let entries = [
+            RunEntry {
+                command: "dotnet test App.sln".into(),
+                source: "gate".into(),
+                rerun: Some(rerun.clone()),
+                ..RunEntry::default()
+            },
+            RunEntry {
+                command: "dotnet test App.sln --filter Ns.Calc".into(),
+                source: "accept".into(),
+                rerun: Some(rerun),
+                ..RunEntry::default()
+            },
+        ];
+        write(dir.path(), &entries, &GatesConfig::default(), &[], 60).unwrap();
+        let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
+        let reruns: Vec<&str> = list
+            .entries
+            .iter()
+            .map(|entry| entry.rerun.as_deref().unwrap())
+            .collect();
+        assert_ne!(reruns[0], reruns[1], "each rerun writes its own report");
+        for id in ["c1", "c2"] {
+            let reports = dir.path().join(format!("{id}.reports"));
+            fs::write(
+                dir.path().join(format!("{id}.sh")),
+                format!(
+                    "mkdir -p '{reports}'\n\
+                     printf '%s' '{}' > '{reports}/App.Tests.trx'\n\
+                     echo 'Failed!  - Failed:     1, Passed:     0 - App.Tests.dll (net8.0)'\n\
+                     exit 1\n",
+                    trx("Failed"),
+                    reports = reports.display()
+                ),
+            )
+            .unwrap();
+        }
+
+        let opts = crate::gate::RunListOpts {
+            cwd: Some(root.path().to_path_buf()),
+            ..crate::gate::RunListOpts::default()
+        };
+        let result = crate::gate::run_list(dir.path(), &opts).unwrap();
+
+        let launches = fs::read_to_string(root.path().join("launches")).unwrap();
+        assert_eq!(launches.lines().count(), 1, "the rerun ran once");
+        for row in &result.commands {
+            assert_eq!(row.outcome, crate::gate::run_dir::Outcome::Flaky, "{row:?}");
+            assert!(row.failed_ids.is_empty(), "{row:?}");
+        }
+        assert!(
+            !dir.path().join("c2.rerun.sh").exists(),
+            "c2 ran its own rerun"
+        );
+        let read = |path: &str| fs::read_to_string(dir.path().join(path)).unwrap();
+        assert_eq!(read("c2.reports/App.Tests.trx"), trx("Passed"));
+        assert_eq!(read("c2.reports.first/App.Tests.trx"), trx("Failed"));
+        assert_eq!(read("c2.log.passed").trim(), "Ns.Calc.Adds");
     }
 
     #[test]

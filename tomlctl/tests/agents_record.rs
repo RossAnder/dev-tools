@@ -3,7 +3,9 @@
 //! Each test stages a flow inside a [`common::sandbox`] and a fake Claude Code
 //! projects tree in a second tempdir: `<tmp>/projects/p/<session>.jsonl` beside
 //! `<session>/subagents/agent-<id>.jsonl` and its `.meta.json`. Hook payloads
-//! are piped on stdin, exactly as an async hook delivers them.
+//! are piped on stdin, exactly as an async hook delivers them, with
+//! `CLAUDE_CONFIG_DIR` at that tempdir so a stored relative transcript path
+//! resolves into the fake tree.
 
 use crate::common;
 
@@ -109,7 +111,17 @@ fn parse(stdout: &[u8]) -> Value {
         .unwrap_or_else(|e| panic!("stdout must be one JSON value: {e}; got: {text}"))
 }
 
+/// The fake config dir a payload's session transcript sits in:
+/// `<config>/projects/<proj>/<session>.jsonl`.
+fn config_dir(payload: &Value) -> Option<PathBuf> {
+    let parent = Path::new(payload["transcript_path"].as_str()?);
+    Some(parent.parent()?.parent()?.parent()?.to_path_buf())
+}
+
 fn record_with(mut cmd: Command, payload: &Value) -> Value {
+    if let Some(dir) = config_dir(payload) {
+        cmd.env("CLAUDE_CONFIG_DIR", dir);
+    }
     let out = cmd
         .args(["agents", "record", "--harness", "claude-code"])
         .write_stdin(payload.to_string())
@@ -188,6 +200,74 @@ fn a_start_records_a_running_row_on_the_dispatched_task() {
     assert_eq!(segments.len(), 1);
     assert_eq!(task_ids(&segments[0]), [2]);
     assert_eq!(segments[0]["ended_at"], "");
+}
+
+#[test]
+fn a_recorded_transcript_path_is_relative() {
+    let (_dir, root) = flow();
+    let projects = Projects::new();
+    projects.agent("a1", &[dispatch_line(2, TASKS_SLUG)], &subagent_meta());
+
+    record(&root, &payload("SubagentStart", &root, &projects, "a1"));
+    let row = &list(&root, TASKS_SLUG)[0];
+    assert_eq!(row["transcript_path"], "s1/subagents/agent-a1.jsonl");
+
+    let mut stop = payload("SubagentStop", &root, &projects, "a1");
+    stop["agent_transcript_path"] = json!(projects.transcript("a1").to_string_lossy());
+    record(&root, &stop);
+    let row = &list(&root, TASKS_SLUG)[0];
+    assert_eq!(row["status"], "stopped");
+    assert_eq!(row["transcript_path"], "s1/subagents/agent-a1.jsonl");
+    let raw = fs::read_to_string(store(&root)).unwrap();
+    assert!(!raw.contains("projects"), "{raw}");
+}
+
+#[test]
+fn a_relative_transcript_row_is_reaped_and_read_on_idle() {
+    let (_dir, root) = flow();
+    let projects = Projects::new();
+    projects.agent("a1", &[dispatch_line(2, TASKS_SLUG)], &subagent_meta());
+    projects.agent(
+        "t1",
+        &[dispatch_line(3, TASKS_SLUG)],
+        &teammate_meta("worker-1"),
+    );
+    record(&root, &payload("SubagentStart", &root, &projects, "a1"));
+    record(&root, &payload("SubagentStart", &root, &projects, "t1"));
+    let rows = list(&root, TASKS_SLUG);
+    assert_eq!(rows[1]["transcript_path"], "s1/subagents/agent-t1.jsonl");
+
+    // The teammate takes a new task; only its resolved transcript says so.
+    projects.append("t1", &dispatch_line(4, TASKS_SLUG));
+    let idle = json!({
+        "hook_event_name": "TeammateIdle",
+        "session_id": SESSION,
+        "teammate_name": "worker-1",
+        "team_name": "pool",
+        "transcript_path": projects.parent(),
+        "cwd": root.to_string_lossy(),
+    });
+    let out = record(&root, &idle);
+    assert_eq!(out["event"], "idle", "{out}");
+    assert_eq!(out["task_ids"], json!([4]), "{out}");
+
+    // The subagent's transcript goes quiet for two hours; the next event reaps it.
+    let quiet = std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 60 * 60);
+    fs::OpenOptions::new()
+        .write(true)
+        .open(projects.transcript("a1"))
+        .unwrap()
+        .set_modified(quiet)
+        .unwrap();
+    projects.agent("a2", &[dispatch_line(5, TASKS_SLUG)], &subagent_meta());
+    record(&root, &payload("SubagentStart", &root, &projects, "a2"));
+
+    let rows = list(&root, TASKS_SLUG);
+    assert_eq!(rows[0]["agent_id"], "a1");
+    assert_eq!(rows[0]["status"], "stopped", "{}", rows[0]);
+    assert_ne!(rows[0]["ended_at"], "");
+    assert_eq!(rows[1]["status"], "idle");
+    assert_eq!(rows[2]["status"], "running");
 }
 
 #[test]

@@ -1,11 +1,12 @@
 //! The evidence tier of a plan finding on a flow, which decides what
 //! `review apply` may write without asking. Tiers are tried in order:
 //!
-//! 1. `question` or `user`: the target is a decision, a spec `outcome`, or one
-//!    of the four brief sections that state intent, whatever the evidence. An
-//!    advisory row or one with no `new` is a `question`, which only the user
-//!    answers and `review apply` never writes; one with an edit is `user`.
-//! 2. `advisory`: an advisory row, a `handover:*` target, or no `new`.
+//! 1. `question` or `user`: the target is a decision, a handover, a spec
+//!    `outcome`, or one of the four brief sections that state intent,
+//!    whatever the evidence. An advisory row or one with no `new` is a
+//!    `question`, which only the user answers and `review apply` never writes;
+//!    one with an edit is `user`.
+//! 2. `advisory`: an advisory row or one with no `new`.
 //! 3. `mechanical`: a `proof` this module verifies from the stores and the
 //!    tree, without running a command, over a `new` no wider than the proof.
 //! 4. `cited`: the settled verifying call stands, and one `;`-separated part
@@ -94,7 +95,7 @@ pub(super) fn compute(row: &Row, slug: &str, verdicts: &[&Verdict]) -> Result<Op
     let (Some(target), Some(new)) = (target, stored(row, "new")) else {
         return Ok(Some(Tier::Advisory));
     };
-    if advisory || matches!(target, RecordTarget::Handover { .. }) {
+    if advisory {
         return Ok(Some(Tier::Advisory));
     }
     let stores = Stores::load(slug)?;
@@ -160,7 +161,8 @@ pub(super) fn verify_proof(
 
 fn is_user(target: &RecordTarget) -> bool {
     match target {
-        RecordTarget::Decision { .. } => true,
+        // A handover is a step only a person takes, so every edit to one is theirs.
+        RecordTarget::Decision { .. } | RecordTarget::Handover { .. } => true,
         RecordTarget::SpecField { field, .. } => *field == "outcome",
         // The sections `plan check` requires state intent, which only the user may change.
         RecordTarget::Brief { section } => REQUIRED_SECTIONS.contains(section),
@@ -841,17 +843,23 @@ done = false
     }
 
     #[test]
-    fn a_handover_target_caps_at_advisory() {
+    fn a_handover_edit_is_the_users() {
         with_root(|root| {
             seed(root);
-            let row = row(
-                "handover:H1.done",
-                Some(json!(false)),
-                json!(true),
+            let edit = row(
+                "handover:H1.done_when",
+                Some(json!("")),
+                json!("The command lists."),
                 JsonValue::Null,
             );
             let standing = verdict("confirmed", ".claude/flows/tiers/plan.toml:1");
-            assert_eq!(tier(&row, &[&standing]), Some(Tier::Advisory));
+            assert_eq!(tier(&edit, &[&standing]), Some(Tier::User));
+            let mut bare = edit.clone();
+            bare.remove("new");
+            assert_eq!(tier(&bare, &[&standing]), Some(Tier::Question));
+            let mut advisory = edit;
+            advisory["kind"] = "advisory".into();
+            assert_eq!(tier(&advisory, &[&standing]), Some(Tier::Question));
         });
     }
 

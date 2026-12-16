@@ -7,10 +7,10 @@
 //! live: tomlctl knows only the current layout, through `tomlctl::layout`, and
 //! the map from each old name to its current one is the constants below.
 
-mod apply;
+pub(crate) mod apply;
 mod classify;
 mod discard;
-mod discover;
+pub(crate) mod discover;
 mod report;
 mod rewrite;
 

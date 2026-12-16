@@ -13,11 +13,36 @@
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use serde_json::Value;
+use tomlctl::{TranscriptHomes, TranscriptResolver};
 
 use crate::config::claude_dir;
+
+/// The file a row's stored `transcript_path` names on this machine, through
+/// tomlctl's shared resolver: a relative value is looked up under the Claude
+/// config directory (or the Codex home, for a `codex` row), an absolute one
+/// is used as is. One resolver serves the process, so a session's project
+/// directory is scanned for at most once.
+pub(crate) fn locate(harness: &str, stored: &str) -> Option<PathBuf> {
+    static RESOLVER: OnceLock<TranscriptResolver> = OnceLock::new();
+    RESOLVER
+        .get_or_init(|| {
+            let var = |name: &str| std::env::var(name).ok();
+            let homes = TranscriptHomes {
+                claude_dir: claude_dir(),
+                codex_home: tomlctl::codex_home_from(
+                    var("CODEX_HOME").as_deref(),
+                    var("USERPROFILE").as_deref(),
+                    var("HOME").as_deref(),
+                ),
+            };
+            TranscriptResolver::new(homes, None)
+        })
+        .resolve(harness, stored)
+}
 
 /// The most a single refresh reads. A first read, or a backlog larger than
 /// this, starts at the first line boundary inside the file's last window.
@@ -55,9 +80,10 @@ pub(crate) struct TailState {
     pub(crate) tokens: Option<u64>,
     /// Set when the path does not canonicalise under the root; nothing is read.
     pub(crate) rejected: bool,
-    /// Set once the path has canonicalised under the root.
-    accepted: bool,
-    /// The canonical directory the transcript must sit under; `None` rejects every path.
+    /// The canonical file, once the path has resolved under the root.
+    file: Option<PathBuf>,
+    /// The canonical directory the transcript must sit under, and the one a
+    /// relative path is resolved against; `None` rejects every path.
     root: Option<PathBuf>,
 }
 
@@ -115,9 +141,10 @@ impl TailState {
     pub(crate) fn refresh(&mut self) -> bool {
         // A path already accepted whose length has not moved has nothing to read, and
         // costs one stat instead of canonicalising, opening and statting.
-        if self.accepted
-            && !self.rejected
-            && std::fs::metadata(&self.path).is_ok_and(|meta| meta.len() == self.offset)
+        if !self.rejected
+            && self.file.as_ref().is_some_and(|file| {
+                std::fs::metadata(file).is_ok_and(|meta| meta.len() == self.offset)
+            })
         {
             return false;
         }
@@ -195,22 +222,32 @@ impl TailState {
     }
 
     /// The canonical transcript path when it lies under the root, else `None`
-    /// with `rejected` set. A file that does not exist yet is not rejected.
+    /// with `rejected` set. A relative path is resolved against the root by
+    /// tomlctl's resolver before the check, and the check runs on what it
+    /// resolved to. A file that does not exist yet is not rejected.
     fn resolve(&mut self) -> Option<PathBuf> {
         if self.path.is_empty() {
             return None;
         }
-        let path = Path::new(&self.path);
-        let file = match std::fs::canonicalize(path) {
-            Ok(file) => file,
-            Err(_) => return None,
+        let candidate = match &self.file {
+            Some(file) => file.clone(),
+            None => {
+                let homes = TranscriptHomes {
+                    claude_dir: self.root.clone(),
+                    codex_home: None,
+                };
+                TranscriptResolver::new(homes, None).resolve("claude-code", &self.path)?
+            }
         };
+        let file = std::fs::canonicalize(&candidate).ok()?;
         let inside = self
             .root
             .as_deref()
             .is_some_and(|root| file.starts_with(root));
         self.rejected = !inside;
-        self.accepted |= inside;
+        if inside {
+            self.file = Some(file.clone());
+        }
         inside.then_some(file)
     }
 }
@@ -322,6 +359,7 @@ pub(crate) fn truncate(text: &str, max: usize) -> String {
 mod tests {
     use super::*;
     use std::io::Write;
+    use std::path::Path;
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir =
@@ -443,6 +481,38 @@ mod tests {
         assert!(!rootless.refresh());
         assert!(rootless.rejected);
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_relative_transcript_path_is_tailed() {
+        let root = temp_dir("relative");
+        let session = "0b7c4a1e-5d2f-4c3b-9a8e-1f2d3c4b5a69";
+        let dir = root
+            .join("projects")
+            .join("-some-other-launch-dir")
+            .join(session)
+            .join("subagents");
+        std::fs::create_dir_all(&dir).expect("session dir");
+        let path = dir.join("agent-a1.jsonl");
+        append(&path, &text_line("2026-09-28T11:04:30Z", "first"));
+
+        let stored = format!("{session}/subagents/agent-a1.jsonl");
+        let mut tail = TailState::within(&stored, Some(root.clone()));
+        assert!(tail.refresh());
+        assert!(!tail.rejected);
+        assert_eq!(texts(&tail), ["first"]);
+        assert_eq!(tail.view().path, stored, "the panel keeps the stored form");
+
+        append(&path, &text_line("2026-09-28T11:04:31Z", "second"));
+        assert!(tail.refresh());
+        assert_eq!(texts(&tail), ["first", "second"]);
+        assert!(!tail.refresh(), "nothing new, nothing changed");
+
+        // A relative path that climbs out is never joined, so nothing is read.
+        let mut climbing = TailState::within("../outside/agent.jsonl", Some(root.clone()));
+        assert!(!climbing.refresh());
+        assert!(climbing.entries.is_empty());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

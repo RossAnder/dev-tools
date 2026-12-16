@@ -39,7 +39,7 @@ pub(crate) mod schema;
 pub(crate) mod schema_request;
 pub(crate) mod store;
 
-pub(crate) use gate::list::gate_passed;
+pub(crate) use gate::verdict::gate_passed;
 pub(crate) use view::VIEW_ROLES;
 
 // `review apply` writes a finding's edit to a decision, contract or milestone

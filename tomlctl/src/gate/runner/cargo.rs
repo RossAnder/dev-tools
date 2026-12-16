@@ -2,6 +2,7 @@
 //! `cargo test` (runner `libtest`). Both print every passed and failed test
 //! in their console log, so neither needs a report.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -9,8 +10,8 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use super::{
-    Adapter, Command, Field, Matcher, PathScope, Pattern, Recognised, Scope, Selection, TestId,
-    field, join_rel, nearest_up, normal_dir, rerun_text,
+    Adapter, Command, Field, Matcher, Naming, PathScope, Pattern, Recognised, Scope, Selection,
+    TestId, field, join_rel, nearest_up, normal_dir, rerun_text, selection_names, selection_words,
 };
 use crate::gates_config::Tier;
 
@@ -100,6 +101,23 @@ const LIBTEST_RUN_CONTROL: &[&str] = &[
 ];
 
 const LIBTEST_RUN_CONTROL_VALUED: &[&str] = &["--color", "--test-threads"];
+
+/// How a cargo selection names tests: a target or test-set flag's value and
+/// a libtest `--skip` value name none, and a nextest filterset names one only
+/// through `test(`.
+const NAMING: Naming = Naming {
+    not_naming: &[
+        "--bin",
+        "--test",
+        "--example",
+        "--bench",
+        "--run-ignored",
+        "--partition",
+        "--skip",
+    ],
+    filtersets: &["-E", "--filterset", "--filter-expr"],
+    excluding: None,
+};
 
 /// The words that start a cargo command, less any `+toolchain`.
 fn cargo_words(words: &[String]) -> Option<&[String]> {
@@ -277,6 +295,16 @@ impl Adapter for Cargo {
         Some(recognised)
     }
 
+    /// A libtest run must also hold `--lib`, so a filter never builds every
+    /// test target, unless a wrapper picks its targets.
+    fn names_tests(&self, recognised: &Recognised, wrapped: bool) -> bool {
+        let words = selection_words(recognised);
+        let targets_one = wrapped
+            || recognised.runner.as_deref() != Some(LIBTEST)
+            || words.iter().any(|word| word == "--lib");
+        targets_one && selection_names(words, &NAMING)
+    }
+
     fn is_pass_line(&self, line: &[u8]) -> bool {
         line.starts_with(b"PASS [") || (line.starts_with(b"test ") && line.ends_with(b" ... ok"))
     }
@@ -317,18 +345,12 @@ impl Adapter for Cargo {
     }
 
     fn failed_ids(&self, lines: &[&str]) -> Vec<TestId> {
-        static NEXTEST_FAIL: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(
-                r"^ *(TRY [0-9]+ )?(FAIL|FLAKY|TIMEOUT|ABORT|SIG[A-Z]+|LEAK-FAIL)( [0-9]+/[0-9]+)? +\[",
-            )
-            .expect("valid regex")
-        });
         static LIBTEST_FAIL: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"^test .+ \.\.\. FAILED$").expect("valid regex"));
-        let mut ids: Vec<TestId> = lines
-            .iter()
-            .filter(|line| NEXTEST_FAIL.is_match(line))
-            .filter_map(|line| nextest_id(line))
+        let mut ids: Vec<TestId> = nextest_final(lines)
+            .into_iter()
+            .filter(|(_, passed)| !passed)
+            .map(|(id, _)| id)
             .collect();
         ids.extend(
             lines
@@ -341,14 +363,12 @@ impl Adapter for Cargo {
     }
 
     fn passed_ids(&self, lines: &[&str]) -> Vec<TestId> {
-        static NEXTEST_PASS: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"^ *PASS +\[").expect("valid regex"));
         static LIBTEST_PASS: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"^test .+ \.\.\. ok$").expect("valid regex"));
-        let mut ids: Vec<TestId> = lines
-            .iter()
-            .filter(|line| NEXTEST_PASS.is_match(line))
-            .filter_map(|line| nextest_id(line))
+        let mut ids: Vec<TestId> = nextest_final(lines)
+            .into_iter()
+            .filter(|(_, passed)| *passed)
+            .map(|(id, _)| id)
             .collect();
         ids.extend(
             lines
@@ -360,9 +380,11 @@ impl Adapter for Cargo {
         ids
     }
 
+    /// nextest's final `FLAKY n/m` line, and the `TRY n PASS` line it prints
+    /// when a retry passes.
     fn is_flaky_marker(&self, line: &str) -> bool {
         static FLAKY: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"^ *FLAKY ").expect("valid regex"));
+            LazyLock::new(|| Regex::new(r"^ *(FLAKY |TRY [0-9]+ PASS +\[)").expect("valid regex"));
         FLAKY.is_match(line)
     }
 
@@ -425,11 +447,18 @@ impl Adapter for Cargo {
     }
 
     fn default_rerun(&self, recognised: &Recognised) -> Option<String> {
+        let args = self.rerun_args(recognised.runner.as_deref()?)?;
         Some(rerun_text(
             &recognised.command,
             &recognised.command.words,
-            " -- --exact {ids}",
+            &format!(" {args}"),
         ))
+    }
+
+    fn rerun_args(&self, runner: &str) -> Option<String> {
+        self.runners()
+            .contains(&runner)
+            .then(|| "-- --exact {ids}".to_string())
     }
 
     /// A command naming a `--manifest-path` resolves against the workspace
@@ -520,6 +549,31 @@ fn workspace_root(root: &Path, member: &str) -> Option<String> {
         });
         listed && !excluded
     })
+}
+
+/// Each test a nextest log names on a status line, with whether the last of
+/// its status lines passed. A test retried prints one line per try and, in
+/// the final section, its outcome again, so only its last line counts: a
+/// `TRY 1 FAIL` then `TRY 2 PASS` and `FLAKY 2/2` is a pass, and a
+/// `FLKY-FL 2/2` after a passing try is a fail. The statuses are those of
+/// nextest's status-line snapshot of every variant.
+fn nextest_final(lines: &[&str]) -> BTreeMap<TestId, bool> {
+    static STATUS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"^ *(?:TRY [0-9]+ )?(?:(PASS|LEAK|TIMEOUT-PASS|SLOW|SLOW \+ LEAK|SLOW\+TMPASS|FLAKY)|(FAIL|FAIL \+ LEAK|XFAIL|LEAK-FAIL|TIMEOUT|ABORT|SIG[A-Z0-9]+|FLKY-FL|FL\+LK|LKFAIL|TMT))(?: [0-9]+/[0-9]+)? +\[",
+        )
+        .expect("valid regex")
+    });
+    let mut last = BTreeMap::new();
+    for line in lines {
+        let Some(captures) = STATUS.captures(line) else {
+            continue;
+        };
+        if let Some(id) = nextest_id(line) {
+            last.insert(id, captures.get(1).is_some());
+        }
+    }
+    last
 }
 
 /// The test name and binary id of a nextest status line: its last field, and
@@ -786,12 +840,63 @@ mod tests {
             facts.failed,
             [
                 "gate::runner::cargo::tests::a_slow_case",
-                "plan_emit::a_flaky_case",
                 "plan_view::a_failing_case"
             ]
         );
-        assert_eq!(facts.flaky_markers, 0);
+        assert_eq!(facts.flaky_markers, 2);
         assert_eq!(facts, parse_log(NEXTEST_LOG, Some("nextest")));
+    }
+
+    #[test]
+    fn a_test_that_passed_on_retry_is_not_failed() {
+        let facts = parse_log(NEXTEST_LOG, Some("nextest"));
+        assert!(
+            facts
+                .passed
+                .iter()
+                .any(|id| id == "plan_emit::a_flaky_case")
+        );
+        assert!(
+            !facts
+                .failed
+                .iter()
+                .any(|id| id == "plan_emit::a_flaky_case")
+        );
+        assert!(facts.flaky_markers >= 1);
+    }
+
+    #[test]
+    fn a_test_is_read_by_its_last_status_line() {
+        let log = b"   TRY 1 FAIL [   0.100s] (  1/100) bin a_flaky_fail
+  TRY 2 PASS [   0.200s] (  1/100) bin a_flaky_fail
+           - test configured to fail if flaky
+  TRY 1 FAIL [   0.100s] (  2/100) bin a_retried_fail
+   TRY 2 TMT [  60.000s] (  2/100) bin a_retried_fail
+        SLOW [> 60.000s] bin a_slow_pass
+SLOW+TMPASS [ 300.000s] (  3/100) bin a_slow_pass
+ TRY 2 FL+LK [   1.000s] (  4/100) bin a_leaky_fail
+        LEAK [   2.000s] (  5/100) bin a_leaky_pass
+TIMEOUT-PASS [ 240.000s] (  6/100) bin a_timeout_pass
+       XFAIL [   1.000s] (  7/100) bin an_exec_fail
+     SIGSEGV [   1.000s] (  8/100) bin a_crash
+     Summary [ 400.000s] 8 tests run: 3 passed, 5 failed
+ FLKY-FL 2/2 [   0.200s] (  1/100) bin a_flaky_fail
+";
+        let facts = parse_log(log, Some("nextest"));
+        assert_eq!(
+            facts.failed,
+            [
+                "a_crash",
+                "a_flaky_fail",
+                "a_leaky_fail",
+                "a_retried_fail",
+                "an_exec_fail"
+            ]
+        );
+        assert_eq!(
+            facts.passed,
+            ["a_leaky_pass", "a_slow_pass", "a_timeout_pass"]
+        );
     }
 
     #[test]
@@ -804,6 +909,7 @@ mod tests {
                 "plan::gate::list::tests::a_list_case",
                 "plan_check::a_passing_case",
                 "plan_check::another_passing_case",
+                "plan_emit::a_flaky_case",
                 "plan_emit::a_steady_case"
             ]
         );

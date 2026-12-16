@@ -58,6 +58,11 @@ Representative entries:
 | `milestone_drop` | `plan milestone drop` removes a milestone |
 | `review_unreviewed` | `review run start --flow-bounds --unreviewed` — bound a run to the flow's commit stamps no finished run of the same family covers |
 | `plan_checkpoint` | `plan checkpoint` prints what a checkpoint between milestones would rest on, computed from the stores and git with no threshold; `plan next` names the oldest open checkpoint run under `checkpoint`, as `{milestone, step, session}`, or `null` |
+| `gate_standing` | a milestone's standing of what its gate still owes: held commands and unjudged proofs, which route `plan next` to `gate` and a failed run to `gate-fix` |
+| `handover_review_edits` | review may write handover edits, always as the user's call |
+| `ui_describe` | a milestone's `ui_describe` map, written by repeatable `--ui-describe 'NAME :: TEXT'` and carried by `plan emit gate-list`'s `visual` object |
+| `relative_transcripts` | transcript paths in `agents.toml` are written relative to the session's transcript directory and resolved on read; `cargo xtask migrate-transcripts` rewrites old rows |
+| `audit_read_paths` | `agents audit` reads the paths a worker's build commands touch, including a build inside a heredoc |
 | `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
 | `tasks_ready_milestone` | `tasks ready --milestone <ID>`: every list keeps only that milestone's rows, while dependencies in other milestones still gate ([references/tasks.md](tasks.md#tasks-ready)) |
 | `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |

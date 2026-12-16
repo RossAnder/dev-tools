@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pytest JUnit output of a run started in pkg/ under the rootdir proj/:
+     the first suite in the xunit1 family, which names each case's file,
+     the second in xunit2, which names only classname. -->
+<testsuites>
+  <testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="0.020">
+    <testcase classname="pkg.tests.test_k.TestG" file="pkg/tests/test_k.py" line="2" name="test_p[a.b]" time="0.001"/>
+    <testcase classname="pkg.tests.test_k" file="pkg/tests/test_k.py" line="9" name="test_top" time="0.002">
+      <failure message="assert 1 == 2">assert 1 == 2</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="pytest" errors="2" failures="0" skipped="1" tests="6" time="0.040">
+    <testcase classname="pkg.tests.test_m.TestH" name="test_q[x.y]" time="0.001"/>
+    <testcase classname="pkg.tests.test_m" name="test_r" time="0.001">
+      <error message="failed on setup">RuntimeError: setup boom</error>
+    </testcase>
+    <testcase classname="pkg.tests.test_m" name="test_s" time="0.000">
+      <skipped message="not here"/>
+    </testcase>
+    <testcase classname="other.test_far" name="test_far" time="0.001"/>
+    <testcase classname="" name="pkg.tests.test_c" time="0.000">
+      <error message="collection failure">ImportError: no module named nope</error>
+    </testcase>
+    <testcase classname="dotted.dir.test_x" name="test_y" time="0.001"/>
+  </testsuite>
+</testsuites>

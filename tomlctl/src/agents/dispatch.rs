@@ -42,12 +42,17 @@ pub(crate) fn dispatch_list(slug: &str, read_args: &ReadIntegrityArgs) -> Result
     print_report(super::list::rows(&path, read_args)?, Rows::Top)
 }
 
-/// Print the matching Bash commands of the transcripts in `transcripts` as a
-/// JSON array of `{agent, command}` rows.
+/// Print the matching Bash commands of the transcripts in `transcripts` as
+/// `{agent, command}` rows, and the reads of a path matching `read_paths` as
+/// `{agent, tool, path}` rows, in one JSON array.
 pub(crate) fn dispatch_audit(
     transcripts: &std::path::Path,
     patterns: &[String],
+    read_paths: &[String],
     gates: &[String],
 ) -> Result<()> {
-    print_report(super::audit::rows(transcripts, patterns, gates)?, Rows::Top)
+    print_report(
+        super::audit::rows(transcripts, patterns, read_paths, gates)?,
+        Rows::Top,
+    )
 }

@@ -1,10 +1,11 @@
 //! `tomlctl agents audit` — the Bash commands a launch's agents ran that match
-//! a pattern, read from the `agent-*.jsonl` transcripts in one directory.
-//! Read-only: nothing is written and no subdirectory is entered.
+//! a pattern, and the barred paths they read, from the `agent-*.jsonl`
+//! transcripts in one directory. Read-only: nothing is written and no
+//! subdirectory is entered.
 
 use std::collections::{HashSet, VecDeque};
 use std::fs;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
@@ -47,48 +48,449 @@ pub(crate) const COMMAND_CAP: usize = 200;
 /// breach.
 const TASK_CHECK: &[&str] = &["tomlctl", "plan", "task-check"];
 
-/// Valued flags whose value picks a target, a shard or the tests to leave
-/// out, so the value names no test the run is narrowed to.
-const NOT_NAMING_VALUED: &[&str] = &[
-    "--test",
-    "--bin",
-    "--example",
-    "--bench",
-    "--run-ignored",
-    "--partition",
-    "--skip",
-    "--shard",
-    "--exclude",
-    "--testPathIgnorePatterns",
-    "--changedSince",
-    "--selectProjects",
-    "-m",
-    "--deselect",
-    "--ignore",
-    "--ignore-glob",
+/// The tool uses whose arguments name a path a `--read-path` regex is matched
+/// against, with those arguments.
+const READ_TOOLS: &[(&str, &[&str])] = &[
+    ("Read", &["file_path"]),
+    ("Grep", &["path", "pattern", "glob"]),
+    ("Glob", &["pattern", "path"]),
 ];
 
-/// nextest's filterset flags: the value names a test only through `test(`.
-const FILTERSETS: &[&str] = &["-E", "--filterset", "--filter-expr"];
-
-/// One `{agent, command}` row per matching Bash command, ordered by
-/// transcript file name and then by position in the transcript. A command
-/// also matches when it contains one of `gates`, whitespace runs collapsed.
-/// With the default patterns, a heredoc body that is file content is not
-/// matched (see [`without_heredoc_bodies`]), nor is a match reported that
-/// starts a worker's own run (see [`worker_run`]); the gates config is read
-/// from the repository root for that.
-pub(crate) fn rows(dir: &Path, patterns: &[String], gates: &[String]) -> Result<JsonValue> {
-    let config = if patterns.is_empty() {
-        Some(load_config(&repo_or_cwd_root()?)?)
+/// One `{agent, command}` row per matching Bash command, and one
+/// `{agent, tool, path}` row per path a tool use reads that matches one of
+/// `read_paths`, ordered by transcript file name and then by position in the
+/// transcript, a command's own row before its paths'. A command also matches
+/// when it contains one of `gates`, whitespace runs collapsed. With the
+/// default patterns, a heredoc body that is file content is not matched (see
+/// [`without_heredoc_bodies`]), nor is a match reported that starts a worker's
+/// own run (see [`worker_run`]), and a [`tree_copy`] is reported too; the
+/// repository root is found for those.
+pub(crate) fn rows(
+    dir: &Path,
+    patterns: &[String],
+    read_paths: &[String],
+    gates: &[String],
+) -> Result<JsonValue> {
+    let root = if patterns.is_empty() {
+        Some(repo_or_cwd_root()?)
     } else {
         None
     };
-    let out = matching(dir, patterns, gates, config.as_ref())?
-        .into_iter()
-        .map(|row| json!({"agent": row.agent, "command": row.shown}))
-        .collect();
+    audit(dir, root.as_deref(), patterns, read_paths, gates)
+}
+
+/// [`rows`] with the repository root given: `Some` exactly when `patterns`
+/// is empty.
+fn audit(
+    dir: &Path,
+    root: Option<&Path>,
+    patterns: &[String],
+    read_paths: &[String],
+    gates: &[String],
+) -> Result<JsonValue> {
+    let config = root.map(load_config).transpose()?;
+    let regexes = compile(patterns)?;
+    let barred = read_paths
+        .iter()
+        .map(|p| Regex::new(p).with_context(|| format!("agents audit: invalid --read-path `{p}`")))
+        .collect::<Result<Vec<_>>>()?;
+    let gates = collapsed_gates(gates);
+    let mut out = Vec::new();
+    for (agent, path) in transcripts(dir)? {
+        let text = read_transcript(&path)?;
+        for (tool, input) in tool_uses(&text) {
+            if tool == "Bash" {
+                let Some(command) = input.get("command").and_then(JsonValue::as_str) else {
+                    continue;
+                };
+                let read = if patterns.is_empty() {
+                    without_heredoc_bodies(command)
+                } else {
+                    command.to_owned()
+                };
+                let shown = matched(&read, &regexes, &gates, config.as_ref())
+                    .or_else(|| root.and_then(|root| tree_copy(&read, root)));
+                if let Some(shown) = shown {
+                    out.push(json!({"agent": agent, "command": shown}));
+                }
+                if !barred.is_empty() {
+                    for path in named_paths(&without_heredoc_bodies(command), &barred) {
+                        out.push(json!({"agent": agent, "tool": "Bash", "path": path}));
+                    }
+                }
+                continue;
+            }
+            let Some((_, keys)) = READ_TOOLS.iter().find(|(name, _)| *name == tool) else {
+                continue;
+            };
+            for key in *keys {
+                let Some(path) = input.get(*key).and_then(JsonValue::as_str) else {
+                    continue;
+                };
+                if barred.iter().any(|re| re.is_match(path)) {
+                    out.push(json!({"agent": agent, "tool": tool, "path": path}));
+                }
+            }
+        }
+    }
     Ok(JsonValue::Array(out))
+}
+
+/// Each word of `command` matching one of `barred`, once, in order. A
+/// `--name=value` or `NAME=value` word is matched by its value when the value
+/// matches, and whole otherwise.
+fn named_paths(command: &str, barred: &[Regex]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for word in simple_commands(command).into_iter().flatten() {
+        let value = word
+            .text
+            .split_once('=')
+            .filter(|(name, _)| name.starts_with('-') || is_assignment(&format!("{name}=")))
+            .map(|(_, value)| value)
+            .filter(|value| barred.iter().any(|re| re.is_match(value)));
+        let path = match value {
+            Some(value) => value.to_owned(),
+            None if barred.iter().any(|re| re.is_match(&word.text)) => word.text,
+            None => continue,
+        };
+        if !out.contains(&path) {
+            out.push(path);
+        }
+    }
+    out
+}
+
+/// One shell word, quotes and escapes removed, with the byte span it was
+/// written over.
+struct Word {
+    text: String,
+    start: usize,
+    end: usize,
+}
+
+/// The simple commands of `text`, each as its words: split at an unquoted
+/// newline, `;`, `&`, `|`, `(` or `)`. A redirection, an unquoted `<` or `>`
+/// with the word it ends and the word it names, is left out.
+fn simple_commands(text: &str) -> Vec<Vec<Word>> {
+    let mut out = Vec::new();
+    let mut words: Vec<Word> = Vec::new();
+    let mut word = String::new();
+    let mut start: Option<usize> = None;
+    let mut redirect = false;
+    let mut chars = text.char_indices().peekable();
+    let flush = |words: &mut Vec<Word>,
+                 word: &mut String,
+                 start: &mut Option<usize>,
+                 redirect: &mut bool,
+                 end: usize| {
+        if let Some(at) = start.take() {
+            let text = std::mem::take(word);
+            if std::mem::take(redirect) {
+                return;
+            }
+            words.push(Word {
+                text,
+                start: at,
+                end,
+            });
+        }
+    };
+    while let Some((at, c)) = chars.next() {
+        match c {
+            ' ' | '\t' | '\r' => flush(&mut words, &mut word, &mut start, &mut redirect, at),
+            '\n' | ';' | '&' | '|' | '(' | ')' => {
+                flush(&mut words, &mut word, &mut start, &mut redirect, at);
+                redirect = false;
+                if !words.is_empty() {
+                    out.push(std::mem::take(&mut words));
+                }
+            }
+            '<' | '>' => {
+                word.clear();
+                start = None;
+                redirect = true;
+            }
+            '\'' => {
+                start.get_or_insert(at);
+                for (_, q) in chars.by_ref() {
+                    if q == '\'' {
+                        break;
+                    }
+                    word.push(q);
+                }
+            }
+            '"' => {
+                start.get_or_insert(at);
+                while let Some((_, q)) = chars.next() {
+                    match q {
+                        '"' => break,
+                        '\\' => {
+                            if let Some((_, n)) = chars.next() {
+                                word.push(n);
+                            }
+                        }
+                        _ => word.push(q),
+                    }
+                }
+            }
+            '\\' => {
+                start.get_or_insert(at);
+                if let Some((_, n)) = chars.next()
+                    && n != '\n'
+                {
+                    word.push(n);
+                }
+            }
+            _ => {
+                start.get_or_insert(at);
+                word.push(c);
+            }
+        }
+    }
+    flush(&mut words, &mut word, &mut start, &mut redirect, text.len());
+    if !words.is_empty() {
+        out.push(words);
+    }
+    out
+}
+
+/// Words that run the words after them, so a `cp` or `rsync` after them is
+/// still the command.
+const COPY_WRAPPERS: &[&str] = &[
+    "sudo", "doas", "time", "nice", "nohup", "env", "command", "exec", "timeout",
+];
+
+/// Valued `rsync` options, whose value is no source.
+const RSYNC_VALUED: &[&str] = &[
+    "-e",
+    "--rsh",
+    "-f",
+    "--filter",
+    "--exclude",
+    "--include",
+    "--exclude-from",
+    "--include-from",
+    "--files-from",
+    "--chmod",
+    "--log-file",
+    "-T",
+    "--temp-dir",
+    "--partial-dir",
+    "--compare-dest",
+    "--copy-dest",
+    "--link-dest",
+];
+
+/// The text of a row for a simple command of `command` that copies the tree
+/// or builds outside it, windowed around that command; `None` when none
+/// does. A copy is a recursive `cp` (`-r`, `-R`, `-a`, `--recursive`,
+/// `--archive`) or an `rsync` with a source that is `root`, a directory under
+/// it holding a `Cargo.toml`, or a `src` directory under it, and not under a
+/// `tests/fixtures` directory. A build outside is a `--target-dir` or
+/// `CARGO_TARGET_DIR=` value that, joined to the directory the command runs
+/// in and normalised lexically, lies outside `root`, or that names a variable
+/// other than `PWD`, whose value cannot be known. A `cd <dir>` command
+/// changes the directory the later ones run in, which starts at `root`.
+pub(crate) fn tree_copy(command: &str, root: &Path) -> Option<String> {
+    let root = normalise(root);
+    let mut base = Some(root.clone());
+    for words in simple_commands(command) {
+        if words[0].text == "cd" {
+            base = match (&base, words.get(1)) {
+                (Some(base), Some(dir)) => resolve(base, &dir.text),
+                (_, None) => home(),
+                (None, Some(_)) => None,
+            };
+            continue;
+        }
+        let hit = copies_tree(&words, base.as_deref(), &root)
+            || builds_outside(&words, base.as_deref(), &root);
+        if hit {
+            let (start, end) = (words[0].start, words[words.len() - 1].end);
+            return Some(window(command, start, end));
+        }
+    }
+    None
+}
+
+fn copies_tree(words: &[Word], base: Option<&Path>, root: &Path) -> bool {
+    let Some(base) = base else {
+        return false;
+    };
+    let Some(at) = words.iter().position(|word| {
+        let name = word.text.rsplit(['/', '\\']).next().unwrap_or(&word.text);
+        matches!(name, "cp" | "rsync")
+    }) else {
+        return false;
+    };
+    let leads = words[..at].iter().all(|word| {
+        let text = word.text.as_str();
+        COPY_WRAPPERS.contains(&text.rsplit(['/', '\\']).next().unwrap_or(text))
+            || text.starts_with('-')
+            || is_assignment(text)
+            || text
+                .trim_end_matches(['s', 'm', 'h'])
+                .parse::<f64>()
+                .is_ok()
+    });
+    if !leads {
+        return false;
+    }
+    let rsync = words[at].text.ends_with("rsync");
+    let mut recursive = rsync;
+    let mut target = None;
+    let mut operands = Vec::new();
+    let mut rest = words[at + 1..].iter();
+    let mut options = true;
+    while let Some(word) = rest.next() {
+        let text = word.text.as_str();
+        if !options || !text.starts_with('-') || text == "-" {
+            operands.push(text);
+            continue;
+        }
+        if text == "--" {
+            options = false;
+        } else if let Some(long) = text.strip_prefix("--") {
+            let (name, value) = match long.split_once('=') {
+                Some((name, value)) => (name, Some(value)),
+                None => (long, None),
+            };
+            recursive |= matches!(name, "recursive" | "archive");
+            if !rsync && name == "target-directory" {
+                target = value.or_else(|| rest.next().map(|w| w.text.as_str()));
+            } else if rsync && value.is_none() && RSYNC_VALUED.contains(&text) {
+                rest.next();
+            }
+        } else if rsync {
+            if RSYNC_VALUED.contains(&text) {
+                rest.next();
+            }
+        } else {
+            recursive |= text.contains(['r', 'R', 'a']);
+            if text.ends_with('t') {
+                target = rest.next().map(|w| w.text.as_str());
+            }
+        }
+    }
+    if !recursive {
+        return false;
+    }
+    if target.is_none() {
+        operands.pop();
+    }
+    operands.into_iter().any(|source| {
+        let source = source.trim_end_matches(['*', '/', '\\']);
+        let source = source.strip_suffix("/.").unwrap_or(source);
+        let source = if source.is_empty() { "." } else { source };
+        resolve(base, source).is_some_and(|path| is_tree(&path, root))
+    })
+}
+
+/// Whether `path`, normalised, is `root`, a crate or `src` directory under
+/// it, and under no `tests/fixtures` directory.
+fn is_tree(path: &Path, root: &Path) -> bool {
+    let Some(relative) = under(path, root) else {
+        return false;
+    };
+    let parts: Vec<String> = relative
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_lowercase())
+        .collect();
+    if parts.windows(2).any(|pair| pair == ["tests", "fixtures"]) {
+        return false;
+    }
+    parts.is_empty()
+        || parts.last().is_some_and(|last| last == "src")
+        || path.join("Cargo.toml").is_file()
+}
+
+fn builds_outside(words: &[Word], base: Option<&Path>, root: &Path) -> bool {
+    let mut values = Vec::new();
+    let mut iter = words.iter();
+    while let Some(word) = iter.next() {
+        let text = word.text.as_str();
+        if text == "--target-dir" {
+            if let Some(value) = iter.next() {
+                values.push(value.text.as_str());
+            }
+        } else if let Some(value) = text
+            .strip_prefix("--target-dir=")
+            .or_else(|| text.strip_prefix("CARGO_TARGET_DIR="))
+        {
+            values.push(value);
+        }
+    }
+    values.into_iter().any(|value| {
+        base.and_then(|base| resolve(base, value))
+            .is_none_or(|path| under(&path, root).is_none())
+    })
+}
+
+/// `value` joined to `base` and normalised lexically: a leading `$PWD` or
+/// `${PWD}` is `base`, a leading `~` the home directory. `None` when it names
+/// any other variable or a command substitution, or `~` and no home is set.
+fn resolve(base: &Path, value: &str) -> Option<PathBuf> {
+    let pwd = ["$PWD", "${PWD}"]
+        .iter()
+        .find_map(|var| value.strip_prefix(var))
+        .filter(|rest| rest.is_empty() || rest.starts_with(['/', '\\']));
+    if let Some(rest) = pwd {
+        return resolve(base, &format!(".{rest}"));
+    }
+    if value.contains(['$', '`']) {
+        return None;
+    }
+    let joined = match value.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with(['/', '\\']) => {
+            home()?.join(rest.trim_start_matches(['/', '\\']))
+        }
+        _ => base.join(value),
+    };
+    Some(normalise(&joined))
+}
+
+fn home() -> Option<PathBuf> {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .find(|v| !v.is_empty())
+        .map(|v| normalise(Path::new(&v)))
+}
+
+/// `path` with each `.` dropped and each `..` taking off the component
+/// before it, without reading the filesystem.
+fn normalise(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push("..");
+                }
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+/// `path` relative to `root` when it lies at or under it, both normalised;
+/// compared on Windows without case and with a verbatim `\\?\` marker
+/// ignored, since a canonical root carries one a typed path does not.
+fn under(path: &Path, root: &Path) -> Option<PathBuf> {
+    let fold = |p: &Path| -> PathBuf {
+        if cfg!(windows) {
+            let text = p.to_string_lossy();
+            PathBuf::from(text.trim_start_matches(r"\\?\").to_lowercase())
+        } else {
+            p.to_path_buf()
+        }
+    };
+    fold(path)
+        .strip_prefix(fold(root))
+        .ok()
+        .map(Path::to_path_buf)
 }
 
 /// The gates config under `root`: empty when the file is absent, an error
@@ -265,34 +667,18 @@ fn is_task_check(command: &str) -> bool {
     first.as_deref() == Some(TASK_CHECK[0]) && words.take(2).eq(TASK_CHECK[1..].iter())
 }
 
-/// A recognised test run whose selection names tests. A libtest run must
-/// also hold `--lib`, so a filter never builds every test target; a pytest
-/// run may name a test file as a path instead. A run of a wrapped command a
-/// `[[gate]]` entry declares is judged by the words after the entry's match,
-/// read as its runner's own arguments.
+/// A recognised test run whose selection names tests, as its runner's
+/// adapter reads the selection. A run of a wrapped command a `[[gate]]`
+/// entry declares is judged by the words after the entry's match, read as its
+/// runner's own arguments.
 fn narrowed_test(command: &str, config: &GatesConfig) -> bool {
     let Some(found) = runner::recognise(command, config) else {
         return false;
     };
     if found.configured {
-        return unwrapped(command, config).is_some_and(|inner| selects_tests(&inner, true));
+        return unwrapped(command, config).is_some_and(|inner| runner::names_tests(&inner, true));
     }
-    selects_tests(&found, false)
-}
-
-fn selects_tests(found: &Recognised, wrapped: bool) -> bool {
-    if found.tier != Tier::Suite {
-        return false;
-    }
-    let words: &[String] = found.selection.as_ref().map_or(&[], |s| &s.words);
-    match found.runner.as_deref() {
-        None => false,
-        Some("libtest") if !wrapped => words.iter().any(|w| w == "--lib") && names_tests(words),
-        Some("pytest") => {
-            names_tests(words) || found.scope.paths.iter().any(|path| path.ends_with(".py"))
-        }
-        Some(_) => names_tests(words),
-    }
+    runner::names_tests(&found, false)
 }
 
 /// The run a `[[gate]]` entry's runner makes of the words after the entry's
@@ -321,45 +707,11 @@ fn unwrapped(command: &str, config: &GatesConfig) -> Option<Recognised> {
     runner::recognise(&format!("{head} {rest}"), &GatesConfig::default())
 }
 
-/// Whether a selection's words name a test: a word that is no flag and no
-/// value of a flag in [`NOT_NAMING_VALUED`] or of a `--filter-not-` flag, or a
-/// filterset holding `test(`.
-fn names_tests(words: &[String]) -> bool {
-    let mut iter = words.iter();
-    let mut excluding = false;
-    while let Some(word) = iter.next() {
-        if word == "--" {
-            excluding = false;
-            continue;
-        }
-        if !word.starts_with('-') || word == "-" {
-            if !excluding {
-                return true;
-            }
-            continue;
-        }
-        let (name, inline) = match word.split_once('=') {
-            Some((name, value)) => (name, Some(value.to_string())),
-            None => match word.strip_prefix("-E").filter(|v| !v.is_empty()) {
-                Some(value) if !word.starts_with("--") => ("-E", Some(value.to_string())),
-                _ => (word.as_str(), None),
-            },
-        };
-        excluding = name.starts_with("--filter-not-");
-        if FILTERSETS.contains(&name) {
-            let value = inline.or_else(|| iter.next().cloned());
-            if value.is_some_and(|value| value.contains("test(")) {
-                return true;
-            }
-        } else if NOT_NAMING_VALUED.contains(&name) && inline.is_none() {
-            iter.next();
-        }
-    }
-    false
-}
-
 /// The command with each heredoc body removed, unless the heredoc may feed a
-/// shell, whose body is commands rather than file content. A command that
+/// shell, whose body is commands rather than file content. The shell is looked
+/// for over the whole logical command the heredoc's opening line ends: the
+/// lines a trailing backslash joins to it, and, when it closes a `{ }` or
+/// `( )` group, every line from the one that opened the group. A command that
 /// loses no body is returned as it was written. Not to be applied to its own
 /// output, where an opening line left without its body could take a later
 /// heredoc's end for its own.
@@ -368,6 +720,12 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
     let mut out = Vec::new();
     let mut pending = VecDeque::new();
     let mut dropped = Vec::new();
+    // The lines outside heredoc bodies, the index among them where the
+    // logical command being read starts, and the index each open group
+    // started at.
+    let mut logical: Vec<&str> = Vec::new();
+    let mut start = 0;
+    let mut groups: Vec<usize> = Vec::new();
     for line in command.lines() {
         if let Some((delimiter, dash, keep)) = pending.front() {
             let end = if *dash {
@@ -389,7 +747,19 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
             continue;
         }
         out.push(line);
-        let keep = names_shell(line);
+        let at = logical.len();
+        logical.push(line);
+        for opens in group_marks(line) {
+            if opens {
+                groups.push(at);
+            } else if let Some(opened) = groups.pop() {
+                start = start.min(opened);
+            }
+        }
+        let keep = names_shell(&logical[start..].join("\n"));
+        if !line.trim_end_matches('\r').ends_with('\\') {
+            start = logical.len();
+        }
         pending.extend(
             heredoc_delimiters(line)
                 .into_iter()
@@ -436,6 +806,22 @@ fn heredoc_delimiters(line: &str) -> Vec<(String, bool)> {
     out
 }
 
+/// Each `{ }` and `( )` group mark on `line`, in order, `true` for an opener:
+/// a `{` or `}` word, a word starting `(` but not `((`, or a word starting
+/// `)` but not `))`. Words are split at whitespace and at `;`, `&` and `|`, so a `$(` or a
+/// quoted brace is no mark.
+fn group_marks(line: &str) -> Vec<bool> {
+    line.split(|c: char| c.is_whitespace() || ";&|".contains(c))
+        .filter_map(|word| match word {
+            "{" => Some(true),
+            "}" => Some(false),
+            _ if word.starts_with('(') && !word.starts_with("((") => Some(true),
+            _ if word.starts_with(')') && !word.starts_with("))") => Some(false),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The interpreters whose heredoc body is commands rather than file content.
 const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "pwsh", "powershell"];
 
@@ -478,29 +864,10 @@ pub(crate) fn matching(
     exempt: Option<&GatesConfig>,
 ) -> Result<Vec<Matched>> {
     let regexes = compile(patterns)?;
-    let gates: Vec<String> = gates
-        .iter()
-        .map(|g| collapse(g))
-        .filter(|g| !g.is_empty())
-        .collect();
-    let mut files: Vec<(String, std::path::PathBuf)> = fs::read_dir(dir)
-        .with_context(|| format!("agents audit: reading {}", dir.display()))?
-        .filter_map(|entry| entry.ok())
-        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
-        .filter_map(|entry| {
-            let name = entry.file_name().into_string().ok()?;
-            let stem = name.strip_suffix(".jsonl")?;
-            stem.starts_with("agent-")
-                .then(|| (stem.to_owned(), entry.path()))
-        })
-        .collect();
-    files.sort();
-
+    let gates = collapsed_gates(gates);
     let mut out = Vec::new();
-    for (agent, path) in files {
-        let text =
-            fs::read(&path).with_context(|| format!("agents audit: reading {}", path.display()))?;
-        let text = String::from_utf8_lossy(&text);
+    for (agent, path) in transcripts(dir)? {
+        let text = read_transcript(&path)?;
         for command in bash_commands(&text) {
             let read = if patterns.is_empty() {
                 without_heredoc_bodies(&command)
@@ -520,6 +887,38 @@ pub(crate) fn matching(
     Ok(out)
 }
 
+fn collapsed_gates(gates: &[String]) -> Vec<String> {
+    gates
+        .iter()
+        .map(|g| collapse(g))
+        .filter(|g| !g.is_empty())
+        .collect()
+}
+
+fn read_transcript(path: &Path) -> Result<String> {
+    let text =
+        fs::read(path).with_context(|| format!("agents audit: reading {}", path.display()))?;
+    Ok(String::from_utf8_lossy(&text).into_owned())
+}
+
+/// The `agent-*.jsonl` files directly in `dir`, each with its stem, in name
+/// order.
+fn transcripts(dir: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let mut files: Vec<(String, PathBuf)> = fs::read_dir(dir)
+        .with_context(|| format!("agents audit: reading {}", dir.display()))?
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let stem = name.strip_suffix(".jsonl")?;
+            stem.starts_with("agent-")
+                .then(|| (stem.to_owned(), entry.path()))
+        })
+        .collect();
+    files.sort();
+    Ok(files)
+}
+
 fn compile(patterns: &[String]) -> Result<Vec<Regex>> {
     if patterns.is_empty() {
         return Ok(DEFAULT_REGEXES.clone());
@@ -530,14 +929,24 @@ fn compile(patterns: &[String]) -> Result<Vec<Regex>> {
         .collect()
 }
 
-/// Every Bash `tool_use` command in a transcript, once per call. A line that
-/// is not JSON, or has no `message.content` array, is skipped. A transcript
-/// copies a call into later lines, such as an `api-request-blob` line holding
-/// the request that replays it, so a call whose `id` and command were already
-/// read is skipped.
+/// Every Bash `tool_use` command in a transcript, once per call.
 fn bash_commands(text: &str) -> Vec<String> {
+    tool_uses(text)
+        .into_iter()
+        .filter(|(name, _)| name == "Bash")
+        .filter_map(|(_, input)| Some(input.get("command")?.as_str()?.to_owned()))
+        .collect()
+}
+
+/// Every `tool_use` in a transcript, its tool name and input, once per call;
+/// a Bash call with no string command is none. A line that is not JSON, or
+/// has no `message.content` array, is skipped. A transcript copies a call
+/// into later lines, such as an `api-request-blob` line holding the request
+/// that replays it, so a call whose `id` and input were already read is
+/// skipped; a Bash call's input is compared by its command alone.
+fn tool_uses(text: &str) -> Vec<(String, JsonValue)> {
     let mut out = Vec::new();
-    let mut seen: HashSet<(String, String)> = HashSet::new();
+    let mut seen: HashSet<(String, String, String)> = HashSet::new();
     for line in text.lines() {
         let Ok(value) = serde_json::from_str::<JsonValue>(line) else {
             continue;
@@ -550,24 +959,27 @@ fn bash_commands(text: &str) -> Vec<String> {
             continue;
         };
         for entry in content {
-            if entry.get("type").and_then(JsonValue::as_str) != Some("tool_use")
-                || entry.get("name").and_then(JsonValue::as_str) != Some("Bash")
-            {
+            if entry.get("type").and_then(JsonValue::as_str) != Some("tool_use") {
                 continue;
             }
-            let Some(command) = entry
-                .get("input")
-                .and_then(|i| i.get("command"))
-                .and_then(JsonValue::as_str)
-            else {
+            let Some(name) = entry.get("name").and_then(JsonValue::as_str) else {
                 continue;
             };
+            let input = entry.get("input").cloned().unwrap_or(JsonValue::Null);
+            let key = if name == "Bash" {
+                let Some(command) = input.get("command").and_then(JsonValue::as_str) else {
+                    continue;
+                };
+                command.to_owned()
+            } else {
+                input.to_string()
+            };
             let first = match entry.get("id").and_then(JsonValue::as_str) {
-                Some(id) => seen.insert((id.to_owned(), command.to_owned())),
+                Some(id) => seen.insert((id.to_owned(), name.to_owned(), key)),
                 None => true,
             };
             if first {
-                out.push(command.to_owned());
+                out.push((name.to_owned(), input));
             }
         }
     }
@@ -874,6 +1286,169 @@ mod tests {
         ] {
             assert!(!names_shell(line), "{line}");
         }
+    }
+
+    #[test]
+    fn a_heredoc_shell_named_on_an_earlier_line_is_read() {
+        for command in [
+            "bash -s \\\n<<EOF\ncargo build\nEOF",
+            "sudo -u ci \\\n  bash -s -- \\\n  --flag <<'EOF'\ncargo build\nEOF",
+            "{\n  echo start\n  bash\n} <<EOF\ncargo build\nEOF",
+            "(\n  sh -s\n) <<EOF\ncargo test\nEOF",
+            "{ cat > a <<X\nx\nX\nbash\n} <<EOF\ncargo build\nEOF",
+        ] {
+            let read = without_heredoc_bodies(command);
+            assert!(read.contains("\ncargo "), "{command}");
+            assert!(shown(&read, &[]).is_some(), "{command}");
+        }
+        for (command, read) in [
+            (
+                "{\n  bash a.sh\n  cat > n.md <<EOF\ncargo build\nEOF\n}",
+                "{\n  bash a.sh\n  cat > n.md <<EOF\n}",
+            ),
+            (
+                "echo bash \\\n  ok\ncat > n.md <<EOF\ncargo build\nEOF",
+                "echo bash \\\n  ok\ncat > n.md <<EOF",
+            ),
+            (
+                "{ bash a.sh; }\ncat > n.md <<EOF\ncargo build\nEOF",
+                "{ bash a.sh; }\ncat > n.md <<EOF",
+            ),
+            (
+                "(( i++ ))\ncat > n.md <<EOF\ncargo build\nEOF",
+                "(( i++ ))\ncat > n.md <<EOF",
+            ),
+        ] {
+            assert_eq!(without_heredoc_bodies(command), read, "{command}");
+            assert_eq!(shown(read, &[]), None, "{command}");
+        }
+    }
+
+    fn transcript(dir: &Path, agent: &str, uses: &[(&str, JsonValue)]) {
+        let lines: Vec<String> = uses
+            .iter()
+            .enumerate()
+            .map(|(i, (name, input))| {
+                json!({"message": {"content": [
+                    {"type": "tool_use", "id": format!("t{i}"), "name": name, "input": input}
+                ]}})
+                .to_string()
+            })
+            .collect();
+        fs::write(dir.join(format!("{agent}.jsonl")), lines.join("\n")).unwrap();
+    }
+
+    #[test]
+    fn a_barred_read_is_reported() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        transcript(
+            dir.path(),
+            "agent-a1",
+            &[
+                (
+                    "Read",
+                    json!({"file_path": "/r/captures/plant-overflow.png"}),
+                ),
+                ("Read", json!({"file_path": "/r/captures/home.png"})),
+                ("Grep", json!({"pattern": "x", "path": "design/plants.md"})),
+                ("Glob", json!({"pattern": "**/plant*"})),
+                (
+                    "Bash",
+                    json!({"command": "cat 'notes/plant list.md' | head"}),
+                ),
+                (
+                    "Bash",
+                    json!({"command": "cargo build && cat --file=x/plant.txt"}),
+                ),
+                ("Bash", json!({"command": "cat > n.md <<EOF\nplant\nEOF"})),
+                ("Write", json!({"file_path": "plant.md"})),
+            ],
+        );
+        let barred = vec!["plant".to_owned()];
+        let rows = audit(dir.path(), Some(root.path()), &[], &barred, &[]).unwrap();
+        assert_eq!(
+            rows,
+            json!([
+                {"agent": "agent-a1", "tool": "Read", "path": "/r/captures/plant-overflow.png"},
+                {"agent": "agent-a1", "tool": "Grep", "path": "design/plants.md"},
+                {"agent": "agent-a1", "tool": "Glob", "path": "**/plant*"},
+                {"agent": "agent-a1", "tool": "Bash", "path": "notes/plant list.md"},
+                {"agent": "agent-a1", "command": "cargo build && cat --file=x/plant.txt"},
+                {"agent": "agent-a1", "tool": "Bash", "path": "x/plant.txt"},
+            ])
+        );
+        let none = audit(dir.path(), Some(root.path()), &[], &[], &[]).unwrap();
+        assert_eq!(
+            none,
+            json!([{"agent": "agent-a1", "command": "cargo build && cat --file=x/plant.txt"}])
+        );
+        assert!(audit(dir.path(), None, &["x".into()], &["(".into()], &[]).is_err());
+    }
+
+    #[test]
+    fn a_tree_copy_is_reported() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        for krate in ["tomlctl", "tests/fixtures/crate"] {
+            fs::create_dir_all(root.join(krate).join("src")).unwrap();
+            fs::write(root.join(krate).join("Cargo.toml"), "").unwrap();
+        }
+        fs::create_dir_all(root.join("docs")).unwrap();
+        let outside = root.parent().unwrap().join("elsewhere");
+        let outside = outside.to_string_lossy().replace('\\', "/");
+        for command in [
+            "cp -r tomlctl /tmp/copy".to_owned(),
+            "cp -a . /tmp/copy".to_owned(),
+            "cp -R ./ ../copy".to_owned(),
+            "cp --recursive tomlctl/src/ /tmp/s".to_owned(),
+            "sudo cp -rf tomlctl/* /tmp/copy 2>/dev/null".to_owned(),
+            "cp -r -t /tmp/copy docs tomlctl".to_owned(),
+            "rsync -a --exclude target ./ /tmp/copy".to_owned(),
+            "cd tomlctl && cp -r . /tmp/copy".to_owned(),
+            "cargo clippy --target-dir /tmp/t".to_owned(),
+            "cargo clippy --target-dir=../t".to_owned(),
+            "CARGO_TARGET_DIR=/tmp/t cargo clippy".to_owned(),
+            "export CARGO_TARGET_DIR=\"$TMPDIR/t\"".to_owned(),
+            format!("cargo clippy --target-dir {outside}"),
+        ] {
+            assert!(tree_copy(&command, root).is_some(), "{command}");
+        }
+        for command in [
+            "cp -r tests/fixtures/crate /tmp/copy",
+            "cp -r tests/fixtures/crate/src /tmp/copy",
+            "cp tomlctl/Cargo.toml /tmp/x",
+            "cp -r docs /tmp/docs",
+            "cp -r /tmp/a tomlctl",
+            "cargo clippy --target-dir target/alt",
+            "CARGO_TARGET_DIR=$PWD/target cargo clippy",
+            "cd tomlctl && cargo clippy --target-dir ../target",
+            "echo cp -r . /tmp/copy",
+            "rg -n 'cp -r' src",
+        ] {
+            assert_eq!(tree_copy(command, root), None, "{command}");
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        transcript(
+            dir.path(),
+            "agent-b2",
+            &[
+                ("Bash", json!({"command": "cp -r tomlctl /tmp/copy && ls"})),
+                (
+                    "Bash",
+                    json!({"command": "cp -r tests/fixtures/crate /tmp/f"}),
+                ),
+            ],
+        );
+        assert_eq!(
+            audit(dir.path(), Some(root), &[], &[], &[]).unwrap(),
+            json!([{"agent": "agent-b2", "command": "cp -r tomlctl /tmp/copy && ls"}])
+        );
+        assert_eq!(
+            audit(dir.path(), None, &["^ls$".into()], &[], &[]).unwrap(),
+            json!([])
+        );
     }
 
     #[test]

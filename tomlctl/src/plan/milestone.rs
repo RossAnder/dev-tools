@@ -4,6 +4,8 @@
 //! and its gates and elaboration, written under one lock. A review edit sets
 //! one field through the same write as `update`.
 
+use std::collections::BTreeMap;
+
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
@@ -423,15 +425,36 @@ fn gate_probes_json(probes: &[GateProbe]) -> String {
 
 /// Refuses a capture-state name outside `^[a-z0-9][a-z0-9-]{0,63}$`, or one
 /// given twice to `flag`.
+fn ui_name_well_formed(name: &str) -> bool {
+    let mut chars = name.chars();
+    name.len() <= 64
+        && chars
+            .next()
+            .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// `--ui-describe NAME :: TEXT` values as a name-to-text map, a later value for
+/// a name replacing an earlier one. A name need not be a stored state or
+/// control yet; `plan check` reports one that never becomes either.
+pub(super) fn parse_ui_describe(raw: &[String]) -> Result<BTreeMap<String, String>> {
+    let mut described = BTreeMap::new();
+    for (name, text) in parse_gate_pairs("--ui-describe", "description", raw)? {
+        let name = name.trim();
+        if !ui_name_well_formed(name) {
+            return Err(refuse(format!(
+                "`--ui-describe {name} :: ...` does not name a state: lowercase letters, digits \
+                 and `-`, starting with a letter or digit, at most 64 characters"
+            )));
+        }
+        described.insert(name.to_string(), text.trim().to_string());
+    }
+    Ok(described)
+}
+
 fn check_ui_names(flag: &str, names: &[String]) -> Result<()> {
     for (index, name) in names.iter().enumerate() {
-        let mut chars = name.chars();
-        let well_formed = name.len() <= 64
-            && chars
-                .next()
-                .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
-        if !well_formed {
+        if !ui_name_well_formed(name) {
             return Err(refuse(format!(
                 "`{flag} {name}` is not a state name: lowercase letters, digits and `-`, \
                  starting with a letter or digit, at most 64 characters"
@@ -572,6 +595,7 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     check_ui_names("--ui-state", &args.ui_state)?;
     check_ui_names("--ui-control", &args.ui_control)?;
     check_ui_disjoint(&id, &args.ui_state, &args.ui_control)?;
+    let ui_describe = parse_ui_describe(&args.ui_describe)?;
     let serves = parse_serves(args.serves.as_deref())?.unwrap_or_default();
     let support = trimmed(args.support.as_deref()).to_string();
     let reason = trimmed(args.reason.as_deref()).to_string();
@@ -615,6 +639,7 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             after: args.after.clone(),
             ui_states: args.ui_state.clone(),
             ui_controls: args.ui_control.clone(),
+            ui_describe: ui_describe.clone(),
             external_gates: external_gates.clone(),
             baseline_gates: baseline_gates.clone(),
             baseline_proofs: Vec::new(),
@@ -685,6 +710,7 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         && args.ui.is_none()
         && args.ui_state.is_empty()
         && args.ui_control.is_empty()
+        && args.ui_describe.is_empty()
         && !args.clear_ui
         && args.after.is_empty()
         && !args.clear_after
@@ -697,7 +723,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
             "nothing to update: pass `--goal`, `--gate`, `--external-gate`, `--clear-gate`, \
              `--gate-probe`, `--gate-rerun`, `--gate-lock`, `--base-link`, `--base-copy`, \
              `--base-overlay`, `--base-cleanup`, `--baseline-gate`, `--baseline-proof`, `--ui`, \
-             `--ui-state`, `--ui-control`, `--clear-ui`, `--after`, `--clear-after`, \
+             `--ui-state`, `--ui-control`, `--ui-describe`, `--clear-ui`, `--after`, \
+             `--clear-after`, \
              `--serves`, `--support`, `--defer` or `--elaborated`"
                 .to_string(),
         ));
@@ -705,14 +732,20 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
     let serves = parse_serves(args.serves.as_deref())?;
     let ui = parse_ui(args.ui.as_deref())?;
     let baseline_proofs = parse_baseline_proofs(&args.baseline_proof)?;
-    if args.clear_ui && (!args.ui_state.is_empty() || !args.ui_control.is_empty()) {
+    if args.clear_ui
+        && (!args.ui_state.is_empty()
+            || !args.ui_control.is_empty()
+            || !args.ui_describe.is_empty())
+    {
         return Err(refuse(
-            "`--clear-ui` and `--ui-state` or `--ui-control` set the ui lists two different ways"
+            "`--clear-ui` and `--ui-state`, `--ui-control` or `--ui-describe` set the ui lists \
+             two different ways"
                 .to_string(),
         ));
     }
     check_ui_names("--ui-state", &args.ui_state)?;
     check_ui_names("--ui-control", &args.ui_control)?;
+    let ui_describe = parse_ui_describe(&args.ui_describe)?;
     if args.clear_after && !args.after.is_empty() {
         return Err(refuse(
             "`--clear-after` and `--after` set the after list two different ways".to_string(),
@@ -774,6 +807,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         ui_states: (!args.ui_state.is_empty() || args.clear_ui).then(|| args.ui_state.clone()),
         ui_controls: (!args.ui_control.is_empty() || args.clear_ui)
             .then(|| args.ui_control.clone()),
+        ui_describe,
+        clear_ui_describe: args.clear_ui,
         after: (!args.after.is_empty() || args.clear_after).then(|| args.after.clone()),
         serves,
         support: args.support.as_deref().map(|text| text.trim().to_string()),
@@ -864,6 +899,10 @@ struct MilestonePatch {
     ui: Option<bool>,
     ui_states: Option<Vec<String>>,
     ui_controls: Option<Vec<String>>,
+    /// Descriptions upserted by name; the names not given keep theirs.
+    ui_describe: BTreeMap<String, String>,
+    /// Empties every stored description before `ui_describe` is applied.
+    clear_ui_describe: bool,
     after: Option<Vec<String>>,
     /// `Some` of an empty list or text clears the stored one.
     serves: Option<Vec<String>>,
@@ -1121,6 +1160,19 @@ fn patch_milestone(
             json!(controls).to_string(),
         ));
     }
+    if patch.clear_ui_describe || !patch.ui_describe.is_empty() {
+        let mut described = match patch.clear_ui_describe {
+            true => BTreeMap::new(),
+            false => spec.ui_describe.clone(),
+        };
+        described.extend(patch.ui_describe.clone());
+        let old = std::mem::replace(&mut spec.ui_describe, described);
+        changes.push((
+            "ui_describe",
+            json!(old).to_string(),
+            json!(spec.ui_describe).to_string(),
+        ));
+    }
     if let Some(after) = &patch.after {
         let old = std::mem::replace(&mut spec.after, after.clone());
         changes.push(("after", json!(old).to_string(), json!(after).to_string()));
@@ -1327,6 +1379,41 @@ mod tests {
             actor: "review",
             reason: "review r1 F2",
         }
+    }
+
+    #[test]
+    fn a_ui_description_update_replaces_only_its_name_and_clear_ui_empties_them() {
+        let mut store = seeded();
+        let describe = |raw: &[&str]| {
+            parse_ui_describe(&raw.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+                .expect("parses")
+        };
+        let patch = MilestonePatch {
+            ui_describe: describe(&["empty :: no items", "full :: ten items"]),
+            ..MilestonePatch::default()
+        };
+        patch_milestone(&mut store, "A", &patch, DEFAULT_ACTOR, "describe").expect("writes");
+        let patch = MilestonePatch {
+            ui_describe: describe(&["full :: twenty items"]),
+            ..MilestonePatch::default()
+        };
+        patch_milestone(&mut store, "A", &patch, DEFAULT_ACTOR, "redescribe").expect("writes");
+        assert_eq!(
+            store.milestones[0].ui_describe,
+            describe(&["empty :: no items", "full :: twenty items"])
+        );
+        assert_eq!(
+            store.changes.last().map(|c| c.field.as_str()),
+            Some("ui_describe")
+        );
+        let patch = MilestonePatch {
+            clear_ui_describe: true,
+            ..MilestonePatch::default()
+        };
+        patch_milestone(&mut store, "A", &patch, DEFAULT_ACTOR, "clear").expect("writes");
+        assert!(store.milestones[0].ui_describe.is_empty());
+        assert!(parse_ui_describe(&["Bad Name :: text".to_string()]).is_err());
+        assert!(parse_ui_describe(&["no-text :: ".to_string()]).is_err());
     }
 
     #[test]

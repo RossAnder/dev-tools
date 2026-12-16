@@ -15,7 +15,8 @@ use sha2::{Digest, Sha256};
 use super::claims;
 use super::gate::list::{
     GateSets, add_pending, base_list, gate_sets, gate_sets_with, milestone_config, narrow_owned,
-    narrow_run_entry, narrows_of, size_entries, split_carried, whitespace_round,
+    narrow_run_entry, narrows_of, owed_proof_entries, size_entries, split_carried,
+    whitespace_round,
 };
 use super::gate::run_dir::{self, RunEntry};
 use super::schema::{CheckResult, PlanStore, RunState};
@@ -32,7 +33,7 @@ use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
 use crate::tasks::schema::{
-    Premise, RUN_BY_WORKER, Status, Store, TaskRow, TaskSpec, premise_target,
+    MilestoneSpec, Premise, RUN_BY_WORKER, Status, Store, TaskRow, TaskSpec, premise_target,
 };
 use crate::tasks::{load_store, resolve_store_path};
 
@@ -237,7 +238,9 @@ fn handover_holds(plan: Option<&PlanStore>) -> BTreeMap<u32, String> {
 /// its rows by row id and entry. A gate named in the milestone's
 /// `external_gates`, or a gate-owned accept check whose `effect` is
 /// `external`, goes to `held` instead of `commands`, with the `source` it
-/// would have had there; `held` is printed only when it is not empty. Each
+/// would have had there; each proof the milestone's latest run holds
+/// `unjudged` also joins `held`, as its check run whole, so the held run
+/// settles it; `held` is printed only when it is not empty. Each
 /// command carries its runner facts, `commands` run task, cheap, then suite,
 /// and a check a suite gate proves is printed under `proofs` instead. A
 /// milestone whose row holds the gates config reads it at `HEAD` and prints
@@ -245,7 +248,8 @@ fn handover_holds(plan: Option<&PlanStore>) -> BTreeMap<u32, String> {
 /// `base_copies`, `base_overlays` or `base_cleanup` gets a `base` object
 /// holding the links and copies, and the overlays and cleanup when set. A milestone with
 /// `ui_states` also gets a `visual` object holding its look entries, which
-/// are judged rather than run and so never enter `commands` or `skipped`.
+/// are judged rather than run and so never enter `commands` or `skipped`, and
+/// its state and control descriptions under `describe`.
 /// With `--after-round`, a whitespace-only change since that round moves the
 /// commands it passed to `carried`. With `--narrow`, the list is the fix
 /// round's narrow list instead, and only it and `scope` are printed. With
@@ -397,6 +401,16 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         commands = owed;
         carried = Some(pass);
     }
+    if let Some(plan) = &plan {
+        for entry in owed_proof_entries(plan, &tasks, &milestone, &root, &config.config)? {
+            if !held
+                .iter()
+                .any(|known| known["command"] == entry["command"])
+            {
+                held.push(entry);
+            }
+        }
+    }
     let mut written_to: Option<String> = None;
     if let Some(writer) = writer {
         refuse_unlisted_holds(&hold, &commands)?;
@@ -449,13 +463,29 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         out["base"] = base;
     }
     if let Some(spec) = milestone_spec.filter(|spec| !spec.ui_states.is_empty()) {
-        out["visual"] = json!({
-            "states": spec.ui_states,
-            "controls": spec.ui_controls,
-            "looks": looks,
-        });
+        out["visual"] = visual_object(spec, &looks);
     }
     print_json_line(&out)
+}
+
+/// The visual pass's input: the milestone's states, controls and look entries,
+/// and under `describe` the text of each state or control that has one,
+/// printed only when one has.
+fn visual_object(spec: &MilestoneSpec, looks: &[JsonValue]) -> JsonValue {
+    let mut visual = json!({
+        "states": spec.ui_states,
+        "controls": spec.ui_controls,
+        "looks": looks,
+    });
+    let describe: BTreeMap<&String, &String> = spec
+        .ui_describe
+        .iter()
+        .filter(|(name, _)| spec.ui_states.contains(name) || spec.ui_controls.contains(name))
+        .collect();
+    if !describe.is_empty() {
+        visual["describe"] = json!(describe);
+    }
+    visual
 }
 
 /// Where and how `plan emit gate-list --run-dir` writes its directory.
@@ -1152,5 +1182,40 @@ fn drop_dependents(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_described_state_is_emitted_for_the_visual_pass() {
+        let mut spec = MilestoneSpec::new("A", "the cart");
+        spec.ui_states = vec!["empty-cart".to_string()];
+        spec.ui_controls = vec!["clipped-total".to_string()];
+        assert!(
+            visual_object(&spec, &[]).get("describe").is_none(),
+            "a milestone describing nothing prints no describe"
+        );
+
+        spec.ui_describe = super::super::milestone::parse_ui_describe(&[
+            "empty-cart :: the cart with no items, at /cart, fixture empty".to_string(),
+            "clipped-total :: the cart with three items, at /cart, fixture three".to_string(),
+            "empty-cart :: the cart with no items, at /cart?view=list, fixture empty".to_string(),
+            "stray :: named by neither list".to_string(),
+        ])
+        .expect("parses");
+        let visual = visual_object(&spec, &[]);
+        assert_eq!(
+            visual["describe"],
+            json!({
+                "clipped-total": "the cart with three items, at /cart, fixture three",
+                "empty-cart": "the cart with no items, at /cart?view=list, fixture empty",
+            }),
+            "{visual}"
+        );
+        assert_eq!(visual["states"], json!(["empty-cart"]));
+        assert_eq!(visual["controls"], json!(["clipped-total"]));
     }
 }

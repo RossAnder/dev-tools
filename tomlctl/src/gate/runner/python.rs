@@ -1,15 +1,19 @@
 //! Python's test runner: pytest (runner `pytest`), run as `pytest`,
 //! `python -m pytest` or `uv run pytest`. Its console log names passed tests
 //! only in the `PASSED <node id>` lines of the short summary that `-rA` turns
-//! on, so that argument is its report.
+//! on, so that argument is its report. A pytest run inside a wrapper may
+//! write a JUnit report instead, whose cases map back to the same node ids.
 
+use std::collections::BTreeSet;
+use std::path::{Component, Path};
 use std::sync::LazyLock;
 
 use regex::Regex;
 
+use super::report::{Outcome, ReportCase};
 use super::{
-    Adapter, Command, Field, Matcher, Pattern, Recognised, ReportFormat, ReportSpec, Scope,
-    Selection, TestId, normal_dir, rerun_text,
+    Adapter, Command, Field, Matcher, Naming, Pattern, Recognised, ReportFormat, ReportIds,
+    ReportSpec, Scope, Selection, TestId, normal_dir, rerun_text, selection_names, selection_words,
 };
 use crate::gates_config::Tier;
 
@@ -29,6 +33,14 @@ const SHORT_BARE: &str = "vqslx";
 /// Options that narrow which tests run in a way no node-id pattern spells:
 /// `-k` also matches marker names and other keywords a log never shows.
 const SELECTION_VALUED: &[&str] = &["-k", "-m", "--deselect", "--ignore", "--ignore-glob"];
+
+/// How a pytest selection names tests: a node id or a `-k` expression does,
+/// a marker expression or a path left out does not.
+const NAMING: Naming = Naming {
+    not_naming: &["-m", "--deselect", "--ignore", "--ignore-glob"],
+    filtersets: &[],
+    excluding: None,
+};
 
 const SELECTION_BARE: &[&str] = &[
     "--lf",
@@ -374,6 +386,16 @@ impl Adapter for Python {
         Some(recognised)
     }
 
+    /// A run may also name a test file as a path instead.
+    fn names_tests(&self, recognised: &Recognised, _wrapped: bool) -> bool {
+        selection_names(selection_words(recognised), &NAMING)
+            || recognised
+                .scope
+                .paths
+                .iter()
+                .any(|path| path.ends_with(".py"))
+    }
+
     fn is_pass_line(&self, line: &[u8]) -> bool {
         static VERBOSE: LazyLock<regex::bytes::Regex> = LazyLock::new(|| {
             regex::bytes::Regex::new(
@@ -401,11 +423,21 @@ impl Adapter for Python {
         static FAILED: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"^ *FAIL(ED)? +(\|[^|]*\| +)?([^ \[|][^ ]*)").expect("valid regex")
         });
-        lines
-            .iter()
-            .filter_map(|line| FAILED.captures(line))
-            .map(|capture| TestId::named(&capture[3]))
-            .collect()
+        static ERRORED: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^ *ERROR +([^ \[|][^ ]*)").expect("valid regex"));
+        let mut in_summary = false;
+        let mut ids = Vec::new();
+        for line in lines {
+            if line.starts_with('=') {
+                in_summary = line.contains("short test summary info");
+            }
+            if let Some(capture) = FAILED.captures(line) {
+                ids.push(TestId::named(&capture[3]));
+            } else if in_summary && let Some(capture) = ERRORED.captures(line) {
+                ids.push(TestId::named(&capture[1]));
+            }
+        }
+        ids
     }
 
     fn passed_ids(&self, lines: &[&str]) -> Vec<TestId> {
@@ -428,6 +460,33 @@ impl Adapter for Python {
         Some(ReportSpec {
             args: REPORT_ARGS.to_string(),
             format: ReportFormat::Console,
+        })
+    }
+
+    /// A JUnit report's cases as the node ids the console log prints,
+    /// relative to `root`, the directory pytest started in; a case whose
+    /// module file cannot be found is left out.
+    fn report_ids(
+        &self,
+        _runner: &str,
+        cases: &[ReportCase],
+        root: Option<&str>,
+    ) -> Option<ReportIds> {
+        let mut failed = BTreeSet::new();
+        let mut passed = BTreeSet::new();
+        for case in cases {
+            let Some(id) = junit_node_id(case, root) else {
+                continue;
+            };
+            match case.outcome {
+                Outcome::Failed => failed.insert(id),
+                Outcome::Passed => passed.insert(id),
+                Outcome::Skipped => false,
+            };
+        }
+        Some(ReportIds {
+            passed: passed.difference(&failed).cloned().collect(),
+            failed: failed.into_iter().collect(),
         })
     }
 
@@ -484,8 +543,110 @@ impl Adapter for Python {
         if parsed.doubtful {
             return None;
         }
-        Some(rerun_text(&recognised.command, &parsed.kept, " {ids}"))
+        let args = self.rerun_args(recognised.runner.as_deref()?)?;
+        Some(rerun_text(
+            &recognised.command,
+            &parsed.kept,
+            &format!(" {args}"),
+        ))
     }
+
+    fn rerun_args(&self, runner: &str) -> Option<String> {
+        (runner == PYTEST).then(|| "{ids}".to_string())
+    }
+}
+
+/// The node id of a pytest JUnit case, its module path relative to `root`.
+///
+/// pytest writes `classname` as the node id's module path relative to its
+/// rootdir, `/` turned to `.` and `.py` dropped, followed by the enclosing
+/// classes, and `name` as the test with its parametrisation; the xunit1
+/// family adds the module path itself as `file`. The rootdir is an ancestor
+/// of `root` the report does not name, so the module is found by trying
+/// `root` and then each ancestor outward. A collection error has an empty
+/// `classname` and the module's dotted path as `name`, and its id is the
+/// module path alone. A dotted directory name or a `--junit-prefix` cannot
+/// be undone, so such a case gives none.
+fn junit_node_id(case: &ReportCase, root: Option<&str>) -> Option<String> {
+    let root = Path::new(root.unwrap_or("."));
+    let classname = case.classname.as_deref().unwrap_or("");
+    let (module, classes, test) = if let Some(file) = &case.file {
+        let file = file.replace('\\', "/");
+        let dotted = file.strip_suffix(".py").unwrap_or(&file).replace('/', ".");
+        let module = find_module(root, &file)?;
+        if classname.is_empty() {
+            if case.name != dotted {
+                return None;
+            }
+            (module, "", None)
+        } else {
+            let classes = match classname.strip_prefix(dotted.as_str())? {
+                "" => "",
+                rest => rest.strip_prefix('.')?,
+            };
+            (module, classes, Some(case.name.as_str()))
+        }
+    } else if classname.is_empty() {
+        let file = format!("{}.py", case.name.replace('.', "/"));
+        (find_module(root, &file)?, "", None)
+    } else {
+        let segments: Vec<&str> = classname.split('.').collect();
+        let (module, taken) = (1..=segments.len()).rev().find_map(|taken| {
+            let file = format!("{}.py", segments[..taken].join("/"));
+            find_module(root, &file).map(|module| (module, taken))
+        })?;
+        let classes = classname
+            .splitn(taken + 1, '.')
+            .nth(taken)
+            .unwrap_or_default();
+        (module, classes, Some(case.name.as_str()))
+    };
+    let mut id = module;
+    for class in classes.split('.').filter(|class| !class.is_empty()) {
+        id.push_str("::");
+        id.push_str(class);
+    }
+    if let Some(test) = test {
+        id.push_str("::");
+        id.push_str(test);
+    }
+    Some(id)
+}
+
+/// `file`, a `/`-separated path relative to `root` or one of its ancestors,
+/// as a path relative to `root`, from the nearest of `root` and its
+/// ancestors under which it exists; an absolute `file` that exists is made
+/// relative when it lies under `root`. None when it exists under none.
+fn find_module(root: &Path, file: &str) -> Option<String> {
+    let path = Path::new(file);
+    if path.is_absolute() {
+        if !path.is_file() {
+            return None;
+        }
+        let shown = path.strip_prefix(root).unwrap_or(path);
+        return Some(shown.to_string_lossy().replace('\\', "/"));
+    }
+    let below: Vec<String> = root
+        .components()
+        .filter_map(|part| match part {
+            Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    let parts: Vec<&str> = file.split('/').filter(|part| !part.is_empty()).collect();
+    let up = root
+        .ancestors()
+        .take(below.len() + 1)
+        .position(|ancestor| ancestor.join(path).is_file())?;
+    let tail = &below[below.len() - up..];
+    let shared = tail
+        .iter()
+        .zip(&parts)
+        .take_while(|(dir, part)| dir == *part)
+        .count();
+    let mut shown: Vec<&str> = vec![".."; up - shared];
+    shown.extend(&parts[shared..]);
+    Some(shown.join("/"))
 }
 
 #[cfg(test)]
@@ -504,6 +665,14 @@ mod tests {
     const RERUN_LOG: &[u8] = include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/fixtures/gate_runner/python/rerun.log"
+    ));
+    const ERRORS_LOG: &[u8] = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/gate_runner/python/pytest-errors.log"
+    ));
+    const SUBDIR_LOG: &[u8] = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/gate_runner/python/pytest-subdir.log"
     ));
     const GATE: &str = "pytest -rA tests";
 
@@ -564,6 +733,30 @@ mod tests {
         );
         assert_eq!(facts.paths, ["tests/test_a.py"]);
         assert!(facts.binaries.is_empty());
+    }
+
+    #[test]
+    fn an_errored_setup_is_a_failed_id() {
+        let facts = parse_log(ERRORS_LOG, Some("pytest"));
+        assert_eq!(
+            facts.failed,
+            [
+                "pkg/tests/test_c.py",
+                "tests/test_e.py::test_setup",
+                "tests/test_e.py::test_teardown"
+            ]
+        );
+        assert!(facts.failed.iter().all(|id| !id.contains("root:")));
+    }
+
+    #[test]
+    fn ids_are_relative_to_the_start_directory() {
+        let facts = parse_log(SUBDIR_LOG, Some("pytest"));
+        assert_eq!(
+            facts.passed,
+            ["../other/test_far.py::test_far", "tests/test_e.py::test_ok"]
+        );
+        assert_eq!(facts.failed, ["tests/test_f.py::test_bad"]);
     }
 
     #[test]
@@ -826,5 +1019,45 @@ mod tests {
         );
         assert_eq!(default_rerun(&rec("pytest --cov src tests")), None);
         assert_eq!(default_rerun(&rec("pytest tests | tail")), None);
+    }
+
+    #[test]
+    fn junit_cases_map_to_node_ids() {
+        let proj = tempfile::tempdir().unwrap();
+        for file in [
+            "pkg/tests/test_k.py",
+            "pkg/tests/test_m.py",
+            "pkg/tests/test_c.py",
+            "other/test_far.py",
+        ] {
+            let path = proj.path().join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "").unwrap();
+        }
+        let root = proj.path().join("pkg");
+        let root = root.to_string_lossy().replace('\\', "/");
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/gate_runner/report/pytest-junit.xml");
+        let cases = crate::gate::runner::report::read_report(&fixture, ReportFormat::Junit)
+            .expect("the fixture reads");
+        let ids = Python
+            .report_ids(PYTEST, &cases, Some(&root))
+            .expect("pytest maps a report");
+        assert_eq!(
+            ids.passed,
+            [
+                "../other/test_far.py::test_far",
+                "tests/test_k.py::TestG::test_p[a.b]",
+                "tests/test_m.py::TestH::test_q[x.y]"
+            ]
+        );
+        assert_eq!(
+            ids.failed,
+            [
+                "tests/test_c.py",
+                "tests/test_k.py::test_top",
+                "tests/test_m.py::test_r"
+            ]
+        );
     }
 }
