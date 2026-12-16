@@ -1,0 +1,382 @@
+schema_version = 7
+last_updated = 2026-12-16
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+D = 14
+H = 1
+
+[[decision]]
+id = "D1"
+decision = "Adopt the structure challenge's restructure: move the gate verdict (what a round owes, round_outcome, none_unrun, gate_passed, closing_run, held_passed, only_routed_base, is_base_failure) into one tomlctl/src/plan/gate/verdict.rs exposing an Owed set and a Standing enum that plan run gate, plan next, plan checkpoint and the snapshot all read, with a structured held mark on GateCommand"
+why = "S1 and S2 already force edits at every one of the six sites that state the not-run rule today, and they disagree (proof not_run passes round_outcome and none_unrun but blocks closing coverage)"
+provenance = "user-confirmed"
+door = "one-way"
+class = "structure"
+binds = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "1",
+    "2",
+]
+rejected = []
+evidence = "notes/structure-challenge.md; read list.rs:590-605, 674-690, 832-846 and next.rs:284-330 at HEAD"
+if_false = "S1 and S2 are patched in place: a pending_held helper in list.rs, one more condition in next.rs, and round_outcome and none_unrun edited separately, leaving closing coverage and checkpoint's failed-round count each with their own rule"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D2"
+decision = "A plan-marked external gate is owed by gate_passed like a judgement-held command: the milestone's gate does not stand passed until the held command has a passing row merged by --rerun or an accept naming it, and neither kind counts against the run's outcome"
+why = "S2 asks for both held kinds to be settled the same way; today an external never blocks a full pass, so a re-entry can commit with the install or deploy never run"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/plan/gate/list.rs",
+    "claude/skills/implement-engine/references/gate.md",
+    "2",
+    "21",
+]
+rejected = []
+evidence = "notes/gate-owed.md; list.rs:599 full branch ignores held commands; gate.md:22"
+if_false = "externals stay unowed by a full pass, and only judgement holds are fixed"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D3"
+decision = "A plan review may edit a handover through upsert_handover, but every handover edit is the user's: Handover joins is_user in review/tier.rs, so it is asked, never applied unasked"
+why = "a handover is a step only a person takes, matching how decisions and intent sections are treated; today apply refuses every handover edit even when the user accepts it"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/review/tier.rs",
+    "tomlctl/src/review/apply.rs",
+    "tomlctl/src/plan/records.rs",
+    "4",
+    "22",
+]
+rejected = []
+evidence = "notes/handover-review.md; apply.rs:411 and :594 refuse; tier.rs:97 caps at Advisory"
+if_false = "handover edits are tiered like any record (applied unasked when cited), or stay read-only with only the stale messages reworded"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D4"
+decision = "The per-state manifest lives in the plan store: each ui_states entry gains a description (what the state shows, its route and fixture) authored at the ui-layout step, emitted through gate-list's visual object into the inspector prompt, with control descriptions written like a clean sibling's"
+why = "harness-owned, so no project's capture command has to change; the inspector's read bar covers .claude/flows/ so the store's readability does not leak"
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/emit.rs",
+    "claude/workflows/implement-visual.js",
+    "claude/skills/plan-engine/references/ui-layout.md",
+    "16",
+    "23",
+    "25",
+]
+rejected = []
+evidence = "notes/visual-blindness.md; ui_states are bare strings (schema.rs:336); prompt built at implement-visual.js:179"
+if_false = "the capture command writes a manifest.json under --out beside geometry.json, so every project's capture code changes and the inspector reads only capture_dir"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D5"
+decision = "Plant size is set by guidance: defects.md and ui-layout.md stop modelling a 60 px band and ask for a plant at the size of the surface's smallest plausible real defect (a few px or one cell), with no mechanical check"
+why = "the oversized plants were caused by the harness's own guidance; a mechanical check needs paired twin states, new milestone data and an image-diff dependency tomlctl does not have"
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/ui-capture/references/defects.md",
+    "claude/skills/plan-engine/references/ui-layout.md",
+    "25",
+]
+rejected = []
+evidence = "notes/visual-blindness.md; defects.md:119 and ui-layout.md:83 both say 'a 60 px band'; no image crate in tomlctl/Cargo.toml"
+if_false = "each control declares a clean twin, the visual pass diffs the two captures and refuses a plant above a bound, which adds an image dependency and a milestone"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D6"
+decision = "The agents.toml rewrite is cargo xtask migrate-transcripts <folder> [--apply]: it finds every repo under the folder, reports the rows it would relativise, and rewrites them only with --apply, beside cargo xtask migrate"
+why = "matches the existing folder-wide, dry-run-first migrate the user already runs across repos"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "xtask/src",
+    "tomlctl/src/agents/record.rs",
+    "19",
+]
+rejected = []
+evidence = "notes/transcript-paths.md; CLAUDE.md cargo xtask migrate"
+if_false = "a per-repo tomlctl agents verb run inside each repo"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D7"
+decision = "Code first, dogfood: milestone A lands every tomlctl, glimpse and xtask change with its tomlctl reference docs and ends on an external install gate; milestone B, after A, lands the engine, agent, Workflow and skill prose that names the new behaviour, gated by the newly installed verdict"
+why = "Code first, dogfood"
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = ["docs/flows/trustworthy-flow-runs/brief.md"]
+evidence = "self-edit rule in plan-engine write-and-prove.md; notes/structure-challenge.md; D1"
+if_false = "the prose and transcript work runs first under today's gate and the verdict lands last"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Stable gate first"
+because = "S1 and S2 would get no live use inside the flow, and the gate docs would wait to the end"
+
+[[decision.rejected]]
+option = "Gate-only, then rest"
+because = "a third commit boundary and two installs for a check B's install gate gives anyway"
+
+[[decision]]
+id = "D8"
+decision = "Record a proof whose covering gate finished pass or flaky but could not judge it as not_run with unjudged = true: it fails nothing, the standing owes it, plan next gives step gate, and the owing run's held directory reruns its check whole, merged into that run with --rerun; only a failing rerun fails the round. A proof whose gate did not finish stays not_run, exempt and unmarked"
+why = "Owed, rerun narrowly"
+provenance = "user-stated"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/gate/record.rs",
+    "3",
+]
+evidence = "review U1 finding F28; design/direction.md:12-13 and brief Intent: a gate that should pass is not sent to fix rounds"
+if_false = "an unjudged proof fails the round and spends one of the two capped fix rounds"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = true
+
+[[decision.rejected]]
+option = "Record it fail in evaluate_proofs"
+because = "a passing gate would go to gate-fix and spend a capped fix round though nothing failed"
+
+[[decision.rejected]]
+option = "Re-list the check as a command in the next full run"
+because = "a whole round where the owing run's narrow list does it"
+
+[[decision]]
+id = "D9"
+decision = "Fix every runner id defect in its adapter or the wrapper id path, never in judge or evaluate_proofs"
+why = "the adapter is the one source of the id files, the proofs and gate extract's ids, so one fix corrects all three"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/gate/runner/cargo.rs",
+    "tomlctl/src/gate/runner/python.rs",
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+]
+rejected = []
+evidence = "notes/runner-ids.md"
+if_false = "the proof judge drops FLAKY ids itself and the id files stay wrong"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D10"
+decision = "Settle B-978be116 and B-23a29303 from source: widen the MTP module regex to accept 'Zero tests ran', add TestDefinitions to the mtp.trx fixture, and point verification.md's narrow rerun at {ids_methods}; settle B-4e3b545e with a pinning test only"
+why = "the investigator read the SDK, xUnit and pytest sources at named revisions and ran pytest 9.2.0; dotnet does not start on this machine"
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/gate/runner/dotnet.rs",
+    "claude/agents/verification.md",
+    "tomlctl/src/gate/runner/python.rs",
+    "6",
+    "8",
+    "27",
+]
+rejected = []
+evidence = "notes/runner-ids.md answers 3, 7 and 8"
+if_false = "a live MTP run or an older pytest shows another shape, and the items reopen"
+revisit_if = "the first .NET project the gate runs in shows a module line or TRX of another shape"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D11"
+decision = "Write transcript_path relative to the session transcript root (<session_id>/subagents/...), with / separators; resolve it on read through one tomlctl helper that tries <config dir>/projects/<encoded repo root>/ then scans projects/*/<session_id>/, used by reap, idle and glimpse; an absolute stored value is legacy and used as is; Codex rows are written relative to $CODEX_HOME (default ~/.codex) and resolved against it"
+why = "the writer already holds the root as dirname of the payload transcript_path, and the projects-dir encoding is lossy, so a session-id scan is the authority"
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/agents/record.rs",
+    "tomlctl/src/agents/correlate.rs",
+    "glimpse/src/app.rs",
+    "glimpse/src/runtime.rs",
+    "17",
+    "18",
+    "19",
+]
+rejected = []
+evidence = "notes/transcript-paths.md; 908 tracked rows across two config dirs and two path casings"
+if_false = "rows keep absolute paths in a git-ignored side file and only a relative key in the store"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D12"
+decision = "The POSIX gate launcher records the session leader's start time in the pid file, and reap skips a recorded session whose leader's start time differs or cannot be read"
+why = "a recycled pid naming a new session leader is told apart by its start time; the launcher pid line alone cannot prove it"
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/gate/reap.rs",
+    "tomlctl/src/gate/os_unix.rs",
+    "14",
+]
+rejected = []
+evidence = "B-16ab839b adoption cost; os_unix.rs:227 already parses /proc/<pid>/stat"
+if_false = "reap skips a pending id whose launcher pid is dead instead"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D13"
+decision = "Neither milestone is a UI milestone: A changes CLI tools and B changes prose and a Workflow script; the visual pass is changed, not a UI surface"
+why = "no task adds or reshapes a screen, view or TUI layout"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = ["docs/flows/trustworthy-flow-runs/design/direction.md"]
+rejected = []
+evidence = "the milestone goals and task files"
+if_false = "a milestone would declare capture states and run the visual pass"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D14"
+decision = "The live check for B-d05d1f05 is a blocking handover on the questions.md task: the user runs it in an attended Claude Code session and writes the observation to docs/flows/trustworthy-flow-runs/notes/live-check.md"
+why = "only a person in a live Claude Code session can hold a picker open while a worker sends a message; pi is not the harness in question"
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/implement-engine/references/questions.md",
+    "28",
+]
+rejected = []
+evidence = "backlog row B-d05d1f05; docs/flows/v2-usage-audit-gaps/notes/visual-and-self-edit.md:160 gives the probe; questions.md:40 asserts the queued behaviour unprobed"
+if_false = "the claim stays unprobed and the task only marks it so"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[run]]
+step = "investigate"
+workflow = "plan-investigate"
+args_hash = "23bf114fd7babb4bb08d7b89a6470ad758e47e8e49086fab3ea9240aeb546a58"
+run_id = "wf-mxpubasb-36ae7d"
+session = "01a27dd0-9136-726a-9820-5f94ed1be63a"
+started = 2026-12-16T07:59:59Z
+finished = 2026-12-16T08:10:02Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "01a27dd0-9136-726a-9820-5f94ed1be63a"
+started = 2026-12-16T08:10:37Z
+finished = 2026-12-16T08:15:24Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "01a27dd0-9136-726a-9820-5f94ed1be63a"
+started = 2026-12-16T08:22:29Z
+finished = 2026-12-16T08:22:29Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-prove"
+args_hash = "5d535607711410bca63ba9bdaee0c83962d839c2c8268dcc7dd3396a72ca661f"
+run_id = "wf-mxpvjfev-7ff8d7"
+session = "01a27dd0-9136-726a-9820-5f94ed1be63a"
+started = 2026-12-16T08:34:18Z
+finished = 2026-12-16T08:41:46Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-review"
+run_id = "wf-mxpvvqqi-354d38"
+session = "01a27dd0-9136-726a-9820-5f94ed1be63a"
+started = 2026-12-16T08:43:52Z
+finished = 2026-12-16T09:23:40Z
+skip_reason = ""
+outcome = "ok"
+
+[[handover]]
+id = "H1"
+reason = "attended"
+action = """
+1. Open an attended Claude Code session in this repo (not pi).
+2. Launch a background agent with no name that sleeps 30 seconds, then sends one SendMessage to main reading 'live-check ping'.
+3. At once, open an AskUserQuestion with any two options and leave it unanswered for 90 seconds, then answer it.
+4. Note whether the ping arrived after the picker's result (queued), interrupted or cancelled the picker, or never arrived (lost), and how long the agent waited.
+5. Write that observation, with the date and the Claude Code version, to docs/flows/trustworthy-flow-runs/notes/live-check.md."""
+when = "Before milestone B starts."
+done_when = "notes/live-check.md exists and states queued, interrupted or lost."
+source_task = 28
+done = false
+blocks = [28]
+ready_check = "test -s docs/flows/trustworthy-flow-runs/notes/live-check.md"
