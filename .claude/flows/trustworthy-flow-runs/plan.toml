@@ -501,6 +501,33 @@ rest = "1331a70cdeebf58f"
 rows = "0287bed6a4e8e827"
 specs = "62b4c017d185d875"
 
+[[run]]
+step = "implement:C"
+workflow = "implement-milestone"
+args_hash = "e8f6e2daf2798d1854e87855c77aab8e106a29ef29410de53195463f1a006b0e"
+run_id = "wf-mxq1f2mf-ca2f5d"
+session = "01a27e30-5385-726a-9820-5f96a7f1d564"
+started = 2026-12-16T11:18:57Z
+finished = 2026-12-16T11:20:26Z
+skip_reason = ""
+outcome = "ok"
+tasks = [31]
+digest_at = 2026-12-16T11:18:46Z
+
+[run.store_digest]
+changes = "6221fdf8018b44fd"
+milestones = "4e8d5d728940b881"
+rest = "1331a70cdeebf58f"
+rows = "90ab5ba68b28d2e0"
+specs = "62b4c017d185d875"
+
+[[run]]
+step = "checkpoint:C"
+run_id = ""
+started = 2026-12-16T11:27:01Z
+finished = ""
+skip_reason = "Skip the review; C's offer is not made again"
+
 [[handover]]
 id = "H1"
 reason = "attended"
@@ -2328,6 +2355,41 @@ result = "pass"
 command = "grep -q 'live-check' claude/skills/implement-engine/references/questions.md && grep -q 'live-check' claude/skills/implement-engine/references/requests.md"
 result = "pass"
 
+[[attempt]]
+task = 31
+run_id = "wf-mxq1f2mf-ca2f5d"
+milestone = "C"
+status = "done"
+summary = "an accept now keeps its round failed when the run holds a failure the accept never named"
+block = "present"
+files_touched = ["tomlctl/src/plan/gate/verdict.rs"]
+tangential = []
+
+[[attempt.deviations]]
+what = "A failure the accept does not name returns the same Standing::Failed the non-accept path builds, with routed_base_only from only_routed_base, and the per-command base-waiver rule was factored out of only_routed_base into routed_base so both paths share it"
+why = "The detail excepts routed base failures 'as the non-accept path treats them'; sharing the one predicate keeps the rule stated once in verdict.rs. routed_base_only is computed rather than hard-coded false, though it is always false here since an unnamed non-base failure exists"
+means = ""
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/gate/verdict.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/an_accept_does_not_hide_a_failure_merged_after_it$/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/plan::gate::verdict::/)'"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -3520,6 +3582,142 @@ summary = ""
 failed_ids = []
 log = ""
 tier = "suite"
+
+[[gate_round]]
+milestone = "C"
+round = 0
+seq = 1
+at = 2026-12-16T11:26:05Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "Summary [  10.089s] 3795 tests run: 3795 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/an_accept_does_not_hide_a_failure_merged_after_it$/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/an_accept_does_not_hide_a_failure_merged_after_it$/)"
+failed_ids = []
+log = ""
+source = "accept:31:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/plan::gate::verdict::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "21 passed tests match test(/plan::gate::verdict::/)"
+failed_ids = []
+log = ""
+source = "accept:31:1"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 304
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[report]]
+at = 2026-12-16T11:27:15Z
+milestone = "C"
+why = "Milestones A, B and C committed (5f16c9ea, 4b6dbc7d, ef40b33b); flow left open at the user's pick"
+
+[[report.entries]]
+kind = "reconcile"
+task = 17
+text = "task 17: returned done with a failed check: cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+path = "docs/flows/trustworthy-flow-runs/notes/run/task-17.md"
+needs_person = true
+
+[[report.entries]]
+kind = "reconcile"
+task = 17
+text = "task 17 escalated: the one failure was skill_references_under_line_ceiling on plan-engine.md at 604 lines, a sibling's in-flight edit; relaunched unchanged and it passed"
+path = "docs/flows/trustworthy-flow-runs/notes/run/task-17.md"
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 2
+text = "task 2 escalated: plan-engine.md at 598 of 600 lines; tasks 12 and 16 were given a constraint to stay under it, and B-8ad8a201 tracks the split"
+path = "docs/flows/trustworthy-flow-runs/notes/run/task-2.md"
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 21
+text = "task 21 escalated: run_standing let any accept hide later merged failures (fixed in milestone C, B-0c505f88) and gate-list --held still writes an accepted held command (B-552d0597)"
+path = "docs/flows/trustworthy-flow-runs/notes/run/task-21.md"
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 27
+text = "task 27: the note's Status is `done` but the task row is `in-progress`; the row was written done by the orchestrator"
+path = "docs/flows/trustworthy-flow-runs/notes/run/task-27.md"
+needs_person = true
+
+[[report.entries]]
+kind = "request"
+task = 14
+text = "task 14 Q1 p1 granted: gate_reap.rs's pid-file test asserts two lines, which the start-time line breaks"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "request"
+task = 14
+text = "task 14 Q1 c1 granted: adds the granted path to files"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "request"
+task = 10
+text = "task 10 Q2 p1 denied: held by task 9 (in-progress); widened at the drain once task 9 was done"
+path = ""
+needs_person = true
 
 [[request]]
 id = "Q1"
