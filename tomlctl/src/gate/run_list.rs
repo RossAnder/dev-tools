@@ -168,7 +168,7 @@ fn run_list_resumed(
 
     let mut failed_tier: Option<String> = None;
     // The entries whose outcome a later identical entry takes rather than
-    // running again; a fix that changed the tree voids them all.
+    // running again; a fix that may have changed the tree voids them all.
     let mut reusable: Vec<usize> = Vec::new();
     let (cleanup, main): (Vec<_>, Vec<_>) = list
         .entries
@@ -202,7 +202,14 @@ fn run_list_resumed(
         } else {
             runner.run_entry(index, entry)?
         };
-        if ended.outcome == Outcome::Fixed {
+        // A fix script ran whenever its entry ended fixed, or ended in no
+        // pass here having one: whether it then passed or not, it may have
+        // changed the tree.
+        let fix_ran = ended.outcome == Outcome::Fixed
+            || (entry.fix.is_some()
+                && !matches!(ended.outcome, Outcome::Pass | Outcome::Flaky)
+                && ended.credited_from.is_none());
+        if fix_ran {
             reusable.clear();
         } else if ended.reason.is_none() {
             reusable.push(index);
@@ -369,18 +376,22 @@ fn copy_run_files(from_dir: &Path, from_id: &str, dir: &Path, entry: &ListEntry)
     Ok(copied)
 }
 
-/// Whether `entry` would run exactly what `earlier` ran: the same script,
-/// runners, report, rerun and fix, with no fix of its own, so a base list
-/// that answers two failing commands with one narrow command runs it once.
+/// Whether `entry` would run exactly what `earlier` ran: the same command,
+/// runners, report format, rerun and fix, with no fix of its own, so a base
+/// list that answers two failing commands with one narrow command runs it
+/// once. Each entry's report path is its own, so it is set aside: the
+/// report is compared by format and the rerun by its [`rerun_key`].
 fn same_run(earlier: &ListEntry, entry: &ListEntry) -> bool {
+    let format = |e: &ListEntry| e.report.as_ref().map(|report| report.format);
+    let rerun = |e: &ListEntry| e.rerun.as_deref().map(|rerun| rerun_key(e, rerun));
     !earlier.skip
         && earlier.fix.is_none()
         && entry.fix.is_none()
         && earlier.command == entry.command
         && earlier.runner == entry.runner
         && earlier.runners == entry.runners
-        && earlier.report == entry.report
-        && earlier.rerun == entry.rerun
+        && format(earlier) == format(entry)
+        && rerun(earlier) == rerun(entry)
 }
 
 /// The row of `entry` taking the outcome `earlier` reached as the row
@@ -395,6 +406,12 @@ fn reused(
     let rerun_log = dir.join(format!("{}.rerun.log", earlier.id));
     if rerun_log.is_file() {
         copy_if_present(&rerun_log, &dir.join(format!("{}.rerun.log", entry.id)))?;
+    }
+    if let (Some(from), Some(to)) = (&earlier.report, &entry.report)
+        && from.path != to.path
+    {
+        copy_report(&from.path, &to.path)?;
+        copy_report(&aside_path(&from.path), &aside_path(&to.path))?;
     }
     Ok(CommandResult {
         id: entry.id.clone(),
@@ -1813,11 +1830,16 @@ fn rerun_key(entry: &ListEntry, filled: &str) -> String {
 /// Moves the report at `path` aside to `<path>.first`, replacing what an
 /// earlier rerun left there.
 fn set_report_aside(path: &Path) -> Result<()> {
-    let mut kept = path.to_path_buf().into_os_string();
-    kept.push(".first");
-    let kept = PathBuf::from(kept);
+    let kept = aside_path(path);
     remove_report(&kept)?;
     keep_log(path, &kept)
+}
+
+/// `<path>.first`, where a rerun sets the report at `path` aside.
+fn aside_path(path: &Path) -> PathBuf {
+    let mut kept = path.to_path_buf().into_os_string();
+    kept.push(".first");
+    PathBuf::from(kept)
 }
 
 /// Copies the report file or directory at `from` to `to`; nothing when
@@ -1908,6 +1930,51 @@ mod tests {
         let before = map(&[("a", Some(b"1")), ("b", Some(b"2")), ("c", Some(b"3"))]);
         let after = map(&[("a", Some(b"1")), ("b", Some(b"9")), ("d", Some(b"4"))]);
         assert_eq!(changed(&before, &after), ["b", "c", "d"]);
+    }
+
+    /// Runs a list of `echo ran >> count.txt`, a check `c2` whose fix
+    /// script is `fix`, then `echo ran >> count.txt` again, all in one tier,
+    /// and returns the result with how many times the echo ran.
+    fn run_around_a_fix(fix: &str) -> (RunListResult, usize) {
+        let root = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(super::super::run_dir::LIST),
+            "[[command]]\nid = \"c1\"\ncommand = \"echo ran >> count.txt\"\n\n\
+             [[command]]\nid = \"c2\"\ncommand = \"check\"\nfix = \"fix\"\n\n\
+             [[command]]\nid = \"c3\"\ncommand = \"echo ran >> count.txt\"\n",
+        )
+        .unwrap();
+        for (name, text) in [
+            ("c1.sh", "echo ran >> count.txt\n"),
+            ("c2.sh", "grep -q fixed state.txt\n"),
+            ("c2.fix.sh", fix),
+            ("c3.sh", "echo ran >> count.txt\n"),
+        ] {
+            fs::write(dir.path().join(name), text).unwrap();
+        }
+        let opts = RunListOpts {
+            cwd: Some(root.path().to_path_buf()),
+            ..RunListOpts::default()
+        };
+        let result = run_list(dir.path(), &opts).unwrap();
+        let ran = fs::read_to_string(root.path().join("count.txt")).unwrap();
+        (result, ran.lines().count())
+    }
+
+    #[test]
+    fn an_identical_entry_after_a_fix_runs_again() {
+        let (result, ran) = run_around_a_fix("echo fixed > state.txt\n");
+        assert_eq!(result.commands[1].outcome, Outcome::Fixed);
+        assert_eq!(ran, 2, "the entry after the fix runs on the fixed tree");
+        assert_eq!(result.commands[2].outcome, Outcome::Pass);
+
+        // A fix that ran and left its check failing may still have changed
+        // the tree, so it voids reuse too.
+        let (result, ran) = run_around_a_fix("echo tried > state.txt\n");
+        assert_eq!(result.commands[1].outcome, Outcome::Fail);
+        assert_eq!(ran, 2, "the entry after a failed fix runs again");
+        assert_eq!(result.commands[2].outcome, Outcome::Pass);
     }
 
     #[test]

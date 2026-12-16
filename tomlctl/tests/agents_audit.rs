@@ -245,6 +245,8 @@ fn narrow_runs_on_every_stack_are_allowed_and_whole_runs_are_flagged() {
         "npx vitest run",
         "pnpm exec vitest run --shard 1/2",
         "python -m pytest tests",
+        "uv run pytest -k 'not slow'",
+        "uv run pytest -k 'a or not b'",
         "dotnet test",
         "dotnet test --filter-not-class Cart.Slow",
         "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",

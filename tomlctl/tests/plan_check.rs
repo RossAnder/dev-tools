@@ -1594,8 +1594,9 @@ fn an_incomplete_handover_fails_every_milestone_scope() {
     );
 }
 
-const UI_LISTS: &str =
-    "defer_reason = \"\"\nui_states = [\"list-empty\"]\nui_controls = [\"list-broken\"]";
+const UI_LISTS: &str = "defer_reason = \"\"\nui_states = [\"list-empty\"]\nui_controls = \
+     [\"list-broken\"]\nui_describe = { list-empty = \"the empty list, at /list\", list-broken = \"the list \
+     with a long row, at /list\" }";
 
 const LOOK: &str = r#", { behaviour = "the empty list reads well", check = "", kind = "forward", run_by = "look", states = ["list-empty"] }]"#;
 
@@ -1687,7 +1688,11 @@ fn check_ui_a_look_entry_in_a_milestone_without_states_is_an_error() {
 
 #[test]
 fn check_ui_a_milestone_with_states_and_no_control_is_an_error() {
-    let tasks = ui_tasks("defer_reason = \"\"\nui_states = [\"list-empty\"]", true);
+    let tasks = ui_tasks(
+        "defer_reason = \"\"\nui_states = [\"list-empty\"]\nui_describe = { list-empty = \"the empty list, \
+         at /list\" }",
+        true,
+    );
     let flow = Flow::with_tasks(&tasks);
     assert_reports_error(&flow, "plan/ui-controls-missing");
     assert_eq!(finding_ids(&flow, "plan/ui-controls-missing"), vec![1]);
@@ -1716,7 +1721,8 @@ fn check_ui_a_pending_row_proving_a_ui_milestone_on_reads_alone_warns() {
     let deferred = swap(
         &ui_tasks(
             "defer_reason = \"depends on the store\"\nui_states = [\"list-empty\"]\nui_controls = \
-             [\"list-broken\"]",
+             [\"list-broken\"]\nui_describe = { list-empty = \"the empty list, at /list\", \
+             list-broken = \"the list with a long row, at /list\" }",
             false,
         ),
         "elaboration = \"upfront\"",
@@ -2297,7 +2303,8 @@ fn a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config() {
 fn unwanted() -> String {
     let milestone = "\n[[milestones]]\nid = \"B\"\nrationale = \"later\"\n\
                      serves = [\"S9\"]\ngates = []\nelaboration = \"deferred\"\n\
-                     defer_reason = \"waits\"\nui_states = [\"list-empty\"]\n\n[[items]]\n\
+                     defer_reason = \"waits\"\nui_states = [\"list-empty\"]\n\
+                     ui_describe = { list-empty = \"the empty list, at /list\" }\n\n[[items]]\n\
                      id = 2\nref = \"later\"\ntitle = \"Later\"\neffort = \"S\"\n\
                      status = \"pending\"\nmilestone = \"B\"\nfiles = [\"./src/b.rs\"]\n";
     format!("{TASKS}{milestone}")

@@ -223,6 +223,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     found.extend(ui_scope_findings(&tasks, &root));
     found.extend(ui_capture_findings(&tasks));
     found.extend(ui_describe_findings(&tasks));
+    found.extend(ui_describe_missing_findings(&tasks));
     found.extend(generated_outputs::generated_output_findings(&tasks, &root));
     found.extend(case_collision::case_collision_findings(&tasks, &root));
     found.extend(git_index::git_index_findings(&tasks));
@@ -1288,6 +1289,50 @@ fn ui_describe_findings(tasks: &Store) -> Vec<Finding> {
         .collect()
 }
 
+/// Per milestone not dropped and not yet committed that declares `ui_states`,
+/// one finding naming each state or control with no `ui_describe` entry: the
+/// visual pass shows a milestone's descriptions only when every name has one,
+/// so a single gap leaves every inspector without them.
+fn ui_describe_missing_findings(tasks: &Store) -> Vec<Finding> {
+    tasks
+        .milestones
+        .iter()
+        .filter(|m| !m.ui_states.is_empty() && !tasks.finished_by_drop(m))
+        .filter(|m| !milestone_committed(tasks, &m.id))
+        .filter_map(|milestone| {
+            let missing: Vec<String> = milestone
+                .ui_states
+                .iter()
+                .chain(&milestone.ui_controls)
+                .filter(|name| !milestone.ui_describe.contains_key(name.as_str()))
+                .map(|name| format!("`{name}`"))
+                .collect();
+            (!missing.is_empty()).then(|| Finding {
+                class: "plan/ui-describe-missing",
+                severity: WARNING,
+                ids: milestone_members(tasks, &milestone.id),
+                detail: format!(
+                    "milestone `{}` gives no description for {}, so its visual pass shows \
+                     no inspector any of its descriptions",
+                    milestone.id,
+                    missing.join(", ")
+                ),
+            })
+        })
+        .collect()
+}
+
+/// Whether milestone `id` holds rows and every one is done and committed.
+fn milestone_committed(tasks: &Store, id: &str) -> bool {
+    let mut rows = tasks
+        .items
+        .iter()
+        .filter(|row| row.milestone == id)
+        .peekable();
+    rows.peek().is_some()
+        && rows.all(|row| row.status == Status::Done && !row.commit.trim().is_empty())
+}
+
 /// Per pending row, the first row its `needs` reach in its own milestone that
 /// holds a gate-run `effect = "external"` accept. That effect exists only once
 /// the milestone's gate has run, after every row of the milestone is done.
@@ -1804,6 +1849,62 @@ mod tests {
                 && !findings[0].detail.contains("`empty-cart`"),
             "{}",
             findings[0].detail
+        );
+    }
+
+    #[test]
+    fn a_state_or_control_with_no_description_is_reported_until_committed() {
+        let mut milestone = MilestoneSpec::new("A", "the cart");
+        milestone.ui_states = vec!["empty-cart".to_string(), "full-cart".to_string()];
+        milestone.ui_controls = vec!["clipped-total".to_string()];
+        milestone.ui_describe.insert(
+            "empty-cart".to_string(),
+            "the cart with no items, at /cart".to_string(),
+        );
+        let mut tasks = Store::default();
+        tasks.milestones.push(milestone);
+
+        let findings = ui_describe_missing_findings(&tasks);
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert_eq!(findings[0].class, "plan/ui-describe-missing");
+        assert_eq!(findings[0].severity, WARNING);
+        let detail = &findings[0].detail;
+        assert!(
+            detail.contains("`full-cart`")
+                && detail.contains("`clipped-total`")
+                && !detail.contains("`empty-cart`"),
+            "{detail}"
+        );
+
+        tasks.items.push(TaskRow {
+            id: 1,
+            r#ref: "task-1".to_string(),
+            title: "Task 1".to_string(),
+            effort: crate::tasks::schema::Effort::S,
+            status: Status::Done,
+            milestone: "A".to_string(),
+            files: vec!["t1.rs".to_string()],
+            needs: Vec::new(),
+            coupling: Vec::new(),
+            action: String::new(),
+            detail: String::new(),
+            agent: String::new(),
+            commit: "abc1234".to_string(),
+        });
+        assert!(
+            ui_describe_missing_findings(&tasks).is_empty(),
+            "a committed milestone is history"
+        );
+
+        tasks.items.clear();
+        for name in ["full-cart", "clipped-total"] {
+            tasks.milestones[0]
+                .ui_describe
+                .insert(name.to_string(), "the cart, full".to_string());
+        }
+        assert!(
+            ui_describe_missing_findings(&tasks).is_empty(),
+            "every state and control described"
         );
     }
 

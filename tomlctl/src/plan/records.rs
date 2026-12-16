@@ -479,7 +479,12 @@ fn record_edit(plan: &mut PlanStore, edit: &RecordEdit<'_>) -> Result<ReviewEdit
     if edit.key == "id" || !keys.contains(&edit.key) {
         return Err(refuse(&format!(
             "a review edit targets one of {}",
-            keys[1..].join(", ")
+            keys[1..]
+                .iter()
+                .filter(|k| !(edit.kind == RecordKind::Handover && **k == "done"))
+                .copied()
+                .collect::<Vec<_>>()
+                .join(", ")
         )));
     }
     let Some(expect) = edit.expect else {

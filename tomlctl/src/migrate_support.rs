@@ -87,7 +87,7 @@ pub fn write_agents_store(
     if !path.is_file() {
         return Ok(false);
     }
-    let wrote = crate::io::with_exclusive_lock(&path, || {
+    let wrote = crate::io::with_exclusive_lock_in(root, &path, || {
         if crate::integrity::sidecar_path(&path).exists() {
             crate::integrity::verify_integrity(&path)?;
         }
@@ -115,7 +115,7 @@ pub fn write_tasks_store(root: &Path, slug: &str, doc: &TomlValue) -> Result<()>
     let canonical = parse_as(&path, doc, |d| {
         crate::tasks::schema::from_toml(d).map(|s| crate::tasks::schema::to_toml(&s))
     })?;
-    write_and_verify(&path, &canonical, verify_tasks_at)
+    write_and_verify(root, &path, &canonical, verify_tasks_at)
 }
 
 /// Parses `doc` as a review store at this tomlctl's one version, writes it
@@ -126,7 +126,7 @@ pub fn write_review_store(root: &Path, at: &ReviewStoreAt, doc: &TomlValue) -> R
     let canonical = parse_as(&path, doc, |d| {
         crate::review::from_toml(d).map(|s| crate::review::to_toml(&s))
     })?;
-    write_and_verify(&path, &canonical, verify_review_at)
+    write_and_verify(root, &path, &canonical, verify_review_at)
 }
 
 /// Verifies flow `slug`'s tasks store against its sidecar and parses it with
@@ -186,7 +186,7 @@ pub fn abandon_runs(root: &Path, slug: &str, step: &str, reason: &str) -> Result
         return Err(refusal(None, "the abandon reason is empty"));
     }
     let path = plan_store_path(root, slug)?;
-    crate::io::with_exclusive_lock(&path, || {
+    crate::io::with_exclusive_lock_in(root, &path, || {
         if crate::integrity::sidecar_path(&path).exists() {
             crate::integrity::verify_integrity(&path)?;
         }
@@ -233,14 +233,14 @@ pub fn write_layout_stamp(root: &Path) -> Result<()> {
 /// the slugs removed, in registry order; a missing registry removes nothing.
 pub fn prune_registry(root: &Path, slugs: &[String]) -> Result<Vec<String>> {
     let path = crate::flow::active::active_flow_path(root);
-    prune_array(&path, "active", "slug", slugs)
+    prune_array(root, &path, "active", "slug", slugs)
 }
 
 /// Removes every `[[inputs]]` record whose `id` is one of `ids`, writes the
 /// store with its sidecar and verifies what landed. Returns the ids removed,
 /// in store order; a missing store removes nothing.
 pub fn remove_input_records(root: &Path, ids: &[String]) -> Result<Vec<String>> {
-    prune_array(&crate::inputs::path(root), "inputs", "id", ids)
+    prune_array(root, &crate::inputs::path(root), "inputs", "id", ids)
 }
 
 /// `.claude/settings.json` under `root`, parsed, with its path; `None` when
@@ -327,11 +327,17 @@ pub fn rewrite_exclude_block(root: &Path) -> Result<bool> {
 /// Drops the rows of the array of tables `key` in the TOML at `path` whose
 /// string field `field` is one of `values`, under the store's lock. A store
 /// whose sidecar disagrees with it is refused before anything is written.
-fn prune_array(path: &Path, key: &str, field: &str, values: &[String]) -> Result<Vec<String>> {
+fn prune_array(
+    root: &Path,
+    path: &Path,
+    key: &str,
+    field: &str,
+    values: &[String],
+) -> Result<Vec<String>> {
     if !path.is_file() {
         return Ok(Vec::new());
     }
-    let removed = crate::io::with_exclusive_lock(path, || {
+    let removed = crate::io::with_exclusive_lock_in(root, path, || {
         if crate::integrity::sidecar_path(path).exists() {
             crate::integrity::verify_integrity(path)?;
         }
@@ -433,6 +439,7 @@ fn parse_as(
 /// Writes `canonical` with its sidecar under the store's lock, then runs
 /// `verify` over what landed.
 fn write_and_verify(
+    root: &Path,
     path: &Path,
     canonical: &TomlValue,
     verify: impl FnOnce(&Path) -> Result<()>,
@@ -440,7 +447,7 @@ fn write_and_verify(
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).with_context(|| format!("creating {}", parent.display()))?;
     }
-    crate::io::with_exclusive_lock(path, || {
+    crate::io::with_exclusive_lock_in(root, path, || {
         crate::io::write_toml_with_sidecar(path, canonical, SIDECAR)
     })?;
     verify(path)

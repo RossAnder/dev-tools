@@ -659,10 +659,24 @@ pub(super) struct Naming {
     pub(super) excluding: Option<&'static str>,
 }
 
+/// A valued flag whose value names tests, with the check that reads a value
+/// of it as leaving tests out instead, so naming none.
+pub(super) type Negation = (&'static str, fn(&str) -> bool);
+
 /// Whether a selection's words name a test under `naming`: a word that is no
 /// flag, no value of a `not_naming` flag and no word an `excluding` flag
-/// leaves out, or a filterset value holding `test(`.
+/// leaves out, or a filterset value that [`filterset_names`] reads as naming.
 pub(super) fn selection_names(words: &[String], naming: &Naming) -> bool {
+    selection_names_unless(words, naming, &[])
+}
+
+/// [`selection_names`], with the value of each flag `negations` names read as
+/// naming a test unless its check finds it negated.
+pub(super) fn selection_names_unless(
+    words: &[String],
+    naming: &Naming,
+    negations: &[Negation],
+) -> bool {
     let mut iter = words.iter();
     let mut excluding = false;
     while let Some(word) = iter.next() {
@@ -688,9 +702,14 @@ pub(super) fn selection_names(words: &[String], naming: &Naming) -> bool {
         excluding = naming
             .excluding
             .is_some_and(|prefix| name.starts_with(prefix));
-        if naming.filtersets.contains(&name) {
+        if let Some((_, negated)) = negations.iter().find(|(flag, _)| *flag == name) {
             let value = inline.or_else(|| iter.next().cloned());
-            if value.is_some_and(|value| value.contains("test(")) {
+            if value.is_some_and(|value| !negated(&value)) {
+                return true;
+            }
+        } else if naming.filtersets.contains(&name) {
+            let value = inline.or_else(|| iter.next().cloned());
+            if value.is_some_and(|value| filterset_names(&value)) {
                 return true;
             }
         } else if naming.not_naming.contains(&name) && inline.is_none() {
@@ -698,6 +717,52 @@ pub(super) fn selection_names(words: &[String], naming: &Naming) -> bool {
         }
     }
     false
+}
+
+/// Whether a filterset narrows a run to tests it names: it holds a `test`
+/// predicate, and outside every predicate's argument no `not` or `!`, no set
+/// difference `-`, and no union (`|`, `+`, `or`) beside a predicate other
+/// than `test`, any of which can widen it to most of the suite.
+fn filterset_names(value: &str) -> bool {
+    let mut skeleton = String::new();
+    let mut predicates: Vec<String> = Vec::new();
+    let mut ident = String::new();
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_alphanumeric() || c == '_' {
+            ident.push(c);
+            continue;
+        }
+        if c == '(' && !ident.is_empty() && !matches!(ident.as_str(), "not" | "and" | "or") {
+            predicates.push(std::mem::take(&mut ident));
+            let mut depth = 1;
+            for inner in chars.by_ref() {
+                match inner {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            skeleton.push_str(" p ");
+            continue;
+        }
+        skeleton.push_str(&std::mem::take(&mut ident));
+        skeleton.push(if c == '(' || c == ')' { ' ' } else { c });
+    }
+    skeleton.push_str(&ident);
+    let words: Vec<&str> = skeleton.split_whitespace().collect();
+    let negated = words.contains(&"not") || skeleton.contains('!');
+    let difference = skeleton.contains('-');
+    let union = words.contains(&"or") || skeleton.contains(['|', '+']);
+    predicates.iter().any(|p| p == "test")
+        && !negated
+        && !difference
+        && !(union && predicates.iter().any(|p| p != "test"))
 }
 
 /// The words of `recognised`'s selection; none for a whole run.

@@ -54,7 +54,7 @@ Prints `{"ok":true,"id":"A"}`.
 ## `plan milestone update`
 
 Changes a milestone stored in `[[milestones]]`. An unknown id is `kind=not_found`, and a call changing none of goal, gates, gate probes, gate metadata,
-after, UI states or controls, serves, support, deferral or elaboration is refused, as is any change to a dropped milestone. On an audited store it needs
+after, UI states, controls or descriptions, serves, support, deferral or elaboration is refused, as is any change to a dropped milestone. On an audited store it needs
 `--reason`, and appends one `[[changes]]` row per changed field with `ref = "milestone:<id>"`,
 `field` being `goal` or the stored key the flag sets, such as `base_overlays` or `defer_reason`. A
 list field's `old` and `new` are compact JSON, such as `["a","b"]`.

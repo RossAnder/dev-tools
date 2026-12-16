@@ -1327,7 +1327,8 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
 
 /// Each entry against the round's latest run: a `fail` command with ids that
 /// run recorded, a base failure for `base`, and for `accept` every failing
-/// command named. An `accept` may also name a command of `held`, the
+/// command and every row left unrun named, an unrun row with no failed ids.
+/// An `accept` may also name a command of `held`, the
 /// milestone's held commands, whether the run holds its `held` row or no row
 /// for it. A run holding a `timeout` is refused whatever the kind. An
 /// entry names a command as the run holds it or as a full command it stands
@@ -1435,6 +1436,16 @@ fn check_accept(
             )));
         }
         fulls.push(named);
+        if payload.kind == GateAcceptKind::Accept && verdict::unrun(recorded) {
+            if let Some(stray) = entry.failed_ids.first() {
+                return Err(refusal(format!(
+                    "{at}: failed id `{stray}` names a test of `{}`, which did not run in \
+                     {name}",
+                    entry.command
+                )));
+            }
+            continue;
+        }
         if recorded.outcome != CommandOutcome::Fail {
             return Err(refusal(format!(
                 "{at}: `{}` is `{}` in {name}, not `fail`",
@@ -1471,12 +1482,25 @@ fn check_accept(
     }
     if payload.kind == GateAcceptKind::Accept
         && let Some(missing) = run.commands.iter().find(|c| {
-            c.outcome == CommandOutcome::Fail
+            (c.outcome == CommandOutcome::Fail || verdict::unrun(c))
                 && !payload.commands.iter().any(|e| names(&e.command, c))
         })
     {
+        if missing.outcome == CommandOutcome::Fail {
+            return Err(refusal(format!(
+                "commands: an `accept` names every failing command of {name}, and `{}` is \
+                 missing",
+                missing.command
+            )));
+        }
+        let tier = if missing.tier.is_empty() {
+            String::new()
+        } else {
+            format!(" of tier `{}`", missing.tier)
+        };
         return Err(refusal(format!(
-            "commands: an `accept` names every failing command of {name}, and `{}` is missing",
+            "commands: an `accept` names every command {name} left unrun, and `{}`{tier} is \
+             missing: name it to commit it unrun, or run it and record that with `--rerun`",
             missing.command
         )));
     }
@@ -1928,6 +1952,76 @@ mod tests {
         )
         .unwrap_err();
         assert!(format!("{err:#}").contains("narrow run"), "{err:#}");
+    }
+
+    fn accept_naming(commands: &[(&str, &[&str])]) -> AcceptPayload {
+        AcceptPayload {
+            commands: commands
+                .iter()
+                .map(|(command, ids)| AcceptedCommand {
+                    command: command.to_string(),
+                    failed_ids: owned(ids),
+                })
+                .collect(),
+            ..accept_of(GateAcceptKind::Accept)
+        }
+    }
+
+    #[test]
+    fn accept_of_held_commands_on_a_passing_narrow_run() {
+        let mut run = narrow_run(CommandOutcome::Pass);
+        let mut smoke = command(CommandOutcome::NotRun);
+        smoke.command = "smoke".to_string();
+        smoke.held = HELD_JUDGEMENT.to_string();
+        run.commands.push(smoke);
+        let held = owned(&["smoke"]);
+        let only_held = accept_naming(&[("smoke", &[])]);
+        let fulls = check_accept(&run, 1, &only_held, &BTreeMap::new(), &held, true)
+            .expect("a covering narrow run's held commands are accepted");
+        assert_eq!(fulls, [owned(&["smoke"])]);
+
+        let err = check_accept(&run, 1, &only_held, &BTreeMap::new(), &held, false).unwrap_err();
+        assert!(format!("{err:#}").contains("narrow run"), "{err:#}");
+
+        let twice = accept_naming(&[("smoke", &[]), ("smoke", &[])]);
+        let err = check_accept(&run, 1, &twice, &BTreeMap::new(), &held, true).unwrap_err();
+        assert!(format!("{err:#}").contains("is named again"), "{err:#}");
+
+        let with_ids = accept_naming(&[("smoke", &["x"])]);
+        let err = check_accept(&run, 1, &with_ids, &BTreeMap::new(), &held, true).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("a held command that did not run"),
+            "{err:#}"
+        );
+    }
+
+    #[test]
+    fn accept_names_each_row_a_failed_tier_left_unrun() {
+        let mut run = narrow_run(CommandOutcome::Fail);
+        run.scope = GateScope::Full;
+        run.round = 0;
+        run.commands[0].tier = "cheap".to_string();
+        let mut suite = command(CommandOutcome::NotRun);
+        suite.command = "suite".to_string();
+        suite.tier = "suite".to_string();
+        run.commands.push(suite);
+
+        let failing_only = accept_naming(&[("c", &[])]);
+        let err = check_accept(&run, 1, &failing_only, &BTreeMap::new(), &[], false).unwrap_err();
+        let err = format!("{err:#}");
+        assert!(
+            err.contains("left unrun") && err.contains("`suite` of tier `suite`"),
+            "{err}"
+        );
+
+        let both = accept_naming(&[("c", &[]), ("suite", &[])]);
+        let fulls = check_accept(&run, 1, &both, &BTreeMap::new(), &[], false)
+            .expect("an accept naming the unrun row is taken");
+        assert_eq!(fulls, [owned(&["c"]), owned(&["suite"])]);
+
+        let with_ids = accept_naming(&[("c", &[]), ("suite", &["x"])]);
+        let err = check_accept(&run, 1, &with_ids, &BTreeMap::new(), &[], false).unwrap_err();
+        assert!(format!("{err:#}").contains("did not run"), "{err:#}");
     }
 
     fn owed() -> Vec<String> {

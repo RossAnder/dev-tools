@@ -1332,6 +1332,12 @@ pub(crate) fn recheck_claude_containment(file: &Path) -> Result<()> {
 /// first), fall back to the raw path's absolute form so the hash still
 /// yields a stable key per unique invocation.
 fn lock_path_for(target: &Path) -> Result<PathBuf> {
+    lock_path_in(&repo_or_cwd_root()?, target)
+}
+
+/// `lock_path_for` with the lock directory taken from `root`, the target
+/// store's own repository, instead of the process's.
+fn lock_path_in(root: &Path, target: &Path) -> Result<PathBuf> {
     let canonical_source: PathBuf = match target.canonicalize() {
         Ok(c) => c,
         Err(_) => {
@@ -1357,7 +1363,7 @@ fn lock_path_for(target: &Path) -> Result<PathBuf> {
     };
     let digest = Sha256::digest(canonical_source.as_os_str().as_encoded_bytes());
     let hex = hex_lower(&digest);
-    let root = repo_or_cwd_root()?;
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let lock_dir = crate::flow::tracking::lock_dir(&root).context("preparing the lock dir")?;
     Ok(lock_dir.join(format!("{}.lock", hex)))
 }
@@ -1376,9 +1382,23 @@ fn lock_path_for(target: &Path) -> Result<PathBuf> {
 /// hash, no external RNG) to avoid lockstep retries between competing
 /// processes.
 pub(crate) fn with_exclusive_lock<R>(path: &Path, f: impl FnOnce() -> Result<R>) -> Result<R> {
+    with_exclusive_lock_at(lock_path_for(path)?, f)
+}
+
+/// `with_exclusive_lock` keyed on the repository `root` that owns `path`, so
+/// the lock excludes that repository's own writers whatever the process's
+/// working directory is.
+pub(crate) fn with_exclusive_lock_in<R>(
+    root: &Path,
+    path: &Path,
+    f: impl FnOnce() -> Result<R>,
+) -> Result<R> {
+    with_exclusive_lock_at(lock_path_in(root, path)?, f)
+}
+
+fn with_exclusive_lock_at<R>(lock_path: PathBuf, f: impl FnOnce() -> Result<R>) -> Result<R> {
     use std::time::Instant;
 
-    let lock_path = lock_path_for(path)?;
     // On unix, open the lock file with 0o600 so it's not world-readable.
     // The lock file is metadata about who holds the write mutex — no reason
     // for it to be group/other-readable. No-op on Windows (OpenOptionsExt is

@@ -549,6 +549,7 @@ deferral, `after`, UI, `serves` or ordering classes.
 | `plan/accept-no-check` | error | An `accept` entry has a blank `check`, unless its task's milestone is deferred or the entry is `run_by = "look"`, whose empty `check` is its shape. |
 | `plan/ui-controls-missing` | error | A milestone declares `ui_states` and no `ui_controls`, so nothing shows its inspector fails a planted defect. `ids` names the milestone's rows. |
 | `plan/ui-describe-unknown` | warning | A milestone's `ui_describe` names a state in neither its `ui_states` nor its `ui_controls`, so no inspector is shown that description. `ids` names the milestone's rows. |
+| `plan/ui-describe-missing` | warning | A milestone not dropped and not yet committed declares `ui_states`, and a state or control of it has no `ui_describe` entry; the visual pass shows descriptions only when every name has one, so no inspector is shown any. `ids` names the milestone's rows. |
 | `plan/look-without-states` | error | A task's `look` accept entry sits in a milestone that declares no `ui_states`. |
 | `plan/look-state-unknown` | error | A `look` entry's `states` names a state the milestone's `ui_states` does not list. A name that is a `ui_controls` state is called out, since a control is the inspector's to fail and never a `look` entry's. |
 | `plan/accept-owner-invalid` | error | An `accept` entry's `run_by` is not `worker`, `gate`, `covered` or `look`; is `covered` with no `covered_by`; or a `covered_by` is set without `covered`. |

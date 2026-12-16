@@ -20,9 +20,9 @@ use serde_json::Value;
 
 use super::report::{Outcome, ReportCase};
 use super::{
-    Adapter, Command, Field, Matcher, Naming, Pattern, Recognised, ReportFormat, ReportIds,
-    ReportSpec, Selection, TestId, join_rel, nearest_up, normal_dir, rerun_text, selection_names,
-    selection_words, shell_word,
+    Adapter, Command, Field, Matcher, Naming, Negation, Pattern, Recognised, ReportFormat,
+    ReportIds, ReportSpec, Selection, TestId, join_rel, nearest_up, normal_dir, rerun_text,
+    selection_names_unless, selection_words, shell_word,
 };
 use crate::gates_config::Tier;
 
@@ -79,6 +79,12 @@ const NAMING: Naming = Naming {
     filtersets: &[],
     excluding: Some("--filter-not-"),
 };
+
+/// A `--filter` value with a `!=` or `!~` condition runs every test but the
+/// ones it leaves out, so names none the run is narrowed to.
+const NEGATIONS: &[Negation] = &[("--filter", |value| {
+    value.contains("!=") || value.contains("!~")
+})];
 
 /// Options naming the projects, solutions or modules a run covers.
 const PATH_VALUED: &[&str] = &["--project", "--solution", "--test-modules"];
@@ -530,7 +536,7 @@ impl Adapter for Dotnet {
     }
 
     fn names_tests(&self, recognised: &Recognised, _wrapped: bool) -> bool {
-        selection_names(selection_words(recognised), &NAMING)
+        selection_names_unless(selection_words(recognised), &NAMING, NEGATIONS)
     }
 
     fn is_pass_line(&self, line: &[u8]) -> bool {

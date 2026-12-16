@@ -111,19 +111,24 @@ fn gate_probes_for(
         .collect()
 }
 
-/// Splits each `flag` value at its first ` :: ` into `(gate, value)`, both
-/// non-empty.
-fn parse_gate_pairs(flag: &str, what: &str, raw: &[String]) -> Result<Vec<(String, String)>> {
+/// Splits each `flag` value at its first ` :: ` into `(left, value)`, both
+/// non-empty; `left` names the left-hand side in a refusal.
+fn parse_gate_pairs(
+    flag: &str,
+    left: &str,
+    what: &str,
+    raw: &[String],
+) -> Result<Vec<(String, String)>> {
     raw.iter()
         .map(|value| match value.split_once(GATE_PROBE_SEPARATOR) {
             Some((gate, text)) if !gate.trim().is_empty() && !text.trim().is_empty() => {
                 Ok((gate.to_string(), text.to_string()))
             }
             Some(_) => Err(refuse(format!(
-                "`{flag} {value}` needs both a gate and a {what} around ` :: `"
+                "`{flag} {value}` needs both a {left} and a {what} around ` :: `"
             ))),
             None => Err(refuse(format!(
-                "`{flag} {value}` has no ` :: `: pass `<gate> :: <{what}>`"
+                "`{flag} {value}` has no ` :: `: pass `<{left}> :: <{what}>`"
             ))),
         })
         .collect()
@@ -423,8 +428,7 @@ fn gate_probes_json(probes: &[GateProbe]) -> String {
     JsonValue::Array(pairs).to_string()
 }
 
-/// Refuses a capture-state name outside `^[a-z0-9][a-z0-9-]{0,63}$`, or one
-/// given twice to `flag`.
+/// Whether `name` matches `^[a-z0-9][a-z0-9-]{0,63}$`, the capture-state name form.
 fn ui_name_well_formed(name: &str) -> bool {
     let mut chars = name.chars();
     name.len() <= 64
@@ -439,7 +443,12 @@ fn ui_name_well_formed(name: &str) -> bool {
 /// control yet; `plan check` reports one that never becomes either.
 pub(super) fn parse_ui_describe(raw: &[String]) -> Result<BTreeMap<String, String>> {
     let mut described = BTreeMap::new();
-    for (name, text) in parse_gate_pairs("--ui-describe", "description", raw)? {
+    for (name, text) in parse_gate_pairs("--ui-describe", "state or control", "description", raw)? {
+        if text.contains(['\r', '\n']) {
+            return Err(refuse(
+                "`--ui-describe NAME :: ...` must be one line".to_string(),
+            ));
+        }
         let name = name.trim();
         if !ui_name_well_formed(name) {
             return Err(refuse(format!(
@@ -452,6 +461,8 @@ pub(super) fn parse_ui_describe(raw: &[String]) -> Result<BTreeMap<String, Strin
     Ok(described)
 }
 
+/// Refuses a capture-state name outside `^[a-z0-9][a-z0-9-]{0,63}$`, or one
+/// given twice to `flag`.
 fn check_ui_names(flag: &str, names: &[String]) -> Result<()> {
     for (index, name) in names.iter().enumerate() {
         if !ui_name_well_formed(name) {
@@ -577,12 +588,12 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     let gate_probes = gate_probes_for(&id, &parse_gate_probes(&args.gate_probe)?, &gates, &[])?;
     let gate_reruns = gate_reruns_for(
         &id,
-        &parse_gate_pairs("--gate-rerun", "template", &args.gate_rerun)?,
+        &parse_gate_pairs("--gate-rerun", "gate", "template", &args.gate_rerun)?,
         &gates,
     )?;
     let gate_locks = gate_locks_for(
         &id,
-        &parse_gate_pairs("--gate-lock", "path", &args.gate_lock)?,
+        &parse_gate_pairs("--gate-lock", "gate", "path", &args.gate_lock)?,
         &gates,
     )?;
     let base_links = base_paths("--base-link", &args.base_link)?;
@@ -752,8 +763,8 @@ pub(super) fn update(args: PlanMilestoneUpdateArgs) -> Result<()> {
         ));
     }
     let gate_probes = parse_gate_probes(&args.gate_probe)?;
-    let gate_reruns = parse_gate_pairs("--gate-rerun", "template", &args.gate_rerun)?;
-    let gate_locks = parse_gate_pairs("--gate-lock", "path", &args.gate_lock)?;
+    let gate_reruns = parse_gate_pairs("--gate-rerun", "gate", "template", &args.gate_rerun)?;
+    let gate_locks = parse_gate_pairs("--gate-lock", "gate", "path", &args.gate_lock)?;
     let base_links = base_paths("--base-link", &args.base_link)?;
     let base_copies = base_paths("--base-copy", &args.base_copy)?;
     let base_overlays = base_paths("--base-overlay", &args.base_overlay)?;
@@ -1414,6 +1425,7 @@ mod tests {
         assert!(store.milestones[0].ui_describe.is_empty());
         assert!(parse_ui_describe(&["Bad Name :: text".to_string()]).is_err());
         assert!(parse_ui_describe(&["no-text :: ".to_string()]).is_err());
+        assert!(parse_ui_describe(&["empty :: list view\nroute /x".to_string()]).is_err());
     }
 
     #[test]

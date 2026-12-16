@@ -268,3 +268,48 @@ fn exit_code(status: ExitStatus) -> i64 {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// A pid file whose recorded start is earlier than the live leader's
+    /// names a reused pid, so no run is live; the true start restores it.
+    #[test]
+    fn live_run_ignores_a_session_whose_leader_started_later() {
+        #[cfg(target_os = "linux")]
+        {
+            use std::process::{Command, Stdio};
+
+            let dir = tempfile::tempdir().unwrap();
+            let pid_path = dir.path().join("c1.pid");
+            let exit_path = dir.path().join("c1.exit");
+            let reaped_path = dir.path().join("c1.reaped");
+            let mut cmd = Command::new("sleep");
+            cmd.arg("60")
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            let (mut child, _container) =
+                super::os::spawn(&mut cmd, "c1", &pid_path, std::process::id()).unwrap();
+            let sid = child.id();
+            let text = std::fs::read_to_string(&pid_path).unwrap();
+            let lines: Vec<&str> = text.lines().collect();
+            assert_eq!(lines.len(), 3, "{text:?}");
+            let start: u64 = lines[2].parse().unwrap();
+
+            let earlier = start.checked_sub(1).unwrap();
+            std::fs::write(&pid_path, format!("{}\n{sid}\n{earlier}\n", lines[0])).unwrap();
+            assert_eq!(
+                super::live_run(&pid_path, &exit_path, &reaped_path).unwrap(),
+                None
+            );
+
+            std::fs::write(&pid_path, &text).unwrap();
+            assert_eq!(
+                super::live_run(&pid_path, &exit_path, &reaped_path).unwrap(),
+                Some(sid.to_string())
+            );
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}

@@ -309,7 +309,25 @@ pub(super) fn pid_alive(pid: u32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::start_from_stat;
+    use super::{same_session, start_from_stat};
+
+    #[test]
+    fn same_session_reads_the_recorded_start() {
+        assert!(same_session("1", None));
+        assert!(same_session("1", Some("  ")));
+        assert!(!same_session("1", Some("x")));
+        assert!(!same_session("abc", Some("5")));
+        #[cfg(target_os = "linux")]
+        {
+            let pid = std::process::id();
+            let start = super::leader_start(pid as libc::pid_t).unwrap();
+            assert!(same_session(&pid.to_string(), Some(&start.to_string())));
+            assert!(!same_session(
+                &pid.to_string(),
+                Some(&(start + 1).to_string())
+            ));
+        }
+    }
 
     #[test]
     fn start_from_stat_reads_field_22_past_a_comm_with_parentheses() {

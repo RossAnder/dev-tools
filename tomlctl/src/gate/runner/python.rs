@@ -12,8 +12,9 @@ use regex::Regex;
 
 use super::report::{Outcome, ReportCase};
 use super::{
-    Adapter, Command, Field, Matcher, Naming, Pattern, Recognised, ReportFormat, ReportIds,
-    ReportSpec, Scope, Selection, TestId, normal_dir, rerun_text, selection_names, selection_words,
+    Adapter, Command, Field, Matcher, Naming, Negation, Pattern, Recognised, ReportFormat,
+    ReportIds, ReportSpec, Scope, Selection, TestId, normal_dir, rerun_text,
+    selection_names_unless, selection_words,
 };
 use crate::gates_config::Tier;
 
@@ -41,6 +42,129 @@ const NAMING: Naming = Naming {
     filtersets: &[],
     excluding: None,
 };
+
+/// A `-k` expression can match a test that matches none of its keywords,
+/// as `not slow` or `cart or not slow` do, and then names none the run is
+/// narrowed to; `cart and not slow` still needs `cart`.
+const NEGATIONS: &[Negation] = &[("-k", keyword_negated)];
+
+/// Whether a `-k` expression can match a test that matches none of its
+/// keywords: some clause of a top-level `or` holds no keyword outside a
+/// `not`. An expression that does not parse is read as negated when it
+/// holds `not` at all.
+fn keyword_negated(value: &str) -> bool {
+    let tokens = keyword_tokens(value);
+    let mut parser = KeywordParser {
+        tokens: &tokens,
+        at: 0,
+    };
+    match parser.or_expr() {
+        Some(expr) if parser.at == tokens.len() => !expr.needs_keyword(false),
+        _ => tokens.contains(&"not"),
+    }
+}
+
+/// The words and parentheses of a `-k` expression.
+fn keyword_tokens(value: &str) -> Vec<&str> {
+    let mut tokens = Vec::new();
+    let mut start = None;
+    for (i, c) in value.char_indices() {
+        if c.is_whitespace() || c == '(' || c == ')' {
+            if let Some(s) = start.take() {
+                tokens.push(&value[s..i]);
+            }
+            if !c.is_whitespace() {
+                tokens.push(&value[i..i + 1]);
+            }
+        } else if start.is_none() {
+            start = Some(i);
+        }
+    }
+    if let Some(s) = start {
+        tokens.push(&value[s..]);
+    }
+    tokens
+}
+
+/// A parsed `-k` expression, with its keywords left out.
+enum KeywordExpr {
+    Keyword,
+    Not(Box<KeywordExpr>),
+    And(Vec<KeywordExpr>),
+    Or(Vec<KeywordExpr>),
+}
+
+impl KeywordExpr {
+    /// Whether every test the expression matches, or its negation when
+    /// `negated`, must match one of its keywords.
+    fn needs_keyword(&self, negated: bool) -> bool {
+        match (self, negated) {
+            (Self::Keyword, negated) => !negated,
+            (Self::Not(inner), negated) => inner.needs_keyword(!negated),
+            (Self::And(parts), false) | (Self::Or(parts), true) => {
+                parts.iter().any(|part| part.needs_keyword(negated))
+            }
+            (Self::Or(parts), false) | (Self::And(parts), true) => {
+                parts.iter().all(|part| part.needs_keyword(negated))
+            }
+        }
+    }
+}
+
+/// pytest's `-k` grammar: `or` binds loosest, then `and`, then `not`.
+struct KeywordParser<'a> {
+    tokens: &'a [&'a str],
+    at: usize,
+}
+
+impl<'a> KeywordParser<'a> {
+    fn peek(&self) -> Option<&'a str> {
+        self.tokens.get(self.at).copied()
+    }
+
+    fn or_expr(&mut self) -> Option<KeywordExpr> {
+        let mut parts = vec![self.and_expr()?];
+        while self.peek() == Some("or") {
+            self.at += 1;
+            parts.push(self.and_expr()?);
+        }
+        Some(if parts.len() == 1 {
+            parts.remove(0)
+        } else {
+            KeywordExpr::Or(parts)
+        })
+    }
+
+    fn and_expr(&mut self) -> Option<KeywordExpr> {
+        let mut parts = vec![self.not_expr()?];
+        while self.peek() == Some("and") {
+            self.at += 1;
+            parts.push(self.not_expr()?);
+        }
+        Some(if parts.len() == 1 {
+            parts.remove(0)
+        } else {
+            KeywordExpr::And(parts)
+        })
+    }
+
+    fn not_expr(&mut self) -> Option<KeywordExpr> {
+        let token = self.peek()?;
+        self.at += 1;
+        match token {
+            "not" => Some(KeywordExpr::Not(Box::new(self.not_expr()?))),
+            "(" => {
+                let inner = self.or_expr()?;
+                (self.peek() == Some(")")).then(|| {
+                    self.at += 1;
+                    inner
+                })
+            }
+            ")" | "and" | "or" => None,
+            _ => Some(KeywordExpr::Keyword),
+        }
+    }
+}
 
 const SELECTION_BARE: &[&str] = &[
     "--lf",
@@ -388,7 +512,7 @@ impl Adapter for Python {
 
     /// A run may also name a test file as a path instead.
     fn names_tests(&self, recognised: &Recognised, _wrapped: bool) -> bool {
-        selection_names(selection_words(recognised), &NAMING)
+        selection_names_unless(selection_words(recognised), &NAMING, NEGATIONS)
             || recognised
                 .scope
                 .paths
@@ -937,6 +1061,40 @@ mod tests {
     fn a_pattern_reads_back_from_its_filterset() {
         let pattern = narrowed("pytest -rA tests/sub 'tests/a.py::T::t[x/y)]'").unwrap();
         assert_eq!(Pattern::parse(&pattern.to_string()), Some(pattern));
+    }
+
+    #[test]
+    fn a_keyword_expression_names_no_test_when_a_clause_holds_no_positive_keyword() {
+        for value in [
+            "not slow",
+            "cart or not slow",
+            "not (cart and slow)",
+            "not(cart)",
+            "(cart or (not slow))",
+            "not not not slow",
+            "not",
+        ] {
+            assert!(keyword_negated(value), "{value}");
+        }
+        for value in [
+            "cart",
+            "cart and not slow",
+            "cart or slow",
+            "(not slow and cart) or bag",
+            "(cart or bag) and not slow",
+            "not not cart",
+            "not_slow",
+            "test_cart[not]",
+        ] {
+            assert!(!keyword_negated(value), "{value}");
+        }
+        assert!(names_tests_in("pytest -k 'cart and not slow'"));
+        assert!(!names_tests_in("pytest -k 'not slow'"));
+        assert!(!names_tests_in("pytest -k 'cart or not slow'"));
+    }
+
+    fn names_tests_in(command: &str) -> bool {
+        Python.names_tests(&rec(command), false)
     }
 
     #[test]

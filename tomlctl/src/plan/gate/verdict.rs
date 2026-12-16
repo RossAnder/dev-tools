@@ -155,12 +155,12 @@ fn held_of(plan: &PlanStore, marked: &[JsonValue], milestone: &str, round: u32) 
 }
 
 /// A row left `not_run` that keeps its run from passing: neither a proof,
-/// whose gate's own row decides it, nor a held command, which the standing
-/// owes.
-fn unrun(command: &GateCommand) -> bool {
+/// whose gate's own row decides it, nor a command held by judgement, which
+/// the standing owes. A `held` mark the standing does not owe is unrun.
+pub(in crate::plan) fn unrun(command: &GateCommand) -> bool {
     command.outcome == CommandOutcome::NotRun
         && command.source.is_empty()
-        && command.held.is_empty()
+        && command.held != HELD_JUDGEMENT
 }
 
 /// Pass when every command passed, was flaky, is a proof left `not_run`,
@@ -206,8 +206,8 @@ pub(in crate::plan) enum Standing {
     /// The run passed, or a narrow run closed the round, and nothing held is
     /// owed.
     Passed,
-    /// An `accept` of the run's round settled its failures and every held
-    /// command a pass had not settled.
+    /// An `accept` of the run's round settled its failures, its unrun rows
+    /// and every held command a pass had not settled.
     Accepted,
     /// Nothing failed or timed out, but these held commands or unjudged
     /// proofs are unsettled.
@@ -269,10 +269,11 @@ pub(in crate::plan) fn standing(
 /// failures with nothing unrun, and a narrow run when [`Closing::closes`]
 /// lets it; either then owes each held command a pass has not settled and
 /// each proof the run holds unjudged. An `accept` of the run's round settles
-/// each failure and each held command it names; only a passing row settles
-/// an unjudged proof. A failed or timed-out row the accept does not name,
-/// such as one a later `--rerun` merged into the run, keeps the round failed
-/// unless it is a base failure a `base` acceptance waives.
+/// each failure, each unrun row and each held command it names; only a
+/// passing row settles an unjudged proof. A failed, timed-out or unrun row
+/// the accept does not name, such as one a later `--rerun` merged into the
+/// run, keeps the round failed unless it is a base failure a `base`
+/// acceptance waives.
 pub(in crate::plan) fn run_standing(
     plan: &PlanStore,
     tasks: &Store,
@@ -301,7 +302,7 @@ pub(in crate::plan) fn run_standing(
             && accept.kind == GateAcceptKind::Accept
     }) {
         let unnamed = run.commands.iter().any(|ran| {
-            matches!(ran.outcome, CommandOutcome::Fail | CommandOutcome::Timeout)
+            (matches!(ran.outcome, CommandOutcome::Fail | CommandOutcome::Timeout) || unrun(ran))
                 && !accept.commands.iter().any(|entry| {
                     entry.command == ran.command
                         || full_commands(&stands, &ran.command).contains(&entry.command.as_str())
@@ -480,7 +481,9 @@ pub(crate) fn closing_run(
 
 /// The commands of `held` a pass has not settled: each did not pass the last
 /// time a gate run of `run`'s milestone, `run` or an earlier one, ran it whole
-/// or narrowed.
+/// or narrowed, or was held by judgement again after it passed. A row settles
+/// both its own text and each full command it stands for, since a narrow
+/// run's hold keys its own text.
 fn unpassed(
     plan: &PlanStore,
     tasks: &Store,
@@ -503,12 +506,19 @@ fn unpassed(
     for gate in runs {
         let stands = stands_for(plan, tasks, gate, root)?;
         for ran in &gate.commands {
-            for command in full_commands(&stands, &ran.command) {
+            let mut keys = full_commands(&stands, &ran.command);
+            if !keys.contains(&ran.command.as_str()) {
+                keys.push(ran.command.as_str());
+            }
+            for command in keys {
                 match ran.outcome {
                     CommandOutcome::Pass | CommandOutcome::Flaky => {
                         passed.insert(command.to_string());
                     }
                     CommandOutcome::Fail | CommandOutcome::Timeout => {
+                        passed.remove(command);
+                    }
+                    CommandOutcome::NotRun if ran.held == HELD_JUDGEMENT => {
                         passed.remove(command);
                     }
                     CommandOutcome::NotRun => {}
@@ -672,6 +682,17 @@ mod round_outcome_tests {
             GateOutcome::Pass
         );
         assert_eq!(round_outcome(&[command(Fail), unjudged]), GateOutcome::Fail);
+    }
+
+    #[test]
+    fn a_held_mark_the_standing_does_not_owe_is_unrun() {
+        let mut held = command(CommandOutcome::NotRun);
+        held.held = "later".to_string();
+        assert!(unrun(&held));
+        assert_eq!(
+            round_outcome(&[command(CommandOutcome::Pass), held]),
+            GateOutcome::Fail
+        );
     }
 }
 
@@ -1312,6 +1333,167 @@ reason = "replan: a new row"
         assert_eq!(standing_of(&failed_then_narrow_pass()), Standing::Unclosed);
         assert!(standing_of(&failed_then_narrow_pass()).owes_a_run());
         assert_eq!(standing_of(&plan(&[])), Standing::NotGated);
+    }
+
+    /// Milestone A gated by `GATE`, whose failing ids rerun as `make check {ids}`.
+    fn with_rerun() -> Store {
+        let mut tasks = tasks(&[GATE], true, "");
+        tasks
+            .milestones
+            .iter_mut()
+            .find(|spec| spec.id == "A")
+            .expect("milestone A")
+            .gate_reruns
+            .push(crate::tasks::schema::GateRerun {
+                gate: GATE.to_string(),
+                rerun: format!("{GATE} {{ids}}"),
+            });
+        tasks
+    }
+
+    /// Milestone A's full round 0 failing `GATE` on id a, as TOML.
+    fn full_failing_on_a() -> String {
+        format!(
+            "\n[[gate_round]]\nmilestone = \"A\"\nround = 0\nseq = 1\n\
+             at = 2026-11-06T12:00:00Z\nscope = \"full\"\noutcome = \"fail\"\n\
+             \n[[gate_round.commands]]\ncommand = {GATE:?}\noutcome = \"fail\"\n\
+             failed_ids = [\"a\"]\n"
+        )
+    }
+
+    #[test]
+    fn an_accept_settles_a_narrowed_row_named_by_its_full_command_and_a_waived_base_failure() {
+        let root = tempfile::tempdir().unwrap();
+        let narrowed = format!("{GATE} 'a'");
+        let by_full = plan(&[
+            full_failing_on_a(),
+            run(
+                1,
+                1,
+                "narrow",
+                "2026-11-06T13:00:00Z",
+                &[(narrowed.as_str(), "fail")],
+            ),
+            accept(1, &[GATE]),
+        ]);
+        assert_eq!(
+            standing(&by_full, &with_rerun(), "A", root.path()).unwrap(),
+            Standing::Accepted
+        );
+
+        let tasks = tasks(&[GATE, SMOKE], true, "");
+        let base_failure = format!(
+            "\n[[gate_round]]\nmilestone = \"A\"\nround = 0\nseq = 1\n\
+             at = 2026-11-06T12:00:00Z\nscope = \"full\"\noutcome = \"fail\"\n\
+             \n[[gate_round.commands]]\ncommand = {GATE:?}\noutcome = \"fail\"\n\
+             \n[[gate_round.commands]]\ncommand = {SMOKE:?}\noutcome = \"fail\"\n\
+             failed_ids = [\"a\"]\nbase_checked = true\nbase_failed_ids = [\"a\"]\n"
+        );
+        let waiver = format!(
+            "\n[[gate_accept]]\nmilestone = \"A\"\nround = 0\nat = 2026-11-06T12:10:00Z\n\
+             kind = \"base\"\nwhy = \"fails at base\"\nbacklog = \"B-2\"\n\
+             \n[[gate_accept.commands]]\ncommand = {SMOKE:?}\nfailed_ids = [\"a\"]\n"
+        );
+        let waived = plan(&[base_failure.clone(), accept(0, &[GATE]), waiver]);
+        assert_eq!(
+            standing(&waived, &tasks, "A", root.path()).unwrap(),
+            Standing::Accepted
+        );
+        let unwaived = plan(&[base_failure, accept(0, &[GATE])]);
+        assert_eq!(
+            standing(&unwaived, &tasks, "A", root.path()).unwrap(),
+            Standing::Failed {
+                round: 0,
+                routed_base_only: false
+            }
+        );
+    }
+
+    #[test]
+    fn an_accept_must_name_each_row_a_failed_tier_left_unrun() {
+        let root = tempfile::tempdir().unwrap();
+        let suite = "make test";
+        let tasks = tasks(&[GATE, suite], true, "");
+        let stopped = run(
+            0,
+            1,
+            "full",
+            "2026-11-06T12:00:00Z",
+            &[(GATE, "fail"), (suite, "not_run")],
+        );
+        let unnamed = plan(&[stopped.clone(), accept(0, &[GATE])]);
+        assert_eq!(
+            standing(&unnamed, &tasks, "A", root.path()).unwrap(),
+            Standing::Failed {
+                round: 0,
+                routed_base_only: false
+            }
+        );
+        let named = plan(&[stopped, accept(0, &[GATE, suite])]);
+        assert_eq!(
+            standing(&named, &tasks, "A", root.path()).unwrap(),
+            Standing::Accepted
+        );
+    }
+
+    #[test]
+    fn a_narrow_hold_is_settled_by_a_later_pass_of_its_own_text() {
+        let root = tempfile::tempdir().unwrap();
+        let narrowed = format!("{GATE} 'a'");
+        let settled = plan(&[
+            full_failing_on_a(),
+            held_run(
+                1,
+                1,
+                "narrow",
+                "2026-11-06T13:00:00Z",
+                &[],
+                &[narrowed.as_str()],
+            ),
+            run(
+                1,
+                2,
+                "narrow",
+                "2026-11-06T13:10:00Z",
+                &[(narrowed.as_str(), "pass")],
+            ),
+        ]);
+        assert_eq!(
+            standing(&settled, &with_rerun(), "A", root.path()).unwrap(),
+            Standing::Passed
+        );
+    }
+
+    #[test]
+    fn a_hold_recorded_again_is_owed_though_an_earlier_run_passed_it() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE, SMOKE], true, "");
+        let passed = run(
+            0,
+            1,
+            "full",
+            "2026-11-06T12:00:00Z",
+            &[(GATE, "pass"), (SMOKE, "pass")],
+        );
+        assert_eq!(
+            standing(&plan(&[passed.clone()]), &tasks, "A", root.path()).unwrap(),
+            Standing::Passed
+        );
+        let regated = plan(&[
+            passed,
+            held_run(
+                0,
+                2,
+                "full",
+                "2026-11-06T14:00:00Z",
+                &[(GATE, "pass")],
+                &[SMOKE],
+            ),
+        ]);
+        assert_eq!(
+            standing(&regated, &tasks, "A", root.path()).unwrap(),
+            owes(&[(SMOKE, HeldBy::Judgement)])
+        );
     }
 
     #[test]

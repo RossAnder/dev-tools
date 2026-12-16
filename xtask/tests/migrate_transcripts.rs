@@ -193,3 +193,27 @@ fn an_unknown_flag_is_refused() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("unknown flag `--force`"), "{stderr}");
 }
+
+#[test]
+fn an_unreadable_store_is_named_and_fails_the_run() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = repo(tmp.path(), "r");
+    let bad = root.join(".claude/flows/broken/agents.toml");
+    fs::create_dir_all(bad.parent().unwrap()).unwrap();
+    fs::write(&bad, "schema_version = [\n").unwrap();
+    for flags in [&[][..], &["--apply"][..]] {
+        let (output, stdout) = run(tmp.path(), flags);
+        assert!(!output.status.success(), "{stdout}");
+        assert!(
+            stdout.contains(".claude/flows/broken/agents.toml: cannot read, left alone"),
+            "{stdout}"
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("1 agents stores could not be read"),
+            "{stderr}"
+        );
+    }
+    assert_eq!(paths(&root)[0].1, CLAUDE_REL);
+    assert_eq!(fs::read_to_string(&bad).unwrap(), "schema_version = [\n");
+}

@@ -2190,6 +2190,33 @@ commit = ""
     }
 
     #[test]
+    fn a_damaged_ui_description_is_refused_not_dropped() {
+        let damage = |value: TomlValue| -> String {
+            let mut doc = to_toml(&full_fixture());
+            doc.as_table_mut()
+                .and_then(|root| root.get_mut("milestones"))
+                .and_then(|m| m.as_array_mut())
+                .and_then(|m| m.first_mut())
+                .and_then(|m| m.as_table_mut())
+                .expect("first milestone table")
+                .insert("ui_describe".to_string(), value);
+            from_toml(&doc).err().expect("refused").to_string()
+        };
+        let not_table = damage(TomlValue::String("x".to_string()));
+        assert!(
+            not_table.contains("ui_describe is not a table"),
+            "{not_table}"
+        );
+        let mut bad = toml::map::Map::new();
+        bad.insert("empty-cart".to_string(), TomlValue::Integer(3));
+        let not_string = damage(TomlValue::Table(bad));
+        assert!(
+            not_string.contains("ui_describe.empty-cart is not a string"),
+            "{not_string}"
+        );
+    }
+
+    #[test]
     fn an_empty_store_writes_the_version_and_no_side_table() {
         assert_eq!(Store::default().schema_version, SCHEMA_VERSION);
         let doc = to_toml(&Store::default());

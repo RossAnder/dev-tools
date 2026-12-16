@@ -44,7 +44,7 @@ A check on something the plan holds no record for is not a finding. Count it as 
 | `decision:D<n>.<key>` | one key of a decision | `.claude/flows/<slug>/plan.toml` | `D<n>` |
 | `contract:C<n>.<key>`, key one of `kind`, `claim`, `check`, `tasks`, `provides`, `consumes` | one key of a contract | same | `C<n>` |
 | `milestone:<id>.<field>`, field one of `goal`, `gates`, `elaboration`, `defer_reason` | the field's value | `.claude/flows/<slug>/tasks.toml` | `milestone:<id>` |
-| `handover:H<n>.<field>`, field one of `reason`, `action`, `when`, `done_when`, `source_task`, `done` | the field's value, a user-owned edit applied once the user accepts it | `.claude/flows/<slug>/plan.toml` | `H<n>` |
+| `handover:H<n>.<field>`, field one of `reason`, `action`, `when`, `done_when`, `source_task`, `done` | the field's value, a user-owned edit applied once the user accepts it; a `done` edit is never applied, since only `plan handover done` marks a step performed | `.claude/flows/<slug>/plan.toml` | `H<n>` |
 | `brief#<Section>`, one of `Intent`, `Non-goals`, `Scope budget`, `Success criteria`, `Background`, `Unknowns` | text inside the section | `docs/flows/<slug>/brief.md` | the section name |
 | `design/<file>.md#<anchor>` | text inside the section | `docs/flows/<slug>/design/<file>.md` | `<anchor>` |
 

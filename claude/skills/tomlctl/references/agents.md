@@ -116,8 +116,8 @@ tomlctl agents audit --transcripts <dir> --read-path '<regex>' --read-path '<reg
 `agent` is the file name without `.jsonl`, and `command` is the tool call's `input.command`, less
 any heredoc body left out as below. A
 command over 200 characters is cut to a 200-character window around its first match, each cut end
-marked `...`; a gate match is windowed over the whitespace-collapsed command. Each transcript line is read as JSON, and only `tool_use` entries named `Bash` in
-its `message.content` array count; a line that is not JSON, or has no such array, is skipped. A
+marked `...`; a gate match is windowed over the whitespace-collapsed command. Each transcript line is read as JSON, and only `tool_use` entries in
+its `message.content` array count: `Bash` ones, and with `--read-path` also `Read`, `Grep` and `Glob` ones; a line that is not JSON, or has no such array, is skipped. A
 transcript copies a call into later lines (an `api-request-blob` line replays the request that
 held it), so a call whose `id` and command a line of the same transcript already gave is read once;
 two calls of one command, each with its own `id`, are two rows. A directory with no matching
@@ -125,10 +125,12 @@ command prints `[]`.
 
 With the default patterns, the body of a heredoc that is file content is left out before anything is
 matched, `--gate` commands included, and `command` is then the command without it. So a command that
-names a build only in a file it writes prints no row. A body is kept when any word on the line that
-opens the heredoc, other than a redirection's target, names a shell (`bash`, `sh`, `zsh`, `dash`,
-`ksh`, `pwsh` or `powershell`), whatever stands before it: `(bash <<EOF`, `then bash <<EOF` and
-`sudo -u ci bash <<EOF` all keep theirs. A line that only mentions a shell keeps its body too, which
+names a build only in a file it writes prints no row. A body is kept when any word of the logical command the heredoc's opening line ends, other than a
+redirection's target, names a shell: that line, the lines a trailing backslash joins to it, and,
+when it closes a `{ }` or `( )` group, every line from the one that opened the group. The shells are
+`bash`, `sh`, `zsh`, `dash`, `ksh`, `pwsh` and `powershell`, whatever stands before them:
+`(bash <<EOF`, `then bash <<EOF`, `sudo -u ci bash <<EOF`, and `bash -s \` followed by a line
+`<<EOF`, all keep theirs. A line that only mentions a shell keeps its body too, which
 at worst prints a false lead. Given `--pattern`s turn this off and match the whole command.
 
 With the default patterns, a match is not reported when the command from the match onwards is a
@@ -145,7 +147,10 @@ pytest, `dotnet test`). A run is narrowed when its selection names a test: a tes
 file (`-t`, `-k`, `--filter`, a node id, a file argument, names after `--`) or a nextest filterset
 holding `test(`; a selection that only picks a target, a shard or the tests to leave out
 (`--test`, `--skip`, `--shard`, `--exclude`, `-m`, `--filter-not-*`, a filterset with no `test(`)
-names none. A `cargo test` run must also hold `--lib`, and a pytest run may name a `.py` file
+names none. A negated or widened filter names none either: a filterset holding `not`, `!` or a set
+difference `-` outside its predicates' arguments, or a union (`|`, `+`, `or`) beside a predicate
+other than `test`; a pytest `-k` expression holding `not`; and a `dotnet test --filter` holding
+`!=` or `!~`. A `cargo test` run must also hold `--lib`, and a pytest run may name a `.py` file
 instead. A wrapped command a `[[gate]]` entry of `.claude/gates.toml` declares, read from the
 repository root, is judged by the words after the entry's `match`, less a leading `--`, as its
 `runner`'s own arguments; with no file nothing is wrapped, and a malformed file is refused with
@@ -159,8 +164,10 @@ name what a milestone gate owns or a sub-agent must not run, so a row is a lead 
 
 With the default patterns, two more Bash commands are reported as `{agent, command}` rows, found by
 a check in code rather than a regex, since each needs the repository root. The command is split into
-simple commands at an unquoted newline, `;`, `&`, `|`, `(` or `)`, with quotes removed and
-redirections left out, and the row's `command` is windowed around the simple command that matched:
+simple commands at an unquoted newline, `;`, `&`, `|`, `(` or `)`, with quotes removed, a
+backslash-newline joining its lines, and each redirection's target left out; a word of digits glued
+to `<` or `>` is the descriptor it redirects and is left out too, while any other word glued to one
+(`f` in `cat f>out`) is kept, and the row's `command` is windowed around the simple command that matched:
 
 - **A copy of the tree.** A recursive `cp` (`-r`, `-R`, `-a`, `--recursive` or `--archive`), or any
   `rsync`, after nothing but `sudo`, `doas`, `time`, `nice`, `nohup`, `env`, `command`, `exec`,
@@ -182,7 +189,9 @@ With `--read-path`, a `Read` tool use's `file_path`, a `Grep`'s `path`, `pattern
 `Glob`'s `pattern` or `path` is reported when it matches a `--read-path` regex, with `tool` the
 tool's name and `path` the argument's value. A Bash command is reported as `tool = "Bash"` once per
 distinct word matching one, read from the command less its file-content heredoc bodies, split as
-above: a `--name=value` or `NAME=value` word gives its value as `path` when the value matches. A
+above, except that the file an input redirection reads is a word too: the target of `<` or `<>`,
+as in `jq . < f` or `x=$(< f)`, but not a heredoc's `<<` delimiter, a `<<<` here-string, a `<&`
+descriptor or an output target. A `--name=value` or `NAME=value` word gives its value as `path` when the value matches. A
 command's `{agent, command}` row, when it has one, comes before its `path` rows. Other tools are
 not read, and a call replayed on a later line with the same `id` and input is read once.
 

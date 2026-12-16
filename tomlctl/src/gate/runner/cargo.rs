@@ -569,6 +569,10 @@ fn nextest_final(lines: &[&str]) -> BTreeMap<TestId, bool> {
         let Some(captures) = STATUS.captures(line) else {
             continue;
         };
+        let rest = &line[captures.get(0).map_or(0, |whole| whole.end())..];
+        if rest.trim_start().starts_with('>') {
+            continue;
+        }
         if let Some(id) = nextest_id(line) {
             last.insert(id, captures.get(1).is_some());
         }
@@ -897,6 +901,14 @@ TIMEOUT-PASS [ 240.000s] (  6/100) bin a_timeout_pass
             facts.passed,
             ["a_leaky_pass", "a_slow_pass", "a_timeout_pass"]
         );
+    }
+
+    #[test]
+    fn an_interim_slow_notice_is_neither_passed_nor_failed() {
+        let log = b"        SLOW [> 60.000s] bin a_killed\n";
+        let facts = parse_log(log, Some("nextest"));
+        assert!(facts.passed.is_empty());
+        assert!(facts.failed.is_empty());
     }
 
     #[test]

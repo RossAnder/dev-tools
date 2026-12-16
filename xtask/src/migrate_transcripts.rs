@@ -96,7 +96,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     for linked in &found.linked_worktrees {
         let _ = writeln!(
             out,
-            "== {}: a linked worktree, left alone (run it from its main work tree)",
+            "== {}: a linked worktree, left alone; its rows keep their absolute paths, which tomlctl still reads",
             linked.display()
         );
     }
@@ -268,9 +268,10 @@ fn str_field<'a>(table: &'a toml::Table, key: &str) -> &'a str {
 
 /// The relative form of an absolute stored transcript path, or `None` when
 /// `path` is relative already or has no shape this migration knows. A Codex
-/// row keeps the part from `sessions/YYYY/MM/DD/` on; any other row keeps the
-/// part from its session's directory under `projects/<project>/` on, the
-/// session directory naming the row's `session_id` when it has one.
+/// row keeps the part from `sessions/YYYY/MM/DD/` on; a Claude Code row (its
+/// harness `claude-code` or empty) with a `session_id` keeps the part from its
+/// session's directory under `projects/<project>/` on; any other row is left
+/// alone.
 pub(crate) fn relativise(harness: &str, session_id: &str, path: &str) -> Option<String> {
     if !is_absolute(path) {
         return None;
@@ -284,15 +285,17 @@ pub(crate) fn relativise(harness: &str, session_id: &str, path: &str) -> Option<
                 && digits(parts[i + 2], 2)
                 && digits(parts[i + 3], 2)
         })?
-    } else {
+    } else if (harness.is_empty() || harness == "claude-code") && !session_id.is_empty() {
         (0..parts.len()).rev().find_map(|i| {
             let session = i + 2;
             (parts.len() > session + 1
                 && parts[i] == "projects"
                 && !parts[i + 1].is_empty()
-                && (session_id.is_empty() || parts[session] == session_id))
+                && parts[session] == session_id)
                 .then_some(session)
         })?
+    } else {
+        return None;
     };
     let kept = &parts[start..];
     kept.iter()
@@ -379,6 +382,10 @@ mod tests {
         assert_eq!(relativise("claude-code", SID, &rel), None);
         assert_eq!(relativise("claude-code", SID, ""), None);
         assert_eq!(relativise("manual", "", "/tmp/notes/agent.jsonl"), None);
+        assert_eq!(
+            relativise("manual", "", "/home/u/dev/projects/site/notes/agent.jsonl"),
+            None
+        );
         assert_eq!(
             relativise("codex", "", "sessions/2026/12/01/rollout.jsonl"),
             None

@@ -136,12 +136,14 @@ fn audit(
     Ok(JsonValue::Array(out))
 }
 
-/// Each word of `command` matching one of `barred`, once, in order. A
-/// `--name=value` or `NAME=value` word is matched by its value when the value
-/// matches, and whole otherwise.
+/// Each word of `command` matching one of `barred`, once, in order: an
+/// argument, or the file an input redirection reads. A `--name=value` or
+/// `NAME=value` word is matched by its value when the value matches, and
+/// whole otherwise.
 fn named_paths(command: &str, barred: &[Regex]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for word in simple_commands(command).into_iter().flatten() {
+    let words = simple_commands(command).into_iter().flatten();
+    for word in words.filter(|word| matches!(word.redirect, None | Some(Redirect::Read))) {
         let value = word
             .text
             .split_once('=')
@@ -160,38 +162,48 @@ fn named_paths(command: &str, barred: &[Regex]) -> Vec<String> {
     out
 }
 
+/// What a redirection does with the word it names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Redirect {
+    /// A file the command reads: `< file` or `<> file`.
+    Read,
+    /// Any other: a file written, a heredoc delimiter, a here-string or a
+    /// descriptor duplicated.
+    Other,
+}
+
 /// One shell word, quotes and escapes removed, with the byte span it was
-/// written over.
+/// written over and the redirection that names it, if any.
 struct Word {
     text: String,
     start: usize,
     end: usize,
+    redirect: Option<Redirect>,
 }
 
 /// The simple commands of `text`, each as its words: split at an unquoted
-/// newline, `;`, `&`, `|`, `(` or `)`. A redirection, an unquoted `<` or `>`
-/// with the word it ends and the word it names, is left out.
+/// newline, `;`, `&`, `|`, `(` or `)`. The word an unquoted `<` or `>` names
+/// is kept, marked with its [`Redirect`]; a word of digits glued to the
+/// operator is the descriptor it redirects and is left out, and any other
+/// word glued to it is an ordinary word.
 fn simple_commands(text: &str) -> Vec<Vec<Word>> {
     let mut out = Vec::new();
     let mut words: Vec<Word> = Vec::new();
     let mut word = String::new();
     let mut start: Option<usize> = None;
-    let mut redirect = false;
+    let mut redirect: Option<Redirect> = None;
     let mut chars = text.char_indices().peekable();
     let flush = |words: &mut Vec<Word>,
                  word: &mut String,
                  start: &mut Option<usize>,
-                 redirect: &mut bool,
+                 redirect: &mut Option<Redirect>,
                  end: usize| {
         if let Some(at) = start.take() {
-            let text = std::mem::take(word);
-            if std::mem::take(redirect) {
-                return;
-            }
             words.push(Word {
-                text,
+                text: std::mem::take(word),
                 start: at,
                 end,
+                redirect: redirect.take(),
             });
         }
     };
@@ -200,15 +212,40 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
             ' ' | '\t' | '\r' => flush(&mut words, &mut word, &mut start, &mut redirect, at),
             '\n' | ';' | '&' | '|' | '(' | ')' => {
                 flush(&mut words, &mut word, &mut start, &mut redirect, at);
-                redirect = false;
+                redirect = None;
                 if !words.is_empty() {
                     out.push(std::mem::take(&mut words));
                 }
             }
             '<' | '>' => {
-                word.clear();
-                start = None;
-                redirect = true;
+                if !word.is_empty() && word.chars().all(|d| d.is_ascii_digit()) {
+                    word.clear();
+                    start = None;
+                } else {
+                    flush(&mut words, &mut word, &mut start, &mut redirect, at);
+                }
+                redirect = Some(if c == '<' {
+                    match chars.peek().map(|&(_, n)| n) {
+                        Some('<') => {
+                            chars.next();
+                            chars.next_if(|&(_, n)| n == '<' || n == '-');
+                            Redirect::Other
+                        }
+                        Some('&') => {
+                            chars.next();
+                            Redirect::Other
+                        }
+                        Some('>') => {
+                            chars.next();
+                            Redirect::Read
+                        }
+                        _ => Redirect::Read,
+                    }
+                } else {
+                    chars.next_if(|&(_, n)| n == '>' || n == '|');
+                    chars.next_if(|&(_, n)| n == '&');
+                    Redirect::Other
+                });
             }
             '\'' => {
                 start.get_or_insert(at);
@@ -233,14 +270,13 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
                     }
                 }
             }
-            '\\' => {
-                start.get_or_insert(at);
-                if let Some((_, n)) = chars.next()
-                    && n != '\n'
-                {
+            '\\' => match chars.next() {
+                Some((_, '\n')) | None => {}
+                Some((_, n)) => {
+                    start.get_or_insert(at);
                     word.push(n);
                 }
-            }
+            },
             _ => {
                 start.get_or_insert(at);
                 word.push(c);
@@ -295,6 +331,13 @@ pub(crate) fn tree_copy(command: &str, root: &Path) -> Option<String> {
     let root = normalise(root);
     let mut base = Some(root.clone());
     for words in simple_commands(command) {
+        let words: Vec<Word> = words
+            .into_iter()
+            .filter(|word| word.redirect.is_none())
+            .collect();
+        if words.is_empty() {
+            continue;
+        }
         if words[0].text == "cd" {
             base = match (&base, words.get(1)) {
                 (Some(base), Some(dir)) => resolve(base, &dir.text),
@@ -1126,11 +1169,14 @@ mod tests {
         for command in [
             "cargo nextest run -E 'test(/^a::/)'",
             "cargo nextest run '-Etest(x)'",
+            "cargo nextest run -E 'test(a) | test(b)'",
+            "cargo nextest run -E 'test(/not a/) & package(tomlctl)'",
             "cargo test --lib -- plan::target",
             "npx vitest run src/a.test.ts",
             "bun test -t adds",
             "pytest tests/a.py",
             "python -m pytest -k 'a or b'",
+            "python -m pytest -k 'a and not b'",
             "dotnet test --filter FullyQualifiedName~A",
             "tomlctl plan task-check --slug s --task 3",
         ] {
@@ -1143,6 +1189,13 @@ mod tests {
             "npx vitest run --shard 1/2",
             "pytest tests -m unit",
             "dotnet test --filter-not-class A",
+            "cargo nextest run -E 'not test(/slow/)'",
+            "cargo nextest run -E '!test(slow)'",
+            "cargo nextest run -E 'test(a) | package(tomlctl)'",
+            "cargo nextest run -E 'all() - test(slow)'",
+            "pytest -k 'not slow'",
+            "dotnet test --filter FullyQualifiedName!~Slow",
+            "dotnet test --filter Category!=Slow",
             "tomlctl plan check --slug s",
         ] {
             assert!(!worker_run(command, &config), "{command}");
@@ -1387,6 +1440,52 @@ mod tests {
     }
 
     #[test]
+    fn a_file_an_input_redirection_reads_is_a_named_path() {
+        let barred = [Regex::new("plant|^2$|null").unwrap()];
+        for (command, path) in [
+            ("jq . < plant.toml", "plant.toml"),
+            ("jq . <plant.toml", "plant.toml"),
+            ("x=$(< plant.toml)", "plant.toml"),
+            ("cat plant.md>/dev/null", "plant.md"),
+            ("wc -l plant.md<in.txt", "plant.md"),
+        ] {
+            assert_eq!(named_paths(command, &barred), [path], "{command}");
+        }
+        for command in [
+            "cat x 2>/dev/null",
+            "cat x > plant.md",
+            "cat x >> plant.md",
+            "cat <<plant",
+            "cat <<<plant",
+            "cmd 2>&1",
+        ] {
+            assert!(named_paths(command, &barred).is_empty(), "{command}");
+        }
+
+        let root = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        transcript(
+            dir.path(),
+            "agent-c3",
+            &[
+                ("Bash", json!({"command": "jq . < plant.toml"})),
+                ("Bash", json!({"command": "x=$(< plant.toml)"})),
+                ("Bash", json!({"command": "cat plant.md>/dev/null"})),
+                ("Bash", json!({"command": "cat x 2>/dev/null"})),
+            ],
+        );
+        let rows = audit(dir.path(), Some(root.path()), &[], &["plant".into()], &[]).unwrap();
+        assert_eq!(
+            rows,
+            json!([
+                {"agent": "agent-c3", "tool": "Bash", "path": "plant.toml"},
+                {"agent": "agent-c3", "tool": "Bash", "path": "plant.toml"},
+                {"agent": "agent-c3", "tool": "Bash", "path": "plant.md"},
+            ])
+        );
+    }
+
+    #[test]
     fn a_tree_copy_is_reported() {
         let root = tempfile::tempdir().unwrap();
         let root = root.path();
@@ -1425,6 +1524,8 @@ mod tests {
             "cd tomlctl && cargo clippy --target-dir ../target",
             "echo cp -r . /tmp/copy",
             "rg -n 'cp -r' src",
+            "rsync -a \\\n  /data/a /data/b",
+            "cp -r /tmp/a /tmp/b 2>/dev/null",
         ] {
             assert_eq!(tree_copy(command, root), None, "{command}");
         }

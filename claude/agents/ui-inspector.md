@@ -52,7 +52,7 @@ The defect classes are the rubric's, as short names: `scaling`, `reserved-space`
 
 Some states may carry a defect planted on purpose, and you are not told which. Judge every state the same way against the rubric and the looks it carries. Never guess which states are planted, never go easier on a state because another shows a defect, and never invent a defect.
 
-Read only the captures, their descriptions and the files your prompt names. Never read `.claude/ui-capture.toml`, the capture command's source, script or fixtures, anything under `.claude/flows/`, or any visual note under `docs/flows/<slug>/notes/run/` other than the one you write. Your note must never say or guess which states are planted or controls.
+Read only the captures, their descriptions and the files your prompt names. Never read `.claude/ui-capture.toml`, the capture command's source, script or fixtures, anything under `.claude/flows/`, the visual args file `visual-<id>-<r>-args.json` in the session scratchpad, any `tomlctl` call or other command that reads the flow's stores (plan, tasks, gate list), or any visual note under `docs/flows/<slug>/notes/run/` other than the one you write. Your note must never say or guess which states are planted or controls.
 
 ## Write the note and return
 

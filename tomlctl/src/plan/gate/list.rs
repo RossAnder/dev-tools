@@ -1602,6 +1602,89 @@ source = "gate"
             "{blocks}"
         );
     }
+
+    #[test]
+    fn a_shared_narrow_entry_with_its_own_report_runs_once_in_the_base_list() {
+        let rerun = "echo ran >> count.txt #{ids}";
+        let tasks = tasks(&format!(
+            r#"
+[[milestones]]
+id = "A"
+rationale = "first"
+gates = ["make a", "make b"]
+gate_reruns = [
+  {{ gate = "make a", rerun = "{rerun}" }},
+  {{ gate = "make b", rerun = "{rerun}" }},
+]
+"#
+        ));
+        let plan = plan(
+            r#"
+[[gate_round]]
+milestone = "A"
+round = 0
+seq = 1
+at = 2026-12-01T12:00:00Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = "make a"
+outcome = "fail"
+failed_ids = ["t1"]
+source = "gate"
+
+[[gate_round.commands]]
+command = "make b"
+outcome = "fail"
+failed_ids = ["t1"]
+source = "gate"
+"#,
+        );
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join(".claude")).unwrap();
+        // A pytest runner gives each entry a report at its own path; the
+        // report arguments land after the script's `#`, so nothing reads them.
+        std::fs::write(
+            root.path().join(GATES_CONFIG),
+            "[[gate]]\nmatch = '^echo ran'\nrunner = \"pytest\"\nextra_args = \"{args}\"\n",
+        )
+        .unwrap();
+        let config = gates_config::load(root.path()).expect("the config parses");
+        let entries = base_list(
+            &plan,
+            &tasks,
+            "A",
+            0,
+            root.path(),
+            &BTreeSet::new(),
+            &config,
+        )
+        .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        super::super::run_dir::write(dir.path(), &entries, &config, &[], 60).unwrap();
+        let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
+        let reports: Vec<_> = list
+            .entries
+            .iter()
+            .filter(|entry| !entry.skip)
+            .map(|entry| entry.report.clone().expect("each row has a report"))
+            .collect();
+        assert_eq!(reports.len(), 2, "{:?}", list.entries);
+        assert_ne!(reports[0].path, reports[1].path);
+
+        let opts = crate::gate::RunListOpts {
+            cwd: Some(root.path().to_path_buf()),
+            ..crate::gate::RunListOpts::default()
+        };
+        let result = crate::gate::run_list(dir.path(), &opts).unwrap();
+        let ran = std::fs::read_to_string(root.path().join("count.txt")).unwrap();
+        assert_eq!(ran.lines().count(), 1, "the shared text runs once");
+        assert!(
+            result.commands.iter().all(|row| row.outcome.passed()),
+            "{:?}",
+            result.commands
+        );
+    }
 }
 
 #[cfg(test)]
@@ -1619,7 +1702,9 @@ mod annotate_tests {
              [[gate]]\nmatch = '^bun run web$'\nrunner = \"bun\"\nextra_args = \"-- {args}\"\n\
              rerun = \"bun run web -- -t {ids}\"\n\n\
              [[gate]]\nmatch = '^just test$'\nrunner = \"nextest\"\n\n\
-             [[gate]]\nmatch = '^just check$'\nrunner = \"nextest\"\nextra_args = \"--verbose\"\n",
+             [[gate]]\nmatch = '^just check$'\nrunner = \"nextest\"\nextra_args = \"--verbose\"\n\n\
+             [[gate]]\nmatch = '^scripts/dn\\.sh$'\nrunner = \"vstest\"\nextra_args = \"{args}\"\n\n\
+             [[gate]]\nmatch = '^scripts/mtp\\.sh$'\nrunner = \"mtp\"\nextra_args = \"{args}\"\n",
         )
         .unwrap();
         let config = gates_config::load(root.path()).expect("the config parses");
@@ -1644,6 +1729,14 @@ mod annotate_tests {
             rerun("bun run web").as_deref(),
             Some("bun run web -- -t {ids}"),
             "a declared rerun wins"
+        );
+        assert_eq!(
+            rerun("scripts/dn.sh").as_deref(),
+            Some("scripts/dn.sh --filter {ids_filter:FullyQualifiedName}")
+        );
+        assert_eq!(
+            rerun("scripts/mtp.sh").as_deref(),
+            Some("scripts/mtp.sh -- --ignore-exit-code 8 --filter-method {ids_methods}")
         );
         assert_eq!(rerun("just test"), None, "no extra_args takes no ids");
         assert_eq!(rerun("just check"), None, "extra_args with no {{args}}");
