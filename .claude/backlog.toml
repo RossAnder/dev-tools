@@ -14779,7 +14779,7 @@ tags = [
     "agents",
     "privacy",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-11-20T14:57:17Z
 last_seen = 2026-11-20T14:57:17Z
 seen_count = 1
@@ -14793,6 +14793,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks add-cargo-xtask-migrate-transcripts)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["add-cargo-xtask-migrate-transcripts"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-789d81f8"
@@ -16125,7 +16130,7 @@ kind = "defect"
 summary = "POSIX gate reap signals a recorded session id without proving it is still the gate's; after a crashed gate run a recycled pid can name another session"
 area = "tomlctl/src/gate"
 tags = ["correctness"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-04T10:59:08Z
 last_seen = 2026-12-04T10:59:08Z
 seen_count = 1
@@ -16141,6 +16146,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks make-the-posix-reap-prove-a-session-is-still-the-gates)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["make-the-posix-reap-prove-a-session-is-still-the-gates"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-50c7da29"
@@ -16270,7 +16280,7 @@ kind = "question"
 summary = "parse_log lists nextest FLAKY lines among the failed ids, so a test that passed on retry counts as a failed id against a proof"
 area = "tomlctl/src/gate/runner"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16283,6 +16293,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks read-each-nextest-test-by-its-final-status)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["read-each-nextest-test-by-its-final-status"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-32cd80f6"
@@ -16290,7 +16305,7 @@ kind = "defect"
 summary = "parse_log never reads pytest's ERROR <node id> short-summary lines, so a test that errors in setup is in neither the failed nor the passed ids"
 area = "tomlctl/src/gate/runner/python.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16303,6 +16318,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks read-pytest-setup-errors-and-pin-start-directory-ids)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["read-pytest-setup-errors-and-pin-start-directory-ids"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-4e3b545e"
@@ -16310,7 +16330,7 @@ kind = "debt"
 summary = "pytest node ids are relative to pytest's rootdir while path and node-id arguments resolve from the directory the command runs in, so narrows' patterns and the default rerun's ids do not line up when the two differ"
 area = "tomlctl/src/gate/runner/python.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16323,6 +16343,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks read-pytest-setup-errors-and-pin-start-directory-ids)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["read-pytest-setup-errors-and-pin-start-directory-ids"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-1ec37af9"
@@ -16330,7 +16355,7 @@ kind = "question"
 summary = "a DOTNET_TEST_RUNNER set in the gate's process environment, rather than in the command's own assignments, is not seen when telling VSTest from Microsoft.Testing.Platform"
 area = "tomlctl/src/gate/runner/dotnet.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16343,6 +16368,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks read-the-test-platform-from-the-environment-and-every-mtp-module-line)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["read-the-test-platform-from-the-environment-and-every-mtp-module-line"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-2714a6ae"
@@ -16350,7 +16380,7 @@ kind = "debt"
 summary = "the gate_runner fixture logs and extract goldens have no eol pin in .gitattributes, unlike tests/fixtures/render and tests/fixtures/tasks"
 area = "tomlctl/tests/fixtures/gate_runner"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16363,6 +16393,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks pin-the-gate_runner-fixtures-to-lf)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["pin-the-gate_runner-fixtures-to-lf"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-0ffbc325"
@@ -16370,7 +16405,7 @@ kind = "debt"
 summary = "whether a recognised run's selection names tests is decided by a flag list in agents/audit.rs names_tests rather than by each runner adapter"
 area = "tomlctl/src/agents/audit.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-06T23:12:36Z
 last_seen = 2026-12-06T23:12:36Z
 seen_count = 1
@@ -16383,6 +16418,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks let-each-runner-adapter-say-whether-a-selection-names-tests-and-read-heredocs-whose-shell-is-named-earlier)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["let-each-runner-adapter-say-whether-a-selection-names-tests-and-read-heredocs-whose-shell-is-named-earlier"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-88ece404"
@@ -16410,7 +16450,7 @@ kind = "debt"
 summary = "the runner module has no accessor for a runner's rerun-by-ids arguments on their own, so a [[gate]] entry's extra_args cannot carry a default rerun"
 area = "tomlctl/src/gate/runner/mod.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-07T00:25:57Z
 last_seen = 2026-12-07T00:25:57Z
 seen_count = 1
@@ -16423,6 +16463,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks clear-the-runner-modules-duplicated-parsing-and-helpers)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["clear-the-runner-modules-duplicated-parsing-and-helpers"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-6fe29245"
@@ -16430,7 +16475,7 @@ kind = "debt"
 summary = "tail() and write_ids() are duplicated between gate extract and the list runner"
 area = "tomlctl/src/gate/extract.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-07T00:25:57Z
 last_seen = 2026-12-07T00:25:57Z
 seen_count = 1
@@ -16443,6 +16488,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks clear-the-runner-modules-duplicated-parsing-and-helpers)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["clear-the-runner-modules-duplicated-parsing-and-helpers"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-9e7154f5"
@@ -16450,7 +16500,7 @@ kind = "debt"
 summary = "narrow_list labels a failed proof row's entry source = round:<n> instead of the accept entry the proof came from"
 area = "tomlctl/src/plan/gate/list.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-07T00:25:57Z
 last_seen = 2026-12-07T00:25:57Z
 seen_count = 1
@@ -16463,6 +16513,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks deduplicate-the-base-list-and-label-proof-rows-by-their-accept-entry)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["deduplicate-the-base-list-and-label-proof-rows-by-their-accept-entry"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-41a0dcac"
@@ -16493,7 +16548,7 @@ kind = "defect"
 summary = "plan next routes a full gate run recorded with a --hold command still pending to the fix rounds, though nothing failed"
 area = "tomlctl/src/plan/next.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-07T00:42:20Z
 last_seen = 2026-12-07T00:42:20Z
 seen_count = 1
@@ -16506,6 +16561,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks owe-held-commands-through-the-gate-standing)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["owe-held-commands-through-the-gate-standing"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-355b2d50"
@@ -16513,7 +16573,7 @@ kind = "defect"
 summary = "a command held with --hold and then left as a handover can never be settled: the round stays failed with a not_run row and an acceptance needs a failing command to name"
 area = "tomlctl/src/plan/gate/record.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-07T00:42:20Z
 last_seen = 2026-12-07T00:42:20Z
 seen_count = 1
@@ -16526,6 +16586,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks owe-held-commands-through-the-gate-standing)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["owe-held-commands-through-the-gate-standing"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-994ab6a1"
@@ -18048,7 +18113,7 @@ kind = "debt"
 summary = "read_report_ids and failed_duration_s each parse the same report file after a failed attempt. A failure that reaches the rerun reads its report twice"
 area = "tomlctl/src/gate/runner/mod.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18061,6 +18126,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks clear-the-runner-modules-duplicated-parsing-and-helpers)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["clear-the-runner-modules-duplicated-parsing-and-helpers"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-978be116"
@@ -18068,7 +18138,7 @@ kind = "question"
 summary = "The MTP per-module summary line regex and whether xUnit.net v3's MTP TRX carries TestDefinitions with storage were taken from the one mtp.log fixture and not confirmed against a live MTP run"
 area = "tomlctl/src/gate/runner/dotnet.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18081,6 +18151,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks read-the-test-platform-from-the-environment-and-every-mtp-module-line)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["read-the-test-platform-from-the-environment-and-every-mtp-module-line"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-be05ca26"
@@ -18088,7 +18163,7 @@ kind = "debt"
 summary = "The pytest adapter maps no report to ids (its report spec is console), so a pytest runner inside a wrapper never gets per-runner id files, and its accept checks are never proved through the wrapper"
 area = "tomlctl/src/gate/runner/python.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18102,6 +18177,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks map-pytest-junit-cases-to-node-ids)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["map-pytest-junit-cases-to-node-ids"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-a0974748"
@@ -18109,7 +18189,7 @@ kind = "debt"
 summary = "A .NET runner inside a wrapper proves nothing, since only a single-runner gate writes the fully qualified name files its proofs need"
 area = "tomlctl/src/plan/gate/record.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18123,6 +18203,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks prove-net-checks-run-inside-a-wrapper)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["prove-net-checks-run-inside-a-wrapper"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-5621b3ec"
@@ -18130,7 +18215,7 @@ kind = "debt"
 summary = "A base list keeps one entry per failing command, so two failing full commands that share one deduplicated narrow entry put the same command text into the base run twice, and it runs twice"
 area = "tomlctl/src/plan/gate/list.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18144,6 +18229,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks deduplicate-the-base-list-and-label-proof-rows-by-their-accept-entry)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["deduplicate-the-base-list-and-label-proof-rows-by-their-accept-entry"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-f2842d96"
@@ -18151,7 +18241,7 @@ kind = "debt"
 summary = "A TRX (dotnet) entry's rerun template is rewritten with that entry's own report path, so two dotnet entries never fill to identical text, and rerun deduplication never applies to them"
 area = "tomlctl/src/plan/gate/run_dir.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-09T20:58:44Z
 last_seen = 2026-12-09T20:58:44Z
 seen_count = 1
@@ -18165,6 +18255,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks let-two-dotnet-entries-share-one-rerun)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["let-two-dotnet-entries-share-one-rerun"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-33ba9567"
@@ -18335,7 +18430,7 @@ kind = "direction"
 summary = "A proof left not_run while its covering gate ran and passed still lets the round pass, so its accept check is neither run nor proved"
 area = "tomlctl/src/plan/gate"
 tags = ["correctness"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-10T12:09:46Z
 last_seen = 2026-12-10T12:09:46Z
 seen_count = 1
@@ -18353,6 +18448,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks owe-a-proof-its-passing-gate-could-not-judge)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["owe-a-proof-its-passing-gate-could-not-judge"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-19a4001d"
@@ -18398,7 +18498,7 @@ kind = "direction"
 summary = "plan handover set now updates handovers in place, yet review still refuses every handover target as having no writer"
 area = "tomlctl/src/plan"
 tags = ["type-design"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-14T18:26:32Z
 last_seen = 2026-12-14T18:26:32Z
 seen_count = 1
@@ -18414,6 +18514,11 @@ taken = 2026-12-16
 need = "ready"
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks let-plan-reviews-write-handover-edits-as-the-users-call)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["let-plan-reviews-write-handover-edits-as-the-users-call"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
 
 [[backlog]]
 id = "B-6e32df09"
@@ -20101,7 +20206,7 @@ kind = "defect"
 summary = "the heredoc reader looks for a shell only on the line that opens the heredoc, so a shell named on an earlier line is missed"
 area = "tomlctl/src/agents/audit.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-15T19:11:32Z
 last_seen = 2026-12-15T19:11:32Z
 seen_count = 1
@@ -20116,3 +20221,139 @@ proposal = "Join lines that end in a backslash before looking for the shell, and
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "trustworthy-flow-runs"
+resolved = 2026-12-16
+resolution = "resolved by flow `trustworthy-flow-runs` (tasks let-each-runner-adapter-say-whether-a-selection-names-tests-and-read-heredocs-whose-shell-is-named-earlier)"
+resolved_flow = "trustworthy-flow-runs"
+resolved_tasks = ["let-each-runner-adapter-say-whether-a-selection-names-tests-and-read-heredocs-whose-shell-is-named-earlier"]
+resolved_commits = ["5f16c9ea5f345bae2f0f4e8455674da2f619e918"]
+
+[[backlog]]
+id = "B-8ad8a201"
+kind = "debt"
+summary = "plan-engine.md stands at 598 of the 600-line ceiling skill_references_under_line_ceiling enforces, so any net addition fails the dispatch tests"
+area = "claude/skills/tomlctl/references/plan-engine.md"
+tags = ["docs"]
+status = "open"
+created = 2026-12-16T10:38:58Z
+last_seen = 2026-12-16T10:38:58Z
+seen_count = 1
+fingerprints = ["8ad8a2015f27bbb6"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "Several milestone tasks edit plan-engine.md; during trustworthy-flow-runs one sibling's in-flight edit pushed it to 604 lines and failed another task's dispatch tests. The workaround was a constraint on later tasks to offset every added line."
+base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
+evidence = ["claude/skills/tomlctl/references/plan-engine.md:1"]
+need = "ready"
+proposal = "Move the plan next and plan checkpoint sections into a further references/*.md linked from plan-engine.md and from the tomlctl SKILL.md reference list."
+
+[[backlog]]
+id = "B-2d533f6a"
+kind = "defect"
+summary = "A .NET project check proved through a wrapper gate gets no assembly restriction, so its pattern is judged against every project the wrapper's .NET run reported"
+area = "tomlctl/src/gate/runner/mod.rs"
+tags = ["dotnet"]
+status = "open"
+created = 2026-12-16T10:38:58Z
+last_seen = 2026-12-16T10:38:58Z
+seen_count = 1
+fingerprints = ["2d533f6a0f8eecc4"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "project_assemblies(check, gate) recognises the wrapper command rather than dotnet and returns None, so judge matches the check's pattern against the qualified names of every project. A selection that also matches methods in another test project can be proved, or failed, by that project's results."
+base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
+evidence = ["tomlctl/src/gate/runner/mod.rs:912"]
+need = "ready"
+proposal = "In record.rs, compute project assemblies for a wrapper's inner runner from the check against narrows_through's whole-run Recognised, for example by having narrows_through also return dotnet::project_under_solution(check_rec, whole_rec)."
+
+[[backlog]]
+id = "B-25df47fb"
+kind = "debt"
+summary = "dotnet narrows and project_under_solution resolve the start directory from the process's current directory rather than the repo root the caller passes"
+area = "tomlctl/src/gate/runner/dotnet.rs"
+tags = ["dotnet"]
+status = "open"
+created = 2026-12-16T10:38:58Z
+last_seen = 2026-12-16T10:38:58Z
+seen_count = 1
+fingerprints = ["25df47fb7bd9525f"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "Whether a project check narrows through a wrapper depends on where tomlctl runs and on a solution file sitting in that directory. In a repo with no solution at the start directory a wrapper's project checks never narrow, so they are never proved and run again."
+base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
+evidence = ["tomlctl/src/gate/runner/dotnet.rs:321"]
+need = "investigation"
+
+[[backlog]]
+id = "B-6d5a14ab"
+kind = "debt"
+summary = "glimpse setup.rs keeps its own codex_home_from, identical to tomlctl::codex_home_from"
+area = "glimpse/src/setup.rs"
+tags = []
+status = "open"
+created = 2026-12-16T10:38:58Z
+last_seen = 2026-12-16T10:38:58Z
+seen_count = 1
+fingerprints = ["6d5a14abc27e6d45"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "tomlctl now exports codex_home_from for the transcript resolver; glimpse's setup keeps a private copy, so the two Codex home rules can drift apart."
+base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
+evidence = ["glimpse/src/setup.rs:519"]
+need = "ready"
+proposal = "Replace setup.rs's codex_home_from and its test with a call to tomlctl::codex_home_from."
+
+[[backlog]]
+id = "B-7343b30f"
+kind = "question"
+summary = "glimpse activity tail resolves every row as a Claude row, so a relative Codex row shows an empty panel instead of the rejected state"
+area = "glimpse/src/transcript.rs"
+tags = []
+status = "open"
+created = 2026-12-16T10:38:58Z
+last_seen = 2026-12-16T10:38:58Z
+seen_count = 1
+fingerprints = ["7343b30ff6c1ad06"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "The tail control in source.rs carries no harness, so the resolver treats every stored path as a Claude one. The tail is confined to the Claude config dir either way; only the panel's wording differs for Codex rows."
+base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
+evidence = ["glimpse/src/transcript.rs:44"]
+proposal = "Carry the harness in the tail control when Codex tails are wanted."
+
+[[backlog]]
+id = "B-468f41c6"
+kind = "defect"
+summary = "rerun_with_report inserts a declared wrapper's report arguments before the first -- of its rerun, so they reach the wrapper as its own flags"
+area = "tomlctl/src/plan/gate/run_dir.rs"
+tags = []
+status = "open"
+created = 2026-12-16T10:38:58Z
+last_seen = 2026-12-16T10:38:58Z
+seen_count = 1
+fingerprints = ["468f41c64035b92c"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "insert_args via with_run_all puts the report arguments ahead of the first ' -- ', so a rerun shaped 'just web -- {ids}' passes them to the wrapper rather than through extra_args. For a declared entry with a report-writing runner (vitest, .NET) the wrapper may reject them; this applies to declared reruns and the new default rerun alike."
+base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
+evidence = ["tomlctl/src/plan/gate/run_dir.rs:355"]
+need = "investigation"
+proposal = "For a configured recognised command, fill the report arguments into the rerun the way script() does, or leave a declared rerun without report arguments."
+
+[[backlog]]
+id = "B-91d06188"
+kind = "debt"
+summary = "plan run report's audit entries use audit::matching, so they show neither tree-copy and outside-target-dir rows nor --read-path reads"
+area = "tomlctl/src/plan/run_report.rs"
+tags = []
+status = "open"
+created = 2026-12-16T10:38:58Z
+last_seen = 2026-12-16T10:38:58Z
+seen_count = 1
+fingerprints = ["91d061883e1b7c68"]
+origin = "implement"
+flow = "trustworthy-flow-runs"
+problem = "The run report is the record a drain reads; a worker's tree copy or barred read shows only through agents audit run by hand."
+base_sha = "096a70b7424b08dde98b54c16d7a8df89b29b62b"
+evidence = ["tomlctl/src/plan/run_report.rs:330"]
+need = "ready"
+proposal = "Call audit::tree_copy on each Bash command in audit_entries and judge a hit as a breach in Allowed::breach."

@@ -29,3 +29,13 @@ Several `-E` filtersets run their union; with substring filters after `--`, the 
 - fetched_at: 2026-12-07
 - version: cargo-nextest 0.9.133
 - from: v2-verify-early task 2
+
+## Status-line words
+
+Passing words: `PASS`, `LEAK`, `TIMEOUT-PASS`, `SLOW`, `SLOW + LEAK`, `SLOW+TMPASS`, `TRY n PASS`, `FLAKY n/m`. Failing words: `FAIL`, `FAIL + LEAK`, `XFAIL`, `LEAK-FAIL`, `TIMEOUT`, `ABORT`, `SIG*`, `TRY n FAIL`, `TRY n FL+LK`, `TRY n LKFAIL`, `TRY n TMT`, `FLKY-FL n/m`. The counter may be padded, as `(  1/100)`.
+
+- url: https://raw.githubusercontent.com/nextest-rs/nextest/main/nextest-runner/src/reporter/displayer/snapshots/nextest_runner__reporter__displayer__imp__tests__status_line_all_variants.snap
+- how_verified: read the snapshot of every status-line variant and pinned each word in a unit test
+- fetched_at: 2026-12-14
+- version: nextest main
+- from: trustworthy-flow-runs task 5
