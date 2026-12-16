@@ -4,11 +4,16 @@
 //! directory, with `/` separators, so the store holds no machine-local path:
 //!
 //! - a Claude Code row stores `<session_id>/subagents/[workflows/<run>/]agent-<id>.jsonl`,
-//!   relative to the session's `<config dir>/projects/<project>/` directory;
+//!   relative to the session's `~/.claude/projects/<project>/` directory;
 //! - a Codex row stores its rollout relative to `$CODEX_HOME` (default
 //!   `~/.codex`), as `sessions/YYYY/MM/DD/rollout-….jsonl`.
 //!
-//! An absolute stored value is a row written before that, and is used as is.
+//! A Claude session is stored relative only when it sits under the default
+//! `~/.claude/projects`, which `CLAUDE_CONFIG_DIR` does not move, so a reader
+//! whose config dir differs from the writer's still finds it. A session under
+//! any other config dir is stored absolute, as a Codex rollout outside the
+//! recording process's Codex home is. An absolute stored value, from either
+//! rule or from a row written before the relative form, is used as is.
 //! [`TranscriptResolver`] is the one place a stored value becomes a path; the
 //! reap, the idle event and glimpse all read through it.
 
@@ -90,6 +95,21 @@ pub(crate) fn stored_form(base: Option<&Path>, path: &Path) -> String {
         .unwrap_or_else(|| path.to_string_lossy().into_owned())
 }
 
+/// The stored form of a Claude transcript at `path` whose session directory
+/// sits in `session_root`: relative to `session_root` only when that is a
+/// project directory directly under `<default_claude_dir>/projects`, else
+/// absolute.
+pub(crate) fn claude_stored_form(
+    default_claude_dir: Option<&Path>,
+    session_root: &Path,
+    path: &Path,
+) -> String {
+    let under_default = default_claude_dir
+        .and_then(|dir| relative_to(&dir.join("projects"), session_root))
+        .is_some_and(|rest| !rest.contains('/'));
+    stored_form(under_default.then_some(session_root), path)
+}
+
 /// Whether a stored value is an absolute path from before the relative form:
 /// absolute on this platform, rooted at `/` or `\`, or carrying a drive letter.
 fn is_absolute(stored: &str) -> bool {
@@ -124,16 +144,28 @@ fn join(base: &Path, parts: &[&str]) -> PathBuf {
 pub struct TranscriptHomes {
     /// The Claude config directory, holding `projects/`.
     pub claude_dir: Option<PathBuf>,
+    /// The default Claude config directory, `.claude` under the home
+    /// directory with `CLAUDE_CONFIG_DIR` ignored: the one a relative Claude
+    /// row is written against, and the first one it is looked up under.
+    pub default_claude_dir: Option<PathBuf>,
     /// The Codex home, holding `sessions/`.
     pub codex_home: Option<PathBuf>,
 }
 
 impl TranscriptHomes {
     /// The homes this process sees: the Claude config directory tomlctl
-    /// resolves everywhere else, and the Codex home.
+    /// resolves everywhere else, the default one, and the Codex home.
     pub fn from_env() -> Self {
+        let var = |name: &str| {
+            crate::invocation::env_var_os(name).and_then(|value| value.into_string().ok())
+        };
         Self {
             claude_dir: crate::review::catalogue::claude_dir(),
+            default_claude_dir: claude_dir_from(
+                None,
+                var("USERPROFILE").as_deref(),
+                var("HOME").as_deref(),
+            ),
             codex_home: codex_home(),
         }
     }
@@ -191,14 +223,28 @@ impl TranscriptResolver {
     /// A Claude Code path, whose first part is its session id: under the
     /// project directory the repo root encodes to, then under the one a
     /// previous lookup found for the session, then under any project
-    /// directory holding the session's directory.
+    /// directory holding the session's directory. Each step tries the default
+    /// config directory's `projects/` first, then this process's, which holds
+    /// a row stored relative before only the default dir's were.
     fn resolve_claude(&self, parts: &[&str]) -> Option<PathBuf> {
-        let projects = self.homes.claude_dir.as_deref()?.join("projects");
+        let mut bases: Vec<PathBuf> = Vec::new();
+        for dir in [&self.homes.default_claude_dir, &self.homes.claude_dir]
+            .into_iter()
+            .flatten()
+        {
+            let projects = dir.join("projects");
+            if !bases.contains(&projects) {
+                bases.push(projects);
+            }
+        }
         let session = parts.first()?;
         if let Some(root) = &self.repo_root {
-            let path = join(&projects.join(encode_project_dir(root)), parts);
-            if path.is_file() {
-                return Some(path);
+            let encoded = encode_project_dir(root);
+            for projects in &bases {
+                let path = join(&projects.join(&encoded), parts);
+                if path.is_file() {
+                    return Some(path);
+                }
             }
         }
         let mut sessions = self.sessions.lock().unwrap_or_else(|p| p.into_inner());
@@ -208,8 +254,10 @@ impl TranscriptResolver {
                 return Some(path);
             }
         }
-        let (project, path) = std::fs::read_dir(&projects)
-            .ok()?
+        let (project, path) = bases
+            .iter()
+            .filter_map(|projects| std::fs::read_dir(projects).ok())
+            .flatten()
             .filter_map(Result::ok)
             .map(|entry| entry.path())
             .filter(|project| project.join(session).is_dir())
@@ -293,8 +341,68 @@ mod tests {
     fn claude_homes(dir: &Path) -> TranscriptHomes {
         TranscriptHomes {
             claude_dir: Some(dir.to_path_buf()),
+            default_claude_dir: None,
             codex_home: None,
         }
+    }
+
+    #[test]
+    fn a_session_under_the_default_config_dir_is_stored_relative() {
+        let (default_dir, path) = claude_tree("-work-repo", "s1", "agent-a1.jsonl");
+        let session_root = default_dir.path().join("projects").join("-work-repo");
+        let stored = claude_stored_form(Some(default_dir.path()), &session_root, &path);
+        assert_eq!(stored, "s1/subagents/agent-a1.jsonl");
+        // A reader whose CLAUDE_CONFIG_DIR names another account still finds it.
+        let other = tempfile::tempdir().expect("other config dir");
+        let homes = TranscriptHomes {
+            claude_dir: Some(other.path().to_path_buf()),
+            default_claude_dir: Some(default_dir.path().to_path_buf()),
+            codex_home: None,
+        };
+        let resolver = TranscriptResolver::new(homes, Some(PathBuf::from("/elsewhere")));
+        assert_eq!(resolver.resolve("claude-code", &stored), Some(path));
+    }
+
+    #[test]
+    fn a_session_under_another_config_dir_is_stored_absolute() {
+        let (config_dir, path) = claude_tree("-work-repo", "s1", "agent-a1.jsonl");
+        let session_root = config_dir.path().join("projects").join("-work-repo");
+        let default_dir = tempfile::tempdir().expect("default config dir");
+        let stored = claude_stored_form(Some(default_dir.path()), &session_root, &path);
+        assert_eq!(stored, path.to_string_lossy());
+        assert_eq!(
+            claude_stored_form(None, &session_root, &path),
+            path.to_string_lossy()
+        );
+        // A reader without the writer's CLAUDE_CONFIG_DIR resolves it as is.
+        let resolver = TranscriptResolver::new(claude_homes(default_dir.path()), None);
+        assert_eq!(resolver.resolve("claude-code", &stored), Some(path));
+    }
+
+    #[test]
+    fn a_session_root_nested_below_a_project_dir_is_stored_absolute() {
+        let (default_dir, path) = claude_tree("p", "s1", "agent-a1.jsonl");
+        let nested = default_dir.path().join("projects").join("p").join("s1");
+        assert_eq!(
+            claude_stored_form(Some(default_dir.path()), &nested, &path),
+            path.to_string_lossy()
+        );
+    }
+
+    #[test]
+    fn a_relative_row_from_before_the_default_rule_resolves_under_the_config_dir() {
+        let (config_dir, path) = claude_tree("-p", "s1", "agent-a1.jsonl");
+        let default_dir = tempfile::tempdir().expect("default config dir");
+        let homes = TranscriptHomes {
+            claude_dir: Some(config_dir.path().to_path_buf()),
+            default_claude_dir: Some(default_dir.path().to_path_buf()),
+            codex_home: None,
+        };
+        let resolver = TranscriptResolver::new(homes, None);
+        assert_eq!(
+            resolver.resolve("claude-code", "s1/subagents/agent-a1.jsonl"),
+            Some(path)
+        );
     }
 
     #[test]
@@ -397,6 +505,7 @@ mod tests {
         std::fs::write(&rollout, "").expect("rollout");
         let homes = TranscriptHomes {
             claude_dir: None,
+            default_claude_dir: None,
             codex_home: Some(tmp.path().to_path_buf()),
         };
         let stored = "sessions/2026/09/29/rollout-2026-09-29T10-00-00-t1.jsonl";

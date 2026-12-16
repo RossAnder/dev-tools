@@ -35,6 +35,7 @@ use super::schema::{
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{items_array, read_ndjson_source, read_text_arg};
+use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 use crate::output::{Rows, print_report};
 
 /// The answer to one probe. Declaration order is precedence: a probe takes the
@@ -606,12 +607,9 @@ struct BatchProbe {
     probe: Probe,
 }
 
-fn batch_refusal(line: usize, message: impl std::fmt::Display) -> anyhow::Error {
-    tagged_err(
-        ErrorKind::Validation,
-        None,
-        format!("line {line}: {message}"),
-    )
+/// A probe reads `null` as an absent key.
+fn batch_value<'a>(payload: &'a JsonMap<String, JsonValue>, key: &str) -> Option<&'a JsonValue> {
+    payload.get(key).filter(|value| !value.is_null())
 }
 
 fn batch_str(
@@ -619,41 +617,20 @@ fn batch_str(
     key: &str,
     line: usize,
 ) -> Result<Option<String>> {
-    match payload.get(key) {
-        None | Some(JsonValue::Null) => Ok(None),
-        Some(JsonValue::String(text)) => Ok(Some(text.clone())),
-        Some(other) => Err(batch_refusal(
-            line,
-            format!("`{key}` must be a string; got {other}"),
-        )),
-    }
+    row_string(line, key, batch_value(payload, key))
 }
 
 fn batch_list(payload: &JsonMap<String, JsonValue>, key: &str, line: usize) -> Result<Vec<String>> {
-    match payload.get(key) {
-        None | Some(JsonValue::Null) => Ok(Vec::new()),
-        Some(JsonValue::Array(items)) => items
-            .iter()
-            .map(|item| {
-                item.as_str().map(str::to_owned).ok_or_else(|| {
-                    batch_refusal(line, format!("`{key}` must hold strings; got {item}"))
-                })
-            })
-            .collect(),
-        Some(other) => Err(batch_refusal(
-            line,
-            format!("`{key}` must be an array of strings; got {other}"),
-        )),
-    }
+    Ok(row_strings(line, key, batch_value(payload, key))?.unwrap_or_default())
 }
 
 /// Every line is parsed before the store is read, so a malformed line fails
 /// the batch without a partial answer.
 fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
     let mut probes = Vec::new();
-    for (line, payload) in crate::items::parse_ndjson_objects(text)? {
+    for (line, payload) in parse_ndjson_batch(text)? {
         if let Some(unknown) = payload.keys().find(|k| !BATCH_KEYS.contains(&k.as_str())) {
-            return Err(batch_refusal(
+            return Err(row_err(
                 line,
                 format!(
                     "unknown key `{unknown}`; a probe carries only {}",
@@ -662,9 +639,9 @@ fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
             ));
         }
         let summary = batch_str(&payload, "summary", line)?
-            .ok_or_else(|| batch_refusal(line, "`summary` is required"))?;
+            .ok_or_else(|| row_err(line, "`summary` is required"))?;
         if summary.trim().is_empty() {
-            return Err(batch_refusal(line, "`summary` is blank"));
+            return Err(row_err(line, "`summary` is blank"));
         }
         let probe = Probe::new(
             &summary,
@@ -678,13 +655,6 @@ fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
             summary,
             probe,
         });
-    }
-    if probes.is_empty() {
-        return Err(tagged_err(
-            ErrorKind::Validation,
-            None,
-            "the NDJSON source carries no probes",
-        ));
     }
     Ok(probes)
 }
@@ -1483,14 +1453,14 @@ mod tests {
             ),
             (
                 "{\"summary\":\"x\",\"evidence\":[1]}",
-                "line 1: `evidence` must hold strings",
+                "line 1: `evidence` holds a non-string entry",
             ),
             ("{\"summary\":3}", "line 1: `summary` must be a string"),
             (
                 "{\"summary\":\"x\"}\n{\"summary\":\" \"}",
                 "line 2: `summary` is blank",
             ),
-            ("\n  \n", "carries no probes"),
+            ("\n  \n", "names no rows"),
         ];
         for (text, expected) in cases {
             let err = parse_probes(text)
@@ -1499,6 +1469,14 @@ mod tests {
             assert_eq!(kind_of(&err), "validation", "{text:?}");
             let message = format!("{err:#}");
             assert!(message.contains(expected), "{text:?}: {message}");
+            let tagged = err
+                .downcast_ref::<crate::errors::TaggedError>()
+                .map(|t| t.arg);
+            // A line that is not a JSON object is refused before any row
+            // exists, by the shared parser, which names no flag.
+            if !matches!(text, "[1]") && !text.ends_with("\"summary\":") {
+                assert_eq!(tagged, Some(Some("ndjson")), "{text:?}");
+            }
         }
     }
 

@@ -34,7 +34,7 @@ use crate::authored::AuthoredList;
 use crate::flows::{self, FlowEntry};
 use crate::ledger::{Inputs, Ledger, Seen};
 use crate::model::Snapshot;
-use crate::transcript::{TailState, TailView};
+use crate::transcript::{TailState, TailTarget, TailView};
 use crate::watch::{RepoFile, Wake};
 use crate::writer::WriteOutcome;
 pub(crate) use doc::{DocRequest, Fetched};
@@ -214,7 +214,7 @@ enum Control {
     /// Keep exactly these feeds from now on, reading the new ones at once.
     Subscribe(Vec<Feed>),
     /// Tail this transcript from now on, reading it at once; `None` stops tailing.
-    Tail(Option<String>),
+    Tail(Option<TailTarget>),
     /// Read this document once the queue is quiet, replacing any request not yet served;
     /// `None` withdraws it.
     Doc(Option<DocRequest>),
@@ -316,18 +316,18 @@ impl Poller {
         self.tail.as_ref().map(|tail| tail.due)
     }
 
-    /// Points the tail at `path`, reads it and always sends the result; `None` drops the tail.
-    /// Returns `false` once the receiver has gone.
-    fn set_tail(&mut self, path: Option<String>) -> bool {
-        let Some(path) = path else {
+    /// Points the tail at `target`, reads it and always sends the result; `None` drops the
+    /// tail. Returns `false` once the receiver has gone.
+    fn set_tail(&mut self, target: Option<TailTarget>) -> bool {
+        let Some(target) = target else {
             self.tail = None;
             return true;
         };
         let tail = self.tail.get_or_insert_with(|| Tail {
-            state: TailState::new(&path),
+            state: TailState::new(&target),
             due: Instant::now(),
         });
-        tail.state.retarget(&path);
+        tail.state.retarget(&target);
         tail.state.refresh();
         tail.due = Instant::now() + TICK;
         let event = Event::Tail(Box::new(tail.state.view()));
@@ -579,7 +579,7 @@ impl Poller {
             Control::SetSlug(slug) => self.set_slug(slug),
             Control::Subscribe(feeds) => self.subscribe(feeds),
             Control::Wake(wake) => wakes.add(wake),
-            Control::Tail(path) => return self.set_tail(path),
+            Control::Tail(target) => return self.set_tail(target),
             Control::Doc(request) => self.doc = request,
             Control::Stop => return false,
         }
@@ -748,10 +748,10 @@ impl Source {
         let _ = self.control.send(Control::Subscribe(feeds));
     }
 
-    /// Tails the transcript at `path`, sending [`Event::Tail`] at once and on every change;
-    /// `None` stops tailing.
-    pub(crate) fn set_tail(&self, path: Option<String>) {
-        let _ = self.control.send(Control::Tail(path));
+    /// Tails the transcript `target` names, resolved for its row's harness, sending
+    /// [`Event::Tail`] at once and on every change; `None` stops tailing.
+    pub(crate) fn set_tail(&self, target: Option<TailTarget>) {
+        let _ = self.control.send(Control::Tail(target));
     }
 
     /// Asks for one document, answered by [`Event::Doc`]; a newer request replaces one not
@@ -1028,7 +1028,11 @@ mod tests {
         };
 
         let mut wakes = Wakes::default();
-        assert!(poller.handle(Control::Tail(Some(path.clone())), &mut wakes));
+        let target = TailTarget {
+            harness: "claude-code".to_string(),
+            path: path.clone(),
+        };
+        assert!(poller.handle(Control::Tail(Some(target)), &mut wakes));
         assert!(wakes.is_empty());
         assert_eq!(texts(drain(&rx)), [["one"]]);
         assert!(poller.tail_at().is_some());

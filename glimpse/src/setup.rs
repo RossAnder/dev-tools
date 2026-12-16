@@ -514,20 +514,10 @@ fn herdr_config_path() -> Option<PathBuf> {
     )
 }
 
-/// Codex's order: `CODEX_HOME`, then `~/.codex`, home being `USERPROFILE` before `HOME`.
-/// Empty values count as unset.
-fn codex_home_from(
-    codex_home: Option<&str>,
-    user_profile: Option<&str>,
-    home: Option<&str>,
-) -> Option<PathBuf> {
-    let set = |v: Option<&str>| v.filter(|v| !v.is_empty()).map(PathBuf::from);
-    set(codex_home).or_else(|| Some(set(user_profile).or_else(|| set(home))?.join(".codex")))
-}
-
+/// The Codex home by tomlctl's rule, the one its transcript resolver uses.
 fn codex_home() -> Option<PathBuf> {
     let var = |k: &str| std::env::var(k).ok();
-    codex_home_from(
+    tomlctl::codex_home_from(
         var("CODEX_HOME").as_deref(),
         var("USERPROFILE").as_deref(),
         var("HOME").as_deref(),
@@ -773,24 +763,6 @@ mod tests {
             codex_command(EXE, false).is_err(),
             "a backslash is an escape in sh"
         );
-    }
-
-    #[test]
-    fn codex_home_follows_codexs_order() {
-        let p = |a, b, c| codex_home_from(a, b, c);
-        assert_eq!(
-            p(Some("/cx"), Some("/up"), Some("/h")),
-            Some(PathBuf::from("/cx"))
-        );
-        assert_eq!(
-            p(Some(""), Some("/up"), Some("/h")),
-            Some(PathBuf::from("/up").join(".codex"))
-        );
-        assert_eq!(
-            p(None, Some(""), Some("/h")),
-            Some(PathBuf::from("/h").join(".codex"))
-        );
-        assert_eq!(p(None, None, None), None);
     }
 
     #[test]

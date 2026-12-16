@@ -180,6 +180,9 @@ pub(crate) struct ListEntry {
     pub(crate) fix: Option<String>,
     /// A base list's placeholder, which has no script.
     pub(crate) skip: bool,
+    /// A failure of this entry, still recorded `fail`, does not stop the
+    /// later tiers; a `setup` entry ignores it.
+    pub(crate) continue_on_fail: bool,
     pub(crate) report: Option<Report>,
     /// Seconds the command is expected to take, when a run of it is known.
     pub(crate) expected_s: Option<u64>,
@@ -426,6 +429,7 @@ pub(crate) fn read_list(dir: &Path) -> Result<List> {
             build_lock: flag(row, "build_lock", &at)?,
             fix: string(row, "fix", &at)?,
             skip: flag(row, "skip", &at)?,
+            continue_on_fail: flag(row, "continue_on_fail", &at)?,
             report,
             expected_s,
             transient: entry_transient,
@@ -589,6 +593,9 @@ fn entry_table(entry: &ListEntry) -> Table {
     if let Some(rerun_max_s) = entry.rerun_max_s {
         let rerun_max_s = i64::try_from(rerun_max_s).unwrap_or(i64::MAX);
         row.insert("rerun_max_s".into(), TomlValue::Integer(rerun_max_s));
+    }
+    if entry.continue_on_fail {
+        row.insert("continue_on_fail".into(), TomlValue::Boolean(true));
     }
     if entry.skip {
         row.insert("skip".into(), TomlValue::Boolean(true));
@@ -1033,6 +1040,7 @@ mod tests {
             build_lock: false,
             fix: None,
             skip: false,
+            continue_on_fail: false,
             report: None,
             expected_s: None,
             transient: Vec::new(),
@@ -1066,6 +1074,7 @@ mod tests {
                     transient: vec!["flaky socket".into()],
                     retry: 1,
                     rerun_max_s: Some(60),
+                    continue_on_fail: true,
                     ..entry("c1")
                 },
                 ListEntry {

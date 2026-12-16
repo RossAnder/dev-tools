@@ -8,7 +8,8 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, anyhow};
+use globset::{GlobBuilder, GlobMatcher};
 use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 
@@ -57,42 +58,62 @@ const READ_TOOLS: &[(&str, &[&str])] = &[
 ];
 
 /// One `{agent, command}` row per matching Bash command, and one
-/// `{agent, tool, path}` row per path a tool use reads that matches one of
-/// `read_paths`, ordered by transcript file name and then by position in the
-/// transcript, a command's own row before its paths'. A command also matches
-/// when it contains one of `gates`, whitespace runs collapsed. With the
-/// default patterns, a heredoc body that is file content is not matched (see
-/// [`without_heredoc_bodies`]), nor is a match reported that starts a worker's
-/// own run (see [`worker_run`]), and a [`tree_copy`] is reported too; the
-/// repository root is found for those.
+/// `{agent, tool, path}` row per barred path a tool use reads (see
+/// [`barred_reads`]), ordered by transcript file name and then by position in
+/// the transcript, a command's own row before its paths'. A command also
+/// matches when it contains one of `gates`, whitespace runs collapsed. With
+/// the default patterns, a heredoc body that is file content is not matched
+/// (see [`without_heredoc_bodies`]), nor is a match reported that starts a
+/// worker's own run (see [`worker_run`]), and a [`tree_copy`] is reported too.
+/// The repository root is found for those, and for `read_prefixes`, which
+/// are read against it.
 pub(crate) fn rows(
     dir: &Path,
     patterns: &[String],
     read_paths: &[String],
+    read_prefixes: &[String],
     gates: &[String],
 ) -> Result<JsonValue> {
-    let root = if patterns.is_empty() {
+    let root = if patterns.is_empty() || !read_prefixes.is_empty() {
         Some(repo_or_cwd_root()?)
     } else {
         None
     };
-    audit(dir, root.as_deref(), patterns, read_paths, gates)
+    audit(
+        dir,
+        root.as_deref(),
+        patterns,
+        read_paths,
+        read_prefixes,
+        gates,
+    )
 }
 
-/// [`rows`] with the repository root given: `Some` exactly when `patterns`
-/// is empty.
+/// [`rows`] with the repository root given: `Some` when `patterns` is empty
+/// or `read_prefixes` is not.
 fn audit(
     dir: &Path,
     root: Option<&Path>,
     patterns: &[String],
     read_paths: &[String],
+    read_prefixes: &[String],
     gates: &[String],
 ) -> Result<JsonValue> {
-    let config = root.map(load_config).transpose()?;
+    let defaults = patterns.is_empty();
+    let config = root.filter(|_| defaults).map(load_config).transpose()?;
     let regexes = compile(patterns)?;
     let barred = read_paths
         .iter()
         .map(|p| Regex::new(p).with_context(|| format!("agents audit: invalid --read-path `{p}`")))
+        .collect::<Result<Vec<_>>>()?;
+    let base = root.unwrap_or(Path::new("."));
+    let prefixes = read_prefixes
+        .iter()
+        .map(|p| {
+            Prefix::new(base, p).ok_or_else(|| {
+                anyhow!("agents audit: invalid --read-prefix `{p}` — it names a variable")
+            })
+        })
         .collect::<Result<Vec<_>>>()?;
     let gates = collapsed_gates(gates);
     let mut out = Vec::new();
@@ -103,37 +124,580 @@ fn audit(
                 let Some(command) = input.get("command").and_then(JsonValue::as_str) else {
                     continue;
                 };
-                let read = if patterns.is_empty() {
+                let read = if defaults {
                     without_heredoc_bodies(command)
                 } else {
                     command.to_owned()
                 };
-                let shown = matched(&read, &regexes, &gates, config.as_ref())
-                    .or_else(|| root.and_then(|root| tree_copy(&read, root)));
+                let shown = matched(&read, &regexes, &gates, config.as_ref()).or_else(|| {
+                    root.filter(|_| defaults)
+                        .and_then(|root| tree_copy(&read, root))
+                });
                 if let Some(shown) = shown {
                     out.push(json!({"agent": agent, "command": shown}));
                 }
-                if !barred.is_empty() {
-                    for path in named_paths(&without_heredoc_bodies(command), &barred) {
-                        out.push(json!({"agent": agent, "tool": "Bash", "path": path}));
-                    }
-                }
-                continue;
             }
-            let Some((_, keys)) = READ_TOOLS.iter().find(|(name, _)| *name == tool) else {
-                continue;
-            };
-            for key in *keys {
-                let Some(path) = input.get(*key).and_then(JsonValue::as_str) else {
-                    continue;
-                };
-                if barred.iter().any(|re| re.is_match(path)) {
-                    out.push(json!({"agent": agent, "tool": tool, "path": path}));
-                }
+            for path in barred_reads(&tool, &input, base, &barred, &prefixes) {
+                out.push(json!({"agent": agent, "tool": tool, "path": path}));
             }
         }
     }
     Ok(JsonValue::Array(out))
+}
+
+/// The barred paths one tool use reads, each once, in order: each path it
+/// names that matches one of `barred` (a Read, Grep or Glob argument, or a
+/// word of a Bash command per [`named_paths`]), then the root of each
+/// recursive search it makes that [`reaches`] one of `prefixes`. Relative
+/// search roots are read against `base`, the directory the call runs in.
+pub(crate) fn barred_reads(
+    tool: &str,
+    input: &JsonValue,
+    base: &Path,
+    barred: &[Regex],
+    prefixes: &[Prefix],
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let push = |out: &mut Vec<String>, path: String| {
+        if !out.contains(&path) {
+            out.push(path);
+        }
+    };
+    let searches = if tool == "Bash" {
+        let Some(command) = input.get("command").and_then(JsonValue::as_str) else {
+            return out;
+        };
+        let read = without_heredoc_bodies(command);
+        if !barred.is_empty() {
+            for path in named_paths(&read, barred) {
+                push(&mut out, path);
+            }
+        }
+        if prefixes.is_empty() {
+            Vec::new()
+        } else {
+            bash_searches(&read, base)
+        }
+    } else {
+        let Some((_, keys)) = READ_TOOLS.iter().find(|(name, _)| *name == tool) else {
+            return out;
+        };
+        for key in *keys {
+            let Some(path) = input.get(*key).and_then(JsonValue::as_str) else {
+                continue;
+            };
+            if barred.iter().any(|re| re.is_match(path)) {
+                push(&mut out, path.to_owned());
+            }
+        }
+        if prefixes.is_empty() {
+            Vec::new()
+        } else {
+            tool_search(tool, input, base).into_iter().collect()
+        }
+    };
+    for search in searches {
+        if prefixes.iter().any(|prefix| reaches(&search, prefix)) {
+            push(&mut out, search.shown);
+        }
+    }
+    out
+}
+
+/// A barred location given as a path rather than a regex: every entry of
+/// `dir` whose name starts with `stem`, the whole of `dir` when `stem` is
+/// empty.
+#[derive(Clone, Debug)]
+pub(crate) struct Prefix {
+    dir: PathBuf,
+    stem: String,
+}
+
+impl Prefix {
+    /// `text` joined to `base` and normalised as [`resolve`] does. Text
+    /// ending in `/` or `\` bars the directory it names; any other bars each
+    /// entry of its parent whose name starts with its last component, so
+    /// `notes/visual-` bars every `notes/visual-*`. `None` when it names a
+    /// variable [`resolve`] cannot read.
+    pub(crate) fn new(base: &Path, text: &str) -> Option<Self> {
+        let trimmed = text.trim_end_matches(['/', '\\']);
+        if trimmed.len() < text.len() {
+            let dir = if trimmed.is_empty() {
+                &text[..1]
+            } else {
+                trimmed
+            };
+            return Some(Self {
+                dir: resolve(base, dir)?,
+                stem: String::new(),
+            });
+        }
+        let path = resolve(base, text)?;
+        Some(Self {
+            stem: path.file_name()?.to_string_lossy().into_owned(),
+            dir: path.parent()?.to_path_buf(),
+        })
+    }
+}
+
+/// One search a tool use makes: the root as written, the root resolved
+/// (`None` when it names a variable), whether it descends, and the globs
+/// that narrow which files it reads.
+struct Search {
+    shown: String,
+    root: Option<PathBuf>,
+    recursive: bool,
+    filters: Vec<Filter>,
+}
+
+/// A glob narrowing a search: matched against a file's path relative to the
+/// search root, or against its name alone.
+enum Filter {
+    Path(GlobMatcher),
+    Name(GlobMatcher),
+}
+
+/// `glob` as a [`Filter`]; `None` for a negated (`!`) or invalid glob, which
+/// narrows nothing.
+fn filter(glob: &str, by_path: bool, case_insensitive: bool) -> Option<Filter> {
+    if glob.starts_with('!') {
+        return None;
+    }
+    let matcher = GlobBuilder::new(glob.trim_start_matches("./"))
+        .literal_separator(by_path)
+        .case_insensitive(case_insensitive)
+        .build()
+        .ok()?
+        .compile_matcher();
+    Some(if by_path {
+        Filter::Path(matcher)
+    } else {
+        Filter::Name(matcher)
+    })
+}
+
+/// Whether `search` can read an entry `prefix` bars: its root lies inside a
+/// barred entry (or is the barred directory itself), or it descends from an
+/// ancestor of the barred directory and either has no glob or has one that
+/// some barred file on disk matches. A root that cannot be resolved reaches
+/// every prefix. A barred directory larger than [`ENTRY_BUDGET`] entries is
+/// taken as matched.
+fn reaches(search: &Search, prefix: &Prefix) -> bool {
+    let Some(root) = &search.root else {
+        return true;
+    };
+    if let Some(rel) = under(root, &prefix.dir) {
+        match rel.components().next() {
+            Some(first) => return starts_with(&first.as_os_str().to_string_lossy(), &prefix.stem),
+            None if prefix.stem.is_empty() => return true,
+            None => {}
+        }
+    }
+    if !search.recursive || under(&prefix.dir, root).is_none() {
+        return false;
+    }
+    search.filters.is_empty() || barred_entry_matches(prefix, root, &search.filters)
+}
+
+/// The most entries a barred directory is walked for before a glob is taken
+/// to match one of them.
+const ENTRY_BUDGET: usize = 10_000;
+
+fn barred_entry_matches(prefix: &Prefix, root: &Path, filters: &[Filter]) -> bool {
+    let Ok(entries) = fs::read_dir(&prefix.dir) else {
+        return prefix.stem.is_empty()
+            || filters_match(&prefix.dir.join(&prefix.stem), root, filters);
+    };
+    let mut budget = ENTRY_BUDGET;
+    entries.flatten().any(|entry| {
+        starts_with(&entry.file_name().to_string_lossy(), &prefix.stem)
+            && walk_matches(&entry.path(), root, filters, &mut budget)
+    })
+}
+
+fn walk_matches(path: &Path, root: &Path, filters: &[Filter], budget: &mut usize) -> bool {
+    if *budget == 0 {
+        return true;
+    }
+    *budget -= 1;
+    if filters_match(path, root, filters) {
+        return true;
+    }
+    let is_dir = fs::symlink_metadata(path).is_ok_and(|m| m.is_dir());
+    is_dir
+        && fs::read_dir(path).is_ok_and(|entries| {
+            entries
+                .flatten()
+                .any(|entry| walk_matches(&entry.path(), root, filters, budget))
+        })
+}
+
+fn filters_match(path: &Path, root: &Path, filters: &[Filter]) -> bool {
+    let rel = path
+        .strip_prefix(root)
+        .map(Path::to_path_buf)
+        .ok()
+        .or_else(|| under(path, root))
+        .unwrap_or_else(|| path.to_path_buf());
+    let rel = rel.to_string_lossy().replace('\\', "/");
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    filters.iter().any(|filter| match filter {
+        Filter::Path(m) => m.is_match(&rel),
+        Filter::Name(m) => m.is_match(&name),
+    })
+}
+
+/// Whether a file name starts with `stem`, without case on Windows.
+fn starts_with(name: &str, stem: &str) -> bool {
+    if cfg!(windows) {
+        name.to_lowercase().starts_with(&stem.to_lowercase())
+    } else {
+        name.starts_with(stem)
+    }
+}
+
+/// The search a Grep or Glob tool use makes. A Grep searches its `path`, or
+/// the working directory, narrowed by its `glob` (by path when the glob holds
+/// a `/`, else by name). A Glob searches its `path` joined to the literal
+/// leading directories of its `pattern`, narrowed by the rest of the pattern;
+/// a pattern with no glob character names one entry and does not descend.
+fn tool_search(tool: &str, input: &JsonValue, base: &Path) -> Option<Search> {
+    let arg = |key: &str| {
+        input
+            .get(key)
+            .and_then(JsonValue::as_str)
+            .filter(|v| !v.is_empty())
+    };
+    match tool {
+        "Grep" => {
+            let shown = arg("path").unwrap_or(".");
+            Some(Search {
+                shown: shown.to_owned(),
+                root: resolve(base, shown),
+                recursive: true,
+                filters: arg("glob")
+                    .and_then(|g| filter(g, g.contains('/'), false))
+                    .into_iter()
+                    .collect(),
+            })
+        }
+        "Glob" => {
+            let (literal, rest) = split_literal(arg("pattern")?);
+            let path = arg("path");
+            let shown = match (path, literal.is_empty()) {
+                (Some(path), true) => path.to_owned(),
+                (Some(path), false) => format!("{}/{literal}", path.trim_end_matches(['/', '\\'])),
+                (None, true) => ".".to_owned(),
+                (None, false) => literal.clone(),
+            };
+            let root = resolve(base, path.unwrap_or(".")).and_then(|dir| {
+                if literal.is_empty() {
+                    Some(dir)
+                } else {
+                    resolve(&dir, &literal)
+                }
+            });
+            Some(Search {
+                shown,
+                root,
+                recursive: !rest.is_empty(),
+                filters: filter(&rest, true, false).into_iter().collect(),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// `pattern` split at `/` into its leading components that hold no glob
+/// character, rejoined, and the rest.
+fn split_literal(pattern: &str) -> (String, String) {
+    let parts: Vec<&str> = pattern.split('/').collect();
+    let at = parts
+        .iter()
+        .position(|part| part.contains(['*', '?', '[', '{']))
+        .unwrap_or(parts.len());
+    let literal = parts[..at].join("/");
+    let literal = if literal.is_empty() && at > 0 {
+        "/".to_owned()
+    } else {
+        literal
+    };
+    (literal, parts[at..].join("/"))
+}
+
+/// Valued `rg` options, whose value is no root.
+const RG_VALUED: &[&str] = &[
+    "-e",
+    "--regexp",
+    "-f",
+    "--file",
+    "-g",
+    "--glob",
+    "--iglob",
+    "-t",
+    "--type",
+    "-T",
+    "--type-not",
+    "--type-add",
+    "--type-clear",
+    "-m",
+    "--max-count",
+    "-A",
+    "--after-context",
+    "-B",
+    "--before-context",
+    "-C",
+    "--context",
+    "-M",
+    "--max-columns",
+    "-j",
+    "--threads",
+    "-d",
+    "--max-depth",
+    "--maxdepth",
+    "--sort",
+    "--sortr",
+    "-E",
+    "--encoding",
+    "--color",
+    "--colors",
+    "-r",
+    "--replace",
+    "--pre",
+    "--pre-glob",
+    "--ignore-file",
+    "--path-separator",
+    "--max-filesize",
+    "--context-separator",
+    "--field-match-separator",
+    "--field-context-separator",
+    "--engine",
+];
+
+/// Valued `grep` options in long form, whose value is no root.
+const GREP_VALUED: &[&str] = &[
+    "--regexp",
+    "--file",
+    "--max-count",
+    "--after-context",
+    "--before-context",
+    "--context",
+    "--include",
+    "--exclude",
+    "--exclude-dir",
+    "--exclude-from",
+    "--directories",
+    "--devices",
+    "--label",
+    "--color",
+    "--colour",
+    "--binary-files",
+    "--group-separator",
+];
+
+/// The recursive searches of a Bash command: an `rg`, a `grep -r` (`-R`,
+/// `--recursive`) or a `find`, after nothing but the wrappers a copy may
+/// follow, one per root it names, or one of `.` when it names none. Each
+/// simple command runs where the `cd <dir>` commands before it left it,
+/// starting at `base`.
+fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
+    let mut at = Some(normalise(base));
+    let mut out = Vec::new();
+    for words in simple_commands(command) {
+        let words: Vec<String> = words
+            .into_iter()
+            .filter(|word| word.redirect.is_none())
+            .map(|word| word.text)
+            .collect();
+        if words.first().map(String::as_str) == Some("cd") {
+            at = match (&at, words.get(1)) {
+                (Some(at), Some(dir)) => resolve(at, dir),
+                (_, None) => home(),
+                (None, Some(_)) => None,
+            };
+            continue;
+        }
+        let Some(start) = words.iter().position(|word| !is_lead(word)) else {
+            continue;
+        };
+        let name = words[start]
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(&words[start]);
+        let name = name.strip_suffix(".exe").unwrap_or(name);
+        let args = &words[start + 1..];
+        let found = match name {
+            "rg" => rg_search(args),
+            "grep" | "egrep" | "fgrep" => grep_search(args),
+            "find" => find_search(args),
+            _ => None,
+        };
+        let Some((roots, filters)) = found else {
+            continue;
+        };
+        let roots = if roots.is_empty() {
+            vec![".".to_owned()]
+        } else {
+            roots
+        };
+        for root in roots {
+            let resolved = at.as_deref().and_then(|at| resolve(at, &root));
+            out.push(Search {
+                shown: root,
+                root: resolved,
+                recursive: true,
+                filters: filters
+                    .iter()
+                    .filter_map(|(glob, by_path, ci)| filter(glob, *by_path, *ci))
+                    .collect(),
+            });
+        }
+    }
+    out
+}
+
+/// A word that may come before the command it runs: a wrapper, an option of
+/// one, an assignment or a duration.
+fn is_lead(word: &str) -> bool {
+    COPY_WRAPPERS.contains(&word.rsplit(['/', '\\']).next().unwrap_or(word))
+        || word.starts_with('-')
+        || is_assignment(word)
+        || word
+            .trim_end_matches(['s', 'm', 'h'])
+            .parse::<f64>()
+            .is_ok()
+}
+
+/// A search's roots and its globs, each `(glob, by path, without case)`.
+type Found = (Vec<String>, Vec<(String, bool, bool)>);
+
+fn rg_search(args: &[String]) -> Option<Found> {
+    let mut operands = Vec::new();
+    let mut globs = Vec::new();
+    let mut pattern_given = false;
+    let mut options = true;
+    let mut iter = args.iter();
+    while let Some(word) = iter.next() {
+        let text = word.as_str();
+        if !options || !text.starts_with('-') || text == "-" {
+            operands.push(word.clone());
+            continue;
+        }
+        if text == "--" {
+            options = false;
+            continue;
+        }
+        let (name, value) = match text.split_once('=') {
+            Some((name, value)) if name.starts_with("--") => (name, Some(value.to_owned())),
+            _ => (text, None),
+        };
+        pattern_given |= matches!(
+            name,
+            "-e" | "--regexp" | "-f" | "--file" | "--files" | "--type-list"
+        );
+        if !RG_VALUED.contains(&name) {
+            continue;
+        }
+        let value = value.or_else(|| iter.next().cloned());
+        if let ("-g" | "--glob" | "--iglob", Some(glob)) = (name, value) {
+            let by_path = glob.trim_start_matches('!').contains('/');
+            globs.push((glob, by_path, name == "--iglob"));
+        }
+    }
+    if !pattern_given && !operands.is_empty() {
+        operands.remove(0);
+    }
+    Some((operands, globs))
+}
+
+fn grep_search(args: &[String]) -> Option<Found> {
+    let mut operands = Vec::new();
+    let mut globs = Vec::new();
+    let mut pattern_given = false;
+    let mut recursive = false;
+    let mut options = true;
+    let mut iter = args.iter();
+    while let Some(word) = iter.next() {
+        let text = word.as_str();
+        if !options || !text.starts_with('-') || text == "-" {
+            operands.push(word.clone());
+            continue;
+        }
+        if text == "--" {
+            options = false;
+        } else if let Some(long) = text.strip_prefix("--") {
+            let (name, value) = match long.split_once('=') {
+                Some((name, value)) => (name, Some(value.to_owned())),
+                None => (long, None),
+            };
+            recursive |= matches!(name, "recursive" | "dereference-recursive");
+            pattern_given |= matches!(name, "regexp" | "file");
+            if GREP_VALUED.contains(&text.split('=').next().unwrap_or(text)) {
+                let value = value.or_else(|| iter.next().cloned());
+                if let ("include", Some(glob)) = (name, value) {
+                    globs.push((glob, false, false));
+                }
+            }
+        } else {
+            for (i, c) in text[1..].char_indices() {
+                match c {
+                    'r' | 'R' => recursive = true,
+                    'e' | 'f' | 'm' | 'A' | 'B' | 'C' | 'd' | 'D' => {
+                        pattern_given |= matches!(c, 'e' | 'f');
+                        if i + 1 == text.len() - 1 {
+                            iter.next();
+                        }
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    if !recursive {
+        return None;
+    }
+    if !pattern_given && !operands.is_empty() {
+        operands.remove(0);
+    }
+    Some((operands, globs))
+}
+
+fn find_search(args: &[String]) -> Option<Found> {
+    let mut iter = args.iter().peekable();
+    while let Some(word) = iter.peek() {
+        match word.as_str() {
+            "-H" | "-L" | "-P" => {}
+            "-D" => {
+                iter.next();
+            }
+            w if w.starts_with("-O") => {}
+            _ => break,
+        }
+        iter.next();
+    }
+    let mut roots = Vec::new();
+    while let Some(word) =
+        iter.next_if(|w| !w.starts_with('-') && !["(", "!", ")", ","].contains(&w.as_str()))
+    {
+        roots.push(word.clone());
+    }
+    let rest: Vec<&String> = iter.collect();
+    let mut globs = Vec::new();
+    if !rest
+        .iter()
+        .any(|w| matches!(w.as_str(), "-o" | "-or" | "!" | "-not"))
+    {
+        for pair in rest.windows(2) {
+            if matches!(pair[0].as_str(), "-name" | "-iname") {
+                globs.push((pair[1].clone(), false, pair[0] == "-iname"));
+            }
+        }
+    }
+    Some((roots, globs))
 }
 
 /// Each word of `command` matching one of `barred`, once, in order: an
@@ -328,8 +892,13 @@ const RSYNC_VALUED: &[&str] = &[
 /// other than `PWD`, whose value cannot be known. A `cd <dir>` command
 /// changes the directory the later ones run in, which starts at `root`.
 pub(crate) fn tree_copy(command: &str, root: &Path) -> Option<String> {
+    tree_copy_from(command, root, root)
+}
+
+/// [`tree_copy`] for a command that starts in `start` rather than at `root`.
+pub(crate) fn tree_copy_from(command: &str, root: &Path, start: &Path) -> Option<String> {
     let root = normalise(root);
-    let mut base = Some(root.clone());
+    let mut base = Some(normalise(start));
     for words in simple_commands(command) {
         let words: Vec<Word> = words
             .into_iter()
@@ -900,11 +1469,14 @@ pub(crate) struct Matched {
 /// `patterns` the default ones are matched, and each command is read by
 /// [`without_heredoc_bodies`] first; given patterns match it whole. With
 /// `exempt`, a match that starts a [`worker_run`] under that config is skipped.
+/// With `root`, a command that matches nothing but is a [`tree_copy`] under
+/// that root is a row too, shown as `tree_copy` windows it.
 pub(crate) fn matching(
     dir: &Path,
     patterns: &[String],
     gates: &[String],
     exempt: Option<&GatesConfig>,
+    root: Option<&Path>,
 ) -> Result<Vec<Matched>> {
     let regexes = compile(patterns)?;
     let gates = collapsed_gates(gates);
@@ -917,7 +1489,9 @@ pub(crate) fn matching(
             } else {
                 command.clone()
             };
-            if let Some(shown) = matched(&read, &regexes, &gates, exempt) {
+            let shown = matched(&read, &regexes, &gates, exempt)
+                .or_else(|| root.and_then(|root| tree_copy(&read, root)));
+            if let Some(shown) = shown {
                 out.push(Matched {
                     agent: agent.clone(),
                     command,
@@ -1419,7 +1993,7 @@ mod tests {
             ],
         );
         let barred = vec!["plant".to_owned()];
-        let rows = audit(dir.path(), Some(root.path()), &[], &barred, &[]).unwrap();
+        let rows = audit(dir.path(), Some(root.path()), &[], &barred, &[], &[]).unwrap();
         assert_eq!(
             rows,
             json!([
@@ -1431,12 +2005,126 @@ mod tests {
                 {"agent": "agent-a1", "tool": "Bash", "path": "x/plant.txt"},
             ])
         );
-        let none = audit(dir.path(), Some(root.path()), &[], &[], &[]).unwrap();
+        let none = audit(dir.path(), Some(root.path()), &[], &[], &[], &[]).unwrap();
         assert_eq!(
             none,
             json!([{"agent": "agent-a1", "command": "cargo build && cat --file=x/plant.txt"}])
         );
-        assert!(audit(dir.path(), None, &["x".into()], &["(".into()], &[]).is_err());
+        assert!(audit(dir.path(), None, &["x".into()], &["(".into()], &[], &[]).is_err());
+    }
+
+    #[test]
+    fn a_search_rooted_at_an_ancestor_of_a_barred_prefix_is_reported() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        fs::create_dir_all(r.join(".claude/flows/f")).unwrap();
+        fs::write(r.join(".claude/flows/f/tasks.toml"), "").unwrap();
+        fs::create_dir_all(r.join("docs/flows/f/notes/run")).unwrap();
+        fs::write(r.join("docs/flows/f/notes/run/visual-1-1-1.md"), "").unwrap();
+        fs::write(r.join("docs/flows/f/notes/run/task-1.md"), "").unwrap();
+        fs::create_dir_all(r.join("src")).unwrap();
+        let prefixes: Vec<Prefix> = [".claude/flows/", "docs/flows/f/notes/run/visual-"]
+            .iter()
+            .map(|p| Prefix::new(r, p).unwrap())
+            .collect();
+        let reads = |tool: &str, input: JsonValue| barred_reads(tool, &input, r, &[], &prefixes);
+        for (tool, input, path) in [
+            (
+                "Grep",
+                json!({"pattern": "x", "path": ".claude"}),
+                ".claude",
+            ),
+            ("Grep", json!({"pattern": "x"}), "."),
+            ("Grep", json!({"pattern": "x", "glob": "*.toml"}), "."),
+            (
+                "Grep",
+                json!({"pattern": "x", "path": "docs", "glob": "visual-*"}),
+                "docs",
+            ),
+            (
+                "Grep",
+                json!({"pattern": "x", "path": ".claude/flows/f"}),
+                ".claude/flows/f",
+            ),
+            ("Glob", json!({"pattern": "**/*.toml"}), "."),
+            (
+                "Glob",
+                json!({"pattern": "flows/**", "path": ".claude"}),
+                ".claude/flows",
+            ),
+            (
+                "Bash",
+                json!({"command": "grep -rn x .claude/"}),
+                ".claude/",
+            ),
+            (
+                "Bash",
+                json!({"command": "grep -Rl --include=*.md x docs"}),
+                "docs",
+            ),
+            ("Bash", json!({"command": "rg x docs/"}), "docs/"),
+            ("Bash", json!({"command": "rg -g '*.toml' x"}), "."),
+            ("Bash", json!({"command": "cd docs && rg -e x"}), "."),
+            ("Bash", json!({"command": "find . -type f"}), "."),
+            (
+                "Bash",
+                json!({"command": "find docs -name 'visual-*'"}),
+                "docs",
+            ),
+            ("Bash", json!({"command": "rg x $DIR"}), "$DIR"),
+        ] {
+            assert_eq!(reads(tool, input.clone()), [path], "{tool} {input}");
+        }
+        for (tool, input) in [
+            ("Grep", json!({"pattern": "x", "path": "src"})),
+            ("Grep", json!({"pattern": "x", "glob": "*.rs"})),
+            (
+                "Grep",
+                json!({"pattern": "x", "path": "docs", "glob": "task-*"}),
+            ),
+            ("Glob", json!({"pattern": "**/*.png"})),
+            ("Glob", json!({"pattern": ".claude"})),
+            ("Read", json!({"file_path": ".claude/flows/f/tasks.toml"})),
+            (
+                "Bash",
+                json!({"command": "grep -n x .claude/settings.json"}),
+            ),
+            ("Bash", json!({"command": "grep -n x docs"})),
+            ("Bash", json!({"command": "rg x src"})),
+            ("Bash", json!({"command": "rg -g '*.rs' x"})),
+            ("Bash", json!({"command": "find . -name '*.rs'"})),
+            ("Bash", json!({"command": "echo rg x ."})),
+            ("Write", json!({"file_path": ".claude/flows/f/x.md"})),
+        ] {
+            assert!(reads(tool, input.clone()).is_empty(), "{tool} {input}");
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        transcript(
+            dir.path(),
+            "agent-d4",
+            &[
+                ("Grep", json!({"pattern": "plant", "path": ".claude"})),
+                ("Bash", json!({"command": "grep -rn plant .claude/flows/f"})),
+            ],
+        );
+        let barred = vec![r"\.claude[/\\]flows[/\\]".to_owned()];
+        let prefixes = vec![".claude/flows/".to_owned()];
+        let rows = audit(dir.path(), Some(r), &["^$".into()], &barred, &prefixes, &[]).unwrap();
+        assert_eq!(
+            rows,
+            json!([
+                {"agent": "agent-d4", "tool": "Grep", "path": ".claude"},
+                {"agent": "agent-d4", "tool": "Bash", "path": ".claude/flows/f"},
+            ])
+        );
+        // Without --read-prefix only the named path is reported, as before.
+        let rows = audit(dir.path(), Some(r), &["^$".into()], &barred, &[], &[]).unwrap();
+        assert_eq!(
+            rows,
+            json!([{"agent": "agent-d4", "tool": "Bash", "path": ".claude/flows/f"}])
+        );
+        assert!(audit(dir.path(), Some(r), &[], &[], &["$X/a".into()], &[]).is_err());
     }
 
     #[test]
@@ -1474,7 +2162,15 @@ mod tests {
                 ("Bash", json!({"command": "cat x 2>/dev/null"})),
             ],
         );
-        let rows = audit(dir.path(), Some(root.path()), &[], &["plant".into()], &[]).unwrap();
+        let rows = audit(
+            dir.path(),
+            Some(root.path()),
+            &[],
+            &["plant".into()],
+            &[],
+            &[],
+        )
+        .unwrap();
         assert_eq!(
             rows,
             json!([
@@ -1543,11 +2239,11 @@ mod tests {
             ],
         );
         assert_eq!(
-            audit(dir.path(), Some(root), &[], &[], &[]).unwrap(),
+            audit(dir.path(), Some(root), &[], &[], &[], &[]).unwrap(),
             json!([{"agent": "agent-b2", "command": "cp -r tomlctl /tmp/copy && ls"}])
         );
         assert_eq!(
-            audit(dir.path(), None, &["^ls$".into()], &[], &[]).unwrap(),
+            audit(dir.path(), None, &["^ls$".into()], &[], &[], &[]).unwrap(),
             json!([])
         );
     }

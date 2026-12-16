@@ -45,7 +45,7 @@ use crate::model::Snapshot;
 use crate::source::{DocRequest, Event, Feed, Source};
 use crate::state::State;
 use crate::surface::Surface;
-use crate::transcript::TailView;
+use crate::transcript::{TailTarget, TailView};
 use crate::view;
 use crate::writer::{WriteRequest, Writer};
 
@@ -370,17 +370,21 @@ impl Screen {
     }
 }
 
-/// The transcript the activity panel shows: its agent's while the panel is open.
-fn tail_target(app: &App) -> Option<String> {
+/// The transcript the activity panel shows: its agent's while the panel is open, with the
+/// row's harness, which picks where a relative path resolves.
+fn tail_target(app: &App) -> Option<TailTarget> {
     if !app.activity_open {
         return None;
     }
-    view::activity::agent(app).map(|agent| agent.transcript_path.clone())
+    view::activity::agent(app).map(|agent| TailTarget {
+        harness: agent.harness.clone(),
+        path: agent.transcript_path.clone(),
+    })
 }
 
 /// Asks the poller to tail the panel's transcript when it differs from the one last sent,
 /// dropping the old agent's tail so it is never drawn under the new agent.
-fn follow_tail(screen: &mut Screen, host: &mut impl Host, sent: &mut Option<String>) {
+fn follow_tail(screen: &mut Screen, host: &mut impl Host, sent: &mut Option<TailTarget>) {
     let target = tail_target(&screen.app);
     if target != *sent {
         screen.tail = TailView::default();
@@ -402,7 +406,7 @@ trait Host {
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String>;
     fn set_slug(&mut self, slug: String);
     fn subscribe(&mut self, feeds: Vec<Feed>);
-    fn set_tail(&mut self, path: Option<String>);
+    fn set_tail(&mut self, target: Option<TailTarget>);
     fn set_doc(&mut self, request: Option<DocRequest>);
     fn submit(&mut self, request: WriteRequest);
     fn copy(&mut self, text: &str);
@@ -431,8 +435,8 @@ impl Host for TerminalHost<'_> {
         self.source.subscribe(feeds);
     }
 
-    fn set_tail(&mut self, path: Option<String>) {
-        self.source.set_tail(path);
+    fn set_tail(&mut self, target: Option<TailTarget>) {
+        self.source.set_tail(target);
     }
 
     fn set_doc(&mut self, request: Option<DocRequest>) {
@@ -502,7 +506,7 @@ fn run_loop(
     log: &mut Option<EventLog>,
 ) -> Result<(), String> {
     let mut pointed = Pointed::starting(&screen.app);
-    let mut tailing: Option<String> = None;
+    let mut tailing: Option<TailTarget> = None;
     let mut last_tick = Instant::now();
     resubscribe(host, &mut pointed);
     follow_tail(screen, host, &mut tailing);
@@ -587,7 +591,7 @@ fn handle(screen: &mut Screen, event: Event, host: &mut impl Host, pointed: &mut
         Event::InputRecords(inputs) => inputs_read(app, inputs),
         Event::Authored { slug, listing } => authored_read(app, slug, listing, pointed),
         Event::Tail(tail) => {
-            if tail_target(app).as_deref() != Some(tail.path.as_str()) {
+            if tail_target(app).map(|target| target.path).as_deref() != Some(tail.path.as_str()) {
                 return Step::Nothing;
             }
             screen.tail = *tail;
@@ -888,7 +892,7 @@ mod tests {
     struct FakeHost {
         draws: usize,
         slugs: Vec<String>,
-        tails: Vec<Option<String>>,
+        tails: Vec<Option<TailTarget>>,
         docs: Vec<Option<DocRequest>>,
         subscriptions: Vec<Vec<Feed>>,
         writer: FakeWriter,
@@ -910,8 +914,8 @@ mod tests {
             self.subscriptions.push(feeds);
         }
 
-        fn set_tail(&mut self, path: Option<String>) {
-            self.tails.push(path);
+        fn set_tail(&mut self, target: Option<TailTarget>) {
+            self.tails.push(target);
         }
 
         fn set_doc(&mut self, request: Option<DocRequest>) {
@@ -995,9 +999,14 @@ mod tests {
     fn the_activity_tail_follows_the_selected_agent() {
         let config = Config::default();
         let mut screen = Screen::new(App::new(fixture(), &config), config, TailView::default());
-        let expected = view::activity::agent(&screen.app)
-            .map(|agent| agent.transcript_path.clone())
+        let target = view::activity::agent(&screen.app)
+            .map(|agent| TailTarget {
+                harness: agent.harness.clone(),
+                path: agent.transcript_path.clone(),
+            })
             .expect("task 4 has a running agent");
+        assert!(!target.harness.is_empty(), "the row's harness is carried");
+        let expected = target.path.clone();
         let mut host = FakeHost::default();
         let mut tailing = None;
         follow_tail(&mut screen, &mut host, &mut tailing);
@@ -1006,7 +1015,7 @@ mod tests {
         screen.app.apply(Action::ToggleActivity);
         follow_tail(&mut screen, &mut host, &mut tailing);
         follow_tail(&mut screen, &mut host, &mut tailing);
-        assert_eq!(host.tails, [Some(expected.clone())], "sent once on opening");
+        assert_eq!(host.tails, [Some(target.clone())], "sent once on opening");
 
         let tail = TailView {
             path: expected.clone(),
@@ -1039,7 +1048,7 @@ mod tests {
 
         screen.app.apply(Action::ToggleActivity);
         follow_tail(&mut screen, &mut host, &mut tailing);
-        assert_eq!(host.tails, [Some(expected), None], "closing stops the tail");
+        assert_eq!(host.tails, [Some(target), None], "closing stops the tail");
     }
 
     fn commit_doc(sha: &str) -> DocRequest {

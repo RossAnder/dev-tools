@@ -4,8 +4,12 @@
 //! to the relative form tomlctl writes now. Without `--apply` it writes
 //! nothing and prints, per repository, each row it would rewrite.
 //!
-//! A Claude Code row's `…/projects/<project>/<session_id>/…` keeps the part
-//! from `<session_id>/` on, relative to the session's project directory; a
+//! A Claude Code row's `~/.claude/projects/<project>/<session_id>/…` keeps the
+//! part from `<session_id>/` on, relative to the session's project directory,
+//! only when the config dir is the default `.claude` under `USERPROFILE` or
+//! `HOME`, as `agents record` stores it; a row under any other config dir
+//! keeps its absolute path, so a reader without that `CLAUDE_CONFIG_DIR`
+//! still finds it. A
 //! Codex row's `…/sessions/YYYY/MM/DD/…` keeps the part from `sessions/` on,
 //! relative to the Codex home. Any other value is left alone, so a second run
 //! changes nothing. Each store is written through
@@ -83,10 +87,14 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     }
     let found =
         discover::repos(&folder).map_err(|e| format!("cannot walk {}: {e}", folder.display()))?;
+    let var = |name: &str| std::env::var(name).ok();
+    let default_claude_dir =
+        tomlctl::claude_dir_from(None, var("USERPROFILE").as_deref(), var("HOME").as_deref());
+    let claude = default_claude_dir.as_deref();
     let plans: Vec<(PathBuf, Vec<Store>)> = found
         .repos
         .iter()
-        .map(|root| (root.clone(), scan(root)))
+        .map(|root| (root.clone(), scan(root, claude)))
         .collect();
     let mut problems = 0;
     let mut out = String::new();
@@ -108,7 +116,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         let stamp = format!("{}-{BACKUP_SUFFIX}", apply::utc_stamp());
         let mut out = String::from("\napplied:\n");
         for (root, stores) in &plans {
-            problems += apply_repo(&mut out, root, stores, &stamp);
+            problems += apply_repo(&mut out, root, stores, &stamp, claude);
         }
         print!("{out}");
     }
@@ -122,7 +130,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
 
 /// Every flow's agents store under `root`, sorted by slug, with the rows a
 /// rewrite would change.
-fn scan(root: &Path) -> Vec<Store> {
+fn scan(root: &Path, default_claude_dir: Option<&Path>) -> Vec<Store> {
     let Ok(entries) = fs::read_dir(root.join(".claude").join("flows")) else {
         return Vec::new();
     };
@@ -135,7 +143,7 @@ fn scan(root: &Path) -> Vec<Store> {
             let changes = path
                 .map_err(|e| format!("{e:#}"))
                 .and_then(|path| read(&path))
-                .map(|mut doc| rewrite_rows(&mut doc));
+                .map(|mut doc| rewrite_rows(&mut doc, default_claude_dir));
             Store { slug, changes }
         })
         .collect();
@@ -180,7 +188,13 @@ fn report(out: &mut String, root: &Path, stores: &[Store]) -> usize {
 
 /// Backs up and rewrites each store of `root` the scan found rows in; returns
 /// how many stores failed.
-fn apply_repo(out: &mut String, root: &Path, stores: &[Store], stamp: &str) -> usize {
+fn apply_repo(
+    out: &mut String,
+    root: &Path,
+    stores: &[Store],
+    stamp: &str,
+    default_claude_dir: Option<&Path>,
+) -> usize {
     let due: Vec<&Store> = stores
         .iter()
         .filter(|s| s.changes.as_ref().is_ok_and(|c| !c.is_empty()))
@@ -210,7 +224,7 @@ fn apply_repo(out: &mut String, root: &Path, stores: &[Store], stamp: &str) -> u
     for store in due {
         let mut rewritten = 0;
         let wrote = migrate_support::write_agents_store(root, &store.slug, |doc| {
-            rewritten = rewrite_rows(doc).len();
+            rewritten = rewrite_rows(doc, default_claude_dir).len();
             Ok(rewritten > 0)
         });
         match wrote {
@@ -231,7 +245,7 @@ fn apply_repo(out: &mut String, root: &Path, stores: &[Store], stamp: &str) -> u
 
 /// Rewrites, in place, each `[[agents]]` row of `doc` whose transcript path
 /// has an absolute form this migration knows, and returns the changes.
-pub(crate) fn rewrite_rows(doc: &mut Value) -> Vec<Change> {
+pub(crate) fn rewrite_rows(doc: &mut Value, default_claude_dir: Option<&Path>) -> Vec<Change> {
     let Some(rows) = doc.get_mut("agents").and_then(Value::as_array_mut) else {
         return Vec::new();
     };
@@ -245,6 +259,7 @@ pub(crate) fn rewrite_rows(doc: &mut Value) -> Vec<Change> {
             str_field(table, "harness"),
             str_field(table, "session_id"),
             from,
+            default_claude_dir,
         ) else {
             continue;
         };
@@ -270,9 +285,15 @@ fn str_field<'a>(table: &'a toml::Table, key: &str) -> &'a str {
 /// `path` is relative already or has no shape this migration knows. A Codex
 /// row keeps the part from `sessions/YYYY/MM/DD/` on; a Claude Code row (its
 /// harness `claude-code` or empty) with a `session_id` keeps the part from its
-/// session's directory under `projects/<project>/` on; any other row is left
+/// session's directory under `projects/<project>/` on, when the directory
+/// holding that `projects/` is `default_claude_dir`; any other row is left
 /// alone.
-pub(crate) fn relativise(harness: &str, session_id: &str, path: &str) -> Option<String> {
+pub(crate) fn relativise(
+    harness: &str,
+    session_id: &str,
+    path: &str,
+    default_claude_dir: Option<&Path>,
+) -> Option<String> {
     if !is_absolute(path) {
         return None;
     }
@@ -286,13 +307,15 @@ pub(crate) fn relativise(harness: &str, session_id: &str, path: &str) -> Option<
                 && digits(parts[i + 3], 2)
         })?
     } else if (harness.is_empty() || harness == "claude-code") && !session_id.is_empty() {
+        let default_dir = default_claude_dir?.to_str()?;
         (0..parts.len()).rev().find_map(|i| {
             let session = i + 2;
             (parts.len() > session + 1
                 && parts[i] == "projects"
                 && !parts[i + 1].is_empty()
-                && parts[session] == session_id)
-                .then_some(session)
+                && parts[session] == session_id
+                && same_dir(&parts[..i], default_dir))
+            .then_some(session)
         })?
     } else {
         return None;
@@ -301,6 +324,21 @@ pub(crate) fn relativise(harness: &str, session_id: &str, path: &str) -> Option<
     kept.iter()
         .all(|part| !part.is_empty() && *part != "." && *part != ".." && !part.contains(':'))
         .then(|| kept.join("/"))
+}
+
+/// Whether the path `parts` spell is `dir`, comparing non-empty components
+/// split on either separator, ASCII-case-blind on Windows.
+fn same_dir(parts: &[&str], dir: &str) -> bool {
+    let ours: Vec<&str> = parts.iter().copied().filter(|p| !p.is_empty()).collect();
+    let theirs: Vec<&str> = dir.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
+    ours.len() == theirs.len()
+        && ours.iter().zip(&theirs).all(|(a, b)| {
+            if cfg!(windows) {
+                a.eq_ignore_ascii_case(b)
+            } else {
+                a == b
+            }
+        })
 }
 
 fn digits(part: &str, len: usize) -> bool {
@@ -336,42 +374,70 @@ mod tests {
         assert!(parse_args(&args(&["dir", "--abandon-open-runs"])).is_err());
     }
 
+    fn home_claude() -> Option<&'static Path> {
+        Some(Path::new("/home/u/.claude"))
+    }
+
     #[test]
     fn a_claude_path_keeps_the_part_from_its_session_on() {
         let path = format!(
             "/home/u/.claude/projects/-home-u-dev/{SID}/subagents/workflows/wf_1/agent-a.jsonl"
         );
         assert_eq!(
-            relativise("claude-code", SID, &path).as_deref(),
+            relativise("claude-code", SID, &path, home_claude()).as_deref(),
             Some(format!("{SID}/subagents/workflows/wf_1/agent-a.jsonl").as_str())
         );
         let windows = format!(r"C:\Users\u\.claude\projects\C--dev\{SID}\subagents\agent-a.jsonl");
         assert_eq!(
-            relativise("claude-code", SID, &windows).as_deref(),
+            relativise(
+                "claude-code",
+                SID,
+                &windows,
+                Some(Path::new(r"C:\Users\u\.claude"))
+            )
+            .as_deref(),
             Some(format!("{SID}/subagents/agent-a.jsonl").as_str())
         );
+    }
+
+    #[test]
+    fn a_claude_path_under_another_config_dir_stays_absolute() {
+        let path = format!("/home/u/.claude-work/projects/-p/{SID}/subagents/a.jsonl");
+        assert_eq!(relativise("claude-code", SID, &path, home_claude()), None);
+        assert_eq!(relativise("claude-code", SID, &path, None), None);
+        let default = format!("/home/u/.claude/projects/-p/{SID}/subagents/a.jsonl");
+        assert_eq!(relativise("claude-code", SID, &default, None), None);
     }
 
     #[test]
     fn a_projects_folder_above_the_config_dir_is_not_mistaken_for_it() {
         let path = format!("/home/u/projects/work/.claude/projects/-p/{SID}/subagents/a.jsonl");
         assert_eq!(
-            relativise("claude-code", SID, &path).as_deref(),
+            relativise(
+                "claude-code",
+                SID,
+                &path,
+                Some(Path::new("/home/u/projects/work/.claude/"))
+            )
+            .as_deref(),
             Some(format!("{SID}/subagents/a.jsonl").as_str())
         );
         let wrong_session = "/home/u/.claude/projects/-p/other/subagents/a.jsonl";
-        assert_eq!(relativise("claude-code", SID, wrong_session), None);
+        assert_eq!(
+            relativise("claude-code", SID, wrong_session, home_claude()),
+            None
+        );
     }
 
     #[test]
     fn a_codex_path_keeps_the_part_from_sessions_on() {
         let path = "/home/u/.codex/sessions/2026/12/01/rollout-2026-12-01T10-00-00-x.jsonl";
         assert_eq!(
-            relativise("codex", "x", path).as_deref(),
+            relativise("codex", "x", path, None).as_deref(),
             Some("sessions/2026/12/01/rollout-2026-12-01T10-00-00-x.jsonl")
         );
         assert_eq!(
-            relativise("codex", "x", "/home/u/.codex/sessions/a.jsonl"),
+            relativise("codex", "x", "/home/u/.codex/sessions/a.jsonl", None),
             None
         );
     }
@@ -379,15 +445,23 @@ mod tests {
     #[test]
     fn relative_empty_and_unknown_paths_are_left_alone() {
         let rel = format!("{SID}/subagents/agent-a.jsonl");
-        assert_eq!(relativise("claude-code", SID, &rel), None);
-        assert_eq!(relativise("claude-code", SID, ""), None);
-        assert_eq!(relativise("manual", "", "/tmp/notes/agent.jsonl"), None);
+        assert_eq!(relativise("claude-code", SID, &rel, home_claude()), None);
+        assert_eq!(relativise("claude-code", SID, "", home_claude()), None);
         assert_eq!(
-            relativise("manual", "", "/home/u/dev/projects/site/notes/agent.jsonl"),
+            relativise("manual", "", "/tmp/notes/agent.jsonl", home_claude()),
             None
         );
         assert_eq!(
-            relativise("codex", "", "sessions/2026/12/01/rollout.jsonl"),
+            relativise(
+                "manual",
+                "",
+                "/home/u/dev/projects/site/notes/agent.jsonl",
+                home_claude()
+            ),
+            None
+        );
+        assert_eq!(
+            relativise("codex", "", "sessions/2026/12/01/rollout.jsonl", None),
             None
         );
     }
@@ -400,13 +474,14 @@ mod tests {
              [[agents]]\nid = \"A2\"\ntranscript_path = \"/elsewhere/a.jsonl\"\n"
         ))
         .unwrap();
-        let first = rewrite_rows(&mut doc);
+        let default = Some(Path::new("/c"));
+        let first = rewrite_rows(&mut doc, default);
         assert_eq!(first.len(), 1);
         assert_eq!(first[0].id, "A1");
         assert_eq!(
             doc["agents"][0]["transcript_path"].as_str(),
             Some(format!("{SID}/subagents/a.jsonl").as_str())
         );
-        assert!(rewrite_rows(&mut doc).is_empty());
+        assert!(rewrite_rows(&mut doc, default).is_empty());
     }
 }

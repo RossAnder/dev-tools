@@ -892,21 +892,24 @@ pub(crate) struct PlanMilestoneUpdateArgs {
         long = "ui-state",
         value_name = "NAME",
         help = "A capture state the milestone's visual pass judges (repeatable; the flags given \
-                replace the whole list)"
+                replace the whole list and drop the ui description of each name left in \
+                neither list)"
     )]
     pub(crate) ui_state: Vec<String>,
     #[arg(
         long = "ui-control",
         value_name = "NAME",
         help = "A planted-defect state the inspector must fail (repeatable; the flags given \
-                replace the whole list)"
+                replace the whole list and drop the ui description of each name left in \
+                neither list)"
     )]
     pub(crate) ui_control: Vec<String>,
     #[arg(
         long = "ui-describe",
         value_name = "NAME :: TEXT",
         help = "What the ui state or control <NAME> shows, with its route and fixture; split at \
-                the first ` :: `, replacing only that name's stored description (repeatable)"
+                the first ` :: `, replacing only that name's stored description and applied \
+                after a replaced list's pruning (repeatable)"
     )]
     pub(crate) ui_describe: Vec<String>,
     #[arg(

@@ -474,9 +474,13 @@ fn a_hook_start_records_a_running_agent_in_process() {
         .expect("the recorder wrote the flow's agents store");
     assert!(agents.contains("agent_id = \"a1\""), "{agents}");
     assert!(agents.contains("status = \"running\""), "{agents}");
+    // The sandbox's Claude config dir is not the default `.claude` under its
+    // home, so the row stores the transcript absolute for any reader.
+    let absolute = subagents.join("agent-a1.jsonl");
+    let stored = absolute.to_string_lossy().into_owned();
     assert!(
-        agents.contains("transcript_path = \"s1/subagents/agent-a1.jsonl\""),
-        "the row stores the transcript relative to the session's project directory: {agents}"
+        agents.contains(&format!("transcript_path = {stored:?}")),
+        "the row stores the transcript absolute: {agents}"
     );
     assert!(!nested.join(".claude").exists());
 }

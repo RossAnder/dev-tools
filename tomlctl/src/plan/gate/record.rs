@@ -686,7 +686,7 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
                 CommandOutcome::Pass | CommandOutcome::Flaky
             )
         });
-        let through = runner::narrows_through(&check, gate, &call.gates.config);
+        let through = runner::narrows_through_at(&check, gate, &call.gates.config, Some(call.root));
         let inner = match &through {
             Some((_, inner)) => inner.clone(),
             None => proof["runner"].as_str().map(str::to_string),
@@ -698,7 +698,7 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
             Some(inner) => call.run_dir.runner_ids(gate, inner, call.root),
             None => call.run_dir.ids(gate, call.root),
         });
-        let project = runner::project_assemblies(&check, gate, &call.gates.config);
+        let project = runner::project_assemblies(&check, gate, &call.gates.config, Some(call.root));
         let (outcome, summary, failed_ids) = match (ids, pattern) {
             (Some(ids), Some(pattern)) => {
                 judge(&ids, &pattern, pattern_text, gate, project.as_deref())
@@ -956,7 +956,7 @@ struct BaseCall<'a> {
 /// One row of a base call: a command rerun at base, or the place of one that
 /// was not.
 enum BaseRow {
-    Ran(GateCommand),
+    Ran(Box<GateCommand>),
     Skip(String),
 }
 
@@ -1077,7 +1077,7 @@ fn parse_base_row(line: usize, row: &Row) -> Result<BaseRow> {
         None | Some(JsonValue::Bool(false)) => {
             let mut row = row.clone();
             row.remove(SKIP_KEY);
-            Ok(BaseRow::Ran(parse_row(line, &row)?.command))
+            Ok(BaseRow::Ran(Box::new(parse_row(line, &row)?.command)))
         }
         Some(JsonValue::Bool(true)) => {
             if let Some(key) = row
@@ -1336,7 +1336,9 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
 /// one it names, or every one the run's text stands for. An `accept` of a
 /// narrow run is taken only when `covers`, the closing-run rule's coverage of
 /// the full run before it, holds, and the run failed or the accept names only
-/// held commands.
+/// held commands. A held-only accept of a narrow run still leaves the closing
+/// full run owed when the closing-run rule does not let the run stand, which
+/// [`verdict::run_standing`] reads.
 fn check_accept(
     run: &GateRound,
     seq: u32,
@@ -2210,23 +2212,34 @@ mod tests {
             entries: run_dir::read_list(dir.path()).unwrap().entries,
         };
         let ids = run.runner_ids(gate, "mtp", root).expect("mtp ids");
-        let check = |method: &str| {
+        let in_project = |project: &str, method: &str| {
             format!(
                 "cd {} && DOTNET_TEST_RUNNER=Microsoft.Testing.Platform \
-                 dotnet test tests/App.Tests --filter-method {method}",
+                 dotnet test tests/{project} --filter-method {method}",
                 root.to_string_lossy().replace('\\', "/")
             )
         };
-        let judged = |method: &str| {
-            let (pattern, inner) = runner::narrows_through(&check(method), gate, &config)
+        let judged_in = |project_dir: &str, method: &str| {
+            let check = in_project(project_dir, method);
+            let (pattern, inner) = runner::narrows_through(&check, gate, &config)
                 .expect("a project check narrows through the wrapper");
             assert_eq!(inner.as_deref(), Some("mtp"));
-            judge(&ids, &pattern, method, gate, None)
+            // The wrapper's whole .NET run covers the solution, so the check
+            // is judged only against its own project's assemblies.
+            let project = runner::project_assemblies(&check, gate, &config, Some(root));
+            assert_eq!(project, Some(vec![project_dir.to_lowercase()]));
+            judge(&ids, &pattern, method, gate, project.as_deref())
         };
+        let judged = |method: &str| judged_in("App.Tests", method);
         assert_eq!(judged("Ns.Calc.Subtracts").0, CommandOutcome::Pass);
         let (outcome, _, failed) = judged("Ns.Calc.Adds");
         assert_eq!(outcome, CommandOutcome::Fail);
         assert_eq!(failed, ["Ns.Calc.Adds"]);
+        // A method of another project the wrapper's run never ran is not
+        // proved by the app project's results.
+        let (outcome, summary, _) = judged_in("Other.Tests", "Ns.Calc.Subtracts");
+        assert_eq!(outcome, CommandOutcome::NotRun, "{summary}");
+        assert!(summary.contains("ran no assembly of the check's project"));
     }
 
     fn failed_with(ids: &[&str], summary: &str) -> GateCommand {
@@ -2240,7 +2253,7 @@ mod tests {
     #[test]
     fn base_no_ids_where_the_run_had_ids_leaves_the_command_unchecked() {
         let mut ran = failed_with(&["a::b"], "");
-        let base = BaseRow::Ran(failed_with(&[], "error: project not found"));
+        let base = BaseRow::Ran(Box::new(failed_with(&[], "error: project not found")));
 
         let kept = apply_base(&mut ran, &base, true);
 
@@ -2254,7 +2267,7 @@ mod tests {
     #[test]
     fn base_no_ids_where_the_run_had_none_is_a_whole_failure() {
         let mut ran = failed_with(&[], "");
-        let base = BaseRow::Ran(failed_with(&[], "error: could not compile"));
+        let base = BaseRow::Ran(Box::new(failed_with(&[], "error: could not compile")));
 
         assert_eq!(apply_base(&mut ran, &base, true), None);
         assert!(ran.base_checked);

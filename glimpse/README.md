@@ -186,7 +186,8 @@ marked:
 - `e` sets the pickup tier, `lite`, `deep`, `human` or `none`, prefilled with the
   value every target shares, else `(unchanged)`.
 - `P`, `<`, `>` edit the focus queue: `P` adds the targets at the
-  bottom, or removes them when all are queued; `<` / `>` move the cursor row.
+  bottom, or removes them when all are queued; `<` / `>` move the cursor row. Resolving or
+  dismissing a row drops its focus rank, and undo (`u`) restores it.
 - `r` files a request or note on the targets as an input record.
 - `n` files a capture, a new backlog item in your words with an optional kind
   hint, area and note, from any surface.

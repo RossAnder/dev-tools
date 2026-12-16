@@ -980,6 +980,9 @@ fn spec_from_toml(value: &TomlValue, index: usize) -> Result<TaskSpec> {
     })
 }
 
+/// Only `ref` is always written; an empty field is left out, which
+/// [`spec_from_toml`] reads back as that empty value, so a sparse entry keeps
+/// the bytes it was stored with across an unrelated write.
 fn spec_to_toml(entry: &TaskSpec) -> TomlValue {
     let TaskSpec {
         r#ref,
@@ -994,23 +997,39 @@ fn spec_to_toml(entry: &TaskSpec) -> TomlValue {
     } = entry;
     let mut table = Table::new();
     table.insert("ref".to_string(), TomlValue::String(r#ref.clone()));
-    table.insert("outcome".to_string(), TomlValue::String(lf(outcome)));
-    table.insert("constraints".to_string(), lf_arr_value(constraints));
-    table.insert(
-        "accept".to_string(),
-        TomlValue::Array(accept.iter().map(accept_to_toml).collect()),
-    );
-    table.insert(
-        "premises".to_string(),
-        TomlValue::Array(premises.iter().map(premise_to_toml).collect()),
-    );
-    table.insert(
-        "means".to_string(),
-        TomlValue::Array(means.iter().map(means_to_toml).collect()),
-    );
-    table.insert("design".to_string(), str_arr_value(design));
-    table.insert("precedent".to_string(), str_arr_value(precedent));
-    table.insert("executor".to_string(), TomlValue::String(executor.clone()));
+    if !outcome.is_empty() {
+        table.insert("outcome".to_string(), TomlValue::String(lf(outcome)));
+    }
+    if !constraints.is_empty() {
+        table.insert("constraints".to_string(), lf_arr_value(constraints));
+    }
+    if !accept.is_empty() {
+        table.insert(
+            "accept".to_string(),
+            TomlValue::Array(accept.iter().map(accept_to_toml).collect()),
+        );
+    }
+    if !premises.is_empty() {
+        table.insert(
+            "premises".to_string(),
+            TomlValue::Array(premises.iter().map(premise_to_toml).collect()),
+        );
+    }
+    if !means.is_empty() {
+        table.insert(
+            "means".to_string(),
+            TomlValue::Array(means.iter().map(means_to_toml).collect()),
+        );
+    }
+    if !design.is_empty() {
+        table.insert("design".to_string(), str_arr_value(design));
+    }
+    if !precedent.is_empty() {
+        table.insert("precedent".to_string(), str_arr_value(precedent));
+    }
+    if !executor.is_empty() {
+        table.insert("executor".to_string(), TomlValue::String(executor.clone()));
+    }
     TomlValue::Table(table)
 }
 
@@ -2139,6 +2158,60 @@ commit = ""
         );
     }
 
+    /// A hand-written spec names only the fields it uses; a write that
+    /// changes a row must leave every such entry as it was.
+    #[test]
+    fn a_sparse_spec_survives_an_unrelated_write_byte_identical() {
+        const STORE: &str = r#"schema_version = 8
+last_updated = 2026-09-07
+
+[[specs]]
+ref = "seed-the-store"
+outcome = "the store exists"
+
+[[specs]]
+ref = "wire-the-reader"
+outcome = "the reader loads it"
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the reader test passes"
+check = "cargo test reader"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "no-fields-yet"
+
+[[items]]
+id = 1
+ref = "seed-the-store"
+title = "Seed the store"
+effort = "S"
+status = "pending"
+milestone = ""
+files = ["tomlctl/src/tasks/store.rs"]
+needs = []
+coupling = []
+action = ""
+detail = ""
+agent = ""
+commit = ""
+"#;
+        let doc: TomlValue = toml::from_str(STORE).expect("the literal parses");
+        let mut store = from_toml(&doc).expect("parses");
+        assert_eq!(store.specs[0].executor, "");
+        assert!(store.specs[0].accept.is_empty());
+        assert_eq!(store.specs[2].outcome, "");
+        store.items[0].status = Status::InProgress;
+        assert_eq!(
+            toml::to_string(&to_toml(&store)).expect("serialises"),
+            STORE.replacen("status = \"pending\"", "status = \"in-progress\"", 1),
+            "an untouched spec changed on an unrelated write"
+        );
+    }
+
     #[test]
     fn a_store_with_every_side_table_round_trips_exactly() {
         let store = full_fixture();
@@ -2200,7 +2273,7 @@ commit = ""
                 .and_then(|m| m.as_table_mut())
                 .expect("first milestone table")
                 .insert("ui_describe".to_string(), value);
-            from_toml(&doc).err().expect("refused").to_string()
+            from_toml(&doc).expect_err("refused").to_string()
         };
         let not_table = damage(TomlValue::String("x".to_string()));
         assert!(

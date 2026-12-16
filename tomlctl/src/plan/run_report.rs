@@ -313,8 +313,11 @@ fn collapse(text: &str) -> String {
 /// then transcript order, judged against the milestone's accept checks and
 /// the worker checks. A milestone gate command is never an allowed accept
 /// check, so a worker's verbatim gate run is a breach unless it is a worker
-/// check or a worker's own run. An entry's text is an excerpt of the command
-/// less its file-content heredoc bodies; its ref is taken over the whole one.
+/// check or a worker's own run, and a copy of the tree or a build target
+/// outside it, as [`audit::tree_copy`] finds them, is a breach whatever else
+/// the command runs. An entry's text is an excerpt of the command less its
+/// file-content heredoc bodies; its ref is taken over the whole one. A worker
+/// is barred no path, so no read is audited here.
 fn audit_entries(
     tasks: &Store,
     requests: &[Request],
@@ -324,10 +327,10 @@ fn audit_entries(
 ) -> Result<Vec<ReportEntry>> {
     let gates = gate_commands(tasks, requests, milestone, root)?;
     let config = audit::load_config(root)?;
-    let allowed = allowed_checks(tasks, milestone, &gates, config);
+    let allowed = allowed_checks(tasks, milestone, &gates, config).with_root(root);
     let mut out = Vec::new();
     for dir in transcripts {
-        for row in audit::matching(dir, &[], &gates, None)? {
+        for row in audit::matching(dir, &[], &gates, None, Some(root))? {
             let breach = allowed.breach(&row.read);
             let ok = breach.is_none();
             out.push(ReportEntry {
@@ -355,6 +358,9 @@ struct Allowed {
     gates: Vec<String>,
     patterns: Vec<Regex>,
     config: GatesConfig,
+    /// The repository root a tree copy is judged against; none judged
+    /// without one.
+    root: Option<PathBuf>,
 }
 
 /// The worker checks, and the milestone's accept checks that are no gate.
@@ -397,14 +403,29 @@ impl Allowed {
                 .map(|p| Regex::new(p).expect("default audit pattern compiles"))
                 .collect(),
             config,
+            root: None,
         }
+    }
+
+    fn with_root(mut self, root: &Path) -> Self {
+        self.root = Some(root.to_path_buf());
+        self
     }
 
     /// An excerpt of `text`, a command already read by
     /// [`audit::without_heredoc_bodies`], around its first judged segment that is not
     /// allowed; `None` when every judged one is. A segment that runs no build,
-    /// test suite or gate command is not judged.
+    /// test suite or gate command is not judged. A command that copies the tree
+    /// or builds outside it is a breach first, shown as [`audit::tree_copy`]
+    /// windows it, since no check allows either.
     fn breach(&self, text: &str) -> Option<String> {
+        if let Some(shown) = self
+            .root
+            .as_deref()
+            .and_then(|root| audit::tree_copy(text, root))
+        {
+            return Some(shown);
+        }
         let (range, _) = split_segments(text)
             .into_iter()
             .find(|(_, seg)| self.judged(seg) && !self.segment(seg))?;
@@ -910,6 +931,51 @@ mod tests {
                 "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
                 "cargo test --manifest-path tomlctl/Cargo.toml",
             ],
+        );
+    }
+
+    #[test]
+    fn a_tree_copy_or_outside_target_dir_is_a_breach_even_beside_an_accept_check() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("tomlctl").join("src")).unwrap();
+        std::fs::write(root.join("tomlctl").join("Cargo.toml"), "").unwrap();
+        let accept = "cargo test --lib -- plan::x";
+        let allowed = Allowed::new([accept], &[], GatesConfig::default()).with_root(root);
+        assert_eq!(allowed.breach(accept), None);
+        assert_eq!(allowed.breach("rg -n x src"), None);
+        for command in [
+            "cp -r tomlctl /tmp/copy",
+            "cargo clippy --target-dir /tmp/t",
+            &format!("CARGO_TARGET_DIR=/tmp/t {accept}"),
+        ] {
+            let shown = allowed.breach(command);
+            assert!(shown.is_some(), "{command}");
+        }
+        // No root, no tree-copy judgement: a compile check alone is allowed.
+        let rootless = Allowed::new([accept], &[], GatesConfig::default());
+        assert_eq!(rootless.breach("cargo clippy --target-dir /tmp/t"), None);
+
+        let transcripts = tempfile::tempdir().unwrap();
+        let line = |id: &str, command: &str| {
+            json!({"message": {"content": [
+                {"type": "tool_use", "id": id, "name": "Bash", "input": {"command": command}}
+            ]}})
+            .to_string()
+        };
+        std::fs::write(
+            transcripts.path().join("agent-w1.jsonl"),
+            [line("a", "cp -r tomlctl /tmp/copy"), line("b", "ls")].join("\n"),
+        )
+        .unwrap();
+        let rows = audit::matching(transcripts.path(), &[], &[], None, Some(root)).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].shown, "cp -r tomlctl /tmp/copy");
+        assert!(allowed.breach(&rows[0].read).is_some());
+        assert!(
+            audit::matching(transcripts.path(), &[], &[], None, None)
+                .unwrap()
+                .is_empty()
         );
     }
 

@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use globset::{Glob, GlobMatcher};
@@ -149,6 +149,9 @@ pub(crate) struct Command {
     pub(crate) plain: bool,
     /// The byte offset in the text where the words end.
     run_end: usize,
+    /// The directory the command starts in before any `cd`, the repo root a
+    /// caller passes; none reads the process's current directory.
+    pub(crate) root: Option<PathBuf>,
 }
 
 /// The arguments a runner needs to write a report of its ids, and the format
@@ -605,7 +608,19 @@ pub(crate) fn without_passes(bytes: &[u8], runner: Option<&str>) -> Vec<u8> {
 /// when there is one, otherwise a test runner or a cheap tool known by the
 /// command's words after any `cd <dir> &&` prefix.
 pub(crate) fn recognise(command: &str, config: &GatesConfig) -> Option<Recognised> {
-    let parsed = parse_command(command);
+    recognise_at(command, config, None)
+}
+
+/// [`recognise`], with the command starting in `root` rather than the
+/// process's current directory when one is given, so what a .NET run finds on
+/// disk, its `global.json` and any solution, is read under that root.
+pub(crate) fn recognise_at(
+    command: &str,
+    config: &GatesConfig,
+    root: Option<&Path>,
+) -> Option<Recognised> {
+    let mut parsed = parse_command(command);
+    parsed.root = root.map(Path::to_path_buf);
     if let Some(entry) = config.lookup(command) {
         let runner = entry.runner.as_deref();
         let adapter = runner.and_then(adapter_for);
@@ -889,37 +904,67 @@ pub(crate) fn narrows_through(
     gate: &str,
     config: &GatesConfig,
 ) -> Option<(Pattern, Option<String>)> {
-    let parsed = parse_command(check);
-    if !parsed.plain {
+    narrows_through_at(check, gate, config, None)
+}
+
+/// [`narrows_through`], with both commands starting in `root` when one is
+/// given rather than in the process's current directory.
+pub(crate) fn narrows_through_at(
+    check: &str,
+    gate: &str,
+    config: &GatesConfig,
+    root: Option<&Path>,
+) -> Option<(Pattern, Option<String>)> {
+    if !parse_command(check).plain {
         return None;
     }
-    if let Some(entry) = config
-        .lookup(gate)
-        .filter(|entry| !entry.runners.is_empty())
-    {
-        let check_rec = recognise(check, config)?;
-        if check_rec.configured || check_rec.tier != Tier::Suite {
-            return None;
-        }
+    if is_wrapper(gate, config) {
+        let (check_rec, whole_rec) = wrapped_pair(check, gate, config, root)?;
         let runner = check_rec.runner.clone()?;
-        entry
-            .runners
-            .iter()
-            .find(|inner| inner.runner == runner && inner.matches(check))?;
-        let adapter = adapter_for(&runner)?;
-        let whole = Command {
-            words: whole_words(&check_rec),
-            ..check_rec.command.clone()
-        };
-        let whole_rec = adapter.recognise(&whole).filter(|rec| {
-            rec.selection.is_none()
-                && rec.scope.paths.is_empty()
-                && rec.runner.as_deref() == Some(&runner)
-        })?;
-        let pattern = adapter.narrows(&check_rec, &whole_rec, None)?;
+        let pattern = adapter_for(&runner)?.narrows(&check_rec, &whole_rec, None)?;
         return Some((pattern, Some(runner)));
     }
-    narrows_direct(check, gate, config).map(|pattern| (pattern, None))
+    narrows_direct(check, gate, config, root).map(|pattern| (pattern, None))
+}
+
+/// Whether `gate` is a wrapper the gates config declares `runners` for.
+fn is_wrapper(gate: &str, config: &GatesConfig) -> bool {
+    config
+        .lookup(gate)
+        .is_some_and(|entry| !entry.runners.is_empty())
+}
+
+/// The plain `check` and its inner runner's whole run, both recognised from
+/// `root`, when `gate` is a wrapper one of whose `runners` of the check's own
+/// runner id matches the check; none otherwise.
+fn wrapped_pair(
+    check: &str,
+    gate: &str,
+    config: &GatesConfig,
+    root: Option<&Path>,
+) -> Option<(Recognised, Recognised)> {
+    let entry = config
+        .lookup(gate)
+        .filter(|entry| !entry.runners.is_empty())?;
+    let check_rec = recognise_at(check, config, root)?;
+    if !check_rec.command.plain || check_rec.configured || check_rec.tier != Tier::Suite {
+        return None;
+    }
+    let runner = check_rec.runner.clone()?;
+    entry
+        .runners
+        .iter()
+        .find(|inner| inner.runner == runner && inner.matches(check))?;
+    let whole = Command {
+        words: whole_words(&check_rec),
+        ..check_rec.command.clone()
+    };
+    let whole_rec = adapter_for(&runner)?.recognise(&whole).filter(|rec| {
+        rec.selection.is_none()
+            && rec.scope.paths.is_empty()
+            && rec.runner.as_deref() == Some(&runner)
+    })?;
+    Some((check_rec, whole_rec))
 }
 
 /// The words of `check` as a run of its whole suite: less its selection's
@@ -954,9 +999,14 @@ pub(crate) fn report_format(runner: &str) -> Option<ReportFormat> {
 
 /// The pattern of a `check` with no shell operator, as a narrowed run of a
 /// `gate` that is not a wrapper.
-fn narrows_direct(check: &str, gate: &str, config: &GatesConfig) -> Option<Pattern> {
-    let check_rec = recognise(check, config)?;
-    let gate_rec = recognise(gate, config)?;
+fn narrows_direct(
+    check: &str,
+    gate: &str,
+    config: &GatesConfig,
+    root: Option<&Path>,
+) -> Option<Pattern> {
+    let check_rec = recognise_at(check, config, root)?;
+    let gate_rec = recognise_at(gate, config, root)?;
     if check_rec.tier != Tier::Suite || gate_rec.tier != Tier::Suite {
         return None;
     }
@@ -973,14 +1023,21 @@ fn narrows_direct(check: &str, gate: &str, config: &GatesConfig) -> Option<Patte
 
 /// The assemblies one of which a .NET `check` must find among its covering
 /// `gate`'s reports to be proved there, when it runs one project under the
-/// gate's solution; none for any other pair.
+/// gate's solution; none for any other pair. Through a wrapper the solution is
+/// the one its inner runner's whole run covers, as [`narrows_through_at`]
+/// reads it. Both commands start in `root` when one is given.
 pub(crate) fn project_assemblies(
     check: &str,
     gate: &str,
     config: &GatesConfig,
+    root: Option<&Path>,
 ) -> Option<Vec<String>> {
-    let check = recognise(check, config)?;
-    let gate = recognise(gate, config)?;
+    if is_wrapper(gate, config) {
+        let (check, whole) = wrapped_pair(check, gate, config, root)?;
+        return dotnet::project_under_solution(&check, &whole);
+    }
+    let check = recognise_at(check, config, root)?;
+    let gate = recognise_at(gate, config, root)?;
     dotnet::project_under_solution(&check, &gate)
 }
 
@@ -1435,6 +1492,7 @@ pub(crate) fn parse_command(text: &str) -> Command {
         words,
         plain,
         run_end,
+        root: None,
     }
 }
 

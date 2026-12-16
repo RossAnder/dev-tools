@@ -19,7 +19,7 @@ use super::gate::list::{
     whitespace_round,
 };
 use super::gate::run_dir::{self, RunEntry};
-use super::schema::{CheckResult, PlanStore, RunState};
+use super::schema::{CheckResult, GateAcceptKind, PlanStore, RunState};
 use super::schema_request::Request;
 use super::store;
 use crate::cli::{
@@ -240,7 +240,9 @@ fn handover_holds(plan: Option<&PlanStore>) -> BTreeMap<u32, String> {
 /// `external`, goes to `held` instead of `commands`, with the `source` it
 /// would have had there; each proof the milestone's latest run holds
 /// `unjudged` also joins `held`, as its check run whole, so the held run
-/// settles it; `held` is printed only when it is not empty. Each
+/// settles it. A held command, plan-marked or named by `--hold`, that an
+/// `accept` of the latest run's round names is settled and left out of
+/// `held`; `held` is printed only when it is not empty. Each
 /// command carries its runner facts, `commands` run task, cheap, then suite,
 /// and a check a suite gate proves is printed under `proofs` instead. A
 /// milestone whose row holds the gates config reads it at `HEAD` and prints
@@ -359,6 +361,8 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
                         .is_some_and(|command| hold.iter().any(|held| held == command))
             });
         commands = listed;
+        let accepted = accepted_commands(Some(&plan), &milestone);
+        held.retain(|entry| !settled_by_accept(entry, &accepted));
         let known: Vec<JsonValue> = full.commands.iter().chain(&full.held).cloned().collect();
         let written = if write_held { &mut held } else { &mut commands };
         let entries: Vec<RunEntry> = written
@@ -411,6 +415,8 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
             }
         }
     }
+    let accepted = accepted_commands(plan.as_ref(), &milestone);
+    held.retain(|entry| !settled_by_accept(entry, &accepted));
     let mut written_to: Option<String> = None;
     if let Some(writer) = writer {
         refuse_unlisted_holds(&hold, &commands)?;
@@ -421,7 +427,11 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
                     .is_some_and(|command| hold.iter().any(|held| held == command))
             });
         commands = kept;
-        held.extend(moved);
+        held.extend(
+            moved
+                .into_iter()
+                .filter(|entry| !settled_by_accept(entry, &accepted)),
+        );
         let written = if write_held { &mut held } else { &mut commands };
         let entries: Vec<RunEntry> = written.iter().map(RunEntry::from_list).collect();
         let (dir, ids) = writer.write(&entries, plan.as_ref())?;
@@ -500,6 +510,47 @@ struct RunDirCall<'a> {
 /// The round a written list gates: one past the round `after` names, or
 /// with neither `--narrow` nor `--after-round` the latest round the plan
 /// records for `milestone`, `0` before any.
+/// The commands an `accept` of the round of `milestone`'s latest gate run
+/// names. Such an accept settles each held command it names, run or not, so
+/// the held run must not run it again.
+fn accepted_commands(plan: Option<&PlanStore>, milestone: &str) -> BTreeSet<String> {
+    let Some(plan) = plan else {
+        return BTreeSet::new();
+    };
+    let Some(round) = plan
+        .gate_rounds
+        .iter()
+        .filter(|gate| gate.milestone == milestone)
+        .map(|gate| gate.round)
+        .max()
+    else {
+        return BTreeSet::new();
+    };
+    plan.gate_accepts
+        .iter()
+        .filter(|accept| {
+            accept.milestone == milestone
+                && accept.round == round
+                && accept.kind == GateAcceptKind::Accept
+        })
+        .flat_map(|accept| accept.commands.iter().map(|c| c.command.clone()))
+        .collect()
+}
+
+/// Whether `entry`, a held row, is a command `accepted` names, as its own text
+/// or a full command it narrows. An unjudged proof is never one: only a
+/// passing row settles it.
+fn settled_by_accept(entry: &JsonValue, accepted: &BTreeSet<String>) -> bool {
+    if accepted.is_empty() || entry["unjudged"].as_bool() == Some(true) {
+        return false;
+    }
+    entry["command"]
+        .as_str()
+        .into_iter()
+        .chain(narrows_of(entry))
+        .any(|command| accepted.contains(command))
+}
+
 fn list_round(plan: Option<&PlanStore>, milestone: &str, after: Option<u32>) -> u32 {
     after.map_or_else(
         || {
@@ -516,7 +567,8 @@ fn list_round(plan: Option<&PlanStore>, milestone: &str, after: Option<u32>) -> 
 
 impl RunDirCall<'_> {
     /// Writes `entries`, each with its expected duration from `plan`'s gate
-    /// runs, and returns the directory, absolute with `/`, and each entry's id.
+    /// runs and marked `continue_on_fail` when a run recorded its command as a
+    /// base failure, and returns the directory, absolute with `/`, and each entry's id.
     fn write(
         &self,
         entries: &[RunEntry],
@@ -526,6 +578,7 @@ impl RunDirCall<'_> {
         let mut entries = entries.to_vec();
         if let Some(plan) = plan {
             size_entries(&mut entries, plan);
+            run_dir::mark_routed_base(&mut entries, plan, &self.header.milestone);
         }
         let ids = run_dir::write_headed(
             &dir,

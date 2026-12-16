@@ -9,15 +9,16 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::{Map as JsonMap, Value as JsonValue};
 use toml::Value as TomlValue;
 
 use super::add::{self, AddOutcome, AddRequest};
 use super::schema;
 use crate::cli::{OnDuplicate, WriteIntegrityArgs};
-use crate::errors::{ErrorKind, TaggedError, tagged_err};
+use crate::errors::TaggedError;
 use crate::io::{self, advise};
+use crate::items::{parse_ndjson_batch, row_context};
 use crate::output::{Rows, build_dry_run_plan_envelope, print_rows_compact};
 
 /// One validated line and the 1-based source line it came from, which every
@@ -97,20 +98,18 @@ fn parse_rows(
 ) -> Result<Vec<Row>> {
     let today = crate::time::today_toml_date()?;
     let stamp = crate::time::now_toml_datetime()?;
-    let objects = crate::items::parse_ndjson_objects(text).map_err(|err| {
-        match err.downcast::<TaggedError>() {
-            Ok(mut tagged) => {
-                tagged.file = Some(file.to_path_buf());
-                anyhow::Error::new(tagged)
-            }
-            Err(err) => err,
+    let objects = parse_ndjson_batch(text).map_err(|err| match err.downcast::<TaggedError>() {
+        Ok(mut tagged) => {
+            tagged.file = Some(file.to_path_buf());
+            anyhow::Error::new(tagged)
         }
+        Err(err) => err,
     })?;
     let mut rows = Vec::new();
     for (line, payload) in objects {
         let payload = JsonValue::Object(payload);
         let req = add::payload_request(payload, on_duplicate, today, stamp, base_sha.clone(), file)
-            .with_context(|| format!("line {line}"))?;
+            .map_err(|err| row_context(line, err))?;
         let advisories = add::advisories(&req);
         rows.push(Row {
             line,
@@ -118,19 +117,12 @@ fn parse_rows(
             advisories,
         });
     }
-    if rows.is_empty() {
-        return Err(tagged_err(
-            ErrorKind::Validation,
-            Some(file.to_path_buf()),
-            "the NDJSON source carries no rows",
-        ));
-    }
     Ok(rows)
 }
 
 fn apply_rows(doc: &mut TomlValue, rows: &[Row], file: &Path) -> Result<Vec<AddOutcome>> {
     rows.iter()
-        .map(|row| add::add_item(doc, &row.req, file).with_context(|| format!("line {}", row.line)))
+        .map(|row| add::add_item(doc, &row.req, file).map_err(|err| row_context(row.line, err)))
         .collect()
 }
 
@@ -239,6 +231,11 @@ mod tests {
             .map_or("other", |tagged| tagged.kind.as_str())
     }
 
+    fn arg_of(err: &anyhow::Error) -> Option<&'static str> {
+        err.downcast_ref::<TaggedError>()
+            .and_then(|tagged| tagged.arg)
+    }
+
     const FIRST: &str = r#"{"summary":"sidecar rename loses to the indexer","kind":"defect","area":"tomlctl/src/io.rs"}"#;
     const SECOND: &str = r#"{"summary":"ledger lock times out under load","kind":"defect","area":"tomlctl/src/io.rs"}"#;
 
@@ -292,6 +289,7 @@ mod tests {
             let rendered = message(&err);
             assert!(rendered.starts_with("line 2: "), "{rendered}");
             assert!(rendered.contains("`sumary`"), "{rendered}");
+            assert_eq!(arg_of(&err), Some("ndjson"));
             assert!(!store_path(root).exists());
         });
     }
@@ -319,6 +317,7 @@ mod tests {
                 run_with(root, &format!("{SECOND}\n{FIRST}\n"), OnDuplicate::Fail).unwrap_err();
             assert_eq!(kind_of(&err), "validation");
             assert!(message(&err).starts_with("line 2: "), "{}", message(&err));
+            assert_eq!(arg_of(&err), Some("ndjson"));
             assert_eq!(
                 (fs::read(&file).unwrap(), fs::read(&sidecar).unwrap()),
                 before,
@@ -332,6 +331,8 @@ mod tests {
         with_root(|root| {
             let err = run(root, "\n  \n").unwrap_err();
             assert_eq!(kind_of(&err), "validation");
+            assert_eq!(arg_of(&err), Some("ndjson"));
+            assert!(message(&err).contains("names no rows"), "{}", message(&err));
             assert!(!store_path(root).exists());
         });
     }

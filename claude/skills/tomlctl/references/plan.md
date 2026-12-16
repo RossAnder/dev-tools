@@ -2,8 +2,8 @@
 
 The `tomlctl plan` verbs over a flow's `.claude/flows/<slug>/plan.toml`, `docs/flows/<slug>/brief.md`
 and task store: each verb's flags and output, and the check classes. `plan probes`, with its scripts and
-verdicts, is [plan-probes.md](plan-probes.md), `plan stage`, `plan next`, `plan checkpoint`, `plan drift` and `plan emit` are
-[plan-engine.md](plan-engine.md), the run-record leaves `plan run notes`, `gate` and `report` are
+verdicts, is [plan-probes.md](plan-probes.md), `plan stage`, `plan drift` and `plan emit` are
+[plan-engine.md](plan-engine.md), `plan next` and `plan checkpoint` are [plan-next.md](plan-next.md), the run-record leaves `plan run notes`, `gate` and `report` are
 [plan-run.md](plan-run.md), the flag tables of `plan milestone add`, `update` and `drop` are
 [plan-milestone.md](plan-milestone.md), `plan task-check` is [plan-task-check.md](plan-task-check.md), and the
 `plan request` leaves are [plan-request.md](plan-request.md). The
@@ -38,8 +38,8 @@ planning is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
 - [`plan gate`](#plan-gate)
 - [`plan approve`](#plan-approve)
 - [`plan close`](#plan-close)
-- [`plan next`](plan-engine.md#plan-next)
-- [`plan checkpoint`](plan-engine.md#plan-checkpoint)
+- [`plan next`](plan-next.md#plan-next)
+- [`plan checkpoint`](plan-next.md#plan-checkpoint)
 - [`plan drift`](plan-engine.md#plan-drift)
 - [`plan emit`](#plan-emit)
 - [Check classes](#check-classes)

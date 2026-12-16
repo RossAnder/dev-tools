@@ -535,10 +535,33 @@ pub(crate) enum AgentsOp {
         /// row. Adds rows; the patterns still apply.
         #[arg(long = "read-path", value_name = "REGEX")]
         read_path: Vec<String>,
+        /// A barred location as a path, repo-relative or absolute; repeatable.
+        /// Ending in `/` it bars that directory, otherwise each entry of its
+        /// parent whose name starts with its last component. A recursive search
+        /// (Grep, Glob, or a Bash `rg`, `grep -r` or `find`) rooted at an
+        /// ancestor of it, or inside it, is reported as an `{agent, tool, path}`
+        /// row naming the search root.
+        #[arg(long = "read-prefix", value_name = "PATH")]
+        read_prefix: Vec<String>,
         /// A gate command, taken literally; repeatable. A command containing
         /// it, whitespace runs collapsed, is reported too.
         #[arg(long = "gate", value_name = "COMMAND")]
         gate: Vec<String>,
+    },
+
+    /// Judge one Claude Code `PreToolUse` hook payload on stdin, before the
+    /// call runs: print a `permissionDecision: deny` object when it is a copy
+    /// of the tree or a build target outside it, or a read of a barred path
+    /// as `agents audit` finds one; print nothing otherwise. Fails open:
+    /// unreadable input or an invalid flag allows the call. Always exits 0.
+    Guard {
+        /// Regex a barred path matches; repeatable, as `agents audit --read-path`.
+        #[arg(long = "read-path", value_name = "REGEX")]
+        read_path: Vec<String>,
+        /// A barred location as a path; repeatable, as `agents audit
+        /// --read-prefix`, a relative one read against the repository root.
+        #[arg(long = "read-prefix", value_name = "PATH")]
+        read_prefix: Vec<String>,
     },
 }
 

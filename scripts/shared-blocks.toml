@@ -64,6 +64,9 @@ files = [
   "claude/agents/plan-worker-lite.md",
 ]
 
+# Not a block: the two workers' frontmatter `hooks:` entry (the `agents guard`
+# PreToolUse hook) must stay byte-identical too, but the markers are HTML
+# comments, which YAML frontmatter cannot hold, so it is kept identical by hand.
 [[block]]
 name = "plan-worker-forbidden-ops"
 files = [

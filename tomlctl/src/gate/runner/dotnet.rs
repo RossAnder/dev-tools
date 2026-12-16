@@ -323,9 +323,17 @@ fn without_comments(text: &str) -> String {
 }
 
 /// The directory a run starts in: the command's `cd` directory read from the
-/// current one.
+/// root its caller passed, else from the process's current directory.
 fn start_dir(command: &Command) -> Option<PathBuf> {
-    let here = std::env::current_dir().ok()?;
+    // With no root given, a gate command still starts at the repository root
+    // the gate runs it from, not wherever tomlctl happens to run.
+    let here = match &command.root {
+        Some(root) => root.clone(),
+        None => {
+            let cwd = std::env::current_dir().ok()?;
+            crate::discover_repo_root(&cwd).flatten().unwrap_or(cwd)
+        }
+    };
     Some(match &command.cd {
         Some(dir) => here.join(dir),
         None => here,
@@ -2097,7 +2105,7 @@ mod tests {
         ] {
             assert!(narrows(&check, &gate, &config()).is_some(), "{gate}");
             assert_eq!(
-                crate::gate::runner::project_assemblies(&check, &gate, &config()),
+                crate::gate::runner::project_assemblies(&check, &gate, &config(), None),
                 Some(vec!["app.tests".to_string()]),
                 "{gate}"
             );
@@ -2108,12 +2116,12 @@ mod tests {
         );
         let gate = in_dir(&dir, "dotnet test App.sln");
         assert_eq!(
-            crate::gate::runner::project_assemblies(&file, &gate, &config()),
+            crate::gate::runner::project_assemblies(&file, &gate, &config(), None),
             Some(vec!["app.tests".to_string()])
         );
         let project_gate = in_dir(&dir, "dotnet test tests/App.Tests");
         assert_eq!(
-            crate::gate::runner::project_assemblies(&check, &project_gate, &config()),
+            crate::gate::runner::project_assemblies(&check, &project_gate, &config(), None),
             None,
             "a project gate holds the check's paths alike"
         );
@@ -2126,9 +2134,110 @@ mod tests {
         let gate = in_dir(&mtp, "dotnet test --solution App.slnx");
         assert!(narrows(&check, &gate, &config()).is_some());
         assert_eq!(
-            crate::gate::runner::project_assemblies(&check, &gate, &config()),
+            crate::gate::runner::project_assemblies(&check, &gate, &config(), None),
             Some(vec!["app.tests".to_string()]),
             "a directory with no project file names its own assembly"
+        );
+    }
+
+    /// A repo holding a solution, one test project with a project file, and a
+    /// gates config whose `bun run gates` wraps `dotnet test`.
+    fn wrapper_repo() -> (tempfile::TempDir, GatesConfig) {
+        let dir = project(None);
+        std::fs::write(dir.path().join("App.sln"), "").unwrap();
+        let tests = dir.path().join("tests/App.Tests");
+        std::fs::create_dir_all(&tests).unwrap();
+        std::fs::write(tests.join("App.Tests.csproj"), "<Project />").unwrap();
+        std::fs::create_dir_all(dir.path().join(".claude")).unwrap();
+        std::fs::write(
+            dir.path().join(crate::gates_config::CONFIG),
+            "[[gate]]\nmatch = '^bun run gates$'\nrunners = [\n  \
+             { runner = \"vstest\", report = \"reports/dotnet.trx\", match = '^dotnet test ' },\n]\n",
+        )
+        .unwrap();
+        let config = crate::gates_config::load(dir.path()).unwrap();
+        (dir, config)
+    }
+
+    #[test]
+    fn dotnet_fqn_proof_a_project_check_through_a_wrapper_names_its_assembly() {
+        let (dir, config) = wrapper_repo();
+        let root = Some(dir.path());
+        let check = "dotnet test tests/App.Tests --filter FullyQualifiedName~Calc";
+        let gate = "bun run gates";
+        let (_, inner) =
+            crate::gate::runner::narrows_through_at(check, gate, &config, root).unwrap();
+        assert_eq!(inner.as_deref(), Some(VSTEST));
+        assert_eq!(
+            crate::gate::runner::project_assemblies(check, gate, &config, root),
+            Some(vec!["app.tests".to_string()]),
+            "the wrapper's inner whole run covers the root's solution"
+        );
+        let file = "dotnet test tests/App.Tests/App.Tests.csproj --filter FullyQualifiedName~Calc";
+        assert_eq!(
+            crate::gate::runner::project_assemblies(file, gate, &config, root),
+            Some(vec!["app.tests".to_string()])
+        );
+        let whole = "dotnet test --filter FullyQualifiedName~Calc";
+        assert!(crate::gate::runner::narrows_through_at(whole, gate, &config, root).is_some());
+        assert_eq!(
+            crate::gate::runner::project_assemblies(whole, gate, &config, root),
+            None,
+            "a check over the whole solution runs no one project"
+        );
+    }
+
+    #[test]
+    fn dotnet_project_narrowing_reads_the_root_the_caller_passes_not_the_cwd() {
+        let (dir, config) = wrapper_repo();
+        let elsewhere = project(None);
+        let check = "dotnet test tests/App.Tests --filter FullyQualifiedName~Calc";
+        for gate in ["bun run gates", "dotnet test"] {
+            assert!(
+                crate::gate::runner::narrows_through_at(check, gate, &config, Some(dir.path()))
+                    .is_some(),
+                "{gate}"
+            );
+            assert_eq!(
+                crate::gate::runner::project_assemblies(check, gate, &config, Some(dir.path())),
+                Some(vec!["app.tests".to_string()]),
+                "{gate}"
+            );
+            // A root with no solution keeps the project check unnarrowed,
+            // wherever the process runs.
+            assert_eq!(
+                crate::gate::runner::narrows_through_at(
+                    check,
+                    gate,
+                    &config,
+                    Some(elsewhere.path())
+                ),
+                None,
+                "{gate}"
+            );
+            assert_eq!(
+                crate::gate::runner::project_assemblies(
+                    check,
+                    gate,
+                    &config,
+                    Some(elsewhere.path())
+                ),
+                None,
+                "{gate}"
+            );
+        }
+        // A relative `cd` is read under the root too.
+        std::fs::write(dir.path().join("tests/Tests.sln"), "").unwrap();
+        let nested = "cd tests && dotnet test App.Tests --filter FullyQualifiedName~Calc";
+        assert_eq!(
+            crate::gate::runner::project_assemblies(
+                nested,
+                "cd tests && dotnet test",
+                &config,
+                Some(dir.path())
+            ),
+            Some(vec!["app.tests".to_string()]),
+            "the solution in the root's tests directory"
         );
     }
 

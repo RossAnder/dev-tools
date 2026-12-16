@@ -148,7 +148,7 @@ struct Applied {
 pub(crate) fn run(target: &Target, args: ReviewVerdictArgs) -> Result<()> {
     let batch = args.ndjson.is_some();
     let inputs = match &args.ndjson {
-        Some(src) => crate::items::parse_ndjson_objects(&read_ndjson_source(src)?)?
+        Some(src) => crate::items::parse_ndjson_batch(&read_ndjson_source(src)?)?
             .into_iter()
             .map(|(line, row)| Input {
                 line,
@@ -158,9 +158,6 @@ pub(crate) fn run(target: &Target, args: ReviewVerdictArgs) -> Result<()> {
             .collect(),
         None => vec![single(&args)?],
     };
-    if inputs.is_empty() {
-        return Err(invalid(format!("{VERB}: the batch holds no verdicts")));
-    }
     let read = ReadIntegrityArgs {
         verify_integrity: args.integrity.verify_integrity,
         strict_read: true,
@@ -245,12 +242,16 @@ fn refuse_if_nothing_landed(applied: &Applied, batch: bool) -> Result<()> {
         return Ok(());
     }
     let lines: Vec<String> = applied.refused.iter().map(JsonValue::to_string).collect();
-    let what = if batch {
-        "every verdict row was refused; nothing was written"
-    } else {
-        "the verdict was refused"
-    };
-    Err(invalid(format!("{VERB}: {what}:\n{}", lines.join("\n"))))
+    if batch {
+        return Err(crate::items::batch_err(format!(
+            "{VERB}: every verdict row was refused; nothing was written:\n{}",
+            lines.join("\n")
+        )));
+    }
+    Err(invalid(format!(
+        "{VERB}: the verdict was refused:\n{}",
+        lines.join("\n")
+    )))
 }
 
 /// Upserts each input in order, refusing those that fail a check, and

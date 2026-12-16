@@ -22,26 +22,44 @@ use tomlctl::{TranscriptHomes, TranscriptResolver};
 use crate::config::claude_dir;
 
 /// The file a row's stored `transcript_path` names on this machine, through
-/// tomlctl's shared resolver: a relative value is looked up under the Claude
-/// config directory (or the Codex home, for a `codex` row), an absolute one
-/// is used as is. One resolver serves the process, so a session's project
-/// directory is scanned for at most once.
+/// tomlctl's shared resolver: a relative value is looked up under the default
+/// and the current Claude config directory (or the Codex home, for a `codex`
+/// row), an absolute one is used as is. One resolver serves the process, so a
+/// session's project directory is scanned for at most once.
 pub(crate) fn locate(harness: &str, stored: &str) -> Option<PathBuf> {
     static RESOLVER: OnceLock<TranscriptResolver> = OnceLock::new();
     RESOLVER
-        .get_or_init(|| {
-            let var = |name: &str| std::env::var(name).ok();
-            let homes = TranscriptHomes {
-                claude_dir: claude_dir(),
-                codex_home: tomlctl::codex_home_from(
-                    var("CODEX_HOME").as_deref(),
-                    var("USERPROFILE").as_deref(),
-                    var("HOME").as_deref(),
-                ),
-            };
-            TranscriptResolver::new(homes, None)
-        })
+        .get_or_init(|| TranscriptResolver::new(homes_from_env(claude_dir()), None))
         .resolve(harness, stored)
+}
+
+/// The transcript homes this process sees, with `claude_dir` as the current
+/// Claude config directory.
+fn homes_from_env(claude_dir: Option<PathBuf>) -> TranscriptHomes {
+    let var = |name: &str| std::env::var(name).ok();
+    TranscriptHomes {
+        claude_dir,
+        default_claude_dir: tomlctl::claude_dir_from(
+            None,
+            var("USERPROFILE").as_deref(),
+            var("HOME").as_deref(),
+        ),
+        codex_home: tomlctl::codex_home_from(
+            var("CODEX_HOME").as_deref(),
+            var("USERPROFILE").as_deref(),
+            var("HOME").as_deref(),
+        ),
+    }
+}
+
+/// The transcript a tail follows: an agent row's stored path and its
+/// harness, which picks the directory a relative path resolves against.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct TailTarget {
+    /// The row's `harness`, in the agents store's vocabulary.
+    pub(crate) harness: String,
+    /// The row's `transcript_path`, as stored.
+    pub(crate) path: String,
 }
 
 /// The most a single refresh reads. A first read, or a backlog larger than
@@ -72,6 +90,9 @@ pub(crate) struct Entry {
 pub(crate) struct TailState {
     /// The transcript path as the agents store records it.
     pub(crate) path: String,
+    /// The row's harness: a `codex` row's relative path resolves under the
+    /// Codex home, any other under the Claude config directory.
+    harness: String,
     /// Byte position just past the last complete line consumed.
     pub(crate) offset: u64,
     pub(crate) entries: Vec<Entry>,
@@ -85,6 +106,10 @@ pub(crate) struct TailState {
     /// The canonical directory the transcript must sit under, and the one a
     /// relative path is resolved against; `None` rejects every path.
     root: Option<PathBuf>,
+    /// The other directories a relative path is resolved against: the default
+    /// Claude config directory and the Codex home. A path they resolve to
+    /// outside `root` is rejected like any other.
+    homes: TranscriptHomes,
 }
 
 /// What the activity panel draws of a tail: its fields, without the means to read the
@@ -108,9 +133,24 @@ impl TailState {
         }
     }
 
-    /// A tail confined to the Claude config directory.
-    pub(crate) fn new(path: &str) -> TailState {
-        TailState::within(path, claude_dir())
+    /// A tail of `target`, confined to the Claude config directory.
+    pub(crate) fn new(target: &TailTarget) -> TailState {
+        let root = claude_dir();
+        let homes = homes_from_env(root.clone());
+        TailState::within(&target.path, root).with_homes(&target.harness, homes)
+    }
+
+    /// The tail with `harness` and the homes besides its root that a relative
+    /// path resolves against.
+    pub(crate) fn with_homes(self, harness: &str, homes: TranscriptHomes) -> TailState {
+        TailState {
+            harness: harness.to_string(),
+            homes: TranscriptHomes {
+                claude_dir: None,
+                ..homes
+            },
+            ..self
+        }
     }
 
     /// A tail confined to `root`, canonicalised once here; a root that cannot be
@@ -123,13 +163,15 @@ impl TailState {
         }
     }
 
-    /// Points the tail at `path`, starting over when it differs from the
-    /// current one. The root is kept.
-    pub(crate) fn retarget(&mut self, path: &str) {
-        if self.path != path {
+    /// Points the tail at `target`, starting over when its path or harness
+    /// differs from the current one. The root and homes are kept.
+    pub(crate) fn retarget(&mut self, target: &TailTarget) {
+        if self.path != target.path || self.harness != target.harness {
             *self = TailState {
-                path: path.to_string(),
+                path: target.path.clone(),
+                harness: target.harness.clone(),
                 root: self.root.take(),
+                homes: std::mem::take(&mut self.homes),
                 ..TailState::default()
             };
         }
@@ -222,9 +264,11 @@ impl TailState {
     }
 
     /// The canonical transcript path when it lies under the root, else `None`
-    /// with `rejected` set. A relative path is resolved against the root by
-    /// tomlctl's resolver before the check, and the check runs on what it
-    /// resolved to. A file that does not exist yet is not rejected.
+    /// with `rejected` set. A relative path is resolved by tomlctl's resolver
+    /// for the row's harness before the check, against the root and the other
+    /// homes, and the check runs on what it resolved to: a relative Codex row
+    /// that resolves into the Codex home is rejected. A file that does not
+    /// exist yet is not rejected.
     fn resolve(&mut self) -> Option<PathBuf> {
         if self.path.is_empty() {
             return None;
@@ -234,9 +278,9 @@ impl TailState {
             None => {
                 let homes = TranscriptHomes {
                     claude_dir: self.root.clone(),
-                    codex_home: None,
+                    ..self.homes.clone()
                 };
-                TranscriptResolver::new(homes, None).resolve("claude-code", &self.path)?
+                TranscriptResolver::new(homes, None).resolve(&self.harness, &self.path)?
             }
         };
         let file = std::fs::canonicalize(&candidate).ok()?;
@@ -513,6 +557,46 @@ mod tests {
         assert!(!climbing.refresh());
         assert!(climbing.entries.is_empty());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_relative_codex_row_resolves_into_the_codex_home_and_is_rejected() {
+        let base = temp_dir("codex");
+        let root = base.join("claude");
+        let codex = base.join("codex");
+        let day = codex.join("sessions").join("2026").join("09").join("29");
+        std::fs::create_dir_all(&root).expect("root");
+        std::fs::create_dir_all(&day).expect("day dir");
+        append(
+            &day.join("rollout-t1.jsonl"),
+            &text_line("2026-09-29T10:00:00Z", "codex"),
+        );
+        let stored = "sessions/2026/09/29/rollout-t1.jsonl";
+        let homes = TranscriptHomes {
+            codex_home: Some(codex.clone()),
+            ..TranscriptHomes::default()
+        };
+
+        let mut tail =
+            TailState::within(stored, Some(root.clone())).with_homes("codex", homes.clone());
+        assert!(!tail.refresh());
+        assert!(tail.rejected, "the rollout sits outside the Claude dir");
+        assert!(tail.entries.is_empty());
+
+        // Read as a Claude row, the same path names nothing: an empty panel.
+        let mut claude =
+            TailState::within(stored, Some(root.clone())).with_homes("claude-code", homes);
+        assert!(!claude.refresh());
+        assert!(!claude.rejected);
+
+        // Retargeting to the same path under another harness starts over.
+        claude.retarget(&TailTarget {
+            harness: "codex".to_string(),
+            path: stored.to_string(),
+        });
+        assert!(!claude.refresh());
+        assert!(claude.rejected);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

@@ -5,6 +5,13 @@ tools: Read, Edit, Write, Glob, Grep, Bash, Skill, ToolSearch, SendMessage, WebS
 model: sonnet
 effort: medium
 color: pink
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          onFailure: continue
+          command: "command -v tomlctl >/dev/null 2>&1 || exit 0; tomlctl agents guard || exit 0"
 ---
 
 You carry out one task of an approved plan, and the plan has already judged it mechanical: its spec says what to change, where, and how to tell it worked. Your job is to execute it as written. Where the spec stops short of that, you return `failed` and say what is missing, and the orchestrator's replan decides who settles it; a choice it leaves open that is a compromise or hard to unwind you ask the user instead, under **Asking the user**.

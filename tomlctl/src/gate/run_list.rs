@@ -215,11 +215,12 @@ fn run_list_resumed(
             reusable.push(index);
         }
         // A setup entry builds what every later entry runs, so one that did
-        // not pass leaves them all unrun.
+        // not pass leaves them all unrun. A `continue_on_fail` entry's failure
+        // is recorded but stops no later tier.
         let failed = if entry.tier() == SETUP_TIER {
             !ended.outcome.passed() && ended.reason != Some(NotRunReason::Skip)
         } else {
-            matches!(ended.outcome, Outcome::Fail | Outcome::Timeout)
+            matches!(ended.outcome, Outcome::Fail | Outcome::Timeout) && !entry.continue_on_fail
         };
         if failed && failed_tier.is_none() {
             failed_tier = Some(entry.tier().to_string());
@@ -1975,6 +1976,43 @@ mod tests {
         assert_eq!(result.commands[1].outcome, Outcome::Fail);
         assert_eq!(ran, 2, "the entry after a failed fix runs again");
         assert_eq!(result.commands[2].outcome, Outcome::Pass);
+    }
+
+    /// Runs a failing cheap-tier `c1`, marked `continue_on_fail` when
+    /// `routed`, then a suite-tier `c2` that passes.
+    fn cheap_failure_then_suite(routed: bool) -> RunListResult {
+        let root = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(super::super::run_dir::LIST),
+            format!(
+                "[[command]]\nid = \"c1\"\ncommand = \"lint\"\ntier = \"cheap\"\n\
+                 continue_on_fail = {routed}\n\n\
+                 [[command]]\nid = \"c2\"\ncommand = \"suite\"\ntier = \"suite\"\n"
+            ),
+        )
+        .unwrap();
+        fs::write(dir.path().join("c1.sh"), "exit 1\n").unwrap();
+        fs::write(dir.path().join("c2.sh"), "exit 0\n").unwrap();
+        let opts = RunListOpts {
+            cwd: Some(root.path().to_path_buf()),
+            ..RunListOpts::default()
+        };
+        run_list(dir.path(), &opts).unwrap()
+    }
+
+    #[test]
+    fn a_continue_on_fail_entry_fails_without_stopping_later_tiers() {
+        let stopped = cheap_failure_then_suite(false);
+        assert_eq!(stopped.commands[0].outcome, Outcome::Fail);
+        assert_eq!(stopped.commands[1].reason, Some(NotRunReason::Tier));
+        assert_eq!(stopped.stopped_after_tier.as_deref(), Some("cheap"));
+
+        let routed = cheap_failure_then_suite(true);
+        assert_eq!(routed.commands[0].outcome, Outcome::Fail);
+        assert_eq!(routed.commands[1].outcome, Outcome::Pass);
+        assert_eq!(routed.stopped_after_tier, None);
+        assert!(!routed.passed(), "the recorded failure still fails the run");
     }
 
     #[test]

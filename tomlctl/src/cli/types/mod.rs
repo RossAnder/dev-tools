@@ -298,6 +298,8 @@ pub(crate) const FEATURES: &[&str] = &[
     "ui_describe",
     "relative_transcripts",
     "audit_read_paths",
+    // 0.35.0: the PreToolUse guard and the audit's barred-prefix searches.
+    "agents_guard",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

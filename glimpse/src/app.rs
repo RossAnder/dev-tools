@@ -1705,7 +1705,7 @@ impl App {
                 state
                     .rows
                     .iter()
-                    .filter(|r| matches!(r.status.as_str(), "open" | "promoted"))
+                    .filter(|r| surface::is_queue_live(r))
                     .map(|r| (r.id.clone(), r.focus))
                     .collect()
             })

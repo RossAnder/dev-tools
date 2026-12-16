@@ -270,7 +270,7 @@ fn find_cell<'a>(store: &'a Store, cell: &str, run: &str) -> Result<&'a Cell> {
 
 fn every_row_refused(refused: &[JsonValue]) -> anyhow::Error {
     let lines: Vec<String> = refused.iter().map(JsonValue::to_string).collect();
-    invalid(format!(
+    crate::items::batch_err(format!(
         "{VERB}: every finding row was refused; nothing was written:\n{}",
         lines.join("\n")
     ))

@@ -33,7 +33,7 @@ use crate::cli::WriteIntegrityArgs;
 use crate::convert::json_type_name;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::read_flag_file;
-use crate::items::{parse_ndjson_objects, row_err, row_ids, row_string, row_strings};
+use crate::items::{parse_ndjson_batch, row_err, row_ids, row_string, row_strings};
 
 /// One row as the caller supplies it. `effort` is still the raw flag string:
 /// the schema's vocabulary refusal is what the user should see, not clap's
@@ -193,8 +193,9 @@ impl Store {
     }
 }
 
+/// A source naming no rows is refused, as every batch verb refuses one.
 fn parse_rows(ndjson: &str) -> Result<Vec<(NewTask, RowExtras)>> {
-    parse_ndjson_objects(ndjson)?
+    parse_ndjson_batch(ndjson)?
         .iter()
         .map(|(line, row)| {
             let task = task_from_row(*line, row)?;
@@ -1266,6 +1267,20 @@ mod tests {
                 .collect();
             assert_eq!(note_refs, ["seed-the-store"]);
             assert_eq!(link_refs, ["seed-the-store"]);
+        });
+    }
+
+    #[test]
+    fn an_empty_batch_is_refused_and_persists_nothing() {
+        with_root(|root| {
+            let path = store_path(root);
+            let err = add_many(&path, &write_args(), "\n  \n").expect_err("no rows");
+            assert!(err.to_string().contains("names no rows"), "{err:#}");
+            let arg = err
+                .downcast_ref::<crate::errors::TaggedError>()
+                .and_then(|tagged| tagged.arg);
+            assert_eq!(arg, Some("ndjson"));
+            assert!(!path.exists(), "a refused batch must persist nothing");
         });
     }
 

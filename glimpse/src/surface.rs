@@ -1255,11 +1255,15 @@ fn tag_set(tags: &[String]) -> String {
     set.into_iter().collect::<Vec<_>>().join(", ")
 }
 
-/// A row's `focus` when it is in the queue: only an `open` or `promoted` row is,
+/// Whether a row is live for the focus queue: only an `open` or `promoted` row is,
 /// since a resolved or dismissed row can still carry a stray rank.
+pub(crate) fn is_queue_live(row: &ItemRow) -> bool {
+    matches!(row.status.as_str(), "open" | "promoted")
+}
+
+/// A row's `focus` when it is in the queue.
 fn queue_rank(row: &ItemRow) -> Option<i64> {
-    row.focus
-        .filter(|_| matches!(row.status.as_str(), "open" | "promoted"))
+    row.focus.filter(|_| is_queue_live(row))
 }
 
 /// Queue order: by `focus`, then by id as plain text, the order tomlctl's queue uses.

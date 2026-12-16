@@ -68,8 +68,10 @@ channel; use `add-many`.
 ## `tasks add-many`
 
 The same minting and validation over NDJSON, one row object per line, **all-or-nothing**: a
-malformed line, a dangling target or a cycle aborts before the file is mutated. Two rows in
-one batch may reference each other; a cycle between them is still refused.
+malformed line, a dangling target or a cycle aborts before the file is mutated. A source naming
+no rows is refused (`the --ndjson batch names no rows`), as every batch verb refuses one, so
+mint only when there is a row to add. Two rows in one batch may reference each other; a cycle
+between them is still refused.
 
 ```bash
 printf '%s\n' '{"title":"Add the retry guard","effort":"S","files":["src/retry.rs"],"needs":[3]}' | tomlctl tasks add-many --slug <slug> --ndjson -

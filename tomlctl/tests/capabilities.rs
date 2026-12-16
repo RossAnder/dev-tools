@@ -1795,6 +1795,7 @@ fn capabilities_features_contains_every_plan_feature() {
         "ui_describe",
         "relative_transcripts",
         "audit_read_paths",
+        "agents_guard",
     ];
     for name in expected {
         assert!(
@@ -1829,8 +1830,8 @@ fn capabilities_version_matches_cargo_toml() {
         .and_then(|s| s.as_str())
         .expect("`version` must be a string");
     assert_eq!(
-        version, "0.34.0",
-        "expected version `0.34.0` (the minor bump for gate standing, handover review edits, state descriptions, relative transcript paths and the audit's read paths); got `{version}`"
+        version, "0.35.0",
+        "expected version `0.35.0` (the minor bump for the agents guard and the audit's barred-prefix searches); got `{version}`"
     );
 }
 

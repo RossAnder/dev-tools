@@ -213,7 +213,7 @@ downstream flow-command templates can feature-gate at boot without parsing
 
 ```json
 {
-  "version": "0.34.0",
+  "version": "0.35.0",
   "features": ["count_distinct", "raw", "lines", "capabilities",
                "error_format_json", "strict_read", "dry_run", "agent_context",
                "flow_resolve", "flow_active", "flow_doctor", "flow_list",
@@ -286,7 +286,8 @@ downstream flow-command templates can feature-gate at boot without parsing
                "backlog_seen", "backlog_directions", "backlog_touching",
                "milestone_serves", "milestone_drop", "review_unreviewed",
                "plan_checkpoint", "gate_standing", "handover_review_edits",
-               "ui_describe", "relative_transcripts", "audit_read_paths"],
+               "ui_describe", "relative_transcripts", "audit_read_paths",
+               "agents_guard"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "sweep",
@@ -563,3 +564,4 @@ Feature meanings:
 | `ui_describe` | a milestone's `ui_describe` map, written by repeatable `--ui-describe 'NAME :: TEXT'` and carried by `plan emit gate-list`'s `visual` object |
 | `relative_transcripts` | transcript paths in `agents.toml` are written relative to the session's transcript directory and resolved on read; `cargo xtask migrate-transcripts` rewrites old rows |
 | `audit_read_paths` | `agents audit` reads the paths a worker's build commands touch, including a build inside a heredoc |
+| `agents_guard` | `agents guard` denies a tree copy or a barred read from a PreToolUse hook, and `agents audit --read-prefix` reports a recursive search rooted at or above a barred location |

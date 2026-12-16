@@ -270,7 +270,10 @@ pub(in crate::plan) fn standing(
 /// lets it; either then owes each held command a pass has not settled and
 /// each proof the run holds unjudged. An `accept` of the run's round settles
 /// each failure, each unrun row and each held command it names; only a
-/// passing row settles an unjudged proof. A failed, timed-out or unrun row
+/// passing row settles an unjudged proof. An `accept` of a narrow run that
+/// names none of its failed, timed-out or unrun rows, only held commands,
+/// stands only when [`Closing::closes`] lets the run, its holds settled, and
+/// leaves it [`Standing::Unclosed`] otherwise. A failed, timed-out or unrun row
 /// the accept does not name, such as one a later `--rerun` merged into the
 /// run, keeps the round failed unless it is a base failure a `base`
 /// acceptance waives.
@@ -301,16 +304,38 @@ pub(in crate::plan) fn run_standing(
             && accept.round == run.round
             && accept.kind == GateAcceptKind::Accept
     }) {
-        let unnamed = run.commands.iter().any(|ran| {
-            (matches!(ran.outcome, CommandOutcome::Fail | CommandOutcome::Timeout) || unrun(ran))
-                && !accept.commands.iter().any(|entry| {
-                    entry.command == ran.command
-                        || full_commands(&stands, &ran.command).contains(&entry.command.as_str())
-                })
-                && !routed_base(plan, milestone, ran, &stands)
-        });
+        let named = |ran: &GateCommand| {
+            accept.commands.iter().any(|entry| {
+                entry.command == ran.command
+                    || full_commands(&stands, &ran.command).contains(&entry.command.as_str())
+            })
+        };
+        let unsettled = |ran: &&GateCommand| {
+            matches!(ran.outcome, CommandOutcome::Fail | CommandOutcome::Timeout) || unrun(ran)
+        };
+        let unnamed = run
+            .commands
+            .iter()
+            .filter(unsettled)
+            .any(|ran| !named(ran) && !routed_base(plan, milestone, ran, &stands));
         if unnamed {
             return Ok(failed);
+        }
+        // An accept of a narrow run that names none of its failures settles
+        // only held commands, so the closing full run stays owed as it would
+        // for the same run with no accept.
+        if run.scope == GateScope::Narrow && !run.commands.iter().filter(unsettled).any(named) {
+            let closing = closing_run(plan, tasks, run, root)?;
+            if !closing.outcome {
+                return Ok(failed);
+            }
+            let settled = Closing {
+                external: true,
+                ..closing
+            };
+            if !settled.closes() {
+                return Ok(Standing::Unclosed);
+            }
         }
         let left: Vec<Held> = owing
             .into_iter()
@@ -1224,6 +1249,28 @@ reason = "replan: a new row"
     }
 
     #[test]
+    fn an_accept_of_only_held_commands_keeps_the_closing_full_run_owed() {
+        let root = tempfile::tempdir().unwrap();
+        let held_only = plan(&[
+            run(0, 1, "full", "2026-11-06T12:00:00Z", &[(GATE, "fail")]),
+            run(1, 1, "narrow", "2026-11-06T13:00:00Z", &[(GATE, "pass")]),
+            accept(1, &[INSTALL]),
+        ]);
+        let standing_with = |tasks: &Store| standing(&held_only, tasks, "A", root.path()).unwrap();
+
+        assert_eq!(standing_with(&with_external()), Standing::Accepted);
+
+        let mut last = tasks(&[GATE, INSTALL], false, "");
+        last.milestones[0].external_gates.push(INSTALL.to_string());
+        assert_eq!(standing_with(&last), Standing::Unclosed);
+        assert!(!gate_passed(&held_only, &last, "A", root.path()).unwrap());
+
+        std::fs::create_dir_all(root.path().join(".claude")).unwrap();
+        std::fs::write(root.path().join(GATES_CONFIG), "close = \"full\"\n").unwrap();
+        assert_eq!(standing_with(&with_external()), Standing::Unclosed);
+    }
+
+    #[test]
     fn an_accept_not_naming_a_held_command_leaves_it_owed() {
         let root = tempfile::tempdir().unwrap();
         let tasks = with_external();
@@ -1476,7 +1523,13 @@ reason = "replan: a new row"
             &[(GATE, "pass"), (SMOKE, "pass")],
         );
         assert_eq!(
-            standing(&plan(&[passed.clone()]), &tasks, "A", root.path()).unwrap(),
+            standing(
+                &plan(std::slice::from_ref(&passed)),
+                &tasks,
+                "A",
+                root.path()
+            )
+            .unwrap(),
             Standing::Passed
         );
         let regated = plan(&[

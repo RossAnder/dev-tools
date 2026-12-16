@@ -4,6 +4,7 @@
 //! command is written to `list.toml` unchanged, and only its script carries
 //! the report and run-everything arguments the runner module gives it.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -15,9 +16,12 @@ pub(in crate::plan) use crate::gate::run_dir::ListHeader;
 pub(in crate::plan) use crate::gate::run_dir::{CLEANUP_TIER as TIER_CLEANUP, DEFAULT_TIMEOUT_S};
 use crate::gate::run_dir::{InnerReport, List, ListEntry, Report, write_list};
 use crate::gate::runner::{
-    Recognised, ReportFormat, fill_report_args, recognise, report_format, with_run_all,
+    Recognised, ReportFormat, fill_report_args, recognise, report_format, rerun_args, with_run_all,
 };
-use crate::gates_config::{GatesConfig, InnerRunner};
+use crate::gates_config::{GatesConfig, InnerRunner, SETUP_TIER};
+use crate::plan::schema::PlanStore;
+
+use super::verdict::is_base_failure;
 
 fn refuse(message: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, None, message)
@@ -38,6 +42,8 @@ pub(in crate::plan) struct RunEntry {
     pub(in crate::plan) fix: Option<String>,
     /// A base list's placeholder: written to `list.toml`, given no script.
     pub(in crate::plan) skip: bool,
+    /// Its failure stops no later tier, set by [`mark_routed_base`].
+    pub(in crate::plan) continue_on_fail: bool,
     /// The seconds the command is expected to run, written to `list.toml`.
     pub(in crate::plan) expected_s: Option<u64>,
     /// An accept entry's own `expected_s`: the written timeout is never less
@@ -72,6 +78,7 @@ impl RunEntry {
             build_lock: entry["build_lock"].as_bool().unwrap_or(false),
             fix: text("fix"),
             skip: false,
+            continue_on_fail: false,
             expected_s: entry["expected_s"].as_u64(),
             declared_s: entry["expected_s"].as_u64(),
         }
@@ -84,6 +91,33 @@ impl RunEntry {
             .declared_s
             .map_or(0, |declared| declared.saturating_mul(TIMEOUT_PER_EXPECTED));
         self.timeout_s.unwrap_or(default).max(fit)
+    }
+}
+
+/// Marks `continue_on_fail` each entry outside tier `setup` whose command an
+/// earlier run of `milestone` recorded as a base failure, by
+/// [`is_base_failure`]. Each such failure was routed to the user before the
+/// next run, so its repeat runs on into the later tiers; it is still recorded
+/// `fail`, and the verdict judges it.
+pub(in crate::plan) fn mark_routed_base(
+    entries: &mut [RunEntry],
+    plan: &PlanStore,
+    milestone: &str,
+) {
+    let routed: BTreeSet<&str> = plan
+        .gate_rounds
+        .iter()
+        .filter(|gate| gate.milestone == milestone)
+        .flat_map(|gate| &gate.commands)
+        .filter(|command| is_base_failure(command))
+        .map(|command| command.command.as_str())
+        .collect();
+    for entry in entries.iter_mut().filter(|entry| {
+        !entry.skip
+            && entry.tier.as_deref() != Some(SETUP_TIER)
+            && routed.contains(entry.command.as_str())
+    }) {
+        entry.continue_on_fail = true;
     }
 }
 
@@ -204,6 +238,7 @@ pub(in crate::plan) fn write_headed(
             build_lock: entry.build_lock,
             fix: None,
             skip: entry.skip,
+            continue_on_fail: entry.continue_on_fail,
             report: None,
             expected_s: entry.expected_s,
             transient: gate
@@ -244,9 +279,14 @@ pub(in crate::plan) fn write_headed(
             if trx
                 && script.report.is_some()
                 && let (Some(rerun), Some(recognised)) = (&written.rerun, recognised.as_ref())
-                && !recognised.configured
             {
-                written.rerun = Some(rerun_with_report(rerun, recognised, &filled_path));
+                written.rerun = Some(rerun_with_report(
+                    rerun,
+                    &entry.command,
+                    recognised,
+                    config,
+                    &filled_path,
+                ));
             }
             written.report = script.report.map(|format| Report {
                 path: report_path,
@@ -351,8 +391,16 @@ fn script(
 
 /// `rerun` writing the same report as its command, so the rerun's passed ids
 /// are read from it; unchanged when it names a results directory of its own
-/// or the arguments cannot be filled.
-fn rerun_with_report(rerun: &str, recognised: &Recognised, report_path: &Path) -> String {
+/// or the arguments cannot be filled. A command a `[[gate]]` entry matches
+/// passes arguments on only through its `extra_args`, so its rerun takes them
+/// by [`declared_with_report`], never before a ` -- ` the wrapper would read.
+fn rerun_with_report(
+    rerun: &str,
+    command: &str,
+    recognised: &Recognised,
+    config: &GatesConfig,
+    report_path: &Path,
+) -> String {
     if rerun.contains("--results-directory") {
         return rerun.to_string();
     }
@@ -360,8 +408,36 @@ fn rerun_with_report(rerun: &str, recognised: &Recognised, report_path: &Path) -
         .report
         .as_ref()
         .and_then(|spec| fill_report_args(spec, report_path))
-        .and_then(|args| insert_args(rerun, recognised, args))
+        .and_then(|args| {
+            if recognised.configured {
+                declared_with_report(rerun, command, recognised, config, &args)
+            } else {
+                insert_args(rerun, recognised, args)
+            }
+        })
         .unwrap_or_else(|| rerun.to_string())
+}
+
+/// The default rerun of `command`, which a `[[gate]]` entry matches, with
+/// `report` at the head of the entry's `{args}`, where [`script()`] puts it,
+/// ahead of the runner's rerun arguments. None for any other rerun, such as
+/// one the entry or the plan declares: where its text passes arguments on is
+/// unknown, so it runs as written and its ids are read from its log.
+fn declared_with_report(
+    rerun: &str,
+    command: &str,
+    recognised: &Recognised,
+    config: &GatesConfig,
+    report: &str,
+) -> Option<String> {
+    let template = config
+        .lookup(command)?
+        .extra_args
+        .as_deref()
+        .filter(|template| template.contains("{args}"))?;
+    let ids = rerun_args(recognised.runner.as_deref()?)?;
+    let fill = |args: &str| format!("{command} {}", template.replace("{args}", args));
+    (rerun == fill(&ids)).then(|| fill(&format!("{report} {ids}")))
 }
 
 /// `text` with `args` inserted where [`with_run_all`] inserts a runner's
@@ -379,6 +455,39 @@ fn insert_args(text: &str, recognised: &Recognised, args: String) -> Option<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_recorded_as_a_base_failure_runs_on_past_its_tier() {
+        let text = "schema_version = 8\n\
+             \n[[gate_round]]\nmilestone = \"A\"\nround = 0\nseq = 1\n\
+             at = 2026-11-06T12:00:00Z\nscope = \"full\"\noutcome = \"fail\"\n\
+             \n[[gate_round.commands]]\ncommand = \"lint\"\noutcome = \"fail\"\n\
+             base_checked = true\nbase_whole_failed = true\n\
+             \n[[gate_round.commands]]\ncommand = \"fmt\"\noutcome = \"fail\"\n\
+             \n[[gate_round.commands]]\ncommand = \"test\"\noutcome = \"not_run\"\n";
+        let doc: toml::Value = toml::from_str(text).expect("fixture parses");
+        let plan = crate::plan::schema::from_toml(&doc).expect("fixture is a plan store");
+        let entry = |command: &str, tier: &str| RunEntry {
+            command: command.into(),
+            tier: Some(tier.into()),
+            ..RunEntry::default()
+        };
+        let mut entries = [
+            entry("lint", "cheap"),
+            entry("fmt", "cheap"),
+            entry("lint", SETUP_TIER),
+            entry("test", "suite"),
+        ];
+        mark_routed_base(&mut entries, &plan, "A");
+        let marked: Vec<bool> = entries.iter().map(|e| e.continue_on_fail).collect();
+        assert_eq!(marked, [true, false, false, false]);
+
+        mark_routed_base(&mut entries, &plan, "B");
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), &entries, &GatesConfig::default(), &[], 30).unwrap();
+        let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
+        assert!(list.entries[0].continue_on_fail && !list.entries[1].continue_on_fail);
+    }
 
     #[test]
     fn wrapper_runners_reach_the_list_in_their_own_or_the_runners_format() {
@@ -494,6 +603,81 @@ mod tests {
             row["rerun"].as_str().unwrap(),
             format!("{cd}dotnet test App.sln --filter {{ids_filter:FullyQualifiedName}} {args}")
         );
+    }
+
+    /// The rerun `list.toml` gives each of `entries` under a gates config
+    /// declaring `scripts/dn.sh` a VSTest wrapper taking `-- {args}` and
+    /// `scripts/mtp.sh` an MTP one taking `{args}`, with each entry's report
+    /// directory.
+    fn wrapped_reruns(entries: &[(&str, Option<String>)]) -> Vec<(Option<String>, String)> {
+        let project = tempfile::tempdir().unwrap();
+        fs::create_dir_all(project.path().join(".claude")).unwrap();
+        fs::write(
+            project.path().join(crate::gates_config::CONFIG),
+            "[[gate]]\nmatch = '^scripts/dn\\.sh$'\nrunner = \"vstest\"\nextra_args = \"-- {args}\"\n\n\
+             [[gate]]\nmatch = '^scripts/mtp\\.sh$'\nrunner = \"mtp\"\nextra_args = \"{args}\"\n",
+        )
+        .unwrap();
+        let config = crate::gates_config::load(project.path()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let entries: Vec<RunEntry> = entries
+            .iter()
+            .map(|(command, rerun)| RunEntry {
+                command: (*command).into(),
+                source: "gate".into(),
+                rerun: rerun.clone(),
+                ..RunEntry::default()
+            })
+            .collect();
+        write(dir.path(), &entries, &config, &[], 30).unwrap();
+        let list = crate::gate::run_dir::read_list(dir.path()).unwrap();
+        list.entries
+            .iter()
+            .map(|entry| {
+                let reports = dir.path().join(format!("{}.reports", entry.id));
+                (entry.rerun.clone(), reports.display().to_string())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_wrapped_default_rerun_takes_its_report_arguments_through_extra_args() {
+        let vstest = rerun_args("vstest").unwrap();
+        let mtp = rerun_args("mtp").unwrap();
+        let reruns = wrapped_reruns(&[
+            ("scripts/dn.sh", Some(format!("scripts/dn.sh -- {vstest}"))),
+            ("scripts/mtp.sh", Some(format!("scripts/mtp.sh {mtp}"))),
+        ]);
+
+        let (rerun, reports) = &reruns[0];
+        assert_eq!(
+            rerun.as_deref(),
+            Some(
+                format!(
+                    "scripts/dn.sh -- --results-directory '{reports}' \
+                     --logger 'trx;LogFilePrefix=report' {vstest}"
+                )
+                .as_str()
+            ),
+            "the report arguments go after the wrapper's own `--`, as its script's do"
+        );
+        let (rerun, reports) = &reruns[1];
+        assert_eq!(
+            rerun.as_deref(),
+            Some(
+                format!("scripts/mtp.sh --results-directory '{reports}' --report-xunit-trx {mtp}")
+                    .as_str()
+            ),
+            "the report arguments go ahead of the rerun's own `--`, as the script's do"
+        );
+    }
+
+    #[test]
+    fn a_wrapped_declared_rerun_runs_as_written() {
+        let declared = "scripts/dn.sh -- --filter {ids_filter:Name}";
+        let reruns = wrapped_reruns(&[("scripts/dn.sh", Some(declared.into()))]);
+
+        assert_eq!(reruns[0].0.as_deref(), Some(declared));
     }
 
     #[test]

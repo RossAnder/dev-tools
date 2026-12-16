@@ -114,12 +114,13 @@ and reads no flow store. `list.toml` holds an optional `transient` array of rege
 | `build_lock` | Take the repository's build lock for the command's whole run. | `false` |
 | `fix` | The command's fix form; its presence lets `<id>.fix.sh` run. | none |
 | `skip` | A base list's placeholder: nothing runs. | `false` |
+| `continue_on_fail` | Its failure or timeout stops no later tier; it is still recorded as it ended. `plan emit gate-list --run-dir` sets it on a command an earlier gate run of the milestone recorded as a base failure. A `setup` entry ignores it. | `false` |
 | `expected_s` | Whole seconds the command is expected to take, shown in `progress.json`. | none |
 | `[command.report]` | `path`, relative to `<dir>` unless absolute, and `format` (`junit`, `trx`, `vitest-json` or `console`): the report the script writes, whose ids replace the log's. | none |
 
 **Order.** Commands run in list order. Inside a tier every command runs. Once a command fails or
 times out, every later command of another tier is `not_run` with reason `tier`, and
-`stopped_after_tier` names the tier. Entries of tier `cleanup` run last whatever happened before
+`stopped_after_tier` names the tier, unless the entry carries `continue_on_fail`. Entries of tier `cleanup` run last whatever happened before
 them, and their outcome changes no other command's. An entry with `skip = true` runs nothing and is
 `not_run` with reason `skip`.
 

@@ -133,12 +133,14 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
         .as_deref()
         .expect("plan routes here only with --ndjson");
     let rows: Vec<(usize, Map<String, JsonValue>)> =
-        crate::items::parse_ndjson_objects(&read_ndjson_source(src)?)?
+        crate::items::parse_ndjson_batch(&read_ndjson_source(src)?)?
             .into_iter()
             .filter(|(_, row)| !(row.len() == 1 && row.contains_key(SUMMARY_KEY)))
             .collect();
     if rows.is_empty() {
-        return Err(invalid(format!("{verb}: the NDJSON holds no cell rows")));
+        return Err(crate::items::batch_err(format!(
+            "{verb}: the NDJSON holds no cell rows"
+        )));
     }
     let over_ceiling = crate::io::read_prose(
         verb,
@@ -165,7 +167,7 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
     }
     if ready.is_empty() {
         let lines: Vec<String> = refused.iter().map(JsonValue::to_string).collect();
-        return Err(invalid(format!(
+        return Err(crate::items::batch_err(format!(
             "{verb}: every cell row was refused; nothing was written:\n{}",
             lines.join("\n")
         )));

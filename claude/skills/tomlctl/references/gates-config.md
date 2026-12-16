@@ -95,7 +95,10 @@ first. From each written report it writes that runner's ids to `<id>.<runner>.lo
 failed-id recording, narrow reruns and base attribution read as for any command. For a runner whose
 report is unwritten, the union takes the ids the log gives. An accept check is proved only through
 the runner that recognises it, whose `match` finds a match in the check and whose own id is the one
-the check runs, and only from that runner's files. A check no runner of the wrapper claims, or
+the check runs, and only from that runner's files. A .NET check of one project, where the runner's
+whole run covers the solution in the directory the check starts in, the repo root or its `cd`, read
+there whatever directory `tomlctl` runs from, is proved only by that project's assemblies, as it is
+under a solution gate of its own. A check no runner of the wrapper claims, or
 claims under another runner's id, is not proved by the wrapper. A runner whose report is unwritten,
 or whose ids no report gives, such as `pytest` or a .NET runner, proves nothing, and its checks run
 as commands.

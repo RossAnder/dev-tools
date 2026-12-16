@@ -15,7 +15,8 @@ use super::record::whitespace_digest;
 use super::run_dir::{RunEntry, TIER_CLEANUP};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::{
-    Recognised, build_gates, default_rerun, fill_rerun, narrows_through, recognise, rerun_args,
+    Recognised, build_gates, default_rerun, fill_rerun, narrows_through_at, recognise,
+    recognise_at, rerun_args,
 };
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, Gate, GatesConfig, SETUP_TIER, Tier};
 use crate::plan::emit::spec_of;
@@ -196,13 +197,15 @@ pub(in crate::plan) fn gate_sets(
 /// selection means over the results of one of `suites`, trying the gate a
 /// covered check names first, with the `runner` of a wrapper gate whose ids
 /// it is judged over. None for a check the runner module cannot
-/// translate, which keeps its handling as a command or a skip.
+/// translate, which keeps its handling as a command or a skip. Both commands
+/// start in the repo `root`, not the process's current directory.
 fn proof(
     accept: &Accept,
     task: u32,
     index: usize,
     suites: &[String],
     config: &GatesConfig,
+    root: &Path,
 ) -> Option<JsonValue> {
     let check = accept.check.as_str();
     if check.trim().is_empty() || accept.effect == EXTERNAL {
@@ -217,7 +220,7 @@ fn proof(
         .map(String::as_str)
         .filter(|gate| *gate != accept.covered_by);
     named.chain(others).find_map(|gate| {
-        narrows_through(check, gate, config).map(|(pattern, runner)| {
+        narrows_through_at(check, gate, config, Some(root)).map(|(pattern, runner)| {
             let mut found = json!({
                 "task": task,
                 "accept": index,
@@ -348,7 +351,8 @@ pub(in crate::plan) fn gate_sets_with(
         .iter()
         .filter_map(|entry| entry["command"].as_str())
         .filter(|gate| {
-            recognise(gate, config).is_some_and(|recognised| recognised.tier == Tier::Suite)
+            recognise_at(gate, config, Some(root))
+                .is_some_and(|recognised| recognised.tier == Tier::Suite)
         })
         .map(str::to_string)
         .collect();
@@ -365,7 +369,7 @@ pub(in crate::plan) fn gate_sets_with(
         };
         for (index, accept) in spec.accept.iter().enumerate() {
             if matches!(accept.owner(), RUN_BY_COVERED | RUN_BY_GATE)
-                && let Some(found) = proof(accept, row.id, index, &suites, config)
+                && let Some(found) = proof(accept, row.id, index, &suites, config, root)
             {
                 proofs.push(found);
                 continue;

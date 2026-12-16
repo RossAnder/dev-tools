@@ -1,20 +1,18 @@
 # tomlctl — plan stage and emit reference
 
-The read-only `plan` verbs the engines steer by: `plan stage`, where a plan stands, `plan next`,
-where a run of an approved plan stands, `plan drift`,
+The read-only `plan` verbs the engines steer by: `plan stage`, where a plan stands, `plan drift`,
 what changed under an approved plan, and the
 `plan emit` leaves, what the execution engine passes on to its Workflow, its gate and its reproduce
 check, whether a run stayed in its lane, and the paths each of a milestone's commits stages. Both take the required `--slug` and the read bundle (`--verify-integrity`, `--strict-read`)
 described in [plan.md](plan.md), which also holds every other `plan` verb and the
 [check classes](plan.md#check-classes) `plan stage` reads. Which step of planning or execution reaches
 for them is owned by the [`plan-engine`](../../plan-engine/SKILL.md) and
-[`implement-engine`](../../implement-engine/SKILL.md) skills.
+[`implement-engine`](../../implement-engine/SKILL.md) skills. `plan next`, where a run of an
+approved plan stands, and `plan checkpoint` are in [plan-next.md](plan-next.md).
 
 ## Contents
 
 - [`plan stage`](#plan-stage)
-- [`plan next`](#plan-next)
-- [`plan checkpoint`](#plan-checkpoint)
 - [`plan drift`](#plan-drift)
 - [`plan emit`](#plan-emit)
 - [`plan emit schedule`](#plan-emit-schedule)
@@ -92,72 +90,6 @@ missing brief, so restoring the approved bytes is what clears it. An open run ou
 In a clone whose tracking mode is `local` the approval commit never held the brief, so `next` is
 `none` and a second blocker reads `docs/flows/<slug>/brief.md is unrecoverable: the flow's files are
 local, so approval commit <commit> never held it`.
-
-## `plan next`
-
-Where a run stands, for an orchestrator resuming a plan: what to settle first, the milestone to work
-and the step inside it. Read-only; it takes `--slug` and the read bundle.
-
-```bash
-tomlctl plan next --slug <slug>
-```
-
-Prints `{stage, next, settle, checkpoint, milestone, step, round}`:
-
-```json
-{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "checkpoint": null, "milestone": "B", "step": "gate-fix", "round": 1}
-```
-
-| Key | Holds |
-|---|---|
-| `stage`, `next` | [`plan stage`](#plan-stage)'s `stage` and `next`, on every plan. |
-| `settle` | What to settle before the pick, in this order, each `{kind, ids}`: one `open-run` per open run, `ids` its `run_id`, with its `step` and `session` (a run of step `elaborate:<id>` or `cold-read:<id>` belongs to an elaboration and is not listed); one `unstamped` per milestone whose rows are all `done` and some lack a `commit`, other than `milestone`, with its `milestone` and the unstamped row ids; `parked` rows; `request`, the ids of requests not yet `applied`; `failed` rows. A kind with nothing to list is left out. |
-| `checkpoint` | The oldest open run of step `checkpoint:<id>`, as `{milestone, step, session}`, or `null`. It is named apart from `settle` and blocks nothing: a checkpoint is scoped to its milestone as an elaboration is. |
-| `milestone` | The milestone to work: a committed milestone whose `reconcile` rule still holds, the first in store order; else the pick of [`plan emit schedule`](#plan-emit-schedule); else, when it picks none because a milestone is `unstamped`, the first such in store order; else `null`. |
-| `step` | The step inside `milestone`, by the rules below, or `null` with no milestone or once it is past every rule. |
-| `round` | For `gate-fix`, the round of the gate run that failed; otherwise `null`. |
-
-On a plan not yet approved, `settle` is empty and `checkpoint`, `milestone`, `step` and `round` are `null`, so `stage`
-and `next` say what to do. The verb names no reference: the implement engine's `SKILL.md` maps each
-step to the reference it needs.
-
-**Step rules.** The first rule that holds names the step:
-
-| Step | Holds when |
-|---|---|
-| `premises` | A `pending` row of the milestone has a `base` premise with a check and no recorded verdict. |
-| `launch` | A row is `pending`. |
-| `drain` | No row is `pending` and a row is neither `done` nor `in-progress`. |
-| `drain` or `launch` | Every row not `done` is `in-progress`: `drain` while an `implement:<id>` run of the milestone is open, otherwise `launch`, since the pre-flight sets such rows back to `pending`. |
-| `reproduce` | Every row is `done`, the milestone's rows fix findings through `[[finding_links]]`, and a review store they name exists and holds no reproduction for this flow and milestone. |
-| `reproduce` | Every row is `done`, a review store the rows name exists, the milestone has rows whose add entry's reason opens `reproduce <id> round ` or `gate <id> round `, and since the latest such add entry no `reproduce:<id>` run that finished, with any outcome but `abandoned`, has started and no gate run of the milestone is recorded: the drain checks again after a reproduce or gate fix round, before any settle or gate. |
-| `settle` | A finding the rows fix in a store holding reproductions for the milestone has a latest verdict other than `gone` (or none), and no row whose add entry's reason opens `reproduce <id> round ` fixes it. |
-| `visual` | The milestone has rows whose add entry's reason opens `visual <id> round `, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest such add entry: a visual fix round is re-captured before any gate. |
-| `gate` | No full gate run exists; the gate's standing owes a run: a held command no pass or `accept` settled, or a proof its passing gate could not judge (`unjudged`), though nothing failed, a narrow run that passed or failed only on base failures a `base` acceptance names and that [the closing-run rule](plan-run.md#narrow-runs) does not let stand, or a run whose only failures are base failures a `base` acceptance names but that left a command unrun; a row of the milestone was added after the latest gate run; or the latest run failed and rows whose add entry's reason opens `gate <id> round <r+1>: ` exist. |
-| `gate-fix` | The latest gate run failed or timed out, and its failing commands are neither all named by an `accept` of its round (a failing row a later `--rerun` merged into an accepted run still sends it here) nor all base failures a `base` acceptance of the milestone names. A held command or an unjudged proof never fails a run, so a run that owes only those is never sent here. |
-| `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest gate run; a run that finished `failed`, `errors` or `stopped` never counts as a pass. After a visual fix round it does not hold while a `visual:<id>` run that finished `ok` started after the milestone's latest row add entry, so the one closing full gate leads to `commit`. |
-| `commit` | A row has no `commit` stamp. |
-| `reconcile` | A finding a row of the milestone fixes or settles is still `scheduled` into this flow on that row, as `review reconcile` leaves it until it runs. |
-
-The latest gate run is the milestone's highest `(round, seq)`, of either scope. `gate` and `gate-fix`
-hold only when the milestone's [gate list](#plan-emit-gate-list) is not empty. The gate stands passed when the list is empty, or by [the standing](plan-run.md#narrow-runs) `plan run gate` prints as `gate_passed`.
-A plan-marked external gate is owed like a command held by `--hold`: a full run that passed does not stand until the held run, merged with `--rerun`, passes it or an `accept` names it. A row's add
-entry is its `[[changes]]` entry with field `*` and an empty `old`. The `reproduce`, `settle` and
-`reconcile` rules read only review stores that exist, so with none they never hold; a finding that
-cannot be read counts as reconciled.
-
-## `plan checkpoint`
-
-The facts a checkpoint between milestones rests on, for the orchestrator to judge. Read-only, with `--slug` and the read bundle: `tomlctl plan checkpoint --slug <slug>`. Prints one object:
-
-| Key | Holds |
-|---|---|
-| `milestone`, `answered` | The newest committed milestone whose `support` is not `settle`, `apply` or `cleanup`, and the state of its `checkpoint:<id>` run: `open`, `finished` or `skipped`, `null` when none or abandoned. |
-| `unreviewed`, `base_for` | Done, committed milestones no finished code review of the flow covers, in store order, and per such milestone the unfinished milestones downstream of it. |
-| `next`, `next_builds_on` | The schedule's pick (else the first deferred milestone with nothing to wait for), and the unreviewed milestones upstream of it. |
-| `raised`, `remaining`, `rough` | `items`, the live backlog items this flow minted since the last finished checkpoint (`id`, `summary`, `kind`, `need`, `tags`), `decisions`, the plan's decisions still unanswered (`id`, `decision`), and `questions`, the flow's input-store questions still pending (`id`, `prompt`). `remaining` lists each unfinished milestone: state, goal, `serves`, `support`. `rough` gives per unreviewed milestone `failed_gate_rounds` (the rounds whose last gate run stands failed, so one that owes only held commands, closes as a narrow run, or an `accept` settled is not counted), `visual_fix_rounds` and the `failed`, `parked` and `respecified` rows. |
-
-A checkpoint is recorded as run step `checkpoint:<id>` ([`plan run`](plan-store.md)): skipped with the reason, started, finished. An open one blocks nothing, and [`plan next`](#plan-next) names it under `checkpoint`.
 
 ## `plan emit`
 
@@ -267,7 +199,7 @@ Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command i
 | Key | Holds |
 |---|---|
 | `commands` | The milestone's `gates` in stored order (`source = "gate"`), then each accept check whose effective owner is `gate`, in row then entry order (`source = "accept:<task>:<index>"`), then the `check` of each generator in [`.claude/generated.toml`](generated.md) with an input held by any row of the milestone (`source = "generated:<id>"`), skipping a command already listed and every check under `proofs`. That list is then ordered by `tier`, `task`, then `cheap`, then `suite`, keeping its order inside a tier, and the [pending task checks](#pending-task-checks) go before it all. A malformed generator or gates config refuses the verb. |
-| `held` | Present only when not empty. `{command, source}` rows, in the order they would have had in `commands`, for each gate listed in the milestone's `external_gates` and each gate-owned accept check whose `effect` is `external`. A command marked anywhere is held and never also listed under `commands`. Then, after any `--hold`, one row per proof the milestone's latest gate run holds `unjudged`, with `"unjudged":true`: its accept check as `command`, run whole, its `source`, its `expected_s` and runner facts; `--held` writes it so the held run, merged with `--rerun`, settles it ([Proofs](plan-run.md#run-directories)). |
+| `held` | Present only when not empty. `{command, source}` rows, in the order they would have had in `commands`, for each gate listed in the milestone's `external_gates` and each gate-owned accept check whose `effect` is `external`. A command marked anywhere is held and never also listed under `commands`. Then one row per proof the milestone's latest gate run holds `unjudged`, with `"unjudged":true`: its accept check as `command`, run whole, its `source`, its `expected_s` and runner facts; `--held` writes it so the held run, merged with `--rerun`, settles it ([Proofs](plan-run.md#run-directories)). The commands `--hold` moves here come last, after the proofs. A held command, marked or named by `--hold`, that an `accept` of the latest gate run's round names is settled, so it is left out of `held`, and `--held` never runs it; an unjudged proof's row stays, since only a passing row settles it. |
 | `rerun`, `locks` | Keys of a `commands`, `held` or `carried` entry. `locks` is present when the milestone's `gate_locks` names the entry's `command`: every repo-relative lock file it names for the command, in stored order. `rerun` is the template that reruns only the failed tests (`{ids}`, `{ids_regex}` and `{ids_each:<flag>}` left unfilled): the one `gate_reruns` stores for the command; else, for a command a `[[gate]]` entry of the [gates config](gates-config.md) matches, that entry's `rerun`, or without one its runner's rerun arguments filled into its `extra_args`; else, for a recognised suite, its runner's default, such as `<command> -- --exact {ids}` for nextest. Absent when none applies. |
 | `tier`, `report`, `timeout_s`, `build_lock` | Keys of every `commands` and `held` entry, from the runner module and the gates config. `tier` is `cheap` for a format, lint or type-check tool, `suite` for a test runner and for any command the module does not recognise; `task` marks a [pending task check](#pending-task-checks). `report` is `{args, format}`, the arguments that make the runner write its ids to a report, present when its console log does not list them. `timeout_s` is the matching `[[gate]]` entry's, when it sets one. `build_lock` is `true` when the command shares a build lock, as cargo's runners, `cargo clippy` and `cargo check` do, and absent otherwise. A gate-owned accept check's entry also carries its own `expected_s` when the check declares one. |
 | `proofs` | Present only when not empty. `{task, accept, gate, pattern}` for each accept check, gate-owned or `covered`, not marked external, that the runner module reads as a narrowed run of a suite gate of the milestone not held: `pattern` is the filterset over test ids its selection means, and `gate` the gate whose results prove it, the one a `covered` check names tried first. A check holding a shell operator after any leading `cd <dir> &&` (`&&`, `\|\|`, `;`, a pipe, or a redirect other than `2>&1`) is never proved. A proved check is in neither `commands` nor `skipped`. |
@@ -372,7 +304,9 @@ order) on each entry it wrote. `tomlctl gate run-list --run-dir <dir>` then runs
   `duration_s` of the latest passing run of the same command text the plan store records, else the
   accept check's declared figure, absent when neither is known), `rerun` when the entry carries one, `locks`, `build_lock`, and `[command.report]`
   (`path`, absolute, and `format`) when the script writes a report. `skip = true` marks a base list's
-  placeholder.
+  placeholder. `continue_on_fail = true` marks an entry outside tier `setup` whose command text an
+  earlier gate run of the milestone recorded as a base failure ([plan-run.md](plan-run.md#base-reruns)),
+  so a repeat of that already routed failure is recorded `fail` but stops no later tier.
 - `<dir>/<id>.sh` is the only place a stored check becomes something executable. It is the stored
   command, plus, for a recognised suite that stops early as written, its runner's run-everything
   arguments (`--no-fail-fast` for nextest, a named `--profile` included), then its report arguments

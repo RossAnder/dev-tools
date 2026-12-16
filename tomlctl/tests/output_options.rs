@@ -739,6 +739,10 @@ fn cases() -> Vec<Case> {
             Top,
             "agent",
         ),
+        // A target dir naming a variable is denied wherever the repo root is.
+        read(&["agents", "guard"], One, "hookSpecificOutput").stdin(
+            r#"{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cargo clippy --target-dir $T"}}"#,
+        ),
         read(&["inputs", "list"], Field("inputs"), "id"),
         write(&["inputs", "add", "--json", "-"], "id")
             .stdin(r#"{"kind": "note", "text": "later"}"#),

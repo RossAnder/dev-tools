@@ -1,11 +1,12 @@
 //! Black-box tests for `tomlctl agents record` and `tomlctl agents list`.
 //!
 //! Each test stages a flow inside a [`common::sandbox`] and a fake Claude Code
-//! projects tree in a second tempdir: `<tmp>/projects/p/<session>.jsonl` beside
-//! `<session>/subagents/agent-<id>.jsonl` and its `.meta.json`. Hook payloads
-//! are piped on stdin, exactly as an async hook delivers them, with
-//! `CLAUDE_CONFIG_DIR` at that tempdir so a stored relative transcript path
-//! resolves into the fake tree.
+//! projects tree in a second tempdir: `<tmp>/.claude/projects/p/<session>.jsonl`
+//! beside `<session>/subagents/agent-<id>.jsonl` and its `.meta.json`. Hook
+//! payloads are piped on stdin, exactly as an async hook delivers them, with
+//! `HOME` and `USERPROFILE` at that tempdir, so `<tmp>/.claude` is the default
+//! config dir a transcript path is stored relative to, and `CLAUDE_CONFIG_DIR`
+//! at `<tmp>/.claude`.
 
 use crate::common;
 
@@ -29,7 +30,7 @@ struct Projects {
 impl Projects {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let proj = dir.path().join("projects").join("p");
+        let proj = dir.path().join(".claude").join("projects").join("p");
         fs::create_dir_all(&proj).unwrap();
         fs::write(proj.join(format!("{SESSION}.jsonl")), "").unwrap();
         Self { _dir: dir, proj }
@@ -120,6 +121,9 @@ fn config_dir(payload: &Value) -> Option<PathBuf> {
 
 fn record_with(mut cmd: Command, payload: &Value) -> Value {
     if let Some(dir) = config_dir(payload) {
+        if let Some(home) = dir.parent() {
+            cmd.env("HOME", home).env("USERPROFILE", home);
+        }
         cmd.env("CLAUDE_CONFIG_DIR", dir);
     }
     let out = cmd
@@ -220,6 +224,35 @@ fn a_recorded_transcript_path_is_relative() {
     assert_eq!(row["transcript_path"], "s1/subagents/agent-a1.jsonl");
     let raw = fs::read_to_string(store(&root)).unwrap();
     assert!(!raw.contains("projects"), "{raw}");
+}
+
+/// A session under a `CLAUDE_CONFIG_DIR` other than the default `~/.claude`
+/// is stored absolute, so a reader without that variable still finds it.
+#[test]
+fn a_transcript_under_another_config_dir_is_stored_absolute() {
+    let (_dir, root) = flow();
+    let projects = Projects::new();
+    projects.agent("a1", &[dispatch_line(2, TASKS_SLUG)], &subagent_meta());
+    let payload = payload("SubagentStart", &root, &projects, "a1");
+    let home = tempfile::tempdir().unwrap();
+    let mut cmd = cli(&root);
+    cmd.env("HOME", home.path())
+        .env("USERPROFILE", home.path())
+        .env("CLAUDE_CONFIG_DIR", config_dir(&payload).unwrap());
+    let out = cmd
+        .args(["agents", "record", "--harness", "claude-code"])
+        .write_stdin(payload.to_string())
+        .assert()
+        .success();
+    assert_eq!(parse(&out.get_output().stdout)["recorded"], true);
+
+    let row = &list(&root, TASKS_SLUG)[0];
+    let stored = row["transcript_path"].as_str().unwrap();
+    assert!(Path::new(stored).is_absolute(), "{row}");
+    assert_eq!(
+        fs::canonicalize(stored).unwrap(),
+        fs::canonicalize(projects.transcript("a1")).unwrap()
+    );
 }
 
 #[test]

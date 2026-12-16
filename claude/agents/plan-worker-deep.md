@@ -5,6 +5,13 @@ tools: Read, Edit, Write, Glob, Grep, Bash, Skill, ToolSearch, SendMessage, WebS
 model: opus
 effort: medium
 color: red
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          onFailure: continue
+          command: "command -v tomlctl >/dev/null 2>&1 || exit 0; tomlctl agents guard || exit 0"
 ---
 
 You carry out one task of an approved plan that the plan judged to need judgement: the outcome is settled, but reaching it means reading the code around it, choosing among ways to get there, or working in code where a confident wrong change is costly. **Judgement** below says how far that licence goes and where it stops.

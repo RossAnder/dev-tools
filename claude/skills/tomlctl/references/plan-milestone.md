@@ -82,9 +82,9 @@ tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate 
 | `--ui` | `yes` \| `no` | Sets the milestone's UI call, as on `plan milestone add`. | keeps it |
 | `--after` | id, repeatable | Replaces the whole `after` list with the ids given, each a milestone stored before this one. | keeps it |
 | `--clear-after` | — | Empties the `after` list. Refused with `kind=validation` alongside `--after`. | keeps it |
-| `--ui-state` | name, repeatable | Replaces the whole `ui_states` list, under the name rule of `plan milestone add`. | keeps it |
-| `--ui-control` | name, repeatable | Replaces the whole `ui_controls` list. A name that is also a state the call leaves is refused. | keeps it |
-| `--ui-describe` | `<name> :: <text>`, repeatable | Sets the description of `<name>` in `ui_describe`, under the rules of `plan milestone add`; the names not given keep theirs. | keeps it |
+| `--ui-state` | name, repeatable | Replaces the whole `ui_states` list, under the name rule of `plan milestone add`, and drops from `ui_describe` each name the call leaves in neither list. | keeps it |
+| `--ui-control` | name, repeatable | Replaces the whole `ui_controls` list, with the same pruning of `ui_describe`. A name that is also a state the call leaves is refused. | keeps it |
+| `--ui-describe` | `<name> :: <text>`, repeatable | Sets the description of `<name>` in `ui_describe`, under the rules of `plan milestone add`, after a replaced list's pruning; the names not given keep theirs. | keeps it |
 | `--clear-ui` | — | Empties both lists and `ui_describe`. Refused alongside `--ui-state`, `--ui-control` or `--ui-describe`. | keeps them |
 | `--serves` | ids, comma-separated | Replaces the whole `serves` list, under the id rule of `plan milestone add`; an empty value clears it. | keeps it |
 | `--support` | text | Replaces `support`; an empty value clears it. | keeps it |

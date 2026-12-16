@@ -1171,11 +1171,18 @@ fn patch_milestone(
             json!(controls).to_string(),
         ));
     }
-    if patch.clear_ui_describe || !patch.ui_describe.is_empty() {
+    let lists_replaced = patch.ui_states.is_some() || patch.ui_controls.is_some();
+    if patch.clear_ui_describe || !patch.ui_describe.is_empty() || lists_replaced {
         let mut described = match patch.clear_ui_describe {
             true => BTreeMap::new(),
             false => spec.ui_describe.clone(),
         };
+        if lists_replaced {
+            // A replaced list drops the descriptions of the names it no longer
+            // holds; the `--ui-describe` values of this call are applied after.
+            described
+                .retain(|name, _| spec.ui_states.contains(name) || spec.ui_controls.contains(name));
+        }
         described.extend(patch.ui_describe.clone());
         let old = std::mem::replace(&mut spec.ui_describe, described);
         changes.push((
@@ -1426,6 +1433,55 @@ mod tests {
         assert!(parse_ui_describe(&["Bad Name :: text".to_string()]).is_err());
         assert!(parse_ui_describe(&["no-text :: ".to_string()]).is_err());
         assert!(parse_ui_describe(&["empty :: list view\nroute /x".to_string()]).is_err());
+    }
+
+    #[test]
+    fn replacing_a_ui_list_prunes_the_descriptions_of_names_it_drops() {
+        let mut store = seeded();
+        let describe = |raw: &[&str]| {
+            parse_ui_describe(&raw.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+                .expect("parses")
+        };
+        let names = |raw: &[&str]| Some(raw.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        let patch = MilestonePatch {
+            ui_states: names(&["empty", "full"]),
+            ui_controls: names(&["clipped"]),
+            ui_describe: describe(&["empty :: no items", "full :: ten items", "clipped :: cut"]),
+            ..MilestonePatch::default()
+        };
+        patch_milestone(&mut store, "A", &patch, DEFAULT_ACTOR, "seed").expect("writes");
+        let patch = MilestonePatch {
+            ui_states: names(&["full", "loading"]),
+            ui_describe: describe(&["loading :: spinner", "stray :: kept as given"]),
+            ..MilestonePatch::default()
+        };
+        patch_milestone(&mut store, "A", &patch, DEFAULT_ACTOR, "rename").expect("writes");
+        assert_eq!(
+            store.milestones[0].ui_describe,
+            describe(&[
+                "clipped :: cut",
+                "full :: ten items",
+                "loading :: spinner",
+                "stray :: kept as given",
+            ])
+        );
+        let patch = MilestonePatch {
+            ui_controls: names(&[]),
+            ..MilestonePatch::default()
+        };
+        patch_milestone(&mut store, "A", &patch, DEFAULT_ACTOR, "drop").expect("writes");
+        assert_eq!(
+            store.milestones[0].ui_describe,
+            describe(&["full :: ten items", "loading :: spinner"])
+        );
+        assert!(
+            store
+                .changes
+                .iter()
+                .rev()
+                .take_while(|c| c.reason == "drop")
+                .any(|c| c.field == "ui_describe")
+        );
     }
 
     #[test]

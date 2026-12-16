@@ -511,11 +511,13 @@ fn record_in(
     let name = field(payload, "teammate_name");
     let root = io::repo_or_cwd_root()?;
     let codex_home = homes.codex_home.clone();
+    let default_claude_dir = homes.default_claude_dir.clone();
     let resolver = TranscriptResolver::new(homes, Some(root.clone()));
     let idle_flows = (kind == Kind::Idle).then(|| load_flows(&root, session_id));
 
     // The transcript read here, and the form the row stores it in: relative to
-    // the session's transcript directory or the Codex home.
+    // the session's transcript directory when that sits under the default
+    // `~/.claude/projects`, or to the Codex home; absolute otherwise.
     let located: Option<(PathBuf, String)> = match kind {
         Kind::Idle => idle_flows
             .iter()
@@ -550,7 +552,11 @@ fn record_in(
                 agent_transcript,
             )
             .map(|(path, session_root)| {
-                let stored = transcript::stored_form(Some(session_root.as_path()), &path);
+                let stored = transcript::claude_stored_form(
+                    default_claude_dir.as_deref(),
+                    &session_root,
+                    &path,
+                );
                 (path, stored)
             })
         }
@@ -1305,10 +1311,24 @@ mod tests {
         assert_eq!(trimmed.chars().count(), SUMMARY_MAX_CHARS);
     }
 
+    /// Homes whose default Claude config dir is `dir`, so a session under
+    /// `dir/projects/` is stored relative.
+    fn default_homes(dir: &Path) -> TranscriptHomes {
+        TranscriptHomes {
+            claude_dir: None,
+            default_claude_dir: Some(dir.to_path_buf()),
+            codex_home: None,
+        }
+    }
+
     #[test]
     fn record_writes_the_store_of_an_existing_flow_only() {
         crate::test_support::with_root(|root| {
-            let proj = root.join("proj");
+            let homes = default_homes(root);
+            let record = |harness, payload: &JsonValue, args: &WriteIntegrityArgs| {
+                record_in(harness, payload, args, homes.clone())
+            };
+            let proj = root.join("projects").join("proj");
             let sub = proj.join("s1").join("subagents");
             std::fs::create_dir_all(&sub).expect("subagents dir");
             std::fs::write(proj.join("s1.jsonl"), "").expect("parent transcript");
@@ -1377,9 +1397,65 @@ mod tests {
     /// transcript sits under `subagents/workflows/<run>/`, which the start
     /// payload does not name.
     #[test]
+    fn a_session_outside_the_default_config_dir_is_stored_absolute() {
+        crate::test_support::with_root(|root| {
+            // The writer's CLAUDE_CONFIG_DIR is `alt`; the default dir is elsewhere.
+            let proj = root.join("alt").join("projects").join("proj");
+            let sub = proj.join("s1").join("subagents");
+            std::fs::create_dir_all(&sub).expect("subagents dir");
+            std::fs::write(proj.join("s1.jsonl"), "").expect("parent transcript");
+            let prompt = json!({"type": "user", "message": {"content":
+                "tomlctl tasks show 6 --slug live-flow --with body"}});
+            let agent = sub.join("agent-a1.jsonl");
+            std::fs::write(&agent, format!("{prompt}\n")).expect("agent transcript");
+            let flow_dir = root.join(".claude").join("flows").join("live-flow");
+            std::fs::create_dir_all(&flow_dir).expect("flow dir");
+            std::fs::write(flow_dir.join("context.toml"), "slug = \"live-flow\"\n")
+                .expect("context");
+            let args = WriteIntegrityArgs {
+                allow_outside: false,
+                no_write_integrity: false,
+                verify_integrity: false,
+                strict_integrity: false,
+                no_create: false,
+            };
+            let payload = json!({
+                "hook_event_name": "SubagentStart",
+                "session_id": "s1",
+                "agent_id": "a1",
+                "agent_type": "implement-deep",
+                "transcript_path": proj.join("s1.jsonl").to_string_lossy(),
+            });
+            let homes = default_homes(&root.join("home").join(".claude"));
+            let out =
+                record_in(Harness::ClaudeCode, &payload, &args, homes.clone()).expect("records");
+            assert_eq!(out["recorded"], true, "{out}");
+            let store = schema::from_toml(
+                &io::read_toml(&flow_dir.join(STORE_FILE)).expect("store written"),
+            )
+            .expect("store reads");
+            let stored = &store.agents[0].transcript_path;
+            assert!(Path::new(stored).is_absolute(), "{stored}");
+            assert!(stored.ends_with("agent-a1.jsonl"), "{stored}");
+            // A reader without the writer's config dir resolves it as is.
+            let resolved = TranscriptResolver::new(homes, None)
+                .resolve("claude-code", stored)
+                .expect("the stored transcript resolves");
+            assert_eq!(
+                std::fs::canonicalize(resolved).expect("resolved exists"),
+                std::fs::canonicalize(&agent).expect("agent exists")
+            );
+        });
+    }
+
+    #[test]
     fn record_resolves_a_workflow_agent_on_start_and_dates_a_stop_only_row() {
         crate::test_support::with_root(|root| {
-            let proj = root.join("proj");
+            let homes = default_homes(root);
+            let record = |harness, payload: &JsonValue, args: &WriteIntegrityArgs| {
+                record_in(harness, payload, args, homes.clone())
+            };
+            let proj = root.join("projects").join("proj");
             let run = proj
                 .join("s1")
                 .join("subagents")
@@ -1598,6 +1674,7 @@ mod tests {
             };
             let homes = TranscriptHomes {
                 claude_dir: None,
+                default_claude_dir: None,
                 codex_home: Some(home.clone()),
             };
 

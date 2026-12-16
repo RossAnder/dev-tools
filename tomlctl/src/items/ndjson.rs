@@ -5,7 +5,7 @@ use anyhow::{Context, Result};
 use serde_json::Value as JsonValue;
 
 use crate::convert::json_type_name;
-use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
+use crate::errors::{ErrorKind, TaggedError, tagged_arg_err, tagged_err};
 
 /// Parse NDJSON input (one JSON value per line) into a `Vec<JsonValue>`. Blank
 /// lines (after trimming) are skipped but counted in the 1-indexed line number
@@ -90,13 +90,17 @@ pub(crate) fn parse_ndjson_batch(
 ) -> Result<Vec<(usize, serde_json::Map<String, JsonValue>)>> {
     let rows = parse_ndjson_objects(s)?;
     if rows.is_empty() {
-        return Err(tagged_arg_err(
-            ErrorKind::Validation,
-            NDJSON_ARG,
+        return Err(batch_err(
             "the --ndjson batch names no rows; give one JSON object per line",
         ));
     }
     Ok(rows)
+}
+
+/// A refusal of the `--ndjson` batch as a whole, such as one whose every row
+/// was refused, carrying the same `arg` as a row refusal.
+pub(crate) fn batch_err(msg: impl Into<String>) -> anyhow::Error {
+    tagged_arg_err(ErrorKind::Validation, NDJSON_ARG, msg)
 }
 
 /// A refusal of the `--ndjson` row on source line `line`.
@@ -106,6 +110,24 @@ pub(crate) fn row_err(line: usize, msg: impl std::fmt::Display) -> anyhow::Error
         NDJSON_ARG,
         format!("line {line}: {msg}"),
     )
+}
+
+/// [`row_err`] for a refusal raised by validation the batch row shares with a
+/// single-entry verb. The text reads as `err` under a `line N` context would,
+/// and the refusal keeps `err`'s kind and file; an untagged `err` stays kind
+/// `other`.
+pub(crate) fn row_context(line: usize, err: anyhow::Error) -> anyhow::Error {
+    let (kind, file) = err
+        .downcast_ref::<TaggedError>()
+        .map_or((ErrorKind::Other, None), |tagged| {
+            (tagged.kind.clone(), tagged.file.clone())
+        });
+    anyhow::Error::new(TaggedError {
+        kind,
+        file,
+        arg: Some(NDJSON_ARG),
+        message: format!("line {line}: {err:#}"),
+    })
 }
 
 /// A row's optional string value. The caller passes `row.get(key)`, or
@@ -221,6 +243,27 @@ mod tests {
                 .to_string(),
             "line 2: `agent` must be a string, got number"
         );
+    }
+
+    #[test]
+    fn row_context_keeps_the_kind_and_file_and_adds_the_ndjson_arg() {
+        let inner = tagged_err(
+            ErrorKind::NotFound,
+            Some(std::path::PathBuf::from("store.toml")),
+            "no row `B-1`",
+        )
+        .context("editing");
+        let err = row_context(3, inner);
+        assert_eq!(err.to_string(), "line 3: editing: no row `B-1`");
+        let tagged = err.downcast_ref::<TaggedError>().unwrap();
+        assert_eq!(tagged.kind.as_str(), "not_found");
+        assert_eq!(tagged.arg, Some("ndjson"));
+        assert!(tagged.file.is_some());
+
+        let plain = row_context(1, anyhow::anyhow!("boom"));
+        let tagged = plain.downcast_ref::<TaggedError>().unwrap();
+        assert_eq!(tagged.kind.as_str(), "other");
+        assert_eq!(plain.to_string(), "line 1: boom");
     }
 
     #[test]

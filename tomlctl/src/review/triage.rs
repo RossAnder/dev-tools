@@ -1178,7 +1178,7 @@ pub(super) fn one_object(src: &str, verb: &str, what: &str) -> Result<Map<String
     let rows = crate::items::parse_ndjson_objects(&read_ndjson_source(src)?)?;
     let mut rows = rows.into_iter();
     let (Some((_, row)), None) = (rows.next(), rows.next()) else {
-        return Err(invalid(format!(
+        return Err(crate::items::batch_err(format!(
             "{verb}: --ndjson must hold exactly one {what} object"
         )));
     };

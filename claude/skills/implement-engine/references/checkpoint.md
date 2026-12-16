@@ -14,7 +14,7 @@ Read the facts once:
 tomlctl plan checkpoint --slug <slug>
 ```
 
-The keys are in the `tomlctl` skill's [plan-engine.md](../../tomlctl/references/plan-engine.md#plan-checkpoint). There is nothing to judge when `milestone` is `null` or `answered` holds a value.
+The keys are in the `tomlctl` skill's [plan-next.md](../../tomlctl/references/plan-next.md#plan-checkpoint). There is nothing to judge when `milestone` is `null` or `answered` holds a value.
 
 **Offer** when the facts give a reason the user would recognise:
 

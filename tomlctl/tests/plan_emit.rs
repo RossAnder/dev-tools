@@ -4101,6 +4101,87 @@ fn run_dir_held_writes_the_held_rows_instead() {
     assert_eq!(out["held"][1]["id"], json!("c2"), "{out}");
 }
 
+/// `held_store`, with a plan store whose round 1 failed `SUITE` and was
+/// accepted, its accept naming `accepted`, and a round 0 accept naming every
+/// held command, which an earlier round's accept never settles.
+fn accepted_held_store(root: &Path, accepted: &[&str]) {
+    held_store(root);
+    seed_gate_runs(root, vec![gate_run(1, 1, false, &[(SUITE, "fail", &[])])]);
+    let accept = |round: i64, commands: &[&str]| {
+        let mut table = toml::map::Map::new();
+        table.insert("milestone".into(), MILESTONE.into());
+        table.insert("round".into(), round.into());
+        table.insert("at".into(), toml::Value::Datetime(RUN_AT.parse().unwrap()));
+        table.insert("kind".into(), "accept".into());
+        table.insert("why".into(), "known".into());
+        table.insert("backlog".into(), "B-00000001".into());
+        let commands = commands
+            .iter()
+            .map(|command| {
+                let mut entry = toml::map::Map::new();
+                entry.insert("command".into(), (*command).into());
+                toml::Value::Table(entry)
+            })
+            .collect();
+        table.insert("commands".into(), toml::Value::Array(commands));
+        toml::Value::Table(table)
+    };
+    let path = plan_path(root);
+    let mut doc: toml::Table = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    doc.insert(
+        "gate_accept".into(),
+        toml::Value::Array(vec![
+            accept(0, &[LINT, "make check-one"]),
+            accept(1, accepted),
+        ]),
+    );
+    fs::write(&path, toml::to_string(&doc).unwrap()).unwrap();
+}
+
+#[test]
+fn run_dir_held_leaves_out_a_held_command_the_latest_rounds_accept_names() {
+    let (_dir, root) = sandbox();
+    accepted_held_store(&root, &[SUITE, LINT]);
+
+    let out = run_dir_out(&root, &["--held", "--hold", "make check-one"]);
+
+    let commands: Vec<String> = list_rows(&root)
+        .iter()
+        .map(|row| list_text(row, "command"))
+        .collect();
+    assert_eq!(commands, ["make check-one"], "{out}");
+    let held: Vec<&str> = out["held"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["command"].as_str())
+        .collect();
+    assert_eq!(held, ["make check-one"], "{out}");
+}
+
+#[test]
+fn run_dir_held_leaves_out_a_hold_the_latest_rounds_accept_names() {
+    let (_dir, root) = sandbox();
+    accepted_held_store(&root, &[SUITE, "make check-one"]);
+
+    let out = run_dir_out(&root, &["--held", "--hold", "make check-one"]);
+
+    let commands: Vec<String> = list_rows(&root)
+        .iter()
+        .map(|row| list_text(row, "command"))
+        .collect();
+    assert_eq!(commands, [LINT], "{out}");
+    assert_eq!(out["held"].as_array().map(Vec::len), Some(1), "{out}");
+    assert!(
+        out["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|entry| entry["command"] != json!("make check-one")),
+        "an accepted hold is not run in the commands either: {out}"
+    );
+}
+
 #[test]
 fn run_dir_held_hold_moves_a_listed_command_and_refuses_any_other() {
     let (_dir, root) = sandbox();

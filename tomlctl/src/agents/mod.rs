@@ -9,6 +9,7 @@
 pub(crate) mod audit;
 pub(crate) mod correlate;
 pub(crate) mod dispatch;
+pub(crate) mod guard;
 pub(crate) mod list;
 pub(crate) mod record;
 pub(crate) mod schema;

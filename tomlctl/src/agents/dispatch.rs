@@ -43,16 +43,24 @@ pub(crate) fn dispatch_list(slug: &str, read_args: &ReadIntegrityArgs) -> Result
 }
 
 /// Print the matching Bash commands of the transcripts in `transcripts` as
-/// `{agent, command}` rows, and the reads of a path matching `read_paths` as
-/// `{agent, tool, path}` rows, in one JSON array.
+/// `{agent, command}` rows, and the reads of a path matching `read_paths` or
+/// reaching one of `read_prefixes` as `{agent, tool, path}` rows, in one JSON
+/// array.
 pub(crate) fn dispatch_audit(
     transcripts: &std::path::Path,
     patterns: &[String],
     read_paths: &[String],
+    read_prefixes: &[String],
     gates: &[String],
 ) -> Result<()> {
     print_report(
-        super::audit::rows(transcripts, patterns, read_paths, gates)?,
+        super::audit::rows(transcripts, patterns, read_paths, read_prefixes, gates)?,
         Rows::Top,
     )
+}
+
+/// Judge one `PreToolUse` hook payload from stdin; prints a deny decision or
+/// nothing, and fails only when printing does.
+pub(crate) fn dispatch_guard(read_paths: &[String], read_prefixes: &[String]) -> Result<()> {
+    super::guard::run(read_paths, read_prefixes)
 }

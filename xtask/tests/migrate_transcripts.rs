@@ -70,6 +70,10 @@ fn run(folder: &Path, flags: &[&str]) -> (Output, String) {
         .arg("migrate-transcripts")
         .arg(folder)
         .args(flags)
+        // The fixture's Claude paths sit under this home's default `.claude`.
+        .env("HOME", "/home/someone")
+        .env_remove("USERPROFILE")
+        .env_remove("CLAUDE_CONFIG_DIR")
         .output()
         .unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();

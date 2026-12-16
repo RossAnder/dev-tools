@@ -20,8 +20,8 @@ use crate::io::{capture_row_id, item_id, item_id_json, items_array, items_array_
 mod ndjson;
 
 pub(crate) use ndjson::{
-    parse_ndjson, parse_ndjson_batch, parse_ndjson_objects, row_err, row_ids, row_string,
-    row_strings,
+    batch_err, parse_ndjson, parse_ndjson_batch, parse_ndjson_objects, row_context, row_err,
+    row_ids, row_string, row_strings,
 };
 
 /// Minimum number of `update` ops in a batch before we pay to build an
