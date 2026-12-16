@@ -269,8 +269,10 @@ pub(in crate::plan) fn standing(
 /// failures with nothing unrun, and a narrow run when [`Closing::closes`]
 /// lets it; either then owes each held command a pass has not settled and
 /// each proof the run holds unjudged. An `accept` of the run's round settles
-/// its failures and each held command it names; only a passing row settles
-/// an unjudged proof.
+/// each failure and each held command it names; only a passing row settles
+/// an unjudged proof. A failed or timed-out row the accept does not name,
+/// such as one a later `--rerun` merged into the run, keeps the round failed
+/// unless it is a base failure a `base` acceptance waives.
 pub(in crate::plan) fn run_standing(
     plan: &PlanStore,
     tasks: &Store,
@@ -287,11 +289,28 @@ pub(in crate::plan) fn run_standing(
         root,
     )?;
     let proofs = unjudged(run);
+    let stands = stands_for(plan, tasks, run, root)?;
+    let routed = only_routed_base(plan, milestone, run, &stands);
+    let failed = Standing::Failed {
+        round: run.round,
+        routed_base_only: routed,
+    };
     if let Some(accept) = plan.gate_accepts.iter().find(|accept| {
         accept.milestone == milestone
             && accept.round == run.round
             && accept.kind == GateAcceptKind::Accept
     }) {
+        let unnamed = run.commands.iter().any(|ran| {
+            matches!(ran.outcome, CommandOutcome::Fail | CommandOutcome::Timeout)
+                && !accept.commands.iter().any(|entry| {
+                    entry.command == ran.command
+                        || full_commands(&stands, &ran.command).contains(&entry.command.as_str())
+                })
+                && !routed_base(plan, milestone, ran, &stands)
+        });
+        if unnamed {
+            return Ok(failed);
+        }
         let left: Vec<Held> = owing
             .into_iter()
             .filter(|held| !accept.commands.iter().any(|c| c.command == held.command))
@@ -305,12 +324,6 @@ pub(in crate::plan) fn run_standing(
             }
         });
     }
-    let stands = stands_for(plan, tasks, run, root)?;
-    let routed = only_routed_base(plan, milestone, run, &stands);
-    let failed = Standing::Failed {
-        round: run.round,
-        routed_base_only: routed,
-    };
     match run.scope {
         GateScope::Full => {
             if !(run.outcome == GateOutcome::Pass || (none_unrun(run) && routed)) {
@@ -553,32 +566,39 @@ pub(in crate::plan) fn only_routed_base(
         .filter(|c| matches!(c.outcome, CommandOutcome::Fail | CommandOutcome::Timeout))
         .peekable();
     failing.peek().is_some()
-        && failing.all(|command| {
-            if !is_base_failure(command) {
-                return false;
-            }
-            let fulls = full_commands(stands_for, &command.command);
-            let waivers: Vec<&Vec<String>> = plan
-                .gate_accepts
-                .iter()
-                .filter(|accept| {
-                    accept.milestone == milestone && accept.kind == GateAcceptKind::Base
-                })
-                .flat_map(|accept| &accept.commands)
-                .filter(|c| fulls.contains(&c.command.as_str()) || c.command == command.command)
-                .map(|c| &c.failed_ids)
-                .collect();
-            let whole = command.base_whole_failed && waivers.iter().any(|ids| ids.is_empty());
-            let failed: BTreeSet<&String> = command.failed_ids.iter().collect();
-            let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
-            let by_ids = !base.is_empty()
-                && failed == base
-                && command
-                    .base_failed_ids
-                    .iter()
-                    .all(|id| waivers.iter().any(|ids| ids.contains(id)));
-            whole || by_ids
-        })
+        && failing.all(|command| routed_base(plan, milestone, command, stands_for))
+}
+
+/// `command` is a base failure the milestone's `base` acceptances cover, by
+/// the rule [`only_routed_base`] applies to each failing command.
+fn routed_base(
+    plan: &PlanStore,
+    milestone: &str,
+    command: &GateCommand,
+    stands_for: &BTreeMap<String, Vec<String>>,
+) -> bool {
+    if !is_base_failure(command) {
+        return false;
+    }
+    let fulls = full_commands(stands_for, &command.command);
+    let waivers: Vec<&Vec<String>> = plan
+        .gate_accepts
+        .iter()
+        .filter(|accept| accept.milestone == milestone && accept.kind == GateAcceptKind::Base)
+        .flat_map(|accept| &accept.commands)
+        .filter(|c| fulls.contains(&c.command.as_str()) || c.command == command.command)
+        .map(|c| &c.failed_ids)
+        .collect();
+    let whole = command.base_whole_failed && waivers.iter().any(|ids| ids.is_empty());
+    let failed: BTreeSet<&String> = command.failed_ids.iter().collect();
+    let base: BTreeSet<&String> = command.base_failed_ids.iter().collect();
+    let by_ids = !base.is_empty()
+        && failed == base
+        && command
+            .base_failed_ids
+            .iter()
+            .all(|id| waivers.iter().any(|ids| ids.contains(id)));
+    whole || by_ids
 }
 
 /// `run` left no command `not_run` other than a proof or a held command, the
@@ -1202,6 +1222,42 @@ reason = "replan: a new row"
             owes(&[(INSTALL, HeldBy::Plan), (SMOKE, HeldBy::Judgement)])
         );
         assert!(!gate_passed(&failed, &tasks, "A", root.path()).unwrap());
+    }
+
+    #[test]
+    fn an_accept_does_not_hide_a_failure_merged_after_it() {
+        let root = tempfile::tempdir().unwrap();
+        let tasks = tasks(&[GATE, SMOKE], true, "");
+        let at = "2026-11-06T12:00:00Z";
+        let accepted = plan(&[run(0, 1, "full", at, &[(GATE, "fail")]), accept(0, &[GATE])]);
+        assert_eq!(
+            standing(&accepted, &tasks, "A", root.path()).unwrap(),
+            Standing::Accepted
+        );
+
+        let merged = run(0, 1, "full", at, &[(GATE, "fail"), (SMOKE, "fail")]);
+        let failed = Standing::Failed {
+            round: 0,
+            routed_base_only: false,
+        };
+        let hidden = plan(&[merged.clone(), accept(0, &[GATE])]);
+        assert_eq!(standing(&hidden, &tasks, "A", root.path()).unwrap(), failed);
+        assert!(!gate_passed(&hidden, &tasks, "A", root.path()).unwrap());
+
+        let timed_out = plan(&[
+            run(0, 1, "full", at, &[(GATE, "fail"), (SMOKE, "timeout")]),
+            accept(0, &[GATE]),
+        ]);
+        assert_eq!(
+            standing(&timed_out, &tasks, "A", root.path()).unwrap(),
+            failed
+        );
+
+        let named = plan(&[merged, accept(0, &[GATE, SMOKE])]);
+        assert_eq!(
+            standing(&named, &tasks, "A", root.path()).unwrap(),
+            Standing::Accepted
+        );
     }
 
     #[test]
