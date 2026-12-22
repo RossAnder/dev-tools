@@ -14,6 +14,7 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::Result;
 
 use crate::errors::{ErrorKind, tagged_err};
+use crate::layout::{BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE, store_name};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum OwnedStore {
@@ -135,15 +136,17 @@ fn classify(resolved: &Path) -> Option<OwnedStore> {
         })
         .collect();
     let tail = |n: usize| names.len().checked_sub(n).map(|start| &names[start..]);
-    if let Some([claude, file]) = tail(2) {
-        if same(claude, ".claude") && same(file, "backlog.toml") {
-            return Some(OwnedStore::Backlog);
-        }
-        if same(claude, ".claude") && same(file, "inputs.toml") {
-            return Some(OwnedStore::Inputs);
-        }
-        if same(claude, ".claude") && same(file, "owners.toml") {
-            return Some(OwnedStore::Owners);
+    if let Some([claude, file]) = tail(2)
+        && same(claude, ".claude")
+    {
+        for (store, owned) in [
+            (BACKLOG_STORE, OwnedStore::Backlog),
+            (INPUTS_STORE, OwnedStore::Inputs),
+            (OWNERS_STORE, OwnedStore::Owners),
+        ] {
+            if same(file, store_name(store)) {
+                return Some(owned);
+            }
         }
     }
     if let Some([claude, dir, file]) = tail(3)

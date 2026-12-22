@@ -41,7 +41,8 @@ a path off `files` drops that path's note in the same write. Omitted while empty
 A note of the form `(owns: <concern>)`, alone or after one leading parenthetical, as in
 `(new) (owns: ISO date parsing)`, declares that its file will hold the one implementation of that
 concern. The `(new)` or `(delete)` before it reads as it would alone. `tasks update --slug` records
-the owner in `.claude/owners.toml` when it stamps the commit of the row, once the row is `done`
+the owner in `.claude/owners.toml` when it stamps the commit of the row, once the row is `done`,
+with the files its `paths` name taken from this row and the rows that need it
 ([tasks-write.md](tasks-write.md#tasks-update)). The form anywhere else in a note is prose.
 
 `[[backlog_links]]`: `ref`, `closes` and `refs` — the `.claude/backlog.toml` ids a row links,

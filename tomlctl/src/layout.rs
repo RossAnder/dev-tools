@@ -45,17 +45,26 @@ pub const UNMIGRATED_MESSAGE: &str = "holds flow stores but no .claude/layout.to
 pub const RUN_MIGRATION: &str = "run `cargo xtask migrate <folder>` over a folder holding this \
      repository, then again with --apply";
 
-/// Single files directly under `.claude/` that are flow data.
-const FLOW_DATA_FILES: [&str; 4] = [
-    "backlog.toml",
-    "inputs.toml",
-    "owners.toml",
-    "active-flow.toml",
-];
+/// The backlog, relative to the repository root.
+pub(crate) const BACKLOG_STORE: &str = ".claude/backlog.toml";
+/// The user-input store, relative to the repository root.
+pub(crate) const INPUTS_STORE: &str = ".claude/inputs.toml";
+/// The owner record, relative to the repository root.
+pub(crate) const OWNERS_STORE: &str = ".claude/owners.toml";
+/// The registry of flows, relative to the repository root.
+pub(crate) const REGISTRY_STORE: &str = ".claude/active-flow.toml";
+/// Every store that is a single file directly under `.claude/`.
+pub(crate) const REPO_STORES: [&str; 4] =
+    [BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE, REGISTRY_STORE];
+
+/// The basename of one of [`REPO_STORES`].
+pub(crate) fn store_name(store: &str) -> &str {
+    store.strip_prefix(".claude/").unwrap_or(store)
+}
 
 /// The repository root `path` names flow data in: the parent of the nearest
 /// `.claude` ancestor, when `path` lies under `<root>/.claude/flows/`,
-/// `<root>/.claude/<REVIEW_SCOPE_DIR>/` or is one of [`FLOW_DATA_FILES`] or
+/// `<root>/.claude/<REVIEW_SCOPE_DIR>/` or is one of [`REPO_STORES`] or
 /// their sidecars. `None` for every other path, config files included.
 pub(crate) fn flow_data_root(path: &Path) -> Option<PathBuf> {
     let path = std::path::absolute(path).ok()?;
@@ -66,9 +75,10 @@ pub(crate) fn flow_data_root(path: &Path) -> Option<PathBuf> {
     let rest = &components[at + 1..];
     let first = rest.first()?.as_os_str().to_str()?;
     let names = match rest.len() {
-        1 => FLOW_DATA_FILES
-            .iter()
-            .any(|f| first == *f || first.strip_suffix(".sha256") == Some(f)),
+        1 => REPO_STORES
+            .into_iter()
+            .map(store_name)
+            .any(|f| first == f || first.strip_suffix(".sha256") == Some(f)),
         _ => first == "flows" || first == REVIEW_SCOPE_DIR,
     };
     if !names {
@@ -78,14 +88,14 @@ pub(crate) fn flow_data_root(path: &Path) -> Option<PathBuf> {
 }
 
 /// Whether `root` holds any flow data on disk: a file inside a flow directory
-/// or the scope review directory, or one of [`FLOW_DATA_FILES`]. An empty
+/// or the scope review directory, or one of [`REPO_STORES`]. An empty
 /// directory is not flow data, so a verb that makes a flow directory before
 /// its first store still lands in a repository that gets stamped.
 fn holds_flow_data(root: &Path) -> bool {
-    let claude = root.join(".claude");
-    if FLOW_DATA_FILES.iter().any(|f| claude.join(f).is_file()) {
+    if REPO_STORES.iter().any(|store| root.join(store).is_file()) {
         return true;
     }
+    let claude = root.join(".claude");
     if dir_holds_file(&claude.join(REVIEW_SCOPE_DIR)) {
         return true;
     }

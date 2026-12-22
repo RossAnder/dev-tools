@@ -22,3 +22,43 @@ pub(crate) fn output_with_input(
         Ok((out?, written))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{git, git_available, git_command};
+    use std::path::Path;
+
+    #[test]
+    fn output_larger_than_a_pipe_does_not_stall_the_write() {
+        if !git_available() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q"]);
+        let input = "0123456789\n".repeat(200_000);
+        let (out, written) = output_with_input(
+            git_command(dir.path()).args(["cat-file", "--batch-check"]),
+            input.as_bytes(),
+        )
+        .unwrap();
+        written.unwrap();
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let missing = stdout.lines().filter(|l| l.ends_with(" missing")).count();
+        assert_eq!(missing, 200_000);
+    }
+
+    #[test]
+    fn input_git_never_reads_fails_the_write_and_not_the_run() {
+        if !git_available() {
+            return;
+        }
+        let (out, written) = output_with_input(
+            git_command(Path::new(".")).arg("--version"),
+            &vec![b'x'; 1 << 20],
+        )
+        .unwrap();
+        assert!(out.status.success());
+        assert!(written.is_err());
+    }
+}

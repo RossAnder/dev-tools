@@ -12,10 +12,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::generated::canonical_path;
 
-const BACKLOG_STORE: &str = ".claude/backlog.toml";
-const INPUTS_STORE: &str = ".claude/inputs.toml";
-const OWNERS_STORE: &str = crate::concern_owners::STORE;
-const REGISTRY_STORE: &str = ".claude/active-flow.toml";
 const SIDECAR_SUFFIX: &str = ".sha256";
 
 /// Why `path` can name no file of the repo, to follow the path in a message,
@@ -54,6 +50,11 @@ pub(crate) fn owns_folded(entry: &str, path: &str) -> bool {
 /// Whether either entry owns the other, for disjointness between rows.
 pub(crate) fn overlaps(a: &str, b: &str) -> bool {
     owns(a, b) || owns(b, a)
+}
+
+/// `overlaps` after folding the letter case of both sides.
+pub(crate) fn overlaps_folded(a: &str, b: &str) -> bool {
+    overlaps(&a.to_lowercase(), &b.to_lowercase())
 }
 
 /// The entries of the rows of a milestone, plus exact-only paths that own no
@@ -127,20 +128,19 @@ pub(crate) struct FlowPaths {
     pub(crate) store_dir: String,
     pub(crate) docs_dir: String,
     pub(crate) run_notes_dir: String,
-    /// The backlog, inputs, owners, flow registry and flow review stores, each with its sidecar.
+    /// `layout::REPO_STORES` and the flow's review store, each with its sidecar.
     pub(crate) exempt_stores: Vec<String>,
 }
 
 impl FlowPaths {
     pub(crate) fn new(slug: &str) -> Self {
         let mut exempt_stores = Vec::new();
-        for store in [
-            BACKLOG_STORE.to_string(),
-            INPUTS_STORE.to_string(),
-            OWNERS_STORE.to_string(),
-            REGISTRY_STORE.to_string(),
-            format!(".claude/flows/{slug}/{}", crate::layout::REVIEW_STORE_FILE),
-        ] {
+        let review = format!(".claude/flows/{slug}/{}", crate::layout::REVIEW_STORE_FILE);
+        for store in crate::layout::REPO_STORES
+            .into_iter()
+            .map(str::to_string)
+            .chain([review])
+        {
             exempt_stores.push(format!("{store}{SIDECAR_SUFFIX}"));
             exempt_stores.push(store);
         }
@@ -195,6 +195,9 @@ mod tests {
         assert!(overlaps("src/a.rs", "src/"));
         assert!(!overlaps("src/a.rs", "src/b.rs"));
         assert!(!overlaps("", "src"));
+        assert!(!overlaps("Src", "src/a.rs"));
+        assert!(overlaps_folded("Src", "src/A.rs"));
+        assert!(overlaps_folded("src/A.rs", "Src"));
     }
 
     #[test]

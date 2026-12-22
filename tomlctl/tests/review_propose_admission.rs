@@ -313,8 +313,12 @@ fn flow_at_run(depth: &str) -> RunSpec<'_> {
 }
 
 fn seed_flow(repo: &Repo, depth: &str, plan: bool) {
+    seed_flow_run(repo, flow_at_run(depth), plan);
+}
+
+fn seed_flow_run(repo: &Repo, run: RunSpec, plan: bool) {
     let store = flow_review_store_path(&repo.root, FLOW);
-    repo.seed_at(&store, &[flow_at_run(depth)]);
+    repo.seed_at(&store, &[run]);
     if plan {
         fs::write(store.parent().unwrap().join("plan.toml"), "").unwrap();
     }
@@ -330,13 +334,17 @@ fn idioms_first(rows: &[JsonValue]) -> bool {
 
 /// Whether taking `idioms` out of the proposal leaves it owing a waiver.
 fn idioms_owed(repo: &Repo, store: &[&str]) -> bool {
-    let (rows, summary) = repo.propose(store, "U1", &["--lens", "-idioms"]);
-    assert!(with_concern(&rows, "idioms").is_empty(), "{rows:?}");
+    owed_when_removed(repo, store, "idioms")
+}
+
+fn owed_when_removed(repo: &Repo, store: &[&str], id: &str) -> bool {
+    let (rows, summary) = repo.propose(store, "U1", &["--lens", &format!("-{id}")]);
+    assert!(with_concern(&rows, id).is_empty(), "{rows:?}");
     summary["unselected"]
         .as_array()
         .unwrap()
         .iter()
-        .any(|u| u["concern"] == "idioms" && u["reason"] == "removed by --lens")
+        .any(|u| u["concern"] == id && u["reason"] == "removed by --lens")
 }
 
 #[test]
@@ -369,6 +377,85 @@ fn flow_at_changes_nothing_on_a_run_bound_to_no_planned_flow() {
         assert!(!idioms_first(&rows), "{store:?}: {rows:?}");
         assert!(!idioms_owed(&repo, store), "{store:?}");
     }
+}
+
+#[test]
+fn flow_at_owes_nothing_on_a_plan_family_run() {
+    let Some(repo) = Repo::new(&["docs/p.md"]) else {
+        return;
+    };
+    overwrite_lens(
+        &repo,
+        "plan-structure",
+        lens(
+            "plan-structure",
+            "plan",
+            "judgement",
+            "candidate",
+            "whole-scope",
+            "plan-shape",
+            "apply_when = { flow_at = \"standard\" }\n",
+        ),
+    );
+    seed_flow_run(
+        &repo,
+        RunSpec {
+            id: "U1",
+            family: "plan",
+            depth: "standard",
+            changed_lines: None,
+            scope: &["docs/**"],
+            signals: "[]",
+        },
+        true,
+    );
+    let (rows, summary) = repo.propose(FLOW_STORE, "U1", &[]);
+    assert!(
+        !with_concern(&rows, "plan-structure").is_empty(),
+        "the lens reads the scope: {rows:?} {summary}"
+    );
+    assert!(!owed_when_removed(&repo, FLOW_STORE, "plan-structure"));
+}
+
+#[test]
+fn a_flow_at_lens_merges_down_to_the_room_left() {
+    let Some(repo) = Repo::new(&["a/x.rs", "b/y.rs", "c/z.rs", "d/w.rs"]) else {
+        return;
+    };
+    overwrite_lens(
+        &repo,
+        "idioms",
+        lens(
+            "idioms",
+            "code",
+            "judgement",
+            "candidate",
+            "per-file",
+            "pattern",
+            "apply_when = { flow_at = \"standard\" }\n",
+        ),
+    );
+    seed_flow_run(
+        &repo,
+        RunSpec {
+            id: "U1",
+            family: "code",
+            depth: "standard",
+            changed_lines: Some(400),
+            scope: &["a/**", "b/**", "c/**", "d/**"],
+            signals: "[]",
+        },
+        true,
+    );
+    let (rows, summary) = repo.propose(FLOW_STORE, "U1", &[]);
+    assert_eq!(summary["ceiling"], 4, "{summary}");
+    let idioms = with_concern(&rows, "idioms");
+    assert!(
+        !idioms.is_empty() && idioms.len() < 4,
+        "idioms' four per-file slices merge to fit: {idioms:?}"
+    );
+    assert!(!ceiling_cut(&summary, "idioms"), "{summary}");
+    assert!(ceiling_cells(&rows) <= 4, "{rows:?}");
 }
 
 #[test]

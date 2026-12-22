@@ -52,7 +52,7 @@ flag tables omit; `sweep` states its own exceptions.
 
 ### Strict reads (`--strict-read`)
 
-Most read subcommands (`get`, `parse`, `validate`, `items list`, `items get`, the `tasks` reads) error on a missing file with `kind=not_found`, and `--strict-read` changes nothing there. A few read a missing store as empty instead: the `backlog` read verbs and `inputs list` answer an empty store, `agents list` prints `[]` and `review stats` reports no stores.
+Most read subcommands (`get`, `parse`, `validate`, `items list`, `items get`, the `tasks` reads) error on a missing file with `kind=not_found`, and `--strict-read` changes nothing there. A few read a missing store as empty instead: the `backlog` read verbs, `inputs list` and `owners list` answer an empty store, `agents list` prints `[]` and `review stats` reports no stores.
 
 Pass `--strict-read` to one of those when an agent needs to distinguish "no matches in an existing store" from "store does not exist" — e.g. when a flow expects a file to have been bootstrapped before proceeding:
 

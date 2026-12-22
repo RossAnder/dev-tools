@@ -222,6 +222,19 @@ fn a_malformed_row_can_be_removed_by_its_id() {
 }
 
 #[test]
+fn list_tells_a_store_that_is_not_toml_from_a_malformed_row() {
+    let (_dir, root) = sandbox();
+    seed_two(&root);
+    let store = root.join(STORE);
+    fs::write(&store, "x = [").unwrap();
+    let err = refused(&root, &["list"]);
+    assert_eq!(err["kind"], "parse", "{err}");
+    assert!(err["file"].as_str().unwrap().ends_with("owners.toml"));
+    fs::write(&store, "owners = 3\n").unwrap();
+    assert_eq!(refused(&root, &["list"])["kind"], "validation");
+}
+
+#[test]
 fn list_honours_the_read_flags() {
     let (_dir, root) = sandbox();
     let err = refused(&root, &["list", "--strict-read"]);

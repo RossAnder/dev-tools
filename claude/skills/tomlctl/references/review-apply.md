@@ -90,7 +90,7 @@ Moves each finding `scheduled` into `--flow` by its task, found by `apply_task`;
 
 Every move to `open` writes `reopen_reason = "apply: <why>"`, the prefix `stats --apply` counts by. The review store is written only when a finding moved. A store holding a finding scheduled into the flow while the flow has no `tasks.toml` fails `kind=validation`.
 
-Each finding this call resolves that carries an `owner` is then recorded in the project's owner record, `.claude/owners.toml`: the concern is its `owner_concern`, or its `summary` when that is empty; the paths are its `file` and `instances`, without their positions and with glob characters escaped; the source is `<review store> <finding id>`. An entry already holding the concern is replaced.
+Each finding this call resolves that carries an `owner` is then recorded in the project's owner record, `.claude/owners.toml`: the concern is its `owner_concern`, or its `summary` when that is empty; the paths are its `file` and `instances`, without their positions and with glob characters escaped; the source is `<review store> <finding id>`. An entry already holding the concern takes the new owner and source, keeps every path it has and gains the ones it lacks.
 
 Prints `{ok, flow, review_store, resolved: [{finding, task, commit}], reopened: [{finding, task, reason}], in_flight: [{finding, task, status}], retitled: [{finding, from, to}], owners: [{finding, id, action}], owner_errors: [{finding, error}]}`.
 

@@ -64,13 +64,9 @@ pub(crate) fn run_dir(slug: &str) -> String {
 }
 
 /// Stores only tomlctl writes, each owning every path beneath it.
-const TOMLCTL_STORES: &[&str] = &[
-    ".claude/flows",
-    ".claude/backlog.toml",
-    ".claude/inputs.toml",
-    ".claude/owners.toml",
-    ".claude/active-flow.toml",
-];
+fn tomlctl_stores() -> impl Iterator<Item = &'static str> {
+    std::iter::once(".claude/flows").chain(crate::layout::REPO_STORES)
+}
 
 /// Project configs a task may be given though a `.sha256` sidecar sits beside
 /// them; the copy refreshes that sidecar. Every other sidecar-carrying target,
@@ -99,9 +95,7 @@ pub(crate) fn unwritable(root: &Path, path: &str) -> Option<String> {
             "`{path}` is not a file under `.claude/`; a `writes` item targets only one"
         ));
     }
-    if TOMLCTL_STORES
-        .iter()
-        .any(|store| claims::owns_folded(store, &key))
+    if tomlctl_stores().any(|store| claims::owns_folded(store, &key))
         || key.ends_with(SIDECAR_SUFFIX)
         || (!DECLARED_CONFIGS.contains(&key.as_str())
             && root

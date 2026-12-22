@@ -14,15 +14,16 @@ use toml::{Table, Value};
 
 use crate::convert::json_to_toml;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::generated::{PathGlobs, canonical_path};
+use crate::generated::{PathGlobs, canonical_path, is_folder};
 use crate::integrity::IntegrityOpts;
 use crate::io::{
-    OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
+    OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional, read_toml,
     repo_or_cwd_root,
 };
-use crate::plan::claims::{escapes, owns_folded};
+use crate::plan::claims::{escapes, overlaps_folded};
+use crate::tasks::schema::normal_path;
 
-pub(crate) const STORE: &str = ".claude/owners.toml";
+pub(crate) const STORE: &str = crate::layout::OWNERS_STORE;
 pub(crate) const ARRAY: &str = "owners";
 
 const SCHEMA_VERSION: i64 = 1;
@@ -58,8 +59,17 @@ pub(crate) struct NewOwner {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Appended {
     pub(crate) id: String,
-    /// Whether a row already held the concern and was replaced.
+    /// Whether a row already held the concern and took the new owner.
     pub(crate) replaced: bool,
+}
+
+/// What a write does with the `paths` of a row already holding its concern.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HeldPaths {
+    /// Keep them all and add the given ones they lack.
+    Extend,
+    /// Put the given ones in their place, clearing them when none are given.
+    Replace,
 }
 
 /// The entries recorded under `root`. Empty with no store; `Err` names the row
@@ -77,33 +87,49 @@ pub(crate) fn load(root: &Path) -> Result<Vec<Owner>, String> {
     entries(root, &doc)
 }
 
-/// The entries bearing on any of `files`: those whose owner is or holds a
-/// file, and those with a path glob touching one.
+/// The entries bearing on any of `files`, files or folders: those whose owner
+/// is, holds or lies inside one, and those with a path glob touching one.
 pub(crate) fn touched<'a>(entries: &'a [Owner], files: &[String]) -> Vec<&'a Owner> {
     entries
         .iter()
         .filter(|e| {
             files
                 .iter()
-                .any(|f| owns_folded(&e.owner, f) || e.globs.touches(f))
+                .any(|f| overlaps_folded(&e.owner, f) || e.globs.touches(f))
         })
         .collect()
 }
 
 /// Records `row`. A row already holding the same concern, letter case and
-/// spacing aside, takes the new owner, paths and source and keeps its `id` and
-/// `added`. Nothing is written when the store would be malformed afterwards.
+/// spacing aside, takes the new owner and source, keeps its `id`, `added` and
+/// every path it has, and gains the given paths it lacks. Nothing is written
+/// when the store would be malformed afterwards.
 pub(crate) fn append(root: &Path, row: &NewOwner, integrity: IntegrityOpts) -> Result<Appended> {
-    append_all(root, std::slice::from_ref(row), integrity)?
-        .pop()
-        .ok_or_else(|| invalid(format!("{STORE}: nothing was recorded")))
+    write_rows(
+        root,
+        std::slice::from_ref(row),
+        HeldPaths::Extend,
+        integrity,
+    )?
+    .pop()
+    .ok_or_else(|| invalid(format!("{STORE}: nothing was recorded")))
 }
 
-/// [`append`] for every row in one write, all or none, answering in the order
-/// given. Two rows of one concern are refused: only one of them could land.
+/// Records every row in one write, all or none, answering in the order given.
+/// Unlike [`append`], a held row's paths become the given ones, none clearing
+/// them. Two rows of one concern are refused: only one of them could land.
 pub(crate) fn append_all(
     root: &Path,
     new: &[NewOwner],
+    integrity: IntegrityOpts,
+) -> Result<Vec<Appended>> {
+    write_rows(root, new, HeldPaths::Replace, integrity)
+}
+
+fn write_rows(
+    root: &Path,
+    new: &[NewOwner],
+    held_paths: HeldPaths,
     integrity: IntegrityOpts,
 ) -> Result<Vec<Appended>> {
     let mut seen = BTreeSet::new();
@@ -116,7 +142,7 @@ pub(crate) fn append_all(
     let mut appended = Vec::new();
     mutate(root, integrity, |doc, today| {
         for row in new {
-            appended.push(place(doc, row, today)?);
+            appended.push(place(doc, row, held_paths, today)?);
         }
         if let Some(doc) = doc.as_table() {
             entries(root, doc).map_err(|e| invalid(format!("{STORE}: {e}")))?;
@@ -126,18 +152,42 @@ pub(crate) fn append_all(
     Ok(appended)
 }
 
+/// The globs an entry's `paths` takes to name each of `files`, files or
+/// folders under `root`, and everything beneath a folder. Each glob is given
+/// once, and a path that names nothing gives none.
+pub(crate) fn path_globs<'a>(root: &Path, files: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+    let mut globs = Vec::new();
+    for file in files {
+        let path = canonical_path(file);
+        if path.is_empty() {
+            continue;
+        }
+        let mut glob = globset::escape(&path);
+        // Asked of the path as given, whose trailing slash marks a folder.
+        if is_folder(root, &normal_path(file)) {
+            glob.push_str("/**");
+        }
+        if !globs.contains(&glob) {
+            globs.push(glob);
+        }
+    }
+    globs
+}
+
 /// Appends each entry by itself for a verb whose own write has already landed,
-/// returning its report rows: `{<key>, "id", "action"}` for each entry written
-/// and `{<key>, "error"}` for each refused, `key` holding what the entry came
-/// from. A refusal never stops the entries after it.
+/// its concern folded to the one line the store holds, returning its report
+/// rows: `{<key>, "id", "action"}` for each entry written and `{<key>,
+/// "error"}` for each refused, `key` holding what the entry came from. A
+/// refusal never stops the entries after it.
 pub(crate) fn record_each<O: Into<JsonValue>>(
     key: &str,
     entries: impl IntoIterator<Item = (O, NewOwner)>,
     integrity: IntegrityOpts,
 ) -> (Vec<JsonValue>, Vec<JsonValue>) {
     let (mut owners, mut errors) = (Vec::new(), Vec::new());
-    for (origin, entry) in entries {
+    for (origin, mut entry) in entries {
         let origin: JsonValue = origin.into();
+        entry.concern = one_line(&entry.concern);
         match repo_or_cwd_root().and_then(|root| append(&root, &entry, integrity)) {
             Ok(Appended { id, replaced }) => {
                 let action = if replaced { "replaced" } else { "added" };
@@ -181,7 +231,8 @@ pub(crate) fn remove(root: &Path, ids: &[String], integrity: IntegrityOpts) -> R
 }
 
 /// `{"path", "owners"}`: the entries in store order, or with `touching` only
-/// those [`touched`] by one of its paths. A missing store has none.
+/// those [`touched`] by one of its paths. A missing store has none. One that is
+/// not TOML fails as `parse`, one with a malformed row as `validation`.
 pub(crate) fn list(root: &Path, touching: &[String]) -> Result<JsonValue> {
     for path in touching {
         if let Some(reason) = escapes(path) {
@@ -190,7 +241,15 @@ pub(crate) fn list(root: &Path, touching: &[String]) -> Result<JsonValue> {
             )));
         }
     }
-    let entries = load(root).map_err(|e| invalid(format!("{STORE}: {e}")))?;
+    let path = root.join(STORE);
+    let entries = if path.exists() {
+        let doc = read_toml(&path)?;
+        doc.as_table()
+            .map_or_else(|| Ok(Vec::new()), |doc| entries(root, doc))
+            .map_err(|e| invalid(format!("{STORE}: {e}")))?
+    } else {
+        Vec::new()
+    };
     let kept: Vec<&Owner> = if touching.is_empty() {
         entries.iter().collect()
     } else {
@@ -261,7 +320,12 @@ fn mutate(
     Ok(())
 }
 
-fn place(doc: &mut Value, row: &NewOwner, today: Datetime) -> Result<Appended> {
+fn place(
+    doc: &mut Value,
+    row: &NewOwner,
+    held_paths: HeldPaths,
+    today: Datetime,
+) -> Result<Appended> {
     let highest = highest_id(doc)?;
     let rows = items_array_mut(doc, ARRAY)?;
     let key = concern_key(&row.concern);
@@ -273,7 +337,7 @@ fn place(doc: &mut Value, row: &NewOwner, today: Datetime) -> Result<Appended> {
     if let Some(held) = held {
         let id = held.get("id").and_then(Value::as_str).unwrap_or_default();
         let id = id.to_string();
-        set_ownership(held, row);
+        set_ownership(held, row, held_paths);
         return Ok(Appended { id, replaced: true });
     }
     let next = highest
@@ -286,7 +350,7 @@ fn place(doc: &mut Value, row: &NewOwner, today: Datetime) -> Result<Appended> {
         "concern".into(),
         Value::String(row.concern.trim().to_string()),
     );
-    set_ownership(&mut table, row);
+    set_ownership(&mut table, row, held_paths);
     table.insert("added".into(), Value::Datetime(today));
     rows.push(Value::Table(table));
     set_last_id(doc, next);
@@ -311,7 +375,7 @@ fn set_last_id(doc: &mut Value, last: i64) {
     }
 }
 
-fn set_ownership(table: &mut Table, row: &NewOwner) {
+fn set_ownership(table: &mut Table, row: &NewOwner, held_paths: HeldPaths) {
     let owner = row.owner.trim();
     // An escaping path is stored as given, for the check to name.
     let owner = match escapes(owner) {
@@ -319,15 +383,27 @@ fn set_ownership(table: &mut Table, row: &NewOwner) {
         Some(_) => owner.to_string(),
     };
     table.insert("owner".into(), Value::String(owner));
-    if row.paths.is_empty() {
-        table.remove("paths");
-    } else {
-        let paths = row
-            .paths
-            .iter()
-            .map(|p| Value::String(p.trim().to_string()))
-            .collect();
-        table.insert("paths".into(), Value::Array(paths));
+    let given = row
+        .paths
+        .iter()
+        .map(|p| Value::String(p.trim().to_string()));
+    match (held_paths, table.get_mut("paths")) {
+        (HeldPaths::Extend, Some(held)) => {
+            // A `paths` that is no array is left for the check to name.
+            if let Some(held) = held.as_array_mut() {
+                for path in given {
+                    if !held.contains(&path) {
+                        held.push(path);
+                    }
+                }
+            }
+        }
+        _ if row.paths.is_empty() => {
+            table.remove("paths");
+        }
+        _ => {
+            table.insert("paths".into(), Value::Array(given.collect()));
+        }
     }
     table.insert(
         "source".into(),
@@ -450,12 +526,12 @@ fn id_number(id: &str) -> Option<i64> {
     digits.parse().ok()
 }
 
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn concern_key(concern: &str) -> String {
-    concern
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
+    one_line(concern).to_lowercase()
 }
 
 fn invalid(message: String) -> anyhow::Error {
@@ -571,6 +647,23 @@ added = 2026-02-01
     }
 
     #[test]
+    fn touched_matches_an_owner_inside_a_folder() {
+        let text = GOOD.replace("paths = [\"src/forms/**/*.rs\"]\n", "");
+        let owners = parse(&text).unwrap();
+        for (path, expected) in [
+            ("src", true),
+            ("src/", true),
+            ("lib", false),
+            ("src/date", false),
+        ] {
+            let hit = touched(&owners, &[path.to_string()])
+                .iter()
+                .any(|e| e.owner == "src/dates.rs");
+            assert_eq!(hit, expected, "{path}");
+        }
+    }
+
+    #[test]
     fn glob_entry_touches_an_owner_by_its_paths_only_when_it_can_match() {
         let dir = tempfile::tempdir().unwrap();
         put(dir.path(), GOOD);
@@ -604,7 +697,7 @@ added = 2026-02-01
             assert_eq!((second.id.as_str(), second.replaced), ("O2", false));
             let again = append(
                 root,
-                &new_owner("  iso  DATE\tparsing ", "src/time.rs", &[]),
+                &new_owner("  iso  DATE\tparsing ", "./src//time.rs", &[]),
                 OPTS,
             )
             .unwrap();
@@ -614,8 +707,44 @@ added = 2026-02-01
             assert_eq!(entries.len(), 2);
             assert_eq!(entries[0].concern, "ISO date parsing");
             assert_eq!(entries[0].owner, "src/time.rs");
-            assert!(entries[0].paths.is_empty());
+            assert_eq!(entries[0].paths, ["src/**/*.rs"]);
             assert!(root.join(format!("{STORE}.sha256")).is_file());
+        });
+    }
+
+    #[test]
+    fn replacing_a_concern_keeps_its_added_date() {
+        with_root(|root| {
+            put(root, GOOD);
+            let row = new_owner("iso date PARSING", "src/time.rs", &[]);
+            let done = append(root, &row, OPTS).unwrap();
+            assert_eq!((done.id.as_str(), done.replaced), ("O1", true));
+            let entries = load(root).unwrap();
+            assert_eq!(entries[0].added, "2026-01-31");
+            assert_eq!(entries[0].source, "test");
+        });
+    }
+
+    #[test]
+    fn append_extends_held_paths_and_append_all_replaces_them() {
+        with_root(|root| {
+            put(root, GOOD);
+            let held = |given: &[&str], extend: bool| {
+                let row = new_owner("ISO date parsing", "src/time.rs", given);
+                if extend {
+                    append(root, &row, OPTS).unwrap();
+                } else {
+                    append_all(root, &[row], OPTS).unwrap();
+                }
+                load(root).unwrap()[0].paths.clone()
+            };
+            assert_eq!(
+                held(&["src/b.rs", "src/forms/**/*.rs", "src/a.rs"], true),
+                ["src/forms/**/*.rs", "src/b.rs", "src/a.rs"]
+            );
+            assert_eq!(held(&["src/c.rs"], false), ["src/c.rs"]);
+            assert!(held(&[], false).is_empty());
+            assert_eq!(held(&["src/d.rs"], true), ["src/d.rs"]);
         });
     }
 

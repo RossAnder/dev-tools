@@ -181,7 +181,7 @@ further wording a row was met under.
 | Zero-byte                 | Treated as a minimal valid doc            | Same (no error)              |
 | Exists but malformed TOML | Error `kind=parse`                        | Same                         |
 
-Four read surfaces default silently on a missing file, and `--strict-read`
+Five read surfaces default silently on a missing file, and `--strict-read`
 turns each into `kind=not_found`:
 
 - The `backlog` read verbs read a missing `.claude/backlog.toml` as an empty
@@ -191,6 +191,7 @@ turns each into `kind=not_found`:
 - `owners list` reads a missing `.claude/owners.toml` as no entries.
 - `agents list` returns `[]` for a missing `agents.toml`, the state of a flow
   whose hooks have not fired yet.
+- `review stats` reports no stores for a missing review store.
 
 Reads of a named file (`parse`, `get`, `validate`, `json get`, `items list`,
 `items get`) and the `tasks` read verbs already error on a missing file, so the
@@ -424,7 +425,7 @@ Feature meanings:
 | `backlog_focus` | `backlog focus <ID>... [--at K\|--remove\|--up\|--down]` — add rows to the per-row `focus` queue, drop them, or move one row a step; gaps are kept except when duplicates force a renumber |
 | `backlog_tier` | `tier = lite\|deep\|human` on backlog rows, set by `backlog add` payloads and `backlog edit --tier` / `--clear-tier`, and used by `backlog next --tier` |
 | `backlog_datetime_stamps` | new `backlog add` / `add-many` captures stamp `created` and `last_seen` as UTC `Z` datetimes; date-only rows still read, and a bare-date filter matches a datetime field by its date |
-| `owned_store_guard` | the generic writers `set` and `set-json` refuse a verb-owned store (backlog, inputs, tasks, plan, review) unless `--raw-store` is given |
+| `owned_store_guard` | the generic writers `set` and `set-json` refuse a verb-owned store (backlog, inputs, owners, tasks, plan, review) unless `--raw-store` is given |
 | `backlog_check_batch` | `backlog check --ndjson <SRC>` — one `{summary,kind?,area?,evidence?,tags?}` probe per line, read against one load of the store; one `results` row per probe with its `verdict`, `fingerprint` and up to five `candidates` |
 | `suggestions` | a mistyped subcommand or flag gets clap's `did you mean` hint; hidden aliases accept `read` for `parse`, `--as related` for `relates-to`, and `--id` / `--ids` beside the positional ids of `tasks show`, `tasks update`, `backlog show` and `backlog triage` |
 | `review_store` | the `review` group over the review store, `.claude/flows/<SLUG>/review.toml` (`--slug`) or `.claude/review/<SCOPE>.toml` (`--scope`), exactly one per verb except `catalogue` and `schema`; `review run start` / `update` / `finish` mint, patch and close a run |
@@ -569,7 +570,7 @@ Feature meanings:
 | `handover_review_edits` | review may write handover edits, always as the user's call |
 | `ui_describe` | a milestone's `ui_describe` map, written by repeatable `--ui-describe 'NAME :: TEXT'` and carried by `plan emit gate-list`'s `visual` object |
 | `relative_transcripts` | transcript paths in `agents.toml` are written relative to the session's transcript directory and resolved on read; `cargo xtask migrate-transcripts` rewrites old rows |
-| `audit_read_paths` | `agents audit` reads the paths a worker's build commands touch, including a build inside a heredoc |
+| `audit_read_paths` | `agents audit --read-path` reports each read of a barred path by a `Read`, `Grep`, `Glob` or Bash tool use; the default audit also reports a copy of the tree or a build target outside the repository, and reads a heredoc fed to a shell |
 | `agents_guard` | `agents guard` denies a tree copy or a barred read from a PreToolUse hook, and `agents audit --read-prefix` reports a recursive search rooted at or above a barred location |
 | `owners` | `owners add` / `remove` / `list` — the project's `.claude/owners.toml` record of which file or directory holds the one implementation of a concern; `owners list --touching <PATH>` keeps the entries bearing on a path |
 | `finding_owner` | a finding may carry `owner` and `owner_concern`, and `review reconcile` appends the owner record entry when it resolves one |

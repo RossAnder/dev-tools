@@ -31,7 +31,8 @@ module rather than writing a second. A project without the file has no entries.
 Records one row or several, and prints `{"ok", "path", "added": [ids], "replaced": [ids]}`. A row
 whose concern is already recorded, letter case and spacing aside, replaces that entry's `owner`,
 `paths` and `source`; the entry keeps its `id`, its `added` date and its concern as first written.
-An omitted `paths` clears the old globs.
+An omitted `paths` clears the old globs; the [automatic writers](#writers-and-readers) only add to
+them.
 
 ```bash
 tomlctl owners add --json '{"concern":"ISO date parsing","owner":"src/dates.rs","paths":["src/forms/**"]}'
@@ -72,7 +73,8 @@ can be removed by its id.
 
 Prints `{"path", "owners"}`, each row holding `id`, `concern`, `owner`, `paths`, `source` and
 `added`, in store order. `owners` holds the rows the output options act on, with `path` as the
-header. A malformed store fails with `kind=validation`, naming the row and the key.
+header. A store that is not valid TOML fails with `kind=parse`, and one with a malformed row with
+`kind=validation`, naming the row and the key.
 
 ```bash
 tomlctl owners list --touching src/forms/date_field.rs --template '{concern}: {owner}'
@@ -80,7 +82,7 @@ tomlctl owners list --touching src/forms/date_field.rs --template '{concern}: {o
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--touching` | path | Keep the entries whose `owner` is this repo-relative path or holds it, and those with a `paths` glob touching it. Repeatable; any may match. An absolute path or one with a `..` segment is refused. | every entry |
+| `--touching` | path | Keep the entries whose `owner` is, holds or lies inside this repo-relative path, and those with a `paths` glob touching it. Repeatable; any may match. An absolute path or one with a `..` segment is refused. | every entry |
 
 A file touches a `paths` glob only when the glob matches it; a folder also touches one that could
 match something beneath it. [generated.md](generated.md#what-counts-as-an-input-edit) says how a path
@@ -110,6 +112,8 @@ Only tomlctl writes the store; `set` and `set-json` refuse it.
 
 - **Writers:** these verbs, for a first entry or a correction; `review reconcile`, for a resolved
   finding that carries an owner; and `tasks update`, when it stamps the commit of a task whose file
-  note declares one.
+  note declares one. When the concern is already recorded, the last two replace that entry's `owner`
+  and `source`, keep every path it has, even when the owner changes, and add the paths it lacks.
+  Only `owners add` takes a path away.
 - **Readers:** the worker view (`plan view --for worker`), which prints the entries touching the
   task's files, and the planner when it writes task rows.

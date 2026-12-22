@@ -27,8 +27,8 @@ pub(crate) struct Generator {
 /// at `/`.
 pub(crate) struct PathGlobs {
     set: GlobSet,
-    /// The globs as written, less a leading `./`, which `touches` walks
-    /// segment by segment to tell whether a folder entry could hold a match.
+    /// The globs less a leading `./`, brace groups holding a `/` expanded, so
+    /// `touches` can walk each segment by segment for a folder entry.
     globs: Vec<String>,
     /// Where `touches` looks an entry up to tell a file from a folder.
     root: PathBuf,
@@ -54,7 +54,7 @@ impl PathGlobs {
         let set = builder.build().map_err(|e| e.to_string())?;
         Ok(PathGlobs {
             set,
-            globs,
+            globs: globs.iter().flat_map(|g| expand_braces(g)).collect(),
             root: root.to_path_buf(),
         })
     }
@@ -64,18 +64,20 @@ impl PathGlobs {
     pub(crate) fn touches(&self, entry: &str) -> bool {
         let entry = normal_path(entry);
         self.set.is_match(&entry)
-            || (self.is_folder(&entry) && self.globs.iter().any(|glob| folder_holds(&entry, glob)))
+            || (is_folder(&self.root, &entry)
+                && self.globs.iter().any(|glob| folder_holds(&entry, glob)))
     }
+}
 
-    /// A trailing slash or the disk decides; a path not on disk is a folder
-    /// when its last segment has no extension.
-    fn is_folder(&self, entry: &str) -> bool {
-        entry.ends_with('/')
-            || match fs::metadata(self.root.join(entry)) {
-                Ok(found) => found.is_dir(),
-                Err(_) => Path::new(entry).extension().is_none(),
-            }
-    }
+/// Whether `entry`, a path under `root` as `normal_path` writes it, is a
+/// folder. A trailing slash or the disk decides; a path not on disk is a
+/// folder when its last segment has no extension.
+pub(crate) fn is_folder(root: &Path, entry: &str) -> bool {
+    entry.ends_with('/')
+        || match fs::metadata(root.join(entry)) {
+            Ok(found) => found.is_dir(),
+            Err(_) => Path::new(entry).extension().is_none(),
+        }
 }
 
 /// The generators declared under `root`. Empty with no config; `Err` names the
@@ -179,6 +181,66 @@ pub(crate) fn touching_entries(generator: &Generator, files: &[String]) -> Vec<S
         .map(|f| normal_path(f))
         .filter(|f| generator.inputs.touches(f))
         .collect()
+}
+
+/// `glob` with every brace group that holds a `/` replaced by its
+/// alternatives, one glob each. Classes and backslash escapes are left alone,
+/// as are groups that stay within one segment.
+fn expand_braces(glob: &str) -> Vec<String> {
+    let bytes = glob.as_bytes();
+    // Each open group: its `{`, its own commas, and whether it holds a `/`.
+    let mut open: Vec<(usize, Vec<usize>, bool)> = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 1,
+            b'[' => {
+                i += 1;
+                if matches!(bytes.get(i), Some(b'!' | b'^')) {
+                    i += 1;
+                }
+                // A `]` in first place is a member, not the close.
+                i += 1;
+                while i < bytes.len() && bytes[i] != b']' {
+                    i += 1;
+                }
+            }
+            b'{' => open.push((i, Vec::new(), false)),
+            b',' => {
+                if let Some(group) = open.last_mut() {
+                    group.1.push(i);
+                }
+            }
+            b'/' => {
+                if let Some(group) = open.last_mut() {
+                    group.2 = true;
+                }
+            }
+            b'}' => {
+                if let Some((start, commas, slash)) = open.pop() {
+                    if let Some(outer) = open.last_mut() {
+                        outer.2 |= slash;
+                    } else if slash {
+                        let mut from = start + 1;
+                        let mut out = Vec::new();
+                        for to in commas.into_iter().chain([i]) {
+                            out.extend(expand_braces(&format!(
+                                "{}{}{}",
+                                &glob[..start],
+                                &glob[from..to],
+                                &glob[i + 1..]
+                            )));
+                            from = to + 1;
+                        }
+                        return out;
+                    }
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    vec![glob.to_string()]
 }
 
 /// Whether `entry`, read as a folder by the claims ownership rule, owns a path
@@ -362,6 +424,16 @@ check = "bun run schema --check"
         for folder in ["schema", "schema/v1", "schema/v1/deep", "api", "Schema/"] {
             assert_eq!(touched(&globbed, &files(&[folder])).len(), 1, "{folder}");
         }
+    }
+
+    #[test]
+    fn folder_entry_above_a_braced_input_touches_its_generator() {
+        let braced = GLOBBED.replace("schema/**/*.json", "{schema/a,schema/b}/**");
+        let gens = parse(&braced).unwrap();
+        for folder in ["schema", "schema/a", "schema/a/deep"] {
+            assert_eq!(touched(&gens, &files(&[folder])).len(), 1, "{folder}");
+        }
+        assert!(touched(&gens, &files(&["schema/c"])).is_empty());
     }
 
     #[test]

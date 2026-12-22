@@ -127,7 +127,7 @@ Two composable packages — `/test-bootstrap` (once per project, with the `flow-
 
 ## Flow data layout
 
-A repository's flow data — `.claude/flows/`, `.claude/review/`, and the `backlog.toml`, `inputs.toml` and `active-flow.toml` stores directly under `.claude/` — carries one layout stamp, `.claude/layout.toml`. tomlctl refuses every store access in a repository that holds flow data but no stamp, naming `cargo xtask migrate`, and stamps a repository with no flow data when it creates its first store. The store, run-directory and lens-directory names live in one module, `tomlctl/src/layout.rs`. Every flow is registered in `.claude/active-flow.toml`, which `tomlctl flow resolve` reads to pick a session's flow.
+A repository's flow data — `.claude/flows/`, `.claude/review/`, and the `backlog.toml`, `inputs.toml`, `owners.toml` and `active-flow.toml` stores directly under `.claude/` — carries one layout stamp, `.claude/layout.toml`. tomlctl refuses every store access in a repository that holds flow data but no stamp, naming `cargo xtask migrate`, and stamps a repository with no flow data when it creates its first store. The store, run-directory and lens-directory names live in one module, `tomlctl/src/layout.rs`. Every flow is registered in `.claude/active-flow.toml`, which `tomlctl flow resolve` reads to pick a session's flow.
 
 ## Commit conventions
 

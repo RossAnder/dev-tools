@@ -27,14 +27,16 @@ use super::add::{
 };
 use super::graph::{Node, Tense, build_or_refuse, nodes_of};
 use super::schema::{
-    Accept, BacklogLink, Change, DEFAULT_ACTOR, Effort, FileNote, MILESTONE_REF_PREFIX, Premise,
-    Status, Store, TaskRow, TaskSpec,
+    Accept, BacklogLink, Change, DEFAULT_ACTOR, Effort, FileKind, FileNote, MILESTONE_REF_PREFIX,
+    Premise, Status, Store, TaskRow, TaskSpec,
 };
 use super::show::{accept_json, means_json, premises_json};
 use super::{slug, store};
 use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs, write_integrity_opts};
 use crate::concern_owners::{self, NewOwner};
 use crate::errors::{ErrorKind, tagged_err};
+use crate::generated::path_key;
+use crate::io::repo_or_cwd_root;
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 
 /// Row fields `--set` reaches, in the order the refusal message lists them.
@@ -133,6 +135,8 @@ pub(crate) struct Outcome {
 struct Owned {
     concern: String,
     file: String,
+    /// The `files` entries, as stored, whose tasks should see the owner.
+    seen_from: Vec<String>,
 }
 
 /// Records in the project's owner record what each stamped row of `outcomes`
@@ -143,12 +147,15 @@ pub(crate) fn record_owners(
     outcomes: &[Outcome],
     integrity: &WriteIntegrityArgs,
 ) -> (Vec<JsonValue>, Vec<JsonValue>) {
+    // Without a root every append below fails too, and reports why.
+    let root = &repo_or_cwd_root().unwrap_or_default();
     let entries = outcomes.iter().flat_map(|outcome| {
         outcome.owned.iter().map(move |owned| {
+            let files = owned.seen_from.iter().map(String::as_str);
             let entry = NewOwner {
                 concern: owned.concern.clone(),
                 owner: owned.file.clone(),
-                paths: Vec::new(),
+                paths: concern_owners::path_globs(root, files),
                 source: format!("{slug} task {}", outcome.r#ref),
             };
             (outcome.id, entry)
@@ -615,20 +622,42 @@ fn row_of(store: &Store, id: u32) -> Result<&TaskRow> {
 }
 
 /// What the row's file notes declare an owner of, or nothing unless the row is
-/// done and carries a commit.
+/// done and carries a commit. Each owner is seen from the row's other files and
+/// those of the rows that need it, less the files one of these rows deletes.
 fn stamped_owners(store: &Store, id: u32) -> Result<Vec<Owned>> {
     let row = row_of(store, id)?;
     if row.status != Status::Done || row.commit.is_empty() {
         return Ok(Vec::new());
     }
+    let dependents = store.items.iter().filter(|other| other.needs.contains(&id));
+    let rows: Vec<&TaskRow> = std::iter::once(row).chain(dependents).collect();
+    let deleted: BTreeSet<String> = store
+        .file_notes
+        .iter()
+        .filter(|note| rows.iter().any(|row| row.r#ref == note.r#ref))
+        .filter(|note| FileKind::of_note(&note.note) == Some(FileKind::Delete))
+        .map(|note| path_key(&note.file))
+        .collect();
     Ok(store
         .file_notes
         .iter()
         .filter(|note| note.r#ref == row.r#ref)
         .filter_map(|note| {
+            let concern = note.owned_concern()?.to_string();
+            let owner = path_key(&note.file);
+            let seen_from = rows
+                .iter()
+                .flat_map(|row| &row.files)
+                .filter(|file| {
+                    let key = path_key(file);
+                    key != owner && !deleted.contains(&key)
+                })
+                .cloned()
+                .collect();
             Some(Owned {
-                concern: note.owned_concern()?.to_string(),
+                concern,
                 file: note.file.clone(),
+                seen_from,
             })
         })
         .collect())

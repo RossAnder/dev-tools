@@ -1224,6 +1224,91 @@ fn flow_bounds_stores_the_stamped_range_and_prints_stamps_and_follow_ups() {
 }
 
 #[test]
+fn flow_bounds_scope_holds_the_files_a_merge_stamp_brought_in() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let ordinary = repo.commit("src/b.rs", "b\n");
+    git(&repo.root, &["checkout", "-q", "-b", "side"]);
+    repo.commit("src/side.rs", "x\n");
+    git(&repo.root, &["checkout", "-q", "-"]);
+    git(&repo.root, &["merge", "-q", "--no-ff", "-m", "m", "side"]);
+    let merge = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&ordinary, &merge]);
+
+    let out = repo
+        .tomlctl()
+        .args(repo.flow_bounds_args("code"))
+        .assert()
+        .success();
+    let printed = printed(&out);
+    let mut scope: Vec<&str> = printed["scope"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    scope.sort();
+    assert_eq!(scope, ["src/b.rs", "src/side.rs"]);
+}
+
+#[test]
+fn flow_bounds_reads_no_signature_text_as_a_file() {
+    let Some(repo) = repo() else { return };
+    let keys = tempfile::tempdir().unwrap();
+    let key = keys.path().join("key");
+    let made = std::process::Command::new("ssh-keygen")
+        .args(["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f"])
+        .arg(&key)
+        .output();
+    if !made.is_ok_and(|out| out.status.success()) {
+        eprintln!("skipping: ssh-keygen is not available");
+        return;
+    }
+    let public = fs::read_to_string(key.with_extension("pub")).unwrap();
+    let signers = keys.path().join("signers");
+    fs::write(&signers, format!("t@example.com {public}")).unwrap();
+    for (name, value) in [
+        ("gpg.format", "ssh"),
+        ("user.signingKey", key.to_str().unwrap()),
+        ("gpg.ssh.allowedSignersFile", signers.to_str().unwrap()),
+        ("log.showSignature", "true"),
+    ] {
+        git(&repo.root, &["config", name, value]);
+    }
+    let signed = |file: &str| {
+        fs::write(repo.root.join(file), "x\n").unwrap();
+        git(&repo.root, &["add", file]);
+        git(&repo.root, &["commit", "-q", "-S", "-m", file]);
+        git(&repo.root, &["rev-parse", "HEAD"])
+    };
+    repo.open_flow();
+    let one = signed("src/b.rs");
+    let two = signed("src/c.rs");
+    signed("docs/y.md");
+    signed("docs/z.md");
+    let shown = git(&repo.root, &["log", "-1", "--format=%H"]);
+    assert!(shown.contains("Good \"git\" signature"), "{shown}");
+    repo.stamp_flow(&[&one, &two]);
+
+    let out = repo
+        .tomlctl()
+        .args(repo.flow_bounds_args("code"))
+        .assert()
+        .success();
+    let printed = printed(&out);
+    let mut scope: Vec<&str> = printed["scope"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    scope.sort();
+    assert_eq!(scope, ["src/b.rs", "src/c.rs"]);
+    assert_eq!(printed["head"], two.as_str());
+    assert_eq!(printed["follow_ups"], json!([]));
+}
+
+#[test]
 fn flow_bounds_refuses_a_plan_run_a_supplied_scope_and_a_scope_store() {
     let Some(repo) = repo() else { return };
     repo.open_flow();
@@ -1399,6 +1484,31 @@ fn a_scoped_run_covers_only_commits_within_its_scope() {
     let out = repo.start_unreviewed("code").failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
     assert!(stderr.contains("nothing is left to review"), "{stderr}");
+}
+
+#[test]
+fn a_scoped_run_leaves_a_merge_beyond_its_scope_whatever_the_diff_config() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    git(&repo.root, &["checkout", "-q", "-b", "side"]);
+    repo.commit("src/outside.rs", "x\n");
+    git(&repo.root, &["checkout", "-q", "-"]);
+    git(&repo.root, &["merge", "-q", "--no-ff", "-m", "m", "side"]);
+    let merge = git(&repo.root, &["rev-parse", "HEAD"]);
+    repo.stamp_flow(&[&merge]);
+    repo.finish_ranged(&[
+        "--base",
+        &repo.first,
+        "--head",
+        &merge,
+        "--set-json",
+        r#"scope=["src/a.rs"]"#,
+    ]);
+    for format in ["remerge", "cc", "combined", "off", "separate"] {
+        git(&repo.root, &["config", "log.diffMerges", format]);
+        let left = printed(&repo.start_unreviewed("code").success());
+        assert_eq!(left["stamps"], json!([merge]), "{format}");
+    }
 }
 
 #[test]

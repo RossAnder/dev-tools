@@ -37,7 +37,8 @@ use crate::tasks::schema::{
 };
 use crate::tasks::{load_store, resolve_store_path};
 
-const EXECUTORS: [&str; 2] = ["lite", "deep"];
+/// The `spec.executor` values a worker is launched for.
+pub(super) const EXECUTORS: [&str; 2] = ["lite", "deep"];
 /// A row whose `agent` is one of these has had a worker start on it.
 pub(super) const WORKER_AGENTS: [&str; 2] = ["plan-worker-lite", "plan-worker-deep"];
 const ANCHOR_CHECK: &str = "tomlctl review anchor ";
@@ -509,9 +510,6 @@ struct RunDirCall<'a> {
     header: run_dir::ListHeader,
 }
 
-/// The round a written list gates: one past the round `after` names, or
-/// with neither `--narrow` nor `--after-round` the latest round the plan
-/// records for `milestone`, `0` before any.
 /// The commands an `accept` of the round of `milestone`'s latest gate run
 /// names. Such an accept settles each held command it names, run or not, so
 /// the held run must not run it again.
@@ -553,6 +551,9 @@ fn settled_by_accept(entry: &JsonValue, accepted: &BTreeSet<String>) -> bool {
         .any(|command| accepted.contains(command))
 }
 
+/// The round a written list gates: one past the round `after` names, or
+/// with neither `--narrow` nor `--after-round` the latest round the plan
+/// records for `milestone`, `0` before any.
 fn list_round(plan: Option<&PlanStore>, milestone: &str, after: Option<u32>) -> u32 {
     after.map_or_else(
         || {
@@ -1096,11 +1097,9 @@ impl Launch {
 /// Letter case is folded because two spellings are one file on a
 /// case-insensitive file system.
 fn files_conflict(a: &TaskRow, b: &TaskRow) -> bool {
-    a.files.iter().any(|x| {
-        b.files
-            .iter()
-            .any(|y| claims::owns_folded(x, y) || claims::owns_folded(y, x))
-    })
+    a.files
+        .iter()
+        .any(|x| b.files.iter().any(|y| claims::overlaps_folded(x, y)))
 }
 
 pub(super) fn spec_of<'a>(store: &'a Store, row: &TaskRow) -> Option<&'a TaskSpec> {

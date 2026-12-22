@@ -100,6 +100,15 @@ fn git(root: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }
 
+/// The moment `days` before now, as a git date.
+fn days_ago(days: u64) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    format!("{} +0000", now - days * 86_400)
+}
+
 impl Fixture {
     /// A git sandbox and a catalogue whose vocabulary is `signals` plus the
     /// fixture concern.
@@ -610,6 +619,124 @@ detect = { files = ["**/Cargo.toml"], manifest = ["dependencies.tokio"] }
 }
 
 #[test]
+fn a_stored_range_never_reaches_git_as_an_option() {
+    let vocabulary = r#"
+[signals.docs-touched]
+kind = "diff"
+meaning = "docs"
+detect = { files = ["**/*.md"] }
+"#;
+    let Some(fx) = Fixture::new(vocabulary) else {
+        return;
+    };
+    let outside = tempfile::tempdir().unwrap();
+    let victim = outside.path().join("keep.txt");
+    fs::write(&victim, "keep me\n").unwrap();
+    fx.write("docs/readme.md", "# docs\n");
+    let sha = fx.commit("first");
+    let run = fx.start_with(&sha, &["--head", &sha]);
+
+    // `base..head` then spells `--output=<outside>/x/../keep.txt`.
+    fs::create_dir(outside.path().join("x")).unwrap();
+    let dir = outside.path().to_str().unwrap().replace('\\', "/");
+    let mut doc: toml::Table =
+        toml::from_str(&fs::read_to_string(fx.store_path()).unwrap()).unwrap();
+    let row = doc["runs"][0].as_table_mut().unwrap();
+    row.insert("base".into(), format!("--output={dir}/x/").into());
+    row.insert("head".into(), "/keep.txt".into());
+    fs::write(fx.store_path(), toml::to_string(&doc).unwrap()).unwrap();
+
+    let out = fx.survey(&run);
+    assert_eq!(fs::read_to_string(&victim).unwrap(), "keep me\n");
+    let reason = unknown_reason(&out, "docs-touched").expect("the range names no revision");
+    assert!(reason.contains("git diff"), "{reason}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_replaced_by_a_symlink_keeps_the_diff_signals() {
+    let vocabulary = r#"
+[signals.file-deleted]
+kind = "diff"
+meaning = "a deleted file"
+detect = { contains = ['^deleted file mode '] }
+
+[signals.symlink-added]
+kind = "diff"
+meaning = "a new symlink"
+detect = { contains = ['^new file mode 120000'] }
+
+[signals.zebra-added]
+kind = "diff"
+meaning = "a line in the file after the symlink"
+detect = { contains = ['^\+zebra'] }
+"#;
+    let Some(fx) = Fixture::new(vocabulary) else {
+        return;
+    };
+    fx.write("a/link.txt", "a regular file\n")
+        .write("z/after.txt", "horse\n");
+    let base = fx.commit("first");
+    fx.remove("a/link.txt").write("z/after.txt", "zebra\n");
+    std::os::unix::fs::symlink("../z/after.txt", fx.root.join("a/link.txt")).unwrap();
+    fx.commit("second");
+    let out = fx.survey(&fx.start(&base));
+
+    for name in ["file-deleted", "symlink-added"] {
+        assert_eq!(unknown_reason(&out, name), None);
+        assert_eq!(roots(&out, name), Some(vec!["a".to_string()]), "{name}");
+    }
+    assert_eq!(
+        roots(&out, "zebra-added"),
+        Some(vec!["z".to_string()]),
+        "the file after the symlink keeps its own patch"
+    );
+}
+
+#[test]
+fn user_diff_config_does_not_change_the_signals() {
+    let vocabulary = format!(
+        "{STACKS}{}",
+        r##"
+[signals.docs-touched]
+kind = "diff"
+meaning = "docs"
+detect = { files = ["**/*.md"] }
+
+[signals.test-growth]
+kind = "health"
+meaning = "tests per kloc added in the window"
+[signals.test-growth.detect]
+window = 90
+threshold = { per_kloc = 250 }
+count."lang:rust" = { files = ["**/*.rs"], patterns = ["#[test]"] }
+"##
+    );
+    let Some(fx) = Fixture::new(&vocabulary) else {
+        return;
+    };
+    fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
+        .write("core/src/lib.rs", "#[test]\nfn a() {}\n");
+    let base = fx.commit("first");
+    fx.write("docs/readme.md", "# docs\n");
+    fx.commit("docs");
+    // A gitlink in the index needs no submodule checkout.
+    let gitlink = format!("160000,{base},vendor/dep");
+    git(
+        &fx.root,
+        &["update-index", "--add", "--cacheinfo", &gitlink],
+    );
+    git(&fx.root, &["commit", "-q", "-m", "add submodule"]);
+    git(&fx.root, &["config", "diff.noprefix", "true"]);
+    git(&fx.root, &["config", "diff.submodule", "log"]);
+    let out = fx.survey(&fx.start(&base));
+
+    assert_eq!(unknown_reason(&out, "docs-touched"), None);
+    assert_eq!(roots(&out, "docs-touched"), Some(vec!["docs".to_string()]));
+    assert_eq!(roots(&out, "test-growth"), Some(vec!["core".to_string()]));
+}
+
+#[test]
 fn survey_hotspots_are_limited_to_scope() {
     let vocabulary = r#"
 [signals.churn-hotspot]
@@ -743,11 +870,7 @@ count."lang:rust" = { files = ["**/*.rs"], patterns = ["#[test]"] }
             "#[test]\nfn a() {}\n#[test]\nfn b() {}\n",
         )
         .write("core/hot.rs", "1\n");
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
-    fx.commit_dated("old", &format!("{} +0000", now - 200 * 86_400));
+    fx.commit_dated("old", &days_ago(200));
     fx.write("core/hot.rs", "2\n");
     let head = fx.commit("recent");
     let run = fx.start(&head);
@@ -825,19 +948,15 @@ count."lang:rust" = { files = ["**/*.rs"], patterns = ["#[test]"] }
     let Some(fx) = Fixture::new(&vocabulary) else {
         return;
     };
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
     fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
         .write(
             "core/src/lib.rs",
             "#[test]\nfn a() {}\n#[test]\nfn b() {}\n",
         )
         .write("core/hot.rs", "1\n");
-    fx.commit_dated("old", &format!("{} +0000", now - 3_000 * 86_400));
+    fx.commit_dated("old", &days_ago(3_000));
     fx.write("core/hot.rs", "2\n");
-    fx.commit_dated("recent", &format!("{} +0000", now - 2 * 86_400));
+    fx.commit_dated("recent", &days_ago(2));
     let head = git(&fx.root, &["rev-parse", "HEAD"]);
     let run = fx.start(&head);
     let out = fx.survey(&run);
@@ -1197,14 +1316,10 @@ fn test_lines_in_a_window_compare_net_growth() {
     let Some(fx) = Fixture::new(&test_lines_vocabulary("window = 90")) else {
         return;
     };
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
     // Far more tests than code, all older than the window.
     fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
         .write("core/src/lib.rs", &rust_source(10, 100));
-    fx.commit_dated("old", &format!("{} +0000", now - 200 * 86_400));
+    fx.commit_dated("old", &days_ago(200));
 
     fx.write("core/src/lib.rs", &rust_source(30, 119));
     let below = fx.commit("19 test lines for 20 of code");
@@ -1230,6 +1345,78 @@ fn test_lines_in_a_window_compare_net_growth() {
         None,
         "zero production growth raises nothing"
     );
+}
+
+#[test]
+fn a_test_lines_signal_is_raised_by_its_count_alone() {
+    let vocabulary = test_lines_vocabulary("").replace("per_kloc = 900", "per_kloc = 1");
+    let Some(fx) = Fixture::new(&vocabulary) else {
+        return;
+    };
+    fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
+        .write("core/src/lib.rs", &rust_source(40, 7));
+    let head = fx.commit("one short test");
+    let out = fx.survey(&fx.start(&head));
+    assert_eq!(
+        roots(&out, "long-tests"),
+        Some(vec!["core".to_string()]),
+        "7 test lines are far under 40, but the declaration count is reached"
+    );
+    assert_eq!(
+        evidence(&out, "long-tests"),
+        serde_json::json!(["lang:rust: 7 test lines, 40 production lines at HEAD"])
+    );
+}
+
+#[test]
+fn test_lines_of_every_file_root_at_the_directories_whose_tests_grew() {
+    let vocabulary =
+        test_lines_vocabulary("window = 90").replace(r#"count."lang:rust""#, r#"count."*""#);
+    let Some(fx) = Fixture::new(&vocabulary) else {
+        return;
+    };
+    fx.write("core/src/lib.rs", &"// code\n".repeat(10))
+        .write("core/tests/t.rs", &"// test\n".repeat(50));
+    fx.commit_dated("old", &days_ago(200));
+    fx.write("core/src/lib.rs", &"// code\n".repeat(20))
+        .write("core/tests/t.rs", &"// test\n".repeat(40))
+        .write("app/tests/u.rs", &"// test\n".repeat(40));
+    let head = fx.commit("net 30 test lines for 10 of code");
+    let out = fx.survey(&fx.start(&head));
+    assert_eq!(
+        roots(&out, "long-tests"),
+        Some(vec!["app/tests".to_string()]),
+        "core/tests shrank"
+    );
+}
+
+#[test]
+fn test_lines_in_a_window_start_from_the_first_parent_line() {
+    let Some(fx) = Fixture::new(&test_lines_vocabulary("window = 90")) else {
+        return;
+    };
+    fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
+        .write("core/src/lib.rs", &rust_source(10, 10));
+    fx.commit_dated("fork point", &days_ago(120));
+    let mainline = git(&fx.root, &["symbolic-ref", "--short", "HEAD"]);
+
+    git(&fx.root, &["checkout", "-q", "-b", "side"]);
+    fx.write("notes.txt", "side\n");
+    fx.commit_dated("side work", &days_ago(95));
+
+    git(&fx.root, &["checkout", "-q", &mainline]);
+    fx.write("core/src/lib.rs", &rust_source(30, 100));
+    fx.commit_dated("mainline growth", &days_ago(100));
+    git(&fx.root, &["merge", "-q", "--no-ff", "--no-edit", "side"]);
+
+    let head = git(&fx.root, &["rev-parse", "HEAD"]);
+    let out = fx.survey(&fx.start(&head));
+    assert_eq!(
+        roots(&out, "long-tests"),
+        None,
+        "the merged side commit is newer than the growth but lacks it"
+    );
+    assert_eq!(unknown_reason(&out, "long-tests"), None);
 }
 
 #[test]

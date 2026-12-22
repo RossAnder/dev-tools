@@ -531,10 +531,10 @@ struct TreeLane {
 
 /// Uncommitted paths outside `lane`, each with the rows whose `files` own it,
 /// any row of the store counting. The backlog store, the inputs store the
-/// question loop writes during a run, and every review store a finding link
-/// names are exempt with their sidecars. The flow's store directory and run
-/// notes are never read; a path under its docs directory goes to
-/// `elaborating` when `plan_session` is set and no row owns it.
+/// question loop writes during a run, the owner record, the flow registry, and
+/// every review store a finding link names are exempt with their sidecars. The
+/// flow's store directory and run notes are never read; a path under its docs
+/// directory goes to `elaborating` when `plan_session` is set and no row owns it.
 ///
 /// `other_flows` holds the paths under another flow's directories that no
 /// row owns: that flow's own records, written by its own session.

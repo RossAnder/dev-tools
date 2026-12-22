@@ -106,9 +106,9 @@ matches, and leaves it `open` for `rule` otherwise; it never grants one:
 1. `path` is absolute or has a `..` segment.
 2. `path` is not a file beneath `.claude/`.
 3. `path` is a store only tomlctl writes: anything under `.claude/flows/`, `.claude/backlog.toml`,
-   `.claude/inputs.toml`, `.claude/active-flow.toml`, a `.sha256` sidecar, or any file with a
-   `.sha256` sidecar beside it except the three declared project configs, `.claude/ui-capture.toml`,
-   `.claude/generated.toml` and `.claude/gates.toml`.
+   `.claude/inputs.toml`, `.claude/owners.toml`, `.claude/active-flow.toml`, a `.sha256` sidecar,
+   or any file with a `.sha256` sidecar beside it except the three declared project configs,
+   `.claude/ui-capture.toml`, `.claude/generated.toml` and `.claude/gates.toml`.
 4. `path` is a Claude Code settings file, `.claude/settings.json` or `.claude/settings.local.json`.
 5. `path` is named neither by the task's `files` (an entry owning it, as for `paths`) nor by its row
    or spec text: the title, action, detail, acceptance, outcome, constraints, accept behaviours and

@@ -644,7 +644,11 @@ fn owner_note_is_recorded_when_a_done_row_is_stamped() {
         field("source"),
         format!("{TASKS_SLUG} task scaffold-the-module-tree")
     );
-    assert!(recorded[0].get("paths").is_none(), "{recorded:?}");
+    assert_eq!(
+        recorded[0]["paths"],
+        toml::Value::from(vec!["tomlctl/src/tasks/graph.rs"]),
+        "the file of the row that needs it"
+    );
     assert_sidecar_matches(&root.join(OWNERS_STORE));
 
     let before = snapshot(&store);
@@ -733,6 +737,147 @@ fn owner_note_refused_by_the_record_leaves_the_stamp() {
     let error = out["owner_errors"][0]["error"].as_str().unwrap();
     assert!(error.contains("schema_version"), "{error}");
     assert_eq!(field_of(&store, "commit")[0], sha);
+}
+
+#[test]
+fn owner_note_refused_does_not_stop_the_next() {
+    const NOTES: &str = r#"
+[[file_notes]]
+ref = "scaffold-the-module-tree"
+file = "tomlctl/src/tasks/mod.rs"
+note = "(new) (owns: )"
+
+[[file_notes]]
+ref = "wire-the-graph-engine"
+file = "tomlctl/src/tasks/graph.rs"
+note = "(owns: graph walks)"
+"#;
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, &format!("{WRITE_FIXTURE}{NOTES}"));
+    let [sha] = commits(&root);
+    let batch = format!(
+        "{}\n{}\n",
+        json!({"id": 1, "commit": sha}),
+        json!({"id": 2, "status": "done", "set": {"commit": sha}}),
+    );
+    let out = tasks(
+        &root,
+        &["update", "--slug", TASKS_SLUG, "--ndjson", "-"],
+        &batch,
+    );
+    let refused = out["owner_errors"].as_array().unwrap();
+    assert_eq!(refused.len(), 1, "{out}");
+    assert_eq!(refused[0]["task"], json!(1), "{out}");
+    assert_eq!(
+        out["owners"],
+        json!([{"task": 2, "id": "O1", "action": "added"}])
+    );
+    let recorded = owner_rows(&root);
+    assert_eq!(recorded.len(), 1, "{recorded:?}");
+    assert_eq!(recorded[0]["concern"].as_str(), Some("graph walks"));
+}
+
+#[test]
+fn owner_note_stamp_keeps_the_held_paths() {
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, &format!("{WRITE_FIXTURE}{OWNER_NOTES}"));
+    let [sha] = commits(&root);
+    let row = json!({"concern": "ISO date parsing", "owner": "src/old.rs", "paths": ["src/**"]});
+    cli(&root)
+        .args(["owners", "add", "--json", &row.to_string()])
+        .assert()
+        .success();
+
+    let out = tasks(
+        &root,
+        &["update", "1", "--slug", TASKS_SLUG, "--commit", &sha],
+        "",
+    );
+    assert_eq!(
+        out["owners"],
+        json!([{"task": 1, "id": "O1", "action": "replaced"}])
+    );
+    let recorded = owner_rows(&root);
+    assert_eq!(
+        recorded[0]["owner"].as_str(),
+        Some("tomlctl/src/tasks/mod.rs")
+    );
+    assert_eq!(
+        recorded[0]["paths"],
+        toml::Value::from(vec!["src/**", "tomlctl/src/tasks/graph.rs"])
+    );
+}
+
+#[test]
+fn owner_note_records_the_files_its_owner_is_seen_from() {
+    const NOTES: &str = r#"
+[[file_notes]]
+ref = "scaffold-the-module-tree"
+file = "tomlctl/src/tasks/mod.rs"
+note = "(new) (owns: ISO date parsing)"
+
+[[file_notes]]
+ref = "wire-the-graph-engine"
+file = "src/old.rs"
+note = "(delete)"
+"#;
+    let (_tmp, root) = sandbox();
+    fs::create_dir_all(root.join("src/v1.2")).unwrap();
+    let fixture = WRITE_FIXTURE
+        .replace(
+            r#"files = ["tomlctl/src/tasks/mod.rs"]"#,
+            r#"files = ["tomlctl/src/tasks/mod.rs", "src/[id]/page.rs"]"#,
+        )
+        .replace(
+            r#"files = ["tomlctl/src/tasks/graph.rs"]"#,
+            r#"files = ["src/[id]/page.rs", "src/old.rs", "src/{a}/", "src/v1.2", "tomlctl/src/tasks/mod.rs"]"#,
+        );
+    seed_tasks(&root, &format!("{fixture}{NOTES}"));
+    let [sha] = commits(&root);
+    let stamp = ["update", "1", "--slug", TASKS_SLUG, "--commit", &sha];
+    let out = tasks(&root, &stamp, "");
+    assert_eq!(out["owner_errors"], json!([]), "{out}");
+    assert_eq!(
+        owner_rows(&root)[0]["paths"],
+        toml::Value::from(vec![
+            "src/[[]id[]]/page.rs",
+            "src/[{]a[}]/**",
+            "src/v1.2/**"
+        ])
+    );
+
+    for (file, seen) in [
+        ("src/[id]/page.rs", true),
+        ("src/{a}/new.rs", true),
+        ("src/v1.2/deep/x.rs", true),
+        ("src/old.rs", false),
+        ("src/i/page.rs", false),
+        ("docs/readme.md", false),
+    ] {
+        let listed = cli(&root)
+            .args(["owners", "list", "--touching", file])
+            .assert()
+            .success();
+        let listed: Value = serde_json::from_slice(&listed.get_output().stdout).unwrap();
+        let hits = listed["owners"].as_array().unwrap().len();
+        assert_eq!(hits, usize::from(seen), "{file}: {listed}");
+    }
+}
+
+#[test]
+fn owner_note_wrapped_over_lines_is_recorded_as_one() {
+    let (_tmp, root) = sandbox();
+    let notes = OWNER_NOTES.replace("ISO date parsing", "ISO date\\n  parsing");
+    assert_ne!(notes, OWNER_NOTES);
+    seed_tasks(&root, &format!("{WRITE_FIXTURE}{notes}"));
+    let [sha] = commits(&root);
+    let stamp = ["update", "1", "--slug", TASKS_SLUG, "--commit", &sha];
+    let out = tasks(&root, &stamp, "");
+    assert_eq!(out["owner_errors"], json!([]), "{out}");
+    assert_eq!(
+        owner_rows(&root)[0]["concern"].as_str(),
+        Some("ISO date parsing")
+    );
 }
 
 /// A dotted spec key is named back with the nested form it should take,

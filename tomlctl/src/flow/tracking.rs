@@ -38,21 +38,18 @@ const BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
 
 /// The exclude block's patterns, one per line, in the order written.
 pub(crate) fn patterns() -> Vec<String> {
-    use crate::layout::{IMPLEMENT_RUNS_DIR, REVIEW_RUNS_DIR, REVIEW_SCOPE_DIR};
-    vec![
-        "/.claude/flows/".to_string(),
-        "/docs/flows/".to_string(),
-        "/.claude/backlog.toml*".to_string(),
+    use crate::layout::{IMPLEMENT_RUNS_DIR, REPO_STORES, REVIEW_RUNS_DIR, REVIEW_SCOPE_DIR};
+    let mut patterns = vec!["/.claude/flows/".to_string(), "/docs/flows/".to_string()];
+    patterns.extend(REPO_STORES.map(|store| format!("/{store}*")));
+    patterns.extend([
         "/.claude/backlog-evidence/".to_string(),
-        "/.claude/inputs.toml*".to_string(),
-        "/.claude/owners.toml*".to_string(),
-        "/.claude/active-flow.toml*".to_string(),
         "/.claude/layout.toml".to_string(),
         format!("/.claude/{REVIEW_SCOPE_DIR}/"),
         "/.claude/.locks/".to_string(),
         format!("/{IMPLEMENT_RUNS_DIR}/"),
         format!("/{REVIEW_RUNS_DIR}/"),
-    ]
+    ]);
+    patterns
 }
 
 /// Whether the repo-relative, `/`-separated `path` is one of [`patterns`] or

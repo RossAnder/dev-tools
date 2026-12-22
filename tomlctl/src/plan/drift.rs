@@ -223,6 +223,7 @@ fn patch_ids(root: &Path, log_args: &[&str]) -> Result<Vec<(String, String)>> {
             "-p",
             "--no-color",
             "--no-ext-diff",
+            "--no-show-signature",
             "--format=commit %H",
         ])
         .args(log_args)
@@ -330,6 +331,7 @@ fn unowned_commits(root: &Path, since: &str, owned: &[String], slug: &str) -> Re
         .args([
             "log",
             "--no-renames",
+            "--no-show-signature",
             "--name-only",
             "-z",
             &format,

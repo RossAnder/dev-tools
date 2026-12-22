@@ -810,6 +810,17 @@ fn after_block(code: &[u8], at: usize, open: u8, close: u8) -> Option<usize> {
 
 // ------------------------------------------------------------ patches
 
+/// Pins the patch format [`walk_patch`] and [`Repo::load_diff`] read, whatever
+/// the user's git config says.
+const PATCH_FORMAT: [&str; 6] = [
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    "--submodule=short",
+];
+
 struct Changed {
     path: String,
     old: Option<String>,
@@ -894,7 +905,7 @@ impl Repo<'_> {
     fn changed_bytes(root: &Path, head: Option<&str>, path: &str) -> Vec<u8> {
         match head {
             Some(head) => git_output(
-                git(root).args(["show", &format!("{head}:{path}")]),
+                git(root).args(["show", "--end-of-options", &format!("{head}:{path}")]),
                 "git show",
             )
             .unwrap_or_default(),
@@ -964,44 +975,47 @@ impl Repo<'_> {
     }
 
     /// Pairs `--name-status` entries with the patch's `diff --git` sections;
-    /// both come from the same diff queue in the same order.
+    /// both come from the same diff queue in the same order, but a type change
+    /// (`T`) is one entry with two sections, a delete and a create.
+    /// `--end-of-options` keeps a stored range from reaching git as an option.
     fn load_diff(&self) -> Result<Vec<Changed>, String> {
         if self.base.is_empty() {
             return Err("the run records no base".into());
         }
         let range = run_range(self.base, self.head);
         let specs = self.pathspecs();
-        let common = ["--no-ext-diff", "--no-textconv", "--no-color", "-M"];
         let names = git_output(
             git(self.root)
-                .args(["diff", "--name-status", "-z"])
-                .args(common)
-                .arg(&range)
+                .args(["diff", "--name-status", "-z", "-M"])
+                .args(PATCH_FORMAT)
+                .args(["--end-of-options", &range])
                 .arg("--")
                 .args(&specs),
             "git diff --name-status",
         )?;
         let patch = git_output(
             git(self.root)
-                .args(["diff", "-p"])
-                .args(common)
-                .arg(&range)
+                .args(["diff", "-p", "-M"])
+                .args(PATCH_FORMAT)
+                .args(["--end-of-options", &range])
                 .arg("--")
                 .args(&specs),
             "git diff",
         )?;
 
-        let mut entries: Vec<(String, Option<String>)> = Vec::new();
+        // Each entry's path, old path and number of patch sections.
+        let mut entries: Vec<(String, Option<String>, usize)> = Vec::new();
         let mut fields = names.split(|&b| b == 0).filter(|f| !f.is_empty());
         while let Some(status) = fields.next() {
             let text = |f: Option<&[u8]>| f.map(|b| String::from_utf8_lossy(b).into_owned());
             if matches!(status.first(), Some(b'R' | b'C')) {
                 let old = text(fields.next());
                 let new = text(fields.next()).ok_or("truncated `git diff --name-status`")?;
-                entries.push((new, old));
+                entries.push((new, old, 1));
             } else {
                 let path = text(fields.next()).ok_or("truncated `git diff --name-status`")?;
-                entries.push((path, None));
+                let count = if status.first() == Some(&b'T') { 2 } else { 1 };
+                entries.push((path, None, count));
             }
         }
 
@@ -1022,17 +1036,22 @@ impl Repo<'_> {
                 current.extend_from_slice(line);
             }
         }
-        if sections.len() != entries.len() {
+        let expected: usize = entries.iter().map(|(_, _, count)| count).sum();
+        if sections.len() != expected {
             return Err(format!(
-                "git diff listed {} changed files but its patch has {} sections",
+                "git diff listed {} changed files, {expected} patch sections, but its patch has {}",
                 entries.len(),
                 sections.len()
             ));
         }
+        let mut sections = sections.into_iter();
         Ok(entries
             .into_iter()
-            .zip(sections)
-            .map(|((path, old), patch)| Changed { path, old, patch })
+            .map(|(path, old, count)| Changed {
+                path,
+                old,
+                patch: sections.by_ref().take(count).flatten().collect(),
+            })
             .collect())
     }
 
@@ -1145,7 +1164,9 @@ impl Repo<'_> {
     }
 
     /// Each live entry's test and production lines at HEAD, or with a window
-    /// their net growth since the newest commit older than it.
+    /// their net growth since the newest first-parent commit older than it. A
+    /// merged side branch's commit may lack older mainline work, which would
+    /// then count as growth.
     fn stack_lines(
         &self,
         live: &[LiveEntry<'_>],
@@ -1164,6 +1185,7 @@ impl Repo<'_> {
             git(self.root).args([
                 "rev-list",
                 "-1",
+                "--first-parent",
                 &format!("--min-age={}", cutoff - 1),
                 "HEAD",
             ]),
@@ -1292,11 +1314,12 @@ impl Repo<'_> {
                     "log",
                     "--no-merges",
                     "--format=",
+                    "--no-show-signature",
                     "-p",
                     "-U0",
                     "--no-renames",
                 ])
-                .args(["--no-ext-diff", "--no-textconv", "--no-color"])
+                .args(PATCH_FORMAT)
                 .args(window_filter(days)),
             "git log -p",
         ) {
@@ -1364,6 +1387,7 @@ impl Repo<'_> {
                     "--no-merges",
                     "--name-only",
                     "--no-renames",
+                    "--no-show-signature",
                     "--format=%x1e%s",
                 ])
                 .args(window_filter(days))

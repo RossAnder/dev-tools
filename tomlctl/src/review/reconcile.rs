@@ -17,6 +17,8 @@
 //! with an `owner` is then recorded in the project's owner record; a refused
 //! record is reported and leaves the finding resolved.
 
+use std::path::Path;
+
 use anyhow::Result;
 use clap::Args;
 use serde_json::{Value as JsonValue, json};
@@ -28,6 +30,7 @@ use super::invalid;
 use super::store::{self, Finding, Store, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs, write_integrity_opts};
 use crate::concern_owners::{self, NewOwner};
+use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 use crate::tasks::schema::TaskRow;
 use crate::tasks::{Status, Store as TaskStore};
@@ -105,11 +108,12 @@ pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -
         };
         let tasks = crate::tasks::load_store(&tasks_path, &tasks_read)?;
         let today = crate::time::today_toml_date()?;
+        let root = repo_or_cwd_root()?;
         let mut trial = current.clone();
-        report = reconcile(&mut trial, &tasks, flow, &store_rel, today);
+        report = reconcile(&mut trial, &tasks, flow, &root, &store_rel, today);
         if report.moved() {
             report = store::mutate(&target.path, integrity, |store| {
-                Ok(reconcile(store, &tasks, flow, &store_rel, today))
+                Ok(reconcile(store, &tasks, flow, &root, &store_rel, today))
             })?;
         }
     }
@@ -131,7 +135,7 @@ pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -
 }
 
 /// The owner entry `finding` asks for, or `None` when it names no owner.
-fn owner_entry(finding: &Finding, store_rel: &str) -> Option<NewOwner> {
+fn owner_entry(finding: &Finding, root: &Path, store_rel: &str) -> Option<NewOwner> {
     let named = |key: &str| {
         finding
             .text(key)
@@ -147,20 +151,12 @@ fn owner_entry(finding: &Finding, store_rel: &str) -> Option<NewOwner> {
         .flatten()
         .filter_map(TomlValue::as_str)
         .map(instance_path);
-    let mut paths: Vec<String> = Vec::new();
-    for path in std::iter::once(finding.file.as_str()).chain(instances) {
-        // The record reads its paths as globs, and these name one file each.
-        let path = globset::escape(path);
-        if !paths.contains(&path) {
-            paths.push(path);
-        }
-    }
+    let files = std::iter::once(finding.file.as_str()).chain(instances);
     let concern = named("owner_concern").unwrap_or(&finding.summary);
     Some(NewOwner {
-        // The record holds a concern as one line.
-        concern: concern.split_whitespace().collect::<Vec<_>>().join(" "),
+        concern: concern.to_string(),
         owner: owner.to_string(),
-        paths,
+        paths: concern_owners::path_globs(root, files),
         source: format!("{store_rel} {}", finding.id),
     })
 }
@@ -174,6 +170,7 @@ fn reconcile(
     store: &mut Store,
     tasks: &TaskStore,
     flow: &str,
+    root: &Path,
     store_rel: &str,
     today: Datetime,
 ) -> Report {
@@ -243,7 +240,7 @@ fn reconcile(
             report
                 .resolved
                 .push(json!({"finding": id, "task": row.r#ref, "commit": commit}));
-            if let Some(entry) = owner_entry(finding, store_rel) {
+            if let Some(entry) = owner_entry(finding, root, store_rel) {
                 report.owners.push((id, entry));
             }
         } else {
@@ -368,7 +365,8 @@ mod tests {
         let tasks: TomlValue = toml::from_str(&tasks).expect("the task fixture parses");
         let tasks = crate::tasks::schema::from_toml(&tasks).expect("the task fixture reads");
         let today = "2026-11-11".parse().expect("a date");
-        let report = reconcile(&mut review, &tasks, "x", STORE, today);
+        let root = Path::new("no-such-root");
+        let report = reconcile(&mut review, &tasks, "x", root, STORE, today);
         assert!(report.resolved.is_empty(), "{:?}", report.resolved);
         assert_eq!(report.in_flight.len(), 1, "{:?}", report.in_flight);
         let f = &review.findings[0];

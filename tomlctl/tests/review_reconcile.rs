@@ -420,7 +420,8 @@ fn reconcile_appends_owner_once_per_concern() {
         owned(
             "F2",
             "owner = \"src/time.rs\"\nowner_concern = \"ISO date parsing\"\n",
-        ),
+        )
+        .replace("file = \"src/a.rs\"", "file = \"src/b.rs\""),
     ]);
     let out = repo.reconcile();
     assert_eq!(
@@ -433,11 +434,15 @@ fn reconcile_appends_owner_once_per_concern() {
     let rows = owner_rows(&repo);
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(rows[0]["owner"].as_str(), Some("src/time.rs"));
+    let both = Value::from(vec!["src/a.rs", "src/b.rs"]);
+    assert_eq!(rows[0]["paths"], both, "each finding's site is kept");
 }
 
 #[test]
 fn reconcile_appends_owner_under_the_summary_without_a_concern() {
-    let repo = all_fixed(&[owned("F1", "owner = \"src/dates.rs\"\n")]);
+    let two_lines = owned("F1", "owner = \"src/dates.rs\"\n")
+        .replace("alpha is off by one", "alpha is\\noff by one");
+    let repo = all_fixed(&[two_lines]);
     repo.reconcile();
     let rows = owner_rows(&repo);
     assert_eq!(rows[0]["concern"].as_str(), Some("alpha is off by one"));

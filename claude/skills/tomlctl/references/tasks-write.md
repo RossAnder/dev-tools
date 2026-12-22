@@ -213,10 +213,12 @@ id per line, `--get ref` one `ref`).
 A `--slug` call that sets a commit on a row that is `done` once the call lands then records each
 owner the row's file notes declare as `(owns: <concern>)`
 ([tasks-store.md](tasks-store.md#store-shape)) in `.claude/owners.toml`: the noted file as `owner`,
-no `paths`, and `<slug> task <ref>` as `source`. An entry already holding the concern is replaced,
-so stamping the same commit again adds no second one. A refused entry leaves the stamp in place and
-the call exits 0; fix the cause and stamp the same commit again to retry it. A `--file` call and a
-`--dry-run` record nothing.
+and `<slug> task <ref>` as `source`. Its `paths` are the row's other `files` and the `files` of
+every row whose `needs` names it, a folder as `<folder>/**`, leaving out each file one of these rows
+notes `(delete)`. An entry already holding the concern takes the new `owner` and `source`, keeps its
+`paths` and gains the ones it lacks, so stamping the same commit again adds no second one. A refused
+entry leaves the stamp in place and the call exits 0; fix the cause and stamp the same
+commit again to retry it. A `--file` call and a `--dry-run` record nothing.
 
 The ids are positional. A hidden `--id` flag (also spelt `--ids`) is accepted for the spelling
 agents guess, takes the same comma-separated list, and is appended after the positional ids;

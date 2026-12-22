@@ -886,7 +886,7 @@ fn no_precedent_findings(tasks: &Store) -> Vec<Finding> {
         .iter()
         .filter(|row| {
             tasks.spec_for(&row.r#ref).is_some_and(|spec| {
-                matches!(spec.executor.as_str(), "lite" | "deep")
+                super::emit::EXECUTORS.contains(&spec.executor.as_str())
                     && spec.precedent.iter().all(|entry| entry.trim().is_empty())
             }) && !deferred(row)
         })

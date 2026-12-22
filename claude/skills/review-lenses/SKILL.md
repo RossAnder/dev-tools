@@ -168,7 +168,7 @@ When `files`, `manifest` and `contains` are all present, a file must pass each o
 `test_lines = { per_kloc_source = N }`, allowed only on a health signal with `count` entries, adds a second measure beside the count: `N` is a positive integer, and the signal is also true when a stack's test lines times 1000 reach `N` times its production lines, so `1000` means as many test lines as production lines. Either measure reaching its threshold is enough, and `threshold` stays required.
 
 - Each entry's `files` are its stack's files. Its test lines are the files the `tests-touched` signal's `files` globs match, plus, in every other `.rs` file, each inline `#[cfg(test)]` module from its attribute through its closing brace. Its production lines are the rest. A module file declared by `#[cfg(test)] mod x;` counts as tests only when those globs match it.
-- With no `window` it measures the committed tree at HEAD. With one it compares HEAD with the newest commit older than the window, or with an empty tree when there is none, and sets net test lines added against net production lines added. Production that did not grow raises nothing.
+- With no `window` it measures the committed tree at HEAD. With one it compares HEAD with the newest first-parent commit older than the window, or with an empty tree when there is none, and sets net test lines added against net production lines added. Production that did not grow raises nothing.
 - When the catalogue has no `tests-touched` signal with `files` globs, the signal is `unknown`.
 - A true signal records each live entry's measured lines as its `evidence`, such as `lang:rust: 1200 test lines, 1000 production lines at HEAD`.
 

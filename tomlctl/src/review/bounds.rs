@@ -21,8 +21,13 @@ use super::store::{Run, Store};
 use super::survey::scope_pathspecs;
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::layout::{BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE};
 
 const VERB: &str = "review run start --flow-bounds";
+
+/// Without a first-parent diff, a clean merge would list no path at all.
+/// `-m` would not do: it takes its format from `log.diffMerges`.
+const SHOW_FIRST_PARENT: [&str; 2] = ["show", "--diff-merges=first-parent"];
 
 /// A commit after the newest stamp that joined the run.
 pub(super) struct FollowUp {
@@ -171,11 +176,9 @@ fn scope_holds(root: &Path, scope: &[String], sha: &str) -> Result<bool> {
     if scope.is_empty() {
         return Ok(true);
     }
-    // Without a first-parent diff, a clean merge would list no path at all.
-    let verb = ["show", "-m", "--first-parent"];
     let revs = [sha.to_string()];
     let paths = |pathspecs: &[String]| -> Result<BTreeSet<String>> {
-        let commits = touched(root, &verb, &revs, pathspecs)?;
+        let commits = touched(root, &SHOW_FIRST_PARENT, &revs, pathspecs)?;
         Ok(commits.into_iter().flat_map(|c| c.files).collect())
     };
     let held = paths(&scope_pathspecs(scope))?;
@@ -230,7 +233,7 @@ pub(super) fn compute(
     let newest = stamps.last().expect("at least one stamp").clone();
     let base = first_parent(root, &stamps[0])?;
 
-    let stamped = touched(root, &["show"], &stamps, &[])?;
+    let stamped = touched(root, &SHOW_FIRST_PARENT, &stamps, &[])?;
     let stamped_files: BTreeSet<String> = stamped.into_iter().flat_map(|c| c.files).collect();
     let later = touched(root, &["log"], &[format!("{newest}..HEAD")], &[])?;
     let follow: Vec<Touched> = later
@@ -362,7 +365,10 @@ fn touched(
         git(root)
             .args(["-c", "core.quotePath=false"])
             .args(verb)
-            .args(["--no-renames", "--name-only", "--format=%x01%H%x02%s"])
+            // `log.showSignature` would print each signature ahead of its
+            // commit's `%x01`, among the files of the commit before.
+            .args(["--no-renames", "--no-show-signature", "--name-only"])
+            .arg("--format=%x01%H%x02%s")
             .args(revs)
             .arg("--")
             .args(pathspecs),
@@ -402,13 +408,9 @@ fn any_flow_record(path: &str) -> bool {
 
 /// The stores all flows of the repository write to.
 fn shared_record(path: &str) -> bool {
-    [
-        ".claude/backlog.toml",
-        ".claude/inputs.toml",
-        crate::concern_owners::STORE,
-    ]
-    .iter()
-    .any(|store| path.starts_with(store))
+    [BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE]
+        .iter()
+        .any(|store| path.starts_with(store))
 }
 
 /// `path` as a glob matching only itself: scope entries are read as git
@@ -514,6 +516,26 @@ mod tests {
         assert_eq!(bounds.head.as_deref(), Some(one.as_str()));
         assert!(bounds.follow_ups.is_empty());
         assert_eq!(bounds.scope, vec!["src/a.rs".to_string()]);
+    }
+
+    #[test]
+    fn flow_bounds_head_ignores_a_later_commit_of_a_shared_store() {
+        if !git_available() {
+            return;
+        }
+        for store in [
+            ".claude/backlog.toml",
+            ".claude/inputs.toml",
+            ".claude/owners.toml",
+        ] {
+            let tmp = repo();
+            let root = tmp.path();
+            let work = commit(root, &["src/a.rs", store], "work");
+            commit(root, &[store], "records");
+            let bounds = compute(root, "f", std::slice::from_ref(&work), &BTreeSet::new()).unwrap();
+            assert_eq!(bounds.head.as_deref(), Some(work.as_str()), "{store}");
+            assert!(bounds.follow_ups.is_empty(), "{store}");
+        }
     }
 
     #[test]

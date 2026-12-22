@@ -49,7 +49,7 @@ pub(crate) enum OwnersOp {
         #[arg(
             long = "touching",
             value_name = "PATH",
-            help = "Keep the entries whose owner is or holds this repo-relative path, or with a `paths` glob touching it (repeatable; any may match)"
+            help = "Keep the entries whose owner is, holds or lies inside this repo-relative path, or with a `paths` glob touching it (repeatable; any may match)"
         )]
         touching: Vec<String>,
         #[command(flatten)]

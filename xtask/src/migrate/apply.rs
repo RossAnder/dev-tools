@@ -70,12 +70,32 @@ pub(crate) fn apply(plan: &RepoPlan, abandon_open_runs: bool, stamp: &str) -> Ou
     let mut done = Vec::new();
     match migrate(plan, abandon_open_runs, &mut done) {
         Ok(()) => Outcome::Migrated { backup, done },
-        Err(error) => Outcome::Failed {
-            backup: Some(backup),
-            done,
-            error,
-        },
+        Err(mut error) => {
+            if let Err(e) = restore_exclude(&plan.root, &backup, &mut done) {
+                let _ = write!(error, "; restoring {EXCLUDE}: {e}");
+            }
+            Outcome::Failed {
+                backup: Some(backup),
+                done,
+                error,
+            }
+        }
     }
+}
+
+/// Copies the backed-up exclude file over the repository's, so a failed run
+/// leaves local-only stores hidden and a rerun does not find them dirty.
+fn restore_exclude(root: &Path, backup: &Path, done: &mut Vec<String>) -> io::Result<()> {
+    let saved = backup.join(EXCLUDE);
+    if saved.is_file() {
+        fs::copy(saved, root.join(EXCLUDE))?;
+        done.retain(|line| *line != rewrote_exclude());
+    }
+    Ok(())
+}
+
+fn rewrote_exclude() -> String {
+    format!("rewrote the local-mode block of {EXCLUDE}")
 }
 
 fn migrate(plan: &RepoPlan, abandon_open_runs: bool, done: &mut Vec<String>) -> Result<(), String> {
@@ -88,7 +108,7 @@ fn migrate(plan: &RepoPlan, abandon_open_runs: bool, done: &mut Vec<String>) -> 
         && migrate_support::rewrite_exclude_block(root)
             .map_err(|e| format!("rewriting {EXCLUDE}: {e:#}"))?
     {
-        done.push(format!("rewrote the local-mode block of {EXCLUDE}"));
+        done.push(rewrote_exclude());
     }
     for slug in &plan.v2_flows {
         flow_review_store(root, slug, done)?;
@@ -752,6 +772,34 @@ exported = true
         assert!(backup.is_some());
         assert!(error.contains("review store"), "{error}");
         assert!(!root.join(layout::LAYOUT_STAMP).exists());
+    }
+
+    #[test]
+    fn a_failed_run_in_local_mode_restores_the_exclude_file_for_the_rerun() {
+        let exclude = format!(
+            "{EXCLUDE_BLOCK_START}\n/.claude/flows/\n/.claude/review-v2/\n{EXCLUDE_BLOCK_END}\n"
+        );
+        let (_tmp, root) = repo(|root| {
+            git(root, &["config", "--local", "tomlctl.flowStores", "local"]);
+            put(root, EXCLUDE, &exclude);
+            put(root, ".claude/flows/new/plan.toml", PLAN);
+            put(
+                root,
+                ".claude/flows/new/review-v2.toml",
+                "schema_version = 1\n[[findings]]\nid = 4\n",
+            );
+            put(root, ".claude/review-v2/whole.toml", REVIEW);
+        });
+        let outcome = apply(&classify(&root), false, "20260101T000000Z");
+        let Outcome::Failed { done, .. } = &outcome else {
+            panic!("{outcome:?}");
+        };
+        assert!(!done.contains(&rewrote_exclude()), "{done:?}");
+        assert_eq!(fs::read_to_string(root.join(EXCLUDE)).unwrap(), exclude);
+
+        put(&root, ".claude/flows/new/review-v2.toml", REVIEW);
+        let outcome = apply(&classify(&root), false, "20260101T000001Z");
+        assert!(matches!(outcome, Outcome::Migrated { .. }), "{outcome:?}");
     }
 
     #[test]

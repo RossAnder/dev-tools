@@ -350,7 +350,7 @@ tomlctl plan view --slug <slug> --for worker --task <id>
   approvals and changes that has anything to show.
 - **`worker`**: markdown, what one task's executor needs: Intent and Non-goals from the brief, the
   decisions whose `binds` reach the task, the contracts whose `tasks` name it, the row and its spec,
-  and the sections its spec cites. A bind by its id, a path over its file, or the last earlier task
+  and the sections its spec cites. Under the row's files it prints a **Generators** list, one line per generator whose input the row holds ([generated.md](generated.md#the-readers)), and an **Owners** list, one line per owner entry touching those files ([owners.md](owners.md#writers-and-readers)), each left out when empty. A bind by its id, a path over its file, or the last earlier task
   (milestone order, then id) holding its file prints in full; any other via a shared file is a line
   (id, class, task, file) under `## Decisions reaching this task through earlier work`. A premise
   with a recorded probe ends ``(Probe: <verdict> at `<sha>`)``. An `accept` entry with a check
